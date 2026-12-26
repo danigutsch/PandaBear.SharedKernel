@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Nodes;
 using static SharedKernel.Workstation.Tests.Unit.TerminalScenario;
 
 namespace SharedKernel.Workstation.Tests.Unit;
@@ -72,6 +74,33 @@ public sealed class TerminalSettingsTests
         merged.ShouldContain("""{"list": [/* kept */{"name":"Mine"}, """, StringComparison.Ordinal);
         merged.ShouldHold("""{"profiles":{"list":[{"name":"Mine"},{"guid":"{aaaaaaaa-0000-4000-8000-000000000001}"}],"defaults":{"font":{"face":"Example"}}}}""");
         Merge(merged, source).ShouldBe(merged);
+    }
+
+    [Theory]
+    [InlineData("""{ "theme": { "dark": "a", "light": "b", "system": "c" } /* mine */ }""", """{ "theme": { "dark": "a", "light": "x" } }""", """{ "theme": {"dark":"a","light":"x"} /* mine */ }""")]
+    [InlineData("""{ "a": [{ "b": 1, "c": 2 }] }""", """{ "a": [{ "b": 1 }] }""", """{ "a": [{"b":1}] }""")]
+    [InlineData("""{ "a": [{ "b": 1, "c": 2 }, 3] }""", """{ "a": [{ "d": 1 }, 3, 4] }""", """{ "a": [{"d":1}, 3, 4] }""")]
+    [InlineData("""{ "actions": [{ "id": "x", "k": [{ "b": 1, "c": 2 }] }] }""", """{ "actions": [{ "id": "x", "k": [{ "c": 2 }] }] }""", """{ "actions": [{ "id": "x", "k": [{"c":2}] }] }""")]
+    public void An_object_that_loses_a_member_is_replaced_as_a_whole(string installed, string source, string expected)
+    {
+        // Act
+        var merged = Merge(installed, source);
+
+        // Assert
+        merged.ShouldBe(expected);
+        Merge(merged, source).ShouldBe(merged);
+    }
+
+    [Theory]
+    [InlineData("""{ "a": null, "b": 1 }""")]
+    [InlineData("""{ "b": 1 """)]
+    public void A_rewrite_that_does_not_hold_the_merged_settings_is_refused(string rewritten)
+    {
+        // Arrange
+        Action check = () => TerminalSettings.Verified(Encoding.UTF8.GetBytes(rewritten), new JsonObject { ["b"] = 1 });
+
+        // Act, Assert
+        check.ShouldThrow<InvalidOperationException>().Message.ShouldStartWith("The settings of Windows Terminal were not changed: ", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -144,9 +144,9 @@ public sealed class GitFileKindsTests
     }
 
     [UnixTheory]
-    [InlineData("!~/bin/missing get", "is missing: ~/bin/missing")]
-    [InlineData("/nonexistent/helper get", "is missing: /nonexistent/helper")]
-    [InlineData("!~/bin/plain get", "is not executable: ~/bin/plain")]
+    [InlineData("!~/bin/missing get", "that is missing")]
+    [InlineData("/nonexistent/helper get", "that is missing")]
+    [InlineData("!~/bin/plain get", "that is not executable")]
     [InlineData("cache --timeout 60", "must start with the plain absolute path")]
     [InlineData("!tool get", "must start with the plain absolute path")]
     [InlineData("~/bin/plain", "must start with the plain absolute path")]
@@ -163,7 +163,10 @@ public sealed class GitFileKindsTests
         var observation = await StepRun.Plan(CredentialStep(git, $"[credential \"{Address}\"]\n\thelper = \"{helper}\"\n"));
 
         // Assert
+        observation.Reason!.ShouldStartWith("helper: The source credential names a helper ", StringComparison.Ordinal);
         observation.Reason!.ShouldContain(expected, StringComparison.Ordinal);
+        observation.Reason!.ShouldNotContain(helper, StringComparison.Ordinal);
+        observation.Reason!.ShouldNotContain("bin/", StringComparison.Ordinal);
     }
 
     [UnixTheory]

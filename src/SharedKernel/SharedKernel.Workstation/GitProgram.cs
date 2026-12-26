@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
@@ -51,20 +52,28 @@ internal sealed class GitProgram(string home)
         return exitCode == 0 ? null : Reason(error) ?? string.Create(CultureInfo.InvariantCulture, $"Git exited with {exitCode}");
     }
 
-    /// <summary>Runs <c>git credential fill</c> for an address with exactly the given settings.</summary>
+    /// <summary>
+    /// Runs <c>git credential fill</c> for an address with exactly the given settings. A key can have a password, so the settings are in a
+    /// temporary file that only the owner can read, and neither in an argument nor in a variable, which the programs that Git starts get too.
+    /// </summary>
     /// <returns>Whether Git answered, and its error output.</returns>
     public async Task<(bool IsAnswered, string Error)> Fill(string address, IReadOnlyList<(string Key, string Value)> settings, CancellationToken cancellationToken)
     {
-        var start = Start(["credential", "fill"]);
-        start.Environment["GIT_CONFIG_COUNT"] = settings.Count.ToString(CultureInfo.InvariantCulture);
-        for (var index = 0; index < settings.Count; index++)
+        // WHY: On Unix the new directory has the permissions 0700.
+        var directory = Directory.CreateTempSubdirectory("sharedkernel-workstation-");
+        try
         {
-            start.Environment[string.Create(CultureInfo.InvariantCulture, $"GIT_CONFIG_KEY_{index}")] = settings[index].Key;
-            start.Environment[string.Create(CultureInfo.InvariantCulture, $"GIT_CONFIG_VALUE_{index}")] = settings[index].Value;
+            var file = Path.Join(directory.FullName, "config");
+            SecureFile.WriteAllText(file, string.Concat(settings.Select(static setting => GitText.Entry(setting.Key, setting.Value))), overwrite: false, cancellationToken);
+            var start = Start(["credential", "fill"]);
+            start.Environment["GIT_CONFIG_GLOBAL"] = file;
+            var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", cancellationToken).ConfigureAwait(false);
+            return (exitCode == 0, error);
         }
-
-        var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", cancellationToken).ConfigureAwait(false);
-        return (exitCode == 0, error);
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     /// <summary>Returns the text of the first <c>fatal:</c> line without a password that an address in it can have, or <see langword="null"/>.</summary>

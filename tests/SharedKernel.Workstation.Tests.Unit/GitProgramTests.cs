@@ -36,6 +36,72 @@ public sealed class GitProgramTests
     }
 
     [UnixFact]
+    public async Task Settings_for_a_credential_question_are_only_in_a_private_file()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        const string script = """
+            { printf '%s\n' "$@"; env; } > "$HOME/seen"
+            cat "$GIT_CONFIG_GLOBAL" > "$HOME/file"
+            ls -ld "$GIT_CONFIG_GLOBAL" "$(dirname "$GIT_CONFIG_GLOBAL")" > "$HOME/modes"
+            printf '%s' "$GIT_CONFIG_GLOBAL" > "$HOME/path"
+            """;
+        GitProgram git = new(home.Home) { Executable = home.Program("git", script) };
+
+        // Act
+        var (isAnswered, _) = await git.Fill(
+            "https://host.invalid", [("credential.https://one:example-password@host.invalid.helper", "example-command")], TestContext.Current.CancellationToken);
+
+        // Assert
+        isAnswered.ShouldBeTrue();
+        home.Installed("seen").ShouldNotContain("example-", StringComparison.Ordinal);
+        home.Installed("file").ShouldContain("example-password", StringComparison.Ordinal);
+        home.Installed("file").ShouldContain("example-command", StringComparison.Ordinal);
+        home.Installed("modes").ShouldContain("-rw-------", StringComparison.Ordinal);
+        home.Installed("modes").ShouldContain("drwx------", StringComparison.Ordinal);
+        Directory.Exists(Path.GetDirectoryName(home.Installed("path"))).ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task The_file_with_the_settings_is_removed_when_git_does_not_answer()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        GitProgram git = new(home.Home)
+        {
+            Executable = home.Program("git", "printf '%s' \"$GIT_CONFIG_GLOBAL\" > \"$HOME/path\"\nexec sleep 60"),
+            Limit = TimeSpan.FromSeconds(1),
+        };
+        Func<Task> fill = async () => await git.Fill("https://host.invalid", [("credential.helper", "example")], TestContext.Current.CancellationToken);
+
+        // Act
+        _ = await fill.ShouldThrow<TimeoutException>();
+
+        // Assert
+        var path = home.Installed("path");
+        path.ShouldNotBe("/dev/null");
+        Directory.Exists(Path.GetDirectoryName(path)).ShouldBeFalse();
+    }
+
+    [UnixTheory]
+    [InlineData("credential.helper", "")]
+    [InlineData("credential..helper", " a \"b\" \\ c ; # d ")]
+    [InlineData("credential.https://one:p\"w\\x@host.invalid/#a;b].helper", "a\nb\tc")]
+    [InlineData("credential.https://host.invalid.usehttppath", "true")]
+    public async Task Git_reads_a_written_setting_back(string key, string value)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        GitProgram git = new(home.Home);
+
+        // Act
+        var entries = await git.List(System.Text.Encoding.UTF8.GetBytes(GitText.Entry(key, value)), TestContext.Current.CancellationToken);
+
+        // Assert
+        entries.ShouldNotBeNull().ShouldBe([$"{key}\n{value}"]);
+    }
+
+    [UnixFact]
     public async Task A_missing_program_is_reported()
     {
         // Arrange

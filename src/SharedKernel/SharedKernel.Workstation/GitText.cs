@@ -15,6 +15,17 @@ internal static class GitText
         return newline >= 0 ? newline + 1 : text.Length;
     }
 
+    /// <summary>Returns the lines that set a key, with every character quoted that Git would read as syntax.</summary>
+    /// <param name="key">The key as Git prints it: a section, optionally a subsection, and a name with <c>.</c> between them.</param>
+    /// <param name="value">The value.</param>
+    public static string Entry(string key, string value)
+    {
+        var first = key.IndexOf('.', StringComparison.Ordinal);
+        var last = key.LastIndexOf('.', StringComparison.Ordinal);
+        var section = first == last ? key[..first] : $"{key[..first]} \"{Quoted(key[(first + 1)..last])}\"";
+        return $"[{section}]\n\t{key[(last + 1)..]} = \"{Quoted(value).Replace("\n", "\\n", StringComparison.Ordinal).Replace("\t", "\\t", StringComparison.Ordinal)}\"\n";
+    }
+
     /// <summary>Returns whether only comments and blank lines come between a line start and the next section, or the end.</summary>
     public static bool IsEndOfSection(string text, int start)
     {
@@ -65,6 +76,8 @@ internal static class GitText
 
         return Encoding.Latin1.GetBytes(kept.Append(text, start, text.Length - start).ToString());
     }
+
+    private static string Quoted(string text) => text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
 
     private static int SkipRemarks(string text, int start)
     {

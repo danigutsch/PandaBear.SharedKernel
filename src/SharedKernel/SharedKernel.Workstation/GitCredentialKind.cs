@@ -31,36 +31,40 @@ internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration
 
         foreach (var value in helpers.Select(static helper => helper[1]).Where(static value => value.Length != 0))
         {
-            RequireProgram(value, context.Home);
+            if (Problem(value, context.Home) is { } problem)
+            {
+                // WHY: A helper can be a command with a secret, so the message only names the file.
+                throw new InvalidOperationException($"The source {context.File.Source} names a helper {problem}");
+            }
         }
 
         return context.Source;
     }
 
-    private void RequireProgram(string helper, string home)
+    /// <summary>Returns why Git could not start a helper, without any part of it, or <see langword="null"/>.</summary>
+    private string? Problem(string helper, string home)
     {
         var isShell = helper[0] == '!';
         var program = (isShell ? helper[1..] : helper).Split(' ', 2)[0];
         var relative = isShell && program.StartsWith("~/", StringComparison.Ordinal) ? program[2..] : null;
         if ((relative is null && !Path.IsPathFullyQualified(program)) || program.AsSpan().ContainsAny(Syntax) || (relative is not null && !RepositoryPath.IsValid(relative)))
         {
-            throw new InvalidOperationException($"The credential helper must start with the plain absolute path of its program, or with !~/ and a path below the home directory: {helper}");
+            return "that must start with the plain absolute path of its program, or with !~/ and a path below the home directory.";
         }
 
         if (relative is not null && targets.Contains(relative))
         {
-            return;
+            return null;
         }
 
         var file = relative is null ? program : Path.Join(home, relative);
         if (!File.Exists(file))
         {
-            throw new InvalidOperationException($"The program of the credential helper is missing: {program}");
+            return "whose program is a file that is missing.";
         }
 
-        if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0)
-        {
-            throw new InvalidOperationException($"The program of the credential helper is not executable: {program}");
-        }
+        return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
+            ? "whose program is a file that is not executable."
+            : null;
     }
 }

@@ -107,6 +107,7 @@ static SharedKernel.IO.TarBundle.Compare(System.IO.Stream! archive, System.Colle
 SharedKernel.IO.AtomicExchange
 static SharedKernel.IO.AtomicExchange.TryExchange(string! first, string! second) -> bool
 SharedKernel.IO.UnixFileStatus
+SharedKernel.IO.UnixFileStatus.ChangeTime.get -> System.DateTimeOffset
 SharedKernel.IO.UnixFileStatus.Device.get -> ulong
 SharedKernel.IO.UnixFileStatus.Inode.get -> ulong
 SharedKernel.IO.UnixFileStatus.IsOwnedByCurrentUser.get -> bool

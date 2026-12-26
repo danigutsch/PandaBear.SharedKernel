@@ -42,8 +42,13 @@ internal static class TerminalSettings
         Merge(merged, declared);
         return JsonNode.DeepEquals(current, merged)
             ? present
-            : (byte[])[.. present.Span[..(present.Length - text.Length)], .. new CommentedJson(text).Rewrite(current, merged)];
+            : (byte[])[.. present.Span[..(present.Length - text.Length)], .. Verified(new CommentedJson(text).Rewrite(current, merged), merged)];
     }
+
+    /// <summary>Returns a rewritten text only when it holds exactly the merged settings, so an error of the rewrite never reaches the file.</summary>
+    /// <exception cref="InvalidOperationException">The text holds something else.</exception>
+    internal static byte[] Verified(byte[] rewritten, JsonObject merged) =>
+        JsonNode.DeepEquals(Object(rewritten, "The result"), merged) ? rewritten : throw Unsupported("The result does not hold the declared settings.");
 
     private static void Merge(JsonObject settings, JsonObject declared)
     {

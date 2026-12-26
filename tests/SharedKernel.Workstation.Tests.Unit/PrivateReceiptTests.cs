@@ -65,6 +65,52 @@ public sealed class PrivateReceiptTests
     }
 
     [UnixFact]
+    public async Task A_file_that_was_rewritten_in_place_with_its_old_time_needs_the_document_again()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        var path = scenario.Home.PathOf(Raw.Target);
+        var written = File.GetLastWriteTimeUtc(path);
+        var before = IO.UnixFileStatus.ReadPath(path).ChangeTime;
+
+        // Act
+        // WHY: The clock of the file system can stand still for a few milliseconds.
+        for (var start = Environment.TickCount64; IO.UnixFileStatus.ReadPath(path).ChangeTime == before && Environment.TickCount64 - start < 2000;)
+        {
+            await File.WriteAllTextAsync(path, "disposable-value-0000", TestContext.Current.CancellationToken);
+            File.SetLastWriteTimeUtc(path, written);
+        }
+
+        var isDelivered = await scenario.IsDelivered(Revision, Raw);
+
+        // Assert
+        isDelivered.ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task A_signing_key_that_appears_ends_a_delivery()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        PrivateFile identity = new(".config/git/identity", "git-identity", "git", signingKeys: ["~/.ssh/first.pub", "~/.ssh/second.pub"]);
+        _ = await StepRun.Apply(scenario.Step(identity));
+        var before = await scenario.IsDelivered(Revision, identity);
+
+        // Act
+        scenario.Home.WithInstalled(".ssh/first.pub", "disposable");
+        var after = await scenario.IsDelivered(Revision, identity);
+        _ = await StepRun.Apply(scenario.Step(identity));
+        var again = await scenario.IsDelivered(Revision, identity);
+
+        // Assert
+        before.ShouldBeTrue();
+        after.ShouldBeFalse();
+        again.ShouldBeTrue();
+        scenario.Home.Installed(identity.Target).ShouldContain("signingkey = ~/.ssh/first.pub", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
     public async Task Values_that_differ_leave_receipts_that_differ_only_in_the_files_themselves()
     {
         // Arrange
@@ -77,7 +123,7 @@ public sealed class PrivateReceiptTests
             _ = await StepRun.Apply(scenario.Step(Document(token), Revision, Raw));
             var status = IO.UnixFileStatus.ReadPath(scenario.Home.PathOf(Raw.Target));
             var written = File.GetLastWriteTimeUtc(scenario.Home.PathOf(Raw.Target)).Ticks;
-            receipts.Add(scenario.Home.Installed(Receipt).Replace(FormattableString.Invariant($"{status.Inode:x}.{written:x}"), "identity", StringComparison.Ordinal));
+            receipts.Add(scenario.Home.Installed(Receipt).Replace(FormattableString.Invariant($"{status.Inode:x}.{written:x}.{status.ChangeTime.UtcTicks:x}"), "identity", StringComparison.Ordinal));
         }
 
         // Assert
