@@ -8,13 +8,16 @@ namespace SharedKernel.Repositories;
 /// agents and the askpass program of that person stay available on purpose. Forge tokens are removed, and so is every
 /// <c>GIT_*</c> variable that is not a setting of the person, such as the <c>GIT_DIR</c> and <c>GIT_INDEX_FILE</c> of a hook.
 /// </summary>
-/// <param name="resolver">Finds the executables.</param>
+/// <param name="findProgramsIn">Creates what finds the executables in a <c>PATH</c>, which can be <see langword="null"/>.</param>
 /// <param name="environment">Variables that replace or, with <see langword="null"/>, remove an inherited one.</param>
 /// <param name="timeout">The time limit of a local call.</param>
 /// <param name="interactiveTimeout">The time limit of a call that signs or connects, which can wait for a passphrase or a touch.</param>
+/// <param name="mayHoldPrograms">Decides about a directory of the <c>PATH</c> and about an executable. Without it, every absolute path may.</param>
 internal sealed class SigningHost(
-    IExecutableResolver resolver, IReadOnlyDictionary<string, string?> environment, TimeSpan timeout, TimeSpan interactiveTimeout)
+    Func<string?, IExecutableResolver> findProgramsIn, IReadOnlyDictionary<string, string?> environment,
+    TimeSpan timeout, TimeSpan interactiveTimeout, Func<string, bool>? mayHoldPrograms = null)
 {
+    private const string PathVariable = "PATH";
     private const int MaxStreamBytes = 1024 * 1024;
 
     private static readonly HashSet<string> OperatorVariables = new(StringComparer.OrdinalIgnoreCase)
@@ -26,21 +29,33 @@ internal sealed class SigningHost(
 
     private static readonly string[] OperatorPrefixes = ["GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_", "GIT_SSL_", "GIT_PROXY_SSL_"];
 
+    private readonly Lazy<string?> _searchPath = new(() => FilterSearchPath(environment, mayHoldPrograms));
     private readonly BoundedProcessRunner _runner = new(timeout);
     private readonly BoundedProcessRunner _interactiveRunner = new(interactiveTimeout);
 
     /// <summary>Gets the host that the commands use: this process environment, 30 seconds for a local call and 5 minutes for an interactive one.</summary>
     public static SigningHost Default { get; } = new(
-        PathExecutableResolver.Default, new Dictionary<string, string?>(StringComparer.Ordinal), GitStartInfo.Timeout, TimeSpan.FromMinutes(5));
+        static path => new PathExecutableResolver(path, OperatingSystem.IsWindows()), new Dictionary<string, string?>(StringComparer.Ordinal), GitStartInfo.Timeout, TimeSpan.FromMinutes(5));
+
+    /// <summary>
+    /// Returns a host that starts no program and gives its children no <c>PATH</c> directory for which
+    /// <paramref name="mayHold"/> returns <see langword="false"/>.
+    /// </summary>
+    public SigningHost Restrict(Func<string, bool> mayHold) => new(findProgramsIn, environment, timeout, interactiveTimeout, mayHold);
 
     /// <summary>Describes a run of <paramref name="command"/>, a name or a fully qualified path, in <paramref name="directory"/>.</summary>
-    /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command.</exception>
+    /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command, or it must not start.</exception>
     public ProcessStartInfo Describe(string command, string directory, IEnumerable<string> arguments)
     {
-        var executable = Path.IsPathFullyQualified(command) ? command : resolver.Find(command);
+        var executable = Path.IsPathFullyQualified(command) ? command : findProgramsIn(_searchPath.Value).Find(command);
         if (executable is null || !Path.IsPathFullyQualified(executable))
         {
             throw new InvalidOperationException($"No absolute PATH directory contains {command}.");
+        }
+
+        if (mayHoldPrograms is not null && !mayHoldPrograms(executable))
+        {
+            throw new InvalidOperationException($"The program {command} is inside the repository or a link into it, so it is not started.");
         }
 
         ProcessStartInfo start = new(executable) { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = directory };
@@ -58,6 +73,12 @@ internal sealed class SigningHost(
             }
         }
 
+        ProcessEnvironment.Remove(start, [PathVariable]);
+        if (_searchPath.Value is { } searchPath)
+        {
+            start.Environment[PathVariable] = searchPath;
+        }
+
         ProcessEnvironment.RemoveForgeTokens(start);
         ProcessEnvironment.Remove(start, start.Environment.Keys.Where(static name => !MayReachChild(name)).ToArray());
         return start;
@@ -72,6 +93,15 @@ internal sealed class SigningHost(
     /// <exception cref="TimeoutException">The program does not finish in time; it has been stopped.</exception>
     public async Task<CapturedProcessOutput> Run(ProcessStartInfo start, ReadOnlyMemory<byte> input, bool interactive, CancellationToken cancellationToken) =>
         await (interactive ? _interactiveRunner : _runner).Capture(start, input, MaxStreamBytes, MaxStreamBytes, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Returns the absolute directories that may hold programs, or <see langword="null"/> when none is left.</summary>
+    private static string? FilterSearchPath(IReadOnlyDictionary<string, string?> environment, Func<string, bool>? mayHoldPrograms)
+    {
+        var path = environment.TryGetValue(PathVariable, out var replaced) ? replaced : Environment.GetEnvironmentVariable(PathVariable);
+        var directories = (path ?? string.Empty).Split(Path.PathSeparator)
+            .Where(directory => Path.IsPathFullyQualified(directory.Trim('"')) && mayHoldPrograms?.Invoke(directory.Trim('"')) != false);
+        return string.Join(Path.PathSeparator, directories) is { Length: > 0 } filtered ? filtered : null;
+    }
 
     private static bool MayReachChild(string name) =>
         !name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)

@@ -14,7 +14,6 @@ public sealed class CommitSignerConfigurationTests
     [InlineData("gpg.minTrustLevel", "gpg.mintrustlevel")]
     [InlineData("user.signingkey", "user.signingkey")]
     [InlineData("core.sshCommand", "core.sshcommand")]
-    [InlineData("core.fsmonitor", "core.fsmonitor")]
     [InlineData("core.gitProxy", "core.gitproxy")]
     [InlineData("core.askPass", "core.askpass")]
     [InlineData("core.alternateRefsCommand", "core.alternaterefscommand")]
@@ -26,13 +25,16 @@ public sealed class CommitSignerConfigurationTests
     [InlineData("filter.media.clean", "filter.*.clean")]
     [InlineData("hook.marker.command", "hook.*.command")]
     [InlineData("protocol.ext.allow", "protocol.*.allow")]
-    [InlineData("push.pushOption", "push.pushoption")]
     [InlineData("push.gpgSign", "push.gpgsign")]
     [InlineData("ssh.variant", "ssh.variant")]
     [InlineData("remote.origin.receivepack", "remote.*.receivepack")]
     [InlineData("remote.origin.uploadpack", "remote.*.uploadpack")]
     [InlineData("remote.origin.vcs", "remote.*.vcs")]
     [InlineData("remote.origin.proxy", "remote.*.proxy")]
+    [InlineData("remote.origin.promisor", "remote.*.promisor")]
+    [InlineData("remote.origin.partialCloneFilter", "remote.*.partialclonefilter")]
+    [InlineData("extensions.partialClone", "extensions.partialclone")]
+    [InlineData("lfs.extension.marker.clean", "lfs.*.clean")]
     [InlineData("include.path", "include.path")]
     [InlineData("includeIf.gitdir:/tmp/.path", "includeif.*.path")]
     public async Task A_setting_of_the_repository_that_decides_for_the_operator_is_refused(string name, string reported)
@@ -43,11 +45,14 @@ public sealed class CommitSignerConfigurationTests
         await repository.Git("config", name, Secret);
 
         // Act
-        var run = await repository.SignHead(apply: true, expectedHead: original);
+        var run = await repository.SignHead(apply: true);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, reported);
         run.Error.ShouldContain("your own Git configuration", StringComparison.Ordinal);
+        run.Error.ShouldContain("git config --local --name-only --list", StringComparison.Ordinal);
+        run.Error.ShouldContain("--worktree", StringComparison.Ordinal);
+        run.Error.ShouldContain("includeIf \"gitdir:", StringComparison.Ordinal);
         run.Error.ShouldNotContain(Secret, StringComparison.Ordinal);
         run.Output.ShouldBe(string.Empty);
     }
@@ -200,7 +205,7 @@ public sealed class CommitSignerConfigurationTests
         File.Delete(marker);
 
         // Act
-        var run = await repository.SignBranch(apply: true, expectedHead: head);
+        var run = await repository.SignBranch(apply: true);
 
         // Assert
         run.ShouldSucceedQuietly();
@@ -220,33 +225,68 @@ public sealed class CommitSignerConfigurationTests
         File.Delete(marker);
 
         // Act
-        var run = await repository.SignBranch(apply: true, expectedHead: head);
+        var run = await repository.SignBranch(apply: true);
 
         // Assert
         run.ShouldSucceedQuietly();
         marker.ShouldNotExistAsFile();
     }
 
-    [UnixFact]
+    [UnixTheory]
     [UnsupportedOSPlatform("windows")]
-    public async Task The_check_for_changes_starts_no_monitor_and_no_filter()
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task No_file_system_monitor_runs(bool global)
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
-        var monitored = repository.AddHook("monitor", repository.At("programs"));
-        var filtered = repository.At("filtered");
-        await File.WriteAllTextAsync(Path.Join(repository.Checkout, ".git", "info", "attributes"), "* filter=marking\n", TestContext.Current.CancellationToken);
-        File.SetLastWriteTimeUtc(repository.TrackedFile, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        await repository.Configure("core.fsmonitor", repository.At("programs/monitor"));
-        await repository.Configure("filter.marking.clean", ": > " + FakeExecutable.Quote(filtered) + "; cat");
+        var marker = repository.AddHook("monitor", repository.At("programs"));
+        await repository.Git("config", global ? "--global" : "--local", "core.fsmonitor", repository.At("programs/monitor"));
+        File.Delete(marker);
 
         // Act
-        var run = await repository.SignBranch();
+        var signedBranch = await repository.SignBranch(apply: true);
+        await repository.Git("-c", "core.fsmonitor=false", "commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "fix: unsigned");
+        var signedHead = await repository.SignHead(apply: true);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "run git status once");
-        monitored.ShouldNotExistAsFile();
-        filtered.ShouldNotExistAsFile();
+        signedBranch.ShouldSucceedQuietly();
+        signedHead.ShouldSucceedQuietly();
+        marker.ShouldNotExistAsFile();
+    }
+
+    [Fact]
+    public async Task Push_options_of_the_repository_are_not_sent()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("config", "push.pushOption", "merge_request.merge_when_pipeline_succeeds");
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldSucceedQuietly("The remote accepts no push options, so Git would fail if it sent one.");
+    }
+
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_filter_that_the_repository_selects_does_not_run(bool apply)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var marker = await repository.SelectFilterForRacyFile();
+
+        // Act
+        var branch = await repository.SignBranch(apply);
+        var head = await repository.SignHead(apply);
+
+        // Assert
+        branch.Error.ShouldBe(string.Empty);
+        head.Error.ShouldBe(string.Empty);
+        marker.ShouldNotExistAsFile();
     }
 
     [UnixFact]

@@ -1,3 +1,5 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Repositories.Tests.Unit;
 
 /// <summary>A temporary directory in which the provisioner creates keys.</summary>
@@ -12,11 +14,11 @@ internal sealed class SigningKeyDirectory : IDisposable
     public string At(string name) => Path.Join(_root.Path, name);
 
     /// <summary>Creates or checks a key.</summary>
-    public static async Task<CommandRun> Create(string path, string comment = SigningKeyProvisioner.DefaultComment)
+    public static async Task<CommandRun> Create(string path, string comment = SigningKeyProvisioner.DefaultComment, Func<string, bool>? ownsDirectory = null)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await SigningKeyProvisioner.Create(path, comment, output, error, TestContext.Current.CancellationToken);
+        var exitCode = await SigningKeyProvisioner.Create(path, comment, ownsDirectory, output, error, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
@@ -26,6 +28,15 @@ internal sealed class SigningKeyDirectory : IDisposable
     /// <summary>Returns the names of all entries beside a key.</summary>
     public static string[] Names(string key) =>
         [.. Directory.GetFileSystemEntries(Path.GetDirectoryName(key)!).Select(static path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
+
+    /// <summary>Returns when the entry of the directory last changed, also by setting the mode that it already has.</summary>
+    public async Task<string> ChangeTime()
+    {
+        var result = await TestProcess.Run(
+            PathExecutableResolver.Default.Resolve("stat"), Root, ["-c", "%z", Root], TestContext.Current.CancellationToken);
+        result.ExitCode.ShouldBe(0, result.StandardError);
+        return result.StandardOutput;
+    }
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();

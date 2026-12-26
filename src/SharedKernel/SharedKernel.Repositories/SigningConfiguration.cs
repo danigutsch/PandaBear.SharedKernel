@@ -9,15 +9,15 @@ internal static class SigningConfiguration
     private const int MaxReported = 10;
 
     private static readonly string[] RefusedSections =
-        ["credential.", "filter.", "gpg.", "hook.", "http.", "include.", "includeif.", "protocol.", "url."];
+        ["credential.", "filter.", "gpg.", "hook.", "http.", "include.", "includeif.", "lfs.extension.", "protocol.", "url."];
 
     private static readonly string[] RefusedKeys =
     [
-        "core.alternaterefscommand", "core.askpass", "core.fsmonitor", "core.gitproxy", "core.sshcommand",
-        "push.gpgsign", "push.pushoption", "ssh.variant", "user.signingkey",
+        "core.alternaterefscommand", "core.askpass", "core.gitproxy", "core.sshcommand", "extensions.partialclone",
+        "push.gpgsign", "ssh.variant", "user.signingkey",
     ];
 
-    private static readonly string[] RefusedRemoteKeys = [".receivepack", ".uploadpack", ".vcs", ".proxy"];
+    private static readonly string[] RefusedRemoteKeys = [".receivepack", ".uploadpack", ".vcs", ".proxy", ".promisor", ".partialclonefilter"];
 
     /// <summary>
     /// Refuses a repository whose own configuration, or that of its worktree, holds a setting that belongs to the person. The
@@ -32,7 +32,8 @@ internal static class SigningConfiguration
         {
             throw new InvalidOperationException(
                 $"The configuration of this repository sets {string.Join(", ", refused)}. Whoever wrote the commits can write it, so it must not decide for you. "
-                + "Move a setting that you want to your own Git configuration, and remove it here.");
+                + "List the names with git config --local --name-only --list, and with --worktree instead of --local. Move a setting that you want to your own Git configuration, "
+                + "where [includeIf \"gitdir:<path>/\"] limits it to one repository, and remove it here.");
         }
     }
 

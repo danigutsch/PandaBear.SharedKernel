@@ -239,13 +239,52 @@ public sealed class SigningKeyProvisionerTests
         File.Exists(key).ShouldBe(keyExists);
     }
 
-    [UnprivilegedUnixFact]
+    [UnixFact]
     public async Task A_directory_of_another_user_holds_no_key()
     {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var key = directory.At("agent");
+
         // Act
-        var run = await SigningKeyDirectory.Create("/usr/synthetic-agent-key");
+        var run = await SigningKeyDirectory.Create(key, ownsDirectory: static _ => false);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "does not belong to you");
+        Directory.GetFileSystemEntries(directory.Root).ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task The_check_of_the_directory_changes_nothing()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var key = directory.At("agent");
+        await SigningKeyDirectory.Create(key);
+        var before = await directory.ChangeTime();
+
+        // Act
+        var run = await SigningKeyDirectory.Create(key);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        var after = await directory.ChangeTime();
+        after.ShouldBe(before);
+    }
+
+    [UnixFact]
+    public async Task A_link_to_a_directory_of_the_user_holds_a_key()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        Directory.CreateDirectory(directory.At("keys"), OwnerOnly | UnixFileMode.UserExecute);
+        Directory.CreateSymbolicLink(directory.At("linked"), directory.At("keys"));
+
+        // Act
+        var run = await SigningKeyDirectory.Create(directory.At("linked/agent"));
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        directory.At("keys/agent").ShouldExistAsFile();
     }
 }

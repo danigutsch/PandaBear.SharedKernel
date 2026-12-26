@@ -10,13 +10,15 @@ namespace SharedKernel.Repositories;
 /// commit graph, graft or replacement that could show other commits than the signed ones. A refusal quotes what a local
 /// command wrote to standard error, and never what a command that contacts a server wrote.
 /// </summary>
-/// <param name="host">Starts Git.</param>
+/// <param name="host">Starts Git, and no program of the repository.</param>
 /// <param name="directory">The top directory of the checkout.</param>
 internal sealed class SigningGit(SigningHost host, string directory)
 {
     /// <summary>The variable with the number of settings that the environment adds.</summary>
     public const string SettingCount = "GIT_CONFIG_COUNT";
 
+    private const string GitDirectoryOption = "--git-dir";
+    private const string CommonDirectoryOption = "--git-common-dir";
     private const int SettingLimit = 1000;
     private const int MaxQuotedLines = 20;
     private const int MaxQuotedLength = 160;
@@ -31,26 +33,45 @@ internal sealed class SigningGit(SigningHost host, string directory)
     /// <summary>Gets the top directory of the checkout.</summary>
     public string Directory => directory;
 
+    /// <summary>Gets what starts the other programs of the run.</summary>
+    public SigningHost Host => host;
+
     /// <summary>Gets the directories that whoever wrote the commits can write.</summary>
     public required SigningDirectories Directories { get; init; }
 
+    /// <summary>
+    /// Gets the Git directory that every call uses, or <see langword="null"/> while it is not known. Without it, each call
+    /// would search for a repository again and could find another one than the one that was checked.
+    /// </summary>
+    private string? GitDirectory { get; init; }
+
     /// <summary>Finds the checkout that contains <paramref name="directory"/> and checks who decides about keys and trust.</summary>
     /// <exception cref="InvalidOperationException">
-    /// The directory is not in a checkout, the repository has a setting that belongs to the person, or the file with the
-    /// trusted or revoked keys is inside the repository.
+    /// The directory is not in the working tree of a checkout, the repository has a setting that belongs to the person, or the
+    /// file with the trusted or revoked keys is inside the repository.
     /// </exception>
     public static async Task<SigningGit> Open(SigningHost host, string directory, CancellationToken cancellationToken)
     {
-        SigningGit start = new(host, directory) { Directories = new SigningDirectories(directory, directory, directory) };
+        var around = SigningDirectories.Around(directory);
+        SigningGit start = new(host.Restrict(around.IsOutside), directory) { Directories = around };
         await SigningConfiguration.RequireOperatorSettings(start, cancellationToken).ConfigureAwait(false);
         var paths = await start.Read(
-            ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir", "--git-common-dir"], cancellationToken).ConfigureAwait(false);
-        if (paths.ReplaceLineEndings("\n").Split('\n') is not [var top, var gitDirectory, var commonDirectory])
+            ["rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--show-toplevel", GitDirectoryOption, CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
+        if (paths.ReplaceLineEndings("\n").Split('\n') is not [var isInside, var top, var gitDirectory, var commonDirectory])
         {
             throw new InvalidOperationException("Git returned an invalid checkout.");
         }
 
-        SigningGit git = new(host, Path.GetFullPath(top)) { Directories = new SigningDirectories(top, gitDirectory, commonDirectory) };
+        if (isInside != "true")
+        {
+            throw new InvalidOperationException(
+                "The directory is not in the working tree of its own repository. Run the command in that working tree, and check core.worktree in the configuration of the repository.");
+        }
+
+        SigningDirectories directories = new(top, gitDirectory, commonDirectory);
+        SigningGit git = new(host.Restrict(directories.IsOutside), Path.GetFullPath(top)) { Directories = directories, GitDirectory = gitDirectory };
+        await git.RequireDirectories(gitDirectory, commonDirectory, cancellationToken).ConfigureAwait(false);
+        await SigningConfiguration.RequireOperatorSettings(git, cancellationToken).ConfigureAwait(false);
         foreach (var setting in (string[])["gpg.ssh.allowedSignersFile", "gpg.ssh.revocationFile"])
         {
             if (await git.FindSetting(["--type=path", "--get", setting], cancellationToken).ConfigureAwait(false) is { Length: > 0 } path)
@@ -80,11 +101,13 @@ internal sealed class SigningGit(SigningHost host, string directory)
         return result.ExitCode == 1 ? string.Empty : Text("config", result, isLocal: true);
     }
 
-    /// <summary>Returns whether the index or a tracked file differs from a commit. The comparison starts no <c>git status</c> in a submodule.</summary>
+    /// <summary>
+    /// Returns whether the index differs from a commit. The comparison reads no file of the working tree, because Git would
+    /// run a filter that the attributes of the repository select.
+    /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot compare them.</exception>
-    public async Task<bool> HasChanges(string commit, CancellationToken cancellationToken) =>
-        await Differs(["diff-index", "--quiet", "--no-ext-diff", "--ignore-submodules=dirty", "--cached", commit, "--"], cancellationToken).ConfigureAwait(false)
-        || await Differs(["diff-files", "--quiet", "--no-ext-diff", "--ignore-submodules=dirty"], cancellationToken).ConfigureAwait(false);
+    public async Task<bool> HasStagedChanges(string commit, CancellationToken cancellationToken) =>
+        await Differs(["diff-index", "--quiet", "--no-ext-diff", "--ignore-submodules=dirty", "--cached", commit, "--"], cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs a local command and returns its output without the last line break.</summary>
     /// <exception cref="InvalidOperationException">The command failed.</exception>
@@ -236,6 +259,15 @@ internal sealed class SigningGit(SigningHost host, string directory)
         result.StandardError.Split('\n', MaxQuotedLines + 1).Take(MaxQuotedLines).Where(static line => !string.IsNullOrWhiteSpace(line))
             .Select(static line => "\n" + SigningPreview.QuoteMarker + (line.Length > MaxQuotedLength ? line[..MaxQuotedLength] + "..." : line)));
 
+    private async Task RequireDirectories(string gitDirectory, string commonDirectory, CancellationToken cancellationToken)
+    {
+        var found = await Read(["rev-parse", "--path-format=absolute", GitDirectoryOption, CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
+        if (found.ReplaceLineEndings("\n") != gitDirectory + "\n" + commonDirectory)
+        {
+            throw new InvalidOperationException("The working tree leads to another repository than the one that was checked.");
+        }
+    }
+
     private async Task<bool> Differs(string[] arguments, CancellationToken cancellationToken)
     {
         var result = await Query(arguments, cancellationToken).ConfigureAwait(false);
@@ -254,6 +286,12 @@ internal sealed class SigningGit(SigningHost host, string directory)
             && !(int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var settings) && settings < SettingLimit))
         {
             throw new InvalidOperationException($"{SettingCount} must be a number from 0 to {(SettingLimit - 1).ToString(CultureInfo.InvariantCulture)}.");
+        }
+
+        if (GitDirectory is not null)
+        {
+            start.Environment["GIT_DIR"] = GitDirectory;
+            start.Environment["GIT_WORK_TREE"] = directory;
         }
 
         start.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";

@@ -46,24 +46,23 @@ public sealed class CommitSignerReviewTests
     }
 
     [Fact]
-    public async Task A_branch_that_changed_after_its_preview_is_not_signed()
+    public async Task A_branch_with_another_commit_than_the_preview_is_not_signed()
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
-        var reviewed = await repository.Id("HEAD");
-        var preview = await repository.SignBranch();
+        var original = await repository.Id("HEAD");
+        var review = await repository.ReviewBranch();
         await repository.AddCommit("fix: added after the review");
         var changed = await repository.Id("HEAD");
 
         // Act
-        var run = await repository.SignBranch(apply: true, expectedHead: reviewed);
+        var run = await repository.SignBranch(apply: true, review: review);
 
         // Assert
-        preview.Output.ShouldContain($"\ncommit: {reviewed}\n", StringComparison.Ordinal);
-        run.ShouldFail(ToolExitCodes.NoResult, "is not the reviewed commit");
+        run.ShouldNeedAnotherReview();
         await repository.ShouldStillBeAt(changed);
         var tip = await repository.OriginTip();
-        tip.ShouldBe(reviewed);
+        tip.ShouldBe(original);
     }
 
     [Fact]
@@ -71,15 +70,15 @@ public sealed class CommitSignerReviewTests
     {
         // Arrange
         using var repository = await SigningRepository.WithUnsignedHead();
-        var reviewed = await repository.Id("HEAD");
+        var review = await repository.ReviewHead();
         await repository.AddCommit("fix: added after the review");
         var changed = await repository.Id("HEAD");
 
         // Act
-        var run = await repository.SignHead(apply: true, expectedHead: reviewed);
+        var run = await repository.SignHead(apply: true, review: review);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "is not the reviewed commit");
+        run.ShouldNeedAnotherReview();
         await repository.ShouldStillBeAt(changed);
     }
 
@@ -87,19 +86,182 @@ public sealed class CommitSignerReviewTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("HEAD")]
-    public async Task Applying_needs_the_full_ID_of_the_reviewed_commit(string? expectedHead)
+    [InlineData("0123456789abcdef")]
+    public async Task Applying_needs_a_complete_review_value(string? review)
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
 
         // Act
-        var head = await repository.SignHead(apply: true, expectedHead: expectedHead);
-        var branch = await repository.SignBranch(apply: true, expectedHead: expectedHead);
+        var head = await repository.SignHead(apply: true, review: review);
+        var branch = await repository.SignBranch(apply: true, review: review);
 
         // Assert
-        head.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        branch.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        head.ShouldFail(ToolExitCodes.NoResult, "64 hexadecimal digits");
+        branch.ShouldFail(ToolExitCodes.NoResult, "64 hexadecimal digits");
         await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task The_beginning_of_the_right_value_is_not_enough()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var review = await repository.ReviewBranch();
+
+        // Act
+        var run = await repository.SignBranch(apply: true, review: review[..12]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "64 hexadecimal digits");
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task A_review_value_in_mixed_case_is_accepted()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var head = await repository.ReviewHead();
+        var mixed = string.Concat(head.Select(static (digit, index) => index % 2 == 0 ? char.ToUpperInvariant(digit) : digit));
+
+        // Act
+        var run = await repository.SignHead(apply: true, review: mixed);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+    }
+
+    [Fact]
+    public async Task A_value_for_the_other_command_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var head = await repository.ReviewHead();
+        var branch = await repository.ReviewBranch();
+
+        // Act
+        var signedHead = await repository.SignHead(apply: true, review: branch);
+        var signedBranch = await repository.SignBranch(apply: true, review: head);
+
+        // Assert
+        signedHead.ShouldNeedAnotherReview();
+        signedBranch.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task Another_push_target_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.PublishTopicAs("release");
+        var review = await repository.ReviewBranch();
+        await repository.Git("config", "branch.topic.merge", "refs/heads/release");
+
+        // Act
+        var run = await repository.SignBranch(apply: true, review: review);
+
+        // Assert
+        run.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+        var release = await repository.OriginTip("release");
+        var head = await repository.Id("HEAD");
+        release.ShouldBe(head);
+    }
+
+    [Fact]
+    public async Task Another_push_address_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var review = await repository.ReviewBranch();
+        await repository.Git("config", "remote.origin.pushurl", await repository.CopyOrigin("other.git"));
+
+        // Act
+        var run = await repository.SignBranch(apply: true, review: review);
+
+        // Assert
+        run.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+        var other = await repository.Git("--git-dir", repository.At("other.git"), "rev-parse", "refs/heads/topic");
+        var head = await repository.Id("HEAD");
+        other.ShouldBe(head);
+    }
+
+    [Theory]
+    [InlineData("user.email")]
+    [InlineData("committer.email")]
+    [InlineData("committer.name")]
+    public async Task Another_committer_than_the_reviewed_one_is_refused(string setting)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var headReview = await repository.ReviewHead();
+        var branchReview = await repository.ReviewBranch();
+        await repository.Git("config", setting, "agent@example.invalid");
+
+        // Act
+        var head = await repository.SignHead(apply: true, review: headReview);
+        var branch = await repository.SignBranch(apply: true, review: branchReview);
+
+        // Assert
+        head.ShouldNeedAnotherReview();
+        branch.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task Another_base_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var review = await repository.ReviewBranch();
+        var first = await repository.Id("HEAD^");
+        await repository.MoveOrigin(first, "main");
+        await repository.Git("update-ref", "refs/remotes/origin/main", first);
+
+        // Act
+        var run = await repository.SignBranch(apply: true, review: review);
+
+        // Assert
+        run.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task Another_key_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var headReview = await repository.ReviewHead();
+        var branchReview = await repository.ReviewBranch();
+        await repository.ReplaceKey();
+
+        // Act
+        var head = await repository.SignHead(apply: true, review: headReview);
+        var branch = await repository.SignBranch(apply: true, review: branchReview);
+
+        // Assert
+        head.ShouldNeedAnotherReview();
+        branch.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task A_replacement_object_does_not_hide_the_reviewed_commit()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var replacement = await repository.Git("commit-tree", "HEAD^{tree}", "-p", "HEAD^", "-m", "docs: harmless");
+        await repository.Git("replace", "HEAD", replacement);
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.Output.ShouldContain("fix: second topic change", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("docs: harmless", StringComparison.Ordinal);
     }
 
     [UnixTheory]

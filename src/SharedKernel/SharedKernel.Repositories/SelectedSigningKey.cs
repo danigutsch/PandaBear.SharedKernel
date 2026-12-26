@@ -23,9 +23,12 @@ internal sealed class SelectedSigningKey
     /// <summary>Gets the fingerprint of the SSH key, or of the primary GPG key.</summary>
     public string Fingerprint { get; }
 
+    /// <summary>Gets the value of <c>gpg.format</c> that makes signatures of this kind.</summary>
+    public string Format => _isSsh ? "ssh" : "openpgp";
+
     /// <summary>Reads the configuration and finds the key.</summary>
     /// <exception cref="InvalidOperationException">No usable key is configured, or it is a file inside the repository.</exception>
-    public static async Task<SelectedSigningKey> Read(SigningHost host, SigningGit git, CancellationToken cancellationToken)
+    public static async Task<SelectedSigningKey> Read(SigningGit git, CancellationToken cancellationToken)
     {
         var value = await git.FindSetting(["--get", Setting], cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(value))
@@ -36,8 +39,8 @@ internal sealed class SelectedSigningKey
         var format = await git.FindSetting(["--get", "gpg.format"], cancellationToken).ConfigureAwait(false);
         return format switch
         {
-            "ssh" => new SelectedSigningKey(git, value, isSsh: true, await ReadSshFingerprint(host, git, value, cancellationToken).ConfigureAwait(false)),
-            "" or "openpgp" => new SelectedSigningKey(git, value, isSsh: false, await ReadGpgFingerprint(host, git, value, cancellationToken).ConfigureAwait(false)),
+            "ssh" => new SelectedSigningKey(git, value, isSsh: true, await ReadSshFingerprint(git, value, cancellationToken).ConfigureAwait(false)),
+            "" or "openpgp" => new SelectedSigningKey(git, value, isSsh: false, await ReadGpgFingerprint(git, value, cancellationToken).ConfigureAwait(false)),
             _ => throw new InvalidOperationException("gpg.format must be ssh or openpgp, because the key of another format cannot be compared with a signature."),
         };
     }
@@ -64,7 +67,7 @@ internal sealed class SelectedSigningKey
     public async Task<bool> Signed(string commit, CancellationToken cancellationToken) =>
         await _git.Read(["log", "-1", _isSsh ? "--format=%GF" : "--format=%GP", commit], cancellationToken).ConfigureAwait(false) == Fingerprint;
 
-    private static async Task<string> ReadSshFingerprint(SigningHost host, SigningGit git, string value, CancellationToken cancellationToken)
+    private static async Task<string> ReadSshFingerprint(SigningGit git, string value, CancellationToken cancellationToken)
     {
         var literal = FindLiteral(value);
         var source = "-";
@@ -75,9 +78,9 @@ internal sealed class SelectedSigningKey
             git.Directories.RequireOutside(Setting, source);
         }
 
-        var start = host.Describe("ssh-keygen", git.Directory, ["-E", "sha256", "-lf", source]);
+        var start = git.Host.Describe("ssh-keygen", git.Directory, ["-E", "sha256", "-lf", source]);
         var input = literal is null ? [] : Encoding.UTF8.GetBytes(literal + "\n");
-        var result = await host.Run(start, input, interactive: false, cancellationToken).ConfigureAwait(false);
+        var result = await git.Host.Run(start, input, interactive: false, cancellationToken).ConfigureAwait(false);
         var fields = Encoding.UTF8.GetString(result.StandardOutput.Span).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return result.ExitCode == 0 && fields is [_, var fingerprint, ..]
             ? fingerprint
@@ -95,12 +98,12 @@ internal sealed class SelectedSigningKey
         return value.StartsWith("ssh-", StringComparison.Ordinal) ? value : null;
     }
 
-    private static async Task<string> ReadGpgFingerprint(SigningHost host, SigningGit git, string value, CancellationToken cancellationToken)
+    private static async Task<string> ReadGpgFingerprint(SigningGit git, string value, CancellationToken cancellationToken)
     {
         var programs = await git.FindSetting(["--type=path", "--get-regexp", @"^gpg\.(openpgp\.)?program$"], cancellationToken).ConfigureAwait(false);
         var program = programs.Split('\n')[^1].Split(' ', 2) is [_, var configured] ? configured : "gpg";
-        var start = host.Describe(program, git.Directory, ["--batch", "--no-tty", "--with-colons", "--list-secret-keys", "--", value.TrimEnd('!')]);
-        var result = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, cancellationToken).ConfigureAwait(false);
+        var start = git.Host.Describe(program, git.Directory, ["--batch", "--no-tty", "--with-colons", "--list-secret-keys", "--", value.TrimEnd('!')]);
+        var result = await git.Host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, cancellationToken).ConfigureAwait(false);
         var records = Encoding.UTF8.GetString(result.StandardOutput.Span).Split('\n').Select(static line => line.TrimEnd('\r').Split(':')).ToArray();
         var primaries = records.Index()
             .Where(static record => record.Item[0] == "sec")

@@ -103,6 +103,39 @@ public sealed class CommitSignerBranchTests
     }
 
     [Fact]
+    public async Task Names_of_the_repository_cannot_control_the_terminal()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("branch", "--quiet", "--move", "topic\u202eeno");
+        await repository.Git("remote", "rename", "origin", "ori\u0085gin");
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: await repository.Id("main"));
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain("refs/heads/topic\\u202Eeno", StringComparison.Ordinal);
+        run.Output.ShouldContain("ori\\u0085gin", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("\u202e", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("\u0085", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_typed_escape_does_not_look_like_an_escaped_character()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddCommit("fix: typed \\u202E text");
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.Output.ShouldContain("fix: typed \\\\u202E text", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_log_that_shows_signatures_does_not_change_the_message()
     {
         // Arrange
@@ -155,7 +188,8 @@ public sealed class CommitSignerBranchTests
         lines.ShouldContain("  | commit: 0000000000000000000000000000000000000000");
         lines.Count(static line => line.StartsWith("commit: ", StringComparison.Ordinal)).ShouldBe(1);
         lines[0].ShouldStartWith("preview: Sign 3 commit(s) of refs/heads/topic", StringComparison.Ordinal);
-        lines[^1].ShouldBe(lines[0], "The summary is repeated below the message.");
+        lines[^2].ShouldBe(lines[0], "The summary is repeated below the message.");
+        lines[^1].ShouldMatch("^review: [0-9a-f]{64}$");
     }
 
     [UnixFact]

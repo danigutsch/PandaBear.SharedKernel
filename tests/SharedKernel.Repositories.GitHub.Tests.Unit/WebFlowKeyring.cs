@@ -52,8 +52,9 @@ internal sealed class WebFlowKeyring : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
+        ExecutableMap programs = new([new("gpg", At("gpg"))]);
         var host = new SigningHost(
-            new ExecutableMap([new("gpg", At("gpg"))]),
+            _ => programs,
             new Dictionary<string, string?>(StringComparer.Ordinal) { ["GH_TOKEN"] = "credential-marker" },
             TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         var exitCode = await GitHubWebFlowKey.Import(At("key.asc"), host, apply, output, error, TestContext.Current.CancellationToken);

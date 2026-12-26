@@ -45,23 +45,22 @@ internal sealed class SigningRemote
         return remote;
     }
 
-    /// <summary>Returns the tip of a branch.</summary>
+    /// <summary>Returns the tip of a branch, and that of the base when the remote has it.</summary>
     /// <param name="target">The complete name of the branch.</param>
+    /// <param name="baseBranch">The complete name of the base on the remote, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The branch is the default branch of the remote or does not exist.</exception>
-    public async Task<string> ReadTip(string target, CancellationToken cancellationToken)
+    public async Task<(string Tip, string? BaseTip)> ReadTips(string target, string? baseBranch, CancellationToken cancellationToken)
     {
-        var answer = await Ask(["ls-remote", "--symref", "--", _name, "HEAD", target], cancellationToken).ConfigureAwait(false);
+        string[] names = baseBranch is null ? ["HEAD", target] : ["HEAD", target, baseBranch];
+        var answer = await Ask(["ls-remote", "--symref", "--", _name, .. names], cancellationToken).ConfigureAwait(false);
         var lines = answer.ReplaceLineEndings("\n").Split('\n');
         if (lines.Contains($"ref: {target}\tHEAD", StringComparer.Ordinal))
         {
             throw new InvalidOperationException("The default branch of the remote cannot be replaced.");
         }
 
-        var tip = Array.Find(lines, line => line.EndsWith("\t" + target, StringComparison.Ordinal))?.Split('\t')[0];
-        return tip is { Length: 40 or 64 } && tip.All(char.IsAsciiHexDigit)
-            ? tip
-            : throw new InvalidOperationException("The selected remote branch no longer exists.");
+        return (FindTip(lines, target) ?? throw new InvalidOperationException("The selected remote branch no longer exists."), FindTip(lines, baseBranch));
     }
 
     /// <summary>
@@ -81,6 +80,9 @@ internal sealed class SigningRemote
             ["push", "--no-follow-tags", "--recurse-submodules=no", $"--force-with-lease={target}:{reviewedTip}", "--", _name, $"{commit}:{target}"],
             cancellationToken).ConfigureAwait(false);
     }
+
+    private static string? FindTip(string[] lines, string? name) =>
+        Array.Find(lines, line => line.EndsWith("\t" + name, StringComparison.Ordinal))?.Split('\t')[0] is { } tip && SigningGit.IsCommitId(tip) ? tip : null;
 
     private async Task RequireFinalAddress(CancellationToken cancellationToken)
     {

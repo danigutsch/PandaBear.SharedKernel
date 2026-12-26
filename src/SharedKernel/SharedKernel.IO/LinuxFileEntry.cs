@@ -15,7 +15,11 @@ internal static partial class LinuxFileEntry
     public const uint Type = 1;
     /// <summary>Requests the Linux statx inode number.</summary>
     public const uint Inode = 0x100;
-    private const uint ModeLinksOwner = 2 | 4 | 8;
+    /// <summary>Requests the Linux statx numeric owner.</summary>
+    public const uint Owner = 8;
+    /// <summary>Stands for the working directory in place of a retained directory descriptor.</summary>
+    public const int WorkingDirectory = -100;
+    private const uint ModeLinksOwner = 2 | 4 | Owner;
 
     /// <summary>Opens an entry relative to a retained directory and verifies its requested type and ownership.</summary>
     /// <exception cref="IOException">The entry cannot be opened or fails its requested attribute checks.</exception>
@@ -87,7 +91,8 @@ internal static partial class LinuxFileEntry
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int Statx(SafeFileHandle file, string path, int flags, uint fields, out LinuxFileStatus status);
 
+    /// <summary>Returns the numeric effective user of the process.</summary>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("libc", EntryPoint = "geteuid")]
-    private static partial uint EffectiveUser();
+    public static partial uint EffectiveUser();
 }

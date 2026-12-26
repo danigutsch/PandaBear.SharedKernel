@@ -24,7 +24,13 @@ public static class SigningKeyProvisioner
     /// <returns>0 when the pair exists, matches and belongs only to the user, and 2 otherwise, also on Windows, which has no Unix permissions.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
+        await Create(path, comment, null, output, error, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Creates or checks a key pair, with another answer to who owns its directory when a test gives one.</summary>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    internal static async Task<int> Create(
+        string path, string comment, Func<string, bool>? ownsDirectory, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(comment);
@@ -47,7 +53,7 @@ public static class SigningKeyProvisioner
                 throw new ArgumentException("The comment must be one line of at most 100 characters that does not start with '-'.");
             }
 
-            var pair = new SigningKeyPair(SigningHost.Default, Path.GetFullPath(path));
+            var pair = new SigningKeyPair(SigningHost.Default, Path.GetFullPath(path), ownsDirectory ?? SigningKeyPair.OwnsDirectory);
             var retained = await pair.CreatePrivateKey(comment, cancellationToken).ConfigureAwait(false);
             if (retained is not null)
             {

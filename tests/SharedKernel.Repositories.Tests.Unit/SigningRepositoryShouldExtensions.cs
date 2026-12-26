@@ -1,3 +1,5 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Repositories.Tests.Unit;
 
 /// <summary>Checks the state of a <see cref="SigningRepository"/>.</summary>
@@ -12,6 +14,13 @@ internal static class SigningRepositoryShouldExtensions
         var subject = await repository.Git("log", "-1", "--format=%s");
         subject.ShouldBe("fix: second topic change", "The local branch keeps its commits.");
         await repository.ShouldHaveNoRecoveryReference();
+    }
+
+    /// <summary>Checks that a run was refused because something differs from what the preview showed.</summary>
+    public static void ShouldNeedAnotherReview(this CommandRun run)
+    {
+        run.ShouldFail(ToolExitCodes.NoResult, "Run the preview again and review it");
+        run.Output.ShouldBe(string.Empty, "Nothing is proposed that could pass for the reviewed preview.");
     }
 
     /// <summary>Checks that a refused run signed and moved nothing.</summary>

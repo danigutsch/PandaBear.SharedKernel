@@ -72,6 +72,28 @@ public sealed class CommitSignerHeadTests
     }
 
     [Fact]
+    public async Task A_head_with_the_signature_of_another_trusted_key_needs_that_of_the_selected_key()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        await repository.Git("commit", "--quiet", "--allow-empty", "-S", "-m", "signed by another key");
+        var other = await repository.Id("HEAD");
+        await repository.ReplaceKey();
+
+        // Act
+        var preview = await repository.SignHead();
+        var applied = await repository.SignHead(apply: true);
+
+        // Assert
+        preview.ExitCode.ShouldBe(ToolExitCodes.Failed, preview.Error);
+        preview.Output.ShouldContain($"\ncommit: {other}\n", StringComparison.Ordinal);
+        applied.ShouldSucceedQuietly();
+        var signer = await repository.Git("log", "-1", "--format=%GF");
+        var expected = await repository.Fingerprint();
+        expected.ShouldContain(signer, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_signature_that_the_repository_does_not_trust_leaves_the_branch_alone()
     {
         // Arrange

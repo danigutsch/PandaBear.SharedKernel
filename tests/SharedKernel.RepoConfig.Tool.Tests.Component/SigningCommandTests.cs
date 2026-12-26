@@ -12,16 +12,17 @@ public sealed class SigningCommandTests
     {
         // Arrange
         using var repository = await OperatorRepository.WithUnsignedHead();
-        var head = await repository.Git("rev-parse", "HEAD");
 
         // Act
         var preview = await repository.Run("signing", "sign-head");
-        var applied = await repository.Run("signing", "sign-head", "--force", "--expected-head", head);
+        var review = preview.Output.TrimEnd().Split('\n')[^1].TrimEnd();
+        var applied = await repository.Run("signing", "sign-head", "--force", "--review", review.Split(' ')[^1]);
         var repeated = await repository.Run("signing", "sign-head");
 
         // Assert
         preview.ExitCode.ShouldBe(1, preview.Error);
         preview.Output.ShouldStartWith("preview: Sign ", StringComparison.Ordinal);
+        review.ShouldStartWith("review: ", StringComparison.Ordinal);
         applied.ShouldSucceedQuietly();
         repeated.ShouldSucceedQuietly();
         await repository.Git("verify-commit", "HEAD");
@@ -32,17 +33,33 @@ public sealed class SigningCommandTests
     [Theory]
     [InlineData("sign-head")]
     [InlineData("sign-branch")]
-    public async Task Applying_refuses_another_commit_than_the_reviewed_one(string command)
+    public async Task Applying_refuses_an_incomplete_review_value(string command)
     {
         // Arrange
         using var repository = await OperatorRepository.WithUnsignedHead();
         var head = await repository.Git("rev-parse", "HEAD");
 
         // Act
-        var run = await repository.Run("signing", command, "--force", "--expected-head", new string('1', 40));
+        var run = await repository.Run("signing", command, "--force", "--review", new string('1', 63));
 
         // Assert
-        run.ShouldFail(2, "is not the reviewed commit");
+        run.ShouldFail(2, "64 hexadecimal digits");
+        var current = await repository.Git("rev-parse", "HEAD");
+        current.ShouldBe(head);
+    }
+
+    [Fact]
+    public async Task Applying_refuses_the_value_of_another_preview()
+    {
+        // Arrange
+        using var repository = await OperatorRepository.WithUnsignedHead();
+        var head = await repository.Git("rev-parse", "HEAD");
+
+        // Act
+        var run = await repository.Run("signing", "sign-head", "--force", "--review", new string('1', 64));
+
+        // Assert
+        run.ShouldFail(2, "Run the preview again and review it.");
         var current = await repository.Git("rev-parse", "HEAD");
         current.ShouldBe(head);
     }
@@ -69,7 +86,7 @@ public sealed class SigningCommandTests
         var head = await repository.Git("rev-parse", "HEAD");
 
         // Act
-        var run = await repository.Run("signing", "sign-branch", "--base", head, "--force", "--expected-head", head);
+        var run = await repository.Run("signing", "sign-branch", "--base", head, "--force", "--review", new string('1', 64));
 
         // Assert
         run.ShouldFail(2, "no commits beyond its base");
@@ -142,7 +159,7 @@ public sealed class SigningCommandTests
     [Theory]
     [InlineData("sign-tag")]
     [InlineData("sign-head", "--force")]
-    [InlineData("sign-head", "--force", "--expected-head", "")]
+    [InlineData("sign-head", "--force", "--review", "")]
     [InlineData("sign-branch", "--force")]
     [InlineData("create-key")]
     [InlineData("create-key", "--path", "")]

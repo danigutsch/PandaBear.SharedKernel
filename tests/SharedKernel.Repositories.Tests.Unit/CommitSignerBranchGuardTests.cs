@@ -163,18 +163,23 @@ public sealed class CommitSignerBranchGuardTests
     }
 
     [Fact]
-    public async Task Uncommitted_changes_are_refused()
+    public async Task Unstaged_changes_are_no_obstacle_and_survive()
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
-        await repository.WriteTracked("dirty");
+        await repository.WriteTracked("unstaged");
 
         // Act
         var run = await repository.SignBranch(apply: true);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "Commit or set aside tracked changes");
-        await repository.ShouldHaveUnchangedTopic();
+        run.ShouldSucceedQuietly();
+        var text = await File.ReadAllTextAsync(repository.TrackedFile, TestContext.Current.CancellationToken);
+        text.ShouldBe("unstaged");
+        var committed = await repository.Git("show", "HEAD:tracked");
+        committed.ShouldBe("topic", "The signed commit has the reviewed content.");
+        var staged = await repository.Git("diff", "--cached", "--name-only");
+        staged.ShouldBe(string.Empty, "The index still matches the branch.");
     }
 
     [Fact]
@@ -189,7 +194,7 @@ public sealed class CommitSignerBranchGuardTests
         var run = await repository.SignBranch(apply: true);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "Commit or set aside tracked changes");
+        run.ShouldFail(ToolExitCodes.NoResult, "staged changes");
         await repository.ShouldHaveUnchangedTopic();
     }
 

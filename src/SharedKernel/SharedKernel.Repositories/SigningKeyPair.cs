@@ -8,8 +8,9 @@ namespace SharedKernel.Repositories;
 /// <summary>The files of an Ed25519 key pair and the <c>ssh-keygen</c> calls on them.</summary>
 /// <param name="host">Starts <c>ssh-keygen</c>.</param>
 /// <param name="path">The fully qualified path of the private key.</param>
+/// <param name="ownsDirectory">Returns whether the user owns a directory.</param>
 [UnsupportedOSPlatform("windows")]
-internal sealed class SigningKeyPair(SigningHost host, string path)
+internal sealed class SigningKeyPair(SigningHost host, string path, Func<string, bool> ownsDirectory)
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const int MaxKeyBytes = 16 * 1024;
@@ -43,7 +44,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
             var draft = Path.Join(staging.FullName, "key");
             await Keygen(["-q", "-t", "ed25519", "-N", "", "-C", comment, "-f", draft], cancellationToken).ConfigureAwait(false);
             var retained = RetainPublicKey();
-            await Publish(draft, cancellationToken).ConfigureAwait(false);
+            await PublishUnlessPresent(draft, cancellationToken).ConfigureAwait(false);
             return retained;
         }
         finally
@@ -51,6 +52,11 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
             staging.Delete(recursive: true);
         }
     }
+
+    /// <summary>Returns whether the user owns a directory, or the directory that a link leads to.</summary>
+    /// <exception cref="IOException">The owner of the directory cannot be read.</exception>
+    public static bool OwnsDirectory(string directory) =>
+        OperatingSystem.IsLinux() ? LinuxDirectory.IsOwnedByCurrentUser(FilePaths.ResolveLinks(directory)) : AcceptsItsOwnMode(directory);
 
     /// <summary>Checks the pair, after it derived the public key when that is absent, and returns the public key.</summary>
     /// <exception cref="InvalidOperationException">
@@ -81,7 +87,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
     {
         if (!OperatingSystem.IsLinux())
         {
-            RequireOwner(path);
+            RequireOwner(path, AcceptsItsOwnMode(path));
             return;
         }
 
@@ -102,25 +108,38 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
             throw new InvalidOperationException("The group or others can write to the directory of the private key, so they could replace it. Use a directory of your own.");
         }
 
-        RequireOwner(_directory);
+        RequireOwner(_directory, ownsDirectory(_directory));
     }
 
-    /// <summary>Sets the mode that the entry already has, which the system allows only to its owner and to root.</summary>
-    private static void RequireOwner(string entry)
+    private static void RequireOwner(string entry, bool isOwned)
+    {
+        if (!isOwned)
+        {
+            throw new InvalidOperationException($"{entry} does not belong to you.");
+        }
+    }
+
+    /// <summary>
+    /// Sets the mode that the entry already has, which the system allows only to its owner and to root. It stands in where no
+    /// API tells the owner.
+    /// </summary>
+    private static bool AcceptsItsOwnMode(string entry)
     {
         try
         {
             File.SetUnixFileMode(entry, File.GetUnixFileMode(entry));
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new InvalidOperationException($"{entry} does not belong to you, or it is read-only.");
+            return false;
         }
     }
 
     private static string[] Fields(string key) => key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-    private async Task Publish(string draft, CancellationToken cancellationToken)
+    /// <summary>Publishes the new key, unless another run published its key first. That key wins, and the caller checks it.</summary>
+    private async Task PublishUnlessPresent(string draft, CancellationToken cancellationToken)
     {
         var key = await File.ReadAllBytesAsync(draft, cancellationToken).ConfigureAwait(false);
         try
@@ -129,7 +148,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path)
         }
         catch (IOException) when (File.Exists(path))
         {
-            // WHY: Another run published its key first. That key wins, and the caller checks it.
+            return;
         }
         finally
         {

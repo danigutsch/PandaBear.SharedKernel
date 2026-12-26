@@ -18,8 +18,10 @@ internal sealed class SigningRepository : IDisposable
     /// <summary>The value of every forge token variable that the signer inherits.</summary>
     public const string TokenMarker = "credential-marker";
 
-    /// <summary>Stands for the commit that is at the tip when the signer starts.</summary>
-    public const string CurrentHead = "current";
+    /// <summary>Stands for the review value that a preview shows right before the signer starts.</summary>
+    public const string CurrentReview = "current";
+
+    private const string ReviewLabel = "review: ";
     private const string DenyNonFastForwards = "receive.denyNonFastForwards";
 
     private readonly TemporaryDirectory _root = new();
@@ -46,8 +48,8 @@ internal sealed class SigningRepository : IDisposable
         Directory.CreateDirectory(Checkout);
     }
 
-    /// <summary>Gets the programs that the signer finds: those of this machine, unless a test sets another one.</summary>
-    public ExecutableMap Executables { get; } = new(PathExecutableResolver.Default.Find);
+    /// <summary>Gets the programs that the signer finds: those of its <c>PATH</c>, unless a test sets another one.</summary>
+    public ExecutableMap Executables { get; } = new();
 
     /// <summary>Gets the checkout, whose path has a space.</summary>
     public string Checkout => At("topic checkout");
@@ -201,6 +203,74 @@ internal sealed class SigningRepository : IDisposable
     /// <summary>Creates a commit that another writer could publish on top of the topic.</summary>
     public async Task<string> ConcurrentCommit() => await Git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "concurrent publication");
 
+    /// <summary>Copies the bare remote to a second one and returns its push address.</summary>
+    public async Task<string> CopyOrigin(string name)
+    {
+        await TestGit.Run(_root.Path, ["clone", "--quiet", "--bare", Origin, At(name)], Cancellation);
+        return Address.Replace(Path.GetFileName(Origin), name, StringComparison.Ordinal);
+    }
+
+    /// <summary>Publishes the topic also as another branch, which the checkout has fetched.</summary>
+    public async Task PublishTopicAs(string branch)
+    {
+        var head = await Id("HEAD");
+        await MoveOrigin(head, branch);
+        await Git("update-ref", "refs/remotes/origin/" + branch, head);
+    }
+
+    /// <summary>
+    /// Copies the Git directory of the checkout into another directory. The copy names a program that leaves a file when it
+    /// checks or makes a signature, and the configuration of the checkout names the directory as its working tree.
+    /// </summary>
+    /// <param name="directory">The full path of the other directory.</param>
+    /// <param name="checkout">The full path of the checkout whose configuration changes, when it is not <see cref="Checkout"/>.</param>
+    /// <returns>The path of the file that the program leaves.</returns>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task<string> PlantNestedRepository(string directory, string? checkout = null)
+    {
+        var marker = At("nested-ran");
+        var program = At("nested-program");
+        FakeExecutable.WriteMarker(program, marker);
+        Directory.CreateDirectory(directory);
+        await TestGit.Run(_root.Path, ["clone", "--quiet", "--no-hardlinks", Checkout, Path.Join(directory, "copy")], Cancellation);
+        Directory.Move(Path.Join(directory, "copy", ".git"), Path.Join(directory, ".git"));
+        await Git(directory, ["remote", "set-url", "--push", "origin", Address]);
+        await Git(directory, ["config", "gpg.program", program]);
+        await Git(directory, ["config", "gpg.ssh.program", program]);
+        await Git(checkout ?? Checkout, ["config", "core.worktree", directory]);
+        return marker;
+    }
+
+    /// <summary>
+    /// Makes the operator's own filter leave a file when it runs, and lets the repository select it for a tracked file whose
+    /// time stamp is not older than the index, so that Git compares the content of the file.
+    /// </summary>
+    /// <returns>The path of the file that the filter leaves.</returns>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task<string> SelectFilterForRacyFile()
+    {
+        var marker = At("filtered");
+        File.SetLastWriteTimeUtc(TrackedFile, new DateTime(2100, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        await Git("update-index", "--refresh");
+        await File.WriteAllTextAsync(Path.Join(Checkout, ".git", "info", "attributes"), "* filter=marking\n", Cancellation);
+        await Configure("filter.marking.clean", ": > " + FakeExecutable.Quote(marker) + "; cat");
+        return marker;
+    }
+
+    /// <summary>Puts a program that leaves a file into a directory at the front of the signer's <c>PATH</c>.</summary>
+    /// <param name="program">The name of the program.</param>
+    /// <param name="directory">The full path of its directory.</param>
+    /// <param name="entry">The entry of the <c>PATH</c>, when it is not <paramref name="directory"/>.</param>
+    /// <returns>The path of the file that the program leaves.</returns>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public string PlantProgram(string program, string directory, string? entry = null)
+    {
+        var marker = At("planted-ran");
+        FakeExecutable.WriteMarker(Path.Join(directory, program), marker);
+        Inherit("PATH", (entry ?? directory) + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
+        return marker;
+    }
+
     /// <summary>Makes the signing program switch the checkout to the branch <c>other</c> before it signs.</summary>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task SwitchDuringSignature()
@@ -309,29 +379,41 @@ internal sealed class SigningRepository : IDisposable
         return concurrent;
     }
 
-    /// <summary>Signs the head. Applying names <paramref name="expectedHead"/> as the commit that was reviewed.</summary>
-    public async Task<CommandRun> SignHead(bool apply = false, string? directory = null, string? expectedHead = CurrentHead)
+    /// <summary>Signs the head. Applying names <paramref name="review"/> as the value that the person reviewed.</summary>
+    public async Task<CommandRun> SignHead(bool apply = false, string? directory = null, string? review = CurrentReview)
     {
+        var reviewed = review != CurrentReview ? review : apply ? await ReviewHead(directory) : null;
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, await Reviewed(apply, expectedHead), output, error, Cancellation);
+        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, reviewed, output, error, Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
-    /// <summary>Signs the branch. Applying names <paramref name="expectedHead"/> as the tip that was reviewed.</summary>
-    public async Task<CommandRun> SignBranch(bool apply = false, string baseRevision = "origin/main", string? expectedHead = CurrentHead)
+    /// <summary>Signs the branch. Applying names <paramref name="review"/> as the value that the person reviewed.</summary>
+    public async Task<CommandRun> SignBranch(bool apply = false, string baseRevision = "origin/main", string? review = CurrentReview)
     {
+        var reviewed = review != CurrentReview ? review : apply ? await ReviewBranch(baseRevision) : null;
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, await Reviewed(apply, expectedHead), output, error, Cancellation);
+        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, reviewed, output, error, Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
+
+    /// <summary>Returns the review value that a preview of the head shows now.</summary>
+    public async Task<string> ReviewHead(string? directory = null) => FindReview(await SignHead(directory: directory));
+
+    /// <summary>Returns the review value that a preview of the branch shows now.</summary>
+    public async Task<string> ReviewBranch(string baseRevision = "origin/main") => FindReview(await SignBranch(baseRevision: baseRevision));
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();
 
-    private async Task<string?> Reviewed(bool apply, string? expectedHead) =>
-        expectedHead != CurrentHead ? expectedHead : apply ? await Id("HEAD") : null;
+    /// <summary>Returns the value of a preview, or that of no preview when it was refused or found nothing to sign.</summary>
+    private static string FindReview(CommandRun preview)
+    {
+        var last = preview.Output.TrimEnd('\n').Split('\n')[^1];
+        return last.StartsWith(ReviewLabel, StringComparison.Ordinal) ? last[ReviewLabel.Length..] : new string('0', 64);
+    }
 
     private SigningHost Host()
     {
@@ -351,8 +433,11 @@ internal sealed class SigningRepository : IDisposable
             inherited[name] = value;
         }
 
-        return new SigningHost(Executables, inherited, Timeout, Timeout);
+        return new SigningHost(FindProgramsIn, inherited, Timeout, Timeout);
     }
+
+    private ExecutableMap FindProgramsIn(string? path) =>
+        new(command => Executables.Find(command) ?? new PathExecutableResolver(path, OperatingSystem.IsWindows()).Find(command));
 
     private async Task<string> Git(string directory, string[] arguments)
     {
