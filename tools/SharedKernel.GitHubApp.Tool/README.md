@@ -296,9 +296,10 @@ dotnet github-app merge --repository danigutsch/PandaBear.SharedKernel --branch 
 - It reads both tips from the fetched branches of `--remote` (`origin` by default), so fetch first.
 - It merges the two tips locally, without touching the working tree or a branch (`git merge-tree`, Git 2.38 or later).
   A merge with a conflict is refused before anything is sent: this command resolves none.
-- A branch that already holds the other one is reported as nothing to merge, and nothing is sent. That is judged
-  from the fetched branches alone, so a stale fetch can hide a later commit of `--from`. When GitHub answers
-  that there is nothing to merge after the local check found something, the branch moved and the command fails.
+- A branch that already holds the other one is reported as nothing to merge. Without `--force` that is judged from
+  the fetched branches alone; with `--force` the command first requires both remote branches to be at those tips, so
+  a stale fetch fails. When GitHub answers that there is nothing to merge after the local check found something, the
+  branch moved and the command fails.
 - Without `--force` it prints both tips and the tree of the local merge, and sends nothing.
 - With `--force` it first requires both remote branches to be at the tips that were read, and sends nothing when one
   is not. It then sends the commit id of the `--from` tip, not the branch name.
@@ -375,6 +376,12 @@ It passes (exit 0) when the two commits and the merge commit report a valid sign
 committer is GitHub. Anything else exits 1 and prints the facts that differ; a failed step exits with the code of its
 failure. Whether the trailer
 appears in the commit's author list is printed as information and does not decide the result.
+
+A run that is canceled, as with Ctrl+C, still deletes each scratch branch that it created: the deletion does not stop
+with the canceled command, and the tool waits up to 125 seconds for it before the process ends: at most four requests
+of 30 seconds each. A scratch branch `proof/github-app-<timestamp>` or `proof/github-app-side-<timestamp>` stays behind
+when its delete request fails or the process is killed before the request ends. A failed request is reported with the
+name of its branch; check for both branches then, because one failure can hide the other, and delete them by hand.
 
 A pass shows that the App, its installation and its permissions produce verified commits and a verified merge commit. It does not exercise the rules
 of the default branch, such as required signatures or pull request reviews, and it does not cover file modes, which the

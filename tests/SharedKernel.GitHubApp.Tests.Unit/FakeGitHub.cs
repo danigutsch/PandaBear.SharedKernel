@@ -20,6 +20,12 @@ internal sealed class FakeGitHub
     /// <summary>Part of the fake: the tip of each branch that a request created, moved or that a test set.</summary>
     public Dictionary<string, string> Heads { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Part of the fake: what runs before each request is answered, such as a cancellation.</summary>
+    public Action<CapturedHttpRequest>? OnRequest { get; set; }
+
+    /// <summary>Part of the fake: the status of a branch deletion.</summary>
+    public HttpStatusCode DeleteStatus { get; set; } = HttpStatusCode.NoContent;
+
     /// <summary>Part of the fake: the status of a merge.</summary>
     public HttpStatusCode MergeStatus { get; set; } = HttpStatusCode.Created;
 
@@ -101,6 +107,7 @@ internal sealed class FakeGitHub
 
     private HttpResponseMessage Answer(CapturedHttpRequest request)
     {
+        OnRequest?.Invoke(request);
         if (Unreachable)
         {
             throw new HttpRequestException("connection refused " + Secret);
@@ -141,7 +148,7 @@ internal sealed class FakeGitHub
 
         if (request.Method == HttpMethod.Delete)
         {
-            return new HttpResponseMessage(HttpStatusCode.NoContent);
+            return new HttpResponseMessage(DeleteStatus);
         }
 
         return Graphql(request.Body ?? string.Empty);

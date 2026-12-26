@@ -10,9 +10,10 @@ internal static class CommandRun
 {
     /// <summary>
     /// Runs <paramref name="action"/>. A <see cref="GitHubAppException"/> exits with <see cref="ExitCodes.For"/> of its
-    /// kind, and an input or output error with <see cref="ToolExitCodes.NoResult"/>.
+    /// kind, and an input or output error with <see cref="ToolExitCodes.NoResult"/>. The failure is written even when
+    /// the command was canceled, so that a failed cleanup is never silent.
     /// </summary>
-    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, Task<int>> action, CancellationToken cancellationToken)
+    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, Task<int>> action)
     {
         try
         {
@@ -21,10 +22,10 @@ internal static class CommandRun
         catch (Exception exception) when (exception is GitHubAppException or IOException or UnauthorizedAccessException)
         {
             var error = parseResult.InvocationConfiguration.Error;
-            await Line(error, exception.Message, cancellationToken).ConfigureAwait(false);
+            await Line(error, exception.Message, CancellationToken.None).ConfigureAwait(false);
             if (exception is GitHubAppException refused && Hint(refused) is { } hint)
             {
-                await Line(error, "hint: " + hint, cancellationToken).ConfigureAwait(false);
+                await Line(error, "hint: " + hint, CancellationToken.None).ConfigureAwait(false);
             }
 
             return exception is GitHubAppException failure ? ExitCodes.For(failure.Failure) : ToolExitCodes.NoResult;

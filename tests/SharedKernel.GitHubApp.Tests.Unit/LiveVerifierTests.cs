@@ -112,6 +112,49 @@ public sealed class LiveVerifierTests
         exception.Message.ShouldContain("nothing to merge", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("createCommitOnBranch", 1)]
+    [InlineData("/merges", 2)]
+    public async Task A_run_that_is_canceled_after_a_branch_exists_still_deletes_every_branch_it_created(string canceledAt, int deletions)
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var github = new FakeGitHub
+        {
+            OnRequest = request =>
+            {
+                if (request.Method != HttpMethod.Delete && (request.PathAndQuery.EndsWith(canceledAt, StringComparison.Ordinal) || (request.Body?.Contains(canceledAt, StringComparison.Ordinal) ?? false)))
+                {
+                    cancellation.Cancel();
+                }
+            },
+        };
+        using var guard = new CanceledRequestGuard(github.Handler);
+        using var client = new HttpClient(guard, disposeHandler: false);
+        client.DefaultRequestHeaders.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue("tests", "1"));
+        var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
+
+        // Act
+        Func<Task> run = async () => await verifier.Run(Now, keep: false, cancellation.Token);
+        await run.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/proof/").Count.ShouldBe(deletions);
+    }
+
+    [Fact]
+    public void The_cleanup_of_a_canceled_run_is_bounded_by_four_requests()
+    {
+        // Arrange
+        var request = TimeSpan.FromSeconds(30);
+
+        // Act
+        var bound = LiveVerifier.CleanupTime;
+
+        // Assert
+        bound.ShouldBe(request * 4);
+    }
+
     [Fact]
     public async Task Keep_leaves_the_branch_in_place()
     {

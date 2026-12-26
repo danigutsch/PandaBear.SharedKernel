@@ -18,8 +18,7 @@ internal static class StatusCommand
         };
         command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 

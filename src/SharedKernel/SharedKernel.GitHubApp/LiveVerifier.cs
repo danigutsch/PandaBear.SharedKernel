@@ -46,6 +46,14 @@ public sealed class LiveVerifier
         _token = token;
     }
 
+    /// <summary>
+    /// Gets the longest time that the removal of the scratch branches takes after a run is canceled: four requests of
+    /// at most 30 seconds each. The publisher removes a branch whose first commit failed with a repository lookup and
+    /// a reference update, and the run then deletes each of the two branches. The removal does not observe the
+    /// canceled token.
+    /// </summary>
+    public static TimeSpan CleanupTime => TimeSpan.FromSeconds(120);
+
     /// <summary>Returns the name of the scratch branch for a time: <c>proof/github-app-yyyyMMdd-HHmmss</c>.</summary>
     /// <param name="now">The current time.</param>
     public static string BranchName(DateTimeOffset now) => "proof/github-app-" + Stamp(now);

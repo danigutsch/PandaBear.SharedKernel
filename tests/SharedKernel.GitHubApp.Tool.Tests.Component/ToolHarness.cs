@@ -82,6 +82,9 @@ internal sealed class ToolHarness : IDisposable
         File.SetLastWriteTimeUtc(TokenFile, written.UtcDateTime);
     }
 
+    /// <summary>Gets or sets the token that cancels a run, in place of the token of the test.</summary>
+    public CancellationToken? Cancellation { get; set; }
+
     /// <summary>Runs the tool with <paramref name="arguments"/>.</summary>
     public async Task<ToolResult> Run(params string[] arguments)
     {
@@ -91,7 +94,7 @@ internal sealed class ToolHarness : IDisposable
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
         return new ToolResult(exitCode, output.ToString(), error.ToString());
     }
 

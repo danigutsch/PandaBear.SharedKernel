@@ -9,5 +9,5 @@ return await GitHubAppCommandLine
         static () => GitHubApiClient.Create(new SocketsHttpHandler { AllowAutoRedirect = false }, new ProductInfoHeaderValue("sharedkernel-github-app", "1.0"), null),
         TimeProvider.System))
     .Parse(args)
-    .InvokeAsync()
+    .InvokeAsync(GitHubAppCommandLine.Invocation())
     .ConfigureAwait(false);

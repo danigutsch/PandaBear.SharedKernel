@@ -104,4 +104,41 @@ public sealed class VerifyLiveCommandTests
         failure.ExitCode.ShouldBe(2);
         failing.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/").ShouldHaveSingleItem();
     }
+
+    [Fact]
+    public void The_tool_waits_for_the_cleanup_of_a_canceled_command_before_it_ends()
+    {
+        // Arrange
+        var cleanup = LiveVerifier.CleanupTime;
+
+        // Act
+        var configuration = GitHubAppCommandLine.Invocation();
+
+        // Assert
+        configuration.ProcessTerminationTimeout.ShouldBe(cleanup + TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task A_canceled_run_whose_cleanup_fails_names_the_branch_that_stays()
+    {
+        // Arrange
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using var tool = new ToolHarness { Cancellation = cancellation.Token };
+        tool.Install();
+        tool.GitHub.DeleteStatus = HttpStatusCode.InternalServerError;
+        tool.GitHub.OnRequest = request =>
+        {
+            if (request.PathAndQuery.EndsWith("/merges", StringComparison.Ordinal))
+            {
+                cancellation.Cancel();
+            }
+        };
+
+        // Act
+        var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
+
+        // Assert
+        result.ExitCode.ShouldNotBe(0);
+        result.Error.ShouldContain("GitHub removal of the branch proof/github-app-20261223-103005 failed with HTTP 500.", StringComparison.Ordinal);
+    }
 }

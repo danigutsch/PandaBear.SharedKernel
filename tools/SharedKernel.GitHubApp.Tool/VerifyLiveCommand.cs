@@ -23,8 +23,7 @@ internal static class VerifyLiveCommand
         };
         command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
