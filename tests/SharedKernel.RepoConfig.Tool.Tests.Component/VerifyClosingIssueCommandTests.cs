@@ -111,7 +111,7 @@ public sealed class VerifyClosingIssueCommandTests
     [InlineData("`Fixes #3`\n\n```text\nresolves #3\n```\n> closes #3\n<!-- closes #3 -->")]
     [InlineData("Here is `a full span\nCloses #3`.")]
     [InlineData("~~~\nCloses #3")]
-    [InlineData("fixes#3")]
+    [InlineData("`fixes#3`")]
     [InlineData("")]
     public async Task A_description_that_only_quotes_or_mentions_an_issue_has_no_closing_reference(string body)
     {
@@ -127,6 +127,46 @@ public sealed class VerifyClosingIssueCommandTests
         // Assert
         run.ShouldFail(2, "Name an open issue with a closing reference such as Closes #12.");
         pullRequest.Requests.ShouldBe([ClosingIssueScenario.PullRequestRead], "No issue is read without a closing reference.");
+    }
+
+    [Theory]
+    [InlineData("Closes#3", "", "topic", "Closes#3")]
+    [InlineData("Title", "Closes #3 and fixed:#7, RESOLVES:other/public#9 and fixed:#7", "topic", "fixed:#7, RESOLVES:other/public#9")]
+    [InlineData("Title", "", "fix#3", "fix#3")]
+    public async Task A_closing_verb_without_white_space_before_the_reference_fails_even_where_no_reference_is_required(
+        string title, string body, string branch, string expectedUnspaced)
+    {
+        // Arrange
+        using var pullRequest = ClosingIssueScenario.OpenPullRequest();
+        pullRequest.Title(title);
+        pullRequest.Body(body);
+        pullRequest.Branch(branch);
+        pullRequest.OpenIssue(3);
+
+        // Act
+        var run = await pullRequest.Verify("--allow-no-reference");
+
+        // Assert
+        run.ShouldFail(2, $"A closing verb stands directly before its reference, which the forge does not read as closing: {expectedUnspaced}. Write it with a space, such as Closes #12.");
+        pullRequest.Requests.ShouldBe([ClosingIssueScenario.PullRequestRead], "No issue is read for a reference that closes nothing.");
+    }
+
+    [Theory]
+    [InlineData("prefix#3 and `closes#3`")]
+    [InlineData("~~~\ncloses#3\n~~~\n> fix#3")]
+    public async Task A_word_that_ends_in_a_closing_verb_and_a_quoted_form_are_not_unspaced_references(string body)
+    {
+        // Arrange
+        using var pullRequest = ClosingIssueScenario.OpenPullRequest();
+        pullRequest.Title("Closes #3");
+        pullRequest.Body(body);
+        pullRequest.OpenIssue(3);
+
+        // Act
+        var run = await pullRequest.Verify();
+
+        // Assert
+        run.ShouldSucceedQuietly();
     }
 
     [Fact]

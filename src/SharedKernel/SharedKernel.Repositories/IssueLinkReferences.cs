@@ -28,7 +28,8 @@ internal static partial class IssueLinkReferences
     /// <param name="withLinks">Whether to read the linking references.</param>
     /// <exception cref="InvalidDataException">
     /// The text is longer than <see cref="MaxTextLength"/>, holds more than <see cref="MaxReferences"/> distinct
-    /// references, or a reference names a repository or a number that cannot be part of a request address.
+    /// references, a reference names a repository or a number that cannot be part of a request address, or a closing
+    /// verb stands before its reference without white space.
     /// </exception>
     public static IssueLinks Read(string repository, string title, string body, string head, bool withLinks)
     {
@@ -38,12 +39,25 @@ internal static partial class IssueLinkReferences
         }
 
         string[] texts = [title, PullRequestProse.Read(body), head];
+        if (texts.SelectMany(Unspaced).Distinct(StringComparer.Ordinal).ToArray() is { Length: > 0 } unspaced)
+        {
+            // WHY: the forge closes nothing for this form, so its author expects a closing that would not happen.
+            throw new InvalidDataException(
+                $"A closing verb stands directly before its reference, which the forge does not read as closing: {string.Join(", ", unspaced)}. {ClosingIssueFindings.WriteWithSpace}");
+        }
+
         var closing = Find(ClosingPattern(), repository, texts);
         var linking = withLinks ? Find(LinkingPattern(), repository, texts) : [];
         return closing.Count + linking.Count > MaxReferences
             ? throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"The pull request holds more than {MaxReferences} distinct references."))
             : new IssueLinks(closing, linking);
     }
+
+    private static IEnumerable<string> Unspaced(string text) =>
+        // WHY: a verb at the end of a repository name, such as my-fix, is part of a reference and not a verb.
+        UnspacedClosingPattern().Matches(text)
+            .Where(match => match.Index == 0 || text[match.Index - 1] is not ('/' or '-' or '.'))
+            .Select(static match => match.Value);
 
     private static List<IssueLink> Find(Regex pattern, string repository, string[] texts)
     {
@@ -70,6 +84,9 @@ internal static partial class IssueLinkReferences
 
     [GeneratedRegex(@"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)" + Target, Options)]
     private static partial Regex ClosingPattern();
+
+    [GeneratedRegex(@"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(?::(?:[A-Za-z0-9._-]+/[A-Za-z0-9._-]+)?)?#[0-9]+\b", Options)]
+    private static partial Regex UnspacedClosingPattern();
 
     [GeneratedRegex(@"\b(?:refs?|part\s+of)" + Target, Options)]
     private static partial Regex LinkingPattern();

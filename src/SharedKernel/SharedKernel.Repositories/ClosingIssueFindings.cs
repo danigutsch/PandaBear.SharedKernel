@@ -6,6 +6,9 @@ internal static class ClosingIssueFindings
     /// <summary>The form of a closing reference, for the messages that ask for one.</summary>
     private const string ClosingExample = "Closes #12";
 
+    /// <summary>The advice for a closing verb that stands directly before its reference.</summary>
+    public const string WriteWithSpace = $"Write it with a space, such as {ClosingExample}.";
+
     /// <summary>Returns whether a closing reference to the issue satisfies the check.</summary>
     public static bool Closes(ReferencedIssue? issue) => issue is { IsOpen: true, IsPullRequest: false };
 

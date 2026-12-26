@@ -1243,8 +1243,10 @@ The first two lines are closing references, and the last two are links, which co
   current text. The pull request must be open and its head commit must be `--head`, the full commit ID of the event.
 - A closing reference is `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves` or `resolved` in any
   case, an optional colon, white space, and `#<number>`, or `owner/name#<number>` for another repository of the same
-  forge. The title, the description and the branch name are read. A mention, such as the number alone, after `See`, or
-  without white space after the verb, is not one.
+  forge. The title, the description and the branch name are read. A mention, such as the number alone or after `See`,
+  is not one.
+- A closing verb directly before its reference, such as `closes#<number>` or `fixes:#<number>`, fails the check with exit code 2,
+  also with `--allow-no-reference`: Forgejo closes nothing for that form, so the issue would stay open after the merge.
 - In the description, fenced code blocks, block quotes, HTML comments and code spans do not count, and a verb does not
   reach its number across them or across a blank line. A line directly below a quoted line belongs to the quote, and a
   fence or a comment that never ends removes the rest. The title and the branch name are plain text.
