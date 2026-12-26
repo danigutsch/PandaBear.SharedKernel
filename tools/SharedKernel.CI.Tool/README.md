@@ -35,7 +35,9 @@ checkout; with `--repository` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
 `update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
-whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given; `prune-prereleases` needs HTTPS
+whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given;
+`upload-generic-package` needs HTTPS access to the Forgejo instance and a token in `FORGEJO_TOKEN` that may write the
+packages of the owner; `prune-prereleases` needs HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
 contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
 `rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
@@ -213,12 +215,14 @@ What the command does not prove, so the review of the recipe has to:
 `publish-image` reads its inputs from a directory, and `SHA256SUMS` names their hashes, not where they come from. Some
 inputs, such as distribution packages at exact versions, leave their upstream archive once a newer version replaces
 them, so a directory on one machine can be the only source for building the same image again. Two commands move the
-inputs to an address that the repository pins.
+inputs to an address that the repository pins, and a third uploads the archive to a Forgejo instance.
 
 ```sh
 ci pack-image-inputs --checksums ci/image/SHA256SUMS --inputs ~/image-inputs --output image-inputs.tar
 ci fetch-image-inputs --url https://packages.example/team/image-inputs/1/image-inputs.tar --sha256 <64 hex> \
   --checksums ci/image/SHA256SUMS --output ~/image-inputs
+FORGEJO_TOKEN=<token> ci upload-generic-package --forgejo https://codeberg.org --owner team --package image-inputs \
+  --package-version 1 --file image-inputs.tar --sha256 <64 hex>
 ```
 
 - `pack-image-inputs` hashes each file that `SHA256SUMS` lists in `--inputs`, refuses a missing file and another hash,
@@ -226,6 +230,20 @@ ci fetch-image-inputs --url https://packages.example/team/image-inputs/1/image-i
   fixed mode, owner and time, so the same inputs give the same bytes. A file that the list does not name is left out.
   The one line on standard output ends with the SHA-256 of the archive. Upload the archive where the repository can
   pin it, such as a generic package of a registry or a release, and record the address and that hash beside the recipe.
+- `upload-generic-package` uploads `--file` under its own name as a
+  [generic package](https://forgejo.org/docs/latest/user/packages/generic/) of the Forgejo instance `--forgejo`, to
+  `<instance>/api/packages/<owner>/generic/<package>/<version>/<file name>`. It first requires the file to have
+  `--sha256` and sends the file only then. After the upload it downloads that address without credentials, as
+  `fetch-image-inputs` does, and requires the same SHA-256, so a package that only its owner can read fails the
+  command; the packages of an owner are public only when the owner is. The one line on standard output holds the
+  address and the SHA-256 to pin. The file may be any file, not only an archive of image inputs.
+- The token of `upload-generic-package` comes from `FORGEJO_TOKEN` and must be allowed to write the packages of
+  `--owner`. No argument takes it, only the upload request carries it, to the given instance over HTTPS and without
+  following a redirect, and no message holds it. Without a token the command sends no request.
+- The registry never replaces a file: when the version already holds a file of that name, the command fails and the
+  stored file stays. Upload a changed file as another version. `--owner`, `--package`, `--package-version` and the
+  name of the file hold only letters, digits, `.`, `-`, `+` and `_`, and not dots alone; the registry itself accepts
+  more characters in a version. The upload has 30 minutes, and each attempt of the download five.
 - `fetch-image-inputs` downloads `--url` over HTTPS, without credentials and with redirects only to HTTPS, and
   requires the archive to have `--sha256`. Every entry must be a regular file that `SHA256SUMS` lists once and must
   match its hash there, and every listed file must be in the archive: a changed, missing or extra file fails the
@@ -233,7 +251,7 @@ ci fetch-image-inputs --url https://packages.example/team/image-inputs/1/image-i
   the command creates it beside a scratch directory in the same parent, which it removes.
 - `--url` is an absolute HTTPS address without user information or a fragment. `--max-mib` bounds the download and
   defaults to 1024.
-- Relative paths of both commands resolve from the current directory.
+- Relative paths of the three commands resolve from the current directory.
 
 The commands keep no state and name no host: the consuming repository chooses where the archive lives.
 
@@ -1381,7 +1399,7 @@ on standard error.
 | --- | --- |
 | 0 | Success. |
 | 1 | Invalid command line, cancellation, or an unexpected error. |
-| 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, packing or fetching of image inputs, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
+| 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, packing, fetching or uploading of image inputs, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or cleanup did not finish within 90 seconds. |
 
 Ctrl+C or SIGTERM stops the running `git`, `dotnet`, `pwsh`, or `dotnet-stryker` process tree, then stops the services of

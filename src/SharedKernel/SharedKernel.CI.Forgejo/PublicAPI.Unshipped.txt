@@ -18,3 +18,34 @@ SharedKernel.CI.Forgejo.ForgejoCommitStatuses
 SharedKernel.CI.Forgejo.ForgejoCommitStatuses.Dispose() -> void
 SharedKernel.CI.Forgejo.ForgejoCommitStatuses.ForgejoCommitStatuses(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
 SharedKernel.CI.Forgejo.ForgejoCommitStatuses.Read(string! commit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.CI.CommitStatus!>!>!
+SharedKernel.CI.Forgejo.ForgejoGenericPackages
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.ForgejoGenericPackages(System.Func<System.Net.Http.HttpMessageHandler!>! createApiHandler, SharedKernel.CI.AnonymousDownload! download, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> void
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.TimeProvider.get -> System.TimeProvider?
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.TimeProvider.init -> void
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.Upload(SharedKernel.CI.Forgejo.ForgejoPackageFile! file, string! token, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.UploadTimeout.get -> System.TimeSpan
+SharedKernel.CI.Forgejo.ForgejoGenericPackages.UploadTimeout.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile
+SharedKernel.CI.Forgejo.ForgejoPackageFile.<Clone>$() -> SharedKernel.CI.Forgejo.ForgejoPackageFile!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Deconstruct(out System.Uri! Server, out string! Owner, out string! Package, out string! Version, out string! File, out string! Sha256) -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Equals(SharedKernel.CI.Forgejo.ForgejoPackageFile? other) -> bool
+SharedKernel.CI.Forgejo.ForgejoPackageFile.File.get -> string!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.File.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.ForgejoPackageFile(System.Uri! Server, string! Owner, string! Package, string! Version, string! File, string! Sha256) -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Owner.get -> string!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Owner.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Package.get -> string!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Package.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Server.get -> System.Uri!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Server.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Sha256.get -> string!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Sha256.init -> void
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Version.get -> string!
+SharedKernel.CI.Forgejo.ForgejoPackageFile.Version.init -> void
+override SharedKernel.CI.Forgejo.ForgejoPackageFile.Equals(object? obj) -> bool
+override SharedKernel.CI.Forgejo.ForgejoPackageFile.GetHashCode() -> int
+override SharedKernel.CI.Forgejo.ForgejoPackageFile.ToString() -> string!
+static SharedKernel.CI.Forgejo.ForgejoGenericPackages.Address(SharedKernel.CI.Forgejo.ForgejoPackageFile! file) -> System.Uri!
+static SharedKernel.CI.Forgejo.ForgejoPackageFile.IsName(string! value) -> bool
+static SharedKernel.CI.Forgejo.ForgejoPackageFile.operator !=(SharedKernel.CI.Forgejo.ForgejoPackageFile? left, SharedKernel.CI.Forgejo.ForgejoPackageFile? right) -> bool
+static SharedKernel.CI.Forgejo.ForgejoPackageFile.operator ==(SharedKernel.CI.Forgejo.ForgejoPackageFile? left, SharedKernel.CI.Forgejo.ForgejoPackageFile? right) -> bool

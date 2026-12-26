@@ -105,13 +105,13 @@ internal static partial class RepositoryCommandLine
             return command;
         }
 
-        private static Option<string> Required(string name, string description, string helpName)
+        public static Option<string> Required(string name, string description, string helpName)
         {
             var option = PathOption(name, description, helpName);
             option.Required = true;
             return option;
         }
 
-        private static bool IsSha256(string value) => value.Length == 64 && value.All(static digit => digit is >= '0' and <= '9' or >= 'a' and <= 'f');
+        public static bool IsSha256(string value) => value.Length == 64 && value.All(static digit => digit is >= '0' and <= '9' or >= 'a' and <= 'f');
     }
 }
