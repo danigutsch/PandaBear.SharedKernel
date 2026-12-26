@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>forge</ToolCommandName>
+        <PackageId>PandaBear.SharedKernel.Forge.Tool</PackageId>
+        <Description>Merge train and stacked pull requests for a Forgejo repository: lands the open pull requests one at a time or as a batch candidate that one CI round judges, and views, submits, restacks, syncs and lands a stack of chained pull requests with one CI round. Previews by default.</Description>
+        <RootNamespace>SharedKernel.Forge.Tool</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>merge-train;merge-queue;stacked-pull-requests;forgejo;dotnet-tool</PackageTags>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Forge.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Forge\SharedKernel.Forge.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Forge.Forgejo\SharedKernel.Forge.Forgejo.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Forgejo\SharedKernel.Forgejo.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>
