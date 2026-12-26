@@ -598,6 +598,20 @@ public sealed class WorkflowContractTests
         pack.ShouldContain("          set -euo pipefail\n", StringComparison.Ordinal);
         pack.ShouldContain("dotnet publish tools/SharedKernel.Inventory.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
         pack.ShouldContain("dotnet publish tools/SharedKernel.CI.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
+        pack.ShouldContain("dotnet publish tools/SharedKernel.RepoConfig.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
+        pack.ShouldContain("dotnet publish tools/SharedKernel.Secrets.Tool -c Release -r linux-x64 -p:PublishProfile=Native ", StringComparison.Ordinal);
+        pack.ShouldContain(
+            "          cp artifacts/native-repo/SharedKernel.RepoConfig.Tool artifacts/tool-assets/input/repo\n",
+            StringComparison.Ordinal,
+            "The archive holds the native repo under its command name.");
+        pack.ShouldContain(
+            "          cp artifacts/native-secrets/SharedKernel.Secrets.Tool artifacts/tool-assets/input/secrets\n",
+            StringComparison.Ordinal,
+            "The archive holds the native secrets under its command name.");
+        pack.ShouldNotContain(
+            "libonigwrap.so",
+            StringComparison.Ordinal,
+            "The native secrets holds no syntax highlighting code, so it never loads the library that is published beside it.");
         pack.ShouldContain(
             "          artifacts/tool-assets/input/ci pack-tool-assets --input artifacts/tool-assets/input --output artifacts/tool-assets/linux-x64"
                 + " --version \"$PACKAGE_VERSION\" --revision \"$(git rev-parse HEAD)\" --platform linux-x64\n",

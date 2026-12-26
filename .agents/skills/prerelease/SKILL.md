@@ -56,7 +56,7 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- pack-candidate-arc
 Download the prebuilt tool files of the same run, `gh run download <run> -n candidate-tool-assets -D <dir>/<version>`,
 and check that `libraryRevision` and `packageVersion` in `tool-assets.json` are the candidate's and that
 `sha256sum tool-assets-linux-x64.tar` gives the hash under `archive`. The archive holds the native `ci` that a
-consumer stages with.
+consumer stages with, the native `inventory`, `repo`, and `secrets`, and the library `libe_sqlite3.so`.
 
 Then, from `<dir>/<version>`, with the other files unchanged:
 

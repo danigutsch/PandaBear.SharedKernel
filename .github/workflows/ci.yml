@@ -162,7 +162,7 @@ jobs:
         env:
           VERSION_RUN: ${{ github.run_number }}.${{ github.run_attempt }}
         run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- calculate --version-kind prerelease --run-number "$VERSION_RUN" --github-output "$GITHUB_OUTPUT"
-      - name: Build the native ci and inventory tools and pack their assets
+      - name: Build the native ci, inventory, repo and secrets tools and pack their assets
         id: pack
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.package_version }}
@@ -173,10 +173,14 @@ jobs:
           # linux-x64 runtime and compiler packages from the configured sources and rewrites the tool's lock file in this checkout.
           dotnet publish tools/SharedKernel.Inventory.Tool -c Release -r linux-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-inventory
           dotnet publish tools/SharedKernel.CI.Tool -c Release -r linux-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-ci
+          dotnet publish tools/SharedKernel.RepoConfig.Tool -c Release -r linux-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-repo
+          dotnet publish tools/SharedKernel.Secrets.Tool -c Release -r linux-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false "-p:ComputedSemVer=$PACKAGE_VERSION" -o artifacts/native-secrets
           mkdir -p artifacts/tool-assets/input
           cp artifacts/native-ci/SharedKernel.CI.Tool artifacts/tool-assets/input/ci
           cp artifacts/native-inventory/SharedKernel.Inventory.Tool artifacts/tool-assets/input/inventory
           cp artifacts/native-inventory/libe_sqlite3.so artifacts/tool-assets/input/
+          cp artifacts/native-repo/SharedKernel.RepoConfig.Tool artifacts/tool-assets/input/repo
+          cp artifacts/native-secrets/SharedKernel.Secrets.Tool artifacts/tool-assets/input/secrets
           artifacts/tool-assets/input/ci pack-tool-assets --input artifacts/tool-assets/input --output artifacts/tool-assets/linux-x64 --version "$PACKAGE_VERSION" --revision "$(git rev-parse HEAD)" --platform linux-x64
           packed_version="$(jq -er '.packageVersion' artifacts/tool-assets/linux-x64/tool-assets.json)"
           echo "package_version=$packed_version" >> "$GITHUB_OUTPUT"
