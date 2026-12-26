@@ -2,10 +2,19 @@ namespace SharedKernel.Workstation;
 
 /// <summary>A file of the repository that root installs below <c>/etc</c>.</summary>
 /// <param name="source">The path of the source below the root of the repository, with <c>/</c> separators.</param>
-/// <param name="target">The absolute path below <c>/etc</c>.</param>
+/// <param name="target">
+/// The absolute path below <c>/etc</c>. Places that give root access by themselves, such as <c>/etc/sudoers.d</c>, and those of other steps are
+/// not accepted.
+/// </param>
 /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 public sealed class SystemFileEntry(string source, string target)
 {
+    private static readonly string[] GuardedNames =
+        ["systemd", "ssh", "ufw", "wsl.conf", "anacrontab", "polkit-1", "udev", "init.d", "rc.local", "modprobe.d"];
+
+    /// <summary>The beginnings of names, which also cover directories beside a file and the backups of the account databases.</summary>
+    private static readonly string[] GuardedPrefixes = ["sudo", "passwd", "shadow", "group", "gshadow", "pam.", "cron", "ld.so.", "profile", "environment"];
+
     /// <summary>Gets the path of the source below the root of the repository.</summary>
     public string Source { get; } = source ?? throw new ArgumentNullException(nameof(source));
 
@@ -17,6 +26,13 @@ public sealed class SystemFileEntry(string source, string target)
     {
         _ when !DeclarationRules.IsRelativePath(Source) => "source must be a path below the root of the repository.",
         _ when !Target.StartsWith("/etc/", StringComparison.Ordinal) || !DeclarationRules.IsRelativePath(Target[1..]) => "target must be an absolute path below /etc.",
+        _ when IsGuarded(Target["/etc/".Length..]) => $"target must not be {Target}, which can give root access or belongs to another command.",
         _ => null,
     };
+
+    /// <summary>Reports whether a path below <c>/etc</c> can give root access by itself, or another step of this library checks its content.</summary>
+    private static bool IsGuarded(string path) =>
+        path == "default/ufw"
+        || GuardedNames.Contains(path.Split('/')[0], StringComparer.Ordinal)
+        || GuardedPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal));
 }

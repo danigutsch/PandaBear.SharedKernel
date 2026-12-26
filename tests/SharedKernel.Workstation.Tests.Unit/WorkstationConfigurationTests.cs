@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests what <see cref="WorkstationConfiguration"/> accepts.</summary>
@@ -64,6 +66,79 @@ public sealed class WorkstationConfigurationTests
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
         configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
         configuration.SystemFiles!.UpdateDconf.ShouldBeTrue();
+    }
+
+    [LinuxTheory]
+    [InlineData(".config/sharedkernel-workstation.json", ".config/sharedkernel-workstation.json must belong")]
+    [InlineData(".config", ".config must belong")]
+    [InlineData("", "the root of the repository must belong")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_configuration_that_another_account_can_change_is_not_trusted(string path, string reason)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        var before = await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(Path.Join(root.Path, path), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        before.Ufw.ShouldBeNull();
+        exception.Message.ShouldBe(
+            $"Root acts on .config/sharedkernel-workstation.json, so {reason} to the running account or root, and neither its group nor others may write to it.");
+    }
+
+    [LinuxFact]
+    [SupportedOSPlatform("linux")]
+    public async Task A_trusted_configuration_is_not_reached_through_a_link()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        var file = Path.Join(root.Path, WorkstationConfiguration.RelativePath);
+        File.Move(file, file + ".other");
+        File.CreateSymbolicLink(file, file + ".other");
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrowAssignableTo<IOException>();
+
+        // Assert
+        exception.Message.ShouldNotBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(".config/sharedkernel-workstation.json")]
+    [InlineData(".config")]
+    [SupportedOSPlatform("linux")]
+    public async Task A_trusted_configuration_that_is_missing_is_named(string path)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        Directory.Move(Path.Join(root.Path, path), Path.Join(root.Path, "moved"));
+        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe(".config/sharedkernel-workstation.json does not exist.");
+    }
+
+    [Theory]
+    [InlineData("", ".config/sharedkernel-workstation.json: $.wsl.conf.boot.command can run a program as root at every start of the distribution, which needs allowBootCommand.")]
+    [InlineData(""", "allowBootCommand": true""", null)]
+    public async Task A_command_of_the_start_needs_the_named_permission(string permission, string? expected)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "wsl": { "conf": { "boot": { "command": "example" } }{{permission}} } }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBe(expected);
     }
 
     [Fact]

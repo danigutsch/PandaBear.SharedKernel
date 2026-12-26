@@ -180,6 +180,53 @@ public sealed class WslHealthTests
     }
 
     [Theory]
+    [InlineData("localhost")]
+    [InlineData("LOCALHOST.")]
+    [InlineData("notify.localhost")]
+    [InlineData("127.0.0.1")]
+    [InlineData("127.1")]
+    [InlineData("2130706433")]
+    [InlineData("0.0.0.0")]
+    [InlineData("10.0.0.1")]
+    [InlineData("172.16.0.1")]
+    [InlineData("172.31.255.1")]
+    [InlineData("192.168.0.1")]
+    [InlineData("169.254.169.254")]
+    [InlineData("[::]")]
+    [InlineData("[::1]")]
+    [InlineData("[::ffff:10.0.0.1]")]
+    [InlineData("[fe80::1]")]
+    [InlineData("[fd00::1]")]
+    public void An_address_of_this_host_or_a_private_network_is_refused(string host)
+    {
+        // Arrange
+        Action create = () => _ = new WslHealthNotifier(new WslHealthDeclaration(4, notifyAddress: $"https://{host}/topic"), "example-secret");
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith("notifyAddress must not name this host or an address of a private, link-local, or loopback range.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("192.0.2.1")]
+    [InlineData("172.32.0.1")]
+    [InlineData("[2001:db8::1]")]
+    [InlineData("localhost.example.invalid")]
+    public void A_public_address_is_accepted(string host)
+    {
+        // Arrange
+        WslHealthDeclaration declaration = new(4, notifyAddress: $"https://{host}/topic");
+
+        // Act
+        WslHealthNotifier notifier = new(declaration, "example-secret");
+
+        // Assert
+        notifier.ShouldNotBeNull();
+    }
+
+    [Theory]
     [InlineData(0, null, null, null, "health.processors must be positive.")]
     [InlineData(null, 0L, null, null, "health.minMemoryKiB must be positive.")]
     [InlineData(null, 2L, 1L, null, "health.maxMemoryKiB must be positive and at least minMemoryKiB.")]

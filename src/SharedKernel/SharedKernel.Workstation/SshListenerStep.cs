@@ -85,6 +85,11 @@ public sealed class SshListenerStep : IConvergenceStep
         foreach (var (path, content) in rendered)
         {
             var previous = await InstalledFile.ReadSystem(Path.Join(SystemRoot, path), cancellationToken).ConfigureAwait(false);
+            if (previous is not null)
+            {
+                await SystemFile.RequireRoot(_observer, SystemRoot, path, cancellationToken).ConfigureAwait(false);
+            }
+
             SshSystemFile file = new(path, Encoding.UTF8.GetBytes(content), previous);
             if (file.IsForeign && InstalledFile.Status(Path.Join(SystemRoot, file.Backup)) is not null)
             {

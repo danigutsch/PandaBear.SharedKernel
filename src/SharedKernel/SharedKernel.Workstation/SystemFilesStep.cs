@@ -106,7 +106,8 @@ public sealed class SystemFilesStep : IConvergenceStep
             throw new InvalidOperationException($"{entry.Source} is empty.");
         }
 
-        var file = await SystemFile.Read(SystemRoot, entry.Target, _ => source, cancellationToken).ConfigureAwait(false);
+        SystemFile.RequireDirectories(SystemRoot, entry.Target);
+        var file = await SystemFile.Read(_observer, SystemRoot, entry.Target, _ => source, cancellationToken).ConfigureAwait(false);
         var isForeign = file.Previous is { } previous
             && !previous.Content.Span.SequenceEqual(source.Span)
             && !known.Contains(Line(entry.Target, previous.Content.Span), StringComparer.Ordinal);

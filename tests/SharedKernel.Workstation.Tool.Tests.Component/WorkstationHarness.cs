@@ -99,7 +99,16 @@ internal sealed class WorkstationHarness : IDisposable
     public void Write(string path, string content)
     {
         var file = Path.Combine(_root.Path, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var directory = Path.GetDirectoryName(file)!;
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+        }
+        else
+        {
+            Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
         File.WriteAllText(file, content);
         if (!OperatingSystem.IsWindows())
         {

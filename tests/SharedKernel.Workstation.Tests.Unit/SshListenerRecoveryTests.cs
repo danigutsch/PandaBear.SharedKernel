@@ -234,6 +234,23 @@ public sealed class SshListenerRecoveryTests
         observation.Reason!.ShouldContain("already exists. Move one of them away.", StringComparison.Ordinal);
     }
 
+    [LinuxTheory]
+    [InlineData("0:4\n")]
+    [InlineData("1000:0\n")]
+    public async Task A_foreign_settings_file_of_another_owner_or_group_blocks_the_step(string ownership)
+    {
+        // Arrange
+        using SshListenerScenario scenario = new() { Ownership = ownership };
+        scenario.WithKeys(Entry).Write(SshListenerScenario.Settings, "Port 22\n");
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason!.ShouldContain($"/{SshListenerScenario.Settings} must belong to root and its group", StringComparison.Ordinal);
+        scenario.Commands.ShouldBeEmpty();
+    }
+
     [LinuxFact]
     public async Task A_system_file_that_changed_after_it_was_read_is_kept()
     {

@@ -60,7 +60,7 @@ public sealed class UfwStep : IConvergenceStep
         }
 
         var changes = _declaration.Rules
-            .Where(rule => rule.From is null ? !rows.IsActive(rule, ipv6: false) || (ipv6 && !rows.IsActive(rule, ipv6: true)) : !rows.IsActiveFromNetwork(rule))
+            .Where(rule => !rows.IsActive(rule, ipv6: false) || (ipv6 && rule.From is null && !rows.IsActive(rule, ipv6: true)))
             .Select(rule => Change($"add the ufw rule {rule.Description}", rule.Command))
             .ToList();
         if (!active || !startup)

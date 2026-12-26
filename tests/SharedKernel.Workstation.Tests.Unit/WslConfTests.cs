@@ -155,6 +155,55 @@ public sealed class WslConfTests
         exception.Message.ShouldStartWith(message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("boot", "command")]
+    [InlineData("Boot", "COMMAND")]
+    [InlineData("boot", "unknown")]
+    public void A_key_that_can_run_a_program_at_every_start_needs_its_own_permission(string section, string key)
+    {
+        // Arrange
+        Dictionary<string, IReadOnlyDictionary<string, string>> conf = new() { [section] = new Dictionary<string, string> { [key] = "example" } };
+        Action create = () => _ = new WslConfStep(new WslDeclaration(conf), null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        WslConfStep allowed = new(new WslDeclaration(conf, allowBootCommand: true), null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith($"conf.{section}.{key} can run a program as root at every start of the distribution, which needs allowBootCommand.", StringComparison.Ordinal);
+        allowed.Name.ShouldBe("wsl-conf");
+    }
+
+    [LinuxFact]
+    public async Task The_plan_shows_a_permitted_command_of_the_start()
+    {
+        // Arrange
+        using SystemScenario system = new();
+        WslDeclaration declaration = new(
+            new Dictionary<string, IReadOnlyDictionary<string, string>> { ["boot"] = new Dictionary<string, string> { ["command"] = "example --flag" } }, allowBootCommand: true);
+        WslConfStep step = new(declaration, system.RuntimeDirectory, system.Observer, system.Privileged) { SystemRoot = system.Root };
+
+        // Act
+        var observation = await StepRun.Plan(step);
+
+        // Assert
+        observation.Descriptions().ShouldHaveSingleItem().ShouldStartWith("set boot.command=example --flag: install /etc/wsl.conf", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_present_file_of_another_group_blocks_the_step()
+    {
+        // Arrange
+        using SystemScenario system = new() { Ownership = new ProcessOutput(0, "0:4\n") };
+        system.Write("etc/wsl.conf", "[user]\ndefault=example\n");
+
+        // Act
+        var observation = await StepRun.Plan(system.Conf(("boot", "systemd", "true")));
+
+        // Assert
+        observation.Reason.ShouldContain("/etc/wsl.conf must belong to root and its group", StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Two_names_that_differ_only_in_case_are_refused()
     {

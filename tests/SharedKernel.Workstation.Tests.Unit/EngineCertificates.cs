@@ -47,6 +47,15 @@ internal sealed record EngineCertificates(EngineRole Role)
     /// <summary>Gets how long the certificate is still valid.</summary>
     public TimeSpan Remaining { get; init; } = TimeSpan.FromDays(1);
 
+    /// <summary>Gets the bits of the RSA keys of the authority and the certificate, or <see langword="null"/> for P-256 keys.</summary>
+    public (int Authority, int Leaf)? RsaKeySizes { get; init; }
+
+    /// <summary>Gets whether the authority is signed with SHA-1 instead of SHA-256.</summary>
+    public bool HasSha1Authority { get; init; }
+
+    /// <summary>Gets whether the certificate is signed with SHA-1 instead of SHA-256.</summary>
+    public bool HasSha1Leaf { get; init; }
+
     /// <summary>Returns client certificates that are wrong in one way.</summary>
     public static EngineCertificates Wrong(string kind)
     {
@@ -55,6 +64,10 @@ internal sealed record EngineCertificates(EngineRole Role)
         {
             "authority-with-path" => valid with { PathLength = 1 },
             "authority-with-other-usage" => valid with { AuthorityUsage = X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign },
+            "weak-authority-key" => valid with { RsaKeySizes = (1024, 2048) },
+            "weak-leaf-key" => valid with { RsaKeySizes = (2048, 1024) },
+            "sha1-authority" => valid with { HasSha1Authority = true },
+            "sha1-leaf" => valid with { HasSha1Leaf = true },
             "leaf-with-other-usage" => valid with { Usage = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment },
             "leaf-for-other-end" => valid with { Purpose = EngineRole.Server },
             "leaf-for-both-ends" => valid with { IsForBothEnds = true },
@@ -89,14 +102,15 @@ internal sealed record EngineCertificates(EngineRole Role)
     public (string Ca, string Certificate, string PrivateKey) Issue()
     {
         var now = TimeProvider.System.GetUtcNow();
-        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        CertificateRequest rootRequest = new("CN=Example engine authority", rootKey, HashAlgorithmName.SHA256);
+        using var rootKey = Key(RsaKeySizes?.Authority);
+        var rootRequest = Request(new X500DistinguishedName("CN=Example engine authority"), rootKey);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, PathLength, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(AuthorityUsage, true));
-        using var root = rootRequest.CreateSelfSigned(now.AddDays(-10), now.AddDays(7));
+        using var root = rootRequest.Create(
+            rootRequest.SubjectName, Generator(rootKey, HasSha1Authority), now.AddDays(-10), now.AddDays(7), RandomNumberGenerator.GetBytes(16));
 
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        CertificateRequest request = new(Subject(), key, HashAlgorithmName.SHA256);
+        using var key = Key(RsaKeySizes?.Leaf);
+        var request = Request(Subject(), key);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(IsAuthority, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(Usage, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(Purposes(), true));
@@ -111,9 +125,23 @@ internal sealed record EngineCertificates(EngineRole Role)
         }
 
         request.CertificateExtensions.Add(names.Build());
-        using var certificate = request.Create(root, now.AddDays(-5), now + Remaining, RandomNumberGenerator.GetBytes(16));
+        using var certificate = request.Create(
+            root.SubjectName, Generator(rootKey, HasSha1Leaf), now.AddDays(-5), now + Remaining, RandomNumberGenerator.GetBytes(16));
         return (root.ExportCertificatePem(), certificate.ExportCertificatePem(), key.ExportPkcs8PrivateKeyPem());
     }
+
+    private static AsymmetricAlgorithm Key(int? rsaKeySize) => rsaKeySize is { } size ? RSA.Create(size) : ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    private static CertificateRequest Request(X500DistinguishedName subject, AsymmetricAlgorithm key) => key is RSA rsa
+        ? new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+        : new CertificateRequest(subject, (ECDsa)key, HashAlgorithmName.SHA256);
+
+    private static X509SignatureGenerator Generator(AsymmetricAlgorithm key, bool hasSha1) => key switch
+    {
+        RSA rsa => X509SignatureGenerator.CreateForRSA(rsa, RSASignaturePadding.Pkcs1),
+        _ when hasSha1 => new Sha1SignatureGenerator((ECDsa)key),
+        _ => X509SignatureGenerator.CreateForECDsa((ECDsa)key),
+    };
 
     private static void Attribute(AsnWriter writer, string type, string value)
     {

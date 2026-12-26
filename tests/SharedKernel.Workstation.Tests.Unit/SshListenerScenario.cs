@@ -65,6 +65,9 @@ internal sealed class SshListenerScenario : IDisposable
     /// <summary>Gets or sets the private runtime directory of the account.</summary>
     public string? RuntimeDirectory { get; set; }
 
+    /// <summary>Gets or sets the owner and the group that <c>stat</c> prints for every installed file.</summary>
+    public string Ownership { get; set; } = "0:0\n";
+
     /// <summary>Gets or sets whether systemd knows the socket.</summary>
     public bool HasSocket { get; set; } = true;
 
@@ -172,6 +175,12 @@ internal sealed class SshListenerScenario : IDisposable
 
     private ProcessOutput Show(RecordedProcessRun run)
     {
+        if (run.FileName == "/usr/bin/stat")
+        {
+            run.Arguments.ToArray()[..2].ShouldBe(["--format=%u:%g", "--"]);
+            return new ProcessOutput(0, Ownership);
+        }
+
         run.FileName.ShouldBe("/usr/bin/systemctl");
         run.Arguments[0].ShouldBe("show");
         var unit = run.Arguments[^1];

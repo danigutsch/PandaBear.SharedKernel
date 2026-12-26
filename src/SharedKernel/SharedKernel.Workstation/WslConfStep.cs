@@ -52,7 +52,7 @@ public sealed class WslConfStep : IConvergenceStep
     private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
     {
         await WslHost.Require(SystemRoot, cancellationToken).ConfigureAwait(false);
-        var file = await SystemFile.Read(SystemRoot, FilePath, Desired, cancellationToken).ConfigureAwait(false);
+        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, Desired, cancellationToken).ConfigureAwait(false);
         if (file.IsInstalled)
         {
             return StepObservation.Satisfied();

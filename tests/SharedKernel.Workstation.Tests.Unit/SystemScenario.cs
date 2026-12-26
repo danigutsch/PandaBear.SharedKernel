@@ -40,6 +40,9 @@ internal sealed class SystemScenario : IDisposable
     /// <summary>Gets or sets what <c>nproc</c> prints.</summary>
     public string Processors { get; set; } = "8\n";
 
+    /// <summary>Gets or sets the owner and the group that <c>stat</c> prints for every installed file.</summary>
+    public ProcessOutput Ownership { get; set; } = new(0, "0:0\n");
+
     /// <summary>Gets or sets what decides that a command of root fails.</summary>
     public Func<string, bool> Fails { get; set; } = static _ => false;
 
@@ -49,7 +52,7 @@ internal sealed class SystemScenario : IDisposable
     /// <summary>Writes a file of the system, as another program does.</summary>
     public SystemScenario Write(string path, string content)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(path))!);
+        CreateParent(path);
         File.WriteAllText(PathOf(path), content);
         File.SetUnixFileMode(PathOf(path), Readable);
         return this;
@@ -111,11 +114,22 @@ internal sealed class SystemScenario : IDisposable
         ? $"install {mode} {target}"
         : $"{Path.GetFileName(run.FileName)} {string.Join(' ', run.Arguments)}";
 
+    /// <summary>Creates the directories of a file without write access for others, whatever the umask of the developer is.</summary>
+    private void CreateParent(string path) => Directory.CreateDirectory(
+        Path.GetDirectoryName(PathOf(path))!,
+        HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+
     private ProcessOutput Observe(RecordedProcessRun run)
     {
         if (run.FileName == "/usr/bin/nproc")
         {
             return new ProcessOutput(0, Processors);
+        }
+
+        if (run.Arguments is ["--format=%u:%g", "--", _])
+        {
+            run.FileName.ShouldBe("/usr/bin/stat");
+            return Ownership;
         }
 
         run.FileName.ShouldBe("/usr/bin/systemd-analyze");
@@ -135,7 +149,7 @@ internal sealed class SystemScenario : IDisposable
         switch ((string[])[.. run.Arguments])
         {
             case ["-D", "-m", var mode, "--", var source, var target]:
-                Directory.CreateDirectory(Path.GetDirectoryName(PathOf(target))!);
+                CreateParent(target);
                 File.Copy(source, PathOf(target), overwrite: true);
                 File.SetUnixFileMode(PathOf(target), (UnixFileMode)Convert.ToInt32(mode, 8));
                 break;

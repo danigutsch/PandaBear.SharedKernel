@@ -24,6 +24,10 @@ public sealed class EngineIdentityTests
     [Theory]
     [InlineData("authority-with-path", "The authority must be self-issued")]
     [InlineData("authority-with-other-usage", "The authority must be self-issued")]
+    [InlineData("weak-authority-key", "The keys of the authority and the certificate must be")]
+    [InlineData("weak-leaf-key", "The keys of the authority and the certificate must be")]
+    [InlineData("sha1-authority", "The authority and the certificate must be signed with")]
+    [InlineData("sha1-leaf", "The authority and the certificate must be signed with")]
     [InlineData("leaf-with-other-usage", "The certificate must be for a digital signature")]
     [InlineData("leaf-for-other-end", "The certificate must be for a digital signature")]
     [InlineData("leaf-for-both-ends", "The certificate must be for a digital signature")]
@@ -45,6 +49,19 @@ public sealed class EngineIdentityTests
         // Assert
         exception.Message.ShouldContain(reason, StringComparison.Ordinal);
         exception.ToString().ShouldQuoteNoneOf(pem.Certificate, pem.PrivateKey);
+    }
+
+    [Fact]
+    public void Rsa_keys_of_2048_bits_are_accepted()
+    {
+        // Arrange
+        var pem = (new EngineCertificates(EngineRole.Client) { RsaKeySizes = (2048, 2048) }).Issue();
+
+        // Act
+        var identity = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Assert
+        identity.Role.ShouldBe(EngineRole.Client);
     }
 
     [Fact]

@@ -38,8 +38,11 @@ public sealed class EngineIdentityStep : IConvergenceStep
         using var lease = store.Acquire(create: false);
         return Task.FromResult(store.IsInstalled(_identity)
             ? StepObservation.Satisfied()
-            : StepObservation.Changes([StepGuard.Change($"install the engine identity in {store.Active}", ChangePrivilege.Unprivileged, Install)]));
+            : StepObservation.Changes([StepGuard.Change(Description(store), ChangePrivilege.Unprivileged, Install)]));
     }).ConfigureAwait(false);
+
+    private string Description(EngineIdentityStore store) => $"install the engine identity in {store.Active}"
+        + (_identity.Role == EngineRole.Server ? "; a running engine keeps the previous one until engine apply restarts it" : string.Empty);
 
     private Task Install(CancellationToken cancellationToken)
     {
