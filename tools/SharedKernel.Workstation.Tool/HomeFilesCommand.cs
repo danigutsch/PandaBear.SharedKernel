@@ -22,6 +22,7 @@ internal static class HomeFilesCommand
             }
 
             return exitCode;
-        });
+        },
+        maySkipAccessCheck: true);
     }
 }

@@ -131,10 +131,15 @@ On Linux the directories stay open while the file is read. On macOS they are che
 and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
 `SharedKernel.Packages` on Linux.
 
-On Windows, `converge`, `private-files`, and `hyperv-firewall`, whose plan starts the program of `localAddressCommand`, always have a similar rule, and `power` has it in an
-elevated terminal: only your account, the administrators, and the system may be able to change the file, `.config`, and the root, and none of
-them may be a link. The directories above the root are not checked there, because Windows lets every account create directories on a drive.
-The other commands check nothing of this on Windows. Keep the checkout below your user profile. The tests of this rule run only on Windows.
+On Windows every command has a similar rule: only your account, the administrators, and the system may be able to change the file, `.config`,
+and the root, and none of them may be a link. The directories above the root are not checked there, because Windows lets every account create
+directories on a drive. Keep the checkout below your user profile. The tests of this rule run only on Windows.
+
+`home-files`, `engine client`, and `power` in a terminal that is not elevated take `--skip-access-check`, which reads the configuration on
+Windows without this check. Use it only for a checkout whose access control list you cannot narrow: another account that can change the file
+then decides what these commands write into your home directory. The option is on the command line and never in the configuration, because a
+file must not switch off its own check. `converge`, `private-files`, `hyperv-firewall`, and `power` in an elevated terminal do not take it.
+Outside Windows the option is refused with exit code 2, because there the check always runs.
 
 The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
 configuration decides which of them goes where.
