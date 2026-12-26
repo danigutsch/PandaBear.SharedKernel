@@ -251,6 +251,41 @@ public sealed class SshListenerRecoveryTests
         scenario.Commands.ShouldBeEmpty();
     }
 
+    [LinuxTheory]
+    [InlineData("etc/ssh")]
+    [InlineData("etc/ssh/sshd_config.d")]
+    [InlineData("etc/systemd/system/ssh.socket.d")]
+    public async Task A_directory_of_a_settings_file_that_another_account_can_change_blocks_the_step(string directory)
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.WithKeys(Entry).Write($"{directory}/example", string.Empty);
+        File.SetUnixFileMode(scenario.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe($"/{directory} must be a directory of root, not a link, and neither its group nor others may write to it.");
+        scenario.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_settings_directory_that_is_a_link_blocks_the_step()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.WithKeys(Entry).Write("etc/other/example", string.Empty);
+        Directory.CreateSymbolicLink(scenario.PathOf("etc/ssh"), scenario.PathOf("etc/other"));
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("/etc/ssh must be a directory of root, not a link, and neither its group nor others may write to it.");
+        scenario.Commands.ShouldBeEmpty();
+    }
+
     [LinuxFact]
     public async Task A_system_file_that_changed_after_it_was_read_is_kept()
     {

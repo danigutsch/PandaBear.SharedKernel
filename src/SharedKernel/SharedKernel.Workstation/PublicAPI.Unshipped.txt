@@ -243,7 +243,8 @@ SharedKernel.Workstation.SystemFileEntry.SystemFileEntry(string! source, string!
 SharedKernel.Workstation.SystemFileEntry.Target.get -> string!
 SharedKernel.Workstation.SystemFilesDeclaration
 SharedKernel.Workstation.SystemFilesDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>!
-SharedKernel.Workstation.SystemFilesDeclaration.SystemFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>! files, bool updateDconf = false) -> void
+SharedKernel.Workstation.SystemFilesDeclaration.SystemFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>! files, bool updateDconf = false, bool allowOtherTargets = false) -> void
+SharedKernel.Workstation.SystemFilesDeclaration.AllowOtherTargets.get -> bool
 SharedKernel.Workstation.SystemFilesDeclaration.UpdateDconf.get -> bool
 SharedKernel.Workstation.SystemFilesStep
 SharedKernel.Workstation.SystemFilesStep.Name.get -> string!
@@ -262,7 +263,8 @@ SharedKernel.Workstation.WslDeclaration
 SharedKernel.Workstation.WslDeclaration.Conf.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>!
 SharedKernel.Workstation.WslDeclaration.Health.get -> SharedKernel.Workstation.WslHealthDeclaration?
 SharedKernel.Workstation.WslDeclaration.Journal.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-SharedKernel.Workstation.WslDeclaration.WslDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>? conf = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? journal = null, SharedKernel.Workstation.WslHealthDeclaration? health = null, bool allowBootCommand = false) -> void
+SharedKernel.Workstation.WslDeclaration.WslDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>? conf = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? journal = null, SharedKernel.Workstation.WslHealthDeclaration? health = null, bool allowBootCommand = false, bool allowRootUser = false) -> void
+SharedKernel.Workstation.WslDeclaration.AllowRootUser.get -> bool
 SharedKernel.Workstation.WslDeclaration.AllowBootCommand.get -> bool
 static SharedKernel.Workstation.WorkstationConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!
 SharedKernel.Workstation.WslHealthCheck

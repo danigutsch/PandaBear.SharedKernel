@@ -24,7 +24,7 @@ public sealed class SystemFilesStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The files.</param>
+    /// <param name="declaration">The files. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="root">The absolute repository root that the sources are below, with its symbolic links resolved by the caller.</param>
     /// <param name="runtimeDirectory">The private runtime directory of the account (<c>XDG_RUNTIME_DIR</c>), where files wait until root copies them.</param>
     /// <param name="observer">Runs the programs that only read, as the account.</param>
@@ -106,7 +106,6 @@ public sealed class SystemFilesStep : IConvergenceStep
             throw new InvalidOperationException($"{entry.Source} is empty.");
         }
 
-        SystemFile.RequireDirectories(SystemRoot, entry.Target);
         var file = await SystemFile.Read(_observer, SystemRoot, entry.Target, _ => source, cancellationToken).ConfigureAwait(false);
         var isForeign = file.Previous is { } previous
             && !previous.Content.Span.SequenceEqual(source.Span)

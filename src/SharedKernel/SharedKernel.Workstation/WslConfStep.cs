@@ -18,7 +18,7 @@ public sealed class WslConfStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The keys.</param>
+    /// <param name="declaration">The keys. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="runtimeDirectory">The private runtime directory of the account (<c>XDG_RUNTIME_DIR</c>), where files wait until root copies them.</param>
     /// <param name="observer">Runs the programs that only read, as the account.</param>
     /// <param name="privileged">Runs the programs that change the host: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends.</param>

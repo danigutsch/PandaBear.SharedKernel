@@ -170,6 +170,24 @@ public sealed class WslJournalTests
         limits.ShouldBe(new Dictionary<string, string> { ["SystemMaxUse"] = "2G", ["SystemKeepFree"] = "3G" });
     }
 
+    [LinuxTheory]
+    [InlineData("etc/systemd")]
+    [InlineData("etc/systemd/journald.conf.d")]
+    public async Task A_directory_of_the_file_that_another_account_can_change_blocks_the_step(string directory)
+    {
+        // Arrange
+        using SystemScenario system = new();
+        system.Write("etc/systemd/journald.conf.d/10-example.conf", "[Journal]\n");
+        File.SetUnixFileMode(system.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await StepRun.Apply(system.Journal());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe($"/{directory} must be a directory of root, not a link, and neither its group nor others may write to it.");
+        system.Commands.ShouldBeEmpty();
+    }
+
     [Fact]
     public void A_declaration_without_limits_is_refused()
     {

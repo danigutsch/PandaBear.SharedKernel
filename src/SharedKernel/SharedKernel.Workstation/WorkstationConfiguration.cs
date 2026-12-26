@@ -65,7 +65,10 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>systemFiles</c> section, or <see langword="null"/> when the file has none.</summary>
     public SystemFilesDeclaration? SystemFiles => _document.SystemFiles;
 
-    /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
+    /// <summary>
+    /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
+    /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
+    /// </summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
@@ -79,8 +82,10 @@ public sealed class WorkstationConfiguration
     }
 
     /// <summary>
-    /// Reads and validates the configuration like <see cref="Read"/> for a command that lets root act on it. Only the running account or root
-    /// may be able to change the file, its directory, and <paramref name="root"/>. The content comes from the same open file that was checked.
+    /// Reads and validates the configuration like <see cref="Read"/> for a step that can run with administrator rights, or for a health check that
+    /// sends a secret. Only the running account or root may be able to change the file, its directory, and <paramref name="root"/>, and no other
+    /// account may be able to exchange a directory above it. On Windows the administrators and the system count as root, and the directories above
+    /// the root are not checked. The content comes from the same open file that was checked.
     /// </summary>
     /// <param name="root">The absolute repository root directory, with its symbolic links resolved by the caller.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -90,15 +95,25 @@ public sealed class WorkstationConfiguration
     /// Another account can change the configuration, or the file is missing, larger than 1 MiB, or not a valid configuration of version 1.
     /// </exception>
     /// <exception cref="IOException">The file or a directory is a link or cannot be read.</exception>
+    /// <exception cref="PlatformNotSupportedException">The operating system is neither Linux nor Windows.</exception>
     [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("windows")]
     public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
         byte[]? content;
         try
         {
-            content = await TrustedSource.Read(
-                root, RepositoryPath.Parse(RelativePath), "acts on", JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            content = OperatingSystem.IsLinux()
+                ? await TrustedSource.Read(
+                    root,
+                    RepositoryPath.Parse(RelativePath),
+                    $"{RelativePath} decides what an elevated command does or where a secret goes",
+                    JsonConfigurationFile.MaxBytes,
+                    cancellationToken).ConfigureAwait(false)
+                : OperatingSystem.IsWindows()
+                    ? await WindowsTrustedSource.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                    : throw new PlatformNotSupportedException("A trusted configuration needs Linux or Windows.");
         }
         catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
         {

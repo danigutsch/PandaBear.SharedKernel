@@ -14,6 +14,9 @@ internal sealed record EngineCertificates(EngineRole Role)
     /// <summary>The declared name of the client.</summary>
     public const string ClientName = "example-client";
 
+    /// <summary>The object identifier of the curve P-256.</summary>
+    public const string P256 = "1.2.840.10045.3.1.7";
+
     /// <summary>Gets the declaration that the certificates are for.</summary>
     public static EngineDeclaration Declaration { get; } = new("example", 24_443, ClientName, "Example", 1234);
 
@@ -49,6 +52,9 @@ internal sealed record EngineCertificates(EngineRole Role)
 
     /// <summary>Gets the bits of the RSA keys of the authority and the certificate, or <see langword="null"/> for P-256 keys.</summary>
     public (int Authority, int Leaf)? RsaKeySizes { get; init; }
+
+    /// <summary>Gets the object identifiers of the curves of the authority and the certificate, which count without RSA keys.</summary>
+    public (string Authority, string Leaf) Curves { get; init; } = (P256, P256);
 
     /// <summary>Gets whether the authority is signed with SHA-1 instead of SHA-256.</summary>
     public bool HasSha1Authority { get; init; }
@@ -102,14 +108,14 @@ internal sealed record EngineCertificates(EngineRole Role)
     public (string Ca, string Certificate, string PrivateKey) Issue()
     {
         var now = TimeProvider.System.GetUtcNow();
-        using var rootKey = Key(RsaKeySizes?.Authority);
+        using var rootKey = Key(RsaKeySizes?.Authority, Curves.Authority);
         var rootRequest = Request(new X500DistinguishedName("CN=Example engine authority"), rootKey);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, PathLength, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(AuthorityUsage, true));
         using var root = rootRequest.Create(
             rootRequest.SubjectName, Generator(rootKey, HasSha1Authority), now.AddDays(-10), now.AddDays(7), RandomNumberGenerator.GetBytes(16));
 
-        using var key = Key(RsaKeySizes?.Leaf);
+        using var key = Key(RsaKeySizes?.Leaf, Curves.Leaf);
         var request = Request(Subject(), key);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(IsAuthority, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(Usage, true));
@@ -130,7 +136,7 @@ internal sealed record EngineCertificates(EngineRole Role)
         return (root.ExportCertificatePem(), certificate.ExportCertificatePem(), key.ExportPkcs8PrivateKeyPem());
     }
 
-    private static AsymmetricAlgorithm Key(int? rsaKeySize) => rsaKeySize is { } size ? RSA.Create(size) : ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    private static AsymmetricAlgorithm Key(int? rsaKeySize, string curve) => rsaKeySize is { } size ? RSA.Create(size) : ECDsa.Create(ECCurve.CreateFromValue(curve));
 
     private static CertificateRequest Request(X500DistinguishedName subject, AsymmetricAlgorithm key) => key is RSA rsa
         ? new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)

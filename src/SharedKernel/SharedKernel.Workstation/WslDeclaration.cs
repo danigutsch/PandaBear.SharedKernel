@@ -8,12 +8,19 @@ namespace SharedKernel.Workstation;
 /// Whether <paramref name="conf"/> may set <c>boot.command</c>, which WSL runs as root at every start of the distribution. Without it, only the
 /// keys of the section <c>boot</c> that run no declared program are accepted.
 /// </param>
+/// <param name="allowRootUser">
+/// Whether <paramref name="conf"/> may set <c>user.default</c> to root, so that every program that Windows starts in the distribution runs as root.
+/// </param>
 public sealed class WslDeclaration(
     IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? conf = null,
     IReadOnlyDictionary<string, string>? journal = null,
     WslHealthDeclaration? health = null,
-    bool allowBootCommand = false)
+    bool allowBootCommand = false,
+    bool allowRootUser = false)
 {
+    /// <summary>Gets whether the keys may make root the default user of the distribution.</summary>
+    public bool AllowRootUser { get; } = allowRootUser;
+
     /// <summary>Gets whether the keys may include a command that WSL runs as root at every start.</summary>
     public bool AllowBootCommand { get; } = allowBootCommand;
 
@@ -55,6 +62,11 @@ public sealed class WslDeclaration(
             return $"conf.{start} can run a program as root at every start of the distribution, which needs allowBootCommand.";
         }
 
+        if (!AllowRootUser && RootKey() is { } user)
+        {
+            return $"conf.{user} makes root the default user of the distribution, which needs allowRootUser.";
+        }
+
         var repeated = Conf.Keys.Concat(Conf.SelectMany(static section => section.Value.Keys.Select(key => $"{section.Key}.{key}")))
             .GroupBy(static name => name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(static names => names.Count() > 1);
         return repeated is null ? null : $"conf names {repeated.Key} more than once. WSL does not distinguish case.";
@@ -64,6 +76,15 @@ public sealed class WslDeclaration(
     private string? StartKey() => Conf
         .Where(static section => string.Equals(section.Key, "boot", StringComparison.OrdinalIgnoreCase))
         .SelectMany(static section => section.Value.Keys.Except(["systemd", "protectBinfmt", "initTimeout"], StringComparer.OrdinalIgnoreCase).Select(key => $"{section.Key}.{key}"))
+        .FirstOrDefault();
+
+    /// <summary>Returns the key that makes root the default user, also when quotes or escapes surround the name, or <see langword="null"/>.</summary>
+    private string? RootKey() => Conf
+        .Where(static section => string.Equals(section.Key, "user", StringComparison.OrdinalIgnoreCase))
+        .SelectMany(static section => section.Value
+            .Where(static pair => string.Equals(pair.Key, "default", StringComparison.OrdinalIgnoreCase)
+                && string.Concat(pair.Value.Where(static character => character is not ('"' or '\'' or '\\'))).Trim() is "root" or "0")
+            .Select(pair => $"{section.Key}.{pair.Key}"))
         .FirstOrDefault();
 
     private string? JournalProblem() => Journal.FirstOrDefault(static limit => !JournalLimits.IsValid(limit.Key, limit.Value)).Key is { } key

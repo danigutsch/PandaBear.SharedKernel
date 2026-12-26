@@ -15,7 +15,7 @@ public sealed class UfwStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The rules.</param>
+    /// <param name="declaration">The rules. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="privileged">
     /// Runs <c>ufw</c> with administrator rights, also to read its state: a <see cref="SudoProcessRunner"/>, for a preview a
     /// <see cref="SudoProcessRunner.NonInteractive"/> one. The caller ends its elevation.

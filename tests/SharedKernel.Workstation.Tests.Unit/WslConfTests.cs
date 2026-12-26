@@ -174,6 +174,61 @@ public sealed class WslConfTests
         allowed.Name.ShouldBe("wsl-conf");
     }
 
+    [Theory]
+    [InlineData("user", "default", "root")]
+    [InlineData("User", "Default", "root")]
+    [InlineData("user", "default", "\"root\"")]
+    [InlineData("user", "default", "'root'")]
+    [InlineData("user", "default", "ro\\ot")]
+    [InlineData("user", "default", "0")]
+    public void Root_as_the_default_user_needs_its_own_permission(string section, string key, string value)
+    {
+        // Arrange
+        Dictionary<string, IReadOnlyDictionary<string, string>> conf = new() { [section] = new Dictionary<string, string> { [key] = value } };
+        Action create = () => _ = new WslConfStep(new WslDeclaration(conf, allowBootCommand: true), null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        WslConfStep allowed = new(new WslDeclaration(conf, allowRootUser: true), null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith($"conf.{section}.{key} makes root the default user of the distribution, which needs allowRootUser.", StringComparison.Ordinal);
+        allowed.Name.ShouldBe("wsl-conf");
+    }
+
+    [Theory]
+    [InlineData("user", "default", "example")]
+    [InlineData("user", "default", "rooted")]
+    [InlineData("interop", "enabled", "true")]
+    [InlineData("automount", "options", "metadata")]
+    public void A_key_that_gives_no_root_program_needs_no_permission(string section, string key, string value)
+    {
+        // Arrange
+        Dictionary<string, IReadOnlyDictionary<string, string>> conf = new() { [section] = new Dictionary<string, string> { [key] = value } };
+
+        // Act
+        WslConfStep step = new(new WslDeclaration(conf), null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+
+        // Assert
+        step.Name.ShouldBe("wsl-conf");
+    }
+
+    [LinuxFact]
+    public async Task A_directory_of_the_file_that_another_account_can_change_blocks_the_step()
+    {
+        // Arrange
+        using SystemScenario system = new();
+        system.Write("etc/wsl.conf", string.Empty);
+        File.SetUnixFileMode(system.PathOf("etc"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await StepRun.Apply(system.Conf(("boot", "systemd", "true")));
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("/etc must be a directory of root, not a link, and neither its group nor others may write to it.");
+        system.Commands.ShouldBeEmpty();
+    }
+
     [LinuxFact]
     public async Task The_plan_shows_a_permitted_command_of_the_start()
     {

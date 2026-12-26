@@ -197,6 +197,18 @@ public sealed class WslHealthTests
     [InlineData("[::ffff:10.0.0.1]")]
     [InlineData("[fe80::1]")]
     [InlineData("[fd00::1]")]
+    [InlineData("[fec0::1]")]
+    [InlineData("[::10.0.0.1]")]
+    [InlineData("[64:ff9b::a00:1]")]
+    [InlineData("[64:ff9b:1::1]")]
+    [InlineData("[2002:a00:1::1]")]
+    [InlineData("notify")]
+    [InlineData("notify.")]
+    [InlineData("notify.internal")]
+    [InlineData("NOTIFY.Local")]
+    [InlineData("notify.local.")]
+    [InlineData("home.arpa")]
+    [InlineData("notify.home.arpa")]
     public void An_address_of_this_host_or_a_private_network_is_refused(string host)
     {
         // Arrange
@@ -206,7 +218,7 @@ public sealed class WslHealthTests
         var exception = create.ShouldThrow<ArgumentException>();
 
         // Assert
-        exception.Message.ShouldStartWith("notifyAddress must not name this host or an address of a private, link-local, or loopback range.", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("notifyAddress must not name this host, a local name, or an address of a private, link-local, loopback, or translated range.", StringComparison.Ordinal);
     }
 
     [Theory]
@@ -214,6 +226,9 @@ public sealed class WslHealthTests
     [InlineData("172.32.0.1")]
     [InlineData("[2001:db8::1]")]
     [InlineData("localhost.example.invalid")]
+    [InlineData("internal.example.invalid")]
+    [InlineData("notify.notlocal")]
+    [InlineData("[2001:db8:64:ff9b::1]")]
     public void A_public_address_is_accepted(string host)
     {
         // Arrange
