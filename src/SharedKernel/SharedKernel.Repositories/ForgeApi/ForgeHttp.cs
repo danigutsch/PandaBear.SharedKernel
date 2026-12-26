@@ -34,7 +34,7 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
         try
         {
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, requestCancellation.Token).ConfigureAwait(false);
-            if (response.StatusCode != request.Expected && response.StatusCode != request.Handled)
+            if (response.StatusCode != request.Expected && response.StatusCode != request.Handled && !request.Hidden.Contains(response.StatusCode))
             {
                 // WHY: Only the status code is reported; the response can echo request details.
                 var refusal = string.Create(CultureInfo.InvariantCulture, $"{operation} failed with HTTP {(int)response.StatusCode}{request.FailureDetail}");

@@ -58,6 +58,7 @@ internal static class RepoConfigCommandLine
             TrustCommandLine.CreatePublicationGuardCommand(root),
             TrustCommandLine.CreateVerifyRetiredSignerCommand(),
             TrustCommandLine.CreateVerifySignerLabelsCommand(),
+            ClosingIssueCommandLine.Create(environment),
             CreateDiffCommand(environment, root),
             CreateSetCommand(environment, root),
             CreateGetCommand(environment, root),

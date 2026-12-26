@@ -23,3 +23,9 @@ SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.CreateDraft(SharedKern
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.ForgejoPullRequestStore(SharedKernel.Repositories.Forgejo.ForgejoConnection! connection) -> void
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.Repository.get -> string!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.Dispose() -> void
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ForgejoPullRequestIssueSource(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.Repository.get -> string!

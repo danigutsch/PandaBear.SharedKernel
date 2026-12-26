@@ -5,7 +5,8 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 The Forgejo provider of `PandaBear.SharedKernel.Repositories`: it implements the `IRepositoryLabelStore` seam, so
-`RepositoryLabelSync` keeps the labels of a Forgejo repository in line with the consumer configuration. It builds on
+`RepositoryLabelSync` keeps the labels of a Forgejo repository in line with the consumer configuration. It also implements
+the issue and pull request stores and the source of the closing issue check. It builds on
 `PandaBear.SharedKernel.Forgejo` for the token, the API base address, and the headers, and does not reference GitHub.
 
 ```csharp
@@ -60,6 +61,22 @@ Tried on 2026-12-19 with Forgejo 17.0.1:
   leaves those out.
 - A page of at most 50 issues may hold 16 MiB. Above that, or with an invalid entry, `ListOpen` fails instead of leaving an
   issue out.
+
+## Closing issues of pull requests
+
+`ForgejoPullRequestIssueSource` implements `IPullRequestIssueSource` for `ClosingIssueVerifier`:
+
+```csharp
+using var source = new ForgejoPullRequestIssueSource(handler, new Uri("https://codeberg.org"), "owner/name", userAgent, token);
+var exitCode = await ClosingIssueVerifier.Run(source, new ClosingIssueRequest("12", headCommit, LinkedLabel: null), Console.Out, Console.Error, ct);
+```
+
+- It reads `GET /api/v1/repos/{owner}/{repo}/pulls/{index}` and `GET /api/v1/repos/{owner}/{repo}/issues/{index}`. The
+  issue route also answers for the number of a pull request, with a `pull_request` object in place of `null`.
+- The token is sent only with requests for the repository of the source, compared exactly. Issues of other
+  repositories are read anonymously.
+- 401, 403, 404 and 410 for an issue mean that the forge shows none. Any other status, an answer above 512 KiB, a
+  repeated JSON property, a state other than `open` or `closed`, and another number than the requested one fail.
 
 ## Access
 

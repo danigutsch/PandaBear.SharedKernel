@@ -16,8 +16,8 @@ internal sealed record RepoConfigToolEnvironment(string WorkingDirectory)
     public HttpClient? HttpClient { get; init; }
 
     /// <summary>
-    /// Gets the handler for Forgejo requests, which the label store disposes, or <see langword="null"/> for one that
-    /// refuses redirects.
+    /// Gets the handler for Forgejo requests, which the command that uses it disposes, or <see langword="null"/> for one
+    /// that refuses redirects.
     /// </summary>
     public HttpMessageHandler? ForgejoHandler { get; init; }
 
