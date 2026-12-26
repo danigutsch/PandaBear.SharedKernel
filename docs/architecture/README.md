@@ -316,6 +316,7 @@ flowchart TB
     SharedKernel_VictoriaMetrics[SharedKernel.VictoriaMetrics] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Convergence[SharedKernel.Convergence]
+    SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Results[SharedKernel.Results]
 ```

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -44,6 +45,9 @@ internal static class DeclarationRules
 
     /// <summary>Reports whether a value is visible text without control characters.</summary>
     public static bool IsText(string? value) => !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
+
+    /// <summary>Reports whether a value is a relative path with <c>/</c> separators that cannot leave its directory.</summary>
+    public static bool IsRelativePath(string? value) => IsText(value) && RepositoryPath.IsValid(value);
 
     /// <summary>Reports whether a value is a name that no program can read as an option or a pattern.</summary>
     /// <param name="value">The value.</param>

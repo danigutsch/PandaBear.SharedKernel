@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.IO.Tests.Unit;
 
 /// <summary>Tests streaming file publication, contention and rollback.</summary>
@@ -150,6 +152,41 @@ public sealed class AtomicFileTests : IDisposable
         // Assert
         failure.ShouldNotBeNull();
         Directory.GetFiles(temporaryDirectory.Path).ShouldBeEmpty();
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileMode.UserRead | UnixFileMode.UserWrite)]
+    [InlineData(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.OtherRead)]
+    [UnsupportedOSPlatform("windows")]
+    public void A_replacement_with_a_mode_has_exactly_that_mode_whatever_the_earlier_file_had(UnixFileMode mode)
+    {
+        // Arrange
+        var path = UnixFiles.Create(temporaryDirectory.Path, "file", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
+
+        // Act
+        AtomicFile.Replace(path, "new"u8, mode);
+
+        // Assert
+        File.ReadAllText(path).ShouldBe("new");
+        File.GetUnixFileMode(path).ShouldBe(mode);
+        Directory.GetFileSystemEntries(temporaryDirectory.Path).ShouldBe([path]);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public void A_replacement_with_a_mode_replaces_a_link_and_not_its_target()
+    {
+        // Arrange
+        var target = UnixFiles.Create(temporaryDirectory.Path, "target", UnixFileMode.UserRead);
+        var link = Path.Combine(temporaryDirectory.Path, "link");
+        File.CreateSymbolicLink(link, target);
+
+        // Act
+        AtomicFile.Replace(link, "new"u8, UnixFileMode.UserRead);
+
+        // Assert
+        new FileInfo(link).LinkTarget.ShouldBeNull();
+        File.ReadAllText(target).ShouldBe("synthetic input");
     }
 
     [Theory]

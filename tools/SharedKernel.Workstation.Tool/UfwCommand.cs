@@ -13,7 +13,7 @@ internal static class UfwCommand
         workingDirectory,
         host,
         accountCanRead: false,
-        (configuration, privileged) => new UfwStep(WorkstationCommandLine.Required(configuration.Ufw, "ufw"), privileged)
+        (request, privileged) => new UfwStep(WorkstationCommandLine.Required(request.Configuration.Ufw, "ufw"), privileged)
         {
             SystemRoot = host.SystemRoot,
         });

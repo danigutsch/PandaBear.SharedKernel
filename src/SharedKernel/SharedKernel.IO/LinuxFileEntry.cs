@@ -76,15 +76,31 @@ internal static partial class LinuxFileEntry
 
     /// <summary>Reads the requested inode metadata through the open descriptor and verifies all requested fields are available.</summary>
     /// <exception cref="IOException">The filesystem did not return every requested field.</exception>
+    /// <exception cref="PlatformNotSupportedException">The C library has no <c>statx</c>.</exception>
     public static LinuxFileStatus ReadStatus(SafeFileHandle file, uint fields)
     {
         const int emptyPath = 0x1000;
-        if (Statx(file, "", emptyPath, fields, out var status) != 0 || (status.Mask & fields) != fields)
+        LinuxFileStatus status = default;
+        if (WithStatx(() => Statx(file, "", emptyPath, fields, out status)) != 0 || (status.Mask & fields) != fields)
         {
             throw new IOException("The requested metadata of the held filesystem entry could not be read.");
         }
 
         return status;
+    }
+
+    /// <summary>Runs a call of <c>statx</c> and reports a C library that lacks it as an unsupported platform.</summary>
+    /// <exception cref="PlatformNotSupportedException">The C library has no <c>statx</c>.</exception>
+    public static int WithStatx(Func<int> call)
+    {
+        try
+        {
+            return call();
+        }
+        catch (EntryPointNotFoundException exception)
+        {
+            throw new PlatformNotSupportedException("The C library of this system has no statx, which reading the status of a file needs.", exception);
+        }
     }
 
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

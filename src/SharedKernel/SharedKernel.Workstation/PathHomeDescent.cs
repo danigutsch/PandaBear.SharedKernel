@@ -1,0 +1,60 @@
+using SharedKernel.IO;
+
+namespace SharedKernel.Workstation;
+
+/// <summary>
+/// Goes down from the home directory by path, for a system without the open directories of Linux. It checks each directory, but another
+/// program of the same account could exchange one between the check and the use.
+/// </summary>
+internal static class PathHomeDescent
+{
+    /// <summary>Finds the place of the entry, or returns <see langword="null"/> when a directory on the way does not exist.</summary>
+    public static HomeLocation? Find(HomeDescent descent) => Descend(descent, static _ => false);
+
+    /// <summary>Creates the missing directories.</summary>
+    public static HomeLocation Create(HomeDescent descent) => Descend(descent, static directory =>
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+        }
+        else
+        {
+            Directory.CreateDirectory(directory, HomeFileModes.OwnerOnlyDirectory);
+        }
+
+        return true;
+    })!;
+
+    private static HomeLocation? Descend(HomeDescent descent, Func<string, bool> tryCreate)
+    {
+        var path = descent.Target.ResolveUnder(descent.Home);
+        var current = descent.Home;
+        Require(descent, current);
+        foreach (var name in descent.Directories)
+        {
+            current = Path.Join(current, name);
+            if (!Path.Exists(current) && !tryCreate(current))
+            {
+                return null;
+            }
+
+            Require(descent, current);
+        }
+
+        return new HomeLocation(path);
+    }
+
+    private static void Require(HomeDescent descent, string directory)
+    {
+        if (!Directory.Exists(directory))
+        {
+            throw new IOException($"{directory} is not a directory.");
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            descent.Require(UnixFileStatus.ReadPath(directory), directory);
+        }
+    }
+}

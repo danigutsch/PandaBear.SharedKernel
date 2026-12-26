@@ -38,6 +38,7 @@ using var password = (await sops.DecryptValue("/repo", SecretRef.Create("secrets
   `sops rotate --add-age --rm-age` for the difference; `SetValue` runs `sops set --value-stdin` with the value as a JSON string on standard input, never in an argument (it needs a sops
   that has that flag); `Edit` runs `sops edit` on the caller's terminal inside the session's
   private directory. Each returns the new document for the caller to check and write.
+- To decrypt a file only when its recipients match its creation rule, pass the tool to `VerifiedSopsDocument.Decrypt` of the core library.
 - `ListRecipients` and `VerifyRecipients` read the file's metadata with the core library's `SopsFileReader` and start
   no process.
 

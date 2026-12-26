@@ -51,6 +51,19 @@ public sealed class RecipientVerificationTests
     }
 
     [Fact]
+    public void Differences_name_each_recipient_and_other_key_holder()
+    {
+        // Arrange
+        var holders = new SopsFileRecipients([TestRecipients.Recipient(TestRecipients.First), TestRecipients.Recipient(TestRecipients.Third)], ["kms"]);
+
+        // Act
+        var differences = RecipientVerification.Compare(holders, Rule).Differences();
+
+        // Assert
+        differences.ShouldBe(["missing recipient " + TestRecipients.Second, "unexpected recipient " + TestRecipients.Third, "non-age key holder kms"]);
+    }
+
+    [Fact]
     public void A_different_set_of_the_same_size_is_not_exact()
     {
         // Act

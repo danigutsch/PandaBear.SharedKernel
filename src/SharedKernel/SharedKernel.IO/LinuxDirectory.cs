@@ -11,7 +11,7 @@ public static class LinuxDirectory
     /// <returns><see langword="true"/> when the effective user owns the directory.</returns>
     /// <exception cref="ArgumentException">The path is empty, null or contains a null character.</exception>
     /// <exception cref="IOException">The path names no directory, it cannot be reached, or its owner cannot be read.</exception>
-    /// <exception cref="PlatformNotSupportedException">The operating system or its open flags are unsupported.</exception>
+    /// <exception cref="PlatformNotSupportedException">The operating system or its open flags are unsupported, or its C library has no <c>statx</c>.</exception>
     public static bool IsOwnedByCurrentUser(string path)
     {
         if (!OperatingSystem.IsLinux())
