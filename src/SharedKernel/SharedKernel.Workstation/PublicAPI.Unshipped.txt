@@ -1,0 +1,114 @@
+#nullable enable
+const SharedKernel.Workstation.WorkstationConfiguration.RelativePath = ".config/sharedkernel-workstation.json" -> string!
+SharedKernel.Workstation.AcPowerDeclaration
+SharedKernel.Workstation.AcPowerDeclaration.AcPowerDeclaration(uint standbySeconds, uint hibernateSeconds, string! markerKey) -> void
+SharedKernel.Workstation.AcPowerDeclaration.HibernateSeconds.get -> uint
+SharedKernel.Workstation.AcPowerDeclaration.MarkerKey.get -> string!
+SharedKernel.Workstation.AcPowerDeclaration.StandbySeconds.get -> uint
+SharedKernel.Workstation.AcPowerStep
+SharedKernel.Workstation.AcPowerStep.AcPowerStep(SharedKernel.Workstation.AcPowerDeclaration! declaration, SharedKernel.Workstation.IAcPowerStore! store) -> void
+SharedKernel.Workstation.AcPowerStep.Name.get -> string!
+SharedKernel.Workstation.AcPowerStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.GitHubCliBridge
+SharedKernel.Workstation.GitHubCliBridge.GitHubCliBridge(SharedKernel.Workstation.GitHubCliBridgeDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner, string! home, string? runtimeDirectory) -> void
+SharedKernel.Workstation.GitHubCliBridge.Prepare(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.GitHubCliLaunch!>!
+SharedKernel.Workstation.GitHubCliBridgeDeclaration
+SharedKernel.Workstation.GitHubCliBridgeDeclaration.Cli.get -> string!
+SharedKernel.Workstation.GitHubCliBridgeDeclaration.CredentialCli.get -> string!
+SharedKernel.Workstation.GitHubCliBridgeDeclaration.GitHubCliBridgeDeclaration(string! host, string! credentialCli, string! cli, string? shim = null) -> void
+SharedKernel.Workstation.GitHubCliBridgeDeclaration.Host.get -> string!
+SharedKernel.Workstation.GitHubCliBridgeDeclaration.Shim.get -> string?
+SharedKernel.Workstation.GitHubCliLaunch
+SharedKernel.Workstation.GitHubCliLaunch.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+SharedKernel.Workstation.GitHubCliLaunch.OwnerOnlyFiles.get -> bool
+SharedKernel.Workstation.GitHubCliLaunch.Program.get -> string!
+SharedKernel.Workstation.HyperVFirewallDeclaration
+SharedKernel.Workstation.HyperVFirewallDeclaration.HyperVFirewallDeclaration(System.Guid vmCreatorId, System.Collections.Generic.IReadOnlyList<string!>! remoteAddresses, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>! rules, System.Collections.Generic.IReadOnlyList<string!>! localAddressCommand) -> void
+SharedKernel.Workstation.HyperVFirewallDeclaration.LocalAddressCommand.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.HyperVFirewallDeclaration.RemoteAddresses.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.HyperVFirewallDeclaration.Rules.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>!
+SharedKernel.Workstation.HyperVFirewallDeclaration.VmCreatorId.get -> System.Guid
+SharedKernel.Workstation.HyperVFirewallRule
+SharedKernel.Workstation.HyperVFirewallRule.AcceptedDisplayNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.HyperVFirewallRule.DisplayName.get -> string!
+SharedKernel.Workstation.HyperVFirewallRule.HyperVFirewallRule(string! name, string! displayName, string! protocol, string! port, System.Collections.Generic.IReadOnlyList<string!>? acceptedDisplayNames = null) -> void
+SharedKernel.Workstation.HyperVFirewallRule.Name.get -> string!
+SharedKernel.Workstation.HyperVFirewallRule.Port.get -> string!
+SharedKernel.Workstation.HyperVFirewallRule.Protocol.get -> string!
+SharedKernel.Workstation.HyperVFirewallStep
+SharedKernel.Workstation.HyperVFirewallStep.AssignedAddresses.get -> System.Func<System.Collections.Generic.IReadOnlyCollection<System.Net.IPAddress!>!>!
+SharedKernel.Workstation.HyperVFirewallStep.AssignedAddresses.init -> void
+SharedKernel.Workstation.HyperVFirewallStep.HyperVFirewallStep(SharedKernel.Workstation.HyperVFirewallDeclaration! declaration, string! distribution, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.HyperVFirewallStep.Name.get -> string!
+SharedKernel.Workstation.HyperVFirewallStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.IAcPowerStore
+SharedKernel.Workstation.IAcPowerStore.ActivateCurrent(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.IAcPowerStore.ActiveScheme() -> System.Guid
+SharedKernel.Workstation.IAcPowerStore.NeedsActivation(System.Guid scheme) -> bool
+SharedKernel.Workstation.IAcPowerStore.Read(System.Guid scheme, System.Guid setting) -> uint
+SharedKernel.Workstation.IAcPowerStore.SetPending(System.Guid scheme, bool pending) -> void
+SharedKernel.Workstation.IAcPowerStore.Write(System.Guid scheme, System.Guid setting, uint seconds) -> void
+SharedKernel.Workstation.LibvirtNetworksDeclaration
+SharedKernel.Workstation.LibvirtNetworksDeclaration.Connection.get -> string!
+SharedKernel.Workstation.LibvirtNetworksDeclaration.LibvirtNetworksDeclaration(string! connection, System.Collections.Generic.IReadOnlyList<string!>! stopped) -> void
+SharedKernel.Workstation.LibvirtNetworksDeclaration.Stopped.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.LibvirtNetworksStep
+SharedKernel.Workstation.LibvirtNetworksStep.LibvirtNetworksStep(SharedKernel.Workstation.LibvirtNetworksDeclaration! declaration, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.LibvirtNetworksStep.Name.get -> string!
+SharedKernel.Workstation.LibvirtNetworksStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.LibvirtNetworksStep.SystemRoot.get -> string!
+SharedKernel.Workstation.LibvirtNetworksStep.SystemRoot.init -> void
+SharedKernel.Workstation.PodmanPrune
+SharedKernel.Workstation.PodmanPrune.PodmanPrune(SharedKernel.Workstation.PodmanPruneDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.PodmanPrune.Run(bool remove, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.PodmanPruneReport!>!
+SharedKernel.Workstation.PodmanPruneDeclaration
+SharedKernel.Workstation.PodmanPruneDeclaration.OlderThanHours.get -> int
+SharedKernel.Workstation.PodmanPruneDeclaration.PodmanPruneDeclaration(int olderThanHours, System.Collections.Generic.IReadOnlyList<string!>! resources) -> void
+SharedKernel.Workstation.PodmanPruneDeclaration.Resources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.PodmanPruneOutcome.Failed = 3 -> SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.PodmanPruneOutcome.Previewed = 0 -> SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.PodmanPruneOutcome.Pruned = 1 -> SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.PodmanPruneOutcome.Refused = 2 -> SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.PodmanPruneReport
+SharedKernel.Workstation.PodmanPruneReport.Detail.get -> string?
+SharedKernel.Workstation.PodmanPruneReport.Outcome.get -> SharedKernel.Workstation.PodmanPruneOutcome
+SharedKernel.Workstation.UfwDeclaration
+SharedKernel.Workstation.UfwDeclaration.Rules.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.UfwRule!>!
+SharedKernel.Workstation.UfwDeclaration.UfwDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.UfwRule!>! rules) -> void
+SharedKernel.Workstation.UfwRule
+SharedKernel.Workstation.UfwRule.Action.get -> string!
+SharedKernel.Workstation.UfwRule.Aliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.UfwRule.Port.get -> string!
+SharedKernel.Workstation.UfwRule.UfwRule(string! port, string! action, System.Collections.Generic.IReadOnlyList<string!>? aliases = null) -> void
+SharedKernel.Workstation.UfwStep
+SharedKernel.Workstation.UfwStep.Name.get -> string!
+SharedKernel.Workstation.UfwStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.UfwStep.SystemRoot.get -> string!
+SharedKernel.Workstation.UfwStep.SystemRoot.init -> void
+SharedKernel.Workstation.UfwStep.UfwStep(SharedKernel.Workstation.UfwDeclaration! declaration, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.UserUnitsDeclaration
+SharedKernel.Workstation.UserUnitsDeclaration.ReloadUnits.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.UserUnitsDeclaration.Units.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.UserUnitsDeclaration.UserUnitsDeclaration(System.Collections.Generic.IReadOnlyList<string!>! units, System.Collections.Generic.IReadOnlyList<string!>? reloadUnits = null) -> void
+SharedKernel.Workstation.UserUnitsStep
+SharedKernel.Workstation.UserUnitsStep.Name.get -> string!
+SharedKernel.Workstation.UserUnitsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.UserUnitsStep.UserUnitsStep(SharedKernel.Workstation.UserUnitsDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.WindowsAcPowerStore
+SharedKernel.Workstation.WindowsAcPowerStore.ActivateCurrent(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.WindowsAcPowerStore.ActiveScheme() -> System.Guid
+SharedKernel.Workstation.WindowsAcPowerStore.NeedsActivation(System.Guid scheme) -> bool
+SharedKernel.Workstation.WindowsAcPowerStore.Read(System.Guid scheme, System.Guid setting) -> uint
+SharedKernel.Workstation.WindowsAcPowerStore.SetPending(System.Guid scheme, bool pending) -> void
+SharedKernel.Workstation.WindowsAcPowerStore.WindowsAcPowerStore(string! markerKey) -> void
+SharedKernel.Workstation.WindowsAcPowerStore.Write(System.Guid scheme, System.Guid setting, uint seconds) -> void
+SharedKernel.Workstation.WorkstationConfiguration
+SharedKernel.Workstation.WorkstationConfiguration.AcPower.get -> SharedKernel.Workstation.AcPowerDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.GitHubCliBridge.get -> SharedKernel.Workstation.GitHubCliBridgeDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.HyperVFirewall.get -> SharedKernel.Workstation.HyperVFirewallDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.LibvirtNetworks.get -> SharedKernel.Workstation.LibvirtNetworksDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.PodmanPrune.get -> SharedKernel.Workstation.PodmanPruneDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.Ufw.get -> SharedKernel.Workstation.UfwDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.UserUnits.get -> SharedKernel.Workstation.UserUnitsDeclaration?
+static SharedKernel.Workstation.WorkstationConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConfiguration!>!

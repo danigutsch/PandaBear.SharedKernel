@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The GitHub App tool and the operator tools (inventory, secrets, service recovery, Umami retention and vault) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -171,10 +171,15 @@ non-interactive commands and to how they start a UI.
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it
   creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext only on standard input.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
+- `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
+  the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, and the GitHub CLI bridge.
+  `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
+  `--allow-elevation`, and `podman prune` previews without `--force`. The
+  [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
 - Paths in the file are relative to the root and use `/`. They are never rooted, have no empty, `.`, or `..`
   segments, and resolve under the root without following symbolic links.
-  The one exception is `deniedReadPaths` of `dotnet sandbox`: it names places outside the repository, so each entry is
-  absolute or starts with `~/`, and the tool only probes it and never writes there.
+  Two settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
+  `dotnet sandbox`, which the tool only probes, and the programs that `workstation` starts.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 
@@ -339,6 +344,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
   providers, which run the local `age`, `age-keygen`, and `sops` programs.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
+- `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`.
 
 ## Secrets
 

@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Packages;
@@ -7,7 +8,7 @@ namespace SharedKernel.Packages;
 /// <param name="host">The programs, directories, and downloads of the host.</param>
 internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSetupHost host)
 {
-    private readonly SudoProcessRunner _privileged = new(host.Installer);
+    private readonly SudoProcessRunner _privileged = PackageElevation.Create(host.Installer);
 
     /// <summary>Creates the phases in the order in which they run.</summary>
     public SetupPhase[] Phases(PackagePrograms programs)
@@ -32,7 +33,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
     }
 
     /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them since the last time.</summary>
-    public async Task<Result> EndElevation(CancellationToken cancellationToken) => await _privileged.Forget(host.Observer, cancellationToken).ConfigureAwait(false);
+    public async Task<Result> EndElevation(CancellationToken cancellationToken) => await PackageElevation.End(_privileged, host.Observer, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>
     public PackagePrograms SystemPrograms { get; } = PackagePrograms.System(host);
