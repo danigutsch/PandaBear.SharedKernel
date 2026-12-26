@@ -33,8 +33,8 @@ public sealed class IssueLinkReferencesTests
     [InlineData("#12")]
     [InlineData("See #12")]
     [InlineData("References #12")]
-    [InlineData("fixes#12")]
     [InlineData("prefixes #12")]
+    [InlineData("prefix#12")]
     [InlineData("closing #12")]
     [InlineData("closes 12")]
     [InlineData("closes #12a")]
@@ -46,6 +46,34 @@ public sealed class IssueLinkReferencesTests
 
         // Assert
         links.Closing.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("fixes#12", "fixes#12")]
+    [InlineData("Closed:#12 and Closed:#12", "Closed:#12")]
+    [InlineData("(resolve:other/repo#12)", "resolve:other/repo#12")]
+    public void A_closing_verb_directly_before_its_reference_is_refused(string text, string expectedUnspaced)
+    {
+        // Act
+        var read = () => IssueLinkReferences.Read(Repository, "Title", text, "topic", withLinks: false);
+
+        // Assert
+        var exception = read.ShouldThrow<InvalidDataException>();
+        exception.Message.ShouldBe($"A closing verb stands directly before its reference, which the forge does not read as closing: {expectedUnspaced}. Write it with a space, such as Closes #12.");
+    }
+
+    [Theory]
+    [InlineData("Closes owner/fix#12")]
+    [InlineData("Closes owner/my-fix#12")]
+    [InlineData("Closes fixes/name#12")]
+    [InlineData("Closes owner/a.close#12")]
+    public void A_repository_whose_name_holds_a_closing_verb_is_not_an_unspaced_reference(string text)
+    {
+        // Act
+        var links = IssueLinkReferences.Read(Repository, "Title", text, "topic", withLinks: false);
+
+        // Assert
+        links.Closing.ShouldHaveSingleItem().Number.ShouldBe(12);
     }
 
     [Fact]

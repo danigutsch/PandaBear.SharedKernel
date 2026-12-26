@@ -14,7 +14,9 @@ public static class ClosingIssueVerifier
     /// <c>closes</c>, <c>closed</c>, <c>fix</c>, <c>fixes</c>, <c>fixed</c>, <c>resolve</c>, <c>resolves</c> or
     /// <c>resolved</c>, an optional colon, white space, and <c>#number</c> or <c>owner/name#number</c>. Fenced code blocks,
     /// block quotes, HTML comments and code spans of the description do not count. One referenced issue that is open and
-    /// not a pull request satisfies the check.
+    /// not a pull request satisfies the check. A closing verb directly before its reference, <c>closes</c> and
+    /// <c>#number</c> without white space, closes nothing on the forge and ends the check, also with
+    /// <see cref="ClosingIssueRequest.AllowNoReference"/>.
     /// </summary>
     /// <remarks>
     /// With <see cref="ClosingIssueRequest.LinkedLabel"/>, and when no closing reference is usable, a linking reference
@@ -28,8 +30,8 @@ public static class ClosingIssueVerifier
     /// <param name="error">Receives why the check did not pass.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
     /// <returns>
-    /// 0 when a reference satisfies the check; 1 when there are references and none does; 2 when there is no reference, the
-    /// request is invalid, the pull request is closed or has another head commit, or the forge cannot be read.
+    /// 0 when a reference satisfies the check; 1 when there are references and none does; 2 when there is no reference, a
+    /// closing verb has no white space before its reference, the request is invalid, the pull request is closed or has another head commit, or the forge cannot be read.
     /// </returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
