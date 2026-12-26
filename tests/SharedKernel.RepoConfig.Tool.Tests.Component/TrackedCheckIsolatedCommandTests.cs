@@ -46,6 +46,24 @@ public sealed class TrackedCheckIsolatedCommandTests
     }
 
     [Fact]
+    public async Task The_lanes_keep_the_job_marker_and_cannot_prompt_for_a_credential()
+    {
+        // Arrange
+        using var repository = await TrackedCheckScenario.WithLanes(
+            TrackedCheckScenario.ShellLane("echo ci=$CI. telemetry=$DOTNET_CLI_TELEMETRY_OPTOUT. prompt=$GIT_TERMINAL_PROMPT."));
+        repository.SetEnvironment("CI", "true");
+        repository.SetEnvironment("DOTNET_CLI_TELEMETRY_OPTOUT", "1");
+        repository.SetEnvironment("GIT_TERMINAL_PROMPT", "1");
+
+        // Act
+        var run = await repository.CheckTracked("--isolated");
+
+        // Assert
+        run.ShouldSucceed("The lane runs with the marker of the job.");
+        run.Output.ShouldContain("ci=true. telemetry=1. prompt=0.", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_base_selects_the_lanes_of_the_scratch_checkout()
     {
         // Arrange
