@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using SharedKernel.IO;
 
@@ -12,22 +13,13 @@ internal static class ProtectedInput
     /// <param name="host">The host.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, or has no valid document.</exception>
-    public static async Task<T> Read<T>(WorkstationHost host, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken) =>
-        await Read(host, "a JSON document", parse, cancellationToken).ConfigureAwait(false);
-
-    /// <summary>Reads something else than a document and clears the bytes afterwards.</summary>
-    /// <param name="host">The host.</param>
-    /// <param name="content">What standard input holds, for the message.</param>
-    /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, or has no valid content.</exception>
-    public static async Task<T> Read<T>(WorkstationHost host, string content, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, does not end in time, or has no valid document.</exception>
+    public static async Task<T> Read<T>(WorkstationHost host, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
     {
-        var input = host.OpenInput() ?? throw new InvalidOperationException($"This command reads {content} from standard input. Pipe it to the command.");
+        var input = host.OpenInput() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
         await using (input.ConfigureAwait(false))
         {
-            var bytes = await BoundedReader.ReadToEnd(input, MaxBytes, cancellationToken).ConfigureAwait(false)
+            var bytes = await Bytes(input, host.InputLimit, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Standard input is larger than 1 MiB.");
             try
             {
@@ -37,6 +29,21 @@ internal static class ProtectedInput
             {
                 CryptographicOperations.ZeroMemory(bytes);
             }
+        }
+    }
+
+    // WHY: A read of a pipe can neither be canceled nor end while the other program keeps the pipe open. So the read gets a thread of its
+    // own, and is left behind after the limit.
+    private static async Task<byte[]?> Bytes(Stream input, TimeSpan limit, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await Task.Run(async () => await BoundedReader.ReadToEnd(input, MaxBytes, cancellationToken).ConfigureAwait(false), cancellationToken)
+                .WaitAsync(limit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Standard input did not end within {limit.TotalSeconds} seconds."));
         }
     }
 }

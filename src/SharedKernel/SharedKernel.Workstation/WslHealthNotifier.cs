@@ -1,52 +1,31 @@
 using System.Globalization;
-using System.Net.Http.Headers;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Sends the problems of a <see cref="WslHealthCheck"/> to the declared HTTPS address. It follows no redirect, so the secret reaches only that
-/// address, and no message names the address, the secret, or the answer.
+/// Sends the problems of a <see cref="WslHealthCheck"/> to an HTTPS address. It follows no redirect, so the secret reaches only that address, and
+/// no message names the address, the secret, or the answer.
 /// </summary>
 public sealed class WslHealthNotifier
 {
-    private const int MaxSecretLength = 1024;
-
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(15);
 
-    private readonly Uri _address;
-    private readonly AuthenticationHeaderValue _authorization;
+    private readonly WslHealthRecipient _recipient;
     private readonly HttpMessageHandler? _handler;
 
-    /// <summary>Creates the notifier and checks the secret, so that a wrong one is found while the distribution is still healthy.</summary>
-    /// <param name="declaration">The conditions, with the address.</param>
-    /// <param name="secret">
-    /// 1 to 1024 visible ASCII characters: the password of the declared user, or a bearer token without a declared user. One line end after it is
-    /// ignored.
-    /// </param>
+    /// <summary>Creates the notifier.</summary>
+    /// <param name="recipient">The address and its secret.</param>
     /// <param name="handler">
     /// Optional. Sends the request; the caller disposes it. Without it the certificate of the server is also checked for a revocation, and no
     /// cookie is kept.
     /// </param>
-    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="declaration"/> is invalid or has no address.</exception>
-    /// <exception cref="InvalidOperationException"><paramref name="secret"/> is not valid.</exception>
-    public WslHealthNotifier(WslHealthDeclaration declaration, string secret, HttpMessageHandler? handler = null)
+    /// <exception cref="ArgumentNullException"><paramref name="recipient"/> is <see langword="null"/>.</exception>
+    public WslHealthNotifier(WslHealthRecipient recipient, HttpMessageHandler? handler = null)
     {
-        ArgumentNullException.ThrowIfNull(declaration);
-        ArgumentNullException.ThrowIfNull(secret);
-        DeclarationRules.ThrowIfInvalid(declaration.Problem ?? (declaration.NotifyAddress is null ? "notifyAddress is missing." : null), nameof(declaration));
-        var value = secret is [.., '\n'] ? secret[..^1].TrimEnd('\r') : secret;
-        if (value.Length is 0 or > MaxSecretLength || value.Any(static character => character is <= ' ' or > '~'))
-        {
-            throw new InvalidOperationException("The secret of the notification must have 1 to 1024 visible ASCII characters without spaces.");
-        }
-
-        _address = new Uri(declaration.NotifyAddress!, UriKind.Absolute);
-        _authorization = declaration.NotifyUser is { } user
-            ? new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes($"{user}:{value}")))
-            : new AuthenticationHeaderValue("Bearer", value);
+        ArgumentNullException.ThrowIfNull(recipient);
+        _recipient = recipient;
         _handler = handler;
     }
 
@@ -66,8 +45,8 @@ public sealed class WslHealthNotifier
 
         using var owned = _handler is null ? CreateHandler() : null;
         using HttpClient client = new(_handler ?? owned!, disposeHandler: false) { Timeout = Limit };
-        using HttpRequestMessage request = new(HttpMethod.Post, _address) { Content = new StringContent(string.Join('\n', problems), Encoding.UTF8, "text/plain") };
-        request.Headers.Authorization = _authorization;
+        using HttpRequestMessage request = new(HttpMethod.Post, _recipient.Address) { Content = new StringContent(string.Join('\n', problems), Encoding.UTF8, "text/plain") };
+        request.Headers.Authorization = _recipient.Authorization;
         try
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);

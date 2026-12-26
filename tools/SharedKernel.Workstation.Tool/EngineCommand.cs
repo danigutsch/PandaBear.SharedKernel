@@ -1,46 +1,36 @@
 using System.CommandLine;
-using SharedKernel.Convergence;
 
 namespace SharedKernel.Workstation.Tool;
 
-/// <summary>The <c>workstation engine</c> command.</summary>
+/// <summary>The <c>workstation engine</c> commands.</summary>
 internal static class EngineCommand
 {
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host)
+    public static Command Create(string workingDirectory, WorkstationHost host) => new("engine", "A rootless Podman that other hosts reach through SSH.")
     {
-        var engine = StepCommand.Create(
-            new Command("engine", "Connect Windows with the rootless Podman of a WSL distribution through TLS with a certificate on both sides. Run it at both ends."),
+        StepCommand.Create(
+            new Command("server", "Offer the Podman of this account at its private socket, and turn off the forbidden units."),
             workingDirectory,
             [],
-            async (request, cancellationToken) => await StepCommand.Run(CreateStep(request, host), request, mayElevate: false, cancellationToken).ConfigureAwait(false));
-        engine.Subcommands.Add(StepCommand.Create(
-            new Command("identity", "Install the certificate and the private key of this end from the JSON document on standard input."),
+            async (request, cancellationToken) => await StepCommand.Run(Server(request, host), request, mayElevate: false, cancellationToken).ConfigureAwait(false)),
+        StepCommand.Create(
+            new Command("client", "Keep the declared Podman connection of this account."),
             workingDirectory,
             [],
-            async (request, cancellationToken) =>
-            {
-                var (declaration, role) = Read(request, host);
-                var identity = await ProtectedInput.Read(host, json => EngineIdentity.ParseDocument(json, declaration, role), cancellationToken).ConfigureAwait(false);
-                EngineIdentityStep step = new(identity, role == EngineRole.Client ? host.LocalData : WorkstationCommandLine.Home(host));
-                return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-            }));
-        return engine;
+            async (request, cancellationToken) => await StepCommand.Run(Client(request, host), request, mayElevate: false, cancellationToken).ConfigureAwait(false)),
+    };
+
+    private static EngineServerStep Server(StepRequest request, WorkstationHost host)
+    {
+        WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
+        return new EngineServerStep(WorkstationCommandLine.Required(request.Configuration.Engine?.Server, "engine.server"), host.RuntimeDirectory, host.Observer);
     }
 
-    private static (EngineDeclaration Declaration, EngineRole Role) Read(StepRequest request, WorkstationHost host)
+    private static EngineClientStep Client(StepRequest request, WorkstationHost host) => new(
+        WorkstationCommandLine.Required(request.Configuration.Engine?.Client, "engine.client"), WorkstationCommandLine.Home(host), host.FindPodman(), host.Observer)
     {
-        WorkstationCommandLine.RequirePlatform(host.IsLinux || host.IsWindows, "Linux or Windows");
-        return (WorkstationCommandLine.Required(request.Configuration.Engine, "engine"), host.IsWindows ? EngineRole.Client : EngineRole.Server);
-    }
-
-    private static IConvergenceStep CreateStep(StepRequest request, WorkstationHost host)
-    {
-        var (declaration, role) = Read(request, host);
-        return role == EngineRole.Client
-            ? new EngineClientStep(declaration, host.LocalData, host.FindPodman(), host.EngineEnvironment, host.Observer)
-            : new EngineServerStep(declaration, WorkstationCommandLine.Home(host), host.RuntimeDirectory, host.Observer);
-    }
+        SystemRoot = host.SystemRoot,
+    };
 }

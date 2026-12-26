@@ -1,3 +1,4 @@
+using System.IO.Pipelines;
 using System.Runtime.Versioning;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
@@ -98,6 +99,22 @@ public sealed class PrivateFilesCommandTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "This command reads a JSON document from standard input. Pipe it to the command.");
+    }
+
+    [LinuxFact]
+    public async Task A_pipe_that_never_closes_exits_2_after_the_limit()
+    {
+        // Arrange
+        Pipe pipe = new();
+        await using var input = pipe.Reader.AsStream();
+        using WorkstationHarness harness = new(Section) { InputStream = input, InputLimit = TimeSpan.FromMilliseconds(10) };
+
+        // Act
+        var run = await harness.Run("private-files", "apply");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Standard input did not end within 0.01 seconds.");
+        harness.Commands.ShouldBeEmpty();
     }
 
     [LinuxTheory]

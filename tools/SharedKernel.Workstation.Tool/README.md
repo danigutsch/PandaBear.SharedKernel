@@ -7,14 +7,14 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
 files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
-engine that Windows reaches through TLS, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
+engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, and the package for the processor. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. The settings name the paths of three others: the program of
+The programs come from fixed paths, and only `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
 `hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
@@ -29,9 +29,8 @@ The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Window
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
-| `engine` on Linux | A running user manager, a rootless Podman with `podman.socket`, and `/usr/bin/socat` with OpenSSL |
-| `engine` on Windows | WSL with the declared distribution, and `podman.exe` on `PATH` |
-| `engine identity` | Linux or Windows |
+| `engine server` | Linux, also inside WSL, with a running user manager and a rootless Podman with its unit `podman.socket` |
+| `engine client` | Linux, macOS, or Windows with `podman` on `PATH`, and the key of the SSH server in `~/.ssh/known_hosts`; not in an elevated terminal |
 | `wsl conf` | A WSL distribution with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
 | `wsl journal` | The same, with systemd |
 | `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
@@ -79,10 +78,10 @@ dotnet workstation authorized-keys plan --device example-desk
 dotnet workstation authorized-keys apply --device example-desk
 dotnet workstation ssh-listener plan
 dotnet workstation ssh-listener apply --allow-elevation
-dotnet workstation engine identity plan
-dotnet workstation engine identity apply
-dotnet workstation engine plan
-dotnet workstation engine apply
+dotnet workstation engine server plan
+dotnet workstation engine server apply
+dotnet workstation engine client plan
+dotnet workstation engine client apply
 dotnet workstation wsl conf plan
 dotnet workstation wsl conf apply --allow-elevation
 dotnet workstation wsl journal plan
@@ -243,7 +242,7 @@ error. Every section is optional, and a command fails when its section is missin
       { "source": "git/helper", "target": ".config/example/git-helper", "kind": "git-credential" },
       { "source": "git/reset", "target": ".config/example/git-reset", "kind": "managed" },
       { "source": "git/defaults", "target": ".config/git/config", "kind": "git-home" },
-      { "source": "example/profile.ps1", "target": "Documents/PowerShell/Microsoft.PowerShell_profile.ps1", "kind": "powershell-profile" }
+      { "source": "example/profile.ps1", "target": ".config/example/profile.ps1", "kind": "powershell-profile" }
     ],
     "linkDirectory": ".local/bin",
     "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }],
@@ -257,8 +256,7 @@ error. Every section is optional, and a command fails when its section is missin
         "reset": ".config/example/git-reset"
       },
       "signingKeys": ["~/.ssh/id_example.pub"]
-    },
-    "powerShell": { "begin": "# BEGIN example profile", "end": "# END example profile" }
+    }
   },
   "privateFiles": {
     "receipt": ".local/state/example/private-files.json",
@@ -282,11 +280,16 @@ error. Every section is optional, and a command fails when its section is missin
     "hardening": "ssh/10-hardening.conf"
   },
   "engine": {
-    "connection": "example",
-    "port": 24443,
-    "clientName": "example-client",
-    "distribution": "Example",
-    "testcontainersUserId": 1234
+    "server": { "forbiddenUnits": ["example-relay.service"] },
+    "client": {
+      "connection": "example",
+      "user": "example",
+      "host": "server.example.invalid",
+      "port": 2222,
+      "socketPath": "/run/user/1234/podman/podman.sock",
+      "identityFile": "~/.ssh/id_example",
+      "makeDefault": true
+    }
   },
   "wsl": {
     "conf": { "boot": { "systemd": "true" } },
@@ -353,17 +356,17 @@ error. Every section is optional, and a command fails when its section is missin
 | `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
 | `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, `credential.helper`, and `credential.reset` are the included files below the home directory. `credential.address` is the only address that the helper serves. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
-| `homeFiles.powerShell` | The comment lines around the managed block of the profile. The first one starts with `begin`, and the last one is `end`. Keep both values: with others the earlier block counts as your own text and stays. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
-| `engine` | `connection` is the name of the Podman connection on Windows, `port` a TCP port from 1024 to 65535 at `127.0.0.1`, `clientName` the only name that the certificate of the client may have, and `distribution` the WSL distribution. `testcontainersUserId` is the numeric account of the engine; with it the client also gets the settings of Testcontainers for a rootless engine. |
+| `engine.server` | `forbiddenUnits` names the units of the user manager, with their suffix, that must neither run nor start by themselves, such as one that offers the engine on the network. Optional. |
+| `engine.client` | `connection` is the name of the Podman connection. `user`, `host`, and `port` (default: 22) reach the SSH server; `host` is a name or an address without brackets. `socketPath` is the absolute path of the API socket there, and `identityFile` the private key, as an absolute path or one that starts with `~/`. With `makeDefault` Podman uses the connection without a selection. |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
 | `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
 | `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
 | `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
-| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
+| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. `notifyUser` is the user that a password is for. Both are optional, because [the document on standard input](#wsl) can have them. |
 | `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `otherTargets` names the exact targets that do not belong to dconf. |
 | `dconf.settings` | The value of each key in the text form that `dconf read` prints. A text keeps its quotes, as in `"'dark'"`. |
 | `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `acknowledgedGroups` repeats each of them except for two that are harmless. |
@@ -383,7 +386,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `merge-json` | The installed JSON object with the members of the source. Other members stay, and a member that is an object is replaced as a whole. | `0600` |
 | `line` | The installed text with the one line of the source, added at the end when no line equals it. | Kept, but the group and others cannot write |
 | `terminal-settings` | The settings of [Windows Terminal](#windows-terminal) with the ones of the source. | `0600` |
-| `powershell-profile` | The installed [PowerShell profile](#powershell-profile) with the source in a managed block. | Kept, but the group and others cannot write |
+| `powershell-profile` | A copy of the source, which the [PowerShell profile](#powershell-profile) runs with one line. | Readable by others; those of the profile are kept, but the group and others cannot write |
 | `git-home` | The global [Git configuration](#git-configuration) with managed includes. | `0600` once the content changes |
 | `git-template` | Like `template`, with the variable `gitSigningKey`, for a Git configuration that the source replaces. | `0600` once the content changes |
 | `git-include` | The installed Git configuration with the source at its start. | `0600` once the content changes |
@@ -445,23 +448,28 @@ about a helper. The caches of `pwsh` follow the same rules.
 
 ### PowerShell profile
 
-`powershell-profile` keeps a block between two comment lines in the profile, and everything outside it as it is, with the line endings and
-the encoding. The target ends with `PowerShell/Microsoft.PowerShell_profile.ps1`.
+`powershell-profile` copies the source to the target, a script that only this command writes. The profile gets one line that runs it, and
+everything else in the profile stays as it is, with the encoding, the line endings, and a missing last line end:
 
-- The first comment line ends with the SHA-256 of the block. A block that was changed by hand stops the command. Move your changes out of
-  it, remove the block with its comment lines, and run the command again.
-- Markers that are there twice, that are not in order, or that stand inside other code stop the command too.
-- `pwsh` names the file that it reads as the profile. When that is another file, for example because the documents are
-  redirected, that file gets one line that runs the managed one. This is the only target that can be outside the home directory. It must
-  be an absolute path with the same file name, and no directory on the way may be a link. On Windows this happens only when the home directory is the one of the account.
-- The block is put before the first statement that ends the script. PowerShell must be able to parse the profile before and after the change.
-  Your profile is only parsed and never run.
+```powershell
+. '/home/example/.config/example/profile.ps1'
+```
+
+- The target ends with `.ps1` and is not below a directory named `Documents`, because Windows can redirect that one to a network share or to
+  OneDrive. At most one file can have this kind.
+- `pwsh` names the file that it reads as the profile, also when the documents are redirected. This is the only file that can be outside the home
+  directory. It must be `PowerShell/Microsoft.PowerShell_profile.ps1` in an absolute directory. The profile, and each directory on the way,
+  must not be a link. On Windows `pwsh` is asked only when the home directory is the one of the account; a note says when it is not.
+- The line is there already when a statement of the profile, outside any block, dot-sources the plain or quoted absolute path of the script before
+  the script ends. The command does not run the profile, so a path with a variable, such as `"$HOME/profile.ps1"`, does not count, and
+  neither does a line inside an `if`. Such a profile gets the line too, and runs the script twice: remove your own line.
+- The line is put before the first statement that ends the script. PowerShell must be able to parse the profile before and after the change.
 - `pwsh` gets a cleared environment with the few variables that it needs, and loads only its own modules. Only `DOTNET_ROOT` comes from
   your environment, because PowerShell that is installed as a .NET tool can need it.
-- On Linux and macOS two paths are the same profile when they lead to the same file. When a file is missing, on Windows, and in a line that
-  runs a script, the paths themselves are compared: with their case on Linux, and without it elsewhere. So on a
-  case-sensitive volume of macOS, two missing profiles whose paths differ only in case count as one.
-- Without `pwsh` the profile is not checked, and a note says so.
+- On Linux and macOS two paths are the same script when they lead to the same file. When a file is missing, and on Windows, the paths
+  themselves are compared: with their case on Linux, and without it elsewhere.
+- The content of the script is not checked. The profile is not changed when the script is no longer declared: remove the line yourself.
+- Without `pwsh` only the script is installed, and a note says so.
 
 ### Windows Terminal
 
@@ -481,7 +489,8 @@ No test runs Git for Windows, Windows Terminal, or a profile with redirected doc
 ## Private files
 
 `private-files` reads a decrypted JSON document from standard input and puts the declared values into files that only your account can
-read. It does not decrypt anything, and it does not know where the document comes from:
+read. It does not decrypt anything, and it does not know where the document comes from. This command, and the others that read standard
+input, exit with 2 when it does not end within two minutes:
 
 ```sh
 decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
@@ -616,61 +625,78 @@ link there. On macOS and Windows a program of the same account could exchange a 
 
 ## Container engine
 
-`engine` lets the programs of Windows use the rootless Podman of a WSL distribution. Run it at both ends with the same section: on
-Linux it serves the engine, and on Windows it selects it. First install the identity of each end, from the program that decrypts it:
+`engine` lets a host use the rootless Podman of another host, or Windows the one of a WSL distribution. The API of the engine stays at its
+private socket, and the client reaches it through SSH, as the
+[documentation of Podman](https://docs.podman.io/en/latest/markdown/podman-system-service.1.html) recommends. Run `engine server` at the
+engine and `engine client` at each client.
 
-```sh
-decrypt-engine-server | dotnet workstation engine identity apply
+`engine server` enables and starts `podman.socket` of the user manager, the unit that Podman ships, and stops and disables the units of
+`forbiddenUnits`:
+
+- It installs no unit, opens no TCP port, and handles no key. It does not remove the file of a forbidden unit.
+- When a socket, a timer, or a path that `forbiddenUnits` does not name can start a forbidden unit, the command stops before a change and
+  names it. Add that unit too.
+- A `podman.socket` that listens anywhere else than at `podman/podman.sock` in `XDG_RUNTIME_DIR`, and a run as root stop the command before a change.
+- The user manager runs only while your account has a session, unless you enable lingering with `loginctl enable-linger`. The command does
+  not do that.
+- The host also needs an SSH server, such as the one of `ssh-listener`, and the public key of the client, which `authorized-keys` can add.
+- Whoever can log in to the account controls its containers, and through them the files of the account. Restrict the key in
+  `authorized_keys` when it is only for the engine.
+
+`engine client` keeps one connection in the list that `podman system connection list` prints:
+
+- A connection of the same name with another address or another identity file is removed and added again. The plan shows both addresses, without a password that the
+  existing one has. When the connection was the default, the new one is it again. When a run ends between the two commands, the
+  connection is missing, and the next `apply` adds it.
+- A connection of a Podman machine, or one from a file that Podman does not write, stops the command. Every other connection stays.
+- Without `makeDefault` the present default stays. Podman itself makes the first connection of an account the default.
+- The identity file is only named. The command does not check that it exists, and never reads, creates, or prints it. `~/` is your
+  home directory. Podman asks for the passphrase of an encrypted key, and also offers the keys of a running SSH agent.
+- `podman` comes from the absolute directories of `PATH`, on Linux too, so the command refuses to run with administrator rights: use an ordinary terminal. `CONTAINER_HOST` and
+  `CONTAINER_CONNECTION` are ignored for the command, but they still win over the default connection when you run Podman yourself.
+- The connection is for Podman. Programs that need `DOCKER_HOST`, such as Testcontainers, get no setting.
+- The command does not connect to the engine. Test the result with `podman --connection example info`.
+
+Pin the key of the SSH server before the first connection. Podman reaches a connection with its own SSH client, which
+reads the keys only from `~/.ssh/known_hosts`, so the pins of `ssh-client` do not apply to it. The `ssh_config` of `containers.conf` and
+`podman --ssh native` do not change that client. It
+[accepts and records the key of an unknown server](https://github.com/podman-container-tools/container-libs/blob/main/common/pkg/ssh/connection_golang.go)
+without a question, and refuses a server whose key changed. Let `home-files` add the key with a file of the kind `line` and the target
+`.ssh/known_hosts`, whose source is this line:
+
+```text
+[server.example.invalid]:2222 ssh-ed25519 <Base64 of the host's public key>
 ```
 
-```json
-{
-  "version": 1,
-  "role": "server",
-  "ca": "<PEM of the authority>",
-  "certificate": "<PEM of the certificate>",
-  "privateKey": "<PEM of the unencrypted PKCS #8 key>"
-}
-```
+With the port 22 the name stands without brackets and port.
 
-`role` is `server` on Linux and `client` on Windows. The document is at most 32 KiB, and each text has exactly one PEM block. The command
-does not issue certificates. It accepts only these:
+`plan` and `apply` of `engine client` read that file first and exit with 2, before Podman starts, until it pins a key of the declared
+host and port. They never add one:
 
-- The authority is self-issued, may only sign certificates (key usage `keyCertSign`), and has the path length 0.
-- The authority issued the certificate directly, and the certificate is valid now.
-- The certificate has only the key usage `digitalSignature` and only the extended usage of its end.
-- The server has the alternative name `127.0.0.1`. The client has `clientName` as an alternative name and as its only common name.
-- The private key belongs to the certificate.
-- The keys of the authority and the certificate are RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521, and both are signed
-  with RSA PKCS #1 or ECDSA and SHA-256, SHA-384, or SHA-512.
+- A plain or a hashed host name counts, in the same case as `host`. A pattern with `*` or `?`, a line that excludes a host with `!`, and a
+  `@cert-authority` line do not count.
+- An IPv6 address with the port 22 counts only as plain text without brackets, because versions of Podman differ in how they hash it, and
+  none reads a line that has it in brackets without a port.
+- A `@revoked` line that names the host, with or without brackets, or that has a pinned key of it, stops the command.
+- The file must be a regular file of your account, and only its owner may write to it and to `.ssh`. On Windows the command checks neither
+  the owner nor the access list of the file.
 
-Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority, run `engine identity apply` at both ends,
-and then `engine apply` on Linux. The running engine trusts the old authority until `engine apply` restarts it, and `engine plan`
-reports that restart as pending. Nothing warns before a certificate expires; `plan` reports it afterwards.
+Podman [also reads](https://github.com/containers/podman/blob/v5.7.0/pkg/bindings/connection.go) `~/.ssh/config` and
+`/etc/ssh/ssh_config`, and a `HostName` there replaces `host` before Podman looks the key up. So both commands also exit with 2, before
+Podman starts, when one of these files could do that:
 
-The files are in `~/.config/sharedkernel-workstation/engine` on Linux, where only your account may read the key, and in
-`SharedKernel.Workstation\engine` below the local application data on Windows, where only your account has access. They are replaced
-together, and an interrupted run is completed by the next `engine identity apply`. A file that is not part of an identity, a link, and access for others stop the
-command. Your account and the administrators of the host can read the keys. On Windows a program of your account or of an administrator
-could exchange a file for a link between the check and the use.
+- A `HostName` other than `host` counts when it stands before the first `Host`, in a `Host` block with a pattern that can match `host`, such
+  as `*`, or in any `Match` block. Declare the real name as `host`, or exclude it from the block with `!` and the exact name.
+- `Include` is followed, also with `*` and `?` in the name of the file. One that counts for `host` stops the command when it starts with `~`,
+  which Podman does not expand, or has quotes, `%`, `$`, `[`, `..`, or a pattern in a directory. Write the absolute path instead.
+- A line that Podman could read in another way stops the command too: a key outside ASCII, a tab or another special character between the
+  words of `Host` and `Include`, and a carriage return that does not end a line.
+- The files are read only when `plan` or `apply` runs, and nothing checks them when Podman connects later. The command does not check their
+  owner or permissions.
+- `User`, `Port`, and `IdentityFile` do not matter, because the connection has all three.
+- Podman takes the home directory from the account, and the command from `HOME`. Do not run it with another `HOME`.
 
-On Linux, `engine apply` enables `podman.socket` and the user unit `sharedkernel-engine.service`:
-
-- `socat` listens only at `127.0.0.1` with TLS 1.2 or later, and asks for the certificate of the client. There is no setting for a
-  connection without TLS.
-- A unit that was changed by hand, a drop-in, another address of `podman.socket`, and a run as root stop the command before a change.
-- A new identity or another declaration restarts the unit and ends its open connections.
-- A unit of the user manager runs only while your account has a session, unless you enable lingering. The command does not do that.
-- Whoever has the client identity controls every container of the account, and through it the files of the account.
-
-On Windows, `engine apply` adds the Podman connection as the default, and then sets `DOCKER_CERT_PATH`, `DOCKER_TLS_VERIFY`, the settings of
-Testcontainers, and last `DOCKER_HOST` for the account. Programs that already run do not see them. Another default connection, another
-value of these variables, and `DOCKER_CONTEXT`, `CONTAINER_HOST`, `CONTAINER_CONNECTION`, or `TESTCONTAINERS_HOST_OVERRIDE` for another
-engine stop the command before a change. It removes nothing, and it does not connect to the engine to test the result. `podman.exe`
-comes from `PATH`, so `engine plan` and `engine apply` refuse to run with administrator rights: use an ordinary terminal.
-
-The tests use fake versions of `systemctl`, `podman`, and `wsl.exe`. No test runs `socat`, a real Podman, or a TLS connection between the
-two ends. The access rules of Windows are tested only where the tests run on Windows.
+The tests use fake versions of `systemctl` and `podman`. No test runs a real Podman or an SSH connection between the two ends.
 
 ## WSL
 
@@ -697,15 +723,29 @@ Both commands have the rules of `ssh-listener` for a present file, which must be
 `/etc` down to it.
 
 `wsl health` prints every condition that is not met, and one that it cannot observe counts as not met. It never starts `sudo`. With `--notify` it
-reads the secret from standard input, also when there is no problem, so a missing or malformed secret is found early:
+reads a JSON document from standard input, also when there is no problem, so a missing or malformed secret is found early:
 
 ```sh
-decrypt-secret | dotnet workstation wsl health --notify
+decrypt-notification | dotnet workstation wsl health --notify
 ```
 
-The secret is never an argument, a variable, or part of a message. The problems are sent as text within 15 seconds, without following a
+```json
+{
+  "address": "https://notify.example.invalid/<topic>",
+  "token": "<token>"
+}
+```
+
+- The document has either `token`, which is sent as a bearer token, or `password`, which is sent with the user by basic authentication.
+- `user` and `address` take the place of `notifyUser` and `notifyAddress`, and are needed when the settings leave them out. An address has the
+  rules of `notifyAddress` in both places. With a token neither place may name a user.
+- Leave `notifyAddress` out of the settings when whoever knows the address can read or send there. On an open server of
+  [ntfy](https://docs.ntfy.sh/publish/) the topic is in effect a password. With access rules on the server the address can stand in the settings.
+- The limit is 1 MiB, and a secret has 1 to 1024 visible ASCII characters without spaces.
+
+The secret and the address are never an argument, a variable, or part of a message. The problems are sent as text within 15 seconds, without following a
 redirect. A notification that fails is printed to the error output, and the exit code stays 1. The certificate of the server is also checked for a
-revocation, so an address whose authority offers no such information fails. A host name in `notifyAddress` is not resolved for a check, so it can
+revocation, so an address whose authority offers no such information fails. A host name is not resolved for a check, so it can
 still lead to a private address. No test sends to a real server, and no test runs a real
 `systemd-analyze` or `systemctl`.
 

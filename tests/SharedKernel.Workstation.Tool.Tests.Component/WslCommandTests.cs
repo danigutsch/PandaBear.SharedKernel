@@ -16,6 +16,7 @@ public sealed class WslCommandTests
         "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "otherTargets": ["/etc/example/policy.json"] }
         """;
 
+    private const string Document = """{ "token": "example-secret" }""";
     private const string Kernel = "proc/sys/kernel/osrelease";
 
     [LinuxTheory]
@@ -69,7 +70,7 @@ public sealed class WslCommandTests
             Section, static run => new ProcessOutput(0, run.FileName == "/usr/bin/nproc" ? "8\n" : "# /etc/systemd/journald.conf\n[Journal]\nSystemMaxUse=1G\n"));
         harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
         harness.NotificationHandler = server;
-        harness.Input = "example-secret\n";
+        harness.Input = Document;
 
         // Act
         var run = await harness.Run("wsl", "health", "--notify");
@@ -90,7 +91,7 @@ public sealed class WslCommandTests
         using WorkstationHarness harness = new(Section, static _ => new ProcessOutput(0, "4\n"));
         harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
         harness.NotificationHandler = server;
-        harness.Input = "example-secret\n";
+        harness.Input = Document;
 
         // Act
         var run = await harness.Run("wsl", "health", "--notify");
@@ -115,12 +116,14 @@ public sealed class WslCommandTests
         using WorkstationHarness harness = new(Section, static _ => new ProcessOutput(0, "4\n"));
         harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
         harness.NotificationHandler = server;
-        harness.Input = "example-secret\n";
+        harness.Input = Document;
         File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
 
         // Act
         var notify = await harness.Run("wsl", "health", "--notify");
         var local = await harness.Run("wsl", "health");
+        harness.Input = null;
+        var withoutInput = await harness.Run("wsl", "health", "--notify");
 
         // Assert
         notify.ExitCode.ShouldBe(ToolExitCodes.NoResult);
@@ -128,6 +131,30 @@ public sealed class WslCommandTests
         server.Requests.ShouldBeEmpty();
         local.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         local.Error.ShouldBe(notify.Error);
+        withoutInput.Error.ShouldBe(notify.Error, "The configuration must be checked before the secret is read.");
+    }
+
+    [LinuxTheory]
+    [InlineData(""" "wsl": { "health": { "processors": 8 } } """, HttpStatusCode.OK)]
+    [InlineData(""" "wsl": { "journal": { "SystemMaxUse": "1G" } } """, HttpStatusCode.Forbidden)]
+    public async Task An_address_from_standard_input_gets_the_problems_and_is_never_printed(string sections, HttpStatusCode status)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(sections);
+        using RefusingServer server = new(status);
+        using WorkstationHarness harness = new(sections, static _ => new ProcessOutput(0, "4\n"));
+        harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
+        harness.NotificationHandler = server;
+        harness.Input = """{ "address": "https://notify.example.invalid/hidden-topic", "token": "example-secret" }""";
+
+        // Act
+        var run = await harness.Run("wsl", "health", "--notify");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        _ = server.Requests.ShouldHaveSingleItem();
+        harness.Commands.Append(run.Output).Append(run.Error).ShouldNotContain(
+            static text => text.Contains("hidden-topic", StringComparison.Ordinal) || text.Contains("example-secret", StringComparison.Ordinal));
     }
 
     [LinuxFact]
@@ -146,9 +173,10 @@ public sealed class WslCommandTests
     }
 
     [Theory]
-    [InlineData(Section, null, "This command reads the secret from standard input. Pipe it to the command.")]
-    [InlineData(Section, "two words", "The secret of the notification must have 1 to 1024 visible ASCII characters without spaces.")]
-    [InlineData(""" "wsl": { "health": { "processors": 8 } } """, "a", ".config/sharedkernel-workstation.json has no wsl.health.notifyAddress, which --notify needs.")]
+    [InlineData(Section, null, "This command reads a JSON document from standard input. Pipe it to the command.")]
+    [InlineData(Section, "example-secret", "The document of the notification is not valid JSON of its format. See line 1.")]
+    [InlineData(Section, """{ "token": "two words" }""", "The document of the notification must have a secret of 1 to 1024 visible ASCII characters without spaces.")]
+    [InlineData(""" "wsl": { "health": { "processors": 8 } } """, Document, "The document of the notification needs an address, because the settings have no wsl.health.notifyAddress.")]
     public async Task A_notification_that_cannot_work_exits_2_before_a_check(string sections, string? input, string error)
     {
         // Arrange
@@ -166,7 +194,8 @@ public sealed class WslCommandTests
     [InlineData("wsl conf plan", "wsl")]
     [InlineData("wsl health", "wsl")]
     [InlineData("system-files plan", "systemFiles")]
-    [InlineData("engine plan", "engine")]
+    [InlineData("engine client plan", "engine.client")]
+    [InlineData("engine server plan", "engine.server")]
     public async Task A_missing_section_exits_2(string command, string section)
     {
         // Arrange

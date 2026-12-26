@@ -12,6 +12,13 @@ internal sealed class EngineUnitStatus
     /// <summary>Gets whether the unit is loaded, enabled, and active.</summary>
     public bool IsRunning => this["LoadState"] == "loaded" && this["UnitFileState"] == "enabled" && this["ActiveState"] == "active";
 
+    /// <summary>Gets whether the unit neither runs nor starts by itself. One that does not exist, or that is masked, does neither.</summary>
+    public bool IsOff =>
+        this["ActiveState"] is "inactive" or "failed" && !this["UnitFileState"].StartsWith("enabled", StringComparison.Ordinal);
+
+    /// <summary>Gets the sockets, timers, and paths that start the unit when they are active.</summary>
+    public string[] Triggers => this["TriggeredBy"].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
     /// <summary>Gets a property, or an empty text when it was not reported.</summary>
     /// <param name="name">The name of the property.</param>
     public string this[string name] => _properties.GetValueOrDefault(name, string.Empty);
@@ -24,7 +31,7 @@ internal sealed class EngineUnitStatus
     public static async Task<EngineUnitStatus> Read(IProcessRunner runner, string name, CancellationToken cancellationToken)
     {
         var startInfo = HostProgram.StartInfo(
-            "/usr/bin/systemctl", "--user", "show", "--property=LoadState,UnitFileState,ActiveState,NeedDaemonReload,FragmentPath,DropInPaths,Listen", name);
+            "/usr/bin/systemctl", "--user", "show", "--property=LoadState,UnitFileState,ActiveState,Listen,TriggeredBy", name);
         var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
 
         // WHY: A socket with several addresses has one Listen line for each, and all of them must be compared.

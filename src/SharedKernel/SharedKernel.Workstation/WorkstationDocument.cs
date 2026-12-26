@@ -13,7 +13,7 @@ namespace SharedKernel.Workstation;
 /// <param name="SshClient">The files of the SSH client.</param>
 /// <param name="AuthorizedKeys">How the managed entries of <c>authorized_keys</c> are marked.</param>
 /// <param name="SshListener">The SSH server of the host.</param>
-/// <param name="Engine">The container engine that Windows reaches through TLS.</param>
+/// <param name="Engine">The container engine that other hosts reach through SSH.</param>
 /// <param name="Wsl">The settings of the WSL distribution.</param>
 /// <param name="SystemFiles">The files below <c>/etc</c>.</param>
 /// <param name="PrivateFiles">Which values of a decrypted document go into which files.</param>

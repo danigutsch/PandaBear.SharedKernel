@@ -26,35 +26,22 @@ internal sealed class PowerShellProgram(string home)
         $env:PSModulePath = "$PSHOME/Modules"
         $ErrorActionPreference = 'Stop'
         [Console]::InputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-        $query = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
         $errors = $tokens = $null
-        $tree = [System.Management.Automation.Language.Parser]::ParseInput($query.text, [ref]$tokens, [ref]$errors)
+        $tree = [System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$tokens, [ref]$errors)
         if ($errors.Count -or -not $tree.EndBlock.Unnamed) { exit 2 }
-        $members = @(@($tree.ParamBlock) + @($tree.UsingStatements) + @($tree.EndBlock.Statements) | Where-Object { $_ })
-        $comments = @(foreach ($token in $tokens) {
-            $start = $token.Extent.StartOffset
-            if ($token.Kind -ne 'Comment' -or $start -notin $query.offsets) { continue }
-            if (-not @($members | Where-Object { $_.Extent.StartOffset -le $start -and $_.Extent.EndOffset -gt $start }).Count) { $start }
-        })
         $stop = $null
-        $sources = [Collections.Generic.HashSet[int]]::new()
+        $sources = [Collections.Generic.List[string]]::new()
         foreach ($statement in $tree.EndBlock.Statements) {
             if ($statement.GetType().Name -in 'ReturnStatementAst', 'ThrowStatementAst', 'ExitStatementAst') {
                 $stop = $statement.Extent.StartOffset
                 break
             }
-            if ($statement -isnot [System.Management.Automation.Language.PipelineAst] -or $statement.PipelineElements.Count -ne 1) { continue }
+            if ($statement -isnot [System.Management.Automation.Language.PipelineAst] -or $statement.Background -or $statement.PipelineElements.Count -ne 1) { continue }
             $command = $statement.PipelineElements[0]
             if ($command -isnot [System.Management.Automation.Language.CommandAst] -or $command.InvocationOperator -ne 'Dot' -or $command.CommandElements.Count -ne 1) { continue }
-            if ($command.CommandElements[0] -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { continue }
-            $path = $command.CommandElements[0].Value
-            if ($IsWindows) { $path = $path.Replace('\', '/') }
-            $comparer = if ($IsLinux) { [StringComparer]::Ordinal } else { [StringComparer]::OrdinalIgnoreCase }
-            for ($i = 0; $i -lt $query.paths.Count; $i++) {
-                if ($comparer.Equals($path, $query.paths[$i])) { $null = $sources.Add($i) }
-            }
+            if ($command.CommandElements[0] -is [System.Management.Automation.Language.StringConstantExpressionAst]) { $sources.Add($command.CommandElements[0].Value) }
         }
-        [Console]::Write((ConvertTo-Json -Compress -InputObject @{ comments = $comments; sources = @($sources); stop = $stop }))
+        [Console]::Write((ConvertTo-Json -Compress -InputObject @{ sources = $sources.ToArray(); stop = $stop }))
         """;
 
     /// <summary>Gets the absolute path of <c>pwsh</c>, or <see langword="null"/> when it is not installed.</summary>
@@ -70,11 +57,11 @@ internal sealed class PowerShellProgram(string home)
 
     /// <summary>Returns how PowerShell reads a script.</summary>
     /// <exception cref="InvalidOperationException">The script has a syntax error or named blocks.</exception>
-    public async Task<PowerShellSyntax> Read(PowerShellQuery query, CancellationToken cancellationToken)
+    public async Task<PowerShellSyntax> Read(string script, CancellationToken cancellationToken)
     {
         var answer = await Run(
             AskSyntax,
-            JsonSerializer.SerializeToUtf8Bytes(query, WorkstationJsonContext.Default.PowerShellQuery),
+            TemplateText.Utf8.GetBytes(script),
             "PowerShell could not parse the installed profile, or it has named blocks such as begin. Correct it first.",
             cancellationToken).ConfigureAwait(false);
         try

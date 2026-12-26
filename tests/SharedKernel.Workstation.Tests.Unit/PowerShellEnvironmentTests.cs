@@ -36,13 +36,13 @@ public sealed class PowerShellEnvironmentTests
 
         // Act
         var profile = await program.Profile(TestContext.Current.CancellationToken);
-        var syntax = await program.Read(new PowerShellQuery("# one\r\nreturn", [0], []), TestContext.Current.CancellationToken);
+        var syntax = await program.Read(". 'C:\\example.ps1'\r\nreturn", TestContext.Current.CancellationToken);
 
         // Assert
         profile.ShouldEndWith(@"\PowerShell\Microsoft.PowerShell_profile.ps1", StringComparison.Ordinal);
         profile.ShouldStartWith(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), StringComparison.OrdinalIgnoreCase);
-        syntax.Comments.ShouldBe([0]);
-        syntax.Stop.ShouldBe(7);
+        syntax.Sources.ShouldBe([@"C:\example.ps1"]);
+        syntax.Stop.ShouldBe(20);
     }
 
     /// <summary>Gets whether the real shell of a Windows is there.</summary>
