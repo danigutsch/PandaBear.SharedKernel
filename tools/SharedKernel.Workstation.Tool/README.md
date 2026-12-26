@@ -135,11 +135,12 @@ On Windows every command has a similar rule: only your account, the administrato
 and the root, and none of them may be a link. The directories above the root are not checked there, because Windows lets every account create
 directories on a drive. Keep the checkout below your user profile. The tests of this rule run only on Windows.
 
-`home-files`, `engine client`, and `power` in a terminal that is not elevated take `--skip-access-check`, which reads the configuration on
-Windows without this check. Use it only for a checkout whose access control list you cannot narrow: another account that can change the file
-then decides what these commands write into your home directory. The option is on the command line and never in the configuration, because a
-file must not switch off its own check. `converge`, `private-files`, `hyperv-firewall`, and `power` in an elevated terminal do not take it.
-Outside Windows the option is refused with exit code 2, because there the check always runs.
+In a terminal that is not elevated, `home-files`, `engine client`, and `power` take `--skip-access-check`, which reads the configuration on
+Windows without this check. Use it only for a checkout whose access control list you cannot narrow. Another account that can change the file
+then decides what `home-files` puts into your home directory, which includes programs and scripts that later run as you, such as a PowerShell
+profile, and which engine and identity file `engine client` gives to Podman. The option is on the command line and never in the configuration,
+because a file must not switch off its own check. No other command takes it, and in an elevated terminal none does: there it is an unknown
+option. Outside Windows the three commands refuse it with exit code 2, because there the check always runs.
 
 The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
 configuration decides which of them goes where.

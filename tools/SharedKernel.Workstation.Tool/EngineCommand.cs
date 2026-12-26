@@ -25,6 +25,6 @@ internal static class EngineCommand
             [],
             async (request, cancellationToken) =>
                 await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, cancellationToken).ConfigureAwait(false),
-            maySkipAccessCheck: true),
+            maySkipAccessCheck: !host.IsElevated),
     };
 }

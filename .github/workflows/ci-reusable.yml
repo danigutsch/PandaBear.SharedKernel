@@ -98,7 +98,7 @@ jobs:
   tests:
     name: Test (${{ matrix.id }})
     if: inputs.build-required == 'true' && inputs.matrix != '[]'
-    runs-on: ${{ contains(fromJSON(inputs.slice-runners), matrix.runner) && matrix.runner || inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ startsWith(inputs.slice-runners, '[') && contains(fromJSON(inputs.slice-runners), matrix.runner) && matrix.runner || inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ inputs.test-timeout-minutes }}
     permissions:
       contents: read
@@ -108,7 +108,7 @@ jobs:
         include: ${{ fromJSON(inputs.matrix) }}
     steps:
       - name: Refuse a slice runner that the caller does not allow
-        if: matrix.runner && !contains(fromJSON(inputs.slice-runners), matrix.runner)
+        if: matrix.runner && !(startsWith(inputs.slice-runners, '[') && contains(fromJSON(inputs.slice-runners), matrix.runner))
         env:
           SLICE_RUNNER: ${{ matrix.runner }}
         shell: bash

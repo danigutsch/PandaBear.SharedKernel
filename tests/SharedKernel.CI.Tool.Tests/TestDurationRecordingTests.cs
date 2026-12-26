@@ -47,7 +47,7 @@ public sealed class TestDurationRecordingTests : IDisposable
               { "name": "windows", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }
             ]
             """);
-        scope.WriteFile("evidence/validation-library-evidence/test.log", "/home/runner/work/Repo/Repo/tests/Core.Tests/bin/Release/net11.0/Core.Tests.dll (net11.0|x64) passed [+1/x0/?0] (5s)\n");
+        scope.WriteFile("evidence/windows/validation-library-evidence/test.log", "/home/runner/work/Repo/Repo/tests/Core.Tests/bin/Release/net11.0/Core.Tests.dll (net11.0|x64) passed [+1/x0/?0] (5s)\n");
         scope.WriteFile("evidence/validation-windows-evidence/test.log", "D:\\a\\Repo\\Repo\\tests\\Core.Tests\\bin\\Release\\net11.0\\Core.Tests.dll (net11.0|x64) passed [+1/x0/?0] (40s)\n");
 
         // Act
