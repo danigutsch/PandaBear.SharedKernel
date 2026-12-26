@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -19,10 +18,6 @@ internal sealed class AssetsOption : Option<string>
         HelpName = "path";
         CustomParser = Parse;
     }
-
-    /// <summary>Returns the directory with the links in its own path resolved, so that only links below it are refused.</summary>
-    /// <exception cref="IOException">The directory cannot be resolved.</exception>
-    public string GetDirectory(StepRequest request) => FilePaths.ResolveLinks(request.ParseResult.GetValue(this) ?? request.Root);
 
     private string? Parse(ArgumentResult result)
     {

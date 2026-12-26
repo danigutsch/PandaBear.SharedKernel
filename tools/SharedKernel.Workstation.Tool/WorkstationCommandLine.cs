@@ -11,32 +11,34 @@ internal static class WorkstationCommandLine
 {
     /// <summary>Creates the root command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
-    /// <param name="host">The host.</param>
+    /// <param name="toolHost">The host.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static RootCommand Create(string workingDirectory, WorkstationHost host)
+    public static RootCommand Create(string workingDirectory, ToolHost toolHost)
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
-        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(toolHost);
+        var host = toolHost.Workstation;
         RootCommand root = new(
             "Converges the parts of a workstation that .config/sharedkernel-workstation.json declares. plan reports what differs and changes nothing; apply changes the host.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
+        root.Subcommands.Add(ConvergeCommand.Create(workingDirectory, host));
         root.Subcommands.Add(UnitsCommand.Create(workingDirectory, host));
         root.Subcommands.Add(PowerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(HyperVFirewallCommand.Create(workingDirectory, host));
         root.Subcommands.Add(UfwCommand.Create(workingDirectory, host));
         root.Subcommands.Add(LibvirtNetworkCommand.Create(workingDirectory, host));
         root.Subcommands.Add(PodmanCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, host));
-        foreach (var command in HomeCommands.Create(workingDirectory, host))
+        root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, toolHost));
+        foreach (var command in HomeCommands.Create(workingDirectory, toolHost))
         {
             root.Subcommands.Add(command);
         }
 
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(WslCommand.Create(workingDirectory, toolHost));
         foreach (var command in HostCommands.Create(workingDirectory, host))
         {
             root.Subcommands.Add(command);
@@ -44,12 +46,6 @@ internal static class WorkstationCommandLine
 
         return root;
     }
-
-    /// <summary>Returns the home directory of the account.</summary>
-    /// <exception cref="InvalidOperationException">The account has none.</exception>
-    public static string Home(WorkstationHost host) => Path.IsPathFullyQualified(host.Home)
-        ? host.Home
-        : throw new InvalidOperationException("The account has no home directory.");
 
     /// <summary>Runs a command and prints the message of a refusal or a host failure instead of failing.</summary>
     /// <param name="parseResult">The parsed command line.</param>
@@ -96,16 +92,6 @@ internal static class WorkstationCommandLine
         if (!isSupported)
         {
             throw new InvalidOperationException($"This command needs {name}.");
-        }
-    }
-
-    /// <summary>Checks that root does not run a command that changes what belongs to the account, which would then belong to root.</summary>
-    /// <exception cref="InvalidOperationException">The process runs as root.</exception>
-    public static void RequireAccount(WorkstationHost host)
-    {
-        if (host.IsElevated)
-        {
-            throw new InvalidOperationException("This command changes what belongs to your account. Run it without administrator rights.");
         }
     }
 

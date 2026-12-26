@@ -21,11 +21,14 @@ public sealed class WindowsConfigurationTests
 
         // Act
         var firewall = await harness.Run("hyperv-firewall", "plan", "--distribution", "Example");
+        var converge = await harness.Run("converge", "plan");
         var homeFiles = await harness.Run("home-files", "plan");
 
         // Assert
         firewall.ExitCode.ShouldBe(ToolExitCodes.NoResult);
         firewall.Error.ShouldContain("must be a file that only the account, administrators, and the system can change.", StringComparison.Ordinal);
+        converge.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        converge.Error.ShouldBe(firewall.Error);
         homeFiles.ShouldFail(ToolExitCodes.NoResult, ".config/sharedkernel-workstation.json has no homeFiles section, which this command needs.");
         harness.Commands.ShouldBeEmpty();
     }

@@ -10,11 +10,31 @@ internal static class HyperVFirewallCommand
     /// <param name="host">The host.</param>
     public static Command Create(string workingDirectory, WorkstationHost host)
     {
+        var distribution = Distribution(isRequired: true);
+        return StepCommand.Create(
+            new Command("hyperv-firewall", "Create the declared Hyper-V firewall rules on Windows for the current addresses of the host. apply needs an elevated terminal."),
+            workingDirectory,
+            [distribution],
+            async (request, cancellationToken) =>
+            {
+                WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
+                var step = request.Steps(host).HyperVFirewall(request.ParseResult.GetRequiredValue(distribution));
+                return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            },
+
+            // WHY: Even a plan starts the program of localAddressCommand.
+            checksAccessOnWindows: true);
+    }
+
+    /// <summary>Creates the option that names the WSL distribution.</summary>
+    /// <param name="isRequired">Whether a command line without it is refused.</param>
+    public static Option<string> Distribution(bool isRequired)
+    {
         Option<string> distribution = new("--distribution")
         {
-            Description = "The WSL distribution that the rules are for. It must be registered for the account that runs the command.",
+            Description = "The WSL distribution that the Hyper-V firewall rules are for. It must be registered for the account that runs the command.",
             HelpName = "name",
-            Required = true,
+            Required = isRequired,
         };
         distribution.Validators.Add(static result =>
         {
@@ -24,26 +44,6 @@ internal static class HyperVFirewallCommand
                 result.AddError("--distribution must be visible text.");
             }
         });
-        return StepCommand.Create(
-            new Command("hyperv-firewall", "Create the declared Hyper-V firewall rules on Windows for the current addresses of the host. apply needs an elevated terminal."),
-            workingDirectory,
-            [distribution],
-            async (request, cancellationToken) =>
-            {
-                WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-                var step = CreateStep(request, request.ParseResult.GetRequiredValue(distribution), host);
-                return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
-            },
-
-            // WHY: Even a plan starts the program of localAddressCommand.
-            checksAccessOnWindows: true);
-    }
-
-    private static HyperVFirewallStep CreateStep(StepRequest request, string distribution, WorkstationHost host)
-    {
-        var declaration = WorkstationCommandLine.Required(request.Configuration.HyperVFirewall, "hyperVFirewall");
-        return host.AssignedAddresses is { } assigned
-            ? new HyperVFirewallStep(declaration, distribution, host.Observer) { AssignedAddresses = assigned }
-            : new HyperVFirewallStep(declaration, distribution, host.Observer);
+        return distribution;
     }
 }

@@ -13,7 +13,7 @@ internal static class PrivateFilesCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host)
+    public static Command Create(string workingDirectory, ToolHost host)
     {
         Option<string> revision = new("--revision") { Description = RevisionDescription + " Without it, nothing is recorded." };
         var command = StepCommand.Create(
@@ -27,7 +27,7 @@ internal static class PrivateFilesCommand
                 PrivateFilesStep step;
                 try
                 {
-                    step = new PrivateFilesStep(declaration, document, WorkstationCommandLine.Home(host), request.ParseResult.GetValue(revision));
+                    step = new PrivateFilesStep(declaration, document, host.Workstation.RequireHome(), request.ParseResult.GetValue(revision));
                 }
                 catch (ArgumentException exception)
                 {
@@ -37,7 +37,7 @@ internal static class PrivateFilesCommand
                 return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
             },
             checksAccessOnWindows: true);
-        command.Subcommands.Add(CreateStatus(workingDirectory, host));
+        command.Subcommands.Add(CreateStatus(workingDirectory, host.Workstation));
         return command;
     }
 
@@ -60,7 +60,7 @@ internal static class PrivateFilesCommand
             try
             {
                 isDelivered = await PrivateFilesStep.IsDelivered(
-                    declaration, WorkstationCommandLine.Home(host), parseResult.GetRequiredValue(revision), cancellationToken).ConfigureAwait(false);
+                    declaration, host.RequireHome(), parseResult.GetRequiredValue(revision), cancellationToken).ConfigureAwait(false);
             }
             catch (ArgumentException exception)
             {

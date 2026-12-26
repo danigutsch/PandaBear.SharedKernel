@@ -1,0 +1,144 @@
+using System.Runtime.Versioning;
+using static SharedKernel.Workstation.Tests.Unit.ConvergeScenario;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests which step <see cref="WorkstationSteps"/> creates for each section, and when it refuses to create one.</summary>
+[Trait(TestTraitNames.CapabilityName, "Converge")]
+[SupportedOSPlatform("linux")]
+public sealed class WorkstationStepsTests
+{
+    [LinuxFact]
+    public async Task Each_section_has_its_step()
+    {
+        // Arrange
+        using ConvergeScenario host = new(EverySection);
+        var steps = await host.Steps();
+
+        // Act
+        IConvergenceStep[] created =
+        [
+            steps.HomeFiles(), steps.WslConf(), steps.WslJournal(), steps.Account(), steps.SystemFiles(), steps.SystemdDropIns(), steps.MarkerFiles(),
+            steps.CpuPackages(), steps.Ufw(), steps.SshListener(), steps.LibvirtNetworks(), steps.Dconf(), steps.UserUnits(), steps.EngineServer(),
+            steps.EngineClient(), steps.AcPower(), steps.HyperVFirewall("Example"),
+        ];
+
+        // Assert
+        created.Select(static step => step.Name).ShouldBe(
+        [
+            "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages", "ufw", "ssh-listener",
+            "libvirt-network", "dconf", "units", "engine-server", "engine-client", "power", "hyperv-firewall",
+        ]);
+    }
+
+    [LinuxFact]
+    public async Task A_section_that_is_not_declared_has_no_step()
+    {
+        // Arrange
+        using ConvergeScenario host = new();
+        var steps = await host.Steps();
+        Action create = () => _ = steps.UserUnits();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe(".config/sharedkernel-workstation.json has no userUnits section, which this command needs.");
+    }
+
+    [LinuxFact]
+    public async Task A_listener_of_another_account_has_no_step()
+    {
+        // Arrange
+        using ConvergeScenario host = new(Listener) { LoginName = "other" };
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SshListener();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("sshListener.account must be the account that runs the command.");
+    }
+
+    [LinuxFact]
+    public async Task Dconf_keys_have_no_step_with_administrator_rights()
+    {
+        // Arrange
+        using ConvergeScenario host = new(Dconf) { IsElevated = true };
+        var steps = await host.Steps();
+        Action create = () => _ = steps.Dconf();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("This command changes what belongs to your account. Run it without administrator rights.");
+    }
+
+    [LinuxFact]
+    public async Task Home_files_need_a_home_directory()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles) { Home = string.Empty };
+        var steps = await host.Steps();
+        Action create = () => _ = steps.HomeFiles();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The account has no home directory.");
+    }
+
+    [LinuxTheory]
+    [InlineData("new/tool.conf")]
+    [InlineData("new/alias.conf")]
+    public async Task Root_never_installs_a_file_that_home_files_writes(string source)
+    {
+        // Arrange
+        using ConvergeScenario host = new(
+            HomeFiles, $$""" "systemFiles": { "files": [{ "source": "{{source}}", "target": "/etc/dconf/db/example.d/50-example" }] } """);
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SystemFiles();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxFact]
+    public async Task Home_files_below_another_directory_do_not_hold_back_system_files()
+    {
+        // Arrange
+        using TemporaryDirectory home = new();
+        using ConvergeScenario host = new(
+            HomeFiles, """ "systemFiles": { "files": [{ "source": "new/tool.conf", "target": "/etc/dconf/db/example.d/50-example" }] } """);
+        host.Home = home.Path;
+        var steps = await host.Steps();
+
+        // Act
+        var step = steps.SystemFiles();
+
+        // Assert
+        step.Name.ShouldBe("system-files");
+    }
+
+    [LinuxFact]
+    public void The_current_host_is_the_one_that_runs_the_process()
+    {
+        // Act
+        var host = WorkstationHost.Current();
+
+        // Assert
+        host.IsLinux.ShouldBeTrue();
+        host.IsWindows.ShouldBeFalse();
+        host.Account.ShouldBe(Environment.UserName);
+        host.SystemRoot.ShouldBe("/");
+        Path.IsPathFullyQualified(host.FindPodman() ?? "/").ShouldBeTrue();
+        Record.Exception(() => host.OpenPowerStore("SOFTWARE\\Example")).ShouldBeOfType<InvalidOperationException>().Message
+            .ShouldBe("The power schemes need Windows.");
+    }
+}

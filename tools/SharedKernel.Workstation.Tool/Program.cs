@@ -11,7 +11,7 @@ var configuration = new InvocationConfiguration
 };
 
 return await WorkstationCommandLine
-    .Create(Environment.CurrentDirectory, WorkstationHost.Current())
+    .Create(Environment.CurrentDirectory, ToolHost.Current())
     .Parse(args)
     .InvokeAsync(configuration)
     .ConfigureAwait(false);

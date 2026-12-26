@@ -167,6 +167,9 @@ public sealed class StepCommandTests
     }
 
     [LinuxTheory]
+    [InlineData("converge plan")]
+    [InlineData("converge apply")]
+    [InlineData("converge plan", true)]
     [InlineData("units plan")]
     [InlineData("units apply")]
     [InlineData("power plan", true)]

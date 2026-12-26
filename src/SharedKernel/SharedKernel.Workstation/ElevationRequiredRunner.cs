@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.Workstation;
 
-/// <summary>Runs nothing. It stands for <c>sudo</c> until the command line allows it, so a plan fails only when it must read as root.</summary>
+/// <summary>Runs nothing. It stands for <c>sudo</c> while elevation is not allowed, so a plan fails only when it must read as root.</summary>
 /// <param name="name">The name of the step, for the message.</param>
 internal sealed class ElevationRequiredRunner(string name) : IProcessRunner
 {

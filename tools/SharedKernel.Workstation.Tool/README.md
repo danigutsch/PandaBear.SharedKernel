@@ -19,6 +19,7 @@ The programs come from fixed paths, and only `podman` of `engine client`, `pwsh`
 
 | Command | Needs |
 | --- | --- |
+| `converge` | What the command of each declared section needs |
 | `units` | Linux with `/usr/bin/systemctl` and a running user manager |
 | `power` | Windows; `apply` needs an elevated terminal |
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
@@ -57,6 +58,9 @@ A local tool runs as `dotnet tool run workstation -- units plan`.
 ## Usage
 
 ```text
+dotnet workstation converge plan
+dotnet workstation converge apply --allow-elevation
+dotnet workstation converge plan --distribution Example
 dotnet workstation units plan
 dotnet workstation units apply --root ../machine-config
 dotnet workstation power plan
@@ -127,13 +131,59 @@ On Linux the directories stay open while the file is read. On macOS they are che
 and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
 `SharedKernel.Packages` on Linux.
 
-On Windows, `private-files` and `hyperv-firewall`, whose plan starts the program of `localAddressCommand`, always have a similar rule, and `power` has it in an
+On Windows, `converge`, `private-files`, and `hyperv-firewall`, whose plan starts the program of `localAddressCommand`, always have a similar rule, and `power` has it in an
 elevated terminal: only your account, the administrators, and the system may be able to change the file, `.config`, and the root, and none of
 them may be a link. The directories above the root are not checked there, because Windows lets every account create directories on a drive.
 The other commands check nothing of this on Windows. Keep the checkout below your user profile. The tests of this rule run only on Windows.
 
 The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
 configuration decides which of them goes where.
+
+## Converge
+
+`converge` runs the sections that the configuration declares, each like its own command, in this order:
+
+| Order | Step | Section | Needs first | Runs on |
+| --- | --- | --- | --- | --- |
+| 1 | `home-files` | `homeFiles` | | Every system |
+| 2 | `wsl-conf` | `wsl.conf` | | WSL, as root |
+| 3 | `wsl-journal` | `wsl.journal` | | WSL, as root |
+| 4 | `account` | `account` | | Linux, as root |
+| 5 | `system-files` | `systemFiles` | | Linux, as root |
+| 6 | `systemd-dropins` | `systemdDropIns` | | Linux, as root |
+| 7 | `marker-files` | `markerFiles` | | Linux, as root |
+| 8 | `cpu-packages` | `cpuPackages` | | Linux, as root |
+| 9 | `ufw` | `ufw` | | Linux, as root |
+| 10 | `ssh-listener` | `sshListener` | `wsl-conf` | Linux, as root |
+| 11 | `libvirt-network` | `libvirtNetworks` | | Linux, as root |
+| 12 | `dconf` | `dconf` | | Linux |
+| 13 | `units` | `userUnits` | `home-files` | Linux |
+| 14 | `engine-server` | `engine.server` | | Linux |
+| 15 | `engine-client` | `engine.client` | | Every system |
+| 16 | `power` | `acPower` | | Windows, elevated |
+| 17 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+
+A step that fails or is blocked holds back only the declared steps that need it. A change that a plan only lists holds back nothing.
+After an apply without a failure, `converge` reads every section again. When a later step or another program changed something back,
+it names those sections and exits with 1. The output ends with the outcome of each section, and the highest [exit code](#exit-codes)
+counts.
+
+- `--allow-elevation` allows `sudo` for the steps that run as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
+  blocks each of these steps and still runs the others.
+- `sudo` forgets its credentials before each step that runs as your account, so that no program there can elevate with them, and at the
+  end. An apply can therefore ask for the password again when it reads `ufw` the second time.
+- `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
+- Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
+  refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
+  steps that it refuses.
+- `home-files` takes its sources from the root. They are your own files, and nothing checks who can change them. A target of `homeFiles` must
+  therefore not be a source of `systemFiles` in the same configuration: `system-files` is blocked then, also as its own command.
+- Every program that runs as root gets `DEBIAN_FRONTEND=noninteractive`, which `cpu-packages` needs.
+- A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
+
+A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. The same applies to `privateFiles`, `sshClient`, and
+`authorizedKeys`, which need a decrypted document. Neither changes the exit code, so run the commands of those three yourself.
+`podman prune`, `gh-bridge`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ## GitHub CLI bridge
 

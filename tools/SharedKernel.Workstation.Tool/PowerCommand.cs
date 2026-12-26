@@ -15,9 +15,7 @@ internal static class PowerCommand
         async (request, cancellationToken) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            var declaration = WorkstationCommandLine.Required(request.Configuration.AcPower, "acPower");
-            AcPowerStep step = new(declaration, host.OpenPowerStore(declaration.MarkerKey));
-            return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).AcPower(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
         },
         checksAccessOnWindows: host.IsElevated);
 }

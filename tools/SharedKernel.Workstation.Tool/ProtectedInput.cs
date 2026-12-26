@@ -14,7 +14,7 @@ internal static class ProtectedInput
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, does not end in time, or has no valid document.</exception>
-    public static async Task<T> Read<T>(WorkstationHost host, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
+    public static async Task<T> Read<T>(ToolHost host, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
     {
         var input = host.OpenInput() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
         await using (input.ConfigureAwait(false))

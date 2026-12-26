@@ -178,6 +178,7 @@ non-interactive commands and to how they start a UI.
   keys, the SSH listener, a container engine reached through SSH, the settings and the health of a WSL distribution, files below `/etc`,
   dconf keys, the login shell and the groups of the account, systemd drop-in files with limits, marker files, and the microcode package for the processor.
   `private-files`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
+  `converge` runs every other declared section that has a step, in one fixed order.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
