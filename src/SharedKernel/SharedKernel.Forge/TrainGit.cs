@@ -73,6 +73,8 @@ internal sealed partial class TrainGit(GitClone git, TrainPolicy policy, bool ve
     public static string[] BranchlessPush(string remote, string @base, string topic) =>
         ["push", "--quiet", remote, $"HEAD:refs/for/{@base}", "-o", $"topic={topic}", "-o", "force-push=true"];
 
+    private static string Short(string? sha) => sha is null ? "no commit" : sha[..Math.Min(12, sha.Length)];
+
     /// <inheritdoc />
     public async Task<SyncOutcome> Sync(QueuedPullRequest row, CancellationToken cancellationToken)
     {
@@ -83,10 +85,16 @@ internal sealed partial class TrainGit(GitClone git, TrainPolicy policy, bool ve
 
             // WHY: a pull request without a branch shares only its commit with the clone, so the worktree is found by that commit.
             // The name of the local branch there is not its topic: the forge names the topic.
-            var (worktree, _, branch) = worktrees.FirstOrDefault(entry => branchless ? entry.Head == row.Sha && entry.Branch is not null : entry.Branch == row.Head);
+            var (worktree, head, branch) = worktrees.FirstOrDefault(entry => branchless ? entry.Head == row.Sha && entry.Branch is not null : entry.Branch == row.Head);
             if (worktree is null || branch is null)
             {
                 return new SyncOutcome(branchless ? "no worktree of this clone has this head checked out" : "no worktree of this clone holds the branch", null);
+            }
+
+            // WHY: the push would publish whatever the local branch holds. Only the head that the forge judged is rebased.
+            if (head != row.Sha)
+            {
+                return new SyncOutcome($"the local branch is at {Short(head)} and the forge at {Short(row.Sha)}; push or fetch first, so the rebase starts from what the forge has", null);
             }
 
             return await Rebase(row, worktree, branch, branchless, cancellationToken).ConfigureAwait(false);
