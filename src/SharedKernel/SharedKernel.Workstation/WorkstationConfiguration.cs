@@ -1,6 +1,6 @@
-using System.Runtime.Versioning;
 using SharedKernel.ConfigurationFiles;
 using SharedKernel.IO;
+using SharedKernel.Packages;
 
 namespace SharedKernel.Workstation;
 
@@ -100,10 +100,11 @@ public sealed class WorkstationConfiguration
     }
 
     /// <summary>
-    /// Reads and validates the configuration like <see cref="Read"/> for a step that can run with administrator rights, or for a health check that
-    /// sends a secret. Only the running account or root may be able to change the file, its directory, and <paramref name="root"/>, and no other
-    /// account may be able to exchange a directory above it. On Windows the administrators and the system count as root, and the directories above
-    /// the root are not checked. The content comes from the same open file that was checked.
+    /// Reads and validates the configuration like <see cref="Read"/> for a step that can run with administrator rights, starts a program that the
+    /// configuration names, or decides where a secret goes. Only the running account or root may be able to change the file, its directory, and
+    /// <paramref name="root"/>, and no other account may be able to exchange a directory above it. On Windows the administrators and the system
+    /// count as root, and the directories above the root are not checked. On macOS the directories are checked by path, so an exchange between the
+    /// check and the opening of the file is not excluded. The content comes from the same open file that was checked.
     /// </summary>
     /// <param name="root">The absolute repository root directory, with its symbolic links resolved by the caller.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -113,25 +114,19 @@ public sealed class WorkstationConfiguration
     /// Another account can change the configuration, or the file is missing, larger than 1 MiB, or not a valid configuration of version 1.
     /// </exception>
     /// <exception cref="IOException">The file or a directory is a link or cannot be read.</exception>
-    /// <exception cref="PlatformNotSupportedException">The operating system is neither Linux nor Windows.</exception>
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("windows")]
+    /// <exception cref="PlatformNotSupportedException">The operating system is not Linux, macOS, or Windows.</exception>
     public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
         byte[]? content;
         try
         {
-            content = OperatingSystem.IsLinux()
-                ? await TrustedSource.Read(
-                    root,
-                    RepositoryPath.Parse(RelativePath),
-                    $"{RelativePath} decides what an elevated command does or where a secret goes",
-                    JsonConfigurationFile.MaxBytes,
-                    cancellationToken).ConfigureAwait(false)
-                : OperatingSystem.IsWindows()
-                    ? await WindowsTrustedSource.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                    : throw new PlatformNotSupportedException("A trusted configuration needs Linux or Windows.");
+            var file = RepositoryPath.Parse(RelativePath);
+            const string use = $"{RelativePath} decides which programs run, what an elevated command does, or where a secret goes";
+            content = OperatingSystem.IsLinux() ? await TrustedSource.Read(root, file, use, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                : OperatingSystem.IsMacOS() ? await UnixTrustedFile.Read(root, file, use, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                : OperatingSystem.IsWindows() ? await WindowsTrustedSource.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                : throw new PlatformNotSupportedException("A trusted configuration needs Linux, macOS, or Windows.");
         }
         catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
         {

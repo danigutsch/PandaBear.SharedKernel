@@ -19,7 +19,8 @@ internal static class PodmanCommand
         prune.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            var configuration = await WorkstationCommandLine.Configuration(root, parseResult, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(
+                root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.PodmanPrune, "podmanPrune");
             var remove = parseResult.GetValue(force);
             var report = await new PodmanPrune(declaration, remove ? host.Changer : host.Observer).Run(remove, output, cancellationToken).ConfigureAwait(false);

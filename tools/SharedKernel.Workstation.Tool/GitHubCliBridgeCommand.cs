@@ -20,7 +20,8 @@ internal static class GitHubCliBridgeCommand
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             var forwarded = Forwarded(parseResult, parseResult.GetValue(arguments)?.Length ?? 0);
-            var configuration = await WorkstationCommandLine.Configuration(root, parseResult, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(
+                root.GetExistingDirectory(parseResult), checksAccessOnWindows: true, cancellationToken).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.GitHubCliBridge, "gitHubCliBridge");
             if (!Path.IsPathFullyQualified(host.Home))
             {

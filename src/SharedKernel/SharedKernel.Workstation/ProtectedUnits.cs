@@ -4,9 +4,13 @@ namespace SharedKernel.Workstation;
 internal static class ProtectedUnits
 {
     private static readonly string[] Login =
-        ["ssh", "sshd", "user", "getty", "dbus", "dbus-broker", "polkit", "NetworkManager", "gdm", "gdm3", "sddm", "lightdm"];
+    [
+        "ssh", "sshd", "user", "user-runtime-dir", "getty", "serial-getty", "console-getty", "container-getty", "sssd", "dbus", "dbus-broker",
+        "polkit", "NetworkManager", "gdm", "gdm3", "sddm", "lightdm",
+    ];
 
-    private static readonly string[] Protection = ["ufw", "firewalld", "nftables", "iptables", "auditd", "apparmor", "fail2ban"];
+    private static readonly string[] Protection =
+        ["ufw", "firewalld", "nftables", "iptables", "ip6tables", "netfilter-persistent", "auditd", "apparmor", "fail2ban"];
 
     private static readonly HashSet<string> Names = new([.. Login, .. Protection], StringComparer.Ordinal);
 

@@ -27,7 +27,7 @@ public sealed class PrivateFilesCommandTests
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        run.Error.ShouldContain("decides what an elevated command does or where a secret goes", StringComparison.Ordinal);
+        run.Error.ShouldContain("decides which programs run, what an elevated command does, or where a secret goes", StringComparison.Ordinal);
         File.Exists(Path.Join(harness.Root, "new/token")).ShouldBeFalse();
     }
 

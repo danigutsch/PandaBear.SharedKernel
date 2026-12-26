@@ -124,9 +124,10 @@ public sealed class WslCommandTests
 
         // Assert
         notify.ExitCode.ShouldBe(ToolExitCodes.NoResult);
-        notify.Error.ShouldContain("decides what an elevated command does or where a secret goes", StringComparison.Ordinal);
+        notify.Error.ShouldContain("decides which programs run, what an elevated command does, or where a secret goes", StringComparison.Ordinal);
         server.Requests.ShouldBeEmpty();
-        local.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        local.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        local.Error.ShouldBe(notify.Error);
     }
 
     [LinuxFact]

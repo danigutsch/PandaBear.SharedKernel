@@ -34,7 +34,9 @@ internal static class HyperVFirewallCommand
                 var step = CreateStep(request, request.ParseResult.GetRequiredValue(distribution), host);
                 return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
             },
-            host.IsElevated ? TrustedConfiguration.Read : null);
+
+            // WHY: Even a plan starts the program of localAddressCommand.
+            checksAccessOnWindows: true);
     }
 
     private static HyperVFirewallStep CreateStep(StepRequest request, string distribution, WorkstationHost host)
