@@ -5,7 +5,8 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Applies a plan of the SSH listener as a whole. The server checks the new settings before a file is installed. When a later part fails or is
-/// canceled, the previous files come back, and the units that ran before run again.
+/// canceled, the previous files come back, and the units that ran before run again. A cancellation takes effect between two commands once
+/// files change, because the account cannot stop a command of root and a restore must not run beside one.
 /// </summary>
 /// <param name="plan">The plan.</param>
 /// <param name="programs">The programs.</param>
@@ -32,9 +33,15 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(runtimeDirectory));
         using var directory = LinuxHeldDirectory.Open(path);
         var status = directory.ReadStatus();
-        return status.IsOwnedByCurrentUser && status.Mode == HomeFileModes.OwnerOnlyDirectory
-            ? path
-            : throw new InvalidOperationException("XDG_RUNTIME_DIR must belong to the account and have the permissions 0700.");
+        if (!status.IsOwnedByCurrentUser || status.Mode != HomeFileModes.OwnerOnlyDirectory)
+        {
+            throw new InvalidOperationException("XDG_RUNTIME_DIR must belong to the account and have the permissions 0700.");
+        }
+
+        // WHY: Include takes a pattern and ignores one without a match, so the check would pass without the new settings.
+        return path.Any(static character => char.IsControl(character) || character is '"' or '\\' or '*' or '?' or '[')
+            ? throw new InvalidOperationException("XDG_RUNTIME_DIR must not have a character that sshd reads in another way.")
+            : path;
     }
 
     /// <summary>Applies the plan.</summary>
@@ -48,13 +55,14 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
             await Stage(staging, cancellationToken).ConfigureAwait(false);
             if (plan.HasServer)
             {
-                await programs.Check(Path.Join(staging, "settings"), cancellationToken).ConfigureAwait(false);
+                await programs.Check(Path.Join(staging, "check"), cancellationToken).ConfigureAwait(false);
             }
 
             await ChangeOrRestore(staging, cancellationToken).ConfigureAwait(false);
             if (plan.Target == SshListenerTarget.Listening)
             {
-                // WHY: Only this file says that a server started with the installed files, so it comes last. Without it the next run starts again.
+                // WHY: Only this file says that sshd accepted the installed files and the socket started with them, so it comes last. Without it the next
+                // run starts the socket again.
                 await programs.Copy(Path.Join(staging, "accepted"), SshListenerFiles.Accepted, Readable, CancellationToken.None).ConfigureAwait(false);
             }
         }
@@ -80,9 +88,21 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         }
     }
 
+    /// <summary>Runs a command of root to its end, unless the work was canceled before it.</summary>
+    private static async Task Complete(Func<CancellationToken, Task> command, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await command(CancellationToken.None).ConfigureAwait(false);
+    }
+
     private async Task Stage(string staging, CancellationToken cancellationToken)
     {
-        await File.WriteAllBytesAsync(Path.Join(staging, "settings"), plan.Hardening, cancellationToken).ConfigureAwait(false);
+        var settings = Path.Join(staging, "settings");
+        await File.WriteAllBytesAsync(settings, plan.Hardening, cancellationToken).ConfigureAwait(false);
+
+        // WHY: The new settings alone can lack what the main ones name, such as the host keys. The first value of a setting counts, so they come
+        // first, and as a file of their own, as the main settings include them, so a Match block in them ends with the file.
+        await File.WriteAllTextAsync(Path.Join(staging, "check"), $"Include \"{settings}\"\nInclude /etc/ssh/sshd_config\n", cancellationToken).ConfigureAwait(false);
         await File.WriteAllBytesAsync(Path.Join(staging, "accepted"), plan.Accepted, cancellationToken).ConfigureAwait(false);
         for (var index = 0; index < plan.Files.Length; index++)
         {
@@ -119,7 +139,8 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
             var outcome = problem is null
                 ? "The previous files and units were restored."
                 : $"The previous state was NOT restored completely, so check the SSH server before you close this session: {problem}";
-            throw new InvalidOperationException($"{exception.Message.TrimEnd('.')}. {outcome}", exception);
+            var running = exception is TimeoutException ? "The command may still be running. " : string.Empty;
+            throw new InvalidOperationException($"{exception.Message.TrimEnd('.')}. {running}{outcome}", exception);
         }
     }
 
@@ -128,13 +149,14 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         for (var index = 0; index < plan.Files.Length; index++)
         {
             var file = plan.Files[index];
+            var (old, @new) = (Old(staging, index), New(staging, index));
             _replaced = index + 1;
             if (file.IsForeign)
             {
-                await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, cancellationToken).ConfigureAwait(false);
+                await Complete(async token => await programs.Copy(old, file.Backup, HomeFileModes.OwnerOnly, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
             }
 
-            await programs.Copy(New(staging, index), file.Path, Readable, cancellationToken).ConfigureAwait(false);
+            await Complete(async token => await programs.Copy(@new, file.Path, Readable, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -142,22 +164,25 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
     {
         if (plan.NeedsReload)
         {
-            await programs.Units(["daemon-reload"], cancellationToken).ConfigureAwait(false);
+            await ChangeUnit(["daemon-reload"], cancellationToken).ConfigureAwait(false);
         }
 
         if (plan.Target == SshListenerTarget.Listening)
         {
-            await programs.Check(null, cancellationToken).ConfigureAwait(false);
+            await Complete(async token => await programs.Check(null, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
             _hasChangedUnits = true;
-            await programs.Units(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
-            await programs.Units(["enable", "--now", SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await ChangeUnit(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await ChangeUnit(["enable", "--now", SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
         }
         else if (plan.Target == SshListenerTarget.Off)
         {
             _hasChangedUnits = true;
-            await programs.Units(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await ChangeUnit(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private async Task ChangeUnit(string[] arguments, CancellationToken cancellationToken) =>
+        await Complete(async token => await programs.Units(arguments, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Puts the files and the units back. It tries every part, also after one failed, and ignores a cancellation, which would leave the host

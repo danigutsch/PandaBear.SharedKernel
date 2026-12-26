@@ -27,7 +27,7 @@ internal sealed class SshLogin(string account, string home, string systemRoot)
     public async Task RequireNoOtherWay(string hardening, CancellationToken cancellationToken)
     {
         var second = await Read("authorized_keys2", cancellationToken).ConfigureAwait(false);
-        var setting = await SshServerSettings.OtherLogin(systemRoot, hardening, cancellationToken).ConfigureAwait(false);
+        var setting = await OtherSetting(hardening, cancellationToken).ConfigureAwait(false);
         var other = second is { Content.IsEmpty: false } ? ".ssh/authorized_keys2 is not empty"
             : setting is not null ? $"the settings of the server use {setting}"
             : null;
@@ -35,6 +35,20 @@ internal sealed class SshLogin(string account, string home, string systemRoot)
         {
             throw new InvalidOperationException(
                 $"{account} has no key in .ssh/authorized_keys, but {other}, so the account may log in another way that this step does not recognise. Nothing was changed. Add a key to .ssh/authorized_keys first.");
+        }
+    }
+
+    private async Task<string?> OtherSetting(string hardening, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SshServerSettings.OtherLogin(systemRoot, hardening, cancellationToken).ConfigureAwait(false);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            throw new InvalidOperationException(
+                $"{account} has no key in .ssh/authorized_keys and cannot read every file of the settings in /etc/ssh, so another login cannot be ruled out. Nothing was changed. Add a key to .ssh/authorized_keys first.",
+                exception);
         }
     }
 

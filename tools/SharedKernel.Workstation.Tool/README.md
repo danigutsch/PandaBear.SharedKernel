@@ -293,20 +293,30 @@ behaves like this:
 OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. Without an installed server it installs
 only the files.
 
-- The server checks the new settings with `sshd -t` before a file is installed, and all settings together before the
-  socket restarts. When a part fails, the previous files come back, the units that ran before start again, and the message says whether
-  that worked. Keep a session open while you change the server.
-- `/var/lib/sharedkernel-workstation/ssh-listener.accepted` belongs to root and holds the digest of the files that the socket last started
-  with. While it is missing or differs, `plan` reports a change.
+- Before a file is installed, `sshd -t` checks the new settings followed by the present `/etc/ssh/sshd_config`. This proves that sshd
+  accepts them together with the host keys and the other settings of the host. It does not prove that they win over
+  a drop-in with an earlier name, that the port is free, or that you can log in. After the installation `sshd -t` checks the
+  settings as the server reads them, and only then the socket restarts.
+- When a part fails, the previous files come back, the units that ran before start again, and the message says whether that worked.
+  After Ctrl+C the running command ends first, and then the previous state comes back.
+- A run that dies between the stop and the start of the units, for example with a dropped session, restores nothing and leaves no
+  listener. The next `plan` reports it. Run `apply` from a local console, or in a session that survives a lost connection, such as
+  one of `tmux`.
+- `/var/lib/sharedkernel-workstation/ssh-listener.accepted` belongs to root and holds the digest of the files that `sshd -t` accepted and
+  the socket last started with. While it is missing or differs, `plan` reports a change.
 - Root installs the `hardening` file, so this file and each directory from the root down to it must belong to your account or root,
-  must not be links, and must not be writable by the group or others (`chmod g-w`). The limit is 64 KiB. The plan prints the SHA-256 of
-  each file that it installs.
+  must not be links, and must not be writable by the group or others. The directories above the root are not checked, so keep the checkout
+  where no other account can move it. The limit is 64 KiB. The plan prints the SHA-256 of each file that it installs.
+- A checkout made with a umask of 002 is refused, because its files are writable by the group. Run `chmod g-w` on the file and on the
+  directories, and use a umask of 022 when you update that checkout.
 - A file of the same name that another program wrote is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the command stops.
 - The files wait in `XDG_RUNTIME_DIR` until root copies them. The command stops when it is unset or not a directory of your account
   with the permissions `0700`.
 - Without a key in `.ssh/authorized_keys` the server is turned off. The command knows no other way to log in. When
   `.ssh/authorized_keys2` has content, or the server settings name another `AuthorizedKeysFile`, an `AuthorizedKeysCommand`, `TrustedUserCAKeys`,
-  or an `Include` from elsewhere, it changes nothing and stops. It does not look for passwords or other methods.
+  or an `Include` from elsewhere, it changes nothing and stops. It also stops when your account cannot read one of the settings files,
+  because another login cannot be ruled out then. Add a key to `.ssh/authorized_keys` first in these cases. The command does not look for
+  passwords or other methods.
 - systemd checks once, when a unit starts, that `authorized_keys` has content. The units wait for the mount of the home directory. A
   home directory that is unlocked or mounted by hand after the start keeps the socket off until you start it.
   A home directory on a network mount is not supported, because the socket starts before the network does.

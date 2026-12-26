@@ -10,7 +10,8 @@ namespace SharedKernel.Workstation;
 /// <summary>
 /// Makes the OpenSSH server of Debian or Ubuntu listen through a systemd socket on a declared port, with the settings of the repository, and
 /// only while the account has an authorized key. The server checks the settings before they are installed. A change that fails is undone as a
-/// whole, and a plan reports a change until a server started with the installed files. It does not install the server.
+/// whole, and a plan reports a change until <c>sshd -t</c> accepted the installed files and the socket started with them. It does not install
+/// the server.
 /// </summary>
 public sealed class SshListenerStep : IConvergenceStep
 {
@@ -22,7 +23,10 @@ public sealed class SshListenerStep : IConvergenceStep
 
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The listener.</param>
-    /// <param name="root">The absolute repository root that the hardening file is below. No part of its path may be a symbolic link.</param>
+    /// <param name="root">
+    /// The absolute repository root that the hardening file is below, with its symbolic links resolved by the caller. A path that still has one
+    /// blocks the step.
+    /// </param>
     /// <param name="home">The absolute home directory of the declared account, which runs the step.</param>
     /// <param name="runtimeDirectory">
     /// The private runtime directory of the account (<c>XDG_RUNTIME_DIR</c>), where files wait until root copies them. A change is blocked
@@ -109,6 +113,7 @@ public sealed class SshListenerStep : IConvergenceStep
 
         var needsReload = plan.Files.Length > 0 || socket.NeedsReload || service.NeedsReload;
         SshLogin login = new(_declaration.Account, _home, SystemRoot);
+        var isOff = !socket.IsOn && !service.IsOn;
         bool isRight;
         SshListenerTarget target;
         if (await login.HasKey(cancellationToken).ConfigureAwait(false))
@@ -118,9 +123,13 @@ public sealed class SshListenerStep : IConvergenceStep
         }
         else
         {
-            await login.RequireNoOtherWay(hardening, cancellationToken).ConfigureAwait(false);
+            if (needsReload || !isOff)
+            {
+                await login.RequireNoOtherWay(hardening, cancellationToken).ConfigureAwait(false);
+            }
+
             target = SshListenerTarget.Off;
-            isRight = !socket.IsOn && !service.IsOn;
+            isRight = isOff;
         }
 
         return plan with

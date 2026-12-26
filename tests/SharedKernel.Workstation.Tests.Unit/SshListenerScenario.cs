@@ -24,7 +24,16 @@ internal sealed class SshListenerScenario : IDisposable
     public SshListenerScenario()
     {
         Observer = ScriptedProcessRunner.Answering(Show);
-        Privileged = ScriptedProcessRunner.Answering(Change);
+        var changes = ScriptedProcessRunner.Answering(Change);
+        Privileged = new ScriptedProcessRunner(async (startInfo, forward, cancellationToken) =>
+        {
+            if (cancellationToken.CanBeCanceled)
+            {
+                Interruptible.Add($"{Path.GetFileName(startInfo.FileName)} {string.Join(' ', startInfo.ArgumentList)}");
+            }
+
+            return await changes.Run(startInfo, forward, cancellationToken);
+        });
         WithSource("Port {port}\nPermitRootLogin no\nAllowUsers {account}\n");
         SetMode(Home.Assets, HomeFileModes.OwnerOnlyDirectory);
         SetMode(Path.Join(Home.Assets, "ssh"), HomeFileModes.OwnerOnlyDirectory);
@@ -53,6 +62,12 @@ internal sealed class SshListenerScenario : IDisposable
 
     /// <summary>Gets or sets what decides the result of a program, or returns <see langword="null"/> for a success.</summary>
     public Func<string, ProcessOutput?> Fail { get; set; } = static _ => null;
+
+    /// <summary>Gets the changing commands that a cancellation can leave running.</summary>
+    public List<string> Interruptible { get; } = [];
+
+    /// <summary>Gets the content of the settings file that the server checked before the installation.</summary>
+    public string? Checked { get; private set; }
 
     /// <summary>Gets the changing commands without the copied files.</summary>
     public string[] Commands =>
@@ -172,6 +187,9 @@ internal sealed class SshListenerScenario : IDisposable
                 Directory.CreateDirectory(Path.GetDirectoryName(PathOf(target))!);
                 File.Copy(source, PathOf(target), overwrite: true);
                 SetMode(PathOf(target), (UnixFileMode)Convert.ToInt32(mode, 8));
+                break;
+            case ["-t", "-f", var file]:
+                Checked = File.ReadAllText(file);
                 break;
             case ["-f", "--", var target]:
                 File.Delete(PathOf(target));

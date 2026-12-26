@@ -38,7 +38,7 @@ internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunne
         await Run(["/usr/bin/rm", "-f", "--", path], cancellationToken).ConfigureAwait(false);
 
     /// <summary>Checks the settings of the server.</summary>
-    /// <param name="file">The only settings to check, or <see langword="null"/> for all that the server reads.</param>
+    /// <param name="file">The file to check in the place of the main settings, or <see langword="null"/> for all that the server reads.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
     public async Task Check(string? file, CancellationToken cancellationToken)
     {

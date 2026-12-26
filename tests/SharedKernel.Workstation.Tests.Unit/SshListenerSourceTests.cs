@@ -102,6 +102,35 @@ public sealed class SshListenerSourceTests
     }
 
     [LinuxFact]
+    public async Task A_runtime_directory_that_sshd_reads_as_a_pattern_is_refused()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.RuntimeDirectory = Directory.CreateDirectory(scenario.PathOf("run/user*"), HomeFileModes.OwnerOnlyDirectory).FullName;
+
+        // Act
+        var observation = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        observation.Reason!.ShouldContain("a character that sshd reads in another way", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task The_server_checks_the_new_settings_together_with_the_main_ones()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+
+        // Act
+        _ = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        var lines = scenario.Checked!.Split('\n');
+        lines[0].ShouldStartWith($"Include \"{scenario.RuntimeDirectory}/workstation-", StringComparison.Ordinal);
+        lines[1..].ShouldBe(["Include /etc/ssh/sshd_config", string.Empty]);
+    }
+
+    [LinuxFact]
     public async Task Root_copies_files_only_from_the_private_runtime_directory_which_is_empty_afterwards()
     {
         // Arrange
@@ -137,6 +166,39 @@ public sealed class SshListenerSourceTests
         report.Steps[0].Observed.Reason!.ShouldContain("may log in another way that this step does not recognise. Nothing was changed.", StringComparison.Ordinal);
         scenario.Privileged.Runs.ShouldBeEmpty();
         scenario.Active.ShouldBe(["ssh.socket"]);
+    }
+
+    [UnprivilegedUnixFact]
+    public async Task Settings_that_the_account_cannot_read_keep_a_working_listener()
+    {
+        // Arrange
+        const string DropIn = "etc/ssh/sshd_config.d/20-example.conf";
+        using var scenario = SshListenerScenario.Running();
+        scenario.Write(DropIn, string.Empty);
+        File.SetUnixFileMode(scenario.PathOf(DropIn), UnixFileMode.None);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason!.ShouldContain("another login cannot be ruled out", StringComparison.Ordinal);
+        report.Steps[0].Observed.Reason!.ShouldEndWith("Add a key to .ssh/authorized_keys first.", StringComparison.Ordinal);
+        scenario.Privileged.Runs.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task Another_login_does_not_matter_when_nothing_would_change()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step());
+        scenario.Write("etc/ssh/sshd_config", "TrustedUserCAKeys /etc/ssh/ca.pub\n");
+
+        // Act
+        var observation = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
     }
 
     [LinuxFact]

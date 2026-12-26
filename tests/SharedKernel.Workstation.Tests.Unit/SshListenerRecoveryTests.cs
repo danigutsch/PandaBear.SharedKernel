@@ -107,17 +107,16 @@ public sealed class SshListenerRecoveryTests
     }
 
     [LinuxFact]
-    public async Task A_canceled_apply_brings_the_previous_listener_back()
+    public async Task A_canceled_apply_waits_for_the_running_command_and_brings_the_previous_listener_back()
     {
         // Arrange
         using CancellationTokenSource cancellation = new();
         using var scenario = SshListenerScenario.Running();
         scenario.WithKeys(Entry).Fail = command =>
         {
-            if (command.StartsWith("systemctl enable --now", StringComparison.Ordinal))
+            if (command.StartsWith("systemctl stop", StringComparison.Ordinal))
             {
                 cancellation.Cancel();
-                cancellation.Token.ThrowIfCancellationRequested();
             }
 
             return null;
@@ -128,8 +127,23 @@ public sealed class SshListenerRecoveryTests
         await apply.ShouldThrow<OperationCanceledException>();
 
         // Assert
+        scenario.Interruptible.Select(static command => command.Split(" /")[0]).ShouldBe(["install -d -m 0755 --", "sshd -t -f"]);
         scenario.Active.ShouldBe(["ssh.socket"]);
         File.Exists(scenario.PathOf(SshListenerScenario.Settings)).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task A_command_that_took_too_long_is_reported_as_possibly_still_running()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.WithKeys(Entry).Fail = static command => command == "sshd -t" ? throw new TimeoutException("The process did not finish.") : null;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Failure().ShouldBe($"error: The process did not finish. The command may still be running. {Restored}");
     }
 
     [LinuxFact]

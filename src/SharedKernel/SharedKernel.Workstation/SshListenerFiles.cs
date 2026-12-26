@@ -9,7 +9,7 @@ internal static class SshListenerFiles
     /// <summary>The first line of every file, which tells it from a file of another program.</summary>
     public const string Header = "# Written by the ssh-listener step of SharedKernel.Workstation. Changes by hand are replaced.\n";
 
-    /// <summary>The file with the digest of the files that a server started with. Only root can write below <c>/var/lib</c>.</summary>
+    /// <summary>The file with the digest of the files that sshd accepted and the socket started with. Only root can write below <c>/var/lib</c>.</summary>
     public const string Accepted = "/var/lib/sharedkernel-workstation/ssh-listener.accepted";
 
     /// <summary>Returns the absolute path and the content of every file. The settings of the server come first.</summary>
