@@ -41,6 +41,16 @@ public sealed class SecureFileTests : IDisposable
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
     }
 
+    [Fact]
+    public void The_stream_of_an_owner_only_file_keeps_no_copy_of_the_content_in_a_buffer()
+    {
+        // Act
+        var options = SecureFile.OwnerOnlyOptions();
+
+        // Assert
+        options.BufferSize.ShouldBe(0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -135,6 +145,75 @@ public sealed class SecureFileTests : IDisposable
         cancel.ShouldThrow<OperationCanceledException>();
         File.ReadAllBytes(path).ShouldBe(previous);
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+    }
+
+    [Fact]
+    public void TryCreate_publishes_the_bytes_privately_and_leaves_no_temporary_file()
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "data.bin");
+        byte[] bytes = [0, 0xFF, 10];
+
+        // Act
+        var created = SecureFile.TryCreate(path, bytes, TestContext.Current.CancellationToken);
+
+        // Assert
+        created.ShouldBeTrue();
+        File.ReadAllBytes(path).ShouldBe(bytes);
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.GetUnixFileMode(path).ShouldBe(OwnerOnly);
+        }
+    }
+
+    [Fact]
+    public void TryCreate_reports_and_keeps_an_existing_file()
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "data.bin");
+        File.WriteAllText(path, "previous");
+
+        // Act
+        var created = SecureFile.TryCreate(path, [1], TestContext.Current.CancellationToken);
+
+        // Assert
+        created.ShouldBeFalse();
+        File.ReadAllText(path).ShouldBe("previous");
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
+    }
+
+    [UnixFact]
+    public void TryCreate_reports_a_dangling_link_and_a_directory_and_follows_neither()
+    {
+        // Arrange
+        var link = Path.Combine(DirectoryPath, "link");
+        var directory = Path.Combine(DirectoryPath, "directory");
+        File.CreateSymbolicLink(link, Path.Combine(DirectoryPath, "target"));
+        Directory.CreateDirectory(directory);
+
+        // Act
+        var throughLink = SecureFile.TryCreate(link, [1], TestContext.Current.CancellationToken);
+        var overDirectory = SecureFile.TryCreate(directory, [1], TestContext.Current.CancellationToken);
+
+        // Assert
+        throughLink.ShouldBeFalse();
+        overDirectory.ShouldBeFalse();
+        Directory.GetFileSystemEntries(DirectoryPath).ShouldBeEquivalentTo([link, directory]);
+        Directory.GetFileSystemEntries(directory).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TryCreate_throws_for_a_failure_other_than_an_existing_entry()
+    {
+        // Arrange
+        var path = Path.Combine(DirectoryPath, "absent", "data.bin");
+
+        // Act
+        Action create = () => SecureFile.TryCreate(path, [1], TestContext.Current.CancellationToken);
+
+        // Assert
+        create.ShouldThrow<DirectoryNotFoundException>();
     }
 
     [Fact]

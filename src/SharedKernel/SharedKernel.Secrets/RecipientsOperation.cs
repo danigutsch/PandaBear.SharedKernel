@@ -130,24 +130,9 @@ internal static class RecipientsOperation
             return;
         }
 
-        foreach (var missing in verification.Missing)
+        foreach (var difference in verification.Differences())
         {
-            await EscapedOutput.Line(output, $"{path}: missing recipient {missing}", cancellationToken).ConfigureAwait(false);
-        }
-
-        foreach (var unexpected in verification.Unexpected)
-        {
-            await EscapedOutput.Line(output, $"{path}: unexpected recipient {unexpected}", cancellationToken).ConfigureAwait(false);
-        }
-
-        foreach (var other in verification.OtherKeyTypes)
-        {
-            await EscapedOutput.Line(output, $"{path}: non-age key holder {other}", cancellationToken).ConfigureAwait(false);
-        }
-
-        foreach (var concern in verification.Concerns)
-        {
-            await EscapedOutput.Line(output, $"{path}: weakened: {concern}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{path}: {difference}", cancellationToken).ConfigureAwait(false);
         }
     }
 

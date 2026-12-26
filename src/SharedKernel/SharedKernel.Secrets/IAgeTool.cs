@@ -13,6 +13,12 @@ public interface IAgeTool
     /// <param name="cancellationToken">Cancels the run.</param>
     Task<Result<AgeRecipient>> GenerateIdentity(AgeIdentityRef destination, CancellationToken cancellationToken);
 
+    /// <summary>Derives the public recipient of native age identity text without writing the text anywhere.</summary>
+    /// <param name="identity">The text of one identity, with comments and blank lines allowed, written to the tool's standard input. The caller keeps ownership of the memory and clears it.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <returns>The recipient, or an error without key material when the text is not exactly one distinct native identity.</returns>
+    Task<Result<AgeRecipient>> ReadRecipient(ReadOnlyMemory<byte> identity, CancellationToken cancellationToken);
+
     /// <summary>Encrypts <paramref name="plaintext"/> to <paramref name="recipients"/> and returns the ASCII-armored ciphertext.</summary>
     /// <param name="recipients">The recipients that can decrypt.</param>
     /// <param name="plaintext">The bytes to encrypt, written to the tool's standard input.</param>

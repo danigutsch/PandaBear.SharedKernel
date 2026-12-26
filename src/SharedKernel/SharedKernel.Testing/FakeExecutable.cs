@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace SharedKernel.Testing;
 
@@ -21,6 +23,7 @@ public static class FakeExecutable
     /// <param name="path">The script path; missing parent directories are created.</param>
     /// <param name="body">The script body placed after the shebang line.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="path"/> or <paramref name="body"/> is <see langword="null"/>.</exception>
+    /// <exception cref="IOException">Thrown when <c>/bin/sh</c> cannot write the script.</exception>
     [UnsupportedOSPlatform("windows")]
     public static void WriteScript(string path, string body)
     {
@@ -33,8 +36,27 @@ public static class FakeExecutable
             Directory.CreateDirectory(directory);
         }
 
-        File.WriteAllText(path, "#!/bin/sh\n" + body);
-        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        // WHY: A program that another test starts while this process has the script open for writing keeps that handle until it
+        // replaces itself, and starting the script in that moment fails with "Text file busy". A child process writes the script,
+        // so this process never has it open for writing.
+        var start = new ProcessStartInfo("/bin/sh")
+        {
+            RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            UseShellExecute = false,
+        };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("umask 077 && cat > \"$1\" && chmod 700 \"$1\"");
+        start.ArgumentList.Add("sh");
+        start.ArgumentList.Add(path);
+        using var writer = Process.Start(start) ?? throw new IOException($"The script {path} cannot be written: /bin/sh did not start.");
+        writer.StandardInput.Write("#!/bin/sh\n" + body);
+        writer.StandardInput.Close();
+        writer.WaitForExit();
+        if (writer.ExitCode != 0)
+        {
+            throw new IOException($"The script {path} cannot be written: /bin/sh exited with code {writer.ExitCode}.");
+        }
     }
 
     /// <summary>Quotes a value for a POSIX shell single-quoted string.</summary>

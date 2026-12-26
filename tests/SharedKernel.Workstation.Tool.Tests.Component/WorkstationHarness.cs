@@ -1,0 +1,140 @@
+using System.CommandLine;
+using System.Diagnostics;
+using System.Net;
+
+namespace SharedKernel.Workstation.Tool.Tests.Component;
+
+/// <summary>Runs the real command tree over a repository root and a host whose programs answer from a script.</summary>
+internal sealed class WorkstationHarness : IDisposable
+{
+    /// <summary>The <c>gitHubCliBridge</c> section for two programs in the home directory.</summary>
+    public const string GitHubSection = """ "gitHubCliBridge": { "host": "github.com", "credentialCli": "~/credential-gh", "cli": "~/gh" } """;
+
+    private readonly TemporaryDirectory _root = new();
+
+    /// <summary>Creates a host.</summary>
+    /// <param name="sections">The sections of the configuration, as JSON properties.</param>
+    /// <param name="answer">Answers the programs; without it a program that runs fails the test.</param>
+    public WorkstationHarness(string sections, Func<RecordedProcessRun, ProcessOutput>? answer = null)
+    {
+        Runner = ScriptedProcessRunner.Answering(answer ?? (static run => throw new InvalidOperationException($"The host got {run.FileName}.")));
+        Write(WorkstationConfiguration.RelativePath, $$"""{ "version": 1{{(sections.Length == 0 ? string.Empty : ", " + sections)}} }""");
+    }
+
+    /// <summary>Gets the runner of every program.</summary>
+    public ScriptedProcessRunner Runner { get; }
+
+    /// <summary>Gets or sets whether the host runs Windows; it runs Linux otherwise.</summary>
+    public bool IsWindows { get; set; }
+
+    /// <summary>Gets or sets whether the process has administrator rights.</summary>
+    public bool IsElevated { get; set; }
+
+    /// <summary>Gets or sets the home directory of the account, which is the root without a value.</summary>
+    public string? Home { get; set; }
+
+    /// <summary>Gets or sets the document on standard input, which is a terminal without one.</summary>
+    public string? Input { get; set; }
+
+    /// <summary>Gets or sets the power schemes.</summary>
+    public IAcPowerStore? PowerStore { get; set; }
+
+    /// <summary>Gets the programs that took the place of the process, with the count of their arguments.</summary>
+    public List<(GitHubCliLaunch Launch, int ArgumentCount)> Replacements { get; } = [];
+
+    /// <summary>Gets the root of the repository, which is the home directory and the root of the system too.</summary>
+    public string Root => _root.Path;
+
+    /// <summary>Gets the programs that ran, with their arguments.</summary>
+    public string[] Commands => [.. Runner.Runs.Select(static run => $"{run.FileName} {string.Join(' ', run.Arguments)}")];
+
+    /// <summary>Creates a host with an enabled ufw and the <c>ufw</c> section.</summary>
+    public static WorkstationHarness WithUfw(Func<RecordedProcessRun, ProcessOutput> answer)
+    {
+        WorkstationHarness harness = new(""" "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow" }] } """, answer);
+        harness.Write("usr/sbin/ufw", string.Empty);
+        harness.Write("etc/default/ufw", "IPV6=no\n");
+        harness.Write("etc/ufw/ufw.conf", "ENABLED=yes\n");
+        return harness;
+    }
+
+    /// <summary>Creates a host with two installations of the GitHub CLI, whose keyring has <paramref name="token"/>.</summary>
+    public static WorkstationHarness WithGitHubClis(string token)
+    {
+        WorkstationHarness harness = new(GitHubSection, run => run.FileName == "/usr/bin/test"
+            ? new ProcessOutput(run.Arguments[0] is "-x" or "-O" ? 0 : 1, string.Empty)
+            : new ProcessOutput(0, token + "\n"));
+        harness.Write("credential-gh", string.Empty);
+        harness.Write("gh", string.Empty);
+        return harness;
+    }
+
+    /// <summary>Writes a shell script below the root that its owner can run.</summary>
+    public void WriteScript(string name, string body)
+    {
+        Write(name, $"#!/bin/sh\n{body}\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Combine(Root, name), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    /// <summary>Runs the real tool as a process whose home and runtime directory is the root.</summary>
+    public async Task<ProcessOutput> RunProcess(params string[] arguments)
+    {
+        ProcessStartInfo startInfo = new(
+            PathExecutableResolver.Default.Resolve("dotnet"),
+            [Path.Combine(AppContext.BaseDirectory, "SharedKernel.Workstation.Tool.dll"), .. arguments]);
+        startInfo.Environment["HOME"] = Root;
+        startInfo.Environment["XDG_RUNTIME_DIR"] = Root;
+        startInfo.Environment["GH_REPO"] = "example/other";
+        startInfo.Environment["GH_HOST"] = "other.example.invalid";
+        return await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Run(startInfo, null, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Writes a file below the root.</summary>
+    public void Write(string path, string content)
+    {
+        var file = Path.Combine(_root.Path, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, content);
+        if (!OperatingSystem.IsWindows())
+        {
+            // WHY: The umask of a developer can let the group write, and files that root installs are refused then.
+            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
+    }
+
+    /// <summary>Runs a command line.</summary>
+    public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
+
+    /// <summary>Runs a command line that can be canceled.</summary>
+    public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
+    {
+        using InvariantStringWriter output = new();
+        using InvariantStringWriter error = new();
+        InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
+        var exitCode = await WorkstationCommandLine.Create(_root.Path, Host()).Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        return new CommandRun(exitCode, output.ToString(), error.ToString());
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _root.Dispose();
+
+    private WorkstationHost Host() => new()
+    {
+        Observer = Runner,
+        Changer = Runner,
+        IsLinux = !IsWindows,
+        IsWindows = IsWindows,
+        IsElevated = IsElevated,
+        Home = Home ?? _root.Path,
+        Account = "example",
+        OpenInput = () => Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input)),
+        RuntimeDirectory = _root.Path,
+        OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
+        Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
+        AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
+        SystemRoot = _root.Path,
+    };
+}

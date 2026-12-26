@@ -101,6 +101,10 @@ public sealed class ProcessAgeTool : IAgeTool
     }
 
     /// <inheritdoc />
+    public async Task<Result<AgeRecipient>> ReadRecipient(ReadOnlyMemory<byte> identity, CancellationToken cancellationToken) =>
+        await new NativeIdentityReader(_runner, _keygen).Read(identity, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="recipients"/> is <see langword="null"/>.</exception>
     public async Task<Result<string>> Encrypt(AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken cancellationToken)
     {

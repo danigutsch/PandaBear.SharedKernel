@@ -38,7 +38,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         _workingDirectory = PackageReaderSupport.RequireAbsolute(workingDirectory, nameof(workingDirectory));
         _executables = executables;
         _runner = runner;
-        _privileged = new SudoProcessRunner(runner);
+        _privileged = PackageElevation.Create(runner);
         _policy = policy;
     }
 

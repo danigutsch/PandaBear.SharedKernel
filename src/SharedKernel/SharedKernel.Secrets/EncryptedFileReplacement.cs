@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets;
 
@@ -39,12 +40,12 @@ public static class EncryptedFileReplacement
             await WriteDurably(temporary, document, OperatingSystem.IsWindows() ? default : File.GetUnixFileMode(destination), cancellationToken).ConfigureAwait(false);
             beforeSwap?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
-            if (LinuxFileSystem.TryExchange(temporary, destination))
+            if (AtomicExchange.TryExchange(temporary, destination))
             {
                 // WHY: After exchange, finish verifying or restoring the displaced file even if the caller cancels.
                 if (!await Holds(temporary, expected, readTimeout, CancellationToken.None).ConfigureAwait(false))
                 {
-                    keepTemporary = !LinuxFileSystem.TryExchange(temporary, destination);
+                    keepTemporary = !AtomicExchange.TryExchange(temporary, destination);
                     throw new InvalidOperationException(keepTemporary
                         ? $"The file changed while the operation ran, and the other version could not be put back; it is kept at {temporary}."
                         : Changed);

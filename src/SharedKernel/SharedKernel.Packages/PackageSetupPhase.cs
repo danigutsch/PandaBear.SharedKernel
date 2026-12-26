@@ -21,6 +21,9 @@ public enum PackageSetupPhase
     /// <summary>The snap connections, which need the installed snaps.</summary>
     Connections,
 
+    /// <summary>The Nix installation, its daemon, and its experimental features.</summary>
+    Nix,
+
     /// <summary>The end of all elevated work, where <c>sudo</c> forgets its cached credentials. It has a step only when that fails.</summary>
     Elevation,
 

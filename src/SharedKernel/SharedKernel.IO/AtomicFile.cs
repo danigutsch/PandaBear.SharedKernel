@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Runtime.Versioning;
+
 namespace SharedKernel.IO;
 
 /// <summary>Publishes file contents after a streaming write completes in the destination directory.</summary>
@@ -38,7 +41,32 @@ public static class AtomicFile
     /// <exception cref="ArgumentException">The path is invalid.</exception>
     /// <exception cref="IOException">The file cannot be written or the temporary file cannot be removed.</exception>
     /// <exception cref="UnauthorizedAccessException">The destination or its directory cannot be written.</exception>
-    public static void Replace(string path, ReadOnlySpan<byte> content)
+    public static void Replace(string path, ReadOnlySpan<byte> content) =>
+        Replace(path, content, OpenTemporaryForContent, static (bytes, stream) => stream.Write(bytes));
+
+    /// <summary>
+    /// Publishes a file with exactly the given permissions, whatever the umask and whatever a replaced file had. The content is written while
+    /// only the current user can read it, and it is flushed to disk before the name changes. A symbolic link at the destination is
+    /// replaced itself, not followed.
+    /// </summary>
+    /// <param name="path">Destination in an existing directory.</param>
+    /// <param name="content">The complete content.</param>
+    /// <param name="mode">The permissions of the published file.</param>
+    /// <exception cref="ArgumentException">The path is invalid.</exception>
+    /// <exception cref="IOException">The file cannot be written or the temporary file cannot be removed.</exception>
+    /// <exception cref="UnauthorizedAccessException">The destination or its directory cannot be written.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public static void Replace(string path, ReadOnlySpan<byte> content, UnixFileMode mode) =>
+        Replace(path, content, static temporary => new FileStream(temporary, SecureFile.OwnerOnlyOptions()), (bytes, stream) =>
+        {
+            stream.Write(bytes);
+            File.SetUnixFileMode(stream.SafeFileHandle, mode);
+            stream.Flush(flushToDisk: true);
+        });
+
+    private static FileStream OpenTemporaryForContent(string temporary) => OpenTemporary(temporary, FileOptions.None);
+
+    private static void Replace(string path, ReadOnlySpan<byte> content, Func<string, FileStream> open, ReadOnlySpanAction<byte, FileStream> write)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         var destination = Path.GetFullPath(path);
@@ -46,10 +74,10 @@ public static class AtomicFile
         var created = false;
         try
         {
-            using (var stream = OpenTemporary(temporary, FileOptions.None))
+            using (var stream = open(temporary))
             {
                 created = true;
-                stream.Write(content);
+                write(content, stream);
             }
 
             MoveReplacement(temporary, destination, CancellationToken.None);

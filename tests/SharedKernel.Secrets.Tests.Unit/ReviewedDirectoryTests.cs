@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
@@ -8,6 +9,7 @@ namespace SharedKernel.Secrets.Tests.Unit;
 public sealed class ReviewedDirectoryTests
 {
     [LinuxFact]
+    [UnsupportedOSPlatform("windows")]
     public void An_unavailable_directory_identity_or_deleted_parent_refuses_staging()
     {
         // Arrange
@@ -28,6 +30,7 @@ public sealed class ReviewedDirectoryTests
     }
 
     [LinuxFact]
+    [UnsupportedOSPlatform("windows")]
     public void Cleanup_accepts_missing_files_and_preserves_a_directory_at_the_staging_name()
     {
         // Arrange

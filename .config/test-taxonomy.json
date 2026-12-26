@@ -194,6 +194,7 @@
     {"path":"src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Architecture","Component"]},
     {"path":"tools/SharedKernel.CodeMetrics.Tool/SharedKernel.CodeMetrics.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"tools/SharedKernel.Documentation.Tool/SharedKernel.Documentation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
@@ -209,7 +210,8 @@
     {"path":"tools/SharedKernel.Testing.CodeFixRunner/SharedKernel.Testing.CodeFixRunner.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.UmamiRetention.Tool/SharedKernel.UmamiRetention.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Integration"]},
     {"path":"tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
-    {"path":"tools/SharedKernel.Versioning.Tool/SharedKernel.Versioning.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]}
+    {"path":"tools/SharedKernel.Versioning.Tool/SharedKernel.Versioning.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]}
   ],
   "suites": [
     {
@@ -1371,6 +1373,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","type":"Component","dependency":"temporary-git-repositories","capabilities":["CandidateDefaultVersion","CandidateEvidenceMerge"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","type":"Unit","dependency":"in-process","capabilities":["WorkstationConfiguration","UserUnits","AcPower","HyperVFirewall","Ufw","LibvirtNetworks","PodmanPrune","GitHubCliBridge"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","WorkstationCommands"],"lane":"library"}
       ]
     }
   ],

@@ -1,0 +1,93 @@
+using System.CommandLine;
+using System.ComponentModel;
+using SharedKernel.CommandLine;
+using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
+
+namespace SharedKernel.Workstation.Tool;
+
+/// <summary>Builds the <c>workstation</c> command tree.</summary>
+internal static class WorkstationCommandLine
+{
+    /// <summary>Creates the root command.</summary>
+    /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
+    /// <param name="host">The host.</param>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static RootCommand Create(string workingDirectory, WorkstationHost host)
+    {
+        ArgumentNullException.ThrowIfNull(workingDirectory);
+        ArgumentNullException.ThrowIfNull(host);
+        RootCommand root = new(
+            "Converges the parts of a workstation that .config/sharedkernel-workstation.json declares. plan reports what differs and changes nothing; apply changes the host.");
+
+        // WHY: Consumer caller tests parse command lines with [diagram] without running them.
+        root.Directives.Add(new DiagramDirective());
+        root.Subcommands.Add(UnitsCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(PowerCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(HyperVFirewallCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(UfwCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(LibvirtNetworkCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(PodmanCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(HomeFilesCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SshClientCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(AuthorizedKeysCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
+        return root;
+    }
+
+    /// <summary>Returns the home directory of the account.</summary>
+    /// <exception cref="InvalidOperationException">The account has none.</exception>
+    public static string Home(WorkstationHost host) => Path.IsPathFullyQualified(host.Home)
+        ? host.Home
+        : throw new InvalidOperationException("The account has no home directory.");
+
+    /// <summary>Runs a command and prints the message of a refusal or a host failure instead of failing.</summary>
+    /// <param name="parseResult">The parsed command line.</param>
+    /// <param name="action">The command, which gets the output and the error writer.</param>
+    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action)
+    {
+        var error = parseResult.InvocationConfiguration.Error;
+        try
+        {
+            return await action(parseResult.InvocationConfiguration.Output, error).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            await WriteLines(error, exception.Message).ConfigureAwait(false);
+            return ToolExitCodes.NoResult;
+        }
+    }
+
+    /// <summary>Reads the configuration under the root of a command line.</summary>
+    /// <exception cref="InvalidOperationException">The configuration is missing or invalid.</exception>
+    /// <exception cref="DirectoryNotFoundException">The root is not an existing directory.</exception>
+    public static async Task<WorkstationConfiguration> Configuration(RootOption root, ParseResult parseResult, CancellationToken cancellationToken) =>
+        await WorkstationConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Returns a section of the configuration.</summary>
+    /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>
+    public static T Required<T>(T? section, string name)
+        where T : class =>
+        section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
+
+    /// <summary>Checks the operating system of a command.</summary>
+    /// <exception cref="InvalidOperationException">The host runs another operating system.</exception>
+    public static void RequirePlatform(bool isSupported, string name)
+    {
+        if (!isSupported)
+        {
+            throw new InvalidOperationException($"This command needs {name}.");
+        }
+    }
+
+    /// <summary>Writes a message with its control characters escaped, also after a cancellation.</summary>
+    public static async Task WriteLines(TextWriter writer, string message)
+    {
+        foreach (var line in ControlCharacters.EscapeLines(message))
+        {
+            // WHY: The reason of a canceled run must still appear, and its canceled token would drop it.
+            await writer.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+}
