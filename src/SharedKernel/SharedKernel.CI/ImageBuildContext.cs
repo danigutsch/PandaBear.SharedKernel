@@ -1,6 +1,5 @@
 using System.Formats.Tar;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
 
@@ -11,10 +10,10 @@ namespace SharedKernel.CI;
 /// <c>SHA256SUMS</c> proves.
 /// </summary>
 /// <param name="machine">Runs <c>git</c>.</param>
-internal sealed partial class ImageBuildContext(CiMachine machine)
+internal sealed class ImageBuildContext(CiMachine machine)
 {
     private const string Containerfile = "Containerfile";
-    private const string Sums = "SHA256SUMS";
+    private const string Sums = ImageInputList.FileName;
     private const UnixFileMode Readable = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
     private const UnixFileMode Executable = Readable | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
 
@@ -129,11 +128,7 @@ internal sealed partial class ImageBuildContext(CiMachine machine)
     // Copies the input that one line of SHA256SUMS names into the context and proves the copy against the line.
     private static async Task AddInput(string inputs, string context, string line, CancellationToken ct)
     {
-        if (line.Split("  ", 2) is not [var hash, var path] || !Sha256Hex().IsMatch(hash) || !RepositoryPath.IsValid(path))
-        {
-            throw new InvalidOperationException($"{Sums} has a line that is not <SHA-256>  <relative path>: {ControlCharacters.Escape(line)}");
-        }
-
+        var (hash, path) = ImageInputList.ParseLine(line);
         var input = Path.Join(inputs, path);
         if (!File.Exists(input))
         {
@@ -173,7 +168,4 @@ internal sealed partial class ImageBuildContext(CiMachine machine)
             }
         }
     }
-
-    [GeneratedRegex(@"\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex Sha256Hex();
 }
