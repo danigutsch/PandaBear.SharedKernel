@@ -37,6 +37,29 @@ public sealed class TestDurationRecordingTests : IDisposable
     }
 
     [Fact]
+    public async Task The_log_of_a_slice_with_a_runner_does_not_replace_the_seconds_that_size_the_shards_of_the_other_runner()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        scope.Configure("""
+            [
+              { "name": "library", "projects": [] },
+              { "name": "windows", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }
+            ]
+            """);
+        scope.WriteFile("evidence/validation-library-evidence/test.log", "/home/runner/work/Repo/Repo/tests/Core.Tests/bin/Release/net11.0/Core.Tests.dll (net11.0|x64) passed [+1/x0/?0] (5s)\n");
+        scope.WriteFile("evidence/validation-windows-evidence/test.log", "D:\\a\\Repo\\Repo\\tests\\Core.Tests\\bin\\Release\\net11.0\\Core.Tests.dll (net11.0|x64) passed [+1/x0/?0] (40s)\n");
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(scope.Root, ["record-test-durations", "--evidence", "evidence"], new ProcessLog().Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var written = await File.ReadAllTextAsync(Path.Combine(scope.Root, Durations), ct);
+        written.ShouldBe("{\n  \"tests/Core.Tests/Core.Tests.csproj\": 5\n}\n");
+    }
+
+    [Fact]
     public async Task Evidence_without_a_passed_test_project_of_the_checkout_fails_and_leaves_the_file()
     {
         // Arrange

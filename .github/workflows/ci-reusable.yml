@@ -9,6 +9,13 @@ on:
         description: Runner label for every job. A test job of a slice that names a runner in the configuration runs there instead.
         type: string
         default: ubuntu-latest
+      slice-runners:
+        description: >-
+          JSON array of the runner labels that a slice of the configuration may name, such as '["windows-latest"]'. The
+          configuration is a file of the tested revision, so only the caller decides which runners a change can reach. A slice
+          that names another label fails its job on the runner of the other jobs.
+        type: string
+        default: '[]'
       source-repository:
         description: >-
           Repository that holds the setup actions, such as danigutsch/PandaBear.SharedKernel. Empty uses the calling repository.
@@ -91,7 +98,7 @@ jobs:
   tests:
     name: Test (${{ matrix.id }})
     if: inputs.build-required == 'true' && inputs.matrix != '[]'
-    runs-on: ${{ matrix.runner || inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ contains(fromJSON(inputs.slice-runners), matrix.runner) && matrix.runner || inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: ${{ inputs.test-timeout-minutes }}
     permissions:
       contents: read
@@ -100,6 +107,14 @@ jobs:
       matrix:
         include: ${{ fromJSON(inputs.matrix) }}
     steps:
+      - name: Refuse a slice runner that the caller does not allow
+        if: matrix.runner && !contains(fromJSON(inputs.slice-runners), matrix.runner)
+        env:
+          SLICE_RUNNER: ${{ matrix.runner }}
+        shell: bash
+        run: |
+          echo "The slice names the runner $SLICE_RUNNER, which the slice-runners input does not list." >&2
+          exit 1
       - name: Checkout the repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:

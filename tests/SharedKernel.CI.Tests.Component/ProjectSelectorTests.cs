@@ -630,6 +630,8 @@ public sealed class ProjectSelectorTests : IDisposable
     [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""",
         "$.slices[1].runner must be a runner label of letters, digits, '.', '_', and '-'.")]
     [InlineData("""[{ "name": "library", "runner": "windows-latest", "projects": [] }]""", "$.slices[0].runner must not be set on the default slice.")]
+    [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"], "service": { "project": "src/Core/Core.csproj", "readyFileVariable": "APP_READY_FILE", "valueVariables": ["APP_VALUE"] } }]""",
+        "$.slices[1].service must not be set on a slice with a runner.")]
     [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Missing/Missing.csproj"] }]""",
         "$.slices[1].projects[0] names tests/Missing/Missing.csproj, which is not a project of SharedKernel.slnx.")]
     public async Task Slice_entries_must_be_solution_test_projects_in_exactly_one_slice(string slices, string? error)

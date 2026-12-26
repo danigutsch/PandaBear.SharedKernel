@@ -437,6 +437,12 @@ public static partial class CiConfigurationFile
             throw Invalid(path + ".runner must not be set on the default slice.");
         }
 
+        // WHY: The variables of a service are checked against the test projects that its slice owns, and such a slice owns none.
+        if (slice.Runner is not null && slice.Service is not null)
+        {
+            throw Invalid(path + ".service must not be set on a slice with a runner.");
+        }
+
         // WHY: A slice with a runner repeats test projects, so it takes none of them away from the slice that owns it.
         ValidateProjects(slice.Projects, path + ".projects", slice.Runner is null ? owners : [], slice.Name);
         if (slice.ShardSeconds is < 1)
