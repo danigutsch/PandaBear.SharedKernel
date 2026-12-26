@@ -3,7 +3,7 @@ using System.Globalization;
 namespace SharedKernel.Workstation;
 
 /// <summary>The rules that ufw has while it is enabled.</summary>
-/// <param name="rules">The rules, at least one, in the order in which missing ones are added. Each port is named once.</param>
+/// <param name="rules">The rules, at least one, in the order in which missing ones are added. Each port is named once for each network.</param>
 /// <exception cref="ArgumentNullException"><paramref name="rules"/> is <see langword="null"/>.</exception>
 public sealed class UfwDeclaration(IReadOnlyList<UfwRule> rules)
 {
@@ -30,7 +30,7 @@ public sealed class UfwDeclaration(IReadOnlyList<UfwRule> rules)
                 }
             }
 
-            var repeated = Rules.CountBy(static rule => rule.Port).FirstOrDefault(static port => port.Value > 1).Key;
+            var repeated = Rules.CountBy(static rule => rule.From is null ? rule.Port : $"{rule.Port} from {rule.From}").FirstOrDefault(static rule => rule.Value > 1).Key;
             return repeated is null ? null : $"rules names {repeated} more than once.";
         }
     }

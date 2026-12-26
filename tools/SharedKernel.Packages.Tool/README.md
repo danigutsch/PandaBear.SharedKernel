@@ -194,13 +194,23 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 | `brew` | `brew install --formula`, or `--cask` for a name in `brew.casks` | A name without a tap. |
 | `winget` | `winget install --exact` from the community source, silent, accepting the source and package agreements | A package identifier. |
 
-apt, snap, and Flatpak changes are elevated; the others are unprivileged and never run through `sudo`. Two managers refuse elevation:
+apt, snap, and Flatpak changes are elevated; the others are unprivileged and never run through `sudo`, except Homebrew with a `serviceOwner`. Two managers refuse elevation:
 
-- **Homebrew** never runs as root. `brew`, its prefix, and the home directory must belong to the current account; otherwise it is an error, and
+- **Homebrew** never runs as root. Without `serviceOwner`, `brew`, its prefix, and the home directory must belong to the current account; otherwise it is an error, and
   `brew` is not started. `brew` reads settings from the home directory. No `HOMEBREW_*` variable of the caller reaches `brew`, so a mirror
   or another `git` or `curl` set there has no effect. The tool sets only those that turn off the update of Homebrew and of other packages,
   the cleanup, and, unless `allowSudo` is set, `sudo`. The `brew.env` files that `brew` reads itself still apply. With `allowSudo`, `brew`
   can ask for the password again and leave new cached credentials to the installers after it.
+    - With `serviceOwner`, that account must own the prefix and `brew`, and the tool never starts `brew` as the current account, unless both are the same.
+      Every command is `/usr/bin/sudo -k -n -H -u <account> -- <prefix>/bin/brew <arguments>` from the directory `/` with only `PATH` and `LC_ALL` set.
+      `sudo` neither asks for a password nor uses cached credentials, so a sudoers rule must let the current account run `<prefix>/bin/brew` as that
+      account without a password. That rule is the permission: `--allow-elevation` is not needed, because nothing runs as root.
+      A formula is installed with `brew bundle install --no-upgrade --file=-`, which reads its name from standard input, within one hour.
+      `brew` can still update itself or clean up, because `sudo` passes no `HOMEBREW_*` variable. Set those in the `brew.env` of that account.
+      A timeout or Ctrl+C can leave the `brew` of the other account running. `pwsh` is not searched in this prefix. Casks are not supported.
+    - With `excludedOwner`, Homebrew is left out while that account owns the prefix and `brew`: one line says so, and the exit code does not
+      change. A prefix of the current account is used as usual, one of a third account is an error, and the excluded account itself cannot use Homebrew.
+    - No test runs a real `sudo` or Homebrew.
 - **WinGet** is refused when the tool itself runs elevated, the opposite of apt: run `apply` for WinGet packages without elevation.
   On a system other than Windows, declared WinGet packages are an error. In both cases the other managers are still planned and applied.
 
@@ -427,6 +437,8 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `brew.forbidden` | Names that must be neither declared nor installed, also as a dependency. One that is stops every change of Homebrew. |
 | `brew.disableAnalytics` | Whether `apply` turns the Homebrew analytics off; `false` by default. Without it they are not read. |
 | `brew.allowSudo` | Whether Homebrew itself may start `sudo`, which the installer of some casks needs; `false` by default. |
+| `brew.serviceOwner` | Optional: the account that owns the prefix and as which `brew` runs. An account name has at most 64 ASCII letters, digits, `_`, and `-`, and starts with a letter or `_`. `casks` must then be empty, and `allowSudo` false. |
+| `brew.excludedOwner` | Optional: the account whose prefix is left alone. It cannot be combined with `serviceOwner`. |
 | `powershellModules[].name` | A module name without wildcards. Names are compared without case. |
 | `powershellModules[].minimumVersion` | Two to four numbers. Any installed version from this one satisfies the entry. |
 | `powershellModules[].repository` | The registered PowerShell repository to install from, such as `PSGallery`. |

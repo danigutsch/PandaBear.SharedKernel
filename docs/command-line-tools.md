@@ -159,7 +159,8 @@ non-interactive commands and to how they start a UI.
   request unless `--allow-network` is given and skips pinned packages unless `--include-pinned` is given. `--manager <manager>` limits `updates` and `review` to one package manager. `dotnet syspackages apply` previews the installations and changes the machine
   only with `--execute`, with `sudo` only when `--allow-elevation` is given too. All elevated work comes first,
   and `sudo` forgets its cached credentials before an installer of the account starts. Homebrew and WinGet packages
-  install without elevation, and WinGet is refused in an elevated process. The optional sections `sources`,
+  install without elevation, and WinGet is refused in an elevated process. A declared `brew.serviceOwner` runs `brew` as that account
+  through `sudo` without a password, which needs its own sudoers rule and no `--allow-elevation`. The optional sections `sources`,
   `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, `powershellModules`, and `nix` declare what `apply` prepares around the
   packages: vendor apt repositories, Flatpak remotes, packages that provide package managers, pinned `.deb` files, snap connections,
   mise tools, the use of Homebrew, PowerShell modules, and the Nix release. `dotnet syspackages externals` reads
@@ -174,7 +175,8 @@ non-interactive commands and to how they start a UI.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
 - `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
   the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, SSH client hosts, authorized
-  keys, and the SSH listener. `ssh-client` and `authorized-keys` take their protected document only on standard input.
+  keys, the SSH listener, a container engine behind mutual TLS, the settings and the health of a WSL distribution, and files below `/etc`.
+  `ssh-client`, `authorized-keys`, and `engine identity` take their protected document, and `wsl health --notify` its secret, only on standard input.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.

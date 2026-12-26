@@ -161,6 +161,7 @@ public sealed class PackageSetupParserTests
     [InlineData("mise", """{"tools":[{"name":"node","version":"1NAME"}]}""", 127, "$.mise.tools[0].version ")]
     [InlineData("powershellModules", """[{"name":"Example","minimumVersion":"1.0NAME","repository":"PSGallery"}]""", 125, "$.powershellModules[0].minimumVersion ")]
     [InlineData("brew", """{"forbidden":["NAME"]}""", 214, "$.brew.forbidden[0] ")]
+    [InlineData("brew", """{"serviceOwner":"aNAME"}""", 63, "$.brew.serviceOwner ")]
     [InlineData("installation", """{"flatpakRemote":"NAME"}""", 100, "$.installation.flatpakRemote ")]
     [InlineData("sources", """{"flatpak":[{"name":"apps","url":"https://example.com/NAME.flatpakrepo"}]}""", 2016, "$.sources.flatpak[0].url ")]
     public async Task A_name_version_or_address_has_a_length_limit(string section, string content, int longest, string expected)
@@ -233,6 +234,12 @@ public sealed class PackageSetupParserTests
     [InlineData("brew", """{"casks":[null]}""", "$.brew.casks[0] must not be null.")]
     [InlineData("brew", """{"forbidden":["user/tap/tool"]}""", "$.brew.forbidden[0] must be a Homebrew name.")]
     [InlineData("brew", """{"forbidden":["one","one"]}""", "$.brew.forbidden[1] repeats one.")]
+    [InlineData("brew", """{"serviceOwner":""}""", "$.brew.serviceOwner must be an account name")]
+    [InlineData("brew", """{"serviceOwner":"-n"}""", "$.brew.serviceOwner must be an account name")]
+    [InlineData("brew", """{"serviceOwner":"#0"}""", "$.brew.serviceOwner must be an account name")]
+    [InlineData("brew", """{"excludedOwner":"one two"}""", "$.brew.excludedOwner must be an account name")]
+    [InlineData("brew", """{"serviceOwner":"one","excludedOwner":"two"}""", "$.brew.excludedOwner cannot be combined with $.brew.serviceOwner.")]
+    [InlineData("brew", """{"serviceOwner":"one","allowSudo":true}""", "$.brew.allowSudo must be false")]
     public async Task An_invalid_entry_is_refused_with_its_path(string section, string content, string expected)
     {
         // Act

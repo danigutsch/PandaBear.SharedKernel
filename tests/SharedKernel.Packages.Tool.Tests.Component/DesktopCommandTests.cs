@@ -106,4 +106,35 @@ public sealed class DesktopCommandTests
         error.ShouldBe(string.Empty);
         output.ShouldBe("brew: install ripgrep (unprivileged)\nbrew: change wget from 1.24.0 to 1.25.0 (unsupported)\nPreview only. Pass --execute to install.\n");
     }
+
+    [Fact]
+    public async Task A_declared_service_owner_installs_through_sudo_without_an_elevation_option()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"brew":["ripgrep"]},"brew":{"serviceOwner":"example-service"}}""");
+        var tools = new FakeDesktopTools { IsHomebrewOfService = true };
+
+        // Act
+        var result = await RunOn(repository.Path, tools.Host(repository.Path), "apply", "--execute");
+
+        // Assert
+        result.ShouldBe((0, "brew: install ripgrep: applied\nAll 1 declared packages are installed.\n", string.Empty));
+        tools.Commands.ShouldContain("sudo -k -n -H -u example-service -- /opt/homebrew/bin/brew bundle install --no-upgrade --file=-");
+    }
+
+    [Fact]
+    public async Task The_homebrew_of_an_excluded_account_is_left_out_with_a_line_that_says_so()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"brew":["ripgrep"]},"brew":{"excludedOwner":"example-service"}}""");
+        var tools = new FakeDesktopTools { IsHomebrewOfService = true };
+
+        // Act
+        var (exitCode, output, error) = await RunOn(repository.Path, tools.Host(repository.Path), "plan");
+
+        // Assert
+        exitCode.ShouldBe(0);
+        error.ShouldBe(string.Empty);
+        output.ShouldBe("brew: the excluded account example-service owns Homebrew; its packages are left out.\nAll 0 declared packages are installed.\n");
+    }
 }

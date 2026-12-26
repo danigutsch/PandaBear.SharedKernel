@@ -134,7 +134,7 @@ public sealed class PackageSetup
     {
         var installer = new ReadyPackageInstaller(_phases.Installer(programs), run.Unready);
         var report = await new PackageConvergence(_phases.Inventory(programs, acceptAgreements: true)).Run(
-            _configuration.Packages.In(phase),
+            programs.Applicable(_configuration.Packages.In(phase)),
             apply: true,
             new PackageApplyPorts(installer, SystemPackageInstaller.Classify, installer, (_, _) => allowElevation),
             cancellationToken).ConfigureAwait(false);
@@ -150,6 +150,7 @@ public sealed class PackageSetup
         List<PackageSetupStep> steps = [];
         List<PackageSetupProblem> problems = [];
         List<string> undeclared = [];
+        string? excludedOwner = null;
         if (programs.SearchPathProblem is { } searchPaths)
         {
             problems.Add(new PackageSetupProblem(PackageSetupPhase.Tools, searchPaths));
@@ -161,10 +162,11 @@ public sealed class PackageSetup
             var observation = await phase.Observe(cancellationToken).ConfigureAwait(false);
             steps.AddRange(observation.Steps.Select(phase.Describe));
             undeclared.AddRange(observation.Undeclared);
+            excludedOwner ??= phase.Kind == PackageSetupPhase.Homebrew ? programs.ExcludedHomebrewOwner : null;
             problems.AddRange(observation.Problems.Select(problem => new PackageSetupProblem(phase.Kind, problem)));
         }
 
-        var packages = await _phases.Inventory(programs).Plan(declared, cancellationToken).ConfigureAwait(false);
-        return new PackageSetupPlan(steps, problems, packages) { UndeclaredHomebrewPackages = undeclared.AsReadOnly() };
+        var packages = await _phases.Inventory(programs).Plan(programs.Applicable(declared), cancellationToken).ConfigureAwait(false);
+        return new PackageSetupPlan(steps, problems, packages) { UndeclaredHomebrewPackages = undeclared.AsReadOnly(), ExcludedHomebrewOwner = excludedOwner };
     }
 }
