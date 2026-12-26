@@ -69,7 +69,7 @@ public sealed class TrustedSourceTests
     public void A_sticky_directory_is_trusted_only_above_a_root_of_the_account(bool hasTrustedOwner, string mode, bool ownsRoot, bool expected)
     {
         // Act
-        var isTrusted = TrustedSource.IsTrustedAncestor(hasTrustedOwner, (UnixFileMode)Convert.ToInt32(mode, 8), ownsRoot);
+        var isTrusted = TrustedStatus.IsTrustedAncestor(hasTrustedOwner, (UnixFileMode)Convert.ToInt32(mode, 8), ownsRoot);
 
         // Assert
         isTrusted.ShouldBe(expected);

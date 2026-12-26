@@ -7,8 +7,30 @@ internal static class ConfigurationRepository
     public static TemporaryDirectory Create(string configuration)
     {
         var directory = new TemporaryDirectory();
-        Directory.CreateDirectory(Path.Combine(directory.Path, ".config"));
-        File.WriteAllText(Path.Combine(directory.Path, ".config", "sharedkernel-packages.json"), configuration);
+        Write(directory, PackagesConfiguration.RelativePath, System.Text.Encoding.UTF8.GetBytes(configuration));
         return directory;
+    }
+
+    /// <summary>Writes a file that only the account can change, also with a umask of 002, and its missing directories.</summary>
+    public static void Write(TemporaryDirectory repository, string path, byte[] content)
+    {
+        const UnixFileMode ownerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        var directory = repository.Path;
+        foreach (var name in path.Split('/')[..^1])
+        {
+            directory = Path.Combine(directory, name);
+            Directory.CreateDirectory(directory);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(directory, ownerOnly | UnixFileMode.UserExecute);
+            }
+        }
+
+        var file = Path.Combine(repository.Path, path);
+        File.WriteAllBytes(file, content);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(file, ownerOnly);
+        }
     }
 }

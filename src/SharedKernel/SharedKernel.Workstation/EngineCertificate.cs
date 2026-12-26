@@ -48,7 +48,7 @@ internal static class EngineCertificate
             Require(IsIssued(root, leaf, usage), "The certificate must be valid now and issued directly by the authority.");
             return $"{root.GetCertHashString(HashAlgorithmName.SHA256)}\n{leaf.GetCertHashString(HashAlgorithmName.SHA256)}\n";
         }
-        catch (Exception exception) when (exception is CryptographicException or ArgumentException)
+        catch (Exception exception) when (exception is CryptographicException or AsnContentException or ArgumentException)
         {
             // WHY: The messages of the PEM reader can describe the key, so only the kind of the problem is told.
             throw new InvalidOperationException("A certificate or the private key cannot be read, or the key does not belong to the certificate.");

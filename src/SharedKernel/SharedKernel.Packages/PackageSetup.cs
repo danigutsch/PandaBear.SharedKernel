@@ -9,6 +9,7 @@ public sealed class PackageSetup
 {
     private readonly PackagesConfiguration _configuration;
     private readonly SetupPhases _phases;
+    private readonly string _repositoryRoot;
 
     /// <summary>Creates the setup of one host.</summary>
     /// <param name="configuration">The declaration.</param>
@@ -20,6 +21,7 @@ public sealed class PackageSetup
         ArgumentNullException.ThrowIfNull(host);
         _configuration = configuration;
         _phases = new SetupPhases(configuration, host);
+        _repositoryRoot = host.RepositoryRoot;
     }
 
     /// <summary>Returns the phase that installs the packages of <paramref name="manager"/>.</summary>
@@ -45,16 +47,32 @@ public sealed class PackageSetup
     /// <param name="cancellationToken">Cancels the observation.</param>
     /// <returns>The plan.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<PackageSetupPlan> Plan(CancellationToken cancellationToken) =>
-        await Plan(_configuration.Packages, static _ => true, cancellationToken).ConfigureAwait(false);
+    /// <exception cref="InvalidOperationException">
+    /// Another account can change a declared key file or the Nix archive of the repository, as <see cref="PackagesConfiguration.Read"/> describes,
+    /// or a link is on its path. No program was started.
+    /// </exception>
+    /// <exception cref="IOException">Such a file or a directory above it cannot be inspected. No program was started.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to such a file is denied. No program was started.</exception>
+    public async Task<PackageSetupPlan> Plan(CancellationToken cancellationToken)
+    {
+        await RequireTrustedFiles(cancellationToken).ConfigureAwait(false);
+        return await PlanAll(cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Lists the pending steps and package changes of one manager, and only of the phases that prepare or use it.</summary>
     /// <param name="manager">The package manager.</param>
     /// <param name="cancellationToken">Cancels the observation.</param>
     /// <returns>The plan.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<PackageSetupPlan> Plan(PackageManagerKind manager, CancellationToken cancellationToken) =>
-        await Plan(_configuration.Packages.Only(manager), phase => phase.Prepares == manager || phase.Uses == manager, cancellationToken).ConfigureAwait(false);
+    /// <exception cref="InvalidOperationException">A file of the repository is refused as in <see cref="Plan(CancellationToken)"/>. No program was started.</exception>
+    /// <exception cref="IOException">Such a file or a directory above it cannot be inspected. No program was started.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to such a file is denied. No program was started.</exception>
+    public async Task<PackageSetupPlan> Plan(PackageManagerKind manager, CancellationToken cancellationToken)
+    {
+        await RequireTrustedFiles(cancellationToken).ConfigureAwait(false);
+        return await Plan(
+            _configuration.Packages.Only(manager), phase => phase.Prepares == manager || phase.Uses == manager, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Applies the pending steps and package changes of each phase, then plans again. A failed or refused one does not stop
@@ -66,9 +84,15 @@ public sealed class PackageSetup
     /// <param name="cancellationToken">Cancels the run before the next change.</param>
     /// <returns>The attempts and the remaining plan.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    /// <exception cref="InvalidOperationException">The run was canceled or failed, and <c>sudo</c> did not forget the credentials that elevated work used.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The run was canceled or failed, and <c>sudo</c> did not forget the credentials that elevated work used, or a file of the repository is
+    /// refused as in <see cref="Plan(CancellationToken)"/> and no program was started.
+    /// </exception>
+    /// <exception cref="IOException">A file of the repository or a directory above it cannot be inspected. No program was started.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access to a file of the repository is denied. No program was started.</exception>
     public async Task<PackageSetupReport> Apply(bool allowElevation, CancellationToken cancellationToken)
     {
+        await RequireTrustedFiles(cancellationToken).ConfigureAwait(false);
         var run = new SetupPhaseRun(allowElevation);
         var system = _phases.SystemPrograms;
         List<PackageChangeExecution> packages = [];
@@ -86,8 +110,23 @@ public sealed class PackageSetup
         }
 
         packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
-        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await Plan(cancellationToken).ConfigureAwait(false));
+        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanAll(cancellationToken).ConfigureAwait(false));
     }
+
+    /// <summary>
+    /// Requires before the first program that no other account can change a file that an elevated step installs. The step reads the file under the
+    /// same rule again.
+    /// </summary>
+    private async Task RequireTrustedFiles(CancellationToken cancellationToken)
+    {
+        foreach (var file in _configuration.Setup.RepositoryFiles)
+        {
+            await RepositoryFile.RequireTrusted(_repositoryRoot, file, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<PackageSetupPlan> PlanAll(CancellationToken cancellationToken) =>
+        await Plan(_configuration.Packages, static _ => true, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Runs the phases after <see cref="PackageSetupPhase.Elevation"/>. The programs are selected again before the packages, because

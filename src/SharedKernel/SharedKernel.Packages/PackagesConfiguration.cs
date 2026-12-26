@@ -1,5 +1,6 @@
 using System.Globalization;
 using SharedKernel.ConfigurationFiles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Packages;
 
@@ -37,22 +38,49 @@ public sealed class PackagesConfiguration
     /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, the use of Homebrew, and the Nix release, which <see cref="PackageSetup"/> installs.</summary>
     internal PackageSetupDeclaration Setup { get; }
 
-    /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
+    /// <summary>
+    /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links below it. The configuration decides
+    /// what runs through <c>sudo</c>. Except on Windows, only the running account or root may therefore be able to change the file or a directory
+    /// above it, up to the root of the file system. Above <paramref name="root"/> a sticky directory, such as <c>/tmp</c>, is accepted when the
+    /// running account owns <paramref name="root"/>.
+    /// </summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The file is missing, larger than 1 MiB, or not a valid configuration of version 1, a manager ID or an entry is
-    /// invalid, a package has more than one owner, <c>minimumReleaseAgeDays</c> is outside 0 to 3650, or an optional section is invalid.
+    /// Another account can change the file or a directory above it, the file is missing, larger than 1 MiB, or not a valid configuration of
+    /// version 1, a manager ID or an entry is invalid, a package has more than one owner, <c>minimumReleaseAgeDays</c> is outside 0 to 3650, or
+    /// an optional section is invalid.
     /// </exception>
+    /// <exception cref="IOException">The file or a directory cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
     public static async Task<PackagesConfiguration> Read(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var document = await JsonConfigurationFile.Read(
-            root, RelativePath, PackagesConfigurationJsonContext.Default.PackagesConfigurationDocument, cancellationToken).ConfigureAwait(false);
-        return Validate(document);
+        return Validate(Parse(await ReadContent(root, cancellationToken).ConfigureAwait(false)));
     }
+
+    /// <summary>Reads the bytes of the configuration under the rule of <see cref="Read"/>.</summary>
+    /// <exception cref="InvalidOperationException">Another account can change the file, a link is on the path, or the file is missing or larger than 1 MiB.</exception>
+    /// <exception cref="IOException">The file or a directory cannot be read.</exception>
+    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await RepositoryFile.Read(root, RepositoryPath.Parse(RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException($"{RelativePath} is larger than 1 MiB.");
+        }
+        catch (FileNotFoundException exception)
+        {
+            throw new InvalidOperationException($"{RelativePath} does not exist.", exception);
+        }
+    }
+
+    /// <summary>Parses the bytes of the configuration.</summary>
+    /// <exception cref="InvalidOperationException">The content is not strict JSON of the expected shape.</exception>
+    internal static PackagesConfigurationDocument Parse(byte[] content) =>
+        JsonConfigurationFile.Parse(content, RelativePath, PackagesConfigurationJsonContext.Default.PackagesConfigurationDocument);
 
     /// <summary>Validates the complete package declaration and its release policy.</summary>
     /// <exception cref="InvalidOperationException">A required field, package entry, ownership or policy setting is invalid.</exception>

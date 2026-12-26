@@ -1,3 +1,5 @@
+using SharedKernel.IO;
+
 namespace SharedKernel.Packages;
 
 /// <summary>The upstream Nix release that a Linux x64 host runs in multi-user daemon mode, from the <c>nix</c> section of the configuration.</summary>
@@ -43,6 +45,9 @@ public sealed class NixDaemonDeclaration
 
     /// <summary>Gets the file name of the release archive.</summary>
     internal string ArchiveName => Distribution + ".tar.xz";
+
+    /// <summary>Gets the path of the repository's copy of the archive, or <see langword="null"/> without a declared directory.</summary>
+    internal RepositoryPath? LocalArchive => ArchiveDirectory is null ? null : RepositoryPath.Parse($"{ArchiveDirectory}/{ArchiveName}");
 
     /// <summary>Gets the address of the release archive.</summary>
     internal string ArchiveUrl => $"https://releases.nixos.org/nix/nix-{Release}/{ArchiveName}";

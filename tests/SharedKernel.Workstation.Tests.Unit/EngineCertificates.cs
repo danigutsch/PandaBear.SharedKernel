@@ -56,6 +56,9 @@ internal sealed record EngineCertificates(EngineRole Role)
     /// <summary>Gets the object identifiers of the curves of the authority and the certificate, which count without RSA keys.</summary>
     public (string Authority, string Leaf) Curves { get; init; } = (P256, P256);
 
+    /// <summary>Gets the encoded curves that replace those of the authority and the certificate, or <see langword="null"/> for the real ones.</summary>
+    public (byte[]? Authority, byte[]? Leaf) EncodedCurves { get; init; }
+
     /// <summary>Gets whether the authority is signed with SHA-1 instead of SHA-256.</summary>
     public bool HasSha1Authority { get; init; }
 
@@ -109,14 +112,14 @@ internal sealed record EngineCertificates(EngineRole Role)
     {
         var now = TimeProvider.System.GetUtcNow();
         using var rootKey = Key(RsaKeySizes?.Authority, Curves.Authority);
-        var rootRequest = Request(new X500DistinguishedName("CN=Example engine authority"), rootKey);
+        var rootRequest = Request(new X500DistinguishedName("CN=Example engine authority"), rootKey, EncodedCurves.Authority);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, PathLength, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(AuthorityUsage, true));
         using var root = rootRequest.Create(
             rootRequest.SubjectName, Generator(rootKey, HasSha1Authority), now.AddDays(-10), now.AddDays(7), RandomNumberGenerator.GetBytes(16));
 
         using var key = Key(RsaKeySizes?.Leaf, Curves.Leaf);
-        var request = Request(Subject(), key);
+        var request = Request(Subject(), key, EncodedCurves.Leaf);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(IsAuthority, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(Usage, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(Purposes(), true));
@@ -138,9 +141,19 @@ internal sealed record EngineCertificates(EngineRole Role)
 
     private static AsymmetricAlgorithm Key(int? rsaKeySize, string curve) => rsaKeySize is { } size ? RSA.Create(size) : ECDsa.Create(ECCurve.CreateFromValue(curve));
 
-    private static CertificateRequest Request(X500DistinguishedName subject, AsymmetricAlgorithm key) => key is RSA rsa
-        ? new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-        : new CertificateRequest(subject, (ECDsa)key, HashAlgorithmName.SHA256);
+    private static CertificateRequest Request(X500DistinguishedName subject, AsymmetricAlgorithm key, byte[]? encodedCurve)
+    {
+        if (key is RSA rsa)
+        {
+            return new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        }
+
+        CertificateRequest request = new(subject, (ECDsa)key, HashAlgorithmName.SHA256);
+        return encodedCurve is null
+            ? request
+            : new CertificateRequest(
+                subject, new PublicKey(request.PublicKey.Oid, new AsnEncodedData(encodedCurve), request.PublicKey.EncodedKeyValue), HashAlgorithmName.SHA256);
+    }
 
     private static X509SignatureGenerator Generator(AsymmetricAlgorithm key, bool hasSha1) => key switch
     {

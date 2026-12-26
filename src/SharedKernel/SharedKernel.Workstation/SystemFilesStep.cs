@@ -69,6 +69,7 @@ public sealed class SystemFilesStep : IConvergenceStep
             throw new InvalidOperationException($"{UpdateDconf[0]} is not installed, and updateDconf needs it.");
         }
 
+        SystemFile.RequireDirectories(SystemRoot, Receipt);
         var record = await InstalledFile.ReadSystem(Path.Join(SystemRoot, Receipt), cancellationToken).ConfigureAwait(false);
         var accepted = record is null ? string.Empty : TemplateText.Decode(record.Content.Span);
         var known = accepted.Split('\n');
