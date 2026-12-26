@@ -29,6 +29,23 @@ public sealed class ProcessAgeToolTests
     }
 
     [Fact]
+    public async Task ReadRecipient_derives_the_public_recipient_and_leaves_the_callers_bytes()
+    {
+        // Arrange
+        using var age = ProcessAgeToolScenario.Succeeding(TestRecipients.First + "\n");
+        var identity = "AGE-SECRET-KEY-1EXAMPLE\n"u8.ToArray();
+
+        // Act
+        var recipient = await age.Tool.ReadRecipient(identity, TestContext.Current.CancellationToken);
+
+        // Assert
+        recipient.ShouldBeSuccess().Value.ShouldBe(TestRecipients.First);
+        age.Runner.ShouldHaveRunOnce(Keygen, "-y");
+        age.Runner.Inputs.ShouldHaveSingleItem().ShouldBe("AGE-SECRET-KEY-1EXAMPLE\n"u8.ToArray());
+        identity.ShouldBe("AGE-SECRET-KEY-1EXAMPLE\n"u8.ToArray());
+    }
+
+    [Fact]
     public async Task Decrypt_passes_the_identity_file_path_and_the_ciphertext_on_standard_input()
     {
         // Arrange

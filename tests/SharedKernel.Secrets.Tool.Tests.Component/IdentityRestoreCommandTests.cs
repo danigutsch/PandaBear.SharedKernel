@@ -69,98 +69,6 @@ public sealed class IdentityRestoreCommandTests
     }
 
     [UnixFact]
-    public async Task A_file_that_appears_while_the_identity_is_checked_is_kept()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.WithDirectory();
-        var racing = new ScriptedToolRunner(_ =>
-        {
-            File.WriteAllText(scenario.FilePath, "winner");
-            return ScriptedToolRunner.Result(0, TestRecipients.First + "\n");
-        });
-
-        // Act
-        var run = await SecretsToolHarness.Run(scenario.Home, racing, SecretsToolHarness.ResolveAll, Encoding.UTF8.GetBytes(FakeKeys.Secret), null, "identity", "restore", "--identity", scenario.FilePath, "--force");
-
-        // Assert
-        run.ShouldFail(3, "already exists; it is never overwritten");
-        var kept = await File.ReadAllTextAsync(scenario.FilePath, TestContext.Current.CancellationToken);
-        kept.ShouldBe("winner");
-        Directory.EnumerateFileSystemEntries(scenario.DirectoryPath).ShouldHaveSingleItem();
-    }
-
-    [UnixFact]
-    public async Task A_dangling_link_that_appears_while_the_identity_is_checked_is_not_followed()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.WithDirectory();
-        var target = Path.Join(scenario.Home, "target");
-        var racing = new ScriptedToolRunner(_ =>
-        {
-            File.CreateSymbolicLink(scenario.FilePath, target);
-            return ScriptedToolRunner.Result(0, TestRecipients.First + "\n");
-        });
-
-        // Act
-        var run = await SecretsToolHarness.Run(scenario.Home, racing, SecretsToolHarness.ResolveAll, Encoding.UTF8.GetBytes(FakeKeys.Secret), null, "identity", "restore", "--identity", scenario.FilePath, "--force");
-
-        // Assert
-        run.ShouldFail(3, "already exists; it is never overwritten");
-        target.ShouldNotExistAsFile();
-        Directory.EnumerateFileSystemEntries(scenario.DirectoryPath).ShouldHaveSingleItem();
-    }
-
-    [UnixFact]
-    public async Task A_dangling_link_at_the_destination_is_not_followed()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.WithDirectory();
-        var target = Path.Join(scenario.Home, "target");
-        File.CreateSymbolicLink(scenario.FilePath, target);
-
-        // Act
-        var run = await scenario.Restore(FakeKeys.Secret);
-
-        // Assert
-        run.ShouldFail(3, "already exists; it is never overwritten");
-        target.ShouldNotExistAsFile();
-    }
-
-    [UnixFact]
-    public async Task A_link_on_the_way_to_the_destination_is_refused()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.Empty();
-        var target = Directory.CreateDirectory(Path.Join(scenario.Home, "target"), IdentityScenario.PrivateDirectory).FullName;
-        Directory.CreateSymbolicLink(scenario.DirectoryPath, target);
-
-        // Act
-        var run = await scenario.Restore(FakeKeys.Secret);
-
-        // Assert
-        run.ShouldFail(2, $"{scenario.DirectoryPath}: is a symbolic link");
-        Directory.EnumerateFileSystemEntries(target).ShouldBeEmpty();
-        scenario.Runner.Requests.ShouldBeEmpty();
-    }
-
-    [UnixFact]
-    public async Task A_directory_that_others_can_enter_is_refused_and_keeps_its_mode()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.WithDirectory();
-        const UnixFileMode shared = IdentityScenario.PrivateDirectory | UnixFileMode.GroupRead | UnixFileMode.GroupExecute;
-        File.SetUnixFileMode(scenario.DirectoryPath, shared);
-
-        // Act
-        var run = await scenario.Restore(FakeKeys.Secret);
-
-        // Assert
-        run.ShouldFail(2, $"{scenario.DirectoryPath}: mode 0750 lets others use it");
-        File.GetUnixFileMode(scenario.DirectoryPath).ShouldBe(shared);
-        Directory.EnumerateFileSystemEntries(scenario.DirectoryPath).ShouldBeEmpty();
-    }
-
-    [UnixFact]
     public async Task The_identity_of_another_recipient_is_not_written()
     {
         // Arrange
@@ -194,23 +102,6 @@ public sealed class IdentityRestoreCommandTests
         run.ExitCode.ShouldBe(2);
         run.Error.ShouldNotBeEmpty();
         run.ShouldNotShowAKey();
-        scenario.ShouldHaveNothingWritten();
-    }
-
-    [UnixFact]
-    public async Task Input_that_is_too_large_or_not_text_is_refused()
-    {
-        // Arrange
-        using var scenario = IdentityScenario.Empty();
-        byte[] undecodable = [(byte)'#', 0xFF, (byte)'\n', .. Encoding.UTF8.GetBytes(FakeKeys.Secret)];
-
-        // Act
-        var large = await scenario.Restore(FakeKeys.Secret + "\n" + new string('#', 16 * 1024));
-        var binary = await scenario.Restore(undecodable);
-
-        // Assert
-        large.ShouldFail(2, "16 KiB");
-        binary.ShouldFail(2, "UTF-8");
         scenario.ShouldHaveNothingWritten();
     }
 

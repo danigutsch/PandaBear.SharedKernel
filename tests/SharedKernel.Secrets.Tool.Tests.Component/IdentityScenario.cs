@@ -69,13 +69,6 @@ internal sealed class IdentityScenario : IDisposable
     public async Task<ToolRun> Run(byte[]? input, params string[] arguments) =>
         await SecretsToolHarness.Run(Home, Runner, SecretsToolHarness.ResolveAll, input, variables: null, arguments);
 
-    /// <summary>Resolves a program like <see cref="SecretsToolHarness.ResolveAll"/> after giving the group read permission on the identity file.</summary>
-    public string? ResolveAndOpenFileToOthers(string command)
-    {
-        File.SetUnixFileMode(FilePath, PrivateFile | UnixFileMode.GroupRead);
-        return SecretsToolHarness.ResolveAll(command);
-    }
-
     /// <inheritdoc />
     public void Dispose() => home.Dispose();
 
