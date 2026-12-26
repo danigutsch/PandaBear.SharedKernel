@@ -132,9 +132,12 @@ internal sealed class WorkstationHarness : IDisposable
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
-        var exitCode = await WorkstationCommandLine.Create(_root.Path, Host()).Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        var exitCode = await CommandLine().Parse(arguments).InvokeAsync(configuration, cancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
+
+    /// <summary>Creates the commands of the tool for this host.</summary>
+    public Command CommandLine() => WorkstationCommandLine.Create(_root.Path, Host());
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();

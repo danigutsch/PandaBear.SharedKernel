@@ -233,4 +233,62 @@ public sealed class MergeTrainTests
         scenario.Forge.CallsOf("merge").ShouldBeEmpty("the same change would land from a pull request that nobody opened");
         result.Parked.Keys.Order().ToArray().ShouldBe([3L, 4L]);
     }
+
+    [Fact]
+    public async Task A_green_pull_request_onto_a_branch_that_is_not_the_trunk_is_never_landed()
+    {
+        // Arrange
+        var scenario = new TrainScenario();
+        scenario.Forge.Branches["release"] = new ForgeBranch("released", []);
+        scenario.Forge.Add(1, @base: "release");
+
+        // Act
+        var result = await scenario.RunTrain(TestContext.Current.CancellationToken);
+        var landed = await scenario.Train().LandOne(1, ignoreChecks: true, force: true, scenario.Lines.Add, TestContext.Current.CancellationToken);
+
+        // Assert
+        scenario.Forge.Calls.ShouldBeEmpty("the policy names one branch that this train may move");
+        result.Succeeded.ShouldBeTrue();
+        landed.ShouldBeFalse();
+        scenario.Lines.ShouldContain("#1 is left alone: " + QueueSurvey.RefusedBase);
+    }
+
+    [Theory]
+    [InlineData("--upload-pack=evil", "main")]
+    [InlineData("feat/1", "--upload-pack=evil")]
+    public async Task A_pull_request_whose_branch_name_could_be_read_as_an_option_of_git_is_left_alone(string head, string @base)
+    {
+        // Arrange
+        var scenario = new TrainScenario();
+        scenario.Forge.Branches[@base] = new ForgeBranch("trunk", []);
+        scenario.Forge.Add(1, behind: 1, head: head, @base: @base);
+
+        // Act
+        await scenario.RunTrain(TestContext.Current.CancellationToken);
+
+        // Assert
+        scenario.Git.Calls.ShouldBeEmpty("the name would become an argument of git on this machine");
+        scenario.Forge.Calls.ShouldBeEmpty();
+        scenario.Lines.ShouldContain("#1 is left alone: " + QueueSurvey.RefusedName);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_green_child_of_a_pull_request_onto_another_branch_is_never_merged_into_that_branch(bool draft)
+    {
+        // Arrange
+        var scenario = new TrainScenario();
+        scenario.Forge.Branches["release"] = new ForgeBranch("released", []);
+        scenario.Forge.Add(1, @base: "release", draft: draft);
+        scenario.Forge.Add(2, @base: "feat/1");
+
+        // Act
+        await scenario.RunTrain(TestContext.Current.CancellationToken);
+        var landed = await scenario.Train().LandOne(2, ignoreChecks: true, force: true, scenario.Lines.Add, TestContext.Current.CancellationToken);
+
+        // Assert
+        scenario.Forge.Calls.ShouldBeEmpty("the parent is left alone, so its branch is still the base of the child and no way to the trunk");
+        landed.ShouldBeFalse();
+    }
 }

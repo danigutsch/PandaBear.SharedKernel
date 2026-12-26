@@ -207,17 +207,7 @@ internal static class SliceRun
             {
                 await Phase("coverage", async () =>
                 {
-                    // WHY: The per-module layout gives every test project a <project>/<target-framework>_<runtime> directory.
-                    var missing = projects.Where(project =>
-                    {
-                        var directory = Path.Combine(results, Path.GetFileNameWithoutExtension(project));
-                        return !Directory.Exists(directory) || !Directory.EnumerateFiles(directory, CoberturaReport.FilePattern, SearchOption.AllDirectories).Any();
-                    }).ToArray();
-                    if (missing.Length != 0)
-                    {
-                        throw new InvalidOperationException("No Cobertura report for " + string.Join(", ", missing) + " under " + results + ".");
-                    }
-
+                    CoberturaReport.Prepare(root, results, projects);
                     if (sourceTree is not null)
                     {
                         var currentTree = await CoverageReportEvidence.ReadTree(root, runGit, ct).ConfigureAwait(false);

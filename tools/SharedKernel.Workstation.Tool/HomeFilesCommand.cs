@@ -22,6 +22,9 @@ internal static class HomeFilesCommand
             }
 
             return exitCode;
-        });
+        },
+
+        // WHY: An elevated process writes into the home directory of an administrator, so there the configuration is always checked.
+        maySkipAccessCheck: !host.IsElevated);
     }
 }

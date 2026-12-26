@@ -111,7 +111,8 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     {
         if (OperatingSystem.IsWindows())
         {
-            return new FileInfo(path) is { LinkTarget: null } ? File.OpenHandle(path) : throw NotRegular();
+            // WHY: Windows answers the opening of a directory with a denied access, which would send the user to the permissions.
+            return new FileInfo(path) is { LinkTarget: null } && !Directory.Exists(path) ? File.OpenHandle(path) : throw NotRegular();
         }
 
         // WHY: Opening a named pipe or a device could wait or have an effect.

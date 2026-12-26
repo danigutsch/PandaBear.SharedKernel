@@ -20,10 +20,7 @@ internal static class HyperVFirewallCommand
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
                 var step = request.Steps(host).HyperVFirewall(request.ParseResult.GetRequiredValue(distribution));
                 return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
-            },
-
-            // WHY: Even a plan starts the program of localAddressCommand.
-            checksAccessOnWindows: true);
+            });
     }
 
     /// <summary>Creates the option that names the WSL distribution.</summary>

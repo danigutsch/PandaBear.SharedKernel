@@ -26,8 +26,8 @@ internal sealed class EngineClientScenario : IDisposable
     /// <summary>Gets the home directory, which is temporary.</summary>
     public HomeScenario Home { get; } = new();
 
-    /// <summary>Gets the path of the declared identity file, which does not exist.</summary>
-    public string Identity => Home.PathOf(".ssh/id_example");
+    /// <summary>Gets the path of the declared identity file with the separators of the host. The file does not exist.</summary>
+    public string Identity => Path.GetFullPath(Home.PathOf(".ssh/id_example"));
 
     /// <summary>Gets the command that adds the declared connection.</summary>
     public string Add => $"add --identity {Identity} example {Address}";

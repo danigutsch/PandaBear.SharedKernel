@@ -120,16 +120,18 @@ public sealed class TrainGitTests
         using var scenario = await ForgeClone.Create(TestContext.Current.CancellationToken);
         var row = await scenario.Branch(1, "feat/a", "main", "a.txt", "a\n", TestContext.Current.CancellationToken);
         await scenario.AdvanceTrunk("trunk.txt", "moved\n", TestContext.Current.CancellationToken);
+        await scenario.Clone.RunGit(["push", "--quiet", "--force", "origin", "main:refs/heads/feat/a"], TestContext.Current.CancellationToken);
+        var moved = await scenario.Remote("feat/a", TestContext.Current.CancellationToken);
         await scenario.Clone.RunGit(["checkout", "--quiet", "feat/a"], TestContext.Current.CancellationToken);
         var git = new TrainGit(scenario.Git, Rows.Policy, verifySignatures: false);
 
         // Act
-        var outcome = await git.Sync(row with { Sha = await scenario.Local("main~1", TestContext.Current.CancellationToken) }, TestContext.Current.CancellationToken);
+        var outcome = await git.Sync(row, TestContext.Current.CancellationToken);
 
         // Assert
         outcome.Failure.ShouldNotBeNull("the push names the head that was judged, and the forge has another one");
         var remote = await scenario.Remote("feat/a", TestContext.Current.CancellationToken);
-        remote.ShouldBe(row.Sha);
+        remote.ShouldBe(moved);
     }
 
     [Fact]
@@ -176,5 +178,25 @@ public sealed class TrainGitTests
         outcome.Park.ShouldBe("the forge does not tell the topic of this pull request, so a push could not update it", userMessage: "the name of the local branch is not the topic");
         var pushed = await scenario.Clone.RunGit(["ls-remote", "origin", "refs/for/*"], TestContext.Current.CancellationToken);
         pushed.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_local_branch_that_is_not_at_the_head_of_the_forge_is_not_rebased_or_pushed()
+    {
+        // Arrange
+        using var scenario = await ForgeClone.Create(TestContext.Current.CancellationToken);
+        var row = await scenario.Branch(1, "feat/a", "main", "a.txt", "a\n", TestContext.Current.CancellationToken);
+        await scenario.AdvanceTrunk("trunk.txt", "moved\n", TestContext.Current.CancellationToken);
+        await scenario.Clone.RunGit(["checkout", "--quiet", "feat/a"], TestContext.Current.CancellationToken);
+        await scenario.Clone.Commit("local.txt", "not pushed\n", "feat: local work", TestContext.Current.CancellationToken);
+        var git = new TrainGit(scenario.Git, Rows.Policy, verifySignatures: false);
+
+        // Act
+        var outcome = await git.Sync(row, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.Park.ShouldNotBeNull("the push would publish commits that their author has not pushed").ShouldEndWith("push or fetch first, so the rebase starts from what the forge has", StringComparison.Ordinal);
+        var remote = await scenario.Remote("feat/a", TestContext.Current.CancellationToken);
+        remote.ShouldBe(row.Sha);
     }
 }

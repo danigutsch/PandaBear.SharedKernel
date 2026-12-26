@@ -415,7 +415,8 @@ the file and the JSON path of the problem.
 | `selection.testPaths[].tests` | The solution test projects, at least one, that a change of a matching path selects, plus `alwaysSelected`. |
 | `selection.requireCoveringTests` | Whether a changed project that no selected test project depends on selects every test project. |
 | `slices[].name` | Lowercase letters and digits in words separated by `-`, other than `build`. It names the matrix entry, the filter, and the `<name>_required` output. |
-| `slices[].projects` | The slice's test projects. Each is a test project of the solution, listed in one slice. Only the default slice may list none. |
+| `slices[].projects` | The slice's test projects. Each is a test project of the solution, listed in at most one slice without a `runner`. Only the default slice may list none. |
+| `slices[].runner` | Optional runner label of letters, digits, `.`, `_`, and `-`, such as `windows-latest`. The jobs of the slice run on that runner, and the slice repeats its test projects there: each also stays in the slice that runs it on the runner of the other jobs. The default slice names none, and such a slice has no `service`. Use it for code that only another operating system reaches; `coverage verify` merges the reports of all jobs. The workflow that starts the jobs decides which labels it accepts, as `slice-runners` of `ci-reusable.yml` does. |
 | `slices[].shardSeconds` | Optional, at least 1. The seconds of measured test time that one job of the slice runs. `select` splits the selected test projects of the slice into shards of about that size, each project in one shard, and lists one `matrix` entry for each. The seconds of a test project come from `.config/test-durations.json`, which [`record-test-durations`](#record-test-durations) writes; a project without an entry counts one second. The projects of a shard run in parallel, so a shard is never faster than its longest project. Without it the slice is one job. |
 | `slices[].openApi` | Optional names of `openApi` targets that the slice generates after its build and before its tests run. |
 | `slices[].playwright.project` | Optional; a test project that the slice lists, whose build output holds `playwright.ps1`. `run --install-playwright` installs the browsers whenever the slice has a selected test project, and builds this project for it when it is not selected. |
@@ -527,7 +528,7 @@ are deleted. Selection reasons go to standard output.
 | --- | --- |
 | `build_required` | `true` when any project is selected. |
 | `documentation_only` | `true` when the change selects nothing because it touches only documentation, or nothing. |
-| `matrix` | A JSON array with one object for each test job, in configuration order: `id` names the job and its evidence, `slice` is the slice, and `shard` is `<index>/<count>` or empty. A slice with a selected test project is one entry, such as `[{"id":"fast","slice":"fast","shard":""}]`; a slice that `slices[].shardSeconds` splits is one entry for each shard, with the ids `fast-1`, `fast-2` and so on. |
+| `matrix` | A JSON array with one object for each test job, in configuration order: `id` names the job and its evidence, `slice` is the slice, `shard` is `<index>/<count>` or empty, and `runner`, only for a slice with `slices[].runner`, is that label. A slice with a selected test project is one entry, such as `[{"id":"fast","slice":"fast","shard":""}]`; a slice that `slices[].shardSeconds` splits is one entry for each shard, with the ids `fast-1`, `fast-2` and so on. |
 | `<slice>_required` | `true` when the slice has a selected test project; one line per configured slice. |
 
 ### run
@@ -564,7 +565,8 @@ and those `playwright.project`s: restore and build use it, so the installer is b
 `--configuration` defaults to `Release`. `--coverage` adds `--results-directory-layout per-module -- --coverlet
 --coverlet-output-format cobertura`, so each test project writes its Cobertura report under
 `results/<project>/<target-framework>_<runtime>`, and the run fails when a selected test project produced no
-`*.cobertura*.xml` report. The test projects need the `coverlet.MTP` extension. Results that an earlier run left are
+`*.cobertura*.xml` report. The run then rewrites each report so that it names every file of the repository by its path in
+it with `/` separators, so `coverage verify` can read it on a host with another root or operating system. The test projects need the `coverlet.MTP` extension. Results that an earlier run left are
 deleted before the tests run.
 
 Each `--exclude-trait <name=value>` leaves out the tests with that xUnit trait: the run passes `--filter-not-trait
@@ -1337,7 +1339,8 @@ Writes `.config/test-durations.json`, an object that maps each test project to i
 `slices[].shardSeconds`. `--evidence` names a directory that holds the `test.log` files that `run` retains, in any depth, such as
 the `validation-*-evidence` artifacts of a full run downloaded with `gh run download <run> -p 'validation-*-evidence' -D <directory>`.
 A test project that a log reports as passed gets the seconds of that line, rounded up. A project that no log names keeps its
-entry while its file exists. The command fails, and leaves the file, when no log names a passed test project of the checkout.
+entry while its file exists. A log below a directory whose name holds the name of a slice with a `runner`, such as
+`validation-windows-evidence`, is left out: the seconds size the shards of the slice that owns the test project. The command fails, and leaves the file, when no log names a passed test project of the checkout.
 
 Record again after test projects change in duration: the shards follow the file, not the last run.
 
@@ -1418,7 +1421,9 @@ The tool starts only `git`, `dotnet`, `pwsh`, and for `publish-image` `podman` a
 names, found in the absolute directories of `PATH` and never in the working
 directory, or, for OpenAPI generation, the dotnet host that runs the tool, or the `dotnet-stryker` that
 `run-mutation-tests` installs under `TestResults/tools`, and passes arguments as a list. A slice's service is a `dotnet run`
-of the solution project that the configuration names, started without a GitHub token in its environment. Slice,
+of the solution project that the configuration names, started without a GitHub token in its environment. A slice's `runner` is a
+label of the configuration, which belongs to the tested revision: the workflow that reads `matrix` must accept only the labels
+that its caller lists, or a change of the configuration could send a job to any runner of the repository. Slice,
 target, browser, configuration, and MSBuild property values are restricted to names, so none can become an option or
 another property. The pin check of `verify-workflows` starts no process, and its messages escape the workflow text they repeat. `select` and `coverage verify` pass `--base` to Git only when it is a hexadecimal object ID, so Git
 cannot read it as an option, and escapes control characters in the changed paths that its reasons repeat. `verify-commit-message` starts no process. No command but `prune-prereleases`, `rerun-cancelled-run`, `rerun-pull-request-runs` and `find-green-tree` uses credentials. Every command

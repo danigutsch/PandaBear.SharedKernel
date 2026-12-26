@@ -299,6 +299,31 @@ public static class SelectionCommandTests
     }
 
     [Fact]
+    public static async Task A_slice_with_a_runner_names_it_in_its_matrix_entry()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var repository = new RepositoryTestScope();
+        repository.Configure("""
+            [
+              { "name": "library", "projects": [] },
+              { "name": "windows", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }
+            ]
+            """);
+        var githubOutput = Path.Combine(repository.Root, "github-output.txt");
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(repository.Root, ["select", "--github-output", githubOutput], new ProcessLog().Run, ct);
+
+        // Assert
+        result.ShouldSucceed();
+        var outputs = await File.ReadAllTextAsync(githubOutput, ct);
+        outputs.ShouldContain(
+            "matrix=[{\"id\":\"library\",\"slice\":\"library\",\"shard\":\"\"},{\"id\":\"windows\",\"slice\":\"windows\",\"shard\":\"\",\"runner\":\"windows-latest\"}]\n",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public static async Task Full_validation_writes_complete_filters_for_every_slice()
     {
         // Arrange
@@ -605,7 +630,8 @@ public static class SelectionCommandTests
         result.ShouldSucceed();
         plan.FullValidation.ShouldBeFalse(string.Join('\n', plan.Reasons));
         plan.BuildRequired.ShouldBeTrue("A library change runs the candidate job, which packs and consumes every package.");
-        var selected = plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Order(StringComparer.Ordinal).ToArray();
+        // WHY: A slice with a runner repeats test projects of another slice.
+        var selected = plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         selected.ShouldNotBeEmpty();
         selected.ShouldBe([.. graph.Tests.Where(test => graph.Closure(test).Contains(library)).Order(StringComparer.Ordinal)]);
     }

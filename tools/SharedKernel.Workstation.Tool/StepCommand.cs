@@ -15,19 +15,27 @@ internal static class StepCommand
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="options">The options of both subcommands besides <c>--root</c>.</param>
     /// <param name="run">Runs the step and returns the exit code.</param>
-    /// <param name="checksAccessOnWindows">Whether the command also checks on Windows who can change the configuration.</param>
+    /// <param name="maySkipAccessCheck">
+    /// Whether the command takes <see cref="WorkstationCommandLine.SkipAccessCheckName"/>. Only a command that starts no declared program and
+    /// never runs elevated may.
+    /// </param>
     public static Command Create(
         Command command,
         string workingDirectory,
         Option[] options,
         Func<StepRequest, CancellationToken, Task<int>> run,
-        bool checksAccessOnWindows = false) => CreateModes(command, workingDirectory, options, async (mode, cancellationToken) =>
+        bool maySkipAccessCheck = false)
+    {
+        Option<bool> skip = new(WorkstationCommandLine.SkipAccessCheckName) { Description = WorkstationCommandLine.SkipAccessCheckDescription };
+        return CreateModes(command, workingDirectory, maySkipAccessCheck ? [.. options, skip] : options, async (mode, cancellationToken) =>
         {
             // WHY: The step takes its files from the path that the configuration was read from, also when a link to it changes meanwhile.
             var resolved = mode with { Root = FilePaths.ResolveLinks(mode.Root) };
-            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, checksAccessOnWindows, cancellationToken).ConfigureAwait(false);
+            var skipsAccessCheck = maySkipAccessCheck && mode.ParseResult.GetValue(skip);
+            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, skipsAccessCheck, cancellationToken).ConfigureAwait(false);
             return await run(new StepRequest(configuration, resolved), cancellationToken).ConfigureAwait(false);
         });
+    }
 
     /// <summary>Creates a command with <c>plan</c> and <c>apply</c> below it, whose work reads the configuration itself.</summary>
     /// <param name="command">The command without subcommands.</param>

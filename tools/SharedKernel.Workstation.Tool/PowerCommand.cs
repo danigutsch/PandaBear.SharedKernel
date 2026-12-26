@@ -17,5 +17,7 @@ internal static class PowerCommand
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
             return await StepCommand.Run(request.Steps(host).AcPower(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
         },
-        checksAccessOnWindows: host.IsElevated);
+
+        // WHY: An elevated process changes the scheme of the machine, so there the configuration is always checked.
+        maySkipAccessCheck: !host.IsElevated);
 }

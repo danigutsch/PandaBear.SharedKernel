@@ -35,7 +35,7 @@ internal static partial class QueuePlanner
 
         // WHY: readiness is decided before urgency, so a fix that cannot land never holds a feature that can.
         var ready = free
-            .Where(row => row.Status == CheckState.Success && !IsBehind(row) && row.Mergeable)
+            .Where(row => row.Base == policy.Trunk && row.Status == CheckState.Success && !IsBehind(row) && row.Mergeable)
             .OrderBy(row => Urgency(row, policy))
             .ThenBy(static row => row.Number)
             .Take(1)
