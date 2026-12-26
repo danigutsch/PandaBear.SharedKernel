@@ -220,24 +220,50 @@ public sealed class VerifiedSopsDocumentTests
     }
 
     [Theory]
-    [InlineData("{}", true)]
-    [InlineData("{\"a\":{\"x\":1},\"b\":{\"x\":2},\"c\":[{\"x\":1},{\"x\":2}]}", true)]
-    [InlineData("{\"a\":1,\"a\":1}", false)]
-    [InlineData("{\"a\":1,\"\\u0061\":1}", false)]
-    [InlineData("{\"Token\":1,\"token\":2}", false)]
-    [InlineData("{\"a\":{\"Token\":1},\"b\":{\"token\":2}}", true)]
-    [InlineData("{\"a\":[{\"b\":{\"x\":1,\"x\":2}}]}", false)]
-    [InlineData("{\"\\ud800\":1}", false)]
-    [InlineData("[]", false)]
-    [InlineData("{\"a\":1} {}", false)]
-    [InlineData("{\"a\":", false)]
-    [InlineData("", false)]
-    public void Only_a_JSON_object_with_distinct_names_in_every_object_is_accepted(string json, bool expected)
+    [InlineData("{}")]
+    [InlineData("{\"a\":{\"x\":1},\"b\":{\"x\":2},\"c\":[{\"x\":1},{\"x\":2}]}")]
+    [InlineData("{\"a\":{\"Token\":1},\"b\":{\"token\":2}}")]
+    public void A_JSON_object_with_distinct_names_in_every_object_is_accepted(string json)
     {
         // Act
-        var accepted = JsonMemberNames.AreDistinct(Encoding.UTF8.GetBytes(json));
+        var problem = JsonMemberNames.Problem(Encoding.UTF8.GetBytes(json));
 
         // Assert
-        accepted.ShouldBe(expected);
+        problem.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("{\"a\":1,\"a\":1}")]
+    [InlineData("{\"a\":1,\"\\u0061\":1}")]
+    [InlineData("{\"Token\":1,\"token\":2}")]
+    [InlineData("{\"a\":[{\"b\":{\"x\":1,\"x\":2}}]}")]
+    [InlineData("{\"\\ud800\":1}")]
+    [InlineData("[]")]
+    [InlineData("{\"a\":1} {}")]
+    [InlineData("{\"a\":")]
+    [InlineData("")]
+    public void Anything_but_a_JSON_object_with_distinct_names_is_refused(string json)
+    {
+        // Act
+        var problem = JsonMemberNames.Problem(Encoding.UTF8.GetBytes(json));
+
+        // Assert
+        problem.ShouldBe("The decrypted document is not a JSON object with distinct member names.");
+    }
+
+    [Theory]
+    [InlineData(64, null)]
+    [InlineData(65, "The decrypted document nests objects and arrays more than 64 levels deep, so its member names are not checked.")]
+    [InlineData(200, "The decrypted document nests objects and arrays more than 64 levels deep, so its member names are not checked.")]
+    public void JSON_that_is_nested_deeper_than_the_limit_has_its_own_message(int levels, string? expected)
+    {
+        // Arrange
+        var json = "{\"a\":" + new string('[', levels - 1) + new string(']', levels - 1) + "}";
+
+        // Act
+        var problem = JsonMemberNames.Problem(Encoding.UTF8.GetBytes(json));
+
+        // Assert
+        problem.ShouldBe(expected);
     }
 }

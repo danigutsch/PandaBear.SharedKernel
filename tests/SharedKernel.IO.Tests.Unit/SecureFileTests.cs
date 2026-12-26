@@ -41,6 +41,16 @@ public sealed class SecureFileTests : IDisposable
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);
     }
 
+    [Fact]
+    public void The_stream_of_an_owner_only_file_keeps_no_copy_of_the_content_in_a_buffer()
+    {
+        // Act
+        var options = SecureFile.OwnerOnlyOptions();
+
+        // Assert
+        options.BufferSize.ShouldBe(0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

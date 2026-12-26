@@ -46,5 +46,9 @@ public sealed class DocumentedCommandLinesTests
         configuration.LibvirtNetworks.ShouldNotBeNull();
         configuration.PodmanPrune.ShouldNotBeNull();
         configuration.GitHubCliBridge.ShouldNotBeNull();
+        configuration.HomeFiles.ShouldNotBeNull();
+        configuration.SshClient.ShouldNotBeNull();
+        configuration.AuthorizedKeys.ShouldNotBeNull();
+        configuration.SshListener.ShouldNotBeNull();
     }
 }

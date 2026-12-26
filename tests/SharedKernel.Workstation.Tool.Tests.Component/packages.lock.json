@@ -228,6 +228,7 @@
         "dependencies": {
           "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
@@ -237,6 +238,7 @@
         "dependencies": {
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Workstation": "[0.1.0-alpha.0, )",

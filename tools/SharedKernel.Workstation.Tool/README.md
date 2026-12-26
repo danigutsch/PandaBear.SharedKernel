@@ -5,9 +5,10 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
-units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, and libvirt
-networks. It also prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps
-in its keyring. `plan` reports what differs and changes nothing; `apply` changes the host and reads the result back.
+units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
+files and links of the home directory, the hosts of the SSH client, and the keys and the listener of the SSH server. It also
+prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
+reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
@@ -20,6 +21,10 @@ The programs come from fixed paths, never from `PATH`. Each command needs only i
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
+| `home-files` | Nothing; links and the kind `private` need Linux or macOS |
+| `ssh-client` | Linux or macOS |
+| `authorized-keys` | Linux with glibc |
+| `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, and the OpenSSH server of Debian or Ubuntu |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -47,13 +52,21 @@ dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation libvirt-network plan
 dotnet workstation libvirt-network apply --allow-elevation
+dotnet workstation home-files plan
+dotnet workstation home-files apply --assets ../machine-config/files
+dotnet workstation ssh-client plan
+dotnet workstation ssh-client apply
+dotnet workstation authorized-keys plan --device example-desk
+dotnet workstation authorized-keys apply --device example-desk
+dotnet workstation ssh-listener plan
+dotnet workstation ssh-listener apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw` and `libvirt-network` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
+`apply` of `ufw`, `libvirt-network`, and `ssh-listener` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
 root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
@@ -153,6 +166,28 @@ error. Every section is optional, and a command fails when its section is missin
     "credentialCli": "/opt/example/gh",
     "cli": "/usr/bin/gh",
     "shim": "~/.local/bin/gh"
+  },
+  "homeFiles": {
+    "variables": { "editor": "vi" },
+    "files": [
+      { "source": "bin/example.sh", "target": ".local/bin/example", "kind": "managed", "executable": true, "alias": "ex" },
+      { "source": "example/settings.json", "target": ".config/example/settings.json", "kind": "merge-json" }
+    ],
+    "linkDirectory": ".local/bin",
+    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }]
+  },
+  "sshClient": {
+    "fragment": "example.conf",
+    "knownHosts": "example_known_hosts"
+  },
+  "authorizedKeys": {
+    "marker": "# Example authorized_keys v1",
+    "recovery": ".example-key-recovery"
+  },
+  "sshListener": {
+    "port": 2222,
+    "account": "example",
+    "hardening": "ssh/10-hardening.conf"
   }
 }
 ```
@@ -171,6 +206,90 @@ error. Every section is optional, and a command fails when its section is missin
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
+| `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
+| `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
+| `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
+| `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
+| `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
+| `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
+
+## Home files
+
+| Kind | Target | Permissions |
+| --- | --- | --- |
+| `managed` | A copy of the source. | Readable by others; executable with `executable` |
+| `private` | A copy of the source. Needs Linux or macOS. | `0600` |
+| `create` | A copy of the source, written only when the target is missing. | `0600` |
+| `template` | The source with every `{{name}}` replaced by the variable. An unknown variable is an error. | Readable by others |
+| `merge-json` | The installed JSON object with the members of the source. Other members stay, and a member that is an object is replaced as a whole. | `0600` |
+| `line` | The installed text with the one line of the source, added at the end when no line equals it. | Kept, but the group and others cannot write |
+
+`home-files` reads every source and target before the first change. It stops there when a target is a link, a directory, a file of
+another account, or a file with several names, when a directory on the way is a link, and when others can write to such
+a directory. It compares a file with what it read right before it replaces it, and keeps a file that changed. A target with the right
+content and wider permissions is corrected. A name that a link needs and that is already taken stays, and stops the command.
+
+A file that is no longer declared stays. The merge does not keep comments or the formatting of the installed JSON.
+
+## SSH
+
+`ssh-client` and `authorized-keys` read a JSON document from standard input, so its content is never an argument, a variable, or
+part of a message. An unknown or repeated property is an error, and the limit is 1 MiB. Pipe the document from the program that
+decrypts it, so that no plaintext file is left:
+
+```sh
+decrypt-hosts | dotnet workstation ssh-client apply
+```
+
+```json
+{
+  "version": 1,
+  "hosts": [
+    {
+      "alias": "example",
+      "hostName": "server.example.invalid",
+      "user": "example",
+      "port": 2222,
+      "identityFile": "id_example",
+      "ed25519HostKeys": ["<Base64 of the host's public key>"]
+    }
+  ]
+}
+```
+
+A host needs only `alias` and `ed25519HostKeys`. `hostKeyAlias`, `serverAliveInterval`, and `serverAliveCountMax` are optional too. The
+client accepts no other host key and offers only the named identity. The document is the complete list: a host that it leaves out
+loses its block and its pins. `.ssh/config` keeps its content and gets the `Include` as its first line. Names cannot
+hold an IPv6 address or a pattern.
+
+```json
+{
+  "version": 1,
+  "device": "example-desk",
+  "authorizedKeys": ["ssh-ed25519 <Base64 of the public key> user@example.invalid"]
+}
+```
+
+`authorized-keys` accepts 1 to 128 ed25519 keys without login options, and only a document whose `device` equals `--device`. It
+behaves like this:
+
+- The managed entries follow a line with the marker, the device, and their SHA-256. Every other entry stays, so review those
+  yourself: the plan prints their number.
+- Managed entries that were changed by hand, are marked for another device, or are there twice stop the command.
+- The new file takes the place of the old one in one exchange, which a record in the recovery directory names first. The next `apply`
+  finishes an interrupted one, and a change that another program made at the same moment is put back.
+- Every replaced file stays in the recovery directory. Remove old ones yourself, but no `pending.*` file before you
+  compared it with `authorized_keys`.
+- The file system must support an atomic exchange, as ext4, XFS, Btrfs, and tmpfs do.
+
+`ssh-listener` installs the server settings and two systemd drop-ins, checks the settings with `sshd -t`, and then lets the socket
+`ssh.socket` listen. Without an authorized key it turns the server off. When the server is not installed, it installs only
+the files. It needs the OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. When the
+check fails, the new files stay and the socket is not restarted, so correct the settings and run the command again.
+
+The files of the home directory are checked without following links. On Linux the directories also stay open during the
+change, and one lock on the home directory keeps two of these commands apart. No part of the path of the home directory may be a
+link there. On macOS and Windows a program of the same account could exchange a directory between the check and the use.
 
 ## Behavior
 
@@ -190,7 +309,7 @@ error. Every section is optional, and a command fails when its section is missin
 | --- | --- |
 | 0 | The host matches the declaration, or the command did its work. |
 | 1 | `plan` found a difference, a change failed, or the host still differs after `apply`. |
-| 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, or credentials of `sudo` that may still be cached. |
+| 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document on standard input that is not valid, or credentials of `sudo` that may still be cached. |
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.
 

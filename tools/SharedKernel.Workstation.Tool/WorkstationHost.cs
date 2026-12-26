@@ -24,6 +24,12 @@ internal sealed class WorkstationHost
     /// <summary>Gets the home directory of the account, or an empty string.</summary>
     public required string Home { get; init; }
 
+    /// <summary>Gets the login name of the account.</summary>
+    public required string Account { get; init; }
+
+    /// <summary>Gets what opens standard input, or returns <see langword="null"/> when it is a terminal.</summary>
+    public required Func<Stream?> OpenInput { get; init; }
+
     /// <summary>Gets the private runtime directory of the account, or <see langword="null"/>.</summary>
     public required string? RuntimeDirectory { get; init; }
 
@@ -48,6 +54,8 @@ internal sealed class WorkstationHost
         IsWindows = OperatingSystem.IsWindows(),
         IsElevated = Environment.IsPrivilegedProcess,
         Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        Account = Environment.UserName,
+        OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
         RuntimeDirectory = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR"),
         OpenPowerStore = static markerKey => OperatingSystem.IsWindows()
             ? new WindowsAcPowerStore(markerKey)

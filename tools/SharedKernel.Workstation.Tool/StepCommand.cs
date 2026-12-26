@@ -33,7 +33,7 @@ internal static class StepCommand
             mode.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
             {
                 var configuration = await WorkstationCommandLine.Configuration(root, parseResult, cancellationToken).ConfigureAwait(false);
-                return await run(new StepRequest(configuration, parseResult, apply, output, error), cancellationToken).ConfigureAwait(false);
+                return await run(new StepRequest(configuration, root.GetExistingDirectory(parseResult), parseResult, apply, output, error), cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false));
             return mode;
         }

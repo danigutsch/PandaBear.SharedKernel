@@ -39,6 +39,21 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>gitHubCliBridge</c> section, or <see langword="null"/> when the file has none.</summary>
     public GitHubCliBridgeDeclaration? GitHubCliBridge => _document.GitHubCliBridge;
 
+    /// <summary>
+    /// Gets the <c>homeFiles</c> section, or <see langword="null"/> when the file has none. A kind that this library does not have is
+    /// reported by the <see cref="HomeFilesStep"/>, because its host can add kinds.
+    /// </summary>
+    public HomeFilesDeclaration? HomeFiles => _document.HomeFiles;
+
+    /// <summary>Gets the <c>sshClient</c> section, or <see langword="null"/> when the file has none.</summary>
+    public SshClientDeclaration? SshClient => _document.SshClient;
+
+    /// <summary>Gets the <c>authorizedKeys</c> section, or <see langword="null"/> when the file has none.</summary>
+    public AuthorizedKeysDeclaration? AuthorizedKeys => _document.AuthorizedKeys;
+
+    /// <summary>Gets the <c>sshListener</c> section, or <see langword="null"/> when the file has none.</summary>
+    public SshListenerDeclaration? SshListener => _document.SshListener;
+
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -75,5 +90,9 @@ public sealed class WorkstationConfiguration
         ("libvirtNetworks", document.LibvirtNetworks?.Problem),
         ("podmanPrune", document.PodmanPrune?.Problem),
         ("gitHubCliBridge", document.GitHubCliBridge?.Problem),
+        ("homeFiles", document.HomeFiles?.Problem),
+        ("sshClient", document.SshClient?.Problem),
+        ("authorizedKeys", document.AuthorizedKeys?.Problem),
+        ("sshListener", document.SshListener?.Problem),
     ];
 }

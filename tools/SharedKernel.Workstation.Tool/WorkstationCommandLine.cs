@@ -29,8 +29,18 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(LibvirtNetworkCommand.Create(workingDirectory, host));
         root.Subcommands.Add(PodmanCommand.Create(workingDirectory, host));
         root.Subcommands.Add(GitHubCliBridgeCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(HomeFilesCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SshClientCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(AuthorizedKeysCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         return root;
     }
+
+    /// <summary>Returns the home directory of the account.</summary>
+    /// <exception cref="InvalidOperationException">The account has none.</exception>
+    public static string Home(WorkstationHost host) => Path.IsPathFullyQualified(host.Home)
+        ? host.Home
+        : throw new InvalidOperationException("The account has no home directory.");
 
     /// <summary>Runs a command and prints the message of a refusal or a host failure instead of failing.</summary>
     /// <param name="parseResult">The parsed command line.</param>
