@@ -10,8 +10,8 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>One run of the scheduled backup: checks the approved files and the credentials, creates a missing repository, and backs up.</summary>
 /// <param name="files">The installed files.</param>
 /// <param name="runner">Runs restic.</param>
-/// <param name="isElevated">Whether the process has administrator rights, which the snapshot of the volume needs.</param>
-internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, bool isElevated)
+/// <param name="host">The process.</param>
+internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, WorkerHost host)
 {
     /// <summary>The exit code of a backup that is not complete.</summary>
     public const int Incomplete = 3;
@@ -19,8 +19,6 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
     private const int MissingRepository = 10;
     private const int IncompleteSnapshot = 3;
     private const int MaxSettingsBytes = 1024 * 1024;
-
-    private static readonly string[] InheritedVariables = ["SystemRoot", "SystemDrive", "TEMP", "TMP", "ProgramData", "USERPROFILE", "LOCALAPPDATA"];
 
     /// <summary>Runs the backup.</summary>
     /// <param name="settings">The settings, with the digest that the task names.</param>
@@ -30,11 +28,12 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
     /// <exception cref="IOException">A file cannot be read.</exception>
     public async Task<(int ExitCode, string Message)> Run(ApprovedFile settings, CancellationToken cancellationToken)
     {
-        if (!isElevated)
+        if (!host.IsElevated)
         {
             throw new InvalidOperationException("The backup needs administrator rights for the snapshot of the volume.");
         }
 
+        files.RequireProtected(host.Program);
         var job = await ReadSettings(settings, cancellationToken).ConfigureAwait(false);
         if (!files.IsOnLocalDrive(job.Root))
         {
@@ -43,6 +42,7 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
         }
 
         using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), cancellationToken).ConfigureAwait(false);
+        files.PrepareDirectory(TemporaryDirectory(job));
         var credentials = await ReadCredentials(job, cancellationToken).ConfigureAwait(false);
         return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
             ? (ToolExitCodes.NoResult, problem)
@@ -54,6 +54,9 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
         1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root, declaration.Excludes ?? []);
 
     private static InvalidOperationException Invalid() => new("The settings of the job are not the approved ones.");
+
+    /// <summary>Returns the directory for the temporary files of restic, which is as protected as restic itself.</summary>
+    private static string TemporaryDirectory(WindowsJobDocument job) => WindowsPath.Join(WindowsPath.Directory(job.Restic), "temp");
 
     /// <summary>Returns a path as a pattern that matches only itself.</summary>
     private static string Literal(string path) => path.Replace('\\', '/').Replace("[", "[[]", StringComparison.Ordinal);
@@ -89,7 +92,7 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
     /// <summary>Creates the repository when the server has none, and returns the problem that prevents a backup, or <see langword="null"/>.</summary>
     private async Task<string?> PrepareRepository(WindowsJobDocument job, RepositoryCredentials credentials, CancellationToken cancellationToken)
     {
-        string[] probe = ["--no-lock", "--no-cache", "cat", "config"];
+        string[] probe = ["--no-lock", "cat", "config"];
         var found = await Restic(job, credentials, probe, cancellationToken).ConfigureAwait(false);
         if (found.ExitCode == 0)
         {
@@ -136,20 +139,24 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, boo
 
     private async Task<ProcessOutput> Restic(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments, CancellationToken cancellationToken)
     {
-        ProcessStartInfo startInfo = new(job.Restic, arguments) { UseShellExecute = false, RedirectStandardInput = true, WorkingDirectory = WindowsPath.Directory(job.Restic) };
-        startInfo.Environment.Clear();
-        foreach (var name in InheritedVariables)
+        // WHY: The account can change its own variables without administrator rights, so no value and no cache directory comes from them.
+        ProcessStartInfo startInfo = new(job.Restic, ["--no-cache", .. arguments])
         {
-            if (Environment.GetEnvironmentVariable(name) is { } value)
-            {
-                startInfo.Environment[name] = value;
-            }
-        }
-
-        startInfo.Environment["PATH"] = Environment.SystemDirectory;
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            WorkingDirectory = WindowsPath.Directory(job.Restic),
+        };
+        var environment = startInfo.Environment;
+        environment.Clear();
+        environment["PATH"] = host.SystemDirectory;
+        environment["SystemRoot"] = WindowsPath.Directory(host.SystemDirectory);
+        environment["SystemDrive"] = host.SystemDirectory[..2];
+        environment["ProgramData"] = host.ProgramData;
+        environment["TEMP"] = TemporaryDirectory(job);
+        environment["TMP"] = TemporaryDirectory(job);
         foreach (var (name, value) in credentials.Variables)
         {
-            startInfo.Environment[name] = value;
+            environment[name] = value;
         }
 
         return await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);

@@ -28,7 +28,6 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
         <ProjectReference Include="..\..\tools\SharedKernel.Backups.Tool\SharedKernel.Backups.Tool.csproj" />
-        <ProjectReference Include="..\..\tools\SharedKernel.Backups.Worker\SharedKernel.Backups.Worker.csproj" />
     </ItemGroup>
 
 </Project>

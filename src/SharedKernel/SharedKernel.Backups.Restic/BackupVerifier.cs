@@ -10,6 +10,9 @@ namespace SharedKernel.Backups.Restic;
 [SupportedOSPlatform("linux")]
 public sealed class BackupVerifier
 {
+    /// <summary>The message for a machine without a backup. The reason stays in the encrypted inventory.</summary>
+    private const string DormantMessage = "The machine is declared dormant.";
+
     private readonly string _root;
     private readonly BackupsConfiguration _configuration;
     private readonly BackupHost _host;
@@ -72,7 +75,7 @@ public sealed class BackupVerifier
                     findings.AddRange(await Guard(
                         machine.Name,
                         async () => machine.Repository is null
-                            ? [new BackupFinding(machine.Name, BackupVerdict.Dormant, $"The machine makes no backup: {machine.DormantReason}")]
+                            ? [new BackupFinding(machine.Name, BackupVerdict.Dormant, DormantMessage)]
                             : await _snapshots.Check(restic, await _targets.Find(machine, inventory, fleet, null, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
                         .ConfigureAwait(false));
                 }
@@ -117,7 +120,7 @@ public sealed class BackupVerifier
                     var machine = inventory.Machines.FirstOrDefault(machine => machine.Name == name) ?? throw new InvalidOperationException("The inventory has no such machine.");
                     if (machine.Repository is null)
                     {
-                        return [new BackupFinding(name, BackupVerdict.Failed, $"The machine makes no backup: {machine.DormantReason}")];
+                        return [new BackupFinding(name, BackupVerdict.Failed, DormantMessage)];
                     }
 
                     var target = await _targets.Find(machine, inventory, fleet, SnapshotPath.Archive(declared.Root), cancellationToken).ConfigureAwait(false);

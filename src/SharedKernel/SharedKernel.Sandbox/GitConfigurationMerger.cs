@@ -13,12 +13,13 @@ internal static class GitConfigurationMerger
     private const string ValuePrefix = "GIT_CONFIG_VALUE_";
     private const int MaxCount = 10000;
 
-    /// <summary>Gives every pair of the file with a declared key the declared value, and appends a pair for each key that the file lacks.</summary>
+    /// <summary>Appends a pair for each key that the file lacks, and reports a key that the file sets to another value.</summary>
     /// <param name="document">The settings file.</param>
     /// <param name="wanted">The Git settings.</param>
     /// <param name="changes">Receives the edits.</param>
+    /// <param name="warnings">Receives the keys that the file sets to another value.</param>
     /// <exception cref="InvalidOperationException">The count of the file is not usable, or an appended pair would replace a variable that the count leaves out.</exception>
-    public static void Merge(ISandboxSettingsDocument document, IReadOnlyDictionary<string, string> wanted, List<SettingsChange> changes)
+    public static void Merge(ISandboxSettingsDocument document, IReadOnlyDictionary<string, string> wanted, List<SettingsChange> changes, List<string> warnings)
     {
         if (wanted.Count == 0)
         {
@@ -33,10 +34,10 @@ internal static class GitConfigurationMerger
             var places = Enumerable.Range(0, count)
                 .Where(index => key.Equals(Read(document, Name(KeyPrefix, index)), StringComparison.OrdinalIgnoreCase))
                 .ToArray();
-            foreach (var name in places.Select(static index => Name(ValuePrefix, index)).Where(name => Read(document, name) != value))
+            // WHY: Git uses the last value of a repeated key.
+            if (places.Length > 0 && Read(document, Name(ValuePrefix, places[^1])) != value)
             {
-                document.SetEnvironmentVariable(name, value);
-                changes.Add(new SettingsChange(SettingsChangeKind.Set, $"{location}.{name}", key));
+                warnings.Add($"{location}.{Name(ValuePrefix, places[^1])} gives {key} a different value; the tool leaves it as it is.");
             }
 
             if (places.Length == 0)

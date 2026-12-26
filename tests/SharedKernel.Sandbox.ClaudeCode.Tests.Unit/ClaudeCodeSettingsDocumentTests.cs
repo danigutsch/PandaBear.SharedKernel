@@ -83,6 +83,23 @@ public sealed class ClaudeCodeSettingsDocumentTests
         document.Serialize().ShouldContain("\"other\": 1", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("{}", false)]
+    [InlineData("""{ "sandbox": { "enabled": null } }""", false)]
+    [InlineData("""{ "sandbox": { "enabled": false } }""", true)]
+    [InlineData("""{ "sandbox": { "enabled": true } }""", true)]
+    public void An_explicit_false_is_told_apart_from_an_absent_flag(string text, bool expected)
+    {
+        // Arrange
+        ISandboxSettingsDocument document = ClaudeCodeSettingsDocument.Parse(text, "settings.json");
+
+        // Act
+        var hasFlag = document.HasFlag(SandboxSetting.Enabled);
+
+        // Assert
+        hasFlag.ShouldBe(expected);
+    }
+
     [Fact]
     public void Entries_are_read_in_file_order_and_removed_by_position()
     {

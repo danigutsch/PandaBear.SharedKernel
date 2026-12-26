@@ -19,9 +19,9 @@ public sealed class WindowsJobTests
         // Assert
         run.ShouldSucceed();
         job.Runner.Runs.Select(static call => call.FileName).Distinct().ShouldBe([job.Restic.Path]);
-        job.Runner.Runs[0].Arguments.ShouldBe(["--no-lock", "--no-cache", "cat", "config"]);
+        job.Runner.Runs[0].Arguments.ShouldBe(["--no-cache", "--no-lock", "cat", "config"]);
         job.Runner.Runs[1].Arguments.ShouldBe([
-            "backup", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
+            "--no-cache", "backup", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed class WindowsJobTests
         WindowsJobScenario job = new(0, 0);
         string[] allowed =
         [
-            "PATH", "SystemRoot", "SystemDrive", "TEMP", "TMP", "ProgramData", "USERPROFILE", "LOCALAPPDATA",
+            "PATH", "SystemRoot", "SystemDrive", "TEMP", "TMP", "ProgramData",
             "RESTIC_REPOSITORY", "RESTIC_PASSWORD", "RESTIC_REST_USERNAME", "RESTIC_REST_PASSWORD",
         ];
 
@@ -48,6 +48,40 @@ public sealed class WindowsJobTests
     }
 
     [Fact]
+    public async Task Restic_gets_no_directory_that_the_account_can_choose()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        var environment = job.Runner.Runs[1].StartInfo.Environment;
+        string?[] values = [environment["TEMP"], environment["TMP"], environment["PATH"], environment["SystemRoot"], environment["SystemDrive"], environment["ProgramData"]];
+        values.ShouldBe([@"C:\Tools\Backup\temp", @"C:\Tools\Backup\temp", @"C:\Windows\System32", @"C:\Windows", "C:", @"C:\ProgramData"]);
+        job.Files.Prepared.ShouldBe([@"C:\Tools\Backup\temp"]);
+    }
+
+    [Theory]
+    [InlineData(WindowsJobScenario.WorkerPath)]
+    [InlineData(@"C:\Tools\Backup\temp")]
+    public async Task A_worker_or_temporary_directory_that_another_account_can_replace_starts_nothing(string path)
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Files.ReplaceablePath = path;
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldFail(2, "can replace the file");
+        job.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_missing_repository_is_created()
     {
         // Arrange
@@ -58,7 +92,7 @@ public sealed class WindowsJobTests
 
         // Assert
         run.ShouldSucceed();
-        job.Runner.Runs[1].Arguments.ShouldBe(["init"]);
+        job.Runner.Runs[1].Arguments.ShouldBe(["--no-cache", "init"]);
     }
 
     [Fact]
@@ -89,7 +123,7 @@ public sealed class WindowsJobTests
         // Assert
         run.ExitCode.ShouldBe(2);
         job.Runner.Runs.Count.ShouldBe(runs);
-        job.Runner.Runs.ShouldNotContain(static call => call.Arguments[0] == "backup");
+        job.Runner.Runs.ShouldNotContain(static call => call.Arguments.Contains("backup"));
     }
 
     [Theory]

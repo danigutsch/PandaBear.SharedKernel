@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Backups.Restic</PackageId>
         <Description>Checks restic backups: the age of the latest snapshot of each declared source and of a fleet from a verified encrypted inventory, a restore proof of declared files, and a scheduled Windows backup task with trust checks, from the .config/sharedkernel-backups.json declaration.</Description>

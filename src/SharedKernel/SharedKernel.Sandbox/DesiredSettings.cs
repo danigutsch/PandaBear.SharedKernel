@@ -61,7 +61,7 @@ public sealed record DesiredSettings(
 
         var excluded = Distinct(settings.ExcludedCommands);
         var removed = Distinct(settings.RemoveDenyRead);
-        List<(string Flag, bool Accepted, string Message)> risks = [];
+        List<(string Flag, bool Accepted, string Message)> risks = [.. GitConfigurationPolicy.Risks(settings, flags)];
         if (excluded.Length > 0)
         {
             risks.Add((

@@ -48,6 +48,7 @@ SharedKernel.Sandbox.ISandboxSettingsDocument.AddEntry(SharedKernel.Sandbox.Sand
 SharedKernel.Sandbox.ISandboxSettingsDocument.ClearFlag(SharedKernel.Sandbox.SandboxSetting setting) -> void
 SharedKernel.Sandbox.ISandboxSettingsDocument.GetEntries(SharedKernel.Sandbox.SandboxSetting setting) -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Sandbox.ISandboxSettingsDocument.GetFlag(SharedKernel.Sandbox.SandboxSetting setting) -> bool?
+SharedKernel.Sandbox.ISandboxSettingsDocument.HasFlag(SharedKernel.Sandbox.SandboxSetting setting) -> bool
 SharedKernel.Sandbox.ISandboxSettingsDocument.LocationOf(SharedKernel.Sandbox.SandboxSetting setting) -> string!
 SharedKernel.Sandbox.ISandboxSettingsDocument.Name.get -> string!
 SharedKernel.Sandbox.ISandboxSettingsDocument.RemoveEntry(SharedKernel.Sandbox.SandboxSetting setting, int index) -> void
@@ -190,15 +191,17 @@ SharedKernel.Sandbox.SettingsRiskFlags.AllowAllUnixSockets.get -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.AllowAllUnixSockets.init -> void
 SharedKernel.Sandbox.SettingsRiskFlags.BroadWrite.get -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.BroadWrite.init -> void
-SharedKernel.Sandbox.SettingsRiskFlags.Deconstruct(out bool AllowAllUnixSockets, out bool ExcludedCommands, out bool RemoveDenyRead, out bool BroadWrite, out bool SensitiveWrite) -> void
+SharedKernel.Sandbox.SettingsRiskFlags.Deconstruct(out bool AllowAllUnixSockets, out bool ExcludedCommands, out bool RemoveDenyRead, out bool BroadWrite, out bool SensitiveWrite, out bool GitConfiguration) -> void
 SharedKernel.Sandbox.SettingsRiskFlags.Equals(SharedKernel.Sandbox.SettingsRiskFlags? other) -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.ExcludedCommands.get -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.ExcludedCommands.init -> void
+SharedKernel.Sandbox.SettingsRiskFlags.GitConfiguration.get -> bool
+SharedKernel.Sandbox.SettingsRiskFlags.GitConfiguration.init -> void
 SharedKernel.Sandbox.SettingsRiskFlags.RemoveDenyRead.get -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.RemoveDenyRead.init -> void
 SharedKernel.Sandbox.SettingsRiskFlags.SensitiveWrite.get -> bool
 SharedKernel.Sandbox.SettingsRiskFlags.SensitiveWrite.init -> void
-SharedKernel.Sandbox.SettingsRiskFlags.SettingsRiskFlags(bool AllowAllUnixSockets, bool ExcludedCommands, bool RemoveDenyRead, bool BroadWrite = false, bool SensitiveWrite = false) -> void
+SharedKernel.Sandbox.SettingsRiskFlags.SettingsRiskFlags(bool AllowAllUnixSockets, bool ExcludedCommands, bool RemoveDenyRead, bool BroadWrite = false, bool SensitiveWrite = false, bool GitConfiguration = false) -> void
 SharedKernel.Sandbox.SystemSandboxEnvironment
 SharedKernel.Sandbox.SystemSandboxEnvironment.AccountHomeDirectory.get -> string?
 SharedKernel.Sandbox.SystemSandboxEnvironment.CreateNamedPipe() -> (SharedKernel.Sandbox.ProbeOutcome Outcome, string! Detail)

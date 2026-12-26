@@ -20,4 +20,8 @@ internal static class TestSettings
 
     /// <summary>Returns the Git settings that sign with an ssh key.</summary>
     public static Dictionary<string, string> Signing(string key) => new() { ["gpg.format"] = "ssh", ["user.signingkey"] = key };
+
+    /// <summary>Returns a configuration with one Git setting.</summary>
+    public static SandboxConfiguration WithGit(string key, string value) =>
+        new(1, ["~/.ssh"], new SettingsConfiguration { GitConfiguration = new Dictionary<string, string> { [key] = value } });
 }

@@ -3,6 +3,7 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>Checks Windows paths by their text, so that a declaration for Windows can be checked anywhere.</summary>
 internal static class WindowsPath
 {
+    private const int RootLength = 3;
     private const string Reserved = "<>:\"/|?*";
 
     /// <summary>Reports whether a value is an absolute path on a drive letter with plain segments, which needs no escape between quotes.</summary>
@@ -21,17 +22,19 @@ internal static class WindowsPath
     /// <summary>Joins a directory and a name.</summary>
     public static string Join(string directory, string name) => directory + '\\' + name;
 
-    /// <summary>Returns the directories above a path of <see cref="IsAbsolute"/>, up to the root of the drive.</summary>
+    /// <summary>
+    /// Returns the directories above a path of <see cref="IsAbsolute"/>, from the root of the drive down. When each is checked in this order,
+    /// nobody can replace the next one after the check of the one that holds it.
+    /// </summary>
     public static IEnumerable<string> Parents(string path)
     {
-        for (var end = path.LastIndexOf('\\', StringComparison.Ordinal); end > 2; end = path.LastIndexOf('\\', end - 1, StringComparison.Ordinal))
+        yield return path[..RootLength];
+        for (var end = path.IndexOf('\\', RootLength, StringComparison.Ordinal); end > 0; end = path.IndexOf('\\', end + 1, StringComparison.Ordinal))
         {
             yield return path[..end];
         }
-
-        yield return path[..3];
     }
 
     /// <summary>Returns the directory of a path of <see cref="IsAbsolute"/>.</summary>
-    public static string Directory(string path) => path[..path.LastIndexOf('\\', StringComparison.Ordinal)];
+    public static string Directory(string path) => path[..Math.Max(path.LastIndexOf('\\', StringComparison.Ordinal), RootLength)];
 }

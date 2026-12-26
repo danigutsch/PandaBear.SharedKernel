@@ -19,7 +19,7 @@ public sealed class FleetStatusTests : IDisposable
         // Assert
         findings.Select(static finding => (finding.Name, finding.Verdict)).ShouldBe(
             [("desktop", BackupVerdict.Passed), ("laptop", BackupVerdict.Passed), ("spare", BackupVerdict.Dormant)]);
-        findings[2].Message.ShouldContain("stored in a cupboard", StringComparison.Ordinal);
+        findings[2].Message.ShouldBe("The machine is declared dormant.");
     }
 
     [LinuxFact]
@@ -65,6 +65,31 @@ public sealed class FleetStatusTests : IDisposable
 
         // Assert
         _scenario.ResticRuns.SelectMany(static run => run.StartInfo.Environment.Values).Contains("local-value").ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task The_vault_gets_only_the_variables_that_it_needs()
+    {
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        var environment = _scenario.VaultRuns[0].StartInfo.Environment;
+        environment.Keys.Except(["HOME", "PATH", "XDG_RUNTIME_DIR"], StringComparer.Ordinal).ShouldBeEmpty();
+        environment["HOME"].ShouldBe(_scenario.Home);
+        environment["PATH"].ShouldBe("/usr/bin:/bin");
+    }
+
+    [LinuxFact]
+    public async Task A_dormant_machine_does_not_reveal_the_reason_of_the_inventory()
+    {
+        // Act
+        var findings = await _scenario.ProveMachine("spare");
+
+        // Assert
+        var finding = findings.ShouldHaveSingleItem();
+        finding.Verdict.ShouldBe(BackupVerdict.Failed);
+        finding.Message.ShouldBe("The machine is declared dormant.");
     }
 
     [LinuxFact]

@@ -112,6 +112,19 @@ public sealed class AccessListTests
     }
 
     [Fact]
+    public void A_link_is_never_trusted()
+    {
+        // Arrange
+        AccessList access = new(AccessList.Administrators, true, [Administrators], IsLink: true);
+
+        // Act
+        bool[] trusted = [access.IsWritableOnlyByAdministrators, access.KeepsDirectories, access.IsPrivateTo(AccessList.Administrators)];
+
+        // Assert
+        trusted.ShouldBe([false, false, false]);
+    }
+
+    [Fact]
     public void A_file_without_rules_is_not_trusted()
     {
         // Arrange

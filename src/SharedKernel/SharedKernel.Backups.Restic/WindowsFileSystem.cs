@@ -11,15 +11,15 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
     public bool DirectoryExists(string path) => Directory.Exists(path);
 
     /// <inheritdoc />
-    public AccessList DirectoryAccess(string path) => WindowsAccess.Read(new DirectoryInfo(path).GetAccessControl());
+    public AccessList DirectoryAccess(string path)
+    {
+        using var handle = WindowsHandle.OpenDirectory(path);
+        return WindowsAccess.Read(handle, isDirectory: true);
+    }
 
     /// <inheritdoc />
-    public void CreateDirectory(string path)
-    {
-        DirectoryInfo directory = new(path);
-        directory.Parent!.Create();
-        directory.Create(WindowsAccess.Protect(new DirectorySecurity(), InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit));
-    }
+    public void CreateDirectory(string path) => new DirectoryInfo(path).Create(
+        WindowsAccess.Protect(new DirectorySecurity(), InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit));
 
     /// <inheritdoc />
     public Stream? Open(string path, out AccessList? access)
@@ -30,15 +30,15 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
             return null;
         }
 
-        FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var handle = WindowsHandle.OpenFile(path);
         try
         {
-            access = WindowsAccess.Read(stream.GetAccessControl());
-            return stream;
+            access = WindowsAccess.Read(handle, isDirectory: false);
+            return new FileStream(handle, FileAccess.Read);
         }
         catch
         {
-            stream.Dispose();
+            handle.Dispose();
             throw;
         }
     }

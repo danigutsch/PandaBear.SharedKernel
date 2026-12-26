@@ -321,7 +321,13 @@
       "path": "tests/SharedKernel.Backups.Tool.Tests.Component/SharedKernel.Backups.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["BackupsCommands","DocumentedCommandLines"],"lane":"library"},
+        {"sut":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["BackupsCommands","DocumentedCommandLines"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Backups.Worker.Tests.Component/SharedKernel.Backups.Worker.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
         {"sut":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["WindowsBackupWorkerProcess"],"lane":"library"}
       ]
     },

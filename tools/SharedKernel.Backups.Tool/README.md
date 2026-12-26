@@ -135,7 +135,8 @@ declares for its path. The decrypted JSON:
 }
 ```
 
-The first segment of `repository` is the account. A machine with a `dormantReason` is reported and not checked.
+The first segment of `repository` is the account. A machine with a `dormantReason` is reported as dormant and
+not checked; the reason is never printed.
 
 ### Scheduled task
 
@@ -149,21 +150,27 @@ never changed. `directory` holds the worker, restic, and the settings of the job
 
 - It installs only files that have the declared digests, and a worker only when it is the published native program.
 - It creates `directory` so that only administrators can change it, and refuses one that another account can change, move, or
-  replace. `C:\Program Files` fits; a new directory directly below `C:\` usually does not.
+  replace. `C:\Program Files` fits; a new directory directly below `C:\` usually does not. The directory above it must exist.
+- It refuses a link, such as a junction, at every level of the path and in place of an installed file, because its owner decides where
+  it leads.
 - It reads the task again before it installs files and before it registers, and stops when the task changed.
 - It registers the task so that the account can only read and start it, reads it back, and fails unless it is as declared.
 
 The arguments of the task name the settings file and its digest, so a change to the repository has no effect until the next `task apply`. `--worker`
 and `--restic` are needed only while the declared version is not installed.
 
-At each run the worker checks the settings and restic again and keeps restic open while it runs. It creates the repository only when the server says
+At each run the worker checks its own path, the settings, and restic in the same way before it starts anything, and keeps restic open while it runs.
+restic gets the directories of Windows from Windows and not from variables of the account, a `temp` directory in `directory` for its temporary files,
+and `--no-cache`, because a cache in the profile could be changed without administrator rights. It therefore reads more from the server at each run. It creates the repository only when the server says
 that there is none. The credential file is always left out of the backup. A backup that restic ends with diagnostics counts as incomplete, because
 restic reports a failed snapshot of the volume only that way.
 
 ## Safety
 
-- restic and the vault get a cleared environment. Passwords reach restic only through it, never through an argument or a message.
+- restic and the vault get a cleared environment. The vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
+  move its configuration have no effect. Passwords reach restic only through it, never through an argument or a message.
 - `status` and `restore-proof` pass `--no-lock` and `--no-cache` and write nothing to a repository.
+- On Linux the private copy of restic is written only below a `TMPDIR` in which no other account can replace files.
 - `restore-proof` restores into a new directory that only the account can read, below `TMPDIR`, and removes it also after a failure or a
   cancellation. It refuses a `TMPDIR` below the home directory or one in which another account can replace files.
 

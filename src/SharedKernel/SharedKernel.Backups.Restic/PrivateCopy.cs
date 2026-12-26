@@ -19,13 +19,17 @@ internal sealed class PrivateCopy : IDisposable
     public string Path { get; }
 
     /// <summary>Writes the copy.</summary>
+    /// <param name="parent">The directory for temporary files.</param>
     /// <param name="content">The content that was checked.</param>
     /// <param name="name">The name of the copy.</param>
     /// <param name="mode">The mode of the copy.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    public static PrivateCopy Create(ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">Another account can replace files in the directory for temporary files.</exception>
+    public static PrivateCopy Create(string parent, ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken cancellationToken)
     {
-        PrivateCopy copy = new(Directory.CreateTempSubdirectory("backups-"), name);
+        RestoreDestination.RequireSafeParent(parent, home: null);
+        PrivateCopy copy = new(Directory.CreateDirectory(
+            System.IO.Path.Join(parent, $"backups-{Guid.NewGuid():N}"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute), name);
         try
         {
             SecureFile.WriteAllBytes(copy.Path, content, overwrite: false, cancellationToken);
