@@ -1,0 +1,138 @@
+using System.CommandLine;
+using System.Security.Cryptography;
+using SharedKernel.CommandLine;
+using SharedKernel.IO;
+using SharedKernel.Secrets;
+
+namespace SharedKernel.Android.Tool;
+
+/// <summary>The options that name a declaration and an export: two files, or the encrypted documents of a repository.</summary>
+internal sealed class ObtainiumInputs
+{
+    private readonly string _workingDirectory;
+    private readonly PhoneHost _host;
+    private readonly RootOption _root;
+    private readonly Option<string> _kind = new("--kind") { Description = "import: a file that Obtainium imports. links: links that Obtainium opens, also for apps that the phone does not know yet.", Required = true };
+    private readonly Option<string?> _declaration = new("--declaration") { Description = "The app declaration as plain JSON.", HelpName = "file" };
+    private readonly Option<string?> _export = new("--export") { Description = "The export of the phone as plain JSON, or - for standard input.", HelpName = "file" };
+    private readonly Option<string?> _secretsRoot = PhoneOptions.SecretsRoot(isRequired: false);
+    private readonly Option<string?> _identity = new("--identity") { Description = "The age identity file that decrypts the documents of --secrets-root.", HelpName = "path" };
+    private readonly Option<string?> _rulesRoot = PhoneOptions.RulesRoot();
+
+    /// <summary>Adds the options to a command.</summary>
+    public ObtainiumInputs(Command command, string workingDirectory, PhoneHost host)
+    {
+        _workingDirectory = workingDirectory;
+        _host = host;
+        _root = new RootOption(workingDirectory);
+        _kind.AcceptOnlyFromAmong("import", "links");
+        foreach (var option in (Option[])[_root, _kind, _declaration, _export, _secretsRoot, _identity, _rulesRoot])
+        {
+            command.Options.Add(option);
+        }
+
+        command.Validators.Add(result =>
+        {
+            var hasFiles = result.GetValue(_declaration) is not null && result.GetValue(_export) is not null;
+            var hasDocuments = result.GetValue(_secretsRoot) is not null && result.GetValue(_identity) is not null;
+            var hasOther = hasFiles
+                ? result.GetValue(_secretsRoot) is not null || result.GetValue(_identity) is not null || result.GetValue(_rulesRoot) is not null
+                : result.GetValue(_declaration) is not null || result.GetValue(_export) is not null;
+            if (hasFiles == hasDocuments || hasOther)
+            {
+                result.AddError("Pass either --declaration with --export, or --secrets-root with --identity.");
+            }
+        });
+    }
+
+    /// <summary>Reports whether the command works with links.</summary>
+    public bool IsLinks(ParseResult parseResult) => parseResult.GetRequiredValue(_kind) == "links";
+
+    /// <summary>Reads the configuration.</summary>
+    public async Task<PhoneConfiguration> Configuration(ParseResult parseResult, CancellationToken cancellationToken) =>
+        await PhoneConfiguration.Read(_root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Renders the file from the inputs.</summary>
+    /// <exception cref="InvalidOperationException">An input is invalid.</exception>
+    public async Task<(byte[] Content, int UndiscoveredCount)> Render(ParseResult parseResult, CancellationToken cancellationToken)
+    {
+        var configuration = await Configuration(parseResult, cancellationToken).ConfigureAwait(false);
+        var settings = configuration.Obtainium;
+        byte[]? declaration = null;
+        byte[]? export = null;
+        try
+        {
+            if (parseResult.GetValue(_declaration) is { } file)
+            {
+                declaration = await PhoneCommandLine.ReadInput(file, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+                export = await PhoneCommandLine.ReadInput(parseResult.GetValue(_export)!, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                declaration = await Decrypt(parseResult, settings, settings.DeclarationDocument, "declarationDocument", cancellationToken).ConfigureAwait(false);
+                export = await Decrypt(parseResult, settings, settings.ExportDocument, "exportDocument", cancellationToken).ConfigureAwait(false);
+            }
+
+            var import = ObtainiumImport.Create(declaration, export);
+            return (IsLinks(parseResult) ? import.ToLinkFile(settings.LinkLimit) : import.ToImportFile(), import.UndiscoveredCount);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(declaration);
+            CryptographicOperations.ZeroMemory(export);
+        }
+    }
+
+    /// <summary>Refuses an output that would replace an input or lie between the encrypted documents.</summary>
+    /// <exception cref="InvalidOperationException">The output is in the wrong place.</exception>
+    public void CheckOutput(ParseResult parseResult, string output)
+    {
+        var target = FilePaths.ResolveLinks(output);
+        if (parseResult.GetValue(_secretsRoot) is { } root)
+        {
+            var parent = Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(Path.GetFullPath(root, _workingDirectory))) + Path.DirectorySeparatorChar;
+            if (target.StartsWith(parent, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("The output holds plain text, so it must not be inside --secrets-root.");
+            }
+        }
+
+        if (((string?[])[parseResult.GetValue(_declaration), parseResult.GetValue(_export), parseResult.GetValue(_identity)])
+            .Any(input => input is not (null or "-") && FilePaths.MayNameSameFile(Path.GetFullPath(input, _workingDirectory), output)))
+        {
+            throw new InvalidOperationException("The output is one of the inputs.");
+        }
+    }
+
+    private async Task<byte[]> Decrypt(ParseResult parseResult, ObtainiumSettings settings, string? document, string name, CancellationToken cancellationToken)
+    {
+        var file = EncryptedFilePath.Create(document ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.{name} is required with --secrets-root."));
+        var identity = AgeIdentityRef.Create(Path.GetFullPath(parseResult.GetValue(_identity)!, _workingDirectory));
+        if (file.IsFailure || identity.IsFailure)
+        {
+            throw new InvalidOperationException((file.ErrorDetails ?? identity.ErrorDetails)!.Detail);
+        }
+
+        var root = FilePaths.ResolveLinks(Path.GetFullPath(parseResult.GetValue(_secretsRoot)!, _workingDirectory));
+        var rules = await SecretsConfigurationFile.Read(PhoneOptions.FullPath(parseResult.GetValue(_rulesRoot), _workingDirectory) ?? root, cancellationToken).ConfigureAwait(false);
+        if (settings.ExactRecipients is { } count && rules.FirstMatch(file.Value)?.Recipients.Count != count)
+        {
+            throw new InvalidOperationException($"The creation rule of $.obtainium.{name} does not have the required number of recipients.");
+        }
+
+        var verified = await VerifiedSopsDocument.Read(root, file.Value, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+        if (verified.IsFailure)
+        {
+            throw new InvalidOperationException(verified.ErrorDetails.Detail);
+        }
+
+        var decrypted = await verified.Value.Decrypt(_host.Secrets.Sops(), identity.Value, cancellationToken).ConfigureAwait(false);
+        if (decrypted.IsFailure)
+        {
+            throw new InvalidOperationException(decrypted.ErrorDetails.Detail);
+        }
+
+        using var plaintext = decrypted.Value;
+        return plaintext.AsSpan().ToArray();
+    }
+}

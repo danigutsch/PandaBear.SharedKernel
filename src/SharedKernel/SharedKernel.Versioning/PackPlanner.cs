@@ -25,6 +25,7 @@ public static class PackPlanner
         "SharedKernel.ServiceRecovery.Tool",
         "SharedKernel.UmamiRetention.Tool",
         "SharedKernel.Workstation.Tool",
+        "SharedKernel.Android.Tool",
         "SharedKernel.Backups.Tool",
         "SharedKernel.Forge.Tool",
     ];

@@ -32,6 +32,7 @@
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.Keycloak/SharedKernel.Aspire.Hosting.Keycloak.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.LiteLlm/SharedKernel.Aspire.Hosting.LiteLlm.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
     {"path":"src/SharedKernel/SharedKernel.Aspire.Hosting.SeaweedFs/SharedKernel.Aspire.Hosting.SeaweedFs.csproj","directOwner":"SharedKernel maintainers","requiredTypes":[]},
+    {"path":"src/SharedKernel/SharedKernel.Android/SharedKernel.Android.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.SiteAppHost/SharedKernel.SiteAppHost.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component","Integration"]},
     {"path":"src/SharedKernel/SharedKernel.ServiceRecovery/SharedKernel.ServiceRecovery.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -198,6 +199,7 @@
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"tools/SharedKernel.Android.Tool/SharedKernel.Android.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.CI.Tool/SharedKernel.CI.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Architecture","Component"]},
@@ -311,6 +313,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.AspNetCore/SharedKernel.AspNetCore.csproj","type":"Component","dependency":"in-process-aspnet","capabilities":["DefaultPublicCaching","ForwardedClientIp"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Android.Tests.Unit/SharedKernel.Android.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.Android/SharedKernel.Android.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["PhoneSelection","PhoneConfiguration","QrCodes","ObtainiumImport","ObtainiumDelivery","ObtainiumCapture","AppExport","PackageChanges","ReleaseCheck"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.Android.Tool.Tests.Component/SharedKernel.Android.Tool.Tests.Component.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"tools/SharedKernel.Android.Tool/SharedKernel.Android.Tool.csproj","type":"Component","dependency":"temporary-files-and-in-process","capabilities":["ObtainiumCommands","PhoneCommands","DocumentedCommandLines"],"lane":"library"}
       ]
     },
     {
@@ -1269,7 +1285,7 @@
       "path": "tests/SharedKernel.Secrets.Tests.Unit/SharedKernel.Secrets.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","type":"Unit","dependency":"in-process","capabilities":["AgeIdentityRef","AgeRecipientSet"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","type":"Unit","dependency":"in-process","capabilities":["AgeIdentityRef","AgeRecipientSet","SecretReplacement","SecretRun"],"lane":"library"}
       ]
     },
     {

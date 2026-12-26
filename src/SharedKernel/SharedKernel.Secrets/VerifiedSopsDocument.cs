@@ -1,4 +1,3 @@
-using System.Text;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -170,7 +169,7 @@ public sealed class VerifiedSopsDocument
             return Result.Error<SecretBytes>("A YAML document is not decrypted, because its names are not checked for duplicates, unless the caller allows it.");
         }
 
-        var decrypted = await DecryptCopy(sops, identity, cancellationToken).ConfigureAwait(false);
+        var decrypted = await WithCopy(async (_, copy) => await sops.Decrypt(copy, identity, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (decrypted.IsFailure || Format != SopsFormat.Json || JsonMemberNames.Problem(decrypted.Value.AsSpan()) is not { } problem)
         {
             return decrypted;
@@ -179,6 +178,22 @@ public sealed class VerifiedSopsDocument
         decrypted.Value.Dispose();
         return Result.Error<SecretBytes>(problem);
     }
+
+    /// <summary>Decrypts one value of the snapshot, not of the file.</summary>
+    /// <param name="sops">The provider. It gets a private copy of the snapshot, which is removed afterwards.</param>
+    /// <param name="reference">The value. Its file is ignored: the value comes from this snapshot.</param>
+    /// <param name="identity">The identity file to decrypt with.</param>
+    /// <param name="cancellationToken">Cancels the decryption.</param>
+    internal async Task<Result<SecretBytes>> DecryptValue(ISopsTool sops, SecretRef reference, AgeIdentityRef identity, CancellationToken cancellationToken) =>
+        await WithCopy(
+            async (directory, copy) =>
+            {
+                var copied = SecretRef.Create($"{Path.GetFileName(copy)}#{reference.KeyPath}");
+                return copied.IsFailure
+                    ? Result.Error<SecretBytes>(copied.ErrorDetails.Detail)
+                    : await sops.DecryptValue(directory, copied.Value, identity, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
 
     private static void CheckArguments(string root, EncryptedFilePath file, int maxBytes)
     {
@@ -192,7 +207,8 @@ public sealed class VerifiedSopsDocument
         }
     }
 
-    private async Task<Result<SecretBytes>> DecryptCopy(ISopsTool sops, AgeIdentityRef identity, CancellationToken cancellationToken)
+    /// <summary>Decrypts with a private copy of the snapshot in a directory of its own.</summary>
+    private async Task<Result<SecretBytes>> WithCopy(Func<string, string, Task<Result<SecretBytes>>> decrypt, CancellationToken cancellationToken)
     {
         // WHY: The directory is owner-only on Unix, and the copy holds only ciphertext, so its name needs no secrecy.
         var directory = Directory.CreateTempSubdirectory("sops-");
@@ -204,7 +220,7 @@ public sealed class VerifiedSopsDocument
             {
                 var copy = Path.Combine(directory.FullName, Format == SopsFormat.Json ? "document.sops.json" : "document.sops.yaml");
                 await System.IO.File.WriteAllBytesAsync(copy, _ciphertext, cancellationToken).ConfigureAwait(false);
-                decrypted = await sops.Decrypt(copy, identity, cancellationToken).ConfigureAwait(false);
+                decrypted = await decrypt(directory.FullName, copy).ConfigureAwait(false);
                 plaintext = decrypted.IsSuccess ? decrypted.Value : null;
             }
             finally
@@ -236,32 +252,8 @@ public sealed class VerifiedSopsDocument
         }
 
         var (ciphertext, problem) = await read().ConfigureAwait(false);
-        problem ??= CheckRecipients(ciphertext, format, rule);
+        problem ??= RecipientLabels.Problem(ciphertext, format, rule);
         return problem is null ? Result.Ok(new VerifiedSopsDocument(file, format, ciphertext)) : Refused(file, problem);
-    }
-
-    private static string? CheckRecipients(byte[] ciphertext, SopsFormat format, SopsCreationRule rule)
-    {
-        string text;
-        try
-        {
-            text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(ciphertext);
-        }
-        catch (DecoderFallbackException)
-        {
-            return "The file is not UTF-8 text.";
-        }
-
-        var holders = SopsMetadataReader.ReadDirectAge(text, format);
-        if (holders.IsFailure)
-        {
-            return holders.ErrorDetails.Detail;
-        }
-
-        var verification = RecipientVerification.Compare(holders.Value, rule);
-        return verification.IsExact
-            ? null
-            : $"The file does not carry exactly the recipients of its creation rule: {string.Join("; ", verification.Differences())}.";
     }
 
     private static Result<VerifiedSopsDocument> Refused(EncryptedFilePath file, string problem) => Result.Error<VerifiedSopsDocument>($"{file}: {problem}");

@@ -71,6 +71,7 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
 
 - `CreateIdentity`, `Encrypt`, and `Decrypt` with `OutputPath` preview without `Force`, and never overwrite a file.
 - `ListRecipients` and `CheckRecipients` read metadata; `CheckRecipients` proves identities by a trial decryption.
+- `Run` decrypts one value of a file with exactly its rule's recipients and starts a program that receives it in its environment, with an allow-list for all other variables.
 - `UpdateRecipients` (keep the data key) and `Rotate` (a new data key) make a file's recipients exactly its rule's, and preview
   without `Force`. `Edit` lets a person edit the document through `sops edit` in a new owner-only directory under
   `EditSettings.TemporaryRoot`, which must be on a tmpfs or ramfs, and removes it afterwards. All three refuse a weakened
@@ -83,6 +84,11 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
   the file are checked by path, at one moment: each must not be a symbolic link, and the last one must also be private and yours. Both need Linux or macOS; no test runs on macOS.
 - `Verify` judges every file named `*.sops.*` against its rule, rejects every other file in a rule's scope, and with a base
   revision reports each label whose `enc` changed.
+
+`SopsDocumentReplacement.Replace` keeps generated content in an encrypted file for exactly the recipients of its rule and returns `Unchanged`, `Pending`, or
+`Replaced`. An owner-only receipt outside the repository binds a digest of the content to the encrypted bytes, so an unchanged source needs no decryption and
+no new version. An existing file with other recipients is refused, the rules are read again after the encryption, and a concurrent change of the file is never
+overwritten. Settings can require a number of recipients, equal recipients in related files, and rules from another root.
 
 `SecretsConfigurationFile` reads `.config/sharedkernel-secrets.json` with `SharedKernel.ConfigurationFiles.JsonConfigurationFile`.
 The [tool README](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.Secrets.Tool/README.md) describes the

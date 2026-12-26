@@ -228,7 +228,7 @@ internal static class SecretsCommandLine
                 cancellationToken).ConfigureAwait(false);
         });
 
-        var root = new RootCommand("Generates, checks, and restores age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only.");
+        var root = new RootCommand("Generates, checks, and restores age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only, except that run hands one value to a program in its environment.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -240,6 +240,7 @@ internal static class SecretsCommandLine
         root.Subcommands.Add(edit);
         root.Subcommands.Add(recipients);
         root.Subcommands.Add(rotate);
+        root.Subcommands.Add(RunCommand.Create(rootOption, identityOption, environment));
         root.Subcommands.Add(RepositoryInspectionCommands.Verify(rootOption, environment));
         return root;
     }

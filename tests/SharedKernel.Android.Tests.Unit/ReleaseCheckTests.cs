@@ -1,0 +1,289 @@
+using System.Net;
+using System.Text;
+
+namespace SharedKernel.Android.Tests.Unit;
+
+/// <summary>Tests how releases are compared with pins.</summary>
+[Trait(TestTraitNames.CapabilityName, "ReleaseCheck")]
+public sealed class ReleaseCheckTests : IDisposable
+{
+    private const string Good = """{"tag_name":"v2","name":"App 2","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"},{"name":"notes.txt"}]}""";
+    private const string Older = """{"tag_name":"v1","name":"App 1","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
+    private const string Draft = """{"tag_name":"v9","name":"App 9","draft":true,"prerelease":false,"assets":[{"name":"evil.apk"}]}""";
+    private const string Beta = """{"tag_name":"v3-beta","name":"App 3","draft":false,"prerelease":true,"assets":[{"name":"app-arm64.apk"}]}""";
+    private const string Empty = """{"tag_name":"v4","name":"App 4","draft":false,"prerelease":false,"assets":[]}""";
+    private const string FDroid = """{ "name": "PRIVATE store", "source": "https://f-droid.org/en/packages/org.example.app/" }""";
+
+    private readonly ReleaseScenario _scenario = new();
+
+    [Fact]
+    public async Task A_matching_recorded_list_proves_the_pin_without_a_network()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Draft},{Beta},{Empty},{Good},{Older}"));
+
+        // Assert
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, UsedNetwork: false));
+        result.ProvedAnything.ShouldBeTrue();
+        _scenario.Output.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(Older, "the selected tags differ from the expected tags")]
+    [InlineData(Empty, "no eligible release has a matching APK")]
+    [InlineData("""{"tag_name":"evil","name":"App","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""", "a selected tag is outside its pin")]
+    [InlineData("""{"tag_name":"v2","name":"Other","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""", "a selected title is outside its pin")]
+    [InlineData("""{"tag_name":"v2","name":"App 2","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"},{"name":"app-arm64.apk.evil.apk"}]}""", "an APK file name is outside its pin")]
+    public async Task A_recorded_list_outside_the_pin_fails(string releases, string expected)
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(releases));
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+        result.ProvedAnything.ShouldBeFalse();
+        _scenario.Output.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_rejected_tag_that_is_eligible_fails()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Good},{Older}", reject: "\"v1\""));
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+        _scenario.Output.ShouldContain("a rejected tag is eligible", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_rejected_tag_counts_only_within_the_capture_window()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Good},{Older}", reject: "\"v1\""), new ReleaseSettings(CaptureWindow: 1));
+
+        // Assert
+        result.FailureCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Without_older_releases_only_the_newest_one_counts()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Empty},{Good}", settings: "\"fallbackToOlderReleases\": false"));
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Another_order_checks_every_eligible_release()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Good},{Older}", settings: "\"sortMethodChoice\": \"smartname\"", want: "\"v2\",\"v1\""));
+
+        // Assert
+        result.FailureCount.ShouldBe(0);
+        _scenario.Output.ShouldContain("every eligible release was checked", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Filters_select_titles_and_files()
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy($"{Older},{Good}", settings: "\"filterReleaseTitlesByRegEx\": \"2\", \"apkFilterRegEx\": \"x86\", \"invertAPKFilter\": true"));
+
+        // Assert
+        result.FailureCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Published_releases_are_requested_with_the_window()
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good}]");
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), new ReleaseSettings(Window: 7), server);
+
+        // Assert
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 1, 0, 0, UsedNetwork: true));
+        result.ProvedAnything.ShouldBeTrue();
+        var request = server.Requests.ShouldHaveSingleItem();
+        request.RequestUri!.AbsoluteUri.ShouldBe("https://api.github.com/repos/example/app/releases?per_page=7");
+        request.Headers.Accept.ShouldHaveSingleItem().MediaType.ShouldBe("application/vnd.github+json");
+        request.Headers.UserAgent.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_failed_recorded_list_stops_before_the_network()
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, "[]");
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Older), handler: server);
+
+        // Assert
+        result.UsedNetwork.ShouldBeFalse();
+        server.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, "[]")]
+    [InlineData(HttpStatusCode.OK, "{}")]
+    [InlineData(HttpStatusCode.OK, "not JSON")]
+    [InlineData(HttpStatusCode.OK, "[3]")]
+    [InlineData(HttpStatusCode.OK, "[{\"tag_name\":\"v2\"}]")]
+    [InlineData(HttpStatusCode.NotFound, "[]")]
+    [InlineData(HttpStatusCode.Found, "[]")]
+    public async Task A_wrong_answer_is_a_failure(HttpStatusCode status, string body)
+    {
+        // Arrange
+        using ReleaseServer server = new(status, body);
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task An_answer_from_another_address_is_a_failure()
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{Good}]") { Redirected = new Uri("https://example.invalid/") };
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.FailureCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.BadGateway)]
+    public async Task A_limit_or_an_outage_proves_nothing(HttpStatusCode status)
+    {
+        // Arrange
+        using ReleaseServer server = new(status, "[]");
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 1, 0, UsedNetwork: true));
+        result.ProvedAnything.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task No_answer_proves_nothing(bool isTimeout)
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, "[]") { Failure = isTimeout ? new TaskCanceledException() : new HttpRequestException() };
+
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
+
+        // Assert
+        result.UnprovenCount.ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("""{"packageName":"org.example.app","packages":[{"versionCode":7}]}""", 1)]
+    [InlineData("""{"packageName":"org.example.other","packages":[{"versionCode":7}]}""", 0)]
+    [InlineData("""{"packageName":"org.example.app","packages":[]}""", 0)]
+    [InlineData("""{"packageName":"org.example.app","packages":[{"versionCode":0}]}""", 0)]
+    public async Task A_store_app_needs_a_published_build(string body, int verified)
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, body);
+
+        // Act
+        var result = await _scenario.Check($$"""{ "version": 1, "apps": [{{FDroid}}], "pins": {} }""", handler: server, hasDetails: true);
+
+        // Assert
+        result.VerifiedCount.ShouldBe(verified);
+        result.FailureCount.ShouldBe(1 - verified);
+        server.Requests.ShouldHaveSingleItem().RequestUri!.AbsoluteUri.ShouldBe("https://f-droid.org/api/v1/packages/org.example.app");
+    }
+
+    [Fact]
+    public async Task Details_name_the_app_and_escape_its_text()
+    {
+        // Arrange
+        var hostile = """{"tag_name":"v2\u001b[31m","name":"App 2","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
+        using ReleaseServer server = new(HttpStatusCode.OK, $"[{hostile}]");
+
+        // Act
+        _ = await _scenario.Check(ReleaseScenario.Policy(Good, tag: "^v2"), handler: server, hasDetails: true);
+
+        // Assert
+        _scenario.Output.ShouldContain("PRIVATE app", StringComparison.Ordinal);
+        _scenario.Output.ShouldNotContain("\u001b", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_unsupported_source_is_counted_and_proves_nothing()
+    {
+        // Act
+        var result = await _scenario.Check("""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }], "pins": {} }""", hasDetails: true);
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(1);
+        result.ProvedAnything.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task An_expression_that_takes_too_long_is_refused()
+    {
+        // Arrange
+        var title = new string('a', 60);
+        var release = $$"""{"tag_name":"v2","name":"{{title}}!","draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
+
+        // Act
+        Func<Task> act = async () => await _scenario.Check(ReleaseScenario.Policy(release, settings: "\"filterReleaseTitlesByRegEx\": \"^(a+)+$\""));
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("too long", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "version": 1, "apps": [], "pins": {} }""", "1 to 1024 apps")]
+    [InlineData("""{ "version": 1, "apps": [3], "pins": {} }""", "App 1")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "PRIVATE", "source": "https://github.com/example/app" }], "pins": {} }""", "a pin with releases")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }], "pins": { "PRIVATE": {} } }""", "a pin without a GitHub app")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "http://github.com/example/app" }], "pins": {} }""", "must be an https address")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app/" }, { "name": "b", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "a", "asset": "a", "want": [], "reject": [] } } }""", "used twice")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "(PRIVATE", "asset": "a", "want": [], "reject": [] } } }""", "is not valid")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "a", "asset": "a", "want": [3], "reject": [] } } }""", "list of tags")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "a", "asset": "a", "want": [], "reject": [], "window": 0 } } }""", "from 1 to 100")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/" }], "pins": {} }""", "needs a package")]
+    public void An_invalid_policy_is_refused_without_its_values(string policy, string expected)
+    {
+        // Act
+        Func<object?> act = () => ReleaseCheck.Create(Encoding.UTF8.GetBytes(policy), new ReleaseSettings(), hasDetails: false);
+        var exception = act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.ToString().ShouldContain(expected, StringComparison.Ordinal);
+        exception.ToString().ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Invalid_settings_are_refused()
+    {
+        // Act, Assert
+        Func<object?> act = static () => ReleaseCheck.Create("{}"u8, new ReleaseSettings(Window: 0), hasDetails: false);
+        act.ShouldThrow<InvalidOperationException>();
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _scenario.Dispose();
+}

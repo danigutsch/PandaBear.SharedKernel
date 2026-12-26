@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The GitHub App tool and the operator tools (backups, inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (Android, backups, inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -196,11 +196,14 @@ non-interactive commands and to how they start a UI.
 - `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the fleet with its encrypted
   inventory, and the scheduled task of Windows. Only `task apply` changes the machine. The
   [backups tool README](../tools/SharedKernel.Backups.Tool/README.md#configuration) describes the format.
+- `phone` reads the optional `.config/sharedkernel-android.json`: the adb endpoints, the paths of Obtainium, the encrypted documents, and the
+  exports of other apps. The [Android tool README](../tools/SharedKernel.Android.Tool/README.md#configuration) describes the format.
 - Paths in the file are relative to the root and use `/`. They are never rooted, have no empty, `.`, or `..`
   segments, and resolve under the root without following symbolic links.
   Three groups of settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
   `dotnet sandbox`, which the tool only probes, the programs that `workstation` starts, and the programs, credential files, and roots of `backups`.
-  The targets of the sections `homeFiles` and `privateFiles` of `workstation` are relative to the home directory instead.
+  The targets of the sections `homeFiles` and `privateFiles` of `workstation` and the directories of the section `captures` of `phone` are relative to
+  the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 
@@ -371,6 +374,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
   `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.
+- `SharedKernel.Android.Tool`: the `SharedKernel.Android` engine. The tool adds the encrypted documents of `SharedKernel.Secrets`.
 - `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
   published with NativeAOT for one machine, so it is neither a package nor a .NET tool.
 
@@ -386,6 +390,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
   `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and
   reads its connection string from a file or from `UMAMI_RETENTION_CONNECTION_STRING`, which container schedulers set from their secrets.
+  `dotnet secrets run` sets one variable for a program that accepts its credential in no other way, and passes on only listed variables.
 - Do not use `SecureString` ([DE0001](https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md)).
   Keep secret bytes in arrays you own and clear them with
   [`CryptographicOperations.ZeroMemory`](https://learn.microsoft.com/dotnet/api/system.security.cryptography.cryptographicoperations.zeromemory).

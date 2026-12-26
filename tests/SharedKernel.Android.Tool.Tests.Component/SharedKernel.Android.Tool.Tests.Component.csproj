@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>SharedKernel.Android.Tool.Tests.Component</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Android.Tests.Unit\FakePackages.cs" Link="Shared\FakePackages.cs" />
+        <Compile Include="..\SharedKernel.Android.Tests.Unit\FakePhone.cs" Link="Shared\FakePhone.cs" />
+        <Compile Include="..\SharedKernel.Android.Tests.Unit\QuickPollTimeProvider.cs" Link="Shared\QuickPollTimeProvider.cs" />
+        <Compile Include="..\SharedKernel.Android.Tests.Unit\ReleaseServer.cs" Link="Shared\ReleaseServer.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\AgeEnvelopes.cs" Link="Shared\AgeEnvelopes.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\EncryptingSopsTool.cs" Link="Shared\EncryptingSopsTool.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\SopsSamples.cs" Link="Shared\SopsSamples.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tests.Unit\TestRecipients.cs" Link="Shared\TestRecipients.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="SharedKernel.Processes" />
+        <Using Include="SharedKernel.Testing" />
+        <Using Include="SharedKernel.Testing.Assertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="coverlet.MTP">
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="xunit.v3.mtp-v2" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="..\..\tools\SharedKernel.Android.Tool\SharedKernel.Android.Tool.csproj" />
+    </ItemGroup>
+
+</Project>

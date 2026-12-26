@@ -1,0 +1,222 @@
+#nullable enable
+const SharedKernel.Android.AdbSerial.MaxLength = 255 -> int
+const SharedKernel.Android.AppExport.MaxBytes = 16777216 -> int
+const SharedKernel.Android.ObtainiumImport.MaxBytes = 16777216 -> int
+const SharedKernel.Android.ObtainiumSettings.MaxLinkLimit = 122880 -> int
+const SharedKernel.Android.PackageList.MaxBytes = 65536 -> int
+const SharedKernel.Android.PackageList.MaxPackages = 512 -> int
+const SharedKernel.Android.PhoneConfiguration.RelativePath = ".config/sharedkernel-android.json" -> string!
+const SharedKernel.Android.QrCode.MaxBytes = 2331 -> int
+const SharedKernel.Android.QrCodeImages.MaxBytes = 65536 -> int
+const SharedKernel.Android.ReleaseCheck.MaxBytes = 16777216 -> int
+const SharedKernel.Android.ReleaseSettings.MaxWindow = 100 -> int
+override SharedKernel.Android.AdbSerial.ToString() -> string!
+override SharedKernel.Android.AdbSettings.Equals(object? obj) -> bool
+override SharedKernel.Android.AdbSettings.GetHashCode() -> int
+override SharedKernel.Android.AdbSettings.ToString() -> string!
+override SharedKernel.Android.AdbShellOutput.Equals(object? obj) -> bool
+override SharedKernel.Android.AdbShellOutput.GetHashCode() -> int
+override SharedKernel.Android.AdbShellOutput.ToString() -> string!
+override SharedKernel.Android.CaptureSettings.Equals(object? obj) -> bool
+override SharedKernel.Android.CaptureSettings.GetHashCode() -> int
+override SharedKernel.Android.CaptureSettings.ToString() -> string!
+override SharedKernel.Android.ObtainiumSettings.Equals(object? obj) -> bool
+override SharedKernel.Android.ObtainiumSettings.GetHashCode() -> int
+override SharedKernel.Android.ObtainiumSettings.ToString() -> string!
+override SharedKernel.Android.PackageChangeRequest.Equals(object? obj) -> bool
+override SharedKernel.Android.PackageChangeRequest.GetHashCode() -> int
+override SharedKernel.Android.PackageChangeRequest.ToString() -> string!
+override SharedKernel.Android.ReleaseCheckResult.Equals(object? obj) -> bool
+override SharedKernel.Android.ReleaseCheckResult.GetHashCode() -> int
+override SharedKernel.Android.ReleaseCheckResult.ToString() -> string!
+override SharedKernel.Android.ReleaseSettings.Equals(object? obj) -> bool
+override SharedKernel.Android.ReleaseSettings.GetHashCode() -> int
+override SharedKernel.Android.ReleaseSettings.ToString() -> string!
+SharedKernel.Android.AdbClient
+SharedKernel.Android.AdbClient.AdbClient(string! executable) -> void
+SharedKernel.Android.AdbClient.Open(SharedKernel.Android.AdbSerial! serial, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.AdbDevice!>!
+SharedKernel.Android.AdbClient.Select(SharedKernel.Android.AdbSettings! settings, SharedKernel.Android.AdbSerial? serial, bool connect, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.PhoneSelection!>!
+SharedKernel.Android.AdbDevice
+SharedKernel.Android.AdbDevice.Read(string! script, System.ReadOnlyMemory<byte> standardInput, int maxOutputBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Android.AdbDevice.ReadHardwareSerial(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Android.AdbDevice.Run(string! script, System.ReadOnlyMemory<byte> standardInput, int maxOutputBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.AdbShellOutput!>!
+SharedKernel.Android.AdbDevice.Serial.get -> SharedKernel.Android.AdbSerial!
+SharedKernel.Android.AdbSerial
+SharedKernel.Android.AdbSerial.Value.get -> string!
+SharedKernel.Android.AdbSettings
+SharedKernel.Android.AdbSettings.<Clone>$() -> SharedKernel.Android.AdbSettings!
+SharedKernel.Android.AdbSettings.AdbSettings(System.Collections.Generic.IReadOnlyList<string!>? Endpoints = null, string? MdnsHost = null) -> void
+SharedKernel.Android.AdbSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>? Endpoints, out string? MdnsHost) -> void
+SharedKernel.Android.AdbSettings.Endpoints.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.Android.AdbSettings.Endpoints.init -> void
+SharedKernel.Android.AdbSettings.Equals(SharedKernel.Android.AdbSettings? other) -> bool
+SharedKernel.Android.AdbSettings.MdnsHost.get -> string?
+SharedKernel.Android.AdbSettings.MdnsHost.init -> void
+SharedKernel.Android.AdbShellOutput
+SharedKernel.Android.AdbShellOutput.<Clone>$() -> SharedKernel.Android.AdbShellOutput!
+SharedKernel.Android.AdbShellOutput.AdbShellOutput(int ExitCode, string! Output, string! Error) -> void
+SharedKernel.Android.AdbShellOutput.Deconstruct(out int ExitCode, out string! Output, out string! Error) -> void
+SharedKernel.Android.AdbShellOutput.Equals(SharedKernel.Android.AdbShellOutput? other) -> bool
+SharedKernel.Android.AdbShellOutput.Error.get -> string!
+SharedKernel.Android.AdbShellOutput.Error.init -> void
+SharedKernel.Android.AdbShellOutput.ExitCode.get -> int
+SharedKernel.Android.AdbShellOutput.ExitCode.init -> void
+SharedKernel.Android.AdbShellOutput.Output.get -> string!
+SharedKernel.Android.AdbShellOutput.Output.init -> void
+SharedKernel.Android.AppExport
+SharedKernel.Android.CaptureSettings
+SharedKernel.Android.CaptureSettings.<Clone>$() -> SharedKernel.Android.CaptureSettings!
+SharedKernel.Android.CaptureSettings.CaptureSettings(string! Name, string! Directory, string! Pattern, string! Document, System.Collections.Generic.IReadOnlyList<string!>? OmitMembers = null, int? ExactRecipients = null, System.Collections.Generic.IReadOnlyList<string!>? SameAudienceDocuments = null) -> void
+SharedKernel.Android.CaptureSettings.Deconstruct(out string! Name, out string! Directory, out string! Pattern, out string! Document, out System.Collections.Generic.IReadOnlyList<string!>? OmitMembers, out int? ExactRecipients, out System.Collections.Generic.IReadOnlyList<string!>? SameAudienceDocuments) -> void
+SharedKernel.Android.CaptureSettings.Directory.get -> string!
+SharedKernel.Android.CaptureSettings.Directory.init -> void
+SharedKernel.Android.CaptureSettings.Document.get -> string!
+SharedKernel.Android.CaptureSettings.Document.init -> void
+SharedKernel.Android.CaptureSettings.Equals(SharedKernel.Android.CaptureSettings? other) -> bool
+SharedKernel.Android.CaptureSettings.ExactRecipients.get -> int?
+SharedKernel.Android.CaptureSettings.ExactRecipients.init -> void
+SharedKernel.Android.CaptureSettings.Name.get -> string!
+SharedKernel.Android.CaptureSettings.Name.init -> void
+SharedKernel.Android.CaptureSettings.OmitMembers.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.Android.CaptureSettings.OmitMembers.init -> void
+SharedKernel.Android.CaptureSettings.Pattern.get -> string!
+SharedKernel.Android.CaptureSettings.Pattern.init -> void
+SharedKernel.Android.CaptureSettings.SameAudienceDocuments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.Android.CaptureSettings.SameAudienceDocuments.init -> void
+SharedKernel.Android.ObtainiumDelivery
+SharedKernel.Android.ObtainiumDelivery.CopyImport(System.ReadOnlyMemory<byte> importFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Android.ObtainiumDelivery.CountPendingLinks(System.ReadOnlyMemory<byte> linkFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Android.ObtainiumDelivery.IsImportCurrent(System.ReadOnlyMemory<byte> importFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Android.ObtainiumDelivery.ObtainiumDelivery(SharedKernel.Android.AdbDevice! device, SharedKernel.Android.ObtainiumSettings! settings, System.TimeProvider! time) -> void
+SharedKernel.Android.ObtainiumDelivery.OpenLinks(System.ReadOnlyMemory<byte> linkFile, System.TimeSpan timeout, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Android.ObtainiumImport
+SharedKernel.Android.ObtainiumImport.ToImportFile() -> byte[]!
+SharedKernel.Android.ObtainiumImport.ToLinkFile(int linkLimit) -> byte[]!
+SharedKernel.Android.ObtainiumImport.UndiscoveredCount.get -> int
+SharedKernel.Android.ObtainiumMirror
+SharedKernel.Android.ObtainiumMirror.Count.get -> int
+SharedKernel.Android.ObtainiumMirror.ToSnapshot(int schemaVersion, System.DateTimeOffset? observed) -> byte[]!
+SharedKernel.Android.ObtainiumSettings
+SharedKernel.Android.ObtainiumSettings.<Clone>$() -> SharedKernel.Android.ObtainiumSettings!
+SharedKernel.Android.ObtainiumSettings.DeclarationDocument.get -> string?
+SharedKernel.Android.ObtainiumSettings.DeclarationDocument.init -> void
+SharedKernel.Android.ObtainiumSettings.Deconstruct(out string! Package, out string! MirrorDirectory, out string! ImportFile, out int LinkLimit, out int SnapshotSchemaVersion, out string? DeclarationDocument, out string? ExportDocument, out int? ExactRecipients, out System.Collections.Generic.IReadOnlyList<string!>? SameAudienceDocuments) -> void
+SharedKernel.Android.ObtainiumSettings.Equals(SharedKernel.Android.ObtainiumSettings? other) -> bool
+SharedKernel.Android.ObtainiumSettings.ExactRecipients.get -> int?
+SharedKernel.Android.ObtainiumSettings.ExactRecipients.init -> void
+SharedKernel.Android.ObtainiumSettings.ExportDocument.get -> string?
+SharedKernel.Android.ObtainiumSettings.ExportDocument.init -> void
+SharedKernel.Android.ObtainiumSettings.ImportFile.get -> string!
+SharedKernel.Android.ObtainiumSettings.ImportFile.init -> void
+SharedKernel.Android.ObtainiumSettings.LinkLimit.get -> int
+SharedKernel.Android.ObtainiumSettings.LinkLimit.init -> void
+SharedKernel.Android.ObtainiumSettings.MirrorDirectory.get -> string!
+SharedKernel.Android.ObtainiumSettings.MirrorDirectory.init -> void
+SharedKernel.Android.ObtainiumSettings.ObtainiumSettings(string! Package = "dev.imranr.obtainium", string! MirrorDirectory = "/sdcard/Android/data/dev.imranr.obtainium/files/app_data", string! ImportFile = "/sdcard/Download/obtainium-import.json", int LinkLimit = 30000, int SnapshotSchemaVersion = 2, string? DeclarationDocument = null, string? ExportDocument = null, int? ExactRecipients = null, System.Collections.Generic.IReadOnlyList<string!>? SameAudienceDocuments = null) -> void
+SharedKernel.Android.ObtainiumSettings.Package.get -> string!
+SharedKernel.Android.ObtainiumSettings.Package.init -> void
+SharedKernel.Android.ObtainiumSettings.SameAudienceDocuments.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.Android.ObtainiumSettings.SameAudienceDocuments.init -> void
+SharedKernel.Android.ObtainiumSettings.SnapshotSchemaVersion.get -> int
+SharedKernel.Android.ObtainiumSettings.SnapshotSchemaVersion.init -> void
+SharedKernel.Android.PackageAction
+SharedKernel.Android.PackageAction.Disable = 1 -> SharedKernel.Android.PackageAction
+SharedKernel.Android.PackageAction.Remove = 0 -> SharedKernel.Android.PackageAction
+SharedKernel.Android.PackageAction.Undo = 2 -> SharedKernel.Android.PackageAction
+SharedKernel.Android.PackageChangeRequest
+SharedKernel.Android.PackageChangeRequest.<Clone>$() -> SharedKernel.Android.PackageChangeRequest!
+SharedKernel.Android.PackageChangeRequest.Action.get -> SharedKernel.Android.PackageAction
+SharedKernel.Android.PackageChangeRequest.Action.init -> void
+SharedKernel.Android.PackageChangeRequest.Apply.get -> bool
+SharedKernel.Android.PackageChangeRequest.Apply.init -> void
+SharedKernel.Android.PackageChangeRequest.Equals(SharedKernel.Android.PackageChangeRequest? other) -> bool
+SharedKernel.Android.PackageChangeRequest.HardwareSerial.get -> SharedKernel.Android.AdbSerial!
+SharedKernel.Android.PackageChangeRequest.HardwareSerial.init -> void
+SharedKernel.Android.PackageChangeRequest.List.get -> SharedKernel.Android.PackageList!
+SharedKernel.Android.PackageChangeRequest.List.init -> void
+SharedKernel.Android.PackageChangeRequest.PackageChangeRequest() -> void
+SharedKernel.Android.PackageChangeRequest.Serial.get -> SharedKernel.Android.AdbSerial!
+SharedKernel.Android.PackageChangeRequest.Serial.init -> void
+SharedKernel.Android.PackageChangeRequest.StateDirectory.get -> string!
+SharedKernel.Android.PackageChangeRequest.StateDirectory.init -> void
+SharedKernel.Android.PackageChangeRequest.User.get -> int
+SharedKernel.Android.PackageChangeRequest.User.init -> void
+SharedKernel.Android.PackageChanges
+SharedKernel.Android.PackageChanges.PackageChanges(SharedKernel.Android.AdbClient! adb, SharedKernel.Android.PackageChangeRequest! request) -> void
+SharedKernel.Android.PackageChanges.Run(System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Android.PackageList
+SharedKernel.Android.PhoneConfiguration
+SharedKernel.Android.PhoneConfiguration.Adb.get -> SharedKernel.Android.AdbSettings!
+SharedKernel.Android.PhoneConfiguration.Captures.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Android.CaptureSettings!>!
+SharedKernel.Android.PhoneConfiguration.GetCapture(string! name) -> SharedKernel.Android.CaptureSettings!
+SharedKernel.Android.PhoneConfiguration.Obtainium.get -> SharedKernel.Android.ObtainiumSettings!
+SharedKernel.Android.PhoneConfiguration.Releases.get -> SharedKernel.Android.ReleaseSettings!
+SharedKernel.Android.PhoneSelection
+SharedKernel.Android.PhoneSelection.Device.get -> SharedKernel.Android.AdbDevice?
+SharedKernel.Android.PhoneSelection.Status.get -> SharedKernel.Android.PhoneSelectionStatus
+SharedKernel.Android.PhoneSelectionStatus
+SharedKernel.Android.PhoneSelectionStatus.Absent = 0 -> SharedKernel.Android.PhoneSelectionStatus
+SharedKernel.Android.PhoneSelectionStatus.Attached = 2 -> SharedKernel.Android.PhoneSelectionStatus
+SharedKernel.Android.PhoneSelectionStatus.ConnectionPending = 1 -> SharedKernel.Android.PhoneSelectionStatus
+SharedKernel.Android.QrCode
+SharedKernel.Android.QrCode.IsDark(int row, int column) -> bool
+SharedKernel.Android.QrCode.Size.get -> int
+SharedKernel.Android.QrCode.ToSvg(int moduleSize) -> string!
+SharedKernel.Android.QrCode.Version.get -> int
+SharedKernel.Android.QrCodeImages
+SharedKernel.Android.QrCodeImages.Write(string! directory, bool apply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Android.ReleaseCheck
+SharedKernel.Android.ReleaseCheck.Run(System.Net.Http.HttpClient? client, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.ReleaseCheckResult!>!
+SharedKernel.Android.ReleaseCheckResult
+SharedKernel.Android.ReleaseCheckResult.<Clone>$() -> SharedKernel.Android.ReleaseCheckResult!
+SharedKernel.Android.ReleaseCheckResult.Deconstruct(out int PinnedCount, out int FailureCount, out int VerifiedCount, out int UnprovenCount, out int UnsupportedCount, out bool UsedNetwork) -> void
+SharedKernel.Android.ReleaseCheckResult.Equals(SharedKernel.Android.ReleaseCheckResult? other) -> bool
+SharedKernel.Android.ReleaseCheckResult.FailureCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.FailureCount.init -> void
+SharedKernel.Android.ReleaseCheckResult.PinnedCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.PinnedCount.init -> void
+SharedKernel.Android.ReleaseCheckResult.ProvedAnything.get -> bool
+SharedKernel.Android.ReleaseCheckResult.ReleaseCheckResult(int PinnedCount, int FailureCount, int VerifiedCount, int UnprovenCount, int UnsupportedCount, bool UsedNetwork) -> void
+SharedKernel.Android.ReleaseCheckResult.UnprovenCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.UnprovenCount.init -> void
+SharedKernel.Android.ReleaseCheckResult.UnsupportedCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.UnsupportedCount.init -> void
+SharedKernel.Android.ReleaseCheckResult.UsedNetwork.get -> bool
+SharedKernel.Android.ReleaseCheckResult.UsedNetwork.init -> void
+SharedKernel.Android.ReleaseCheckResult.VerifiedCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.VerifiedCount.init -> void
+SharedKernel.Android.ReleaseSettings
+SharedKernel.Android.ReleaseSettings.<Clone>$() -> SharedKernel.Android.ReleaseSettings!
+SharedKernel.Android.ReleaseSettings.CaptureWindow.get -> int
+SharedKernel.Android.ReleaseSettings.CaptureWindow.init -> void
+SharedKernel.Android.ReleaseSettings.Deconstruct(out int Window, out int CaptureWindow) -> void
+SharedKernel.Android.ReleaseSettings.Equals(SharedKernel.Android.ReleaseSettings? other) -> bool
+SharedKernel.Android.ReleaseSettings.ReleaseSettings(int Window = 20, int CaptureWindow = 20) -> void
+SharedKernel.Android.ReleaseSettings.Window.get -> int
+SharedKernel.Android.ReleaseSettings.Window.init -> void
+static SharedKernel.Android.AdbClient.Find(SharedKernel.Processes.IExecutableResolver! executableResolver) -> SharedKernel.Android.AdbClient!
+static SharedKernel.Android.AdbSerial.Create(string? value, string! field = "serial") -> SharedKernel.Results.Result<SharedKernel.Android.AdbSerial!>
+static SharedKernel.Android.AdbSettings.operator !=(SharedKernel.Android.AdbSettings? left, SharedKernel.Android.AdbSettings? right) -> bool
+static SharedKernel.Android.AdbSettings.operator ==(SharedKernel.Android.AdbSettings? left, SharedKernel.Android.AdbSettings? right) -> bool
+static SharedKernel.Android.AdbShellOutput.operator !=(SharedKernel.Android.AdbShellOutput? left, SharedKernel.Android.AdbShellOutput? right) -> bool
+static SharedKernel.Android.AdbShellOutput.operator ==(SharedKernel.Android.AdbShellOutput? left, SharedKernel.Android.AdbShellOutput? right) -> bool
+static SharedKernel.Android.AppExport.Normalize(System.ReadOnlyMemory<byte> export, System.Collections.Generic.IReadOnlyCollection<string!>! omittedMembers) -> byte[]!
+static SharedKernel.Android.AppExport.ReadLatest(string! home, SharedKernel.Android.CaptureSettings! capture, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]?>!
+static SharedKernel.Android.CaptureSettings.operator !=(SharedKernel.Android.CaptureSettings? left, SharedKernel.Android.CaptureSettings? right) -> bool
+static SharedKernel.Android.CaptureSettings.operator ==(SharedKernel.Android.CaptureSettings? left, SharedKernel.Android.CaptureSettings? right) -> bool
+static SharedKernel.Android.ObtainiumDelivery.CountLinks(System.ReadOnlySpan<byte> linkFile) -> int
+static SharedKernel.Android.ObtainiumImport.Create(System.ReadOnlySpan<byte> declaration, System.ReadOnlySpan<byte> export) -> SharedKernel.Android.ObtainiumImport!
+static SharedKernel.Android.ObtainiumMirror.Read(SharedKernel.Android.AdbDevice! device, SharedKernel.Android.ObtainiumSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.ObtainiumMirror!>!
+static SharedKernel.Android.ObtainiumSettings.operator !=(SharedKernel.Android.ObtainiumSettings? left, SharedKernel.Android.ObtainiumSettings? right) -> bool
+static SharedKernel.Android.ObtainiumSettings.operator ==(SharedKernel.Android.ObtainiumSettings? left, SharedKernel.Android.ObtainiumSettings? right) -> bool
+static SharedKernel.Android.PackageChangeRequest.operator !=(SharedKernel.Android.PackageChangeRequest? left, SharedKernel.Android.PackageChangeRequest? right) -> bool
+static SharedKernel.Android.PackageChangeRequest.operator ==(SharedKernel.Android.PackageChangeRequest? left, SharedKernel.Android.PackageChangeRequest? right) -> bool
+static SharedKernel.Android.PackageList.Parse(System.ReadOnlySpan<byte> content) -> SharedKernel.Android.PackageList!
+static SharedKernel.Android.PhoneConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Android.PhoneConfiguration!>!
+static SharedKernel.Android.QrCode.Encode(System.ReadOnlySpan<byte> content) -> SharedKernel.Android.QrCode!
+static SharedKernel.Android.QrCodeImages.Parse(System.ReadOnlySpan<byte> content) -> SharedKernel.Android.QrCodeImages!
+static SharedKernel.Android.ReleaseCheck.Create(System.ReadOnlySpan<byte> policy, SharedKernel.Android.ReleaseSettings! settings, bool hasDetails) -> SharedKernel.Android.ReleaseCheck!
+static SharedKernel.Android.ReleaseCheckResult.operator !=(SharedKernel.Android.ReleaseCheckResult? left, SharedKernel.Android.ReleaseCheckResult? right) -> bool
+static SharedKernel.Android.ReleaseCheckResult.operator ==(SharedKernel.Android.ReleaseCheckResult? left, SharedKernel.Android.ReleaseCheckResult? right) -> bool
+static SharedKernel.Android.ReleaseSettings.operator !=(SharedKernel.Android.ReleaseSettings? left, SharedKernel.Android.ReleaseSettings? right) -> bool
+static SharedKernel.Android.ReleaseSettings.operator ==(SharedKernel.Android.ReleaseSettings? left, SharedKernel.Android.ReleaseSettings? right) -> bool

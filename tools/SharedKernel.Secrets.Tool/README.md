@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Generates, checks, and restores [age](https://age-encryption.org) identities; encrypts, decrypts, and edits [SOPS](https://getsops.io) files; updates
 their recipients and rotates their data keys; and checks that every encrypted file in a repository is encrypted to exactly the
-recipients of its creation rule. It is a thin command line over `PandaBear.SharedKernel.Secrets` and its age and sops providers. **Secrets are never arguments**: plaintext travels on standard input and output only, and the
+recipients of its creation rule. It is a thin command line over `PandaBear.SharedKernel.Secrets` and its age and sops providers. **Secrets are never arguments**: plaintext travels on standard input and output only, except that `run` puts one value in the environment of a program that you name. The other
 programs it runs get no environment except `LC_ALL=C` and, for `sops`, the path in `SOPS_AGE_KEY_FILE` (and for `edit`, the
 editor and the terminal variables listed below). No program ever gets a forge token such as `GH_TOKEN`. Every `sops` call passes `--config /dev/null` and starts in an empty directory, so a `.sops.yaml` in the repository cannot change how data is encrypted.
 
@@ -55,6 +55,8 @@ dotnet secrets recipients update secrets/app.sops.yaml --identity ~/.config/age/
 dotnet secrets rotate secrets/app.sops.yaml
 dotnet secrets rotate secrets/app.sops.yaml --identity ~/.config/age/work.txt --force
 dotnet secrets edit secrets/app.sops.yaml --identity ~/.config/age/work.txt
+dotnet secrets run --identity ~/.config/age/work.txt --secret secrets/app.sops.yaml#db.password --variable PGPASSWORD -- /usr/bin/psql --host db.example.invalid
+dotnet secrets run --secret secrets/app.sops.yaml#api.key --variable API_KEY --variable CLIENT_API_KEY --pass HTTPS_PROXY -- /usr/local/bin/client
 dotnet secrets verify
 dotnet secrets verify --base origin/main
 dotnet secrets verify --base origin/main --allow-changed-recipients
@@ -132,6 +134,12 @@ dotnet secrets --help
   version it displaced is still the one that was read, so another writer's change is never overwritten; the directory is flushed
   afterwards, so the change survives a crash. Elsewhere the file is compared just before a rename. For `edit` a concurrent change
   means the edit is discarded; run it again.
+- `run` decrypts one value and starts the program after `--`, which must be an absolute path, with the terminal of the caller. The value goes
+  into every `--variable`; it never becomes an argument or a file. The file is read once and must carry exactly the recipients of its creation rule before sops
+  decrypts that copy. The value is text of 1 byte to 64 KiB. The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
+  `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
+  `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A forge token variable and age key
+  material are refused. The exit code is the program's; when the program did not start it is 2. Other processes of your account can read the environment of the program.
 - `verify` judges **only files named `*.sops.*`** (any letter case), and it rejects everything else in a rule's scope. This is a structural
   rule with no content inspection: inside the scope of any creation rule (the paths its expression matches), every regular file must be named
   `*.sops.<ext>`, or the run is exit 2 and lists the file as `not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or

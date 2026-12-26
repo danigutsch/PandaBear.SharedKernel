@@ -1,5 +1,57 @@
 #nullable enable
+override SharedKernel.Secrets.ReplaceSettings.Equals(object? obj) -> bool
+override SharedKernel.Secrets.ReplaceSettings.GetHashCode() -> int
+override SharedKernel.Secrets.ReplaceSettings.ToString() -> string!
+override SharedKernel.Secrets.RunSettings.Equals(object? obj) -> bool
+override SharedKernel.Secrets.RunSettings.GetHashCode() -> int
+override SharedKernel.Secrets.RunSettings.ToString() -> string!
 SharedKernel.Secrets.AgeIdentityRef
+SharedKernel.Secrets.ReplaceOutcome
+SharedKernel.Secrets.ReplaceOutcome.Pending = 1 -> SharedKernel.Secrets.ReplaceOutcome
+SharedKernel.Secrets.ReplaceOutcome.Replaced = 2 -> SharedKernel.Secrets.ReplaceOutcome
+SharedKernel.Secrets.ReplaceOutcome.Unchanged = 0 -> SharedKernel.Secrets.ReplaceOutcome
+SharedKernel.Secrets.ReplaceSettings
+SharedKernel.Secrets.ReplaceSettings.<Clone>$() -> SharedKernel.Secrets.ReplaceSettings!
+SharedKernel.Secrets.ReplaceSettings.Apply.get -> bool
+SharedKernel.Secrets.ReplaceSettings.Apply.init -> void
+SharedKernel.Secrets.ReplaceSettings.ComparedContent.get -> System.ReadOnlyMemory<byte>?
+SharedKernel.Secrets.ReplaceSettings.ComparedContent.init -> void
+SharedKernel.Secrets.ReplaceSettings.Equals(SharedKernel.Secrets.ReplaceSettings? other) -> bool
+SharedKernel.Secrets.ReplaceSettings.ExactRecipients.get -> int?
+SharedKernel.Secrets.ReplaceSettings.ExactRecipients.init -> void
+SharedKernel.Secrets.ReplaceSettings.File.get -> string!
+SharedKernel.Secrets.ReplaceSettings.File.init -> void
+SharedKernel.Secrets.ReplaceSettings.Plaintext.get -> System.ReadOnlyMemory<byte>
+SharedKernel.Secrets.ReplaceSettings.Plaintext.init -> void
+SharedKernel.Secrets.ReplaceSettings.ReceiptName.get -> string!
+SharedKernel.Secrets.ReplaceSettings.ReceiptName.init -> void
+SharedKernel.Secrets.ReplaceSettings.ReplaceSettings() -> void
+SharedKernel.Secrets.ReplaceSettings.RulesRoot.get -> string?
+SharedKernel.Secrets.ReplaceSettings.RulesRoot.init -> void
+SharedKernel.Secrets.ReplaceSettings.SameAudienceFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.ReplaceSettings.SameAudienceFiles.init -> void
+SharedKernel.Secrets.ReplaceSettings.StateDirectory.get -> string!
+SharedKernel.Secrets.ReplaceSettings.StateDirectory.init -> void
+SharedKernel.Secrets.RunSettings
+SharedKernel.Secrets.RunSettings.<Clone>$() -> SharedKernel.Secrets.RunSettings!
+SharedKernel.Secrets.RunSettings.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.RunSettings.Arguments.init -> void
+SharedKernel.Secrets.RunSettings.Equals(SharedKernel.Secrets.RunSettings? other) -> bool
+SharedKernel.Secrets.RunSettings.HostEnvironment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Secrets.RunSettings.HostEnvironment.init -> void
+SharedKernel.Secrets.RunSettings.IdentityPath.get -> string!
+SharedKernel.Secrets.RunSettings.IdentityPath.init -> void
+SharedKernel.Secrets.RunSettings.PassedVariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.RunSettings.PassedVariableNames.init -> void
+SharedKernel.Secrets.RunSettings.Program.get -> string!
+SharedKernel.Secrets.RunSettings.Program.init -> void
+SharedKernel.Secrets.RunSettings.RunSettings() -> void
+SharedKernel.Secrets.RunSettings.Secret.get -> string!
+SharedKernel.Secrets.RunSettings.Secret.init -> void
+SharedKernel.Secrets.RunSettings.VariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Secrets.RunSettings.VariableNames.init -> void
+SharedKernel.Secrets.SecretsRepository.Run(SharedKernel.Secrets.RunSettings! settings, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Secrets.SopsDocumentReplacement
 static SharedKernel.Secrets.AgeIdentityRef.Create(string? value, string! field = "identity") -> SharedKernel.Results.Result<SharedKernel.Secrets.AgeIdentityRef!>
 const SharedKernel.Secrets.AgeIdentityRef.MaxLength = 4096 -> int
 SharedKernel.Secrets.AgeIdentityRef.Path.get -> string!
@@ -157,10 +209,15 @@ SharedKernel.Secrets.RotateSettings.IdentityPath.get -> string?
 SharedKernel.Secrets.RotateSettings.IdentityPath.init -> void
 SharedKernel.Secrets.RotateSettings.RotateSettings() -> void
 override SharedKernel.Secrets.RotateSettings.ToString() -> string!
+static SharedKernel.Secrets.ReplaceSettings.operator !=(SharedKernel.Secrets.ReplaceSettings? left, SharedKernel.Secrets.ReplaceSettings? right) -> bool
+static SharedKernel.Secrets.ReplaceSettings.operator ==(SharedKernel.Secrets.ReplaceSettings? left, SharedKernel.Secrets.ReplaceSettings? right) -> bool
 static SharedKernel.Secrets.RotateSettings.operator !=(SharedKernel.Secrets.RotateSettings? left, SharedKernel.Secrets.RotateSettings? right) -> bool
 static SharedKernel.Secrets.RotateSettings.operator ==(SharedKernel.Secrets.RotateSettings? left, SharedKernel.Secrets.RotateSettings? right) -> bool
 SharedKernel.Secrets.SecretBytes
 SharedKernel.Secrets.SecretBytes.AsSpan() -> System.ReadOnlySpan<byte>
+static SharedKernel.Secrets.RunSettings.InheritedVariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Secrets.RunSettings.operator !=(SharedKernel.Secrets.RunSettings? left, SharedKernel.Secrets.RunSettings? right) -> bool
+static SharedKernel.Secrets.RunSettings.operator ==(SharedKernel.Secrets.RunSettings? left, SharedKernel.Secrets.RunSettings? right) -> bool
 static SharedKernel.Secrets.SecretBytes.CopyOf(System.ReadOnlySpan<byte> bytes) -> SharedKernel.Secrets.SecretBytes!
 SharedKernel.Secrets.SecretBytes.Dispose() -> void
 SharedKernel.Secrets.SecretBytes.IsDisposed.get -> bool
@@ -234,6 +291,7 @@ SharedKernel.Secrets.SopsEditSession.SopsEditSession() -> void
 SharedKernel.Secrets.SopsEditSession.TerminalEnvironment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Secrets.SopsEditSession.TerminalEnvironment.init -> void
 override SharedKernel.Secrets.SopsEditSession.ToString() -> string!
+static SharedKernel.Secrets.SopsDocumentReplacement.Replace(string! root, SharedKernel.Secrets.SecretsPrograms! programs, SharedKernel.Secrets.ReplaceSettings! settings, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Secrets.ReplaceOutcome>>!
 static SharedKernel.Secrets.SopsEditSession.operator !=(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
 static SharedKernel.Secrets.SopsEditSession.operator ==(SharedKernel.Secrets.SopsEditSession? left, SharedKernel.Secrets.SopsEditSession? right) -> bool
 SharedKernel.Secrets.SopsFileReader
