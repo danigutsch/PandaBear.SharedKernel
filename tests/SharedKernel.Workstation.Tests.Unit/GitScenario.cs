@@ -58,6 +58,9 @@ internal sealed class GitScenario : IDisposable
     /// <summary>Returns the lines that include a file.</summary>
     public static string Include(string file) => $"[include]\n    path = ~/{file}\n";
 
+    /// <summary>Creates what decides the place of a helper for the managed address.</summary>
+    public static GitHelperOrder Order(GitProgram program) => new(program, new GitCredentialDeclaration(Address, "helper", "reset"), static _ => { });
+
     /// <summary>Writes the global configuration. A name in braces becomes the path of a helper with that name.</summary>
     public GitScenario WithConfig(string content) => With(Config, content);
 

@@ -53,6 +53,43 @@ public sealed class PowerShellProgramTests
         File.Exists(seen).ShouldBeFalse();
     }
 
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(ReportedProfileScenario.IsAvailable), Skip = ReportedProfileScenario.UnavailableReason)]
+    public async Task A_shell_outside_linux_ignores_the_case_of_a_path()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        const string other = "Set-Variable -Name IsLinux -Value $false -Force -Scope Global";
+        PowerShellProgram program = new(home.Home)
+        {
+            Executable = home.Program("pwsh", $"exec '{PathExecutableResolver.Default.Find("pwsh")}' \"$1\" \"$2\" \"$3\" \"$4\" '{other}; '\"$5\"\n"),
+        };
+
+        // Act
+        var syntax = await program.Read(new PowerShellQuery(". '/example/NAME.ps1'", [], ["/example/other.ps1", "/example/name.ps1"]), TestContext.Current.CancellationToken);
+
+        // Assert
+        syntax.Sources.ShouldBe([1]);
+    }
+
+    [UnixFact]
+    public async Task Only_the_runtime_directory_can_come_from_the_caller()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", "env") };
+        string[] known =
+        [
+            "DOTNET_ROOT", "HOME", "OLDPWD", "PATH", "POWERSHELL_TELEMETRY_OPTOUT", "POWERSHELL_UPDATECHECK", "PWD", "SHLVL", "XDG_CACHE_HOME", "XDG_DATA_HOME", "_",
+        ];
+
+        // Act
+        var output = await program.Profile(TestContext.Current.CancellationToken);
+
+        // Assert
+        var names = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Split('=')[0]);
+        names.Except(known).ShouldBeEmpty();
+    }
+
     [UnixTheory]
     [InlineData("printf 'null'")]
     [InlineData("printf 'example-value'")]

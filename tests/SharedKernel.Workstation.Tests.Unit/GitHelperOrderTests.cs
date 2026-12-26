@@ -157,8 +157,7 @@ public sealed class GitHelperOrderTests
         {
             Executable = git.Home.Program("git", $"printf '%s\\n' \"$@\" >> '{seen}'\nexec /usr/bin/git \"$@\"\n"),
         };
-        GitHelperOrder order = new(program, new GitCredentialDeclaration(Address, "helper", "reset"), static _ => { });
-        Func<Task> decide = async () => await order.Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
+        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
 
         // Act
         var exception = await decide.ShouldThrow<InvalidOperationException>();
@@ -167,6 +166,50 @@ public sealed class GitHelperOrderTests
         exception.Message.ShouldStartWith($"Git refuses a credential setting of {git.Home.PathOf(Config)}: ", StringComparison.Ordinal);
         exception.Message.ShouldNotContain("example-password", StringComparison.Ordinal);
         git.Home.Installed("seen").ShouldNotContain("git.example.invalid", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task An_old_git_gets_no_credential_question()
+    {
+        // Arrange
+        using GitScenario git = new();
+        var seen = git.Home.PathOf("seen");
+        git.WithConfig("[credential]\n helper = {all}\n");
+        GitProgram program = new(git.Home.Home)
+        {
+            Executable = git.Home.Program("git", $"echo \"$@\" >> '{seen}'\n[ \"$1\" = --version ] && {{ echo 'git version 2.31.1'; exit 0; }}\nexec /usr/bin/git \"$@\"\n"),
+        };
+        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await decide.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("Git 2.32 or later is needed to find the place of the credential helper. An older one would run the helpers of the user.");
+        git.Home.Installed("seen").ShouldBe("--version\n");
+    }
+
+    [UnixFact]
+    public async Task An_unsafe_temporary_directory_gets_no_credential_question()
+    {
+        // Arrange
+        using GitScenario git = new();
+        using HomeScenario shared = new();
+        File.SetUnixFileMode(shared.Home, StuckScenario.Mode("777"));
+        var seen = git.Home.PathOf("seen");
+        GitProgram program = new(git.Home.Home)
+        {
+            Executable = git.Home.Program("git", $"echo \"$@\" >> '{seen}'\nexec /usr/bin/git \"$@\"\n"),
+            Scratch = new ScratchDirectory(shared.Home),
+        };
+        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await decide.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldStartWith($"{shared.Home} cannot hold private files.", StringComparison.Ordinal);
+        git.Home.Installed("seen").ShouldNotContain("credential fill", StringComparison.Ordinal);
     }
 
     [UnixFact]

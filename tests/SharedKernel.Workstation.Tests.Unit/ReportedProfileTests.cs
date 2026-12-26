@@ -74,6 +74,22 @@ public sealed class ReportedProfileTests
     }
 
     [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    public async Task A_reported_path_that_names_the_managed_file_again_changes_one_file()
+    {
+        // Arrange
+        using ReportedProfileScenario profiles = new();
+        profiles.Home.WithInstalled(Target, "$mine = 1\n");
+        Directory.CreateSymbolicLink(profiles.Home.PathOf("documents"), profiles.Home.PathOf("Documents"));
+
+        // Act
+        var observation = await StepRun.Plan(profiles.Step(profiles.Home.PathOf($"documents/PowerShell/{Name}")));
+
+        // Assert
+        observation.Reason.ShouldBeNull();
+        observation.Descriptions().ShouldBe([$"update {Target}"]);
+    }
+
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
     public async Task A_line_that_runs_a_path_of_another_case_does_not_run_the_managed_profile()
     {
         // Arrange

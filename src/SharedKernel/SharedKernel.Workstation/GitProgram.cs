@@ -17,6 +17,9 @@ internal sealed class GitProgram(string home)
     /// <summary>Gets the longest that one Git command may run.</summary>
     public TimeSpan Limit { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Gets where the settings for a question about a credential helper are.</summary>
+    public ScratchDirectory Scratch { get; init; } = ScratchDirectory.Default;
+
     /// <summary>Gets the home directory.</summary>
     public string Home { get; } = home;
 
@@ -52,29 +55,34 @@ internal sealed class GitProgram(string home)
         return exitCode == 0 ? null : Reason(error) ?? string.Create(CultureInfo.InvariantCulture, $"Git exited with {exitCode}");
     }
 
+    /// <summary>Checks that Git can get a question about credential helpers.</summary>
+    /// <param name="cancellationToken">Cancels the question.</param>
+    /// <exception cref="InvalidOperationException">Git ignores the settings that it is given, and would run the helpers of the user.</exception>
+    public async Task RequireGivenConfiguration(CancellationToken cancellationToken)
+    {
+        var (_, output, _) = await Run(Start(["--version"]), default, "its version", cancellationToken).ConfigureAwait(false);
+        if (!GitVersion.ReadsGivenConfiguration(output))
+        {
+            throw new InvalidOperationException("Git 2.32 or later is needed to find the place of the credential helper. An older one would run the helpers of the user.");
+        }
+    }
+
     /// <summary>
     /// Runs <c>git credential fill</c> for an address with exactly the given settings. A key can have a password, so the settings are in a
     /// temporary file that only the owner can read, and neither in an argument nor in a variable, which the programs that Git starts get too.
     /// </summary>
     /// <returns>Whether Git answered, and its error output.</returns>
-    public async Task<(bool IsAnswered, string Error)> Fill(string address, IReadOnlyList<(string Key, string Value)> settings, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">Another account could replace the file.</exception>
+    public async Task<(bool IsAnswered, string Error)> Fill(
+        string address, IReadOnlyList<(string Key, string Value)> settings, CancellationToken cancellationToken) => await Scratch.Use(async directory =>
     {
-        // WHY: On Unix the new directory has the permissions 0700.
-        var directory = Directory.CreateTempSubdirectory("sharedkernel-workstation-");
-        try
-        {
-            var file = Path.Join(directory.FullName, "config");
-            SecureFile.WriteAllText(file, string.Concat(settings.Select(static setting => GitText.Entry(setting.Key, setting.Value))), overwrite: false, cancellationToken);
-            var start = Start(["credential", "fill"]);
-            start.Environment["GIT_CONFIG_GLOBAL"] = file;
-            var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", cancellationToken).ConfigureAwait(false);
-            return (exitCode == 0, error);
-        }
-        finally
-        {
-            directory.Delete(recursive: true);
-        }
-    }
+        var file = Path.Join(directory, "config");
+        SecureFile.WriteAllText(file, string.Concat(settings.Select(static setting => GitText.Entry(setting.Key, setting.Value))), overwrite: false, cancellationToken);
+        var start = Start(["credential", "fill"]);
+        start.Environment["GIT_CONFIG_GLOBAL"] = file;
+        var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", cancellationToken).ConfigureAwait(false);
+        return (exitCode == 0, error);
+    }).ConfigureAwait(false);
 
     /// <summary>Returns the text of the first <c>fatal:</c> line without a password that an address in it can have, or <see langword="null"/>.</summary>
     public static string? Reason(string error)

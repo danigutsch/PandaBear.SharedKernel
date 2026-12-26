@@ -111,6 +111,44 @@ public sealed class PrivateReceiptTests
     }
 
     [UnixFact]
+    public async Task A_signing_key_of_the_document_does_not_depend_on_the_host()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        const string document = """{ "git": { "name": "Example", "email": "one@example.invalid", "signingKey": "~/.ssh/own.pub" } }""";
+        PrivateFile identity = new(".config/git/identity", "git-identity", "git", signingKeys: ["~/.ssh/first.pub", "~/.ssh/second.pub"]);
+        _ = await StepRun.Apply(scenario.Step(document, Revision, identity));
+
+        // Act
+        scenario.Home.WithInstalled(".ssh/first.pub", "disposable");
+        var isDelivered = await scenario.IsDelivered(Revision, identity);
+
+        // Assert
+        isDelivered.ShouldBeTrue();
+        await StepRun.ShouldBeSatisfied(scenario.Step(document, Revision, identity));
+        scenario.Home.Installed(Receipt).ShouldNotContain(".pub", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{\"files\":1}")]
+    public async Task A_damaged_receipt_covers_nothing(string content)
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        scenario.Home.WithInstalled(Receipt, content);
+
+        // Act
+        var isDelivered = await scenario.IsDelivered(Revision, Raw);
+
+        // Assert
+        isDelivered.ShouldBeFalse();
+    }
+
+    [UnixFact]
     public async Task Values_that_differ_leave_receipts_that_differ_only_in_the_files_themselves()
     {
         // Arrange

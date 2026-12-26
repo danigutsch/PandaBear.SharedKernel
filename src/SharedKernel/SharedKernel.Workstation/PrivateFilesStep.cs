@@ -61,7 +61,7 @@ public sealed class PrivateFilesStep : IConvergenceStep
         ArgumentNullException.ThrowIfNull(revision);
         var directory = Validate(declaration, home, revision);
         var receipt = await HomeWrite.Observe(Descent(directory, declaration.Receipt), cancellationToken).ConfigureAwait(false);
-        return receipt is not null && receipt.Content.Span.SequenceEqual(PrivateReceipt.Of(declaration, directory, revision)?.ToBytes());
+        return receipt is not null && PrivateReceipt.IsCurrent(receipt.Content.Span, declaration, directory, revision);
     }
 
     /// <inheritdoc />
@@ -120,7 +120,7 @@ public sealed class PrivateFilesStep : IConvergenceStep
     /// <summary>Writes the receipt after the files. A run that stopped before leaves the former receipt, which then names other files.</summary>
     private async Task Record(string revision, CancellationToken cancellationToken)
     {
-        var receipt = PrivateReceipt.Of(_declaration, _home, revision) ?? throw new InvalidOperationException("A delivered file is missing or not private. Run the command again.");
+        var receipt = PrivateReceipt.Of(_declaration, _home, revision, _content.Keyed(_declaration.Files)) ?? throw new InvalidOperationException("A delivered file is missing or not private. Run the command again.");
         var descent = Descent(_home, _declaration.Receipt);
         if (Access is { } access)
         {

@@ -20,6 +20,14 @@ internal sealed class PrivateContent(PrivateDocument document, string home)
         _ => TemplateText.Utf8.GetBytes(Text(document.Value(files[0].Member), files[0].Member)),
     };
 
+    /// <summary>Returns the targets whose content has the signing key that the host chose, and not one of the document.</summary>
+    /// <param name="files">The declared files, which can be rendered.</param>
+    public IEnumerable<string> Keyed(IReadOnlyList<PrivateFile> files) => files
+        .Where(file => file.Format == PrivateFile.GitIdentity && !HasSigningKey(document.Value(file.Member)))
+        .Select(static file => file.Target);
+
+    private static bool HasSigningKey(JsonElement identity) => identity.TryGetProperty("signingKey", out _);
+
     private static string Text(JsonElement value, string path) => value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text
         ? text
         : throw new InvalidOperationException($"The member {path} of the decrypted document must be a text that is not empty.");
@@ -53,7 +61,7 @@ internal sealed class PrivateContent(PrivateDocument document, string home)
         StringBuilder content = new("[user]\n");
         content.Append("\tname = ").Append(Quoted("name")).Append('\n');
         content.Append("\temail = ").Append(Quoted("email")).Append('\n');
-        if (identity.TryGetProperty("signingKey", out _))
+        if (HasSigningKey(identity))
         {
             content.Append("\tsigningkey = ").Append(Quoted("signingKey")).Append('\n');
         }
