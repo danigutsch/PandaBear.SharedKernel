@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SharedKernel.Repositories;
+namespace SharedKernel.CI;
 
 /// <summary>
 /// Source-generated metadata for the action pin manifest. Property names are camelCase; an unknown or repeated

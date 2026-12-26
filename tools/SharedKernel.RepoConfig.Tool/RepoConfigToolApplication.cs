@@ -372,8 +372,8 @@ internal static class RepoConfigToolApplication
     /// <summary>Verifies the pinned third-party Actions against the manifest and returns 0 when they match, otherwise reports issues and returns 1.</summary>
     public static async Task<int> VerifyActionPins(string rootPath, string? manifestPath, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var issues = await ActionPinVerifier.Verify(rootPath, manifestPath, ct).ConfigureAwait(false);
-        if (issues.Count == 0)
+        var issues = await ActionPinCheck.Run(rootPath, manifestPath, ct).ConfigureAwait(false);
+        if (issues.Length == 0)
         {
             await output.WriteLineAsync("Action pins match the manifest.".AsMemory(), ct).ConfigureAwait(false);
             return 0;

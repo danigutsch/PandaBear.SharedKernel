@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -8,6 +9,8 @@ namespace SharedKernel.Repositories;
 /// <summary>Renders the pull request workflow selected by the caller's forge and pinned CI policy.</summary>
 internal static class ForgeCiProfile
 {
+    private static readonly SearchValues<char> LowercaseHex = SearchValues.Create("0123456789abcdef");
+
     private const string HttpsPrefix = "https://";
 
     private static readonly JsonDocumentOptions PolicyOptions = new() { AllowDuplicateProperties = false, MaxDepth = 4 };
@@ -125,7 +128,7 @@ internal static class ForgeCiProfile
 
         var at = reference.IndexOf('@', StringComparison.Ordinal);
         var pathStart = reference.IndexOf('/', HttpsPrefix.Length, StringComparison.Ordinal);
-        if (pathStart < 0 || at <= pathStart || !ActionPinVerifier.IsFullCommitSha(reference.AsSpan(at + 1)))
+        if (pathStart < 0 || at <= pathStart || !IsFullCommitSha(reference.AsSpan(at + 1)))
         {
             throw InvalidAction(field);
         }
@@ -175,4 +178,6 @@ internal static class ForgeCiProfile
 
     private static InvalidOperationException InvalidAction(string field) =>
         new($"CI policy {field} must be an absolute HTTPS action URL pinned to a full 40-character lowercase commit SHA.");
+
+    private static bool IsFullCommitSha(ReadOnlySpan<char> value) => value.Length == 40 && !value.ContainsAnyExcept(LowercaseHex);
 }

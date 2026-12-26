@@ -38,7 +38,7 @@ public static partial class WorkflowPins
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         root = Path.GetFullPath(root);
-        List<string> problems = [];
+        List<WorkflowPinProblem> problems = [];
         var (found, actions) = Files(root, workflows, problems);
         var read = found.Concat(actions).Select(file => Relative(root, file)).ToHashSet(StringComparer.Ordinal);
         foreach (var file in found)
@@ -51,7 +51,7 @@ public static partial class WorkflowPins
             await WorkflowPinRules.VerifyFile(new WorkflowPinDocument(Relative(root, file), read, problems), file, action: true, ct).ConfigureAwait(false);
         }
 
-        return new WorkflowPinResult(found.Count + actions.Count, [.. problems.Distinct(StringComparer.Ordinal)]);
+        return new WorkflowPinResult(found.Count + actions.Count, [.. problems.Select(static problem => problem.ToString()).Distinct(StringComparer.Ordinal)]);
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ public static partial class WorkflowPins
     /// The root has no workflow directory or no workflow file, or <paramref name="workflows"/> is not an existing
     /// repository-relative directory.
     /// </exception>
-    internal static (List<string> Workflows, List<string> Actions) Files(string root, string? workflows, List<string> problems)
+    internal static (List<string> Workflows, List<string> Actions) Files(string root, string? workflows, List<WorkflowPinProblem> problems)
     {
         workflows = workflows?.Replace('\\', '/').TrimEnd('/');
         if (workflows is not null && !Directory.Exists(RepositoryPath.Parse(workflows).ResolveUnder(root)))
@@ -84,7 +84,7 @@ public static partial class WorkflowPins
         foreach (var directory in directories)
         {
             var before = found.Count;
-            Collect(root, RepositoryPath.Parse(directory).ResolveUnder(root), IsForge(directory + "/"), static name => IsYaml(name), found, problems);
+            Collect(root, RepositoryPath.Parse(directory).ResolveUnder(root), IsForge(directory + "/"), IsYaml, found, problems);
             if (found.Count == before && string.Equals(directory, workflows, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("--workflows holds no workflow file: " + ControlCharacters.Escape(directory));
@@ -99,14 +99,19 @@ public static partial class WorkflowPins
         List<string> actions = [];
         foreach (var directory in ForgeDirectories.Select(forge => RepositoryPath.Parse(forge + "actions").ResolveUnder(root)).Where(Directory.Exists))
         {
-            Collect(root, directory, recurse: true, static name => name.Equals("action.yml", StringComparison.OrdinalIgnoreCase) || name.Equals("action.yaml", StringComparison.OrdinalIgnoreCase), actions, problems);
+            Collect(root, directory, recurse: true, IsActionFile, actions, problems);
         }
 
         return (found, actions);
     }
 
-    private static bool IsYaml(string path) =>
+    /// <summary>Checks whether the file name has a YAML extension.</summary>
+    internal static bool IsYaml(string path) =>
         Path.GetExtension(path) is var extension && (extension.Equals(".yml", StringComparison.OrdinalIgnoreCase) || extension.Equals(".yaml", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Checks whether the file name is that of an action file.</summary>
+    internal static bool IsActionFile(string name) =>
+        name.Equals("action.yml", StringComparison.OrdinalIgnoreCase) || name.Equals("action.yaml", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Checks whether the root-relative path is under a directory that Forgejo reads.</summary>
     internal static bool IsForge(string relative) => ForgeDirectories.Any(forge => relative.StartsWith(forge, StringComparison.Ordinal));
@@ -114,8 +119,11 @@ public static partial class WorkflowPins
     /// <summary>Returns <paramref name="path"/> relative to <paramref name="root"/> with <c>/</c> between its segments.</summary>
     internal static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
 
-    // Lists the wanted files in name order. A linked directory is reported and not entered; a linked file is listed and refused when it is read.
-    private static void Collect(string root, string directory, bool recurse, Func<string, bool> wanted, List<string> files, List<string> problems)
+    /// <summary>
+    /// Lists the wanted files of <paramref name="directory"/> in name order. A linked directory is reported and not
+    /// entered; a linked file is listed and refused when it is read.
+    /// </summary>
+    internal static void Collect(string root, string directory, bool recurse, Func<string, bool> wanted, List<string> files, List<WorkflowPinProblem> problems)
     {
         foreach (var entry in new DirectoryInfo(directory).EnumerateFileSystemInfos().OrderBy(static entry => entry.Name, StringComparer.Ordinal))
         {
@@ -128,7 +136,7 @@ public static partial class WorkflowPins
             }
             else if (recurse && entry.LinkTarget is not null)
             {
-                problems.Add($"{ControlCharacters.Escape(Relative(root, entry.FullName))}:1: The directory is a link, so it cannot be checked.");
+                problems.Add(new WorkflowPinProblem(ControlCharacters.Escape(Relative(root, entry.FullName)), 1, "The directory is a link, so it cannot be checked."));
             }
             else if (recurse)
             {
