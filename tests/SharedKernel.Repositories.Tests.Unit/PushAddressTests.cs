@@ -73,4 +73,18 @@ public sealed class PushAddressTests
         // Assert
         isAccepted.ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("ssh://", "@example.invalid/owner/name.git")]
+    [InlineData("", "@example.invalid:owner/name.git")]
+    public void A_user_name_has_at_most_64_characters(string prefix, string suffix)
+    {
+        // Act
+        var longest = PushAddress.IsAccepted(prefix + new string('u', 64) + suffix);
+        var longer = PushAddress.IsAccepted(prefix + new string('u', 65) + suffix);
+
+        // Assert
+        longest.ShouldBeTrue();
+        longer.ShouldBeFalse();
+    }
 }

@@ -975,8 +975,8 @@ of the branch. The commit has the tree of the branch, the author of its first co
   reference that follows the push, and the remote commit that the push may replace. Every line of the message starts with
   `  | `, and the summary is repeated below it, so a message cannot pass for the output of the command.
   Control characters are escaped, such as `\u202E`, and a backslash is doubled. In a detail, every space after another one
-  and every unusual blank are escaped, too. An author or committer of more than 200 characters ends with
-  `\... (cut, <n> characters)`, and the review value covers all of it. No other value is cut: a branch, base, remote name,
+  and every unusual blank are escaped, too, and so is a space at the end. An author of more than 200 characters ends with
+  `\... (cut, <n> characters)`, and the review value covers all of it. No other value is cut: a committer, branch, base, remote name,
   push target, tracking reference or address of more than 200 characters is refused as too long to review.
 - `sign-branch` names the push address, and the address of a base on another remote, before it connects to them, also with `--force`.
   Stop it when a host is not the one that you expect, before you confirm a key or enter a password.
@@ -1005,7 +1005,9 @@ of the branch. The commit has the tree of the branch, the author of its first co
   branch without a remote-tracking upstream, and staged changes. Unstaged changes and untracked files are no obstacle
   and stay as they are: the signed commit has the tree of the reviewed one, and the run neither compares nor changes a file of the working tree.
 - The upstream branch does not have to exist: the preview then shows `remote commit: none (the branch is created)`, and the push
-  succeeds only while the remote still has no branch of that name. A branch that appeared since is refused. Configure the
+  succeeds only while the remote still has no branch of that name. A branch that appeared since is refused. The upstream
+  branch must have the name of the local branch then. A remote without a default branch is refused, because a first branch
+  would become the default: publish the default branch first. Configure the
   upstream of a branch that was never pushed with `git config branch.<name>.remote <remote>` and
   `git config branch.<name>.merge refs/heads/<name>`, because `git branch --set-upstream-to` needs a fetched branch. There is no
   option for the remote, so the destination always comes from one place. When a fetched branch is gone from the remote, remove
@@ -1019,7 +1021,7 @@ of the branch. The commit has the tree of the branch, the author of its first co
   gets new commits first, the reference of the earlier attempt stays; list such references with
   `git for-each-ref refs/signing`.
 - The upstream needs exactly one push address: an `https://` URL without a user name, or an `ssh://` URL or `host:path`
-  without a password. Every other address is refused, such as `http://`, `git://`, `file://`, a local path or a remote
+  without a password and with a user name of at most 64 characters. Every other address is refused, such as `http://`, `git://`, `file://`, a local path or a remote
   helper like `ext::`. Set `remote.<name>.pushurl` to the final address when several `insteadOf` rules apply to it.
 - With a GPG key, `user.signingkey` can be a fingerprint, a key ID or an address, but it must select exactly one secret key.
   The key must be certified in your keyring: a good signature of a key with unknown validity is not trusted. Your own
@@ -1050,6 +1052,13 @@ write your configuration, so its commits cannot be signed with a configuration t
 
 A file of `gpg.ssh.allowedSignersFile`, `gpg.ssh.revocationFile` or an SSH `user.signingkey` inside the working tree or the
 Git directory is refused, too, also when only a link leads there.
+
+A program inside the working tree or the Git directory is refused as well, also when your own configuration names it or only
+a link leads there. This covers `gpg.program`, `gpg.*.program`, `core.sshCommand`, `core.askPass`, `core.gitProxy`,
+`core.editor`, `credential.helper` and `credential.*.helper` of your configuration, and the variables `GIT_SSH`,
+`GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`. Name such a program by its full path, by
+one that starts with `~/`, or by its name alone; a path with a shell variable is refused. Only the program itself is
+checked, not its arguments: do not configure `sh <file>` with a file of the repository.
 
 No program is looked up in the repository: the commands and everything that they start get a `PATH` without relative directories and
 without those inside the working tree or the Git directory, such as an activated `.venv/bin` or `node_modules/.bin`. Every

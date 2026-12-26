@@ -81,15 +81,14 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
     /// Checks the base on its remote. Returns the tip that the push may replace, or <see langword="null"/> when it creates the
     /// branch, and the base, with a warning when the push remote does not have it.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The base is not published, or the fetched branch is gone.</exception>
+    /// <exception cref="InvalidOperationException">The base is not published, or the remote must not get the branch.</exception>
     private async Task<(string? RemoteTip, SigningBase Start)> ReadTips(
         SigningBase start, SigningUpstream upstream, SigningRemote remote, SigningRemote? baseRemote, CancellationToken cancellationToken)
     {
         var (remoteTip, baseTip, defaultTip) = await remote.ReadTips(upstream.Target, start.Branch, cancellationToken).ConfigureAwait(false);
-        if (remoteTip is null && upstream.FetchedTip is not null)
+        if (remoteTip is null)
         {
-            throw new InvalidOperationException(
-                "The selected remote branch no longer exists. To create it again, remove its tracking reference first, for example with git fetch --prune.");
+            upstream.RequireCreatable(branch);
         }
 
         if (baseRemote is null)
@@ -163,6 +162,6 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
         var isFollowed = await git.Succeeds(
             ["update-ref", "-m", "sign-branch push", upstream.Tracking, commit, upstream.FetchedTip ?? string.Empty], cancellationToken).ConfigureAwait(false);
         var message = isFollowed ? $"Published {commit}." : $"Published {commit}. Fetch {upstream.Remote} to refresh its tracking reference.";
-        await output.WriteLineAsync(SigningRefusal.Escape(message).AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync(SigningPreview.Render(message).AsMemory(), cancellationToken).ConfigureAwait(false);
     }
 }

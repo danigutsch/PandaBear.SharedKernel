@@ -45,7 +45,9 @@ internal sealed class SigningRemote
     /// <param name="target">The complete name of the branch.</param>
     /// <param name="baseBranch">The complete name of the base on the remote, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    /// <exception cref="InvalidOperationException">The branch is the default branch of the remote.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The branch is the default branch of the remote, or it would become that, because the remote has none yet.
+    /// </exception>
     public async Task<(string? Tip, string? BaseTip, string? DefaultTip)> ReadTips(string target, string? baseBranch, CancellationToken cancellationToken)
     {
         var lines = await List(baseBranch is null ? ["HEAD", target] : ["HEAD", target, baseBranch], cancellationToken).ConfigureAwait(false);
@@ -55,7 +57,14 @@ internal sealed class SigningRemote
         }
 
         string[] commits = [.. lines.Where(static line => !line.StartsWith("ref: ", StringComparison.Ordinal))];
-        return (FindTip(lines, target), FindTip(commits, baseBranch), FindTip(commits, "HEAD"));
+        var tip = FindTip(lines, target);
+        if (tip is null && !Array.Exists(lines, static line => line.EndsWith("\tHEAD", StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException(
+                "The remote has no default branch yet, so a first branch would become the default. Publish the default branch first.");
+        }
+
+        return (tip, FindTip(commits, baseBranch), FindTip(commits, "HEAD"));
     }
 
     /// <summary>Returns the tip of a branch, or <see langword="null"/> when the remote does not have it.</summary>
@@ -109,8 +118,8 @@ internal sealed class SigningRemote
         if (!PushAddress.IsAccepted(address))
         {
             throw new InvalidOperationException(
-                $"The {kind} is refused. Use an https://, ssh:// or host:path address without a password or query, "
-                + "and for https also without a user name, and keep credentials in a credential helper.");
+                $"The {kind} is refused. Use an https://, ssh:// or host:path address without a password or query and with a user name of at most 64 characters, "
+                + "and for https without a user name, and keep credentials in a credential helper.");
         }
 
         SigningPreview.RequireReviewable(kind, address);

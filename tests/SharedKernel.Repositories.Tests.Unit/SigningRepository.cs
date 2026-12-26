@@ -39,6 +39,9 @@ internal sealed class SigningRepository : IDisposable
             ["SSH_AUTH_SOCK"] = null,
             ["SSH_ASKPASS"] = null,
             ["GIT_ASKPASS"] = null,
+            ["GIT_SSH"] = null,
+            ["GIT_EDITOR"] = null,
+            ["GIT_PROXY_COMMAND"] = null,
             ["GIT_CONFIG_PARAMETERS"] = null,
             ["GIT_CONFIG_GLOBAL"] = OperatorConfiguration,
             ["GIT_SSH_COMMAND"] = "sh " + FakeExecutable.Quote(At("ssh").Replace('\\', '/')),
@@ -134,6 +137,9 @@ internal sealed class SigningRepository : IDisposable
     /// <summary>Returns a path beside the checkout.</summary>
     public string At(string name) => Path.Join(_root.Path, name);
 
+    /// <summary>Returns a path beside the checkout as a shell reads it on every platform, with escapes of the name kept.</summary>
+    public string SlashAt(string name) => _root.Path.Replace('\\', '/') + "/" + name;
+
     /// <summary>Runs Git in the checkout and returns its output.</summary>
     public async Task<string> Git(params string[] arguments) => await Git(Checkout, arguments);
 
@@ -219,9 +225,9 @@ internal sealed class SigningRepository : IDisposable
         return Address.Replace(Path.GetFileName(Origin), name, StringComparison.Ordinal);
     }
 
-    /// <summary>Returns the push address of the bare remote with a user name that makes it as long as wanted.</summary>
+    /// <summary>Returns the push address of the bare remote with a host name that makes it as long as wanted.</summary>
     public string AddressOfLength(int length) =>
-        Address.Replace("git@", new string('u', length - Address.Length + "git".Length) + "@", StringComparison.Ordinal);
+        Address.Replace("example.", new string('h', length - Address.Length + "example".Length) + ".", StringComparison.Ordinal);
 
     /// <summary>Adds and fetches a second remote <c>upstream</c> with the same commits, and returns its address.</summary>
     public async Task<string> AddUpstream()
@@ -401,11 +407,13 @@ internal sealed class SigningRepository : IDisposable
     }
 
     /// <summary>Lets someone else publish a commit after the signer checked the remote and before it pushes.</summary>
+    /// <param name="commit">The commit, or <see langword="null"/> for one on top of the topic.</param>
+    /// <returns>The commit.</returns>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    public async Task<string> PublishBeforePush()
+    public async Task<string> PublishBeforePush(string? commit = null)
     {
         var original = await Id("HEAD");
-        var concurrent = await ConcurrentCommit();
+        var concurrent = commit ?? await ConcurrentCommit();
         await MoveOrigin(concurrent);
         await MoveOrigin(original);
         var program = At("overtaken-git");

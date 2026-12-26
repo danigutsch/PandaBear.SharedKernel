@@ -11,19 +11,22 @@ internal static class SigningPreview
 
     private const int MaxDetailLength = 200;
 
-    private static readonly string[] FreeTextLabels = ["author", "committer"];
+    private const string FreeTextLabel = "author";
 
     /// <summary>Writes that a commit needs no signature, and which one it is, because it can be another one than the reviewed one.</summary>
     public static async Task WriteSigned(TextWriter output, string branch, string commit, CancellationToken cancellationToken) =>
-        await output.WriteLineAsync($"Nothing to sign: {SigningRefusal.Escape(branch)} is at {commit}, which has your signature.".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync($"Nothing to sign: {Render(branch)} is at {commit}, which has your signature.".AsMemory(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Returns the line of a detail. Blank characters that could push the rest of the value to the start of another line are
-    /// escaped. An author or committer of more than 200 characters is cut with a marker that no value can contain, because a
+    /// escaped, and so is one at its end. An author of more than 200 characters is cut with a marker that no value can contain, because a
     /// backslash of a value is doubled. Every other value says what is signed or where it goes, and is never cut.
     /// </summary>
     public static string Describe(string label, string value) =>
-        $"{label}: {Render(value, FreeTextLabels.Contains(label, StringComparer.Ordinal) ? MaxDetailLength : int.MaxValue)}";
+        $"{label}: {Render(value, label == FreeTextLabel ? MaxDetailLength : int.MaxValue)}";
+
+    /// <summary>Returns a complete text in one line, with everything escaped that could hide or move a part of it.</summary>
+    public static string Render(string text) => Render(text, int.MaxValue);
 
     /// <summary>Refuses a value that is never cut and whose line would be so long that its end could be missed.</summary>
     /// <param name="name">What the value is.</param>
@@ -31,7 +34,7 @@ internal static class SigningPreview
     /// <exception cref="InvalidOperationException">The value is longer.</exception>
     public static void RequireReviewable(string name, string value)
     {
-        var length = Render(value, int.MaxValue).Length;
+        var length = Render(value).Length;
         if (length > MaxDetailLength)
         {
             throw new InvalidOperationException(string.Create(
@@ -48,7 +51,7 @@ internal static class SigningPreview
     public static async Task Write(
         TextWriter output, string summary, (string Label, string Value)[] details, string message, CancellationToken cancellationToken)
     {
-        var escaped = Render(summary, int.MaxValue);
+        var escaped = Render(summary);
         string[] lines =
         [
             escaped,
@@ -66,10 +69,12 @@ internal static class SigningPreview
     {
         StringBuilder rendered = new();
         var followsBlank = true;
+        var read = 0;
         foreach (var rune in text.EnumerateRunes())
         {
             var isBlank = IsBlank(rune);
-            var shown = isBlank && (followsBlank || rune.Value != ' ')
+            read += rune.Utf16SequenceLength;
+            var shown = isBlank && (followsBlank || rune.Value != ' ' || read == text.Length)
                 ? "\\u" + rune.Value.ToString("X4", CultureInfo.InvariantCulture)
                 : SigningRefusal.Escape(rune.ToString());
             if (rendered.Length + shown.Length > limit)

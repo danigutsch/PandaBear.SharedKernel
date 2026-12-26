@@ -67,6 +67,8 @@ public sealed class CommitSignerPreviewTests
     [InlineData("Eve    key: planted", "Eve \\u0020\\u0020\\u0020key: planted")]
     [InlineData("Eve\u00a0\u3000\u2800key: planted", "Eve\\u00A0\\u3000\\u2800key: planted")]
     [InlineData("Eve \\u0020 name", "Eve \\\\u0020 name")]
+    [InlineData("Eve ", "Eve\\u0020")]
+    [InlineData("Eve  ", "Eve \\u0020")]
     public void Blank_text_in_a_detail_cannot_push_the_rest_to_another_line(string value, string expected)
     {
         // Act
@@ -104,6 +106,7 @@ public sealed class CommitSignerPreviewTests
     [InlineData("parent")]
     [InlineData("key")]
     [InlineData("key format")]
+    [InlineData("committer")]
     public void A_detail_that_says_what_is_signed_or_where_it_goes_is_never_cut(string label)
     {
         // Arrange
@@ -217,24 +220,67 @@ public sealed class CommitSignerPreviewTests
     }
 
     [Fact]
-    public async Task A_cut_detail_is_reviewed_as_a_whole()
+    public async Task A_cut_author_is_reviewed_as_a_whole()
     {
         // Arrange
-        using var repository = await SigningRepository.WithUnsignedHead();
         var name = new string('n', 300);
-        await repository.Git("config", "user.name", name + "1");
+        SigningReview first = new("sign", "summary", [("author", name + "1")], "message");
+        SigningReview second = new("sign", "summary", [("author", name + "2")], "message");
+        using var firstOutput = new InvariantStringWriter();
+        using var secondOutput = new InvariantStringWriter();
 
         // Act
-        var first = await repository.SignHead();
-        var review = await repository.ReviewHead();
-        await repository.Git("config", "user.name", name + "2");
-        var second = await repository.SignHead();
-        var applied = await repository.SignHead(apply: true, review: review);
+        await first.Write(firstOutput, apply: true, TestContext.Current.CancellationToken);
+        await second.Write(secondOutput, apply: true, TestContext.Current.CancellationToken);
 
         // Assert
-        var lines = first.Output.Split('\n');
-        lines.ShouldContain("committer: " + name[..200] + "\\... (cut, 328 characters)");
-        second.Output.Split('\n').ShouldContain("committer: " + name[..200] + "\\... (cut, 328 characters)");
-        applied.ShouldNeedAnotherReview();
+        firstOutput.ToString().ShouldContain("author: " + name[..200] + "\\... (cut, 301 characters)\n", StringComparison.Ordinal);
+        secondOutput.ToString().ShouldBe(firstOutput.ToString());
+        second.Value.ShouldNotBe(first.Value);
+    }
+
+    [Theory]
+    [InlineData(200, "n")]
+    [InlineData(195, "\u202e")]
+    public async Task A_committer_over_the_limit_is_refused_and_never_cut(int length, string last)
+    {
+        // Arrange
+        const string address = " <operator@example.invalid>";
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var fits = new string('n', length - address.Length - 1);
+
+        // Act
+        await repository.Configure("user.name", fits + last);
+        var accepted = await repository.SignHead();
+        await repository.Configure("user.name", fits + "n" + last);
+        var head = await repository.SignHead();
+        var branch = await repository.SignBranch();
+
+        // Assert
+        accepted.ExitCode.ShouldBe(ToolExitCodes.Failed, accepted.Error);
+        accepted.Output.ShouldContain($"\ncommitter: {fits}{(last == "n" ? last : "\\u202E")}{address}\n", StringComparison.Ordinal);
+        head.ShouldFail(ToolExitCodes.NoResult, "The committer is too long to review: it has 201 characters, and at most 200 are accepted.");
+        branch.ShouldFail(ToolExitCodes.NoResult, "The committer is too long to review");
+    }
+
+    [Fact]
+    public async Task Status_lines_escape_unusual_blanks_in_names()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("branch", "--quiet", "--move", "topic\u3000name");
+        await repository.Git("remote", "rename", "origin", "ori\u00a0gin");
+        var mergeBase = await repository.Id("main");
+        var tracking = Path.Join(repository.Checkout, ".git", "refs", "remotes", "ori\u00a0gin");
+        Directory.CreateDirectory(tracking);
+        await File.WriteAllTextAsync(Path.Join(tracking, "topic.lock"), string.Empty, TestContext.Current.CancellationToken);
+
+        // Act
+        var published = await repository.SignBranch(apply: true, baseRevision: mergeBase);
+        var signed = await repository.SignHead();
+
+        // Assert
+        published.Output.ShouldContain("Fetch ori\\u00A0gin to refresh", StringComparison.Ordinal);
+        signed.Output.ShouldStartWith("Nothing to sign: refs/heads/topic\\u3000name is at ", StringComparison.Ordinal);
     }
 }

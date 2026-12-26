@@ -54,6 +54,24 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
         }
     }
 
+    /// <summary>Refuses to create a branch that was there when it was fetched, or one of another name than the local branch.</summary>
+    /// <param name="branch">The complete name of the local branch.</param>
+    /// <exception cref="InvalidOperationException">The remote must not get the branch.</exception>
+    public void RequireCreatable(string branch)
+    {
+        if (FetchedTip is not null)
+        {
+            throw new InvalidOperationException(
+                "The selected remote branch no longer exists. To create it again, remove its tracking reference first, for example with git fetch --prune.");
+        }
+
+        if (Target != branch)
+        {
+            throw new InvalidOperationException(
+                $"The push would create {Target} on the remote, but the local branch is {branch}. Only a branch of the same name is created. Correct the upstream, or rename the local branch.");
+        }
+    }
+
     /// <summary>
     /// Names the commands that configure an upstream. The name of the branch is part of them only when no shell gives one of
     /// its characters a meaning, because the person copies them.

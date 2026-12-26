@@ -116,6 +116,13 @@ internal sealed class SigningHost(
         }
     }
 
+    /// <summary>Returns a variable as the run inherits it, or <see langword="null"/>.</summary>
+    public string? FindVariable(string name) => FindVariable(environment, name);
+
+    /// <summary>Returns the home directory of the person, which Git and a shell read from <c>HOME</c>.</summary>
+    public string FindHome() =>
+        FindVariable("HOME") is { Length: > 0 } home ? home : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
     /// <summary>Describes a run of <paramref name="command"/>, a name or a fully qualified path, in <paramref name="directory"/>.</summary>
     /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command, or it must not start.</exception>
     public ProcessStartInfo Describe(string command, string directory, IEnumerable<string> arguments)
@@ -167,11 +174,13 @@ internal sealed class SigningHost(
     public async Task<CapturedProcessOutput> Run(ProcessStartInfo start, ReadOnlyMemory<byte> input, bool interactive, CancellationToken cancellationToken) =>
         await (interactive ? _interactiveRunner : _runner).Capture(start, input, MaxStreamBytes, MaxStreamBytes, cancellationToken).ConfigureAwait(false);
 
+    private static string? FindVariable(IReadOnlyDictionary<string, string?> environment, string name) =>
+        environment.TryGetValue(name, out var replaced) ? replaced : Environment.GetEnvironmentVariable(name);
+
     /// <summary>Returns the absolute directories that may hold programs, or <see langword="null"/> when none is left.</summary>
     private static string? FilterSearchPath(IReadOnlyDictionary<string, string?> environment, Func<string, bool>? mayHoldPrograms)
     {
-        var path = environment.TryGetValue(PathVariable, out var replaced) ? replaced : Environment.GetEnvironmentVariable(PathVariable);
-        var directories = (path ?? string.Empty).Split(Path.PathSeparator)
+        var directories = (FindVariable(environment, PathVariable) ?? string.Empty).Split(Path.PathSeparator)
             .Where(directory => Path.IsPathFullyQualified(directory.Trim('"')) && mayHoldPrograms?.Invoke(directory.Trim('"')) != false);
         return string.Join(Path.PathSeparator, directories) is { Length: > 0 } filtered ? filtered : null;
     }

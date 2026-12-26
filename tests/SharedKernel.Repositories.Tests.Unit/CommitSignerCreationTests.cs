@@ -113,6 +113,59 @@ public sealed class CommitSignerCreationTests
 
     [UnixFact]
     [UnsupportedOSPlatform("windows")]
+    public async Task A_branch_that_appears_at_the_base_is_not_moved_although_that_needs_no_force()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        var mergeBase = await repository.PublishBeforePush(await repository.Id("main"));
+        await repository.OriginGit("update-ref", "-d", "refs/heads/topic");
+
+        // Act
+        var run = await repository.SignBranch(apply: true);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Git push failed");
+        var tip = await repository.OriginTip();
+        tip.ShouldBe(mergeBase, "A lease without a commit accepts no existing branch, also not one that the push would only move forward.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_first_branch_of_a_remote_without_a_default_branch_is_refused(bool empty)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        var mergeBase = await repository.Id("main");
+        await repository.OriginGit("symbolic-ref", "HEAD", "refs/heads/topic");
+        if (empty)
+        {
+            await repository.OriginGit("update-ref", "-d", "refs/heads/main");
+        }
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: mergeBase);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The remote has no default branch yet, so a first branch would become the default.");
+    }
+
+    [Fact]
+    public async Task A_branch_is_created_only_under_its_own_name()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        await repository.Git("config", "branch.topic.merge", "refs/heads/release\u202e");
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The push would create refs/heads/release\\u202E on the remote, but the local branch is refs/heads/topic.");
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
     public async Task A_creation_that_the_remote_refused_continues_with_the_same_commit()
     {
         // Arrange

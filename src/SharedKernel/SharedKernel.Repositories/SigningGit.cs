@@ -169,13 +169,18 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
         await Read(["rev-parse", "--verify", commit + "^{tree}"], cancellationToken).ConfigureAwait(false);
 
     /// <summary>Returns the name and address that a new commit names as its committer.</summary>
-    /// <exception cref="InvalidOperationException">The configuration has no identity.</exception>
+    /// <exception cref="InvalidOperationException">The configuration has no identity, or it is too long to review.</exception>
     public async Task<string[]> ReadCommitter(CancellationToken cancellationToken)
     {
         var identity = await Read(["var", "GIT_COMMITTER_IDENT"], cancellationToken).ConfigureAwait(false);
-        return identity.Split('<', '>') is [var name, var email, _]
-            ? [name.TrimEnd(), email]
-            : throw new InvalidOperationException("Git returned an invalid committer.");
+        if (identity.Split('<', '>') is not [var name, var email, _])
+        {
+            throw new InvalidOperationException("Git returned an invalid committer.");
+        }
+
+        string[] committer = [name.TrimEnd(), email];
+        SigningPreview.RequireReviewable("committer", $"{committer[0]} <{committer[1]}>");
+        return committer;
     }
 
     /// <summary>Returns the id of the commit that a revision names.</summary>
