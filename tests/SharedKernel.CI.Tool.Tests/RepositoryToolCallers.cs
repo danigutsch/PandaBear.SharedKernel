@@ -16,6 +16,7 @@ internal static partial class RepositoryToolCallers
         ["$SLICE"] = "library",
         ["$KEEP"] = "3",
         ["$RUN_ID"] = "1",
+        ["$HEAD_SHA"] = "0123456789abcdef0123456789abcdef01234567",
         ["$version"] = "0.1.0-alpha.1.1",
         ["<name>"] = "library",
     };

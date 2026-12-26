@@ -63,7 +63,7 @@ public static class CiTaskGroupWorkflowTests
         // Assert
         triggers.ShouldNotContain("paths:", StringComparison.Ordinal);
         triggers.ShouldNotContain("paths-ignore:", StringComparison.Ordinal);
-        aggregate.ShouldContain("'SharedKernel Validation'", StringComparison.Ordinal);
+        aggregate.ShouldContain("    name: SharedKernel Validation\n", StringComparison.Ordinal);
         aggregate.ShouldContain("always()", StringComparison.Ordinal);
         aggregate.ShouldContain("test \"$SELECTION_RESULT\" = success", StringComparison.Ordinal);
         aggregate.ShouldContain("test \"$QUALITY_RESULT\" = success", StringComparison.Ordinal);

@@ -9,7 +9,7 @@ using SharedKernel.IO;
 namespace SharedKernel.CI.GitHub;
 
 /// <summary>
-/// Reruns cancelled workflow runs of a GitHub repository through the
+/// Reruns workflow runs of a GitHub repository, a cancelled duplicate or the pull request runs of a commit, through the
 /// <see href="https://docs.github.com/rest/actions/workflow-runs">REST workflow runs API</see>. Each request has a
 /// one-minute timeout, and nothing is retried.
 /// </summary>
@@ -90,6 +90,22 @@ public sealed class GitHubWorkflowRuns : IDisposable
         var page = await Get(uri, WorkflowRunJsonContext.Default.WorkflowRunPage, ct).ConfigureAwait(false);
         return page.WorkflowRuns;
     }
+
+    /// <summary>Lists the 100 newest <c>pull_request</c> runs on the commit <paramref name="headSha"/>, of every workflow.</summary>
+    internal async Task<IReadOnlyList<WorkflowRun>> ListPullRequestRuns(string headSha, CancellationToken ct)
+    {
+        var uri = $"{_repositoryUri}/actions/runs?event=pull_request&head_sha={Uri.EscapeDataString(headSha)}&per_page=100";
+        var page = await Get(uri, WorkflowRunJsonContext.Default.WorkflowRunPage, ct).ConfigureAwait(false);
+        return page.WorkflowRuns;
+    }
+
+    /// <summary>Reruns the whole workflow run <paramref name="runId"/>.</summary>
+    internal async Task Rerun(long runId, CancellationToken ct) =>
+        await Send(
+            HttpMethod.Post,
+            string.Create(CultureInfo.InvariantCulture, $"{_repositoryUri}/actions/runs/{runId}/rerun"),
+            HttpStatusCode.Created,
+            ct).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<OpenPullRequest>> ListOpenPullRequests(WorkflowRun run, CancellationToken ct) =>
         await Get(

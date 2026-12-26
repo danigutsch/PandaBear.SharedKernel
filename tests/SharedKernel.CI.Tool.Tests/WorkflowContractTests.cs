@@ -466,6 +466,75 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void The_rerun_label_reruns_the_pull_request_runs_with_the_least_permissions()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflows = Path.Combine(root, ".github", "workflows");
+        var caller = File.ReadAllText(Path.Combine(workflows, "ci-rerun.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var reusable = File.ReadAllText(Path.Combine(workflows, "ci-rerun-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        const string permissions = "\n    permissions:\n      actions: write\n      contents: read\n";
+
+        // Act
+        var callerJob = WorkflowJobs.Read(caller, "rerun");
+        var job = WorkflowJobs.Read(reusable, "rerun");
+        var checkouts = job.Split("uses: actions/checkout@").Length - 1;
+        var script = job[job.IndexOf("        run: |\n          args=()\n", StringComparison.Ordinal)..].TrimEnd();
+
+        // Assert
+        caller.ShouldContain("\non:\n  pull_request:\n    types: [labeled]\npermissions: {}\njobs:\n", StringComparison.Ordinal);
+        callerJob.ShouldContain(
+            permissions + "    uses: ./.github/workflows/ci-rerun-reusable.yml\n    with:\n      workflows: |\n        PR Metadata\n        SharedKernel validation\n",
+            StringComparison.Ordinal);
+        File.ReadAllText(Path.Combine(workflows, "pr-metadata.yml")).ShouldStartWith("name: PR Metadata\n", StringComparison.Ordinal, "The caller names the workflow.");
+        File.ReadAllText(Path.Combine(workflows, "ci.yml")).ShouldStartWith("name: SharedKernel validation\n", StringComparison.Ordinal, "The caller names the workflow.");
+        job.ShouldContain(permissions + "    steps:\n", StringComparison.Ordinal);
+        job.ShouldContain(
+            "    if: >-\n      github.event_name == 'pull_request' &&\n      github.event.action == 'labeled' &&\n"
+                + "      github.event.label.name == 'ci:rerun' &&\n      github.event.pull_request.head.repo.full_name == github.repository\n",
+            StringComparison.Ordinal);
+        reusable.ShouldNotContain("pull_request_target", StringComparison.Ordinal, "A pull request of a fork gets a read-only token.");
+        checkouts.ShouldBe(1, "The job checks out the tool source and nothing else.");
+        job.ShouldContain(
+            "          ref: ${{ inputs.source-ref || github.event.pull_request.base.sha }}\n",
+            StringComparison.Ordinal,
+            "The token never reaches a tool built from the code or the dependencies of the pull request.");
+        job.Split("GH_TOKEN").Length.ShouldBe(2, "Only the step that reruns receives a token.");
+        script.ShouldNotContain("${{", StringComparison.Ordinal);
+        script.ShouldEndWith(
+            "          done <<< \"$WORKFLOWS\"\n          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore"
+                + " -- rerun-pull-request-runs --repository \"$GITHUB_REPOSITORY\" --sha \"$HEAD_SHA\" \"${args[@]}\"",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_the_rerun_workflow_starts_on_a_label()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var files = Directory.GetFiles(Path.Combine(root, ".github", "workflows"), "*.yml")
+            .Append(Path.Combine(root, "docs", "ci", "reusable-workflows.md"));
+
+        // Act
+        var triggered = files
+            .Where(static file => File.ReadLines(file).Any(static line =>
+                line.TrimStart().StartsWith("types:", StringComparison.Ordinal)
+                && line.Contains("labeled", StringComparison.Ordinal)
+                && line.Trim() != "types: [labeled]"))
+            .Select(Path.GetFileName)
+            .ToArray();
+        var labelOnly = files
+            .Where(static file => File.ReadLines(file).Any(static line => line.Trim() == "types: [labeled]"))
+            .Select(Path.GetFileName)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // Assert
+        triggered.ShouldBeEmpty("A run that a label starts and skips becomes the newest run of its workflow on the commit, and its required checks stay expected.");
+        labelOnly.ShouldBe(["ci-rerun.yml", "reusable-workflows.md"]);
+    }
+
+    [Fact]
     public void Candidate_source_verification_runs_only_for_the_canonical_main_push()
     {
         // Arrange
@@ -676,7 +745,7 @@ public sealed class WorkflowContractTests
         var historicalCheckout = steps.ShouldHaveSingleItem(static step => step.Contains("ref: ${{ steps.candidate.outputs.library_revision }}", StringComparison.Ordinal));
 
         // Assert
-        workflow.ShouldContain("&& inputs.candidate_version == ''", StringComparison.Ordinal);
+        workflow.ShouldContain("    if: ${{ inputs.candidate_version == '' && inputs.baseline_candidate_version == '' }}\n", StringComparison.Ordinal);
         consumption.ShouldContain("os: [ubuntu-latest, windows-latest]", StringComparison.Ordinal);
         discovery.ShouldContain("version: ${{ inputs.candidate_version }}", StringComparison.Ordinal);
         discovery.ShouldContain("directory: published-candidate", StringComparison.Ordinal);

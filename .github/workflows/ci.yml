@@ -1,7 +1,7 @@
 name: SharedKernel validation
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   schedule:
@@ -19,11 +19,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: library-${{ github.workflow }}-${{ github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && github.run_id || 'validation' }}
+  group: library-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   selection:
-    if: ${{ (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') && inputs.candidate_version == '' && inputs.baseline_candidate_version == '' }}
+    if: ${{ inputs.candidate_version == '' && inputs.baseline_candidate_version == '' }}
     uses: ./.github/workflows/ci-selection-reusable.yml
     with:
       candidate-excluded-source: benchmarks/**/*.cs
@@ -314,7 +314,6 @@ jobs:
           dotnet test --project tests/SharedKernel.CI.Tool.Tests/SharedKernel.CI.Tool.Tests.csproj -c Release --no-restore
 
   repository-quality:
-    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -523,9 +522,9 @@ jobs:
           if-no-files-found: ignore
 
   validation-summary:
-    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'SharedKernel Validation' }}
+    name: SharedKernel Validation
     needs: [selection, validate, contract-tests, windows-contract-tests, source-build, candidate, candidate-tools, linux-package-consumption, windows-package-consumption, repository-quality, published-candidate-consumption, published-candidate-comparison]
-    if: ${{ always() && (github.event.action != 'labeled' || github.event.label.name == 'ci:rerun') }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

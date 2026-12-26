@@ -1,0 +1,89 @@
+name: CI rerun (reusable)
+# Call it only from a pull_request event of type labeled. When the label is ci:rerun and the head branch is in the calling
+# repository, the job reruns the newest pull_request run of each named workflow on the head commit with the CI tool's
+# rerun-pull-request-runs. It needs the actions write permission, which the calling workflow grants.
+on:
+  workflow_call:
+    inputs:
+      workflows:
+        description: >-
+          Names of the workflows that own the required checks, one per line, as their name keys spell them. The calling
+          workflow is not one of them.
+        type: string
+        required: true
+      runner:
+        description: Runner label for the job.
+        type: string
+        default: ubuntu-latest
+      source-repository:
+        description: >-
+          Repository that holds the CI tool source, such as danigutsch/PandaBear.SharedKernel. Empty builds the tool
+          from the calling repository.
+        type: string
+        default: ''
+      source-ref:
+        description: >-
+          Full 40-character commit SHA of the tool source. Required when source-repository is set; empty uses the
+          base commit of the pull request in the calling repository, never the code of the pull request.
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  rerun:
+    name: Rerun pull request runs
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'ci:rerun' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Require a pinned tool source
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.source-repository }}
+          SOURCE_REF: ${{ inputs.source-ref }}
+        shell: bash
+        run: |
+          if [[ -n "$SOURCE_REPOSITORY" && ! "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "source-ref must be a full 40-character lowercase commit SHA when source-repository is set." >&2
+            exit 1
+          fi
+      - name: Checkout the CI tool source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ inputs.source-repository || github.repository }}
+          ref: ${{ inputs.source-ref || github.event.pull_request.base.sha }}
+          path: tool-source
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            src
+            tools
+          sparse-checkout-cone-mode: true
+      - name: Set up the SDK and build the CI tool
+        uses: ./tool-source/.github/actions/setup-dotnet-tool
+        with:
+          project: tools/SharedKernel.CI.Tool
+          global-json-file: tool-source/global.json
+          working-directory: tool-source
+          cache-dependency-path: tool-source/**/packages.lock.json
+      - name: Rerun the newest pull request run of each workflow
+        working-directory: tool-source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORKFLOWS: ${{ inputs.workflows }}
+        shell: bash
+        run: |
+          args=()
+          while IFS= read -r workflow; do
+            if [[ -n "$workflow" ]]; then
+              args+=(--workflow "$workflow")
+            fi
+          done <<< "$WORKFLOWS"
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- rerun-pull-request-runs --repository "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" "${args[@]}"
