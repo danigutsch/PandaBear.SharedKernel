@@ -47,6 +47,16 @@ internal sealed class HomeScenario : IDisposable
         return this;
     }
 
+    /// <summary>Writes a program into the home directory and returns its path.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="body">The shell script.</param>
+    [UnsupportedOSPlatform("windows")]
+    public string Program(string name, string body)
+    {
+        FakeExecutable.WriteScript(PathOf(name), body);
+        return PathOf(name);
+    }
+
     /// <summary>Returns the path of an entry of the home directory.</summary>
     public string PathOf(string name) => Path.Join(Home, name);
 

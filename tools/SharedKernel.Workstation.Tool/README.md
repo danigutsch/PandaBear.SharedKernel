@@ -6,14 +6,14 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
-files and links of the home directory, the hosts of the SSH client, the keys and the listener of the SSH server, a container
+files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that Windows reaches through TLS, the settings of a WSL distribution, and files below `/etc`. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman.exe` from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe`, `git`, and `pwsh` from `PATH`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -22,7 +22,8 @@ The programs come from fixed paths, and only `podman.exe` from `PATH`. Each comm
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
-| `home-files` | Nothing; links and the kind `private` need Linux or macOS |
+| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need `git` on `PATH`, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
+| `private-files` | Linux or Windows |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
@@ -62,6 +63,9 @@ dotnet workstation libvirt-network plan
 dotnet workstation libvirt-network apply --allow-elevation
 dotnet workstation home-files plan
 dotnet workstation home-files apply --assets ../machine-config/files
+dotnet workstation private-files status --revision 0123abcd
+dotnet workstation private-files plan --revision 0123abcd
+dotnet workstation private-files apply --revision 0123abcd
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
@@ -92,8 +96,8 @@ networks or guests from the account. A plan runs `sudo -n`, which fails instead 
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
 
-The configuration decides what root does. These commands, for a plan and an apply, and `wsl health --notify`, whose secret goes to an
-address of the configuration, therefore refuse it unless all of this is true:
+The configuration decides what root does. These commands, for a plan and an apply, `wsl health --notify`, whose secret goes to an
+address of the configuration, and `private-files`, whose secrets go to its targets, therefore refuse it unless all of this is true:
 
 - `.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
   others, and are not links. Only the path that `--root` names may lead through links.
@@ -103,10 +107,10 @@ address of the configuration, therefore refuse it unless all of this is true:
 A checkout made with a umask of 002 is refused: run `chmod g-w` on the file and the directories, and use a umask of 022 when you update
 that checkout. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
 
-On Windows, `power` and `hyperv-firewall` have this rule in an elevated terminal: only your account, the administrators, and the system
+On Windows, `private-files` always has this rule, and `power` and `hyperv-firewall` have it in an elevated terminal: only your account, the administrators, and the system
 may be able to change the file, `.config`, and the root, and none of them may be a link. The directories above the root are not checked
 there, because Windows lets every account create directories on a drive. Keep the checkout below your user profile. Without an elevated
-terminal both commands change nothing and check nothing of this. The tests of this rule run only on Windows.
+terminal `power` and `hyperv-firewall` change nothing and check nothing of this. The tests of this rule run only on Windows.
 
 ## GitHub CLI bridge
 
@@ -210,10 +214,35 @@ error. Every section is optional, and a command fails when its section is missin
     "variables": { "editor": "vi" },
     "files": [
       { "source": "bin/example.sh", "target": ".local/bin/example", "kind": "managed", "executable": true, "alias": "ex" },
-      { "source": "example/settings.json", "target": ".config/example/settings.json", "kind": "merge-json" }
+      { "source": "example/settings.json", "target": ".config/example/settings.json", "kind": "merge-json" },
+      { "source": "git/defaults", "target": ".config/example/git-defaults", "kind": "managed" },
+      { "source": "git/helper", "target": ".config/example/git-helper", "kind": "git-credential" },
+      { "source": "git/reset", "target": ".config/example/git-reset", "kind": "managed" },
+      { "source": "git/defaults", "target": ".config/git/config", "kind": "git-home" },
+      { "source": "example/profile.ps1", "target": "Documents/PowerShell/Microsoft.PowerShell_profile.ps1", "kind": "powershell-profile" }
     ],
     "linkDirectory": ".local/bin",
-    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }]
+    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }],
+    "git": {
+      "recovery": ".example-recovery",
+      "defaults": ".config/example/git-defaults",
+      "identity": ".config/example/git-identity",
+      "credential": {
+        "address": "https://git.example.invalid",
+        "helper": ".config/example/git-helper",
+        "reset": ".config/example/git-reset"
+      },
+      "signingKeys": ["~/.ssh/id_example.pub"]
+    },
+    "powerShell": { "begin": "# BEGIN example profile", "end": "# END example profile" }
+  },
+  "privateFiles": {
+    "receipt": ".local/state/example/private-files.json",
+    "files": [
+      { "target": ".config/example/git-identity", "format": "git-identity", "member": "git", "signingKeys": ["~/.ssh/id_example.pub"] },
+      { "target": ".config/example/token", "format": "raw", "member": "service.token" },
+      { "target": ".config/example/app.json", "format": "json-member", "member": "app.key", "name": "apiKey" }
+    ]
   },
   "sshClient": {
     "fragment": "example.conf",
@@ -270,6 +299,9 @@ error. Every section is optional, and a command fails when its section is missin
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
 | `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
+| `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, `credential.helper`, and `credential.reset` are the included files below the home directory. `credential.address` is the only address that the helper serves. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
+| `homeFiles.powerShell` | The comment lines around the managed block of the profile. The first one starts with `begin`, and the last one is `end`. Keep both values: with others the earlier block counts as your own text and stays. |
+| `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
@@ -286,11 +318,17 @@ error. Every section is optional, and a command fails when its section is missin
 | Kind | Target | Permissions |
 | --- | --- | --- |
 | `managed` | A copy of the source. | Readable by others; executable with `executable` |
-| `private` | A copy of the source. Needs Linux or macOS. | `0600` |
+| `private` | A copy of the source. | `0600`; on Windows only your account is in the access control list |
 | `create` | A copy of the source, written only when the target is missing. | `0600` |
 | `template` | The source with every `{{name}}` replaced by the variable. An unknown variable is an error. | Readable by others |
 | `merge-json` | The installed JSON object with the members of the source. Other members stay, and a member that is an object is replaced as a whole. | `0600` |
 | `line` | The installed text with the one line of the source, added at the end when no line equals it. | Kept, but the group and others cannot write |
+| `terminal-settings` | The settings of [Windows Terminal](#windows-terminal) with the ones of the source. | `0600` |
+| `powershell-profile` | The installed [PowerShell profile](#powershell-profile) with the source in a managed block. | Kept, but the group and others cannot write |
+| `git-home` | The global [Git configuration](#git-configuration) with managed includes. | `0600` once the content changes |
+| `git-template` | Like `template`, with the variable `gitSigningKey`, for a Git configuration that the source replaces. | `0600` once the content changes |
+| `git-include` | The installed Git configuration with the source at its start. | `0600` once the content changes |
+| `git-credential` | A copy of the source, which sets only the credential helper of `git.credential.address`. | Readable by others |
 
 `home-files` reads every source and target before the first change. It stops there when a target is a link, a directory, a file of
 another account, or a file with several names, when a directory on the way is a link, and when others can write to such
@@ -300,7 +338,102 @@ content and wider permissions is corrected. A name that a link needs and that is
 The targets `.ssh`, `.ssh/config`, and `.ssh/authorized_keys*` are refused, because they belong to the commands below. A second name
 that an interrupted run left on a file is removed; any other hard link stops the command.
 
-A file that is no longer declared stays. The merge does not keep comments or the formatting of the installed JSON.
+A file that is no longer declared stays. `merge-json` does not keep comments or the formatting of the installed JSON.
+
+A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
+change. It does not change the exit code.
+
+### Git configuration
+
+`git-home` manages `.config/git/config`, which Git reads before `.gitconfig`. Its source is the file that the first include leads to, so
+errors in it are found before the configuration changes. Every setting of the configuration stays as it is, and the includes stand
+around it:
+
+- `git.defaults` comes first, so your own settings win over it.
+- `git.identity` comes before your settings. A `[user]` section at the start of the file keeps its name and address until the identity
+  file exists, because Git ignores an include that is missing. After that the identity file wins.
+- `git.credential.helper` comes last, so Git asks your own helpers first. `git.credential.reset` clears the helpers of the system for the
+  address; it stands before your settings when you have helpers of your own, and after them otherwise. Nothing is included when a helper
+  of yours already serves the address. A note names each address where the order leaves a helper unused.
+- A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`.
+
+`git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
+them itself. Otherwise it stops, so an identity is not lost.
+
+The three kinds that change a configuration write under the lock file of Git. They stop while that file exists, and never leave one
+behind. The newest `git.keptVersions` replaced versions stay in the recovery directory with the permissions `0600`, and each change removes the
+older ones. A version can hold a secret, so remove it yourself when you withdraw one. A `rollback.*` file, which can hold a change of
+another program, always stays. On Linux a record there names each exchange first. The next `apply`
+finishes an interrupted one, and `plan` reports it.
+
+Git runs only for questions about these files. It gets a cleared environment with the home directory, reads no configuration of the system
+or of a repository, and has 30 seconds for each question. A message or a note never has the value of a helper or a password of an address.
+
+### PowerShell profile
+
+`powershell-profile` keeps a block between two comment lines in the profile, and everything outside it as it is, with the line endings and
+the encoding. The target ends with `PowerShell/Microsoft.PowerShell_profile.ps1`.
+
+- The first comment line ends with the SHA-256 of the block. A block that was changed by hand stops the command. Move your changes out of
+  it, remove the block with its comment lines, and run the command again.
+- Markers that are there twice, that are not in order, or that stand inside other code stop the command too.
+- `pwsh` names the file that it reads as the profile. When that is another file, for example because the documents are
+  redirected, that file gets one line that runs the managed one. This is the only target that can be outside the home directory. It must
+  be an absolute path with the same file name, and no directory on the way may be a link. On Windows this happens only when the home directory is the one of the account.
+- The block is put before the first statement that ends the script. PowerShell must be able to parse the profile before and after the change.
+  Your profile is only parsed and never run.
+- Without `pwsh` the profile is not checked, and a note says so.
+
+### Windows Terminal
+
+`terminal-settings` keeps comments, trailing commas, the order, and every setting that the source does not have. The source is JSON that can
+have comments too.
+
+- An entry of `actions` is found by `id`, of `keybindings` by its keys in any order, of `newTabMenu` by `type`, and of `schemes` and `themes`
+  by `name`. An entry that is found keeps its other members, and one that is missing is added.
+- `profiles` can have `defaults` and `list`. A profile of the list is found by `guid`, or without one by `source` and `name`. A profile without a
+  `guid` is changed but never added, because Windows Terminal generates it.
+- When the source sets one side of `colorScheme`, a single scheme becomes the other side.
+- Every other member is replaced as a whole, and comments inside the replaced value are lost.
+
+No test runs Git for Windows, Windows Terminal, or a profile with redirected documents on a real Windows.
+
+## Private files
+
+`private-files` reads a decrypted JSON document from standard input and puts the declared values into files that only your account can
+read. It does not decrypt anything, and it does not know where the document comes from:
+
+```sh
+decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
+```
+
+```json
+{
+  "git": { "name": "Example", "email": "user@example.invalid" },
+  "service": { "token": "<token>" },
+  "app": { "key": "<key>" }
+}
+```
+
+| Format | Content of the target |
+| --- | --- |
+| `raw` | The text of the value and nothing else, also no line end. |
+| `git-identity` | A Git configuration with `name`, `email`, and the optional `signingKey` of an object. Without that member, `signingKeys` of the declaration decides. |
+| `json-member` | The installed JSON object with the value as the member `name`. Several files can share the target. Other members stay; comments and the formatting do not. |
+
+- A value is never an argument, a variable, part of a message, or in the receipt. The plan names only the targets.
+- The files have the permissions `0600`, and missing directories get `0700`. On Windows only your account is in the access control list of a
+  file, which is checked on the open file. A link, a file of another account, and a directory that others can write to stop the command.
+- A target that changed after it was read is kept, and the command fails.
+- `plan` and `apply` need the document. `status` does not: it exits with 0 when the last delivery had the same `--revision` and declaration
+  and no file changed since. Use it to skip a decryption. On Windows it does not check the access control lists and says so on the
+  error output; `plan` checks them.
+- The configuration names the files that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
+  They need Linux or Windows, where that rule can be checked.
+- The receipt holds the revision, the SHA-256 of the declaration, and for each target the time of its last write and its inode. It has no
+  value, no digest of a value, and no length, so nobody can test a guess of a short secret with it.
+- The revision is recorded as it is. Use the digest of the encrypted file, and never one of the decrypted text.
+- A file that is no longer declared stays, and so does its value. Other programs of your account can read all of these files.
 
 ## SSH
 
@@ -533,8 +666,8 @@ the rules of the `hardening` file of `ssh-listener` apply: only your account or 
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The host matches the declaration, `wsl health` found no problem, or the command did its work. |
-| 1 | `plan` found a difference, a change failed, the host still differs after `apply`, or `wsl health` found a problem. |
+| 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` found the delivery, or the command did its work. |
+| 1 | `plan` found a difference, a change failed, the host still differs after `apply`, `private-files status` found no such delivery, or `wsl health` found a problem. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document on standard input that is not valid, or credentials of `sudo` that may still be cached. |
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.

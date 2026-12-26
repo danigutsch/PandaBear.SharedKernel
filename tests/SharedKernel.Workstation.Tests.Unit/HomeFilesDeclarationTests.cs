@@ -51,6 +51,110 @@ public sealed class HomeFilesDeclarationTests
     }
 
     [Theory]
+    [InlineData("recovery", "a", null, null, null, null, "git.recovery must be a directory name that starts with .")]
+    [InlineData("..", "a", null, null, null, null, "git.recovery must be a directory name that starts with .")]
+    [InlineData(".recovery", "a b", null, null, null, null, "git.defaults must be a path below the home directory")]
+    [InlineData(".recovery", "../a", null, null, null, null, "git.defaults must be a path below the home directory")]
+    [InlineData(".recovery", "a", "a", null, null, null, "git.identity must be a path below the home directory")]
+    [InlineData(".recovery", "a", "b", "http://git.example.invalid", "c", null, "git.credential.address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid/", "c", null, "git.credential.address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://one@git.example.invalid", "c", null, "git.credential.address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://Git.example.invalid", "c", null, "git.credential.address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "c\"", null, "git.credential.helper must be a path below the home directory")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "reset", null, "git.credential.reset must be a path below the home directory")]
+    [InlineData(".recovery", "a", "b", null, null, "/etc/key.pub", "git.signingKeys[0] must be a path that starts with ~/")]
+    [InlineData(".recovery", "a", "b", null, null, "~/../key.pub", "git.signingKeys[0] must be a path that starts with ~/")]
+    public void Git_settings_that_are_not_usable_are_refused(
+        string recovery, string? defaults, string? identity, string? address, string? helper, string? key, string expected)
+    {
+        // Arrange
+        var credential = address is null ? null : new GitCredentialDeclaration(address, helper!, "reset");
+        HomeFilesDeclaration declaration = new([], git: new GitDeclaration(recovery, defaults, identity, credential, key is null ? null : [key]));
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldNotBeNull().ShouldStartWith(expected, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("git-home", ".config/git/config", null, null, "files[0] of the kind git-home needs the property git.")]
+    [InlineData("git-home", ".gitconfig", "defaults", "identity", "files[0] of the kind git-home must have the target .config/git/config.")]
+    [InlineData("git-home", ".config/git/config", null, "identity", "files[0] of the kind git-home needs git.defaults and git.identity.")]
+    [InlineData("git-home", ".config/git/config", "defaults", null, "files[0] of the kind git-home needs git.defaults and git.identity.")]
+    [InlineData("git-home", ".config/git/config", "defaults", "identity", "files[0] of the kind git-home includes defaults, which no file installs.")]
+    [InlineData("git-credential", "helper", "defaults", "identity", "files[0] of the kind git-credential must have the target of git.credential.helper.")]
+    public void A_git_file_without_what_its_kind_needs_is_refused(string kind, string target, string? defaults, string? identity, string expected)
+    {
+        // Arrange
+        var git = defaults is null && identity is null ? null : new GitDeclaration(".recovery", defaults, identity);
+        HomeFilesDeclaration declaration = new([new HomeFile("source", target, kind)], git: git);
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(1000, true)]
+    [InlineData(1001, false)]
+    public void The_kept_versions_have_a_limit(int kept, bool isValid)
+    {
+        // Arrange
+        HomeFilesDeclaration declaration = new([], git: new GitDeclaration(".recovery", keptVersions: kept));
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldBe(isValid ? null : "git.keptVersions must be from 1 to 1000.");
+    }
+
+    [Theory]
+    [InlineData("BEGIN", "# END", "powerShell.begin must be a comment")]
+    [InlineData("# ", "# END", "powerShell.begin must be a comment")]
+    [InlineData("# BEGIN\n", "# END", "powerShell.begin must be a comment")]
+    [InlineData("# BEGIN", "# END ", "powerShell.end must be a comment")]
+    [InlineData("# BEGIN", "# BEGIN 2", "powerShell.end must not start like begin.")]
+    [InlineData("# BEGIN 1", "# BEGIN", "powerShell.end must not start like begin.")]
+    public void A_marker_that_is_no_comment_line_is_refused(string begin, string end, string expected)
+    {
+        // Arrange
+        HomeFilesDeclaration declaration = new([], powerShell: new PowerShellDeclaration(begin, end));
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldNotBeNull().ShouldStartWith(expected, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, "files of the kind powershell-profile need the property powerShell.", "PowerShell/Microsoft.PowerShell_profile.ps1")]
+    [InlineData(true, "files of the kind powershell-profile must have a target that ends with PowerShell/Microsoft.PowerShell_profile.ps1.", "PowerShell/other.ps1")]
+    [InlineData(true, "files of the kind powershell-profile must have a target that ends with PowerShell/Microsoft.PowerShell_profile.ps1.", "Microsoft.PowerShell_profile.ps1")]
+    [InlineData(true, "files must have at most one file of the kind powershell-profile.", "a/PowerShell/Microsoft.PowerShell_profile.ps1", "b/PowerShell/Microsoft.PowerShell_profile.ps1")]
+    [InlineData(true, null, "Documents/PowerShell/Microsoft.PowerShell_profile.ps1")]
+    public void A_profile_needs_markers_and_the_name_of_a_profile(bool hasMarkers, string? expected, params string[] targets)
+    {
+        // Arrange
+        HomeFilesDeclaration declaration = new(
+            [.. targets.Select(static target => new HomeFile("source", target, "powershell-profile"))],
+            powerShell: hasMarkers ? new PowerShellDeclaration("# BEGIN", "# END") : null);
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData("home", "variables must not declare home")]
     [InlineData("1st", "variables must have names")]
     [InlineData("a}} {{b", "variables must have names")]

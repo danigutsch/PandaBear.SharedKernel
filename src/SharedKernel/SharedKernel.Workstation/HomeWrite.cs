@@ -44,7 +44,7 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
     /// and with its permissions, so a replaced one never leaves wider permissions behind.
     /// </summary>
     /// <exception cref="InvalidOperationException">The file changed after it was observed. It is kept.</exception>
-    private async Task Apply(CancellationToken cancellationToken)
+    public async Task Apply(CancellationToken cancellationToken)
     {
         using var location = HomeLocation.Create(Descent);
         var current = await InstalledFile.ReadAndTidy(location.Path, cancellationToken).ConfigureAwait(false);

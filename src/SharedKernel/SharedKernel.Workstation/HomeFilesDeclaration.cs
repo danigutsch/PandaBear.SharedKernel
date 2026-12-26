@@ -9,12 +9,16 @@ namespace SharedKernel.Workstation;
 /// </param>
 /// <param name="linkDirectory">The directory of <paramref name="links"/> below the home directory. It is required with links.</param>
 /// <param name="links">The symbolic links in <paramref name="linkDirectory"/>.</param>
+/// <param name="git">What the files of the Git kinds share. It is required with such a file.</param>
+/// <param name="powerShell">The markers of a file of the kind <c>powershell-profile</c>. They are required with such a file.</param>
 /// <exception cref="ArgumentNullException"><paramref name="files"/> is <see langword="null"/>.</exception>
 public sealed class HomeFilesDeclaration(
     IReadOnlyList<HomeFile> files,
     IReadOnlyDictionary<string, string>? variables = null,
     string? linkDirectory = null,
-    IReadOnlyList<HomeLink>? links = null)
+    IReadOnlyList<HomeLink>? links = null,
+    GitDeclaration? git = null,
+    PowerShellDeclaration? powerShell = null)
 {
     /// <summary>Gets the files.</summary>
     public IReadOnlyList<HomeFile> Files { get; } = files ?? throw new ArgumentNullException(nameof(files));
@@ -28,13 +32,31 @@ public sealed class HomeFilesDeclaration(
     /// <summary>Gets the symbolic links.</summary>
     public IReadOnlyList<HomeLink> Links { get; } = links ?? [];
 
+    /// <summary>Gets what the files of the Git kinds share, or <see langword="null"/>.</summary>
+    public GitDeclaration? Git { get; } = git;
+
+    /// <summary>Gets the markers of the managed block of a PowerShell profile, or <see langword="null"/>.</summary>
+    public PowerShellDeclaration? PowerShell { get; } = powerShell;
+
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem =>
         Entries(Files, "files", static file => file is null ? "target is missing." : file.Problem)
         ?? Variables.Select(static variable => VariableProblem(variable.Key, variable.Value)).FirstOrDefault(static problem => problem is not null)
         ?? LinkDirectoryProblem
         ?? Entries(Links, "links", static link => link is null ? "name is missing." : link.Problem)
-        ?? TargetProblem();
+        ?? TargetProblem()
+        ?? (Git?.Problem is { } problem ? $"git.{problem}" : GitDeclaration.ProblemOf(Git, Files))
+        ?? PowerShellProblem;
+
+    private string? PowerShellProblem => PowerShell?.Problem is { } problem
+        ? $"powerShell.{problem}"
+        : Files.Where(static file => file.Kind == HomeFileKinds.PowerShell).ToArray() switch
+        {
+            [] => null,
+            _ when PowerShell is null => $"files of the kind {HomeFileKinds.PowerShell} need the property powerShell.",
+            [var file] => PowerShellProfile.TargetProblem(file.Target) is { } target ? $"files of the kind {HomeFileKinds.PowerShell} {target}" : null,
+            _ => $"files must have at most one file of the kind {HomeFileKinds.PowerShell}.",
+        };
 
     private string? LinkDirectoryProblem => LinkDirectory is null
         ? Links.Count == 0 ? null : "linkDirectory is missing."
@@ -51,15 +73,18 @@ public sealed class HomeFilesDeclaration(
         .Select((entry, index) => problem(entry) is { } text ? string.Create(CultureInfo.InvariantCulture, $"{property}[{index}].{text}") : null)
         .FirstOrDefault(static text => text is not null);
 
-    private string? TargetProblem()
+    private string? TargetProblem() => PlaceProblem(
+    [
+        .. Files.Select(static file => file.Target),
+        .. Files.Select(static file => file.AliasTarget).OfType<string>(),
+        .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
+    ]);
+
+    /// <summary>Returns why the entries cannot all exist together, or belong to another step, or <see langword="null"/>.</summary>
+    /// <param name="all">Every entry below the home directory that a step writes.</param>
+    internal static string? PlaceProblem(string[] all)
     {
         HashSet<string> targets = new(StringComparer.Ordinal);
-        string[] all =
-        [
-            .. Files.Select(static file => file.Target),
-            .. Files.Select(static file => file.AliasTarget).OfType<string>(),
-            .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
-        ];
         var foreign = all.FirstOrDefault(IsOfAnotherStep);
         if (foreign is not null)
         {

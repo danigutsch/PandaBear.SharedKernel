@@ -14,6 +14,13 @@ internal static class StepRun
     public static async Task<ConvergenceReport> Apply(IConvergenceStep step) =>
         await new ConvergenceRun([step]).Run(apply: true, static (_, _) => true, TestContext.Current.CancellationToken);
 
+    /// <summary>Checks that a plan finds nothing to change.</summary>
+    public static async Task ShouldBeSatisfied(IConvergenceStep step)
+    {
+        var observation = await Plan(step);
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Join(", ", observation.Descriptions()));
+    }
+
     /// <summary>Returns the descriptions of the planned changes.</summary>
     public static string[] Descriptions(this StepObservation observation) => [.. observation.PlannedChanges.Select(static change => change.Description)];
 

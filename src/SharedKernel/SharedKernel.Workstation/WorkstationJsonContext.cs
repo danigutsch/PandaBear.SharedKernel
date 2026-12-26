@@ -17,4 +17,7 @@ namespace SharedKernel.Workstation;
 [JsonSerializable(typeof(SshHostsDocument))]
 [JsonSerializable(typeof(InboundKeysDocument))]
 [JsonSerializable(typeof(EngineIdentityDocument))]
+[JsonSerializable(typeof(PrivateReceipt))]
+[JsonSerializable(typeof(PowerShellQuery))]
+[JsonSerializable(typeof(PowerShellSyntax))]
 internal sealed partial class WorkstationJsonContext : JsonSerializerContext;

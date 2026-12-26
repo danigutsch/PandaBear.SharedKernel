@@ -1,0 +1,192 @@
+using System.Runtime.Versioning;
+using static SharedKernel.Workstation.Tests.Unit.PrivateScenario;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests when a receipt says that nothing has to be delivered, and that it tells nothing about a value.</summary>
+[Trait(TestTraitNames.CapabilityName, "PrivateFiles")]
+[UnsupportedOSPlatform("windows")]
+public sealed class PrivateReceiptTests
+{
+    [UnixFact]
+    public async Task A_receipt_covers_only_its_own_revision_and_declaration()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        var before = await scenario.IsDelivered(Revision, Raw);
+
+        // Act
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        var same = await scenario.IsDelivered(Revision, Raw);
+        var otherRevision = await scenario.IsDelivered("revision-2", Raw);
+        var otherMember = await scenario.IsDelivered(Revision, new PrivateFile(Raw.Target, "raw", "service.other"));
+
+        // Assert
+        before.ShouldBeFalse();
+        same.ShouldBeTrue();
+        otherRevision.ShouldBeFalse();
+        otherMember.ShouldBeFalse();
+    }
+
+    [UnixTheory]
+    [InlineData("edited")]
+    [InlineData("removed")]
+    [InlineData("link")]
+    [InlineData("directory")]
+    public async Task A_delivered_file_that_changed_needs_the_document_again(string change)
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        var path = scenario.Home.PathOf(Raw.Target);
+        switch (change)
+        {
+            case "edited":
+                await File.WriteAllTextAsync(path, Secret, TestContext.Current.CancellationToken);
+                File.SetLastWriteTimeUtc(path, new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+                break;
+            case "removed":
+                File.Delete(path);
+                break;
+            case "link":
+                File.Move(path, path + ".moved");
+                File.CreateSymbolicLink(path, path + ".moved");
+                break;
+            default:
+                Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+                break;
+        }
+
+        // Act
+        var isDelivered = await scenario.IsDelivered(Revision, Raw);
+
+        // Assert
+        isDelivered.ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task Values_that_differ_leave_receipts_that_differ_only_in_the_files_themselves()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        List<string> receipts = [];
+
+        // Act
+        foreach (var token in (string[])["1", "a much longer disposable value"])
+        {
+            _ = await StepRun.Apply(scenario.Step(Document(token), Revision, Raw));
+            var status = IO.UnixFileStatus.ReadPath(scenario.Home.PathOf(Raw.Target));
+            var written = File.GetLastWriteTimeUtc(scenario.Home.PathOf(Raw.Target)).Ticks;
+            receipts.Add(scenario.Home.Installed(Receipt).Replace(FormattableString.Invariant($"{status.Inode:x}.{written:x}"), "identity", StringComparison.Ordinal));
+        }
+
+        // Assert
+        receipts[1].ShouldBe(receipts[0]);
+        receipts[0].ShouldContain($"\"files\":{{\"{Raw.Target}\":\"identity\"}}", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task Without_a_revision_nothing_is_recorded()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+
+        // Act
+        _ = await StepRun.Apply(scenario.Step(Document(Secret), null, Raw));
+
+        // Assert
+        File.Exists(scenario.Home.PathOf(Receipt)).ShouldBeFalse();
+        await StepRun.ShouldBeSatisfied(scenario.Step(Document(Secret), null, Raw));
+    }
+
+    [UnixFact]
+    public async Task A_delivery_that_could_not_write_a_file_records_nothing()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        var path = scenario.Home.PathOf(Raw.Target);
+        var isFirst = true;
+
+        // Act
+        var report = await StepRun.Apply(new InterferingStep(scenario.Step(Raw), () =>
+        {
+            if (isFirst)
+            {
+                Directory.CreateDirectory(path);
+                isFirst = false;
+            }
+        }));
+
+        // Assert
+        report.IsComplete.ShouldBeFalse();
+        File.Exists(scenario.Home.PathOf(Receipt)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-x")]
+    [InlineData("a b")]
+    public void A_revision_that_is_no_plain_word_is_refused(string revision)
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        Action create = () => _ = scenario.Step(Document(Secret), revision, Raw);
+
+        // Act, Assert
+        create.ShouldThrow<ArgumentException>().Message.ShouldStartWith("The revision must have 1 to 128", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("../a", "raw", "a", null, null, "files[0].target must be a path")]
+    [InlineData("a\\b", "raw", "a", null, null, "files[0].target must be a path")]
+    [InlineData("a", "text", "a", null, null, "files[0].format must be raw, git-identity, or json-member.")]
+    [InlineData("a", "raw", "a..b", null, null, "files[0].member must be names")]
+    [InlineData("a", "json-member", "a", null, null, "files[0].name must be the member")]
+    [InlineData("a", "raw", "a", "b", null, "files[0].name must be the member")]
+    [InlineData("a", "raw", "a", null, "~/a.pub", "files[0].signingKeys is only possible")]
+    [InlineData("a", "git-identity", "a", null, "/a.pub", "files[0].signingKeys[0] must be a path")]
+    [InlineData("a/b", "raw", "a", null, null, "files names a/b as a target and as the directory of a/b/receipt.")]
+    [InlineData(".ssh/config", "raw", "a", null, null, "files names the target .ssh/config, which belongs")]
+    public void A_file_that_is_not_usable_is_refused(string target, string format, string member, string? name, string? key, string expected)
+    {
+        // Arrange
+        PrivateFilesDeclaration declaration = new("a/b/receipt", [new PrivateFile(target, format, member, name, key is null ? null : [key])]);
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldNotBeNull().ShouldStartWith(expected, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("raw", null, "target")]
+    [InlineData("json-member", "token", "target")]
+    [InlineData("json-member", "other", "Target")]
+    public void Two_files_with_one_target_must_be_different_members(string format, string? name, string target)
+    {
+        // Arrange
+        PrivateFilesDeclaration declaration = new("receipt", [new PrivateFile("target", "json-member", "a", "token"), new PrivateFile(target, format, "b", name)]);
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldNotBeNull().ShouldStartWith("files names the target target more than once, which needs", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_declaration_needs_a_receipt_path_and_a_file()
+    {
+        // Arrange
+        PrivateFilesDeclaration[] declarations = [new("/receipt", [Raw]), new("receipt", []), new("receipt", [null!])];
+
+        // Act
+        var problems = declarations.Select(static declaration => declaration.Problem).ToArray();
+
+        // Assert
+        problems[0].ShouldNotBeNull().ShouldStartWith("receipt must be a path", StringComparison.Ordinal);
+        problems[1].ShouldBe("files must have at least one file.");
+        problems[2].ShouldBe("files[0].target is missing.");
+    }
+}
