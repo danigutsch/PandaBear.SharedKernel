@@ -1,16 +1,15 @@
 name: PR Metadata
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, labeled]
+    types: [opened, edited, synchronize, reopened]
 permissions:
   contents: read
 concurrency:
-  group: pr-metadata-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && github.run_id || 'metadata' }}
+  group: pr-metadata-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   metadata:
-    name: ${{ github.event.action == 'labeled' && github.event.label.name != 'ci:rerun' && 'Ignored label event' || 'PR Metadata' }}
-    if: ${{ github.event.action != 'labeled' || github.event.label.name == 'ci:rerun' }}
+    name: PR Metadata
     permissions:
       contents: read
     uses: ./.github/workflows/pr-metadata-reusable.yml
