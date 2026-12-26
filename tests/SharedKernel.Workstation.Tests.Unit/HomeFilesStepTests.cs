@@ -303,7 +303,7 @@ public sealed class HomeFilesStepTests
         var observation = await StepRun.Plan(step);
 
         // Assert
-        observation.Reason.ShouldBe("files[0].kind other is not known. The kinds are managed, private, create, template, merge-json, line.");
+        observation.Reason.ShouldBe("files[0].kind other is not known. The kinds are managed, private, create, template, merge-json, terminal-settings, line.");
     }
 
     [Theory]

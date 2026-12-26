@@ -11,7 +11,8 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
-| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, and single lines |
+| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, single lines, Git configurations, a PowerShell profile, and the settings of Windows Terminal |
+| `PrivateFilesStep` | files that only their owner can read, with values of a decrypted document |
 | `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |
 | `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
 | `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
@@ -53,6 +54,27 @@ lock on the home directory for each change. Another program that does not take t
 `HomeFilesStep` or `SshClientStep` between the last comparison and the replacement. `AuthorizedKeysStep` closes that gap with an exchange that it
 can undo. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#home-files) describes the kinds and the
 recovery directory.
+
+`HomeFilesStep.Notes` has what the last observation found that needs no change of the step, such as a credential helper that Git
+never asks. A host should print it. The kinds for Git start `git` with a cleared environment, and `powershell-profile` starts `pwsh`
+without a profile. Neither runs a repository hook or a script of the user.
+
+## Private files
+
+`PrivateFilesStep` puts values of a decrypted JSON document into private files. The caller decrypts the document, for example with
+`SharedKernel.Secrets`, and passes the bytes. The library neither names a document nor starts a program that decrypts it.
+
+```csharp
+using var document = PrivateDocument.Parse(plaintext);
+CryptographicOperations.ZeroMemory(plaintext);
+var step = new PrivateFilesStep(configuration.PrivateFiles!, document, home, revision);
+```
+
+The declaration decides where the secrets go, so read it with `WorkstationConfiguration.ReadTrusted`.
+
+`PrivateFilesStep.IsDelivered` compares the receipt of the last delivery without the document, so a caller can skip the decryption. The
+[tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#private-files) has the formats and what the receipt holds.
+Disposal clears the bytes of the document, but the runtime can keep copies of single values in memory until the process ends.
 
 ## GitHub CLI bridge
 
@@ -107,7 +129,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `PrivateFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

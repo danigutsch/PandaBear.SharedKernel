@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using SharedKernel.IO;
+
 namespace SharedKernel.Workstation;
 
 /// <summary>
@@ -10,6 +13,10 @@ internal sealed class HomeLocation(string path, params IDisposable[] held) : IDi
 {
     /// <summary>Gets the path that reaches the file.</summary>
     public string Path { get; } = path;
+
+    /// <summary>Gets the open directory of the file, or <see langword="null"/> on a system that does not hold it open.</summary>
+    [SupportedOSPlatform("linux")]
+    public LinuxHeldDirectory? Directory => held.FirstOrDefault() as LinuxHeldDirectory;
 
     /// <summary>Finds the place without changing anything.</summary>
     /// <returns>The place, or <see langword="null"/> when a directory on the way does not exist.</returns>

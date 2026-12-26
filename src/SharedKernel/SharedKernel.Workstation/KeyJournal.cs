@@ -4,30 +4,37 @@ using SharedKernel.IO;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Replaces <c>authorized_keys</c> through an atomic exchange with a staged file whose name records the operation. The file is complete at
-/// every moment, an interrupted exchange can be finished later, and a file that another program changed at the last moment comes back.
-/// Every displaced file stays in the recovery directory, so a save through a handle that was already open is not lost.
+/// Replaces a file such as <c>authorized_keys</c> through an atomic exchange with a staged file whose name records the operation. The file is
+/// complete at every moment, an interrupted exchange can be finished later, and a file that another program changed at the last moment comes
+/// back. Every displaced file stays in the recovery directory, so a save through a handle that was already open is not lost.
 /// </summary>
-/// <param name="ssh">The held <c>.ssh</c> directory.</param>
+/// <param name="ssh">The held directory of the file.</param>
 /// <param name="recovery">The held recovery directory.</param>
 /// <param name="recoveryName">The name of the recovery directory.</param>
-/// <param name="device">The device.</param>
+/// <param name="device">The device, or another word that marks the records of one user of the journal.</param>
+/// <param name="target">The file below the home directory.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory recovery, string recoveryName, string device) : IDisposable
+internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory recovery, string recoveryName, string device, string target) : IDisposable
 {
-    private string Active => ssh.PathOf(AuthorizedKeysText.FileName);
+    private const string AuthorizedKeys = $".ssh/{AuthorizedKeysText.FileName}";
+
+    /// <summary>Gets a path of the recovery directory that stays right until disposal.</summary>
+    public string RecoveryPath => recovery.AnchorPath;
+
+    private string Active => ssh.PathOf(target[DirectoryOf(target).Length..]);
 
     private InvalidOperationException Unclear => new(
-        $".ssh/{AuthorizedKeysText.FileName} changed while it was published. Check it and the entries in .ssh/{recoveryName} that start with {KeyExchangeRecord.Prefix}, and move those away.");
+        $"{target} changed while it was published. Check it and the entries in {DirectoryOf(target)}{recoveryName} that start with {KeyExchangeRecord.Prefix}, and move those away.");
 
     /// <summary>Opens the recovery directory, which must be for its owner only.</summary>
-    /// <param name="ssh">The held <c>.ssh</c> directory.</param>
+    /// <param name="ssh">The held directory of the file.</param>
     /// <param name="recoveryName">The name of the recovery directory.</param>
-    /// <param name="device">The device.</param>
+    /// <param name="device">The device, or another word that marks the records of one user of the journal.</param>
     /// <param name="create">Whether to create a missing directory.</param>
+    /// <param name="target">The file below the home directory.</param>
     /// <returns>The journal, or <see langword="null"/> when the directory is missing and is not created.</returns>
     /// <exception cref="InvalidOperationException">The directory has other permissions or another owner.</exception>
-    public static KeyJournal? Open(LinuxHeldDirectory ssh, string recoveryName, string device, bool create)
+    public static KeyJournal? Open(LinuxHeldDirectory ssh, string recoveryName, string device, bool create, string target = AuthorizedKeys)
     {
         var recovery = create ? ssh.OpenOrCreateChild(recoveryName, HomeFileModes.OwnerOnlyDirectory) : ssh.OpenChild(recoveryName);
         if (recovery is null)
@@ -38,11 +45,11 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         var status = recovery.ReadStatus();
         if (status.IsOwnedByCurrentUser && status.Mode == HomeFileModes.OwnerOnlyDirectory)
         {
-            return new KeyJournal(ssh, recovery, recoveryName, device);
+            return new KeyJournal(ssh, recovery, recoveryName, device, target);
         }
 
         recovery.Dispose();
-        throw new InvalidOperationException($"The directory .ssh/{recoveryName} must belong to the account and have the permissions 0700.");
+        throw new InvalidOperationException($"The directory {DirectoryOf(target)}{recoveryName} must belong to the account and have the permissions 0700.");
     }
 
     /// <summary>Checks an interrupted exchange without changing anything.</summary>
@@ -100,7 +107,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         if (!exchange(pending, Active))
         {
             Archive(record, "proposal");
-            throw new InvalidOperationException($"The file system of .ssh cannot exchange two names atomically, so {AuthorizedKeysText.FileName} was not changed.");
+            throw new InvalidOperationException($"The file system cannot exchange two names atomically, so {target} was not changed.");
         }
 
         Flush();
@@ -111,6 +118,9 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
 
     /// <inheritdoc />
     public void Dispose() => recovery.Dispose();
+
+    /// <summary>Returns the directory of a file with its last separator, or an empty text for a file of the home directory itself.</summary>
+    private static string DirectoryOf(string target) => target[..(target.LastIndexOf('/', StringComparison.Ordinal) + 1)];
 
     private async Task Finish(KeyExchangeRecord record, CancellationToken cancellationToken)
     {
@@ -149,7 +159,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         Flush();
         Archive(record, "rollback");
         throw new InvalidOperationException(
-            $"Another program changed .ssh/{AuthorizedKeysText.FileName} at the same time, and its version was kept. Check it, and run the command again.");
+            $"Another program changed {target} at the same time, and its version was kept. Check it, and run the command again.");
     }
 
     private KeyExchangeRecord? Pending()
@@ -175,7 +185,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         catch (InvalidOperationException exception)
         {
             throw new InvalidOperationException(
-                $"{exception.Message} It is .ssh/{recoveryName}/{record.FileName} of an interrupted change, or .ssh/{AuthorizedKeysText.FileName}.", exception);
+                $"{exception.Message} It is {DirectoryOf(target)}{recoveryName}/{record.FileName} of an interrupted change, or {target}.", exception);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -185,7 +195,8 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
 
     private void Archive(KeyExchangeRecord record, string kind)
     {
-        File.Move(recovery.PathOf(record.FileName), recovery.PathOf($"{kind}.{Guid.NewGuid():N}"));
+        // WHY: The names sort by time, so the oldest file can be found.
+        File.Move(recovery.PathOf(record.FileName), recovery.PathOf($"{kind}.{Guid.CreateVersion7():N}"));
         Flush();
     }
 

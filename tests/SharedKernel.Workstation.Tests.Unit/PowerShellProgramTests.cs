@@ -1,0 +1,74 @@
+using System.Runtime.Versioning;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests how <see cref="PowerShellProgram"/> starts PowerShell and what it accepts as an answer.</summary>
+[Trait(TestTraitNames.CapabilityName, "PowerShellProfile")]
+[UnsupportedOSPlatform("windows")]
+public sealed class PowerShellProgramTests
+{
+    private const string Answer = """{"comments":[1],"sources":[],"stop":2}""";
+
+    [UnixFact]
+    public async Task The_script_of_the_user_is_only_on_standard_input()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        var seen = home.PathOf("seen");
+        PowerShellProgram program = new(home.Home)
+        {
+            Executable = home.Program("pwsh", $"{{ printf '%s\\n' \"$@\"; env; }} > '{seen}'; cat > '{seen}.input'; printf '%s' '{Answer}'"),
+        };
+
+        // Act
+        var syntax = await program.Read(new PowerShellQuery("$mine = 'example-value'", [1], []), TestContext.Current.CancellationToken);
+
+        // Assert
+        syntax.Comments.ShouldBe([1]);
+        syntax.Stop.ShouldBe(2);
+        home.Installed("seen").ShouldStartWith("-NoLogo\n-NoProfile\n-NonInteractive\n-Command\n", StringComparison.Ordinal);
+        home.Installed("seen").Contains("example-value", StringComparison.Ordinal).ShouldBeFalse();
+        home.Installed("seen").ShouldContain($"\nHOME={home.Home}\n", StringComparison.Ordinal);
+        home.Installed("seen.input").ShouldContain("example-value", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("printf 'null'")]
+    [InlineData("printf 'example-value'")]
+    public async Task An_unknown_answer_is_not_quoted(string script)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", script) };
+        Func<Task> read = async () => await program.Read(new PowerShellQuery("$x", [], []), TestContext.Current.CancellationToken);
+
+        // Act, Assert
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe("PowerShell gave an answer about the installed profile that is not known.");
+    }
+
+    [UnixFact]
+    public async Task A_shell_that_fails_names_no_profile()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", "exit 1") };
+        Func<Task> ask = async () => await program.Profile(TestContext.Current.CancellationToken);
+
+        // Act, Assert
+        var exception = await ask.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe("PowerShell could not name the profile of the user.");
+    }
+
+    [UnixFact]
+    public async Task A_shell_that_does_not_answer_is_stopped()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", "exec sleep 60"), Limit = TimeSpan.FromMilliseconds(200) };
+        Func<Task> ask = async () => await program.Profile(TestContext.Current.CancellationToken);
+
+        // Act, Assert
+        _ = await ask.ShouldThrow<TimeoutException>();
+    }
+}

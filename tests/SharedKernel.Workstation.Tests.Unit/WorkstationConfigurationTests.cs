@@ -29,7 +29,14 @@ public sealed class WorkstationConfigurationTests
                 "variables": { "name": "value" },
                 "files": [{ "source": "tool", "target": ".local/bin/tool", "kind": "managed", "executable": true, "alias": "t" }],
                 "linkDirectory": "bin",
-                "links": [{ "name": "other", "target": "/opt/example/other" }]
+                "links": [{ "name": "other", "target": "/opt/example/other" }],
+                "git": {
+                  "recovery": ".example-recovery",
+                  "defaults": "defaults",
+                  "identity": "identity",
+                  "credential": { "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" },
+                  "signingKeys": ["~/.ssh/id_example.pub"]
+                }
               },
               "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
               "authorizedKeys": { "marker": "# Example authorized_keys v1", "recovery": ".example-recovery" },
@@ -40,7 +47,14 @@ public sealed class WorkstationConfigurationTests
                 "journal": { "SystemMaxUse": "1G" },
                 "health": { "processors": 8, "minMemoryKiB": 1, "maxMemoryKiB": 2, "notifyAddress": "https://notify.example.invalid/topic", "notifyUser": "example" }
               },
-              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "allowOtherTargets": true }
+              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "allowOtherTargets": true },
+              "privateFiles": {
+                "receipt": "receipt",
+                "files": [
+                  { "target": "identity", "format": "git-identity", "member": "git", "signingKeys": ["~/.ssh/id_example.pub"] },
+                  { "target": "settings.json", "format": "json-member", "member": "service.token", "name": "token" }
+                ]
+              }
             }
             """);
 
@@ -66,6 +80,9 @@ public sealed class WorkstationConfigurationTests
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
         configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
         configuration.SystemFiles!.UpdateDconf.ShouldBeTrue();
+        configuration.HomeFiles.Git!.Credential!.Reset.ShouldBe("reset");
+        configuration.HomeFiles.Git.SigningKeys.ShouldBe(["~/.ssh/id_example.pub"]);
+        configuration.PrivateFiles!.Files[1].Name.ShouldBe("token");
     }
 
     [LinuxTheory]

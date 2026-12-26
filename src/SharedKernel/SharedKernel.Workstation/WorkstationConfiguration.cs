@@ -65,6 +65,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>systemFiles</c> section, or <see langword="null"/> when the file has none.</summary>
     public SystemFilesDeclaration? SystemFiles => _document.SystemFiles;
 
+    /// <summary>Gets the <c>privateFiles</c> section, or <see langword="null"/> when the file has none.</summary>
+    public PrivateFilesDeclaration? PrivateFiles => _document.PrivateFiles;
+
     /// <summary>
     /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
@@ -159,5 +162,6 @@ public sealed class WorkstationConfiguration
         ("engine", document.Engine?.Problem),
         ("wsl", document.Wsl?.Problem),
         ("systemFiles", document.SystemFiles?.Problem),
+        ("privateFiles", document.PrivateFiles?.Problem),
     ];
 }
