@@ -123,11 +123,14 @@ internal sealed class SigningHost(
     public string FindHome() =>
         FindVariable("HOME") is { Length: > 0 } home ? home : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+    /// <summary>Finds a program in the <c>PATH</c> that the children get, or returns <see langword="null"/>.</summary>
+    public string? FindProgram(string name) => findProgramsIn(_searchPath.Value).Find(name);
+
     /// <summary>Describes a run of <paramref name="command"/>, a name or a fully qualified path, in <paramref name="directory"/>.</summary>
     /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command, or it must not start.</exception>
     public ProcessStartInfo Describe(string command, string directory, IEnumerable<string> arguments)
     {
-        var executable = Path.IsPathFullyQualified(command) ? command : findProgramsIn(_searchPath.Value).Find(command);
+        var executable = Path.IsPathFullyQualified(command) ? command : FindProgram(command);
         if (executable is null || !Path.IsPathFullyQualified(executable))
         {
             throw new InvalidOperationException($"No absolute PATH directory contains {command}.");

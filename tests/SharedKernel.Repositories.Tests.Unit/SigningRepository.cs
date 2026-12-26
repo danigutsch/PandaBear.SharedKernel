@@ -313,6 +313,26 @@ internal sealed class SigningRepository : IDisposable
         return marker;
     }
 
+    /// <summary>Puts an empty directory beside the checkout at the front of the signer's <c>PATH</c>.</summary>
+    /// <param name="program">The name of a program.</param>
+    /// <returns>The path that the program would have in the directory.</returns>
+    public string AddProgramDirectory(string program)
+    {
+        var directory = Directory.CreateDirectory(At("program directory")).FullName;
+        Inherit("PATH", directory + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
+        return Path.Join(directory, program);
+    }
+
+    /// <summary>Creates a link to an executable file of the checkout.</summary>
+    /// <param name="link">The path of the link.</param>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void LinkIntoCheckout(string link)
+    {
+        var program = Path.Join(Checkout, "tools", "linked-program");
+        FakeExecutable.WriteScript(program, "exit 1\n");
+        File.CreateSymbolicLink(link, program);
+    }
+
     /// <summary>Makes the signing program switch the checkout to the branch <c>other</c> before it signs.</summary>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task SwitchDuringSignature()

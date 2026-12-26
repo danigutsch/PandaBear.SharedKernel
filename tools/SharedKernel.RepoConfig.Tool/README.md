@@ -1055,10 +1055,27 @@ Git directory is refused, too, also when only a link leads there.
 
 A program inside the working tree or the Git directory is refused as well, also when your own configuration names it or only
 a link leads there. This covers `gpg.program`, `gpg.*.program`, `core.sshCommand`, `core.askPass`, `core.gitProxy`,
-`core.editor`, `credential.helper` and `credential.*.helper` of your configuration, and the variables `GIT_SSH`,
-`GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`. Name such a program by its full path, by
-one that starts with `~/`, or by its name alone; a path with a shell variable is refused. Only the program itself is
-checked, not its arguments: do not configure `sh <file>` with a file of the repository.
+`core.editor`, `credential.helper`, `credential.*.helper` and `hook.*.command` of your configuration, and the variables
+`GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `SSH_ASKPASS`, `GIT_EDITOR` and `GIT_PROXY_COMMAND`:
+
+- A name without a directory is looked up in the `PATH` that Git gets, and refused when it is a link into the repository. A
+  credential helper without `!` is looked up as `git-credential-<name>`. A name that is not in the `PATH` is accepted, also when
+  Git finds it in its own program directory.
+- A relative path starts at the top directory of the working tree, so it is refused. That holds for a credential helper
+  without `!` that is not an absolute path, too.
+- `~/` stands for your home directory where Git or a shell expands it: in `gpg.program`, `gpg.*.program`, `core.sshCommand`,
+  `core.editor`, `hook.*.command`, a credential helper with `!`, `GIT_SSH_COMMAND` and `GIT_EDITOR`. Git before 2.51 does not
+  expand it in the `gpg` settings, so a file under a directory `~` of the working tree is refused there. In the other settings
+  and variables, and in quotes, `~/` is a relative path.
+- In a shell command, which is the value of `core.sshCommand`, `core.editor`, `hook.*.command`, `GIT_SSH_COMMAND`, `GIT_EDITOR`
+  or a credential helper with `!` or an absolute path, words such as `NAME=value` before the program are skipped. After `env`,
+  `exec`, `command`, `nohup`, `sh`, `bash`, `zsh` or `dash`, the next word that is neither an option nor `NAME=value` is
+  checked as well, and so on while it is one of these. A script name after a shell is a relative path.
+
+Nothing else of a shell command is followed: not the text after `sh -c`, the value of an option such as `env -u NAME`, what
+comes after an operator such as `;`, `&&` or `|`, a function such as `!f() { ...; }; f`, or what another program starts. A path
+with a shell variable is refused. Other arguments are not checked: do not configure one that names a file of the repository
+to run.
 
 No program is looked up in the repository: the commands and everything that they start get a `PATH` without relative directories and
 without those inside the working tree or the Git directory, such as an activated `.venv/bin` or `node_modules/.bin`. Every
