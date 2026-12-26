@@ -57,7 +57,28 @@ internal static class StepCommand
     public static async Task<int> Run(IConvergenceStep step, StepRequest request, bool mayElevate, CancellationToken cancellationToken)
     {
         var report = await new ConvergenceRun([step]).Run(request.Apply, (_, _) => mayElevate, cancellationToken).ConfigureAwait(false);
-        var result = report.Steps[0];
+        await Write(report.Steps[0], request).ConfigureAwait(false);
+        return ExitCode(report);
+    }
+
+    /// <summary>Returns the exit code of a run: the highest one that a step of it reached.</summary>
+    /// <param name="report">The report of the run.</param>
+    public static int ExitCode(ConvergenceReport report)
+    {
+        var isRefused = report.IsBlocked || report.Steps.Any(IsRefused);
+        return isRefused ? ToolExitCodes.NoResult : report.IsComplete ? ToolExitCodes.Success : ToolExitCodes.Failed;
+    }
+
+    /// <summary>Reports whether a change of the step was not allowed.</summary>
+    /// <param name="result">The report of the step.</param>
+    public static bool IsRefused(StepReport result) =>
+        result.Executions.Any(static execution => execution.Outcome is ChangeOutcome.ElevationDenied or ChangeOutcome.Unsupported);
+
+    /// <summary>Prints the changes of a step to the output, and what blocks or fails to the error output.</summary>
+    /// <param name="result">The report of the step.</param>
+    /// <param name="request">The request.</param>
+    public static async Task Write(StepReport result, StepRequest request)
+    {
         var observed = result.Observed;
         if (request.Apply)
         {
@@ -81,9 +102,18 @@ internal static class StepCommand
         {
             await WorkstationCommandLine.WriteLines(request.Output, $"{result.Name}: nothing to change").ConfigureAwait(false);
         }
+    }
 
-        var isRefused = report.IsBlocked || result.Executions.Any(static execution => execution.Outcome is ChangeOutcome.ElevationDenied or ChangeOutcome.Unsupported);
-        return isRefused ? ToolExitCodes.NoResult : report.IsComplete ? ToolExitCodes.Success : ToolExitCodes.Failed;
+    /// <summary>Prints the changes that an observation after an apply still plans.</summary>
+    /// <param name="name">The name of the step.</param>
+    /// <param name="observed">The observation, or <see langword="null"/>.</param>
+    /// <param name="request">The request.</param>
+    public static async Task WriteRemaining(string name, StepObservation? observed, StepRequest request)
+    {
+        foreach (var change in observed?.PlannedChanges ?? [])
+        {
+            await WorkstationCommandLine.WriteLines(request.Error, $"{name}: still needs to {change.Description}").ConfigureAwait(false);
+        }
     }
 
     private static async Task WriteExecutions(StepReport result, StepRequest request)
@@ -101,9 +131,6 @@ internal static class StepCommand
             }
         }
 
-        foreach (var change in result.Remaining?.PlannedChanges ?? [])
-        {
-            await WorkstationCommandLine.WriteLines(request.Error, $"{result.Name}: still needs to {change.Description}").ConfigureAwait(false);
-        }
+        await WriteRemaining(result.Name, result.Remaining, request).ConfigureAwait(false);
     }
 }

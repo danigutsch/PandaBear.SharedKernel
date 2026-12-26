@@ -10,27 +10,24 @@ internal static class WslCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host) => new("wsl", "Settings and health of the WSL distribution that runs the command.")
+    public static Command Create(string workingDirectory, ToolHost host) => new("wsl", "Settings and health of the WSL distribution that runs the command.")
     {
         SudoStepCommand.Create(
             new Command("conf", "Set the declared keys of /etc/wsl.conf and keep every other line."),
             workingDirectory,
-            host,
-            accountCanRead: true,
-            (request, privileged) => new WslConfStep(Declaration(request.Configuration), host.RuntimeDirectory, host.Observer, privileged) { SystemRoot = host.SystemRoot }),
+            host.Workstation,
+            static steps => steps.WslConf()),
         SudoStepCommand.Create(
             new Command("journal", "Give systemd-journald the declared limits."),
             workingDirectory,
-            host,
-            accountCanRead: true,
-            (request, privileged) => new WslJournalStep(Declaration(request.Configuration), host.RuntimeDirectory, host.Observer, privileged) { SystemRoot = host.SystemRoot }),
+            host.Workstation,
+            static steps => steps.WslJournal()),
         CreateHealth(workingDirectory, host),
     };
 
-    private static WslDeclaration Declaration(WorkstationConfiguration configuration) => WorkstationCommandLine.Required(configuration.Wsl, "wsl");
-
-    private static Command CreateHealth(string workingDirectory, WorkstationHost host)
+    private static Command CreateHealth(string workingDirectory, ToolHost host)
     {
+        var workstation = host.Workstation;
         RootOption root = new(workingDirectory);
         Option<bool> notify = new("--notify")
         {
@@ -39,13 +36,14 @@ internal static class WslCommand
         Command command = new("health", "Report the declared conditions that the distribution does not meet. Changes nothing.") { root, notify };
         command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
+            WorkstationCommandLine.RequirePlatform(workstation.IsLinux, "Linux");
             var sendsSecret = parseResult.GetValue(notify);
 
             // WHY: The configuration can name the address that gets the secret, so its check comes before the secret is read.
-            var declaration = Declaration(await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false));
-            WslHealthCheck check = new(declaration, host.Observer) { SystemRoot = host.SystemRoot };
+            var configuration = await WorkstationCommandLine.Configuration(
+                root.GetExistingDirectory(parseResult), checksAccessOnWindows: false, cancellationToken).ConfigureAwait(false);
+            var declaration = WorkstationCommandLine.Required(configuration.Wsl, "wsl");
+            WslHealthCheck check = new(declaration, workstation.Observer) { SystemRoot = workstation.SystemRoot };
             var notifier = sendsSecret ? await Notifier(declaration, host, cancellationToken).ConfigureAwait(false) : null;
             var problems = await check.Run(cancellationToken).ConfigureAwait(false);
             if (problems.Count == 0)
@@ -65,7 +63,7 @@ internal static class WslCommand
         return command;
     }
 
-    private static async Task<WslHealthNotifier> Notifier(WslDeclaration declaration, WorkstationHost host, CancellationToken cancellationToken)
+    private static async Task<WslHealthNotifier> Notifier(WslDeclaration declaration, ToolHost host, CancellationToken cancellationToken)
     {
         var health = declaration.Health ?? new WslHealthDeclaration();
         var recipient = await ProtectedInput.Read(host, json => WslHealthRecipient.ParseDocument(json, health), cancellationToken).ConfigureAwait(false);

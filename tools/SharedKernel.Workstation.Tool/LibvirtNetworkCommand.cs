@@ -12,9 +12,5 @@ internal static class LibvirtNetworkCommand
         new Command("libvirt-network", "Stop the declared libvirt networks and their autostart while libvirt has no guests. Keeps their definitions."),
         workingDirectory,
         host,
-        accountCanRead: true,
-        (request, privileged) => new LibvirtNetworksStep(WorkstationCommandLine.Required(request.Configuration.LibvirtNetworks, "libvirtNetworks"), privileged)
-        {
-            SystemRoot = host.SystemRoot,
-        });
+        static steps => steps.LibvirtNetworks());
 }

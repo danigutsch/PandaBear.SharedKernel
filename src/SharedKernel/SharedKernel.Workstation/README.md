@@ -39,6 +39,21 @@ var run = new ConvergenceRun([new UserUnitsStep(configuration.UserUnits!, new Sy
 var report = await run.Run(apply: true, cancellationToken: cancellationToken);
 ```
 
+## Every section
+
+`WorkstationConverge` runs the step of every declared section in one fixed order, reads all of them again after an apply, and makes `sudo`
+forget its credentials at the end. `WorkstationSteps` creates the single steps in the same way, and `WorkstationHost.Current()` describes
+the present host to both. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#converge) has the order and what does not take part.
+
+```csharp
+var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
+var converge = new WorkstationConverge(configuration, root, WorkstationHost.Current()) { AllowElevation = true };
+var report = await converge.Run(apply: true, cancellationToken);
+var isClean = report.Run.IsComplete && report.Verification!.IsComplete && report.CredentialFailure is null;
+```
+
+Print `Notes` and `CredentialFailure` too. The messages name the options of the tool, such as `--allow-elevation` for `AllowElevation`.
+
 ## Home directory
 
 `HomeFilesStep` takes the directory of the sources and the home directory, and never leaves either. A host adds a kind of file by

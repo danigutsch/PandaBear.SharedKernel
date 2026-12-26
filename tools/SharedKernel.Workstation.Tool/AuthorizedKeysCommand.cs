@@ -8,7 +8,7 @@ internal static class AuthorizedKeysCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host)
+    public static Command Create(string workingDirectory, ToolHost host)
     {
         Option<string> device = new("--device")
         {
@@ -19,7 +19,7 @@ internal static class AuthorizedKeysCommand
         Command command = new("authorized-keys", "Let the public keys of the JSON document on standard input log in to this account. Keeps every other entry.");
         return StepCommand.Create(command, workingDirectory, [device], async (request, cancellationToken) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
+            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var declaration = WorkstationCommandLine.Required(request.Configuration.AuthorizedKeys, "authorizedKeys");
             var keys = await ProtectedInput.Read(host, InboundKeys.ParseDocument, cancellationToken).ConfigureAwait(false);
             var selected = request.ParseResult.GetRequiredValue(device);
@@ -28,7 +28,7 @@ internal static class AuthorizedKeysCommand
                 throw new InvalidOperationException("The document on standard input is for another device than --device names.");
             }
 
-            AuthorizedKeysStep step = new(declaration, keys, selected, WorkstationCommandLine.Home(host));
+            AuthorizedKeysStep step = new(declaration, keys, selected, host.Workstation.RequireHome());
             return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
         });
     }

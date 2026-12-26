@@ -376,3 +376,62 @@ SharedKernel.Workstation.SystemdDropInsStep.Observe(System.Threading.Cancellatio
 SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.init -> void
 SharedKernel.Workstation.SystemdDropInsStep.SystemdDropInsStep(SharedKernel.Workstation.SystemdDropInsDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.WorkstationConverge
+SharedKernel.Workstation.WorkstationConverge.AllowElevation.get -> bool
+SharedKernel.Workstation.WorkstationConverge.AllowElevation.init -> void
+SharedKernel.Workstation.WorkstationConverge.Distribution.get -> string?
+SharedKernel.Workstation.WorkstationConverge.Distribution.init -> void
+SharedKernel.Workstation.WorkstationConverge.Run(bool apply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConvergeReport!>!
+SharedKernel.Workstation.WorkstationConverge.WorkstationConverge(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host) -> void
+SharedKernel.Workstation.WorkstationConvergeReport
+SharedKernel.Workstation.WorkstationConvergeReport.CredentialFailure.get -> string?
+SharedKernel.Workstation.WorkstationConvergeReport.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.WorkstationConvergeReport.Run.get -> SharedKernel.Convergence.ConvergenceReport!
+SharedKernel.Workstation.WorkstationConvergeReport.Verification.get -> SharedKernel.Convergence.ConvergenceReport?
+SharedKernel.Workstation.WorkstationHost
+SharedKernel.Workstation.WorkstationHost.Account.get -> string!
+SharedKernel.Workstation.WorkstationHost.Account.init -> void
+SharedKernel.Workstation.WorkstationHost.AssignedAddresses.get -> System.Func<System.Collections.Generic.IReadOnlyCollection<System.Net.IPAddress!>!>?
+SharedKernel.Workstation.WorkstationHost.AssignedAddresses.init -> void
+SharedKernel.Workstation.WorkstationHost.Changer.get -> SharedKernel.Processes.IProcessRunner!
+SharedKernel.Workstation.WorkstationHost.Changer.init -> void
+SharedKernel.Workstation.WorkstationHost.FindPodman.get -> System.Func<string?>!
+SharedKernel.Workstation.WorkstationHost.FindPodman.init -> void
+SharedKernel.Workstation.WorkstationHost.Home.get -> string!
+SharedKernel.Workstation.WorkstationHost.Home.init -> void
+SharedKernel.Workstation.WorkstationHost.IsElevated.get -> bool
+SharedKernel.Workstation.WorkstationHost.IsElevated.init -> void
+SharedKernel.Workstation.WorkstationHost.IsLinux.get -> bool
+SharedKernel.Workstation.WorkstationHost.IsLinux.init -> void
+SharedKernel.Workstation.WorkstationHost.IsWindows.get -> bool
+SharedKernel.Workstation.WorkstationHost.IsWindows.init -> void
+SharedKernel.Workstation.WorkstationHost.Observer.get -> SharedKernel.Processes.IProcessRunner!
+SharedKernel.Workstation.WorkstationHost.Observer.init -> void
+SharedKernel.Workstation.WorkstationHost.OpenPowerStore.get -> System.Func<string!, SharedKernel.Workstation.IAcPowerStore!>!
+SharedKernel.Workstation.WorkstationHost.OpenPowerStore.init -> void
+SharedKernel.Workstation.WorkstationHost.RequireHome() -> string!
+SharedKernel.Workstation.WorkstationHost.RuntimeDirectory.get -> string?
+SharedKernel.Workstation.WorkstationHost.RuntimeDirectory.init -> void
+SharedKernel.Workstation.WorkstationHost.SystemRoot.get -> string!
+SharedKernel.Workstation.WorkstationHost.SystemRoot.init -> void
+SharedKernel.Workstation.WorkstationHost.WorkstationHost() -> void
+static SharedKernel.Workstation.WorkstationHost.Current() -> SharedKernel.Workstation.WorkstationHost!
+SharedKernel.Workstation.WorkstationSteps
+SharedKernel.Workstation.WorkstationSteps.Account() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.AcPower() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.CpuPackages() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.Dconf() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.EngineClient() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.EngineServer() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.HomeFiles(string? assets = null) -> SharedKernel.Workstation.HomeFilesStep!
+SharedKernel.Workstation.WorkstationSteps.HyperVFirewall(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.LibvirtNetworks() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.MarkerFiles() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.SshListener() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.SystemdDropIns() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.SystemFiles() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.Ufw() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.UserUnits() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.WorkstationSteps(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host, bool apply, SharedKernel.Processes.SudoProcessRunner? sudo) -> void
+SharedKernel.Workstation.WorkstationSteps.WslConf() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.WslJournal() -> SharedKernel.Convergence.IConvergenceStep!
