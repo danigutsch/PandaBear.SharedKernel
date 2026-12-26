@@ -27,7 +27,7 @@ lays out. The [engine README](../../src/SharedKernel/SharedKernel.Secrets/README
 - **Edit only in memory.** `edit` decrypts into a new owner-only directory on a tmpfs or ramfs, which is also the editor's `HOME`, and
   refuses to run elsewhere.
 - **Replace files atomically and only when unchanged.** Updates, rotations and edits work on a private copy of the bytes that were read
-  and checked, and replace the file only while it still holds those bytes: on Linux by exchanging names with `renameat2`, elsewhere by a
+  and checked, and replace the file only while it still holds those bytes: on Linux by exchanging names with `AtomicExchange` of SharedKernel.IO, elsewhere by a
   comparison just before a rename.
 - **Changing recipients means changing the rule.** No command edits the configuration; `recipients update` re-wraps the data key for the
   changed rule and suggests `rotate`, because a removed holder may already know the data key.

@@ -169,10 +169,12 @@ non-interactive commands and to how they start a UI.
 - `dotnet secrets` reads `.config/sharedkernel-secrets.json`: the creation rules, each with a path expression, the exact
   recipients, and the least number of recipients. The tool hard-codes no policy, so the minimum is the consumer's. It
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it
-  creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext only on standard input.
+  creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext and identities only on standard input.
+  `dotnet secrets identity restore` exits 3 when the identity file already exists.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
 - `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
-  the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, and the GitHub CLI bridge.
+  the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, SSH client hosts, authorized
+  keys, and the SSH listener. `ssh-client` and `authorized-keys` take their protected document only on standard input.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
@@ -180,6 +182,7 @@ non-interactive commands and to how they start a UI.
   segments, and resolve under the root without following symbolic links.
   Two settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
   `dotnet sandbox`, which the tool only probes, and the programs that `workstation` starts.
+  The targets of its `homeFiles` section are relative to the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 

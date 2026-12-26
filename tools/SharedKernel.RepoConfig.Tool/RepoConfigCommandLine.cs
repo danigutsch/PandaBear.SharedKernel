@@ -80,7 +80,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyPodmanDnsCommand(environment),
             CreateRunIsolatedPodmanCommand(environment),
             ResourceBudgetCommandLine.Create(),
-            CreateSecurityCommand(environment, root),
+            SecurityCommandLine.Create(root),
             CreateDependencyCommand(environment, root),
             CreateVerifyDevcontainerCommand(environment, root),
             CreateBaselineCommand(environment, root),
@@ -123,9 +123,18 @@ internal static class RepoConfigCommandLine
             HelpName = "commit",
         };
         Option<bool> strict = new("--strict") { Description = "Fail when a lane's tooling is unavailable." };
-        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, baseCommit, strict, root };
-        SetGuardedAction(command, async (parseResult, output, error, ct) => await TrackedCheckRunner.Run(root.GetExistingDirectory(parseResult),
-            parseResult.GetRequiredValue(configuration), parseResult.GetValue(baseCommit), parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false));
+        Option<bool> isolated = new("--isolated")
+        {
+            Description = "Check the commit in a scratch checkout: apply the baseline there, fail when it differs, and start each lane with a reduced environment.",
+        };
+        Command command = new("check-tracked", "Run configured check lanes on nonempty tracked file selections.") { configuration, baseCommit, strict, isolated, root };
+        SetGuardedAction(command, async (parseResult, output, error, ct) =>
+        {
+            Func<string, string, string?, bool, TextWriter, TextWriter, CancellationToken, Task<int>> run =
+                parseResult.GetValue(isolated) ? TrackedCheckRunner.RunIsolated : TrackedCheckRunner.Run;
+            return await run(root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(configuration), parseResult.GetValue(baseCommit),
+                parseResult.GetValue(strict), output, error, ct).ConfigureAwait(false);
+        });
         return command;
     }
 
@@ -1006,34 +1015,6 @@ internal static class RepoConfigCommandLine
                 return path;
             },
         };
-
-    private static Command CreateSecurityCommand(RepoConfigToolEnvironment environment, RootOption root)
-    {
-        Command baseline = new("baseline", "Verify repository security document contracts.") { root };
-        SetGuardedAction(baseline, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
-            root.GetExistingDirectory(parseResult), null, output, error, ct).ConfigureAwait(false));
-        Option<string> destination = new("--output")
-        {
-            Description = "Repository-relative or absolute report directory. Existing reports are preserved.",
-            HelpName = "directory",
-            Required = true,
-            CustomParser = result =>
-            {
-                var path = result.Tokens.Count == 1 ? result.Tokens[0].Value : null;
-                if (string.IsNullOrWhiteSpace(path) || path.Contains('\0', StringComparison.Ordinal))
-                {
-                    result.AddError("--output requires a report directory path.");
-                    return null;
-                }
-
-                return path;
-            },
-        };
-        Command scan = new("scan", "Verify the baseline and scan current source with the pinned Gitleaks executable.") { root, destination };
-        SetGuardedAction(scan, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(destination), output, error, ct).ConfigureAwait(false));
-        return new Command("security", "Verify security document contracts and scan current source.") { baseline, scan };
-    }
 
     private static Command CreateVerifyDevcontainerCommand(RepoConfigToolEnvironment environment, RootOption root)
     {

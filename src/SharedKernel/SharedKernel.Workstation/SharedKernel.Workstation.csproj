@@ -3,8 +3,8 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Workstation</PackageId>
-        <Description>Convergence steps for a workstation: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, and libvirt networks, with Podman pruning, a GitHub CLI credential bridge, and the .config/sharedkernel-workstation.json declaration.</Description>
-        <PackageTags>workstation;convergence;systemd;ufw;libvirt;podman;hyper-v;firewall;shared-kernel;dotnet</PackageTags>
+        <Description>Convergence steps for a workstation: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory, SSH client hosts, authorized keys, and the SSH listener, with Podman pruning, a GitHub CLI credential bridge, and the .config/sharedkernel-workstation.json declaration.</Description>
+        <PackageTags>workstation;convergence;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;firewall;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <!-- The source-generated Windows power functions take addresses. -->
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -17,6 +17,7 @@
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.ConfigurationFiles\SharedKernel.ConfigurationFiles.csproj" />
         <ProjectReference Include="..\SharedKernel.Convergence\SharedKernel.Convergence.csproj" />
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
         <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
     </ItemGroup>

@@ -9,6 +9,10 @@ namespace SharedKernel.Workstation;
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
 /// <param name="PodmanPrune">What <c>podman prune</c> removes.</param>
 /// <param name="GitHubCliBridge">The programs of the GitHub CLI bridge.</param>
+/// <param name="HomeFiles">The files and links of the home directory.</param>
+/// <param name="SshClient">The files of the SSH client.</param>
+/// <param name="AuthorizedKeys">How the managed entries of <c>authorized_keys</c> are marked.</param>
+/// <param name="SshListener">The SSH server of the host.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -17,4 +21,8 @@ internal sealed record WorkstationDocument(
     UfwDeclaration? Ufw = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
     PodmanPruneDeclaration? PodmanPrune = null,
-    GitHubCliBridgeDeclaration? GitHubCliBridge = null);
+    GitHubCliBridgeDeclaration? GitHubCliBridge = null,
+    HomeFilesDeclaration? HomeFiles = null,
+    SshClientDeclaration? SshClient = null,
+    AuthorizedKeysDeclaration? AuthorizedKeys = null,
+    SshListenerDeclaration? SshListener = null);

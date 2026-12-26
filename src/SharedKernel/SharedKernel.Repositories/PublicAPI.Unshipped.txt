@@ -365,6 +365,11 @@ SharedKernel.Repositories.RoadmapWriteInputSnapshot.Digest.get -> string!
 SharedKernel.Repositories.RoadmapWriteInputSnapshot.GetExpectedContent(string! path) -> string?
 SharedKernel.Repositories.RoadmapWriteInputSnapshot.Verify() -> void
 SharedKernel.Repositories.RollbackFileWriteBatch
+SharedKernel.Repositories.SecretHistoryScanner
+SharedKernel.Repositories.SecretHistoryScanner.Configuration.get -> string?
+SharedKernel.Repositories.SecretHistoryScanner.Configuration.init -> void
+SharedKernel.Repositories.SecretHistoryScanner.Run(string! root, System.Collections.Generic.IReadOnlyList<string!>! selection, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.SecretHistoryScanner.SecretHistoryScanner(string? gitleaks, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! runProcess) -> void
 SharedKernel.Repositories.SecurityScanner
 SharedKernel.Repositories.TextEncodingVerifier
 SharedKernel.Repositories.VerificationIssue
@@ -454,6 +459,7 @@ static SharedKernel.Repositories.RoadmapVerifier.VerifyItemGraph(System.Collecti
 static SharedKernel.Repositories.RoadmapWriteInputSnapshot.Capture(string! rootPath) -> SharedKernel.Repositories.RoadmapWriteInputSnapshot!
 static SharedKernel.Repositories.RollbackFileWriteBatch.Apply(string! lockScope, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AtomicFileWrite!>! writes, System.Action? verifyPreconditions = null) -> void
 static SharedKernel.Repositories.RollbackFileWriteBatch.ValidateWritePath(string! normalizedScope, string! normalizedPath) -> void
+static SharedKernel.Repositories.SecretHistoryScanner.CreateInstalled(string? configuration) -> SharedKernel.Repositories.SecretHistoryScanner!
 static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, string? executable, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! runProcess, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.TextEncodingVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
@@ -544,6 +550,8 @@ static readonly SharedKernel.Repositories.RepositoryLanguage.Shell -> SharedKern
 SharedKernel.Repositories.TrackedCheckRunner
 const SharedKernel.Repositories.TrackedCheckRunner.ConfigurationPath = ".config/sharedkernel-checks.json" -> string!
 static SharedKernel.Repositories.TrackedCheckRunner.Run(string! directory, string! configuration, string? baseCommit, bool strict, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.TrackedCheckRunner.RunIsolated(string! directory, string! configuration, string? baseCommit, bool strict, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.TrackedCheckRunner.IsolatedEnvironment.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly SharedKernel.Repositories.RepositoryFeature.CheckRunner -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.CommitSignatureVerifier
 static SharedKernel.Repositories.CommitSignatureVerifier.Run(string! directory, string! baseRef, string! headRef, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

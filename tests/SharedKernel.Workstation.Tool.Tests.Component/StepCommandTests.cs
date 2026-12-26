@@ -98,11 +98,20 @@ public sealed class StepCommandTests
     [InlineData("hyperv-firewall", "hyperVFirewall", true)]
     [InlineData("ufw", "ufw", false)]
     [InlineData("libvirt-network", "libvirtNetworks", false)]
+    [InlineData("home-files", "homeFiles", false)]
+    [InlineData("ssh-client", "sshClient", false)]
+    [InlineData("authorized-keys", "authorizedKeys", false)]
+    [InlineData("ssh-listener", "sshListener", false)]
     public async Task A_missing_section_exits_2(string command, string section, bool isWindows)
     {
         // Arrange
         using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
-        string[] options = command == "hyperv-firewall" ? ["--distribution", "Example"] : [];
+        string[] options = command switch
+        {
+            "hyperv-firewall" => ["--distribution", "Example"],
+            "authorized-keys" => ["--device", "desk"],
+            _ => [],
+        };
 
         // Act
         var run = await harness.Run([command, "plan", .. options]);
@@ -115,13 +124,21 @@ public sealed class StepCommandTests
     [InlineData("units", true, "This command needs Linux.")]
     [InlineData("ufw", true, "This command needs Linux.")]
     [InlineData("libvirt-network", true, "This command needs Linux.")]
+    [InlineData("ssh-client", true, "This command needs Linux or macOS.")]
+    [InlineData("authorized-keys", true, "This command needs Linux.")]
+    [InlineData("ssh-listener", true, "This command needs Linux.")]
     [InlineData("power", false, "This command needs Windows.")]
     [InlineData("hyperv-firewall", false, "This command needs Windows.")]
     public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
     {
         // Arrange
         using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
-        string[] options = command == "hyperv-firewall" ? ["--distribution", "Example"] : [];
+        string[] options = command switch
+        {
+            "hyperv-firewall" => ["--distribution", "Example"],
+            "authorized-keys" => ["--device", "desk"],
+            _ => [],
+        };
 
         // Act
         var run = await harness.Run([command, "apply", .. options]);

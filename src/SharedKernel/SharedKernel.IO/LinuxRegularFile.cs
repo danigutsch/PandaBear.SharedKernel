@@ -13,7 +13,7 @@ public static class LinuxRegularFile
     /// <returns>The held file, which remains readable if another entry replaces its name.</returns>
     /// <exception cref="ArgumentException">The path is empty, null or contains a null character.</exception>
     /// <exception cref="IOException">The file cannot be opened, its type cannot be verified or the requested ownership checks fail.</exception>
-    /// <exception cref="PlatformNotSupportedException">The operating system or its open flags are unsupported.</exception>
+    /// <exception cref="PlatformNotSupportedException">The operating system or its open flags are unsupported, or its C library has no <c>statx</c>.</exception>
     public static SafeFileHandle OpenRead(string path, bool requireOwnerOnly = false)
     {
         if (!OperatingSystem.IsLinux())

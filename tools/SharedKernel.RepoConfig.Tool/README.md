@@ -863,7 +863,21 @@ dotnet repo check-tracked --strict
 
 A lane returns zero on success, 77 for tooling unavailable, or another code for a failed check.
 Tool absence is a skip by default and a failure with `--strict`. The runner reports every lane
-and prints the executed and skipped counts. No executed lane is a failure. Use `--config` to
+and prints the executed and skipped counts. An executed lane is reported with its duration, as `ok: <name> (12.3 s)` or
+`FAIL: <name> (exit 1, 12.3 s)`, and the last line with that of the run, as `ran 2, skipped 1 in 40.1 s`. The name of a
+lane is its executable. Give lanes that share an executable the optional `name`:
+
+```json
+{
+  "lanes": [
+    { "name": "build", "pathspec": "*.slnx", "command": ["dotnet", "build", "-c", "Release", "--no-restore"] },
+    { "name": "installer fixture", "pathspec": "tests/Installer/Verify.cs", "command": ["dotnet", "run", "--file", "tests/Installer/Verify.cs"] }
+  ]
+}
+```
+
+Lanes run in the order of the file and know nothing of each other. A lane that reads what an earlier lane wrote, such as
+a fixture that starts a built program, names the inputs of that lane in its own `changes`, so `--base` selects both. No executed lane is a failure. Use `--config` to
 select another repository-relative configuration. Run these commands only with check files and
 executables you trust.
 
@@ -883,7 +897,7 @@ on, such as the shared build files of a build. An exclusion in `changes` does no
 - A selected lane reads all of its tracked files on standard input, not only the changed ones.
 - A removed file counts as a change, and a renamed file counts under its old and its new path. Changes that are not
   committed do not count.
-- Any other lane is reported as `skip: <command> (no changed files)` and counts as skipped, also with `--strict`. A run in
+- Any other lane is reported as `skip: <name> (no changed files)` and counts as skipped, also with `--strict`. A run in
   which every lane is skipped for this reason succeeds.
 - A `pathspec` that matches no tracked file fails the lane, whether or not an input changed.
 - Every lane runs, and a `run every lane: <reason>` line says why, when the value is empty, the commit is not in the
@@ -916,6 +930,29 @@ forge checks out for a pull request:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     run: dotnet repo check-tracked --strict --base "$BASE_SHA"
   ```
+
+With `--isolated` the command checks the commit that is checked out and not the files of the work tree, which is what a
+job wants that must not trust what an earlier step left behind:
+
+```sh
+repo check-tracked --isolated --strict --base "$BASE_SHA"
+```
+
+- It fetches `HEAD`, and the base when the checkout holds it, into a scratch repository and runs there. Uncommitted
+  changes are not checked, a lane cannot change the work tree, and the scratch repository is deleted afterwards.
+- When the commit holds `.config/sharedkernel-repo.json`, it applies the baseline in the scratch repository first. The
+  run fails before any lane when the baseline cannot be applied, changes a tracked file or creates a file: every managed
+  file is then accounted for by the commit.
+- A lane starts with these environment variables of the caller and no other: `PATH`, `HOME`, `TMPDIR`, `DOTNET_ROOT`,
+  `DOTNET_CLI_HOME`, `DOTNET_CLI_TELEMETRY_OPTOUT`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `LANG`, `LC_ALL` and `CI`. It
+  also gets `GIT_TERMINAL_PROMPT=0`, so Git fails where it would ask for a credential. A forge token of the job does not
+  reach a lane. A lane that needs another variable sets it in its command, for example
+  `["env", "NUGET_PACKAGES=/cache", "dotnet", "build"]`.
+- An executable without a directory is found on `PATH`, never in the commit.
+
+The reduced environment is not a sandbox. A lane runs as the same user as the job and can read what that user can read,
+including the files and the process information of the job. Check a commit that you do not trust only in a job that
+holds no secret, or behind a boundary of the runner such as a container without the token.
 
 ### Verifying signed commits
 
@@ -1735,6 +1772,29 @@ dotnet repo verify-devcontainer --devcontainer-cli /usr/local/bin/devcontainer -
 `security baseline --root <path>` verifies the configured repository document contracts.
 `security scan --root <path> --output <directory>` also scans current source with Gitleaks.
 See the [security baseline](../../docs/security-baseline.md) for configuration and exit codes.
+
+`security scan-history` scans commits, not current files, with the `gitleaks` of `PATH`:
+
+```sh
+repo security scan-history full
+repo security scan-history range "$BASE_SHA" "$HEAD_SHA"
+repo security scan-history push "$BEFORE_SHA" "$AFTER_SHA" --config ci/gitleaks.toml
+```
+
+- `full` selects `HEAD` and every fetched branch, remote-tracking branch and tag, for a scheduled scan.
+- `range` selects the commits of a pull request, from its base to its head. `HEAD` must be the head.
+- `push` selects the commits between the previous and the new tip. Forty zeros as the previous tip select the whole
+  ancestry of a new branch. A previous tip that the checkout does not hold, as after a rewrite, selects all fetched
+  history.
+- Commit IDs are full lowercase SHA-1 IDs, and the checkout holds the whole history: fetch with depth 0.
+- The scanner reads an isolated copy of the verified objects with a reduced environment. It compares a merge with each of
+  its parents, so a value that only a merge resolution brings back is found. The `.gitleaksignore` and the
+  `gitleaks:allow` comments of the commits do not apply; exceptions belong in the configuration of `--config`.
+- A `--config` file inside the work tree belongs to the commits that are scanned: a pull request can change it and so
+  allow its own finding. For the job of a pull request, name a file outside the checkout, such as one of the job image,
+  or review every change to that file.
+- Nothing that Git or the scanner writes is printed, because it can quote file names and matched values. Exit 0 means a
+  clean history, 1 a finding, and 2 a selection that names no history or a scan that did not complete.
 
 ## NuGet upgrade trials
 

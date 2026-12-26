@@ -25,6 +25,7 @@ var recipient = (await age.GenerateIdentity(identity, ct)).Value;
   throws `InvalidOperationException` when one is missing. The constructor takes absolute paths instead.
 - `GenerateIdentity` runs `age-keygen -o <path>`, which writes the identity file with mode 0600. It refuses an existing
   path, so a key is never overwritten, returns only the public recipient, and fails when the file is readable by others.
+- `ReadRecipient` derives the public recipient of one native identity with `age-keygen -y`, with the identity on standard input.
 - `Encrypt` and `Decrypt` pass recipients and the identity file's path as arguments and the plaintext and ciphertext on
   standard input and output. The child gets no environment variable but `LC_ALL=C`.
 - A failure is a `Result` whose message holds the program, the exit code, and the first line of standard error, cleaned

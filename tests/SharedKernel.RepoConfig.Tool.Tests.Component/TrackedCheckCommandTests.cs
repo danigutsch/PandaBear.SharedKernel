@@ -133,7 +133,25 @@ public sealed class TrackedCheckCommandTests
         stage.ExitCode.ShouldBe(0, stage.Error);
         result.ExitCode.ShouldBe(1);
         result.Error.ShouldContain("renderer-failed", StringComparison.Ordinal);
-        result.Output.ShouldContainInOrder(["FAIL: git (exit 9)", "ok: git", "ran 2, skipped 0"]);
+        result.Output.ShouldContainInOrder(["FAIL: git (exit 9, ", "ok: git (", "ran 2, skipped 0 in "]);
+    }
+
+    [Fact]
+    public async Task Each_lane_is_reported_under_its_name_with_its_duration_and_the_run_with_the_total()
+    {
+        // Arrange
+        using var repository = await TrackedCheckScenario.WithLanes(
+            """{ "name": "fixture exits 9", "pathspec": "docs/*", "command": ["git", "-c", "alias.fixture-fail=!exit 9", "fixture-fail"] }""",
+            """{ "name": "build", "pathspec": "src/*", "command": ["git", "hash-object", "--stdin"] }""",
+            """{ "pathspec": "src/*", "command": ["git", "hash-object", "--stdin"] }""");
+
+        // Act
+        var run = await repository.CheckTracked();
+
+        // Assert
+        run.ExitCode.ShouldBe(1, run.Error);
+        run.Output.ShouldMatch(
+            @"FAIL: fixture exits 9 \(exit 9, \d+\.\d s\)\n(.*\n)?ok: build \(\d+\.\d s\)\n(.*\n)?ok: git \(\d+\.\d s\)\nran 3, skipped 0 in \d+\.\d s\n$");
     }
 
     [Fact]
@@ -183,6 +201,8 @@ public sealed class TrackedCheckCommandTests
     [InlineData("""{"lanes":[{"pathspec":"*.txt","command":[]}]}""", "needs a Git pathspec and a nonempty command array")]
     [InlineData("""{"lanes":[{"pathspec":"*.txt","command":["git",null]}]}""", "arguments must be strings")]
     [InlineData("""{"lanes":[{"pathspec":"*.txt","command":[" "]}]}""", "needs an executable name")]
+    [InlineData("""{"lanes":[{"name":" ","pathspec":"*.txt","command":["git"]}]}""", "name must be a nonempty string")]
+    [InlineData("""{"lanes":[{"name":7,"pathspec":"*.txt","command":["git"]}]}""", "name must be a nonempty string")]
     public async Task Invalid_lane_configuration_fails_before_running_a_lane(string configuration, string message)
     {
         // Arrange

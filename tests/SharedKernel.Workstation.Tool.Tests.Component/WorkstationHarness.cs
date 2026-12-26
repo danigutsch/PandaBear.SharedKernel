@@ -30,6 +30,12 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets whether the process has administrator rights.</summary>
     public bool IsElevated { get; set; }
 
+    /// <summary>Gets or sets the home directory of the account, which is the root without a value.</summary>
+    public string? Home { get; set; }
+
+    /// <summary>Gets or sets the document on standard input, which is a terminal without one.</summary>
+    public string? Input { get; set; }
+
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
 
@@ -92,6 +98,11 @@ internal sealed class WorkstationHarness : IDisposable
         var file = Path.Combine(_root.Path, path);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, content);
+        if (!OperatingSystem.IsWindows())
+        {
+            // WHY: The umask of a developer can let the group write, and files that root installs are refused then.
+            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
     }
 
     /// <summary>Runs a command line.</summary>
@@ -117,7 +128,9 @@ internal sealed class WorkstationHarness : IDisposable
         IsLinux = !IsWindows,
         IsWindows = IsWindows,
         IsElevated = IsElevated,
-        Home = _root.Path,
+        Home = Home ?? _root.Path,
+        Account = "example",
+        OpenInput = () => Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input)),
         RuntimeDirectory = _root.Path,
         OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),

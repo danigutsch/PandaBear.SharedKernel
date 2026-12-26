@@ -24,7 +24,8 @@ require document existence only. The checker never prints document contents or m
 Scans additionally require Gitleaks on an absolute PATH entry. The shared setup action installs
 the reviewed binary on Linux X64. Gitleaks scans current files, with repository-owned rules in
 `.gitleaks.toml`; ambient Gitleaks configuration variables are removed. This command does not scan
-Git history. Runtime tests and full locked restore retain their own CI jobs. NuGet Audit remains
+Git history; `security scan-history` of the
+[repo tool](../tools/SharedKernel.RepoConfig.Tool/README.md#security-commands) does. Runtime tests and full locked restore retain their own CI jobs. NuGet Audit remains
 enabled for direct and transitive dependencies at the repository's configured severity threshold.
 Codex Security deep scans remain operator-invoked and are not a CI dependency.
 

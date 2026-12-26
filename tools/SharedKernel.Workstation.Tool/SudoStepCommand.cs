@@ -12,13 +12,13 @@ internal static class SudoStepCommand
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
     /// <param name="accountCanRead">Whether the account can read the state itself; otherwise a <c>plan</c> without <c>sudo</c> stops at the first read.</param>
-    /// <param name="createStep">Creates the step from the configuration and the runner of its programs.</param>
+    /// <param name="createStep">Creates the step from the request and the runner of its programs.</param>
     public static Command Create(
         Command command,
         string workingDirectory,
         WorkstationHost host,
         bool accountCanRead,
-        Func<WorkstationConfiguration, IProcessRunner, IConvergenceStep> createStep)
+        Func<StepRequest, IProcessRunner, IConvergenceStep> createStep)
     {
         var name = command.Name;
         Option<bool> allowElevation = new("--allow-elevation") { Description = "Allow sudo. plan then runs sudo -n, which never asks for a password." };
@@ -29,7 +29,7 @@ internal static class SudoStepCommand
             if (mayElevate)
             {
                 SudoProcessRunner privileged = request.Apply ? new(host.Changer) : new(host.Observer) { NonInteractive = true };
-                var step = createStep(request.Configuration, privileged);
+                var step = createStep(request, privileged);
                 return await RunElevated(step, request, privileged, host, cancellationToken).ConfigureAwait(false);
             }
 
@@ -39,7 +39,7 @@ internal static class SudoStepCommand
             }
 
             var reader = accountCanRead ? host.Observer : new ElevationRequiredRunner(name);
-            return await StepCommand.Run(createStep(request.Configuration, reader), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(createStep(request, reader), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
         });
     }
 
