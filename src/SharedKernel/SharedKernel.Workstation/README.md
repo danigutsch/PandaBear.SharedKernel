@@ -41,13 +41,13 @@ var report = await run.Run(apply: true, cancellationToken: cancellationToken);
 
 ## Every section
 
-`WorkstationConverge` runs the step of every declared section in one fixed order, reads all of them again after an apply, and makes `sudo`
-forget its credentials at the end. `WorkstationSteps` creates the single steps in the same way, and `WorkstationHost.Current()` describes
-the present host to both. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#converge) has the order and what does not take part.
+`WorkstationConverge` reads the configuration with `ReadTrusted`, runs the step of every declared section in one fixed order, reads all of
+them again after an apply, and makes `sudo` forget its credentials at the end. `WorkstationSteps` creates the single steps in the same way
+from a configuration that the caller must read with `ReadTrusted`, and `WorkstationHost.Current()` describes the present host to both. The
+[tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#converge) has the order and what does not take part.
 
 ```csharp
-var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(root), cancellationToken);
-var converge = new WorkstationConverge(configuration, root, WorkstationHost.Current()) { AllowElevation = true };
+var converge = new WorkstationConverge(root, WorkstationHost.Current()) { AllowElevation = true };
 var report = await converge.Run(apply: true, cancellationToken);
 var isClean = report.Run.IsComplete && report.Verification!.IsComplete && report.CredentialFailure is null;
 ```
@@ -126,7 +126,8 @@ The other steps that change the system read as the account through their own run
 `SshListenerStep`, `WslConfStep`, `WslJournalStep`, `SystemFilesStep`, `SystemdDropInsStep`, and `MarkerFilesStep` are each one change
 that is undone as a whole when a part fails, and they need the private runtime directory of the account to stage files. `AccountStep` and
 `CpuPackagesStep` run one program for each change and undo nothing. Give the `SudoProcessRunner` of `CpuPackagesStep` the variable
-`DEBIAN_FRONTEND` with the value `noninteractive`, because a package could otherwise ask a question that nobody answers.
+`DEBIAN_FRONTEND` with the value `noninteractive`, because a package could otherwise ask a question that nobody answers. `WorkstationConverge`
+uses one `SudoProcessRunner` with that variable for all steps.
 
 Root acts on the declarations of all these steps. A host that builds the steps itself and reads the declarations from the file must use
 `ReadTrusted`, which refuses a configuration that another account could change. `WorkstationConfiguration.Read` does not check that, and

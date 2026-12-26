@@ -15,8 +15,11 @@ internal sealed class ConvergeSection(string name, Func<IConvergenceStep> create
     /// <inheritdoc />
     public IReadOnlyList<string> Requires { get; init; } = [];
 
-    /// <summary>Gets the only operating system that has what the section changes, or <see langword="null"/>.</summary>
+    /// <summary>Gets the only kind of host that has what the section changes, or <see langword="null"/>.</summary>
     public string? Platform { get; init; }
+
+    /// <summary>Gets whether a change of the section may run with administrator rights.</summary>
+    public bool MayElevate { get; init; }
 
     /// <summary>Gets what runs before each observation, and blocks the section when it fails.</summary>
     public Func<CancellationToken, Task> Prepare { get; init; } = static _ => Task.CompletedTask;

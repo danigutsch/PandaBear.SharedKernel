@@ -30,6 +30,11 @@ internal static class SudoStepCommand
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             if (!request.ParseResult.GetValue(allowElevation))
             {
+                if (request.Apply)
+                {
+                    throw new InvalidOperationException($"{command.Name} changes the host as root. Add --allow-elevation to allow sudo.");
+                }
+
                 return await StepCommand.Run(createStep(request.Steps(host)), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
             }
 

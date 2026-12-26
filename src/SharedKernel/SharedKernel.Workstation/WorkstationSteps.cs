@@ -8,16 +8,20 @@ namespace SharedKernel.Workstation;
 /// Creates the step of each section of a configuration for one host. Each method throws an <see cref="InvalidOperationException"/> when the
 /// configuration has no such section, or the host or the account cannot run the step.
 /// </summary>
+/// <remarks>
+/// It cannot tell who can change the configuration, and root acts on several sections. The caller must get the configuration from
+/// <see cref="WorkstationConfiguration.ReadTrusted"/>. <see cref="WorkstationConverge"/> reads it that way by itself.
+/// </remarks>
 public sealed class WorkstationSteps
 {
     private readonly WorkstationConfiguration _configuration;
     private readonly string _root;
     private readonly WorkstationHost _host;
     private readonly bool _apply;
-    private readonly RootSteps _rootSteps;
+    private readonly SudoProcessRunner? _sudo;
 
     /// <summary>Creates the steps of a plan or an apply.</summary>
-    /// <param name="configuration">The configuration, from <see cref="WorkstationConfiguration.ReadTrusted"/>.</param>
+    /// <param name="configuration">The configuration. It must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, which nothing here checks.</param>
     /// <param name="root">The absolute root of the repository.</param>
     /// <param name="host">The host.</param>
     /// <param name="apply">Whether the steps change the host.</param>
@@ -35,7 +39,7 @@ public sealed class WorkstationSteps
         _root = root;
         _host = host;
         _apply = apply;
-        _rootSteps = new RootSteps(configuration, root, host, apply, sudo);
+        _sudo = sudo;
     }
 
     /// <summary>Creates the step of <c>homeFiles</c>.</summary>
@@ -47,34 +51,90 @@ public sealed class WorkstationSteps
         Required(_configuration.HomeFiles, "homeFiles"), FilePaths.ResolveLinks(assets ?? _root), _host.RequireHome());
 
     /// <summary>Creates the step of <c>wsl.conf</c>.</summary>
-    public IConvergenceStep WslConf() => _rootSteps.WslConf();
+    public IConvergenceStep WslConf() => new WslConfStep(
+        Required(_configuration.Wsl, "wsl"), _host.RuntimeDirectory, _host.Observer, Privileged("wsl-conf"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>wsl.journal</c>.</summary>
-    public IConvergenceStep WslJournal() => _rootSteps.WslJournal();
+    public IConvergenceStep WslJournal() => new WslJournalStep(
+        Required(_configuration.Wsl, "wsl"), _host.RuntimeDirectory, _host.Observer, Privileged("wsl-journal"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>account</c>.</summary>
-    public IConvergenceStep Account() => _rootSteps.Account();
+    public IConvergenceStep Account() => new AccountStep(
+        Required(_configuration.Account, "account"), _host.Observer, Privileged("account"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
-    /// <summary>Creates the step of <c>systemFiles</c>.</summary>
-    public IConvergenceStep SystemFiles() => _rootSteps.SystemFiles();
+    /// <summary>Creates the step of <c>systemFiles</c>. It refuses a source that <c>homeFiles</c> writes.</summary>
+    public IConvergenceStep SystemFiles()
+    {
+        var declaration = Required(_configuration.SystemFiles, "systemFiles");
+        RequireOwnSources(declaration);
+        return new SystemFilesStep(declaration, FilePaths.ResolveLinks(_root), _host.RuntimeDirectory, _host.Observer, Privileged("system-files"))
+        {
+            SystemRoot = _host.SystemRoot,
+        };
+    }
 
     /// <summary>Creates the step of <c>systemdDropIns</c>.</summary>
-    public IConvergenceStep SystemdDropIns() => _rootSteps.SystemdDropIns();
+    public IConvergenceStep SystemdDropIns() => new SystemdDropInsStep(
+        Required(_configuration.SystemdDropIns, "systemdDropIns"), _host.RuntimeDirectory, _host.Observer, Privileged("systemd-dropins"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>markerFiles</c>.</summary>
-    public IConvergenceStep MarkerFiles() => _rootSteps.MarkerFiles();
+    public IConvergenceStep MarkerFiles() => new MarkerFilesStep(
+        Required(_configuration.MarkerFiles, "markerFiles"), _host.RuntimeDirectory, _host.Observer, Privileged("marker-files"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
-    /// <summary>Creates the step of <c>cpuPackages</c>. The <c>sudo</c> of an apply needs <c>DEBIAN_FRONTEND</c> with the value <c>noninteractive</c>.</summary>
-    public IConvergenceStep CpuPackages() => _rootSteps.CpuPackages();
+    /// <summary>
+    /// Creates the step of <c>cpuPackages</c>. The <c>sudo</c> of an apply needs <c>DEBIAN_FRONTEND</c> with the value <c>noninteractive</c>,
+    /// which <see cref="WorkstationConverge"/> sets for the programs of every step that runs as root.
+    /// </summary>
+    public IConvergenceStep CpuPackages() => new CpuPackagesStep(
+        Required(_configuration.CpuPackages, "cpuPackages"), _host.Observer, Privileged("cpu-packages"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>ufw</c>.</summary>
-    public IConvergenceStep Ufw() => _rootSteps.Ufw();
+    public IConvergenceStep Ufw() => new UfwStep(
+        Required(_configuration.Ufw, "ufw"), Privileged("ufw", accountCanRead: false))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>sshListener</c>.</summary>
-    public IConvergenceStep SshListener() => _rootSteps.SshListener();
+    /// <exception cref="InvalidOperationException">The section is for another account, or the configuration has no such section.</exception>
+    public IConvergenceStep SshListener()
+    {
+        var declaration = Required(_configuration.SshListener, "sshListener");
+
+        // WHY: The keys that decide whether the server listens are those of the account that runs the command.
+        return declaration.Account == _host.Account
+            ? new SshListenerStep(
+                declaration, FilePaths.ResolveLinks(_root), _host.RequireHome(), _host.RuntimeDirectory, _host.Observer, Privileged("ssh-listener"))
+            {
+                SystemRoot = _host.SystemRoot,
+            }
+            : throw new InvalidOperationException("sshListener.account must be the account that runs the command.");
+    }
 
     /// <summary>Creates the step of <c>libvirtNetworks</c>.</summary>
-    public IConvergenceStep LibvirtNetworks() => _rootSteps.LibvirtNetworks();
+    public IConvergenceStep LibvirtNetworks() => new LibvirtNetworksStep(
+        Required(_configuration.LibvirtNetworks, "libvirtNetworks"), Privileged("libvirt-network"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
 
     /// <summary>Creates the step of <c>dconf</c>.</summary>
     /// <exception cref="InvalidOperationException">The process has administrator rights, or the configuration has no such section.</exception>
@@ -119,11 +179,31 @@ public sealed class WorkstationSteps
             : new HyperVFirewallStep(declaration, distribution, _host.Observer);
     }
 
-    /// <summary>Returns a section of the configuration.</summary>
-    /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>
-    internal static T Required<T>(T? section, string name)
+    private IProcessRunner Runner => _apply ? _host.Changer : _host.Observer;
+
+    private static T Required<T>(T? section, string name)
         where T : class =>
         section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
 
-    private IProcessRunner Runner => _apply ? _host.Changer : _host.Observer;
+    /// <summary>Checks that <c>homeFiles</c> writes no file that root installs, because its own sources and results are not checked for other writers.</summary>
+    /// <exception cref="InvalidOperationException">It writes one.</exception>
+    private void RequireOwnSources(SystemFilesDeclaration declaration)
+    {
+        // WHY: Without a home directory homeFiles writes nothing.
+        string[] written = Path.IsPathFullyQualified(_host.Home) ? [.. (_configuration.HomeFiles?.Targets ?? []).Select(target => Path.Join(_host.Home, target))] : [];
+        var source = declaration.Files.Select(static file => file.Source)
+            .FirstOrDefault(source => written.Any(target => FilePaths.MayNameSameFile(target, Path.Join(_root, source))));
+        if (source is not null)
+        {
+            throw new InvalidOperationException($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+        }
+    }
+
+    /// <summary>Returns what runs the programs of root. Without <c>sudo</c>, a plan reads as the account where the account can read.</summary>
+    /// <exception cref="InvalidOperationException">An apply may not elevate.</exception>
+    private IProcessRunner Privileged(string name, bool accountCanRead = true) =>
+        _sudo is not null ? _sudo
+            : _apply ? throw new InvalidOperationException($"{name} changes the host as root. Add --allow-elevation to allow sudo.")
+            : accountCanRead ? _host.Observer
+            : new ElevationRequiredRunner(name);
 }

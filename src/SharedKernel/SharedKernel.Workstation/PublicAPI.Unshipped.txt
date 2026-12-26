@@ -382,7 +382,7 @@ SharedKernel.Workstation.WorkstationConverge.AllowElevation.init -> void
 SharedKernel.Workstation.WorkstationConverge.Distribution.get -> string?
 SharedKernel.Workstation.WorkstationConverge.Distribution.init -> void
 SharedKernel.Workstation.WorkstationConverge.Run(bool apply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConvergeReport!>!
-SharedKernel.Workstation.WorkstationConverge.WorkstationConverge(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host) -> void
+SharedKernel.Workstation.WorkstationConverge.WorkstationConverge(string! root, SharedKernel.Workstation.WorkstationHost! host) -> void
 SharedKernel.Workstation.WorkstationConvergeReport
 SharedKernel.Workstation.WorkstationConvergeReport.CredentialFailure.get -> string?
 SharedKernel.Workstation.WorkstationConvergeReport.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!

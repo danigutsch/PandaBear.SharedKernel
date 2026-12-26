@@ -146,15 +146,15 @@ configuration decides which of them goes where.
 | Order | Step | Section | Needs first | Runs on |
 | --- | --- | --- | --- | --- |
 | 1 | `home-files` | `homeFiles` | | Every system |
-| 2 | `wsl-conf` | `wsl.conf` | | Linux, as root |
-| 3 | `wsl-journal` | `wsl.journal` | | Linux, as root |
+| 2 | `wsl-conf` | `wsl.conf` | | WSL, as root |
+| 3 | `wsl-journal` | `wsl.journal` | | WSL, as root |
 | 4 | `account` | `account` | | Linux, as root |
 | 5 | `system-files` | `systemFiles` | | Linux, as root |
 | 6 | `systemd-dropins` | `systemdDropIns` | | Linux, as root |
 | 7 | `marker-files` | `markerFiles` | | Linux, as root |
 | 8 | `cpu-packages` | `cpuPackages` | | Linux, as root |
 | 9 | `ufw` | `ufw` | | Linux, as root |
-| 10 | `ssh-listener` | `sshListener` | `wsl-conf` and `wsl-journal` | Linux, as root |
+| 10 | `ssh-listener` | `sshListener` | `wsl-conf` | Linux, as root |
 | 11 | `libvirt-network` | `libvirtNetworks` | | Linux, as root |
 | 12 | `dconf` | `dconf` | | Linux |
 | 13 | `units` | `userUnits` | `home-files` | Linux |
@@ -176,10 +176,12 @@ counts.
 - Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
   refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
-- `home-files` takes its sources from the root.
+- `home-files` takes its sources from the root. They are your own files, and nothing checks who can change them. A target of `homeFiles` must
+  therefore not be a source of `systemFiles` in the same configuration: `system-files` is blocked then, also as its own command.
+- Every program that runs as root gets `DEBIAN_FRONTEND=noninteractive`, which `cpu-packages` needs.
 - A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
 
-A section of another operating system is named on the error output and does not run. The same applies to `privateFiles`, `sshClient`, and
+A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. The same applies to `privateFiles`, `sshClient`, and
 `authorizedKeys`, which need a decrypted document. Neither changes the exit code, so run the commands of those three yourself.
 `podman prune`, `gh-bridge`, and `wsl health` are no steps, and `converge` does not mention them.
 

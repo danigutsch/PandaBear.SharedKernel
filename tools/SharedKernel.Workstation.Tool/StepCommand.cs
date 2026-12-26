@@ -9,7 +9,7 @@ namespace SharedKernel.Workstation.Tool;
 /// <summary>Builds the <c>plan</c> and <c>apply</c> commands of a convergence step and runs the step.</summary>
 internal static class StepCommand
 {
-    /// <summary>Creates a command with <c>plan</c> and <c>apply</c> below it.</summary>
+    /// <summary>Creates a command with <c>plan</c> and <c>apply</c> below it, which read the configuration first.</summary>
     /// <param name="command">The command without subcommands.</param>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="options">The options of both subcommands besides <c>--root</c>.</param>
@@ -20,7 +20,19 @@ internal static class StepCommand
         string workingDirectory,
         Option[] options,
         Func<StepRequest, CancellationToken, Task<int>> run,
-        bool checksAccessOnWindows = false)
+        bool checksAccessOnWindows = false) => CreateModes(command, workingDirectory, options, async (mode, cancellationToken) =>
+        {
+            var configuration = await WorkstationCommandLine.Configuration(mode.Root, checksAccessOnWindows, cancellationToken).ConfigureAwait(false);
+            return await run(new StepRequest(configuration, mode), cancellationToken).ConfigureAwait(false);
+        });
+
+    /// <summary>Creates a command with <c>plan</c> and <c>apply</c> below it, whose work reads the configuration itself.</summary>
+    /// <param name="command">The command without subcommands.</param>
+    /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
+    /// <param name="options">The options of both subcommands besides <c>--root</c>.</param>
+    /// <param name="run">Does the work and returns the exit code.</param>
+    public static Command CreateModes(
+        Command command, string workingDirectory, Option[] options, Func<ModeRequest, CancellationToken, Task<int>> run)
     {
         command.Subcommands.Add(Mode("plan", "Report what differs. Changes nothing.", apply: false));
         command.Subcommands.Add(Mode("apply", "Change what differs, and check the result.", apply: true));
@@ -36,11 +48,8 @@ internal static class StepCommand
             }
 
             mode.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
-            {
-                var directory = root.GetExistingDirectory(parseResult);
-                var configuration = await WorkstationCommandLine.Configuration(directory, checksAccessOnWindows, cancellationToken).ConfigureAwait(false);
-                return await run(new StepRequest(configuration, directory, parseResult, apply, output, error), cancellationToken).ConfigureAwait(false);
-            }).ConfigureAwait(false));
+                await run(new ModeRequest(root.GetExistingDirectory(parseResult), parseResult, apply, output, error), cancellationToken).ConfigureAwait(false))
+                .ConfigureAwait(false));
             return mode;
         }
     }
@@ -77,7 +86,7 @@ internal static class StepCommand
     /// <summary>Prints the changes of a step to the output, and what blocks or fails to the error output.</summary>
     /// <param name="result">The report of the step.</param>
     /// <param name="request">The request.</param>
-    public static async Task Write(StepReport result, StepRequest request)
+    public static async Task Write(StepReport result, ModeRequest request)
     {
         var observed = result.Observed;
         if (request.Apply)
@@ -108,7 +117,7 @@ internal static class StepCommand
     /// <param name="name">The name of the step.</param>
     /// <param name="observed">The observation, or <see langword="null"/>.</param>
     /// <param name="request">The request.</param>
-    public static async Task WriteRemaining(string name, StepObservation? observed, StepRequest request)
+    public static async Task WriteRemaining(string name, StepObservation? observed, ModeRequest request)
     {
         foreach (var change in observed?.PlannedChanges ?? [])
         {
@@ -116,7 +125,7 @@ internal static class StepCommand
         }
     }
 
-    private static async Task WriteExecutions(StepReport result, StepRequest request)
+    private static async Task WriteExecutions(StepReport result, ModeRequest request)
     {
         foreach (var execution in result.Executions)
         {
