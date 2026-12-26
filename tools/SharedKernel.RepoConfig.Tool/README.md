@@ -943,6 +943,10 @@ repo check-tracked --isolated --strict --base "$BASE_SHA"
   lane. A lane that needs another variable sets it in its command, for example `["env", "CI=true", "dotnet", "build"]`.
 - An executable without a directory is found on `PATH`, never in the commit.
 
+The reduced environment is not a sandbox. A lane runs as the same user as the job and can read what that user can read,
+including the files and the process information of the job. Check a commit that you do not trust only in a job that
+holds no secret, or behind a boundary of the runner such as a container without the token.
+
 ### Verifying signed commits
 
 Select `--with signature-verifier` to create a write-once `.config/allowed_signers` template.

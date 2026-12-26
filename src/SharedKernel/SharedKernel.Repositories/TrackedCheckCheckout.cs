@@ -9,6 +9,9 @@ namespace SharedKernel.Repositories;
 /// </summary>
 internal sealed class TrackedCheckCheckout : IDisposable
 {
+    // WHY: The baseline of a commit may name a hooks directory of that commit. Git of this type starts no hook and no file-system monitor.
+    private static readonly string[] WithoutCommitPrograms = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"];
+
     private readonly DirectoryInfo _scratch;
 
     private TrackedCheckCheckout(DirectoryInfo scratch) => _scratch = scratch;
@@ -82,23 +85,28 @@ internal sealed class TrackedCheckCheckout : IDisposable
             return "the baseline cannot be applied to the commit";
         }
 
-        var tracked = await GitProcess.RunLocal(Root, ["diff", "--quiet", "HEAD", "--"], 32 * 1024, ct).ConfigureAwait(false);
+        var tracked = await GitProcess.RunLocal(Root, [.. WithoutCommitPrograms, "diff", "--quiet", "HEAD", "--"], 32 * 1024, ct).ConfigureAwait(false);
         if (tracked.ExitCode != 0)
         {
             return "a tracked file of the commit differs from the baseline";
         }
 
-        var untracked = await GitProcess.RunLocal(Root, ["ls-files", "--others", "-z"], 1024 * 1024, ct).ConfigureAwait(false);
+        var untracked = await GitProcess.RunLocal(Root, [.. WithoutCommitPrograms, "ls-files", "--others", "-z"], 1024 * 1024, ct).ConfigureAwait(false);
         return untracked.ExitCode == 0 && untracked.StandardOutput.IsEmpty ? null : "the baseline creates a file that the commit does not hold";
     }
 
     /// <summary>Deletes the scratch repository.</summary>
     public void Dispose()
     {
-        foreach (var file in _scratch.EnumerateFiles("*", SearchOption.AllDirectories))
+        if (OperatingSystem.IsWindows())
         {
-            // WORKAROUND: Git writes its objects read-only, which stops a recursive delete on Windows.
-            file.Attributes = FileAttributes.Normal;
+            // WORKAROUND: Git writes its objects read-only, which stops a recursive delete on Windows. Links are skipped, so
+            // a link that a check left behind does not lead out of the scratch repository.
+            var withoutLinks = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
+            foreach (var file in _scratch.EnumerateFiles("*", withoutLinks))
+            {
+                file.Attributes = FileAttributes.Normal;
+            }
         }
 
         _scratch.Delete(recursive: true);
@@ -115,7 +123,7 @@ internal sealed class TrackedCheckCheckout : IDisposable
     private static async Task<string> Git(string source, string directory, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         var git = GitProcess.Default;
-        var start = git.CreateStartInfo(directory, ["-c", "safe.directory=" + source, .. arguments]);
+        var start = git.CreateStartInfo(directory, ["-c", "safe.directory=" + source, .. WithoutCommitPrograms, .. arguments]);
         var result = await git.Run(start, 32 * 1024, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         return result.ExitCode == 0
             ? Encoding.UTF8.GetString(result.StandardOutput.Span).Trim()
