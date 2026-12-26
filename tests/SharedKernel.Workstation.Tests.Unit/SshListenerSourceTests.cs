@@ -101,12 +101,14 @@ public sealed class SshListenerSourceTests
         observation.Reason!.ShouldStartWith("XDG_RUNTIME_DIR must", StringComparison.Ordinal);
     }
 
-    [LinuxFact]
-    public async Task A_runtime_directory_that_sshd_reads_as_a_pattern_is_refused()
+    [LinuxTheory]
+    [InlineData("run/user*")]
+    [InlineData("run/user#")]
+    public async Task A_runtime_directory_that_sshd_reads_in_another_way_is_refused(string path)
     {
         // Arrange
         using SshListenerScenario scenario = new();
-        scenario.RuntimeDirectory = Directory.CreateDirectory(scenario.PathOf("run/user*"), HomeFileModes.OwnerOnlyDirectory).FullName;
+        scenario.RuntimeDirectory = Directory.CreateDirectory(scenario.PathOf(path), HomeFileModes.OwnerOnlyDirectory).FullName;
 
         // Act
         var observation = await StepRun.Plan(scenario.Step());

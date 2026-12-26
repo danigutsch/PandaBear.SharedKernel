@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 
 namespace SharedKernel.Workstation.Tests.Unit;
@@ -27,12 +28,19 @@ internal sealed class SshListenerScenario : IDisposable
         var changes = ScriptedProcessRunner.Answering(Change);
         Privileged = new ScriptedProcessRunner(async (startInfo, forward, cancellationToken) =>
         {
-            if (cancellationToken.CanBeCanceled)
+            var command = $"{Path.GetFileName(startInfo.FileName)} {string.Join(' ', startInfo.ArgumentList)}";
+            if (Hangs(command))
             {
-                Interruptible.Add($"{Path.GetFileName(startInfo.FileName)} {string.Join(' ', startInfo.ArgumentList)}");
+                return await new SystemProcessRunner().Run(new ProcessStartInfo("/usr/bin/sleep", ["5"]), forward, cancellationToken);
             }
 
-            return await changes.Run(startInfo, forward, cancellationToken);
+            var output = await changes.Run(startInfo, forward, cancellationToken);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                Interrupted.Add(command);
+            }
+
+            return output;
         });
         WithSource("Port {port}\nPermitRootLogin no\nAllowUsers {account}\n");
         SetMode(Home.Assets, HomeFileModes.OwnerOnlyDirectory);
@@ -51,6 +59,9 @@ internal sealed class SshListenerScenario : IDisposable
     /// <summary>Gets what runs the programs that change the host.</summary>
     public ScriptedProcessRunner Privileged { get; }
 
+    /// <summary>Gets or sets how long one changing command may run.</summary>
+    public TimeSpan CommandLimit { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Gets or sets the private runtime directory of the account.</summary>
     public string? RuntimeDirectory { get; set; }
 
@@ -63,8 +74,11 @@ internal sealed class SshListenerScenario : IDisposable
     /// <summary>Gets or sets what decides the result of a program, or returns <see langword="null"/> for a success.</summary>
     public Func<string, ProcessOutput?> Fail { get; set; } = static _ => null;
 
-    /// <summary>Gets the changing commands that a cancellation can leave running.</summary>
-    public List<string> Interruptible { get; } = [];
+    /// <summary>Gets or sets which changing commands a real program replaces that runs for seconds.</summary>
+    public Func<string, bool> Hangs { get; set; } = static _ => false;
+
+    /// <summary>Gets the changing commands whose own token was canceled while they ran.</summary>
+    public List<string> Interrupted { get; } = [];
 
     /// <summary>Gets the content of the settings file that the server checked before the installation.</summary>
     public string? Checked { get; private set; }
@@ -139,7 +153,11 @@ internal sealed class SshListenerScenario : IDisposable
 
     /// <summary>Creates the step for a port and the account <c>example</c>.</summary>
     public SshListenerStep Step(int port = 2222) =>
-        new(new SshListenerDeclaration(port, "example", Source), Home.Assets, Home.Home, RuntimeDirectory, Observer, Privileged) { SystemRoot = _system.Path };
+        new(new SshListenerDeclaration(port, "example", Source), Home.Assets, Home.Home, RuntimeDirectory, Observer, Privileged)
+        {
+            SystemRoot = _system.Path,
+            CommandLimit = CommandLimit,
+        };
 
     /// <inheritdoc />
     public void Dispose()

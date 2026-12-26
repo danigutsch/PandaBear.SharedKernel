@@ -127,23 +127,61 @@ public sealed class SshListenerRecoveryTests
         await apply.ShouldThrow<OperationCanceledException>();
 
         // Assert
-        scenario.Interruptible.Select(static command => command.Split(" /")[0]).ShouldBe(["install -d -m 0755 --", "sshd -t -f"]);
+        scenario.Interrupted.ShouldBeEmpty();
         scenario.Active.ShouldBe(["ssh.socket"]);
         File.Exists(scenario.PathOf(SshListenerScenario.Settings)).ShouldBeFalse();
     }
 
     [LinuxFact]
-    public async Task A_command_that_took_too_long_is_reported_as_possibly_still_running()
+    public async Task A_command_that_does_not_end_is_given_up_and_the_previous_state_comes_back()
     {
         // Arrange
-        using SshListenerScenario scenario = new();
-        scenario.WithKeys(Entry).Fail = static command => command == "sshd -t" ? throw new TimeoutException("The process did not finish.") : null;
+        using var scenario = SshListenerScenario.Running();
+        scenario.CommandLimit = TimeSpan.FromMilliseconds(400);
+        scenario.WithKeys(Entry).Hangs = static command => command == "systemctl enable --now ssh.socket";
 
         // Act
         var report = await StepRun.Apply(scenario.Step());
 
         // Assert
-        report.Failure().ShouldBe($"error: The process did not finish. The command may still be running. {Restored}");
+        report.Failure().ShouldBe(
+            "error: systemctl enable --now ssh.socket did not finish within 0.4 seconds. The previous files and units were restored while that command may still have been running, so check the SSH server before you close this session.");
+        scenario.Active.ShouldBe(["ssh.socket"]);
+        File.Exists(scenario.PathOf(SshListenerScenario.Settings)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void The_longest_cancellation_covers_a_command_and_the_restore()
+    {
+        // Act
+        var longest = SshListenerStep.LongestCancellation;
+
+        // Assert
+        SshListenerPrograms.DefaultLimit.ShouldBe(TimeSpan.FromMinutes(2));
+        longest.ShouldBe(TimeSpan.FromMinutes(6));
+    }
+
+    [LinuxFact]
+    public async Task A_restore_whose_commands_do_not_end_is_given_up_too()
+    {
+        // Arrange
+        var isRestoring = false;
+        using var scenario = SshListenerScenario.Running();
+        scenario.CommandLimit = TimeSpan.FromMilliseconds(400);
+        scenario.WithKeys(Entry).Hangs = command => isRestoring && command.StartsWith("systemctl", StringComparison.Ordinal);
+        scenario.Fail = command =>
+        {
+            isRestoring |= command == "systemctl enable --now ssh.socket";
+            return isRestoring ? new ProcessOutput(1, string.Empty, "Address already in use") : null;
+        };
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Failure()!.ShouldContain("NOT restored completely", StringComparison.Ordinal);
+        report.Failure()!.ShouldContain("systemctl daemon-reload did not finish within 0.1 seconds.", StringComparison.Ordinal);
+        report.Failure()!.ShouldEndWith("The time for the restore ran out.", StringComparison.Ordinal);
     }
 
     [LinuxFact]

@@ -199,4 +199,5 @@ SharedKernel.Workstation.SshListenerStep.Observe(System.Threading.CancellationTo
 SharedKernel.Workstation.SshListenerStep.SshListenerStep(SharedKernel.Workstation.SshListenerDeclaration! declaration, string! root, string! home, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.SshListenerStep.SystemRoot.get -> string!
 SharedKernel.Workstation.SshListenerStep.SystemRoot.init -> void
+static SharedKernel.Workstation.SshListenerStep.LongestCancellation.get -> System.TimeSpan
 SharedKernel.Workstation.WorkstationConfiguration.SshListener.get -> SharedKernel.Workstation.SshListenerDeclaration?

@@ -5,8 +5,9 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Applies a plan of the SSH listener as a whole. The server checks the new settings before a file is installed. When a later part fails or is
-/// canceled, the previous files come back, and the units that ran before run again. A cancellation takes effect between two commands once
-/// files change, because the account cannot stop a command of root and a restore must not run beside one.
+/// canceled, the previous files come back, and the units that ran before run again. A cancellation takes effect between two
+/// commands, so the restore does not run beside one. A command that exceeds its time limit is the exception: the account may not be able to stop
+/// it, so the restore runs while it may still run, and the message asks to check the result.
 /// </summary>
 /// <param name="plan">The plan.</param>
 /// <param name="programs">The programs.</param>
@@ -39,7 +40,7 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         }
 
         // WHY: Include takes a pattern and ignores one without a match, so the check would pass without the new settings.
-        return path.Any(static character => char.IsControl(character) || character is '"' or '\\' or '*' or '?' or '[')
+        return path.Any(static character => char.IsControl(character) || character is '"' or '#' or '\\' or '*' or '?' or '[')
             ? throw new InvalidOperationException("XDG_RUNTIME_DIR must not have a character that sshd reads in another way.")
             : path;
     }
@@ -86,13 +87,10 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         {
             problems.Add(exception.Message);
         }
-    }
-
-    /// <summary>Runs a command of root to its end, unless the work was canceled before it.</summary>
-    private static async Task Complete(Func<CancellationToken, Task> command, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        await command(CancellationToken.None).ConfigureAwait(false);
+        catch (OperationCanceledException)
+        {
+            // WHY: The time of the whole restore is over, which its caller reports once.
+        }
     }
 
     private async Task Stage(string staging, CancellationToken cancellationToken)
@@ -136,11 +134,14 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
                 throw;
             }
 
-            var outcome = problem is null
-                ? "The previous files and units were restored."
-                : $"The previous state was NOT restored completely, so check the SSH server before you close this session: {problem}";
-            var running = exception is TimeoutException ? "The command may still be running. " : string.Empty;
-            throw new InvalidOperationException($"{exception.Message.TrimEnd('.')}. {running}{outcome}", exception);
+            var outcome = (exception is TimeoutException, problem) switch
+            {
+                (false, null) => "The previous files and units were restored.",
+                (true, null) => "The previous files and units were restored while that command may still have been running, so check the SSH server before you close this session.",
+                (false, _) => $"The previous state was NOT restored completely, so check the SSH server before you close this session: {problem}",
+                _ => $"That command may still be running, and the previous state was NOT restored completely, so check the SSH server before you close this session: {problem}",
+            };
+            throw new InvalidOperationException($"{exception.Message.TrimEnd('.')}. {outcome}", exception);
         }
     }
 
@@ -149,14 +150,13 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         for (var index = 0; index < plan.Files.Length; index++)
         {
             var file = plan.Files[index];
-            var (old, @new) = (Old(staging, index), New(staging, index));
             _replaced = index + 1;
             if (file.IsForeign)
             {
-                await Complete(async token => await programs.Copy(old, file.Backup, HomeFileModes.OwnerOnly, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+                await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, cancellationToken).ConfigureAwait(false);
             }
 
-            await Complete(async token => await programs.Copy(@new, file.Path, Readable, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            await programs.Copy(New(staging, index), file.Path, Readable, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -164,63 +164,67 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
     {
         if (plan.NeedsReload)
         {
-            await ChangeUnit(["daemon-reload"], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["daemon-reload"], cancellationToken).ConfigureAwait(false);
         }
 
         if (plan.Target == SshListenerTarget.Listening)
         {
-            await Complete(async token => await programs.Check(null, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            await programs.Check(null, cancellationToken).ConfigureAwait(false);
             _hasChangedUnits = true;
-            await ChangeUnit(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
-            await ChangeUnit(["enable", "--now", SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["enable", "--now", SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
         }
         else if (plan.Target == SshListenerTarget.Off)
         {
             _hasChangedUnits = true;
-            await ChangeUnit(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async Task ChangeUnit(string[] arguments, CancellationToken cancellationToken) =>
-        await Complete(async token => await programs.Units(arguments, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-
     /// <summary>
     /// Puts the files and the units back. It tries every part, also after one failed, and ignores a cancellation, which would leave the host
-    /// without its previous files and without a listener.
+    /// without its previous files and without a listener. Its commands get a quarter of the usual time limit each, and that limit together.
     /// </summary>
     /// <returns>Why a part failed, or <see langword="null"/>.</returns>
     private async Task<string?> Restore(string staging)
     {
         List<string> problems = [];
+        using CancellationTokenSource limit = new(programs.Limit);
+        var restoring = programs.Within(programs.Limit / 4);
         for (var index = 0; index < _replaced; index++)
         {
             var file = index;
-            await Try(problems, async () => await RestoreFile(staging, file).ConfigureAwait(false)).ConfigureAwait(false);
+            await Try(problems, async () => await RestoreFile(restoring, staging, file, limit.Token).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         foreach (var command in RestoringCommands())
         {
-            await Try(problems, async () => await programs.Units(command, CancellationToken.None).ConfigureAwait(false)).ConfigureAwait(false);
+            await Try(problems, async () => await restoring.Units(command, limit.Token).ConfigureAwait(false)).ConfigureAwait(false);
+        }
+
+        if (limit.IsCancellationRequested)
+        {
+            problems.Add("The time for the restore ran out.");
         }
 
         return problems.Count == 0 ? null : string.Join(' ', problems);
     }
 
-    private async Task RestoreFile(string staging, int index)
+    private async Task RestoreFile(SshListenerPrograms restoring, string staging, int index, CancellationToken cancellationToken)
     {
         var file = plan.Files[index];
         if (file.Previous is { } previous)
         {
-            await programs.Copy(Old(staging, index), file.Path, previous.Mode!.Value, CancellationToken.None).ConfigureAwait(false);
+            await restoring.Copy(Old(staging, index), file.Path, previous.Mode!.Value, cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            await programs.Remove(file.Path, CancellationToken.None).ConfigureAwait(false);
+            await restoring.Remove(file.Path, cancellationToken).ConfigureAwait(false);
         }
 
         if (file.IsForeign)
         {
-            await programs.Remove(file.Backup, CancellationToken.None).ConfigureAwait(false);
+            await restoring.Remove(file.Backup, cancellationToken).ConfigureAwait(false);
         }
     }
 

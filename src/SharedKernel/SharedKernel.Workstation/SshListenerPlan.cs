@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace SharedKernel.Workstation;
 
 /// <summary>What an apply of the SSH listener does.</summary>
@@ -17,4 +19,19 @@ internal sealed record SshListenerPlan(ReadOnlyMemory<byte> Hardening, SshSystem
 
     /// <summary>Gets whether the server is installed.</summary>
     public bool HasServer => Units.Length > 0;
+
+    /// <summary>Returns the description of the only change.</summary>
+    /// <param name="declaration">The listener.</param>
+    public string Describe(SshListenerDeclaration declaration)
+    {
+        var units = Target switch
+        {
+            SshListenerTarget.Listening => string.Create(
+                CultureInfo.InvariantCulture, $"check the settings of the SSH server and listen on port {declaration.Port} for {declaration.Account}"),
+            SshListenerTarget.Off => $"turn the SSH listener off, because {declaration.Account} has no authorized key",
+            _ => null,
+        };
+        string?[] parts = [.. Files.Select(static file => file.Description), NeedsReload ? "reload systemd" : null, units];
+        return string.Join("; ", parts.OfType<string>());
+    }
 }

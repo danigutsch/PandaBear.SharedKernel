@@ -1,11 +1,16 @@
+using System.Globalization;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>Runs the programs of the SSH listener.</summary>
+/// <summary>
+/// Runs the programs of the SSH listener. A command of root runs to its end or its time limit; a cancellation takes effect before the next one,
+/// because the account may not be able to stop it.
+/// </summary>
 /// <param name="observer">Runs the programs that only read, as the account.</param>
 /// <param name="privileged">Runs the programs that change the host with administrator rights.</param>
-internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunner privileged)
+/// <param name="limit">How long one of the latter may run.</param>
+internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunner privileged, TimeSpan limit)
 {
     /// <summary>The unit that listens.</summary>
     public const string Socket = "ssh.socket";
@@ -16,8 +21,17 @@ internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunne
     /// <summary>The server.</summary>
     public const string Server = "/usr/sbin/sshd";
 
+    /// <summary>How long a command of root may run. systemd itself gives a unit 90 seconds to stop.</summary>
+    public static readonly TimeSpan DefaultLimit = TimeSpan.FromMinutes(2);
+
     private const string Systemctl = "/usr/bin/systemctl";
     private const string Install = "/usr/bin/install";
+
+    /// <summary>Gets how long one of the programs that change the host may run.</summary>
+    public TimeSpan Limit => limit;
+
+    /// <summary>Returns the same programs with another time limit.</summary>
+    public SshListenerPrograms Within(TimeSpan other) => new(observer, privileged, other);
 
     /// <summary>Reads what systemd reports about a unit.</summary>
     /// <exception cref="InvalidOperationException">systemd cannot be asked.</exception>
@@ -51,9 +65,18 @@ internal sealed class SshListenerPrograms(IProcessRunner observer, IProcessRunne
     public async Task Units(string[] arguments, CancellationToken cancellationToken) =>
         await Run([Systemctl, .. arguments], cancellationToken).ConfigureAwait(false);
 
-    private async Task Run(string[] command, CancellationToken cancellationToken) => await HostProgram.Output(
-        privileged,
-        HostProgram.StartInfo(command[0], command[1..]),
-        $"{Path.GetFileName(command[0])} {string.Join(' ', command[1..])}",
-        cancellationToken).ConfigureAwait(false);
+    private async Task Run(string[] command, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var action = $"{Path.GetFileName(command[0])} {string.Join(' ', command[1..])}";
+        using CancellationTokenSource timeout = new(limit);
+        try
+        {
+            _ = await HostProgram.Output(privileged, HostProgram.StartInfo(command[0], command[1..]), action, timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException exception)
+        {
+            throw new TimeoutException(string.Create(CultureInfo.InvariantCulture, $"{action} did not finish within {limit.TotalSeconds} seconds."), exception);
+        }
+    }
 }

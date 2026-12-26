@@ -299,6 +299,9 @@ only the files.
   settings as the server reads them, and only then the socket restarts.
 - When a part fails, the previous files come back, the units that ran before start again, and the message says whether that worked.
   After Ctrl+C the running command ends first, and then the previous state comes back.
+- Each command of root has 2 minutes, which include the time for the password of `sudo`. The previous state comes back also after a
+  command that took longer, but that command may still be running then and change the host afterwards. The message says so: check the
+  SSH server before you close the session. The restore as a whole has about 2 minutes. After Ctrl+C, wait up to 6 minutes for the end.
 - A run that dies between the stop and the start of the units, for example with a dropped session, restores nothing and leaves no
   listener. The next `plan` reports it. Run `apply` from a local console, or in a session that survives a lost connection, such as
   one of `tmux`.

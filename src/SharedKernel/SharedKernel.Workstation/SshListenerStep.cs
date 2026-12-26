@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text;
 using SharedKernel.Convergence;
@@ -19,7 +18,8 @@ public sealed class SshListenerStep : IConvergenceStep
     private readonly string _root;
     private readonly string _home;
     private readonly string? _runtimeDirectory;
-    private readonly SshListenerPrograms _programs;
+    private readonly IProcessRunner _observer;
+    private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The listener.</param>
@@ -49,11 +49,23 @@ public sealed class SshListenerStep : IConvergenceStep
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         _home = HomeDescent.Normalize(home);
         _runtimeDirectory = runtimeDirectory;
-        _programs = new SshListenerPrograms(observer, privileged);
+        _observer = observer;
+        _privileged = privileged;
     }
+
+    /// <summary>
+    /// Gets how long a canceled apply can need to give up its running command and to restore the previous state. A program that ends itself after
+    /// a cancellation waits at least this long, because the host could be left without a listener otherwise.
+    /// </summary>
+    public static TimeSpan LongestCancellation => SshListenerPrograms.DefaultLimit * 3;
 
     /// <summary>Gets the directory that holds the files of the system, which only a test changes.</summary>
     public string SystemRoot { get; init; } = "/";
+
+    /// <summary>Gets how long one command of root may run, which only a test changes.</summary>
+    internal TimeSpan CommandLimit { get; init; } = SshListenerPrograms.DefaultLimit;
+
+    private SshListenerPrograms Programs => new(_observer, _privileged, CommandLimit);
 
     /// <inheritdoc />
     public string Name => "ssh-listener";
@@ -96,16 +108,16 @@ public sealed class SshListenerStep : IConvergenceStep
             return StepObservation.Satisfied();
         }
 
-        SshListenerChange change = new(plan, _programs, SystemRoot, _runtimeDirectory);
+        SshListenerChange change = new(plan, Programs, SystemRoot, _runtimeDirectory);
         _ = change.RequirePrivateDirectory();
-        return StepObservation.Changes([StepGuard.Change(Describe(plan), ChangePrivilege.Elevated, change.Apply)]);
+        return StepObservation.Changes([StepGuard.Change(plan.Describe(_declaration), ChangePrivilege.Elevated, change.Apply)]);
     }
 
     [SupportedOSPlatform("linux")]
     private async Task<SshListenerPlan> WithUnits(SshListenerPlan plan, string hardening, CancellationToken cancellationToken)
     {
-        var socket = await _programs.State(SshListenerPrograms.Socket, cancellationToken).ConfigureAwait(false);
-        var service = await _programs.State(SshListenerPrograms.Service, cancellationToken).ConfigureAwait(false);
+        var socket = await Programs.State(SshListenerPrograms.Socket, cancellationToken).ConfigureAwait(false);
+        var service = await Programs.State(SshListenerPrograms.Service, cancellationToken).ConfigureAwait(false);
         if (!socket.IsLoaded)
         {
             throw new InvalidOperationException($"systemd has no unit {SshListenerPrograms.Socket}. The step needs the OpenSSH server of Debian or Ubuntu.");
@@ -145,18 +157,5 @@ public sealed class SshListenerStep : IConvergenceStep
     {
         var recorded = await InstalledFile.ReadSystem(Path.Join(SystemRoot, SshListenerFiles.Accepted), cancellationToken).ConfigureAwait(false);
         return recorded is not null && recorded.Content.Span.SequenceEqual(plan.Accepted.Span);
-    }
-
-    private string Describe(SshListenerPlan plan)
-    {
-        var units = plan.Target switch
-        {
-            SshListenerTarget.Listening => string.Create(
-                CultureInfo.InvariantCulture, $"check the settings of the SSH server and listen on port {_declaration.Port} for {_declaration.Account}"),
-            SshListenerTarget.Off => $"turn the SSH listener off, because {_declaration.Account} has no authorized key",
-            _ => null,
-        };
-        string?[] parts = [.. plan.Files.Select(static file => file.Description), plan.NeedsReload ? "reload systemd" : null, units];
-        return string.Join("; ", parts.OfType<string>());
     }
 }
