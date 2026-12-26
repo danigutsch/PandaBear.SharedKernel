@@ -127,3 +127,15 @@ SharedKernel.IO.UnixFileType.Socket = 5 -> SharedKernel.IO.UnixFileType
 SharedKernel.IO.UnixFileType.SymbolicLink = 3 -> SharedKernel.IO.UnixFileType
 SharedKernel.IO.UnixFileType.Unknown = 0 -> SharedKernel.IO.UnixFileType
 static SharedKernel.IO.SecureFile.TryCreate(string! path, System.ReadOnlySpan<byte> contents, System.Threading.CancellationToken ct) -> bool
+static SharedKernel.IO.AtomicFile.Replace(string! path, System.ReadOnlySpan<byte> content, System.IO.UnixFileMode mode) -> void
+SharedKernel.IO.LinuxHeldDirectory
+SharedKernel.IO.LinuxHeldDirectory.Dispose() -> void
+SharedKernel.IO.LinuxHeldDirectory.Flush() -> void
+SharedKernel.IO.LinuxHeldDirectory.IsAt(string! path) -> bool
+SharedKernel.IO.LinuxHeldDirectory.OpenChild(string! name) -> SharedKernel.IO.LinuxHeldDirectory?
+SharedKernel.IO.LinuxHeldDirectory.OpenOrCreateChild(string! name, System.IO.UnixFileMode mode) -> SharedKernel.IO.LinuxHeldDirectory!
+SharedKernel.IO.LinuxHeldDirectory.PathOf(string! name) -> string!
+SharedKernel.IO.LinuxHeldDirectory.ReadStatus() -> SharedKernel.IO.UnixFileStatus!
+SharedKernel.IO.LinuxHeldDirectory.TryLock() -> bool
+static SharedKernel.IO.LinuxHeldDirectory.Open(string! path) -> SharedKernel.IO.LinuxHeldDirectory!
+SharedKernel.IO.LinuxHeldDirectory.AnchorPath.get -> string!

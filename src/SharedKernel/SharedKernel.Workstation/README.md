@@ -11,6 +11,10 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
+| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, and single lines |
+| `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |
+| `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
+| `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
 
 `PodmanPrune` removes unused resources of the local rootless Podman, and `GitHubCliBridge` prepares the GitHub CLI with the
 login that another installation keeps in its keyring. Neither is a step, because neither has a state to compare.
@@ -20,6 +24,26 @@ var configuration = await WorkstationConfiguration.Read(root, cancellationToken)
 var run = new ConvergenceRun([new UserUnitsStep(configuration.UserUnits!, new SystemProcessRunner())]);
 var report = await run.Run(apply: true, cancellationToken: cancellationToken);
 ```
+
+## Home directory
+
+`HomeFilesStep` takes the directory of the sources and the home directory, and never leaves either. A host adds a kind of file by
+passing an `IHomeFileKind` with its name. The kind only returns the content; the step reads the files, writes with owner-only
+permissions, and keeps a target that changed meanwhile.
+
+```csharp
+var kinds = new Dictionary<string, IHomeFileKind> { ["example-settings"] = new ExampleSettingsKind() };
+var step = new HomeFilesStep(configuration.HomeFiles!, assets, home, kinds);
+```
+
+`SshHost.ParseDocument` and `InboundKeys.ParseDocument` read the protected documents of `SshClientStep` and `AuthorizedKeysStep`. Their
+messages name a line or a property, and never a value. A parsed document stays in managed memory, which cannot be cleared.
+
+These steps and `SshListenerStep` follow no link below the home directory. On Linux they also hold the directories open and take one
+lock on the home directory for each change. Another program that does not take the lock can still change a target of
+`HomeFilesStep` or `SshClientStep` between the last comparison and the replacement. `AuthorizedKeysStep` closes that gap with an exchange that it
+can undo. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#home-files) describes the kinds and the
+recovery directory.
 
 ## GitHub CLI bridge
 
@@ -34,6 +58,8 @@ not prevent.
 `SudoProcessRunner` of `SharedKernel.Processes`. A preview of `UfwStep` needs one with `NonInteractive`, because only root can
 read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forget` of the runner when either run ends, because
 even a preview extends credentials that `sudo` still has.
+`SshListenerStep` reads as the account through its own runner, and uses the elevated one only for changes.
+It is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 
@@ -48,7 +74,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

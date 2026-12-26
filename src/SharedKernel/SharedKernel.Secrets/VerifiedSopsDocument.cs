@@ -147,13 +147,13 @@ public sealed class VerifiedSopsDocument
         }
 
         var decrypted = await DecryptCopy(sops, identity, cancellationToken).ConfigureAwait(false);
-        if (decrypted.IsFailure || Format != SopsFormat.Json || JsonMemberNames.AreDistinct(decrypted.Value.AsSpan()))
+        if (decrypted.IsFailure || Format != SopsFormat.Json || JsonMemberNames.Problem(decrypted.Value.AsSpan()) is not { } problem)
         {
             return decrypted;
         }
 
         decrypted.Value.Dispose();
-        return Result.Error<SecretBytes>("The decrypted document is not a JSON object with distinct member names.");
+        return Result.Error<SecretBytes>(problem);
     }
 
     private static void CheckArguments(string root, EncryptedFilePath file, int maxBytes)

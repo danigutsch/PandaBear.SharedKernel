@@ -126,7 +126,7 @@ public static class SecureFile
         bool created = false;
         try
         {
-            using (FileStream stream = CreateOwnerOnly(temporaryPath))
+            using (FileStream stream = new(temporaryPath, OwnerOnlyOptions()))
             {
                 created = true;
                 write(contents, stream);
@@ -202,20 +202,24 @@ public static class SecureFile
         }
     }
 
-    private static FileStream CreateOwnerOnly(string path)
+    /// <summary>Returns how the temporary file is created.</summary>
+    internal static FileStreamOptions OwnerOnlyOptions()
     {
         var options = new FileStreamOptions
         {
             Mode = FileMode.CreateNew,
             Access = FileAccess.Write,
             Share = FileShare.None,
+
+            // WHY: A stream buffer would keep a copy of the secret that nobody overwrites.
+            BufferSize = 0,
         };
         if (!OperatingSystem.IsWindows())
         {
             options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         }
 
-        return new FileStream(path, options);
+        return options;
     }
 
     // A temporary file that cannot be deleted is reported rather than left behind silently: it can hold the whole vault.

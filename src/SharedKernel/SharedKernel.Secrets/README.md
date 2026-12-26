@@ -160,8 +160,9 @@ using var plaintext = (await document.Decrypt(sops, identity, ct)).Value;
   recipients that differ. As with every check of labels, this does not prove who can decrypt.
 - `Decrypt` gives the provider a copy of the ciphertext in a new owner-only temporary directory and removes it afterwards. The plaintext is
   never written to a file.
-- A decrypted JSON document must be one object in which no object repeats a member name, also not in another case (`Token` and `token`);
-  otherwise the plaintext is overwritten and the error says so without quoting it.
+- A decrypted JSON document must be one object in which no object repeats a member name, also not in another case (`Token` and `token`):
+  names are compared ordinally without regard to case, after their escapes are resolved. JSON that nests objects and arrays more than 64
+  levels deep is refused with its own message. Refused plaintext is overwritten, and the error says why without quoting it.
 - Decrypted YAML is not checked for repeated names, so `Decrypt` refuses a YAML document unless you pass
   `allowYamlWithUncheckedDuplicateNames: true`. Then read it with a parser that refuses repeated names.
 - An error can hold the first line of the program's standard error, as with every provider call, and never its standard output.

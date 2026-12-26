@@ -77,7 +77,7 @@ dotnet secrets --help
 - `identity restore` reads one age identity (up to 16 KiB of UTF-8 text, comments allowed) from standard input, never from an argument or a
   variable, and writes it unchanged to a new file with mode 0600, in one step. Pipe it from the program that keeps your backup, for example
   `<command that prints the identity> | dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key> --force`.
-  With `--recipient` an identity of another public key is not written (exit 1). Text that is not exactly one native identity is
+  With `--recipient` an identity of another public key is not written (exit 1). Text that does not hold one distinct native identity is
   refused. An existing entry at the path, also a dangling link, is never overwritten (exit 3). A missing directory is created with mode
   0700; an existing directory that others can enter is refused and not changed. Without `--force` it reads nothing and writes nothing.
 - `encrypt` finds the first creation rule that matches the new file, reads the plaintext from standard input (up to 16 MiB),

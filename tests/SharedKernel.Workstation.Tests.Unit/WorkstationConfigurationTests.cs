@@ -22,7 +22,16 @@ public sealed class WorkstationConfigurationTests
               "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }] },
               "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] },
               "podmanPrune": { "olderThanHours": 48, "resources": ["container"] },
-              "gitHubCliBridge": { "host": "github.com", "credentialCli": "/opt/example/gh", "cli": "/usr/bin/gh", "shim": "~/bin/gh" }
+              "gitHubCliBridge": { "host": "github.com", "credentialCli": "/opt/example/gh", "cli": "/usr/bin/gh", "shim": "~/bin/gh" },
+              "homeFiles": {
+                "variables": { "name": "value" },
+                "files": [{ "source": "tool", "target": ".local/bin/tool", "kind": "managed", "executable": true, "alias": "t" }],
+                "linkDirectory": "bin",
+                "links": [{ "name": "other", "target": "/opt/example/other" }]
+              },
+              "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
+              "authorizedKeys": { "marker": "# Example authorized_keys v1", "recovery": ".example-recovery" },
+              "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" }
             }
             """);
 
@@ -37,6 +46,12 @@ public sealed class WorkstationConfigurationTests
         configuration.LibvirtNetworks!.Stopped.ShouldBe(["example-net"]);
         configuration.PodmanPrune!.OlderThanHours.ShouldBe(48);
         configuration.GitHubCliBridge!.Shim.ShouldBe("~/bin/gh");
+        configuration.HomeFiles!.Files.ShouldHaveSingleItem().Alias.ShouldBe("t");
+        configuration.HomeFiles.Links.ShouldHaveSingleItem().Name.ShouldBe("other");
+        configuration.HomeFiles.Variables["name"].ShouldBe("value");
+        configuration.SshClient!.KnownHosts.ShouldBe("example_hosts");
+        configuration.AuthorizedKeys!.Recovery.ShouldBe(".example-recovery");
+        configuration.SshListener!.Port.ShouldBe(2222);
     }
 
     [Fact]
@@ -60,6 +75,10 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "ufw": { "rules": [null] } }""", "$.ufw.rules[0]")]
     [InlineData("""{ "version": 1, "ufw": { "rules": [{ "port": "x", "action": "allow" }] } }""", "$.ufw.rules[0].port must be")]
     [InlineData("""{ "version": 1, "acPower": { "standbySeconds": 0, "hibernateSeconds": 0 } }""", "is not valid at $.acPower")]
+    [InlineData("""{ "version": 1, "homeFiles": { "files": [{ "source": "../a", "target": "a", "kind": "managed" }] } }""", "$.homeFiles.files[0].source must be")]
+    [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]
+    [InlineData("""{ "version": 1, "authorizedKeys": { "marker": "# a" } }""", "is not valid at $.authorizedKeys")]
+    [InlineData("""{ "version": 1, "sshListener": { "port": 0, "account": "a", "hardening": "a" } }""", "$.sshListener.port must be")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]
     public async Task A_file_that_is_not_valid_names_the_file_and_the_problem(string content, string problem)

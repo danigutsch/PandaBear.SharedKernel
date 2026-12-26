@@ -33,6 +33,14 @@ replaced this package's type of the same name in .NET 11.
 
 `LinuxDirectory.IsOwnedByCurrentUser(path)` tells whether the process's effective user owns a directory. It changes nothing and refuses a final symbolic link; pass the path through `FilePaths.ResolveLinks` first when a link is acceptable.
 
+`LinuxHeldDirectory.Open(path)` opens a directory from the root down, follows no symbolic link in any part of the path, and keeps the directory open. `PathOf(name)` returns a path of an entry that goes through the open descriptor (`/proc/self/fd`), so work below the directory stays in it when another process renames it or puts a link in its place, and `AnchorPath` is such a path of the directory itself. `OpenChild` and `OpenOrCreateChild` go one level down in the same way, `ReadStatus` supplies owner and mode for the caller's own policy, `IsAt(path)` tells whether a path still names the directory, and `Flush` makes renames in it durable. `TryLock` takes an exclusive advisory lock without waiting; it binds only programs that take the same lock.
+
+```csharp
+using var home = LinuxHeldDirectory.Open("/home/example");
+using var settings = home.OpenOrCreateChild(".example", UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+using var file = LinuxRegularFile.OpenRead(settings.PathOf("settings.json"), requireOwnerOnly: true);
+```
+
 ## Status of a file and exchange of two paths
 
 `UnixFileStatus.Read(handle)` returns the type, permission bits, owner, number of hard links, device and inode of a file that is held open, so a check and the use that follows concern the same file. `UnixFileStatus.ReadPath(path)` reads the same of the entry at a path; it does not follow a symbolic link in the last component, and it throws `FileNotFoundException` when nothing is there. `IsOwnerOnly` and `IsOwnedByCurrentUser` answer the two questions that a private file needs. Both work on Linux and macOS; on Windows, on other systems and on Linux with a C library that has no `statx` they throw `PlatformNotSupportedException`. No test runs the macOS calls.
@@ -57,7 +65,8 @@ On Unix, create-if-absent publication requires a filesystem that supports hard l
 If an existing file inventory reserves a temporary name prefix, pass that prefix to the
 `Replace` overload. Temporary names consist of the prefix, a 32-digit hexadecimal identifier,
 and `.tmp`. `AtomicFile.Replace(path, bytes)` publishes content already in memory synchronously, for a caller that
-cannot await, such as a synchronous save.
+cannot await, such as a synchronous save. On Unix, `AtomicFile.Replace(path, bytes, mode)` gives the file exactly `mode`,
+whatever the umask and whatever a replaced file had, and flushes the content to disk first.
 For text files containing secrets, use `SecureFile.WriteAllText` for owner-only Unix permissions.
 
 ## Creating a complete directory

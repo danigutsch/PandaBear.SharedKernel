@@ -13,7 +13,7 @@ internal static class LibvirtNetworkCommand
         workingDirectory,
         host,
         accountCanRead: true,
-        (configuration, privileged) => new LibvirtNetworksStep(WorkstationCommandLine.Required(configuration.LibvirtNetworks, "libvirtNetworks"), privileged)
+        (request, privileged) => new LibvirtNetworksStep(WorkstationCommandLine.Required(request.Configuration.LibvirtNetworks, "libvirtNetworks"), privileged)
         {
             SystemRoot = host.SystemRoot,
         });
