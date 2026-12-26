@@ -48,11 +48,8 @@ internal sealed class PowerShellProgram(string home)
             if ($command -isnot [System.Management.Automation.Language.CommandAst] -or $command.InvocationOperator -ne 'Dot' -or $command.CommandElements.Count -ne 1) { continue }
             if ($command.CommandElements[0] -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { continue }
             $path = $command.CommandElements[0].Value
-            $comparer = [StringComparer]::Ordinal
-            if ($IsWindows) {
-                $path = $path.Replace('\', '/')
-                $comparer = [StringComparer]::OrdinalIgnoreCase
-            }
+            if ($IsWindows) { $path = $path.Replace('\', '/') }
+            $comparer = if ($IsLinux) { [StringComparer]::Ordinal } else { [StringComparer]::OrdinalIgnoreCase }
             for ($i = 0; $i -lt $query.paths.Count; $i++) {
                 if ($comparer.Equals($path, $query.paths[$i])) { $null = $sources.Add($i) }
             }
@@ -91,20 +88,13 @@ internal sealed class PowerShellProgram(string home)
         }
     }
 
-    private async Task<byte[]> Run(string script, ReadOnlyMemory<byte> input, string failure, CancellationToken cancellationToken)
-    {
-        // WHY: PowerShell writes caches when it starts, and a plan must leave the home directory unchanged.
-        var cache = Directory.CreateTempSubdirectory("sharedkernel-workstation-");
-        try
+    /// <summary>Runs a script. PowerShell writes caches when it starts, and a plan must leave the home directory unchanged.</summary>
+    private async Task<byte[]> Run(string script, ReadOnlyMemory<byte> input, string failure, CancellationToken cancellationToken) =>
+        await ScratchDirectory.Default.Use(async cache =>
         {
-            var result = await new BoundedProcessRunner(Limit).Capture(Start(script, cache.FullName), input, MaxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+            var result = await new BoundedProcessRunner(Limit).Capture(Start(script, cache), input, MaxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
             return result.ExitCode == 0 ? result.StandardOutput.ToArray() : throw new InvalidOperationException(failure);
-        }
-        finally
-        {
-            cache.Delete(recursive: true);
-        }
-    }
+        }).ConfigureAwait(false);
 
     private ProcessStartInfo Start(string script, string cache)
     {
@@ -122,7 +112,8 @@ internal sealed class PowerShellProgram(string home)
 
         if (runtime is not null)
         {
-            // WHY: PowerShell that is installed as a .NET tool finds its runtime there.
+            // WHY: PowerShell that is installed as a .NET tool can need it to find its runtime. It is the only variable of the caller, and it
+            // gives the caller no more power, because the PATH of the caller already chooses the program that starts here.
             start.Environment["DOTNET_ROOT"] = runtime;
         }
 

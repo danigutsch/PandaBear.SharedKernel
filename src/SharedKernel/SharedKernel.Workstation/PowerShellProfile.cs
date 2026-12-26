@@ -63,8 +63,7 @@ internal sealed class PowerShellProfile(PowerShellProgram program, PowerShellDec
     /// <summary>Returns a path with <c>/</c> separators. Elsewhere than on Windows a backslash is a part of a name.</summary>
     private static string Slashed(string path) => OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path;
 
-    private static bool IsSame(string first, string second) =>
-        string.Equals(Slashed(first), Slashed(second), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    private static bool IsSame(string first, string second) => PathIdentity.AreSame(Slashed(first), Slashed(second), ignoresCase: !OperatingSystem.IsLinux());
 
     private static bool IsBelow(string home, string path) => path.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 

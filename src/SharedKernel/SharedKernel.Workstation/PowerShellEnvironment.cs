@@ -18,7 +18,10 @@ internal sealed record PowerShellEnvironment(string Windows, string System, stri
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
 
-    /// <summary>Returns the only variables that PowerShell gets on Windows. None of them comes from the caller.</summary>
+    /// <summary>
+    /// Returns the variables of the system and the account that PowerShell gets on Windows. None of these comes from the caller.
+    /// <see cref="PowerShellProgram"/> adds its own settings, and <c>DOTNET_ROOT</c> of the caller.
+    /// </summary>
     /// <param name="temporary">The directory for the temporary files.</param>
     public IReadOnlyDictionary<string, string> Variables(string temporary) => new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {

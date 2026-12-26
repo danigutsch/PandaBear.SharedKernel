@@ -16,9 +16,10 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
     /// <summary>Returns the place of the include that clears earlier helpers.</summary>
     /// <param name="global">The global configuration.</param>
     /// <param name="cancellationToken">Cancels the questions to Git.</param>
-    /// <exception cref="InvalidOperationException">Git cannot read a file or refuses a setting.</exception>
+    /// <exception cref="InvalidOperationException">Git is too old, cannot read a file, or refuses a setting.</exception>
     public async Task<GitHelperPlacement> Decide(string global, CancellationToken cancellationToken)
     {
+        await git.RequireGivenConfiguration(cancellationToken).ConfigureAwait(false);
         var settings = await Settings(global, cancellationToken).ConfigureAwait(false);
         foreach (var setting in settings.Where(static setting => setting is { IsHelper: true, Value: null }))
         {
