@@ -31,7 +31,7 @@ internal static class SingleLanding
 
         if (!mode.Force)
         {
-            say(string.Create(CultureInfo.InvariantCulture, $"would merge #{number} {row.Head} ({TrainText.Of(row.Status)}). Preview only; pass --mode.Force to merge."));
+            say(string.Create(CultureInfo.InvariantCulture, $"would merge #{number} {row.Head} ({TrainText.Of(row.Status)}). Preview only; pass --force to merge."));
             return true;
         }
 

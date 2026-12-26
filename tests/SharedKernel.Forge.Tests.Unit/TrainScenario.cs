@@ -33,12 +33,25 @@ internal sealed class TrainScenario
         return scenario;
     }
 
+    /// <summary>Gets or sets the journal of the clone; without one the train has no lock and publishes nothing.</summary>
+    public TrainJournal? Journal { get; set; }
+
+    /// <summary>Gets the clock of the train, which only a pause of the train moves.</summary>
+    public TimeProvider Time => _time;
+
+    /// <summary>Returns the train over the fakes.</summary>
+    public MergeTrain Train() => new(Forge, Git, Policy, _time, Pause, Journal);
+
     /// <summary>Runs the train until the queue is clear or the time is up.</summary>
     public async Task<TrainResult> RunTrain(CancellationToken cancellationToken) =>
-        await new MergeTrain(Forge, Git, Policy, _time, Pause, journal: null).Run(TenRounds, Lines.Add, cancellationToken);
+        await Train().Run(TenRounds, Lines.Add, cancellationToken);
+
+    /// <summary>Runs the train until the queue is clear or ten minutes of its clock have passed, and keeps watching an empty queue.</summary>
+    public async Task<TrainResult> WatchTrain(CancellationToken cancellationToken) =>
+        await Train().Run(TenRounds with { Watch = true }, Lines.Add, cancellationToken);
 
     /// <summary>Creates the stack commands.</summary>
-    public StackedPullRequests Stack() => new(Forge, Git, stackGit: null, Policy, _time, Pause, journal: null);
+    public StackedPullRequests Stack(StackGit? stackGit = null) => new(Forge, Git, stackGit, Policy, _time, Pause, Journal);
 
     private Task Pause(TimeSpan time, CancellationToken cancellationToken)
     {

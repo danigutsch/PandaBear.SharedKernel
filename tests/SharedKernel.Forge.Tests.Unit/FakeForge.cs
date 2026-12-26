@@ -33,6 +33,12 @@ internal sealed class FakeForge : IPullRequestForge
     /// <summary>Gets or sets the state of the check of a pull request that is opened through <see cref="Open"/>.</summary>
     public string CandidateState { get; set; } = "success";
 
+    /// <summary>Gets or sets what fails. It is asked with each call, such as <c>list</c> or a merge with its number, and what it returns is thrown.</summary>
+    public Func<string, ForgeException?>? Fault { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a head branch stays after a merge and after a delete.</summary>
+    public bool KeepsBranches { get; set; }
+
     /// <summary>Adds an open pull request with one check in <paramref name="state"/>; its commit is <c>sha&lt;number&gt;</c>.</summary>
     public void Add(long number, string state = "success", int behind = 0, bool mergeable = true, string? head = null, string @base = "main", bool fromFork = false, bool draft = false, string? topic = null)
     {
@@ -60,11 +66,18 @@ internal sealed class FakeForge : IPullRequestForge
     public string[] CallsOf(string verb) => [.. Calls.Where(call => call.StartsWith(verb + " ", StringComparison.Ordinal))];
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<OpenPullRequest>> ListOpen(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<OpenPullRequest>>([.. _open.Values]);
+    public Task<IReadOnlyList<OpenPullRequest>> ListOpen(CancellationToken cancellationToken)
+    {
+        Ask("list");
+        return Task.FromResult<IReadOnlyList<OpenPullRequest>>([.. _open.Values]);
+    }
 
     /// <inheritdoc />
-    public Task<PullRequestOutcome> Read(long number, CancellationToken cancellationToken) =>
-        Task.FromResult(_open.TryGetValue(number, out var pull) ? new PullRequestOutcome(true, false, pull.HeadSha) : _done[number]);
+    public Task<PullRequestOutcome> Read(long number, CancellationToken cancellationToken)
+    {
+        Ask(string.Create(CultureInfo.InvariantCulture, $"read #{number}"));
+        return Task.FromResult(_open.TryGetValue(number, out var pull) ? new PullRequestOutcome(true, false, pull.HeadSha) : _done[number]);
+    }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CommitCheck>> ReadChecks(string sha, CancellationToken cancellationToken)
@@ -74,7 +87,11 @@ internal sealed class FakeForge : IPullRequestForge
     }
 
     /// <inheritdoc />
-    public Task<ForgeBranch?> FindBranch(string name, CancellationToken cancellationToken) => Task.FromResult(Branches.GetValueOrDefault(name));
+    public Task<ForgeBranch?> FindBranch(string name, CancellationToken cancellationToken)
+    {
+        Ask($"find {name}");
+        return Task.FromResult(Branches.GetValueOrDefault(name));
+    }
 
     /// <inheritdoc />
     public Task<int> CountBehind(string headSha, string baseSha, CancellationToken cancellationToken) => Task.FromResult(Behind.GetValueOrDefault(headSha));
@@ -85,11 +102,12 @@ internal sealed class FakeForge : IPullRequestForge
     /// <inheritdoc />
     public Task Merge(long number, MergeRequest request, CancellationToken cancellationToken)
     {
+        Ask(string.Create(CultureInfo.InvariantCulture, $"merge #{number}"));
         Calls.Add(string.Create(CultureInfo.InvariantCulture, $"merge #{number} {request.HeadSha} {request.Style}"));
         var pull = _open[number];
         _open.Remove(number);
         _done[number] = new PullRequestOutcome(false, true, pull.HeadSha);
-        if (request.DeleteBranch)
+        if (request.DeleteBranch && !KeepsBranches)
         {
             Branches.Remove(pull.Head);
         }
@@ -100,6 +118,7 @@ internal sealed class FakeForge : IPullRequestForge
     /// <inheritdoc />
     public Task<long> Open(NewPullRequest pullRequest, CancellationToken cancellationToken)
     {
+        Ask("open");
         var number = _next++;
         Calls.Add($"open {pullRequest.Head} onto {pullRequest.Base}");
         _open[number] = new OpenPullRequest(number, pullRequest.Title, pullRequest.Body, pullRequest.Head, CandidateSha, pullRequest.Base, true, false, false, null);
@@ -111,6 +130,7 @@ internal sealed class FakeForge : IPullRequestForge
     /// <inheritdoc />
     public Task Close(long number, CancellationToken cancellationToken)
     {
+        Ask(string.Create(CultureInfo.InvariantCulture, $"close #{number}"));
         Calls.Add(string.Create(CultureInfo.InvariantCulture, $"close #{number}"));
         if (_open.Remove(number, out var pull))
         {
@@ -123,6 +143,7 @@ internal sealed class FakeForge : IPullRequestForge
     /// <inheritdoc />
     public Task Comment(long number, string body, CancellationToken cancellationToken)
     {
+        Ask(string.Create(CultureInfo.InvariantCulture, $"comment #{number}"));
         Calls.Add(string.Create(CultureInfo.InvariantCulture, $"comment #{number}"));
         return Task.CompletedTask;
     }
@@ -130,8 +151,21 @@ internal sealed class FakeForge : IPullRequestForge
     /// <inheritdoc />
     public Task DeleteBranch(string name, CancellationToken cancellationToken)
     {
+        Ask($"delete {name}");
         Calls.Add($"delete {name}");
-        Branches.Remove(name);
+        if (!KeepsBranches)
+        {
+            Branches.Remove(name);
+        }
+
         return Task.CompletedTask;
+    }
+
+    private void Ask(string call)
+    {
+        if (Fault?.Invoke(call) is { } fault)
+        {
+            throw fault;
+        }
     }
 }

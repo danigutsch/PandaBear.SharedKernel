@@ -34,7 +34,7 @@ internal static class StackSubmission
 
         if (!mode.Force)
         {
-            mode.Say("Preview only; nothing was pushed or opened. Pass --mode.Force to submit.");
+            mode.Say("Preview only; nothing was pushed or opened. Pass --force to submit.");
             return true;
         }
 

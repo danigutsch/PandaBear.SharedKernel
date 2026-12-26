@@ -156,4 +156,80 @@ public sealed class ForgejoPullRequestForgeTests
         pull.Topic.ShouldBe(topic, "a topic that is guessed opens a second pull request on the next push");
         pull.Draft.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task The_checks_of_a_commit_are_read_per_context()
+    {
+        // Arrange
+        using var scenario = new ForgejoScenario();
+        scenario.EnqueuePage("""{ "state": "pending", "statuses": [{ "context": "check / build", "status": "success", "target_url": "/owner/name/actions/runs/4/jobs/0" }, { "context": "check / test", "status": "pending" }] }""", total: 2);
+
+        // Act
+        var checks = await scenario.Forge.ReadChecks("abc", TestContext.Current.CancellationToken);
+
+        // Assert
+        checks.ShouldBe([new CommitCheck("check / build", "success", "/owner/name/actions/runs/4/jobs/0"), new CommitCheck("check / test", "pending", null)]);
+        scenario.Handler.Requests.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/api/v1/repos/owner/name/commits/abc/status?limit=50&page=1");
+    }
+
+    [Fact]
+    public async Task How_far_a_head_is_behind_is_the_number_of_commits_from_the_head_to_the_base()
+    {
+        // Arrange
+        using var scenario = new ForgejoScenario();
+        scenario.Handler.EnqueueJson(HttpStatusCode.OK, """{ "total_commits": 3, "commits": [] }""");
+
+        // Act
+        var behind = await scenario.Forge.CountBehind("abc", "def", TestContext.Current.CancellationToken);
+
+        // Assert
+        behind.ShouldBe(3);
+        scenario.Handler.Requests.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/api/v1/repos/owner/name/compare/abc...def");
+    }
+
+    [Fact]
+    public async Task The_action_tasks_are_read_to_the_count_that_their_envelope_names()
+    {
+        // Arrange
+        using var scenario = new ForgejoScenario();
+        scenario.Handler.EnqueueJson(HttpStatusCode.OK, """{ "total_count": 1, "workflow_runs": [{ "run_number": 4, "head_sha": "abc", "status": "success" }] }""");
+
+        // Act
+        var tasks = await scenario.Forge.ListTasks(TestContext.Current.CancellationToken);
+
+        // Assert
+        tasks.ShouldBe([new ActionTask(4, "abc", "success")]);
+        scenario.Handler.Requests.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/api/v1/repos/owner/name/actions/tasks?limit=50&page=1");
+    }
+
+    [Fact]
+    public async Task An_opened_pull_request_answers_with_its_number()
+    {
+        // Arrange
+        using var scenario = new ForgejoScenario();
+        scenario.Handler.EnqueueJson(HttpStatusCode.Created, """{ "number": 31 }""");
+
+        // Act
+        var number = await scenario.Forge.Open(new NewPullRequest("feat: change", "Closes nothing.", "feat/a", "main"), TestContext.Current.CancellationToken);
+
+        // Assert
+        number.ShouldBe(31);
+        var request = scenario.Handler.Requests.ShouldHaveSingleItem();
+        request.PathAndQuery.ShouldBe("/api/v1/repos/owner/name/pulls");
+        request.Body.ShouldBe("""{"title":"feat: change","body":"Closes nothing.","head":"feat/a","base":"main"}""");
+    }
+
+    [Fact]
+    public async Task A_pull_request_is_read_back_with_its_state_and_its_head()
+    {
+        // Arrange
+        using var scenario = new ForgejoScenario();
+        scenario.Handler.EnqueueJson(HttpStatusCode.OK, """{ "state": "closed", "merged": true, "head": { "sha": "abc" } }""");
+
+        // Act
+        var outcome = await scenario.Forge.Read(12, TestContext.Current.CancellationToken);
+
+        // Assert
+        outcome.ShouldBe(new PullRequestOutcome(false, true, "abc"));
+    }
 }
