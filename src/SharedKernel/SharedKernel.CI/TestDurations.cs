@@ -58,7 +58,7 @@ public static partial class TestDurations
         ArgumentNullException.ThrowIfNull(evidence);
         ArgumentNullException.ThrowIfNull(output);
         var recorded = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var log in await RunnerSliceLogs.Without(root, evidence, Directory.EnumerateFiles(evidence, "test.log", SearchOption.AllDirectories), ct).ConfigureAwait(false))
+        foreach (var log in await RunnerSliceLogs.Without(root, evidence, ct).ConfigureAwait(false))
         {
             await foreach (var line in File.ReadLinesAsync(log, ct).ConfigureAwait(false))
             {
