@@ -31,7 +31,14 @@ public sealed class WorkstationConfigurationTests
               },
               "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
               "authorizedKeys": { "marker": "# Example authorized_keys v1", "recovery": ".example-recovery" },
-              "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" }
+              "sshListener": { "port": 2222, "account": "example", "hardening": "ssh/hardening.conf" },
+              "engine": { "connection": "example", "port": 24443, "clientName": "example-client", "distribution": "Example", "testcontainersUserId": 1234 },
+              "wsl": {
+                "conf": { "boot": { "systemd": "true" } },
+                "journal": { "SystemMaxUse": "1G" },
+                "health": { "processors": 8, "minMemoryKiB": 1, "maxMemoryKiB": 2, "notifyAddress": "https://notify.example.invalid/topic", "notifyUser": "example" }
+              },
+              "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true }
             }
             """);
 
@@ -52,6 +59,11 @@ public sealed class WorkstationConfigurationTests
         configuration.SshClient!.KnownHosts.ShouldBe("example_hosts");
         configuration.AuthorizedKeys!.Recovery.ShouldBe(".example-recovery");
         configuration.SshListener!.Port.ShouldBe(2222);
+        configuration.Engine!.TestcontainersUserId.ShouldBe(1234u);
+        configuration.Wsl!.Conf["boot"]["systemd"].ShouldBe("true");
+        configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
+        configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
+        configuration.SystemFiles!.UpdateDconf.ShouldBeTrue();
     }
 
     [Fact]
@@ -79,6 +91,10 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]
     [InlineData("""{ "version": 1, "authorizedKeys": { "marker": "# a" } }""", "is not valid at $.authorizedKeys")]
     [InlineData("""{ "version": 1, "sshListener": { "port": 0, "account": "a", "hardening": "a" } }""", "$.sshListener.port must be")]
+    [InlineData("""{ "version": 1, "engine": { "connection": "a", "port": 1, "clientName": "a", "distribution": "a" } }""", "$.engine.port must be")]
+    [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
+    [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
+    [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]
     public async Task A_file_that_is_not_valid_names_the_file_and_the_problem(string content, string problem)

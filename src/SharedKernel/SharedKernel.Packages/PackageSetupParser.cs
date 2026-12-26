@@ -134,7 +134,23 @@ internal static partial class PackageSetupParser
             RequireHomebrewName(path, name);
             Require(declared.Any(package => package.Name.Value == name), path, "must be an entry of $.packages.brew.");
         }, static name => name);
+        CheckHomebrewOwners(homebrew);
         return homebrew;
+    }
+
+    private static void CheckHomebrewOwners(HomebrewDocument homebrew)
+    {
+        const string rule = "must be an account name of at most 64 ASCII letters, digits, '_', and '-' that starts with a letter or '_'.";
+        Require(homebrew.ServiceOwner is null || AccountName().IsMatch(homebrew.ServiceOwner), "$.brew.serviceOwner", rule);
+        Require(homebrew.ExcludedOwner is null || AccountName().IsMatch(homebrew.ExcludedOwner), "$.brew.excludedOwner", rule);
+        if (homebrew.ServiceOwner is null)
+        {
+            return;
+        }
+
+        Require(homebrew.ExcludedOwner is null, "$.brew.excludedOwner", "cannot be combined with $.brew.serviceOwner.");
+        Require(homebrew.Casks is null or [], "$.brew.casks", "must be empty with $.brew.serviceOwner, which installs formulae only.");
+        Require(!homebrew.AllowSudo, "$.brew.allowSudo", "must be false with $.brew.serviceOwner.");
     }
 
     private static void RequireHomebrewName(string path, string name) => Require(name.Length <= PackageName.MaxLength && SystemPackageInstaller.ValidHomebrewName(name), path, "must be a Homebrew name.");
@@ -144,6 +160,9 @@ internal static partial class PackageSetupParser
 
     [GeneratedRegex(@"\A(?:/(?!\.\.?(?:/|\z))[A-Za-z0-9._-]+)+\z")]
     private static partial Regex HomebrewPrefix();
+
+    [GeneratedRegex(@"\A[A-Za-z_][A-Za-z0-9_-]{0,63}\z")]
+    private static partial Regex AccountName();
 
     [GeneratedRegex(@"\A[a-z0-9](?:-?[a-z0-9])*\z")]
     private static partial Regex SnapName();

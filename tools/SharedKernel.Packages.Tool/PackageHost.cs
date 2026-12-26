@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Packages.Tool;
@@ -23,15 +24,20 @@ internal sealed class PackageHost(
     /// <summary>Gets whether the programs would run elevated, or <see langword="null"/> to ask the current process.</summary>
     public bool? IsElevated { get; init; }
 
+    /// <summary>Gets what runs a changing Homebrew command as a service account, or <see langword="null"/> for the default of <see cref="PackageSetupHost"/>.</summary>
+    public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>>? RunWithInput { get; init; }
+
     /// <summary>Creates the installer of external assets below <paramref name="home"/> for the repository at <paramref name="root"/>.</summary>
     public ExternalAssetInstaller Externals(HttpClient client, string home, string root) => new(client, executables, home, root);
 
     /// <summary>Creates the setup of this host for the declaration of the repository at <paramref name="root"/>.</summary>
-    public PackageSetup Setup(PackagesConfiguration configuration, string root) => new(
-        configuration,
-        new PackageSetupHost(executables, observer, installer, createClient ?? ExternalsCommand.CreateClient, _startDirectory, root)
-        {
-            Platform = Platform,
-            IsElevated = IsElevated,
-        });
+    public PackageSetup Setup(PackagesConfiguration configuration, string root) => new(configuration, SetupHost(root));
+
+    private PackageSetupHost SetupHost(string root)
+    {
+        var create = createClient ?? ExternalsCommand.CreateClient;
+        return RunWithInput is { } run
+            ? new PackageSetupHost(executables, observer, installer, create, _startDirectory, root) { Platform = Platform, IsElevated = IsElevated, RunWithInput = run }
+            : new PackageSetupHost(executables, observer, installer, create, _startDirectory, root) { Platform = Platform, IsElevated = IsElevated };
+    }
 }

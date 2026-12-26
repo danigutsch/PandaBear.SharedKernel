@@ -1,0 +1,159 @@
+using System.Text;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests which certificates an <see cref="EngineIdentity"/> accepts, and that a refusal quotes none of them.</summary>
+[Trait(TestTraitNames.CapabilityName, "Engine")]
+public sealed class EngineIdentityTests
+{
+    [Theory]
+    [InlineData("server", EngineRole.Server)]
+    [InlineData("client", EngineRole.Client)]
+    public void A_document_for_this_end_is_accepted(string name, EngineRole role)
+    {
+        // Arrange
+        var document = EngineCertificates.Document(name, new EngineCertificates(role).Issue());
+
+        // Act
+        var identity = EngineIdentity.ParseDocument(document, EngineCertificates.Declaration, role);
+
+        // Assert
+        identity.Role.ShouldBe(role);
+    }
+
+    [Theory]
+    [InlineData("authority-with-path", "The authority must be self-issued")]
+    [InlineData("authority-with-other-usage", "The authority must be self-issued")]
+    [InlineData("leaf-with-other-usage", "The certificate must be for a digital signature")]
+    [InlineData("leaf-for-other-end", "The certificate must be for a digital signature")]
+    [InlineData("leaf-for-both-ends", "The certificate must be for a digital signature")]
+    [InlineData("leaf-is-authority", "The certificate must be for a digital signature")]
+    [InlineData("other-alternative-name", "The certificate must have the alternative name")]
+    [InlineData("other-common-name", "The client certificate must have the declared name")]
+    [InlineData("two-common-names", "The client certificate must have the declared name")]
+    [InlineData("combined-name", "The client certificate must have the declared name")]
+    [InlineData("expired", "The certificate must be valid now")]
+    public void A_certificate_that_is_wrong_in_one_way_is_refused(string kind, string reason)
+    {
+        // Arrange
+        var pem = EngineCertificates.Wrong(kind).Issue();
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain(reason, StringComparison.Ordinal);
+        exception.ToString().ShouldQuoteNoneOf(pem.Certificate, pem.PrivateKey);
+    }
+
+    [Fact]
+    public void A_server_certificate_for_another_address_is_refused()
+    {
+        // Arrange
+        var pem = new EngineCertificates(EngineRole.Server) { AlternativeName = "192.0.2.1" }.Issue();
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("server", pem), EngineCertificates.Declaration, EngineRole.Server);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("The certificate must have the alternative name", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_authority_of_another_connection_is_refused()
+    {
+        // Arrange
+        var own = new EngineCertificates(EngineRole.Client).Issue();
+        own.Ca = new EngineCertificates(EngineRole.Client).Issue().Ca;
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", own), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("issued directly by the authority", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_private_key_of_another_certificate_is_refused_without_quoting_it()
+    {
+        // Arrange
+        var mixed = new EngineCertificates(EngineRole.Client).Issue();
+        mixed.PrivateKey = new EngineCertificates(EngineRole.Client).Issue().PrivateKey;
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", mixed), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("the key does not belong to the certificate", StringComparison.Ordinal);
+        exception.ToString().ShouldQuoteNoneOf(mixed.Certificate, mixed.PrivateKey);
+    }
+
+    [Theory]
+    [InlineData("two-certificates")]
+    [InlineData("other-label")]
+    [InlineData("no-pem")]
+    public void Anything_but_one_pem_block_of_the_expected_kind_is_refused(string kind)
+    {
+        // Arrange
+        var pem = new EngineCertificates(EngineRole.Client).Issue();
+        pem = kind switch
+        {
+            "two-certificates" => pem with { Certificate = pem.Certificate + "\n" + pem.Ca },
+            "other-label" => pem with { PrivateKey = pem.PrivateKey.Replace("PRIVATE KEY", "EC PRIVATE KEY", StringComparison.Ordinal) },
+            _ => pem with { Ca = "example" },
+        };
+        Action parse = () => _ = EngineIdentity.ParseDocument(EngineCertificates.Document("client", pem), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("exactly one PEM block", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_document_for_the_other_end_is_refused()
+    {
+        // Arrange
+        var document = EngineCertificates.Document("server", new EngineCertificates(EngineRole.Server).Issue());
+        Action parse = () => _ = EngineIdentity.ParseDocument(document, EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The document of the engine identity must have the role client on this host.");
+    }
+
+    [Theory]
+    [InlineData("""{ "version": 1, "role": "client", "extra": "example-secret" }""")]
+    [InlineData("""{ "version": 1, "role": "example-secret" """)]
+    public void A_document_that_is_not_valid_is_refused_without_quoting_it(string document)
+    {
+        // Arrange
+        Action parse = () => _ = EngineIdentity.ParseDocument(Encoding.UTF8.GetBytes(document), EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.ToString().ShouldNotContain("example-secret", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_document_above_the_size_limit_is_refused()
+    {
+        // Arrange
+        Action parse = () => _ = EngineIdentity.ParseDocument(new byte[(32 * 1024) + 1], EngineCertificates.Declaration, EngineRole.Client);
+
+        // Act
+        var exception = parse.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The document of the engine identity is larger than 32 KiB.");
+    }
+}

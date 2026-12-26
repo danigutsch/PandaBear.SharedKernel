@@ -54,6 +54,15 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>sshListener</c> section, or <see langword="null"/> when the file has none.</summary>
     public SshListenerDeclaration? SshListener => _document.SshListener;
 
+    /// <summary>Gets the <c>engine</c> section, or <see langword="null"/> when the file has none.</summary>
+    public EngineDeclaration? Engine => _document.Engine;
+
+    /// <summary>Gets the <c>wsl</c> section, or <see langword="null"/> when the file has none.</summary>
+    public WslDeclaration? Wsl => _document.Wsl;
+
+    /// <summary>Gets the <c>systemFiles</c> section, or <see langword="null"/> when the file has none.</summary>
+    public SystemFilesDeclaration? SystemFiles => _document.SystemFiles;
+
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -94,5 +103,8 @@ public sealed class WorkstationConfiguration
         ("sshClient", document.SshClient?.Problem),
         ("authorizedKeys", document.AuthorizedKeys?.Problem),
         ("sshListener", document.SshListener?.Problem),
+        ("engine", document.Engine?.Problem),
+        ("wsl", document.Wsl?.Problem),
+        ("systemFiles", document.SystemFiles?.Problem),
     ];
 }

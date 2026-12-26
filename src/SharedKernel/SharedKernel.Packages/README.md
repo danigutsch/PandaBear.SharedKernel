@@ -157,6 +157,9 @@ var report = await setup.Apply(allowElevation: approved, ct);
   phases that prepare or use it.
 - `PackageSetupHost.Platform` and `IsElevated` default to the current process. They select the Homebrew prefix and refuse WinGet outside
   Windows, and WinGet and Homebrew in an elevated process. A refused manager is in `MissingTools` with a `Detail`.
+- With `brew.serviceOwner`, every `brew` command runs as that account through `/usr/bin/sudo -k -n -H -u`, and never as the caller. The changing ones go through
+  `PackageSetupHost.RunWithInput`, whose default ends a process after one hour. They count as unprivileged, so `allowElevation` does not apply to them.
+  `PackageSetupPlan.ExcludedHomebrewOwner` names the account of `brew.excludedOwner` when it owns the prefix. The Homebrew packages are then left out of the plan.
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
   declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the

@@ -1,5 +1,4 @@
 using System.Runtime.Versioning;
-using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -26,18 +25,7 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
     /// <exception cref="IOException">The directory cannot be read.</exception>
     public string RequirePrivateDirectory()
     {
-        if (runtimeDirectory is null || !Path.IsPathFullyQualified(runtimeDirectory))
-        {
-            throw new InvalidOperationException("XDG_RUNTIME_DIR must name the private runtime directory of the account, where the files are staged.");
-        }
-
-        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(runtimeDirectory));
-        using var directory = LinuxHeldDirectory.Open(path);
-        var status = directory.ReadStatus();
-        if (!status.IsOwnedByCurrentUser || status.Mode != HomeFileModes.OwnerOnlyDirectory)
-        {
-            throw new InvalidOperationException("XDG_RUNTIME_DIR must belong to the account and have the permissions 0700.");
-        }
+        var path = StagingDirectory.Require(runtimeDirectory);
 
         // WHY: Include takes a pattern and ignores one without a match, so the check would pass without the new settings.
         return path.Any(static character => char.IsControl(character) || character is '"' or '#' or '\\' or '*' or '?' or '[')

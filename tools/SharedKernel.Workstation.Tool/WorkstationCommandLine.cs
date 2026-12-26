@@ -33,6 +33,9 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(SshClientCommand.Create(workingDirectory, host));
         root.Subcommands.Add(AuthorizedKeysCommand.Create(workingDirectory, host));
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(SystemFilesCommand.Create(workingDirectory, host));
         return root;
     }
 

@@ -25,17 +25,17 @@ internal static class TrustedSource
         var directory = LinuxHeldDirectory.Open(root);
         try
         {
-            Require(directory.ReadStatus(), "the root of the repository");
+            Require(directory.ReadStatus(), "the root of the repository", file.Value);
             foreach (var name in names[..^1])
             {
                 var child = directory.OpenChild(name) ?? throw new IOException($"The directory {name} of {file.Value} does not exist.");
                 directory.Dispose();
                 directory = child;
-                Require(directory.ReadStatus(), name);
+                Require(directory.ReadStatus(), name, file.Value);
             }
 
             using var handle = LinuxRegularFile.OpenRead(directory.PathOf(names[^1]));
-            Require(UnixFileStatus.Read(handle), file.Value);
+            Require(UnixFileStatus.Read(handle), file.Value, file.Value);
             FileStream stream = new(handle, FileAccess.Read, bufferSize: 0);
             await using (stream.ConfigureAwait(false))
             {
@@ -49,12 +49,12 @@ internal static class TrustedSource
         }
     }
 
-    private static void Require(UnixFileStatus status, string name)
+    private static void Require(UnixFileStatus status, string name, string file)
     {
         if ((!status.IsOwnedByCurrentUser && status.Owner != Root) || (status.Mode & HomeFileModes.WritableByOthers) != 0)
         {
             throw new InvalidOperationException(
-                $"Root installs the hardening file, so {name} must belong to the running account or root, and neither its group nor others may write to it.");
+                $"Root installs {file}, so {name} must belong to the running account or root, and neither its group nor others may write to it.");
         }
     }
 }

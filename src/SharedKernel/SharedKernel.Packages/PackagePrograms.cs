@@ -8,8 +8,8 @@ namespace SharedKernel.Packages;
 /// <see cref="PackageInstallationPolicy.SearchPaths"/> before <c>PATH</c>, and the npm of the active mise installation when
 /// the declaration installs npm packages through mise. Homebrew comes only from its declared prefix, never from a search path
 /// or <c>PATH</c>. With a <c>brew</c> section, PowerShell is also looked up beside that <c>brew</c>, after the search paths and before
-/// <c>PATH</c>. The programs of apt, Flatpak, and snap come only from <c>/usr/bin</c>, where the elevated ones are. WinGet is used
-/// only on Windows and never in an elevated process.
+/// <c>PATH</c>, unless a service account runs that <c>brew</c>. The programs of apt, Flatpak, and snap come only from
+/// <c>/usr/bin</c>, where the elevated ones are. WinGet is used only on Windows and never in an elevated process.
 /// </summary>
 internal sealed class PackagePrograms : IExecutableResolver
 {
@@ -22,32 +22,37 @@ internal sealed class PackagePrograms : IExecutableResolver
     private readonly string _searchPath;
     private readonly string _homeDirectory;
     private readonly bool _allowSudo;
+    private readonly Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> _runWithInput;
     private MisePackageTools? _mise;
     private HomebrewProgram? _homebrew;
     private string? _powerShellDirectory;
     private string? _wingetProblem;
 
-    private PackagePrograms(IExecutableResolver executables, string searchPath, string homeDirectory, bool allowSudo)
+    private PackagePrograms(PackageSetupHost host, string searchPath, bool allowSudo)
     {
-        _executables = executables;
+        _executables = host.Executables;
+        _runWithInput = host.RunWithInput;
         _searchPath = searchPath;
-        _homeDirectory = homeDirectory;
+        _homeDirectory = host.HomeDirectory;
         _allowSudo = allowSudo;
     }
 
     /// <summary>Gets why the search paths are not used, or <see langword="null"/>.</summary>
     public string? SearchPathProblem { get; private init; }
 
+    /// <summary>Gets the excluded account that owns the declared Homebrew prefix, or <see langword="null"/>.</summary>
+    public string? ExcludedHomebrewOwner => _homebrew?.ExcludedOwner;
+
     /// <summary>
     /// Creates the resolver of the programs that apt, Flatpak, and snap packages need. It runs no lookup and uses no search path, so
     /// no program that the account can change starts between elevated ones.
     /// </summary>
     /// <param name="host">The programs and the home directory of the host.</param>
-    public static PackagePrograms System(PackageSetupHost host) => new(host.Executables, string.Empty, host.HomeDirectory, allowSudo: false);
+    public static PackagePrograms System(PackageSetupHost host) => new(host, string.Empty, allowSudo: false);
 
     /// <summary>
     /// Selects the programs. It runs two read-only mise lookups when npm packages are declared through mise, two read-only
-    /// ownership lookups and one of the account when Homebrew is declared, and nothing otherwise.
+    /// ownership lookups and one to three of the accounts when Homebrew is declared, and nothing otherwise.
     /// </summary>
     /// <param name="configuration">The declaration.</param>
     /// <param name="host">The programs and the home directory of the host.</param>
@@ -60,15 +65,17 @@ internal sealed class PackagePrograms : IExecutableResolver
         var searchPath = !knowsHome ? string.Empty : string.Join(Path.PathSeparator, directories.Select(directory => Path.Combine(host.HomeDirectory, directory)));
         var homebrew = configuration.Setup.Homebrew;
         var managers = configuration.Packages.Managers;
-        var programs = new PackagePrograms(host.Executables, searchPath, host.HomeDirectory, homebrew?.AllowSudo == true)
+        var programs = new PackagePrograms(host, searchPath, homebrew?.AllowSudo == true)
         {
             _wingetProblem = WingetProblem(host),
             SearchPathProblem = knowsHome || directories.Count == 0 ? null : "the home directory is unknown, so installation.searchPaths is not used.",
         };
         if (homebrew is not null || managers.Contains(PackageManagerKind.Brew))
         {
-            programs._homebrew = await HomebrewProgram.Select(homebrew?.Prefix ?? HomebrewProgram.Native, host, cancellationToken).ConfigureAwait(false);
-            programs._powerShellDirectory = homebrew is null ? null : Path.GetDirectoryName(programs._homebrew.Path);
+            programs._homebrew = await HomebrewProgram.Select(homebrew ?? new HomebrewDocument(), host, cancellationToken).ConfigureAwait(false);
+
+            // WHY: Another account controls the programs of its prefix, so the account must not run them as itself.
+            programs._powerShellDirectory = homebrew is null || programs._homebrew.Service is not null ? null : Path.GetDirectoryName(programs._homebrew.Path);
         }
 
         if (configuration.Installation.NpmThroughMise && managers.Contains(PackageManagerKind.Npm))
@@ -78,6 +85,9 @@ internal sealed class PackagePrograms : IExecutableResolver
 
         return programs;
     }
+
+    /// <summary>Returns the packages of <paramref name="declared"/> that this host gets: without those of Homebrew when an excluded account owns it.</summary>
+    public DeclaredPackages Applicable(DeclaredPackages declared) => ExcludedHomebrewOwner is null ? declared : declared.Without(PackageManagerKind.Brew);
 
     /// <summary>Returns why the program of <paramref name="manager"/> must not be started on this host, or <see langword="null"/>.</summary>
     public string? Problem(PackageManagerKind manager) => manager switch
@@ -121,7 +131,12 @@ internal sealed class PackagePrograms : IExecutableResolver
         ArgumentNullException.ThrowIfNull(runner);
         var searching = _searchPath.Length == 0 ? runner : new SearchPathRunner(_searchPath, runner);
         var selected = _mise?.Wrap(searching) ?? searching;
-        return _homebrew?.Path is { } brew ? new HomebrewRunner(brew, _allowSudo, _homeDirectory, runner, selected) : selected;
+        return _homebrew switch
+        {
+            { Path: { } brew, Service: { } service } => new HomebrewServiceRunner(brew, service, runner, _runWithInput, selected),
+            { Path: { } brew } => new HomebrewRunner(brew, _allowSudo, _homeDirectory, runner, selected),
+            _ => selected,
+        };
     }
 
     private static string? FindIn(string? searchPath, string command) =>

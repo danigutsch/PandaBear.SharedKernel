@@ -6,13 +6,14 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
-files and links of the home directory, the hosts of the SSH client, and the keys and the listener of the SSH server. It also
+files and links of the home directory, the hosts of the SSH client, the keys and the listener of the SSH server, a container
+engine that Windows reaches through TLS, the settings of a WSL distribution, and files below `/etc`. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, never from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe` from `PATH`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -25,6 +26,13 @@ The programs come from fixed paths, never from `PATH`. Each command needs only i
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
+| `engine` on Linux | A running user manager, a rootless Podman with `podman.socket`, and `/usr/bin/socat` with OpenSSL |
+| `engine` on Windows | WSL with the declared distribution, and `podman.exe` on `PATH` |
+| `engine identity` | Linux or Windows |
+| `wsl conf` | A WSL distribution with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
+| `wsl journal` | The same, with systemd |
+| `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
+| `system-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR`; `/usr/bin/dconf` only for `updateDconf` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -60,13 +68,25 @@ dotnet workstation authorized-keys plan --device example-desk
 dotnet workstation authorized-keys apply --device example-desk
 dotnet workstation ssh-listener plan
 dotnet workstation ssh-listener apply --allow-elevation
+dotnet workstation engine identity plan
+dotnet workstation engine identity apply
+dotnet workstation engine plan
+dotnet workstation engine apply
+dotnet workstation wsl conf plan
+dotnet workstation wsl conf apply --allow-elevation
+dotnet workstation wsl journal plan
+dotnet workstation wsl journal apply --allow-elevation
+dotnet workstation wsl health
+dotnet workstation wsl health --notify
+dotnet workstation system-files plan
+dotnet workstation system-files apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw`, `libvirt-network`, and `ssh-listener` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
+`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, and `system-files` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
 root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
@@ -151,7 +171,10 @@ error. Every section is optional, and a command fails when its section is missin
     "localAddressCommand": ["C:\\Program Files\\Example\\overlay.exe", "addresses"]
   },
   "ufw": {
-    "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }]
+    "rules": [
+      { "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] },
+      { "port": "9000/tcp", "action": "allow", "from": "192.0.2.0/24" }
+    ]
   },
   "libvirtNetworks": {
     "connection": "qemu:///system",
@@ -188,6 +211,28 @@ error. Every section is optional, and a command fails when its section is missin
     "port": 2222,
     "account": "example",
     "hardening": "ssh/10-hardening.conf"
+  },
+  "engine": {
+    "connection": "example",
+    "port": 24443,
+    "clientName": "example-client",
+    "distribution": "Example",
+    "testcontainersUserId": 1234
+  },
+  "wsl": {
+    "conf": { "boot": { "systemd": "true" } },
+    "journal": { "SystemMaxUse": "1G", "MaxRetentionSec": "30d" },
+    "health": {
+      "processors": 8,
+      "minMemoryKiB": 15000000,
+      "maxMemoryKiB": 17000000,
+      "notifyAddress": "https://notify.example.invalid/topic",
+      "notifyUser": "example"
+    }
+  },
+  "systemFiles": {
+    "files": [{ "source": "etc/example-policy.json", "target": "/etc/example/policy.json" }],
+    "updateDconf": false
   }
 }
 ```
@@ -202,7 +247,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `hyperVFirewall.remoteAddresses` | The ranges of the peers, in CIDR notation. |
 | `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
 | `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
-| `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. |
+| `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
@@ -212,6 +257,11 @@ error. Every section is optional, and a command fails when its section is missin
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
+| `engine` | `connection` is the name of the Podman connection on Windows, `port` a TCP port from 1024 to 65535 at `127.0.0.1`, `clientName` the only name that the certificate of the client may have, and `distribution` the WSL distribution. `testcontainersUserId` is the numeric account of the engine; with it the client also gets the settings of Testcontainers for a rootless engine. |
+| `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
+| `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
+| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
+| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. |
 
 ## Home files
 
@@ -328,6 +378,95 @@ The files of the home directory are checked without following links. On Linux th
 change, and one lock on the home directory keeps two of these commands apart. No part of the path of the home directory may be a
 link there. On macOS and Windows a program of the same account could exchange a directory between the check and the use.
 
+## Container engine
+
+`engine` lets the programs of Windows use the rootless Podman of a WSL distribution. Run it at both ends with the same section: on
+Linux it serves the engine, and on Windows it selects it. First install the identity of each end, from the program that decrypts it:
+
+```sh
+decrypt-engine-server | dotnet workstation engine identity apply
+```
+
+```json
+{
+  "version": 1,
+  "role": "server",
+  "ca": "<PEM of the authority>",
+  "certificate": "<PEM of the certificate>",
+  "privateKey": "<PEM of the unencrypted PKCS #8 key>"
+}
+```
+
+`role` is `server` on Linux and `client` on Windows. The document is at most 32 KiB, and each text has exactly one PEM block. The command
+does not issue certificates. It accepts only these:
+
+- The authority is self-issued, may only sign certificates (key usage `keyCertSign`), and has the path length 0.
+- The authority issued the certificate directly, and the certificate is valid now.
+- The certificate has only the key usage `digitalSignature` and only the extended usage of its end.
+- The server has the alternative name `127.0.0.1`. The client has `clientName` as an alternative name and as its only common name.
+- The private key belongs to the certificate.
+
+Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority. Nothing warns before a certificate
+expires; `plan` reports it afterwards.
+
+The files are in `~/.config/sharedkernel-workstation/engine` on Linux, where only your account may read the key, and in
+`SharedKernel.Workstation\engine` below the local application data on Windows, where only your account has access. They are replaced
+together, and an interrupted run is completed by the next `engine identity apply`. A file that is not part of an identity, a link, and access for others stop the
+command. Your account and the administrators of the host can read the keys.
+
+On Linux, `engine apply` enables `podman.socket` and the user unit `sharedkernel-engine.service`:
+
+- `socat` listens only at `127.0.0.1` with TLS 1.2 or later, and asks for the certificate of the client. There is no setting for a
+  connection without TLS.
+- A unit that was changed by hand, a drop-in, another address of `podman.socket`, and a run as root stop the command before a change.
+- A new identity or another declaration restarts the unit and ends its open connections.
+- A unit of the user manager runs only while your account has a session, unless you enable lingering. The command does not do that.
+- Whoever has the client identity controls every container of the account, and through it the files of the account.
+
+On Windows, `engine apply` adds the Podman connection as the default, and then sets `DOCKER_CERT_PATH`, `DOCKER_TLS_VERIFY`, the settings of
+Testcontainers, and last `DOCKER_HOST` for the account. Programs that already run do not see them. Another default connection, another
+value of these variables, and `DOCKER_CONTEXT`, `CONTAINER_HOST`, `CONTAINER_CONNECTION`, or `TESTCONTAINERS_HOST_OVERRIDE` for another
+engine stop the command before a change. It removes nothing, and it does not connect to the engine to test the result.
+
+The tests use fake versions of `systemctl`, `podman`, and `wsl.exe`. No test runs `socat`, a real Podman, or a TLS connection between the
+two ends. The access rules of Windows are tested only where the tests run on Windows.
+
+## WSL
+
+`wsl conf` changes only the declared keys and keeps comments, order, and line endings. The first change keeps the present file as
+`/etc/wsl.conf.before-workstation`. A section or a key that is there twice stops the command. WSL reads the file when the
+distribution starts, so restart the distribution yourself after a change. The command does not know which keys WSL supports, and it does not change `.wslconfig` of Windows.
+
+`wsl journal` writes `/etc/systemd/journald.conf.d/90-sharedkernel-workstation.conf` and restarts `systemd-journald.service`. When the limits are already in effect
+through other files, it changes nothing. When a file that systemd reads later sets another value, or the restart fails, the previous state comes
+back.
+
+`wsl health` prints every condition that is not met, and one that it cannot observe counts as not met. It never starts `sudo`. With `--notify` it
+reads the secret from standard input, also when there is no problem, so a missing or malformed secret is found early:
+
+```sh
+decrypt-secret | dotnet workstation wsl health --notify
+```
+
+The secret is never an argument, a variable, or part of a message. The problems are sent as text within 15 seconds, without following a
+redirect. A notification that fails is printed to the error output, and the exit code stays 1. The certificate of the server is also checked for a
+revocation, so an address whose authority offers no such information fails. No test sends to a real server, and no test runs a real
+`systemd-analyze` or `systemctl`.
+
+## System files
+
+`system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
+the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it. The configuration itself is
+not checked in this way, so protect the whole checkout, because the configuration names the targets.
+
+- A present file that this command did not write is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the
+  command stops. A program that reads every file of a directory would also read the kept one.
+- When a part fails or you press Ctrl+C, the files that were there before come back.
+- `/var/lib/sharedkernel-workstation/system-files.accepted` belongs to root and records the digests of what was installed.
+- A file that is no longer declared stays. Files with another owner or other permissions are not supported, and files that `sudo` or `cron` read are your
+  responsibility.
+- Your account must be able to read the targets. No test installs a file as root.
+
 ## Behavior
 
 - `units` reloads the user manager before it starts a unit, and never stops or disables one.
@@ -335,7 +474,8 @@ link there. On macOS and Windows a program of the same account could exchange a 
 - `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
   this again before each write. An existing rule with other settings stops it before the first change.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule. An earlier rule
-  that decides the same traffic in another way stops it before the first change.
+  that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule
+  for the port from anywhere or from an overlapping network.
 - `libvirt-network` changes a network only while libvirt has no guest, running or not, and only when the network has a stored
   definition, which it keeps.
 - `podman prune` refuses an engine that is remote or not rootless, and ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`.
@@ -344,8 +484,8 @@ link there. On macOS and Windows a program of the same account could exchange a 
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The host matches the declaration, or the command did its work. |
-| 1 | `plan` found a difference, a change failed, or the host still differs after `apply`. |
+| 0 | The host matches the declaration, `wsl health` found no problem, or the command did its work. |
+| 1 | `plan` found a difference, a change failed, the host still differs after `apply`, or `wsl health` found a problem. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document on standard input that is not valid, or credentials of `sudo` that may still be cached. |
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.

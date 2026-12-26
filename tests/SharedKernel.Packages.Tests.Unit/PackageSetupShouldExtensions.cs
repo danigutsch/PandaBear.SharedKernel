@@ -40,4 +40,14 @@ internal static class PackageSetupShouldExtensions
         plan.Problems.ShouldHaveSingleItem().Message.ShouldContain(reason, StringComparison.Ordinal);
         plan.IsComplete.ShouldBeFalse();
     }
+
+    /// <summary>Asserts that Homebrew is unusable because of <paramref name="reason"/>, and that neither <c>brew</c> nor <c>sudo</c> started.</summary>
+    public static void ShouldNeverStartHomebrew(this PackageSetupReport report, DesktopScenario scenario, string reason)
+    {
+        report.IsComplete.ShouldBeFalse();
+        report.Remaining.Packages.MissingTools.ShouldHaveSingleItem().Detail.ShouldBe(reason);
+        scenario.Host.Writes.ShouldBeEmpty();
+        scenario.ProgramsNamed("brew").ShouldBeEmpty();
+        scenario.ProgramsNamed("sudo").ShouldBeEmpty();
+    }
 }
