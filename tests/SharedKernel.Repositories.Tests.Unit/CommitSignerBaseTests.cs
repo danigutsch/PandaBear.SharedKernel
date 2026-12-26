@@ -84,21 +84,150 @@ public sealed class CommitSignerBaseTests
     }
 
     [Fact]
-    public async Task A_base_that_the_remote_cannot_confirm_is_marked_for_the_review()
+    public async Task A_commit_as_the_base_gets_a_warning_right_above_the_review_line()
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
         var id = await repository.Id("main");
-        await repository.Git("update-ref", "refs/remotes/other/main", id);
 
         // Act
-        var raw = await repository.SignBranch(baseRevision: id);
-        var other = await repository.SignBranch(baseRevision: "other/main");
+        var run = await repository.SignBranch(baseRevision: id);
 
         // Assert
-        raw.ExitCode.ShouldBe(ToolExitCodes.Failed, raw.Error);
-        raw.Output.ShouldContain($"\nbase: {id} (not checked against the remote)\n", StringComparison.Ordinal);
-        other.ExitCode.ShouldBe(ToolExitCodes.Failed, other.Error);
-        other.Output.ShouldContain($"\nbase: {id} (not checked against the remote)\n", StringComparison.Ordinal);
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain($"\nbase: {id}\n", StringComparison.Ordinal);
+        var lines = run.Output.TrimEnd('\n').Split('\n');
+        lines[^2].ShouldStartWith($"warning: The base {id} is not checked against the remote", StringComparison.Ordinal);
+        lines[^1].ShouldStartWith("review: ", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_base_of_another_remote_is_confirmed_by_that_remote_and_shows_its_address()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var address = await repository.AddUpstream();
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "upstream/main");
+        var applied = await repository.SignBranch(apply: true, baseRevision: "upstream/main");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain($"\nbase: refs/remotes/upstream/main\nbase address: {address}\n", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("warning: ", StringComparison.Ordinal);
+        applied.ShouldSucceedQuietly();
+    }
+
+    [Fact]
+    public async Task A_tracking_reference_of_another_remote_that_was_moved_forward_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("update-ref", "refs/remotes/upstream/main", "HEAD^");
+
+        // Act
+        var run = await repository.SignBranch(apply: true, baseRevision: "upstream/main");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "refs/remotes/upstream/main has commits that the remote does not have");
+        run.Error.ShouldContain("Fetch upstream", StringComparison.Ordinal);
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Fact]
+    public async Task Another_address_of_the_base_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddUpstream();
+        var review = await repository.ReviewBranch("upstream/main");
+        await repository.Git("remote", "set-url", "upstream", await repository.CopyOrigin("another.git"));
+
+        // Act
+        var run = await repository.SignBranch(apply: true, baseRevision: "upstream/main", review: review);
+
+        // Assert
+        run.ShouldNeedAnotherReview();
+        await repository.ShouldHaveUnchangedTopic();
+    }
+
+    [Theory]
+    [InlineData("https://operator:secret-marker@example.invalid/owner/name.git", "address of the remote upstream is refused")]
+    [InlineData("/srv/secret-marker/name.git", "address of the remote upstream is refused")]
+    public async Task An_address_of_the_base_follows_the_rules_of_a_push_address(string address, string expected)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("remote", "set-url", "upstream", address);
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "upstream/main");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, expected);
+        run.Error.ShouldNotContain("secret-marker", StringComparison.Ordinal);
+        run.Output.ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public async Task An_address_of_the_base_that_git_would_rewrite_again_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("remote", "set-url", "upstream", "first:/name.git");
+        await repository.Configure("url.https://example.invalid/.insteadOf", "first:/");
+        await repository.Configure("url.https://secret-marker@example.invalid/.insteadOf", "https://example.invalid/");
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "upstream/main");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "rewrites the address of the remote upstream again");
+        run.Error.ShouldNotContain("secret-marker", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("other/nested")]
+    public async Task A_base_that_does_not_belong_to_exactly_one_remote_is_refused(string? second)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("update-ref", "refs/remotes/other/nested/main", "main");
+        if (second is not null)
+        {
+            await repository.Git("config", "remote.other.url", repository.Address);
+            await repository.Git("config", $"remote.{second}.url", repository.Address);
+        }
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "other/nested/main");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "belongs to exactly one configured remote");
+        run.Output.ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public async Task A_fork_that_lacks_the_base_is_named_as_the_reason()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("config", "remote.origin.pushurl", await repository.CopyOrigin("fork.git"));
+        var first = await repository.Id("HEAD^");
+        await repository.MoveOrigin(first, "main");
+        await repository.Git("fetch", "--quiet");
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The push address is not the address that origin fetches from, such as a fork.");
+        run.Error.ShouldContain("refs/remotes/origin/main has commits that the push address does not have in refs/heads/main", StringComparison.Ordinal);
+        run.Error.ShouldNotContain("Fetch origin", StringComparison.Ordinal);
     }
 }

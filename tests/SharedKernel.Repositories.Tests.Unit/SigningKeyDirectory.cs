@@ -14,11 +14,14 @@ internal sealed class SigningKeyDirectory : IDisposable
     public string At(string name) => Path.Join(_root.Path, name);
 
     /// <summary>Creates or checks a key.</summary>
-    public static async Task<CommandRun> Create(string path, string comment = SigningKeyProvisioner.DefaultComment, Func<string, bool>? ownsDirectory = null)
+    public static async Task<CommandRun> Create(string path, string comment = SigningKeyProvisioner.DefaultComment, Func<string, bool>? ownsDirectory = null, string? searchPath = null)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await SigningKeyProvisioner.Create(path, comment, ownsDirectory, output, error, TestContext.Current.CancellationToken);
+        var host = searchPath is null ? SigningHost.Default : new SigningHost(
+            static directories => new PathExecutableResolver(directories, isWindows: false),
+            new Dictionary<string, string?>(StringComparer.Ordinal) { ["PATH"] = searchPath }, GitStartInfo.Timeout, GitStartInfo.Timeout);
+        var exitCode = await SigningKeyProvisioner.Create(path, comment, host, ownsDirectory, output, error, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 

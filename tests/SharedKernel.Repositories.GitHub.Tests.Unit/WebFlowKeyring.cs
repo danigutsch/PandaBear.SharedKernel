@@ -47,6 +47,12 @@ internal sealed class WebFlowKeyring : IDisposable
     /// <summary>Puts the key into the keyring.</summary>
     public void Hold(string validity) => File.WriteAllText(At("listed"), Listing(validity, GitHubWebFlowKey.Fingerprint));
 
+    /// <summary>Makes the directory of the key file and of <c>gpg</c> a checkout.</summary>
+    public void BecomeCheckout() => Directory.CreateDirectory(At(".git"));
+
+    /// <summary>Gets whether <c>gpg</c> ran.</summary>
+    public bool Ran => File.Exists(At("calls"));
+
     /// <summary>Checks or imports the key.</summary>
     public async Task<CommandRun> Import(bool apply)
     {

@@ -30,6 +30,42 @@ public sealed class SigningCommandTests
         commits.ShouldBe("2");
     }
 
+    [Fact]
+    public async Task Sign_head_signs_the_checkout_of_the_root_option_from_a_directory_outside()
+    {
+        // Arrange
+        using var repository = await OperatorRepository.WithUnsignedHead();
+
+        // Act
+        var preview = await repository.RunOutside("signing", "sign-head", "--root", repository.Checkout);
+        var review = preview.Output.TrimEnd().Split(' ')[^1];
+        var applied = await repository.RunOutside("signing", "sign-head", "--root", repository.Checkout, "--force", "--review", review);
+
+        // Assert
+        preview.ExitCode.ShouldBe(1, preview.Error);
+        applied.ShouldSucceedQuietly();
+        await repository.Git("verify-commit", "HEAD");
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Key_commands_start_no_program_of_the_checkout_that_they_run_in()
+    {
+        // Arrange
+        using var repository = await OperatorRepository.WithUnsignedHead();
+        var marker = repository.PlantProgram("ssh-keygen");
+        repository.PlantProgram("gpg");
+        await File.WriteAllTextAsync(repository.At("web-flow.gpg"), "no key\n", TestContext.Current.CancellationToken);
+
+        // Act
+        var created = await repository.Run("signing", "create-key", "--path", repository.At("keys/agent"));
+        await repository.Run("signing", "import-web-flow-key", "--file", repository.At("web-flow.gpg"));
+
+        // Assert
+        created.ShouldSucceedQuietly();
+        marker.ShouldNotExistAsFile();
+    }
+
     [Theory]
     [InlineData("sign-head")]
     [InlineData("sign-branch")]

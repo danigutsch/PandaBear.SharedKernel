@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Repositories;
@@ -19,6 +20,9 @@ internal sealed class SigningHost(
 {
     private const string PathVariable = "PATH";
     private const int MaxStreamBytes = 1024 * 1024;
+    private const string GitName = ".git";
+    private const string LinkPrefix = "gitdir: ";
+    private const int MaxLinkFileBytes = 8 * 1024;
 
     private static readonly HashSet<string> OperatorVariables = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -42,6 +46,75 @@ internal sealed class SigningHost(
     /// <paramref name="mayHold"/> returns <see langword="false"/>.
     /// </summary>
     public SigningHost Restrict(Func<string, bool> mayHold) => new(findProgramsIn, environment, timeout, interactiveTimeout, mayHold);
+
+    /// <summary>
+    /// Returns a host that starts no program of a checkout around one of the paths, also when a path does not exist yet. A
+    /// path without a checkout around it restricts nothing.
+    /// </summary>
+    /// <exception cref="IOException">A path has too many links.</exception>
+    public SigningHost RestrictAround(params string[] paths)
+    {
+        var roots = FindRoots(paths.SelectMany(FindCheckouts));
+        return Restrict(path => IsOutside(path, roots));
+    }
+
+    /// <summary>
+    /// Finds without Git each checkout on the way up from a path, and the Git directory that it links to. Every one counts,
+    /// because Git skips a <c>.git</c> that it cannot use.
+    /// </summary>
+    /// <exception cref="IOException">The path has too many links.</exception>
+    public static string[] FindCheckouts(string path)
+    {
+        var checkouts = Ancestors(Path.GetFullPath(path)).Concat(Ancestors(FilePaths.ResolveLinks(path)))
+            .Distinct(StringComparer.Ordinal).Where(static ancestor => Path.Exists(Path.Join(ancestor, GitName))).ToArray();
+        return [.. checkouts, .. checkouts.Select(FindLinkedDirectory).OfType<string>()];
+    }
+
+    /// <summary>
+    /// Returns the directories, their resolved paths and, for each path in a <c>.git</c> directory, such as that of a linked
+    /// worktree or a submodule, the checkout around it.
+    /// </summary>
+    /// <exception cref="IOException">A path has too many links.</exception>
+    public static string[] FindRoots(IEnumerable<string> directories) =>
+    [
+        .. directories.SelectMany(static directory => (string[])[Path.GetFullPath(directory), FilePaths.ResolveLinks(directory)])
+            .SelectMany(static directory => Ancestors(directory)
+                .Where(static ancestor => Path.GetFileName(ancestor) == GitName).Select(Path.GetDirectoryName).OfType<string>().Prepend(directory))
+            .Distinct(StringComparer.Ordinal),
+    ];
+
+    /// <summary>
+    /// Returns whether a path is outside every root, also with every link on the way to it. A path that cannot be resolved
+    /// is not.
+    /// </summary>
+    public static bool IsOutside(string path, string[] roots)
+    {
+        try
+        {
+            var current = Path.GetFullPath(path);
+            for (var links = 0; links <= FilePaths.MaxLinks; links++)
+            {
+                if (Ancestors(current).Any(ancestor => roots.Contains(ancestor, StringComparer.OrdinalIgnoreCase)))
+                {
+                    return false;
+                }
+
+                if (Ancestors(current).Reverse().FirstOrDefault(static ancestor => new FileInfo(ancestor).LinkTarget is not null) is not { } link)
+                {
+                    return true;
+                }
+
+                var target = Path.GetFullPath(new FileInfo(link).LinkTarget!, Path.GetDirectoryName(link)!);
+                current = Path.GetFullPath(Path.GetRelativePath(link, current), target);
+            }
+
+            return false;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Describes a run of <paramref name="command"/>, a name or a fully qualified path, in <paramref name="directory"/>.</summary>
     /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command, or it must not start.</exception>
@@ -101,6 +174,34 @@ internal sealed class SigningHost(
         var directories = (path ?? string.Empty).Split(Path.PathSeparator)
             .Where(directory => Path.IsPathFullyQualified(directory.Trim('"')) && mayHoldPrograms?.Invoke(directory.Trim('"')) != false);
         return string.Join(Path.PathSeparator, directories) is { Length: > 0 } filtered ? filtered : null;
+    }
+
+    /// <summary>Returns the Git directory that a <c>.git</c> file names, or that a <c>.git</c> link leads to.</summary>
+    private static string? FindLinkedDirectory(string checkout)
+    {
+        var entry = Path.Join(checkout, GitName);
+        if (Directory.Exists(entry))
+        {
+            return entry;
+        }
+
+        if (new FileInfo(entry).Length is 0 or > MaxLinkFileBytes)
+        {
+            return null;
+        }
+
+        var text = File.ReadAllText(entry);
+        return text.StartsWith(LinkPrefix, StringComparison.Ordinal) && text[LinkPrefix.Length..].TrimEnd('\r', '\n') is { Length: > 0 } target
+            ? Path.GetFullPath(target, checkout)
+            : null;
+    }
+
+    private static IEnumerable<string> Ancestors(string path)
+    {
+        for (var current = path; !string.IsNullOrEmpty(current); current = Path.GetDirectoryName(current))
+        {
+            yield return current;
+        }
     }
 
     private static bool MayReachChild(string name) =>

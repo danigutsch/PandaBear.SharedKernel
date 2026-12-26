@@ -230,6 +230,58 @@ public sealed class CommitSignerReviewTests
     }
 
     [Fact]
+    public async Task Another_remote_commit_than_the_reviewed_one_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var review = await repository.ReviewBranch();
+        var original = await repository.Id("HEAD");
+        var earlier = await repository.Id("HEAD^");
+        await repository.MoveOrigin(earlier);
+        await repository.Git("update-ref", "refs/remotes/origin/topic", earlier);
+
+        // Act
+        var run = await repository.SignBranch(apply: true, review: review);
+
+        // Assert
+        run.ShouldNeedAnotherReview();
+        await repository.ShouldStillBeAt(original);
+        var tip = await repository.OriginTip();
+        tip.ShouldBe(earlier);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task An_old_review_value_writes_and_publishes_nothing_when_nothing_is_left_to_sign()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var branchReview = await repository.ReviewBranch();
+        var headReview = await repository.ReviewHead();
+        var applied = await repository.SignBranch(apply: true, review: branchReview);
+        applied.ShouldSucceed();
+        var references = await repository.Git("for-each-ref");
+        var remoteReferences = await repository.OriginGit("for-each-ref");
+        var recording = repository.RecordGit();
+
+        // Act
+        var branch = await repository.SignBranch(apply: true, review: branchReview);
+        var head = await repository.SignHead(apply: true, review: headReview);
+
+        // Assert
+        branch.ShouldSucceedQuietly();
+        branch.Output.ShouldStartWith("Nothing to sign: ", StringComparison.Ordinal);
+        head.ShouldSucceedQuietly();
+        head.Output.ShouldStartWith("Nothing to sign: ", StringComparison.Ordinal);
+        recording.Calls().ShouldNotContain(static call =>
+            call.Contains(" push ", StringComparison.Ordinal) || call.Contains(" update-ref ", StringComparison.Ordinal) || call.Contains(" commit-tree ", StringComparison.Ordinal));
+        var current = await repository.Git("for-each-ref");
+        current.ShouldBe(references);
+        var currentRemote = await repository.OriginGit("for-each-ref");
+        currentRemote.ShouldBe(remoteReferences);
+    }
+
+    [Fact]
     public async Task Another_key_than_the_reviewed_one_is_refused()
     {
         // Arrange

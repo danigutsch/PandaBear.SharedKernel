@@ -12,16 +12,19 @@ namespace SharedKernel.Repositories;
 /// <param name="summary">What the run does, in one line.</param>
 /// <param name="details">The labels and values that the signature or the push covers, in a fixed order.</param>
 /// <param name="message">The message of the signed commit.</param>
-internal sealed class SigningReview(string command, string summary, (string Label, string Value)[] details, string message)
+/// <param name="warning">What the run could not check, or <see langword="null"/>. It is hashed as a last detail with its own label.</param>
+internal sealed class SigningReview(string command, string summary, (string Label, string Value)[] details, string message, string? warning = null)
 {
     private const string Scheme = "signing-review-1";
+    private const string WarningLabel = "warning";
     private const int ValueLength = 64;
 
     /// <summary>
     /// Gets the lowercase hexadecimal SHA-256 of the scheme, the command, the summary, each label and value, and the message.
     /// Every field is its number of UTF-8 bytes in decimal digits, a colon, and the bytes, so no two lists have the same encoding.
     /// </summary>
-    public string Value { get; } = Hash([Scheme, command, summary, .. details.SelectMany(static detail => (string[])[detail.Label, detail.Value]), message]);
+    public string Value { get; } = Hash(
+        [Scheme, command, summary, .. (warning is null ? details : [.. details, (WarningLabel, warning)]).SelectMany(static detail => (string[])[detail.Label, detail.Value]), message]);
 
     /// <summary>Refuses a missing value when the run applies, and one that is not a complete SHA-256.</summary>
     /// <exception cref="InvalidOperationException">The value cannot be compared.</exception>
@@ -46,10 +49,15 @@ internal sealed class SigningReview(string command, string summary, (string Labe
         }
     }
 
-    /// <summary>Writes what the run does. A preview ends with the line that has the value.</summary>
+    /// <summary>Writes what the run does, and then the warning. A preview ends with the line that has the value.</summary>
     public async Task Write(TextWriter output, bool apply, CancellationToken cancellationToken)
     {
         await SigningPreview.Write(output, (apply ? string.Empty : "preview: ") + summary, details, message, cancellationToken).ConfigureAwait(false);
+        if (warning is not null)
+        {
+            await output.WriteLineAsync($"{WarningLabel}: {SigningRefusal.Escape(warning)}".AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+
         if (!apply)
         {
             await output.WriteLineAsync($"review: {Value}".AsMemory(), cancellationToken).ConfigureAwait(false);

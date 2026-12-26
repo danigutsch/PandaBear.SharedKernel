@@ -35,6 +35,12 @@ public sealed class CommitSignerConfigurationTests
     [InlineData("remote.origin.partialCloneFilter", "remote.*.partialclonefilter")]
     [InlineData("extensions.partialClone", "extensions.partialclone")]
     [InlineData("lfs.extension.marker.clean", "lfs.*.clean")]
+    [InlineData("lfs.url", "lfs.url")]
+    [InlineData("lfs.pushurl", "lfs.pushurl")]
+    [InlineData("lfs.access", "lfs.access")]
+    [InlineData("lfs.customtransfer.marker.path", "lfs.*.path")]
+    [InlineData("lfs.standalonetransferagent", "lfs.standalonetransferagent")]
+    [InlineData("lfs.https://example.invalid/.standalonetransferagent", "lfs.*.standalonetransferagent")]
     [InlineData("include.path", "include.path")]
     [InlineData("includeIf.gitdir:/tmp/.path", "includeif.*.path")]
     public async Task A_setting_of_the_repository_that_decides_for_the_operator_is_refused(string name, string reported)
@@ -71,7 +77,104 @@ public sealed class CommitSignerConfigurationTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "core.sshcommand");
-        recording.Calls().ShouldHaveSingleItem().ShouldContain(" config --list ", StringComparison.Ordinal);
+        recording.Calls().ShouldHaveSingleItem(static call => !call.EndsWith(" version", StringComparison.Ordinal))
+            .ShouldContain(" config --list ", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Settings_that_the_large_file_storage_writes_itself_are_no_obstacle()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        await repository.Git("config", "lfs.repositoryformatversion", "0");
+        await repository.Git("config", "lfs.https://example.invalid/name.git/info/lfs.access", "basic");
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+    }
+
+    [Theory]
+    [InlineData("configuration")]
+    [InlineData(".git/configuration")]
+    public async Task A_global_configuration_inside_the_repository_is_refused(string path)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var inside = Path.Join(repository.Checkout, path);
+        File.Copy(repository.OperatorConfiguration, inside);
+        repository.Inherit("GIT_CONFIG_GLOBAL", inside);
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Your own Git configuration reads a file inside the repository");
+        run.Output.ShouldBe(string.Empty);
+    }
+
+    [SymbolicLinkFact]
+    public async Task A_global_configuration_that_is_a_link_into_the_repository_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var inside = Path.Join(repository.Checkout, "configuration");
+        File.Copy(repository.OperatorConfiguration, inside);
+        File.CreateSymbolicLink(repository.At("linked-configuration"), inside);
+        repository.Inherit("GIT_CONFIG_GLOBAL", repository.At("linked-configuration"));
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Your own Git configuration reads a file inside the repository");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_file_inside_the_repository_that_the_configuration_of_the_operator_includes_is_refused(bool global)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var inside = Path.Join(repository.Checkout, "included");
+        await File.WriteAllTextAsync(inside, "[core]\n\tabbrev = 12\n", TestContext.Current.CancellationToken);
+        if (global)
+        {
+            await repository.Configure("include.path", inside);
+        }
+        else
+        {
+            repository.Inherit("GIT_CONFIG_COUNT", "1");
+            repository.Inherit("GIT_CONFIG_KEY_0", "include.path");
+            repository.Inherit("GIT_CONFIG_VALUE_0", inside);
+        }
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Your own Git configuration reads a file inside the repository");
+        run.Error.ShouldContain("included", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_outside_that_the_configuration_of_the_operator_includes_is_used()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var outside = repository.At("included");
+        await File.WriteAllTextAsync(outside, "[user]\n\tname = Included Operator\n", TestContext.Current.CancellationToken);
+        await repository.Configure("include.path", outside);
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldContain("\ncommitter: Included Operator <", StringComparison.Ordinal);
     }
 
     [Fact]

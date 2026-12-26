@@ -112,6 +112,15 @@ internal sealed class SigningRepository : IDisposable
         return repository;
     }
 
+    /// <summary>Creates a branch <c>topic</c> of two unsigned commits whose upstream branch does not exist on the remote.</summary>
+    public static async Task<SigningRepository> WithUnpublishedTopic()
+    {
+        var repository = await WithPublishedTopic();
+        await repository.OriginGit("update-ref", "-d", "refs/heads/topic");
+        await repository.Git("update-ref", "-d", "refs/remotes/origin/topic");
+        return repository;
+    }
+
     /// <summary>Creates a published topic whose signed candidate exists, although the remote refused to take it.</summary>
     public static async Task<(SigningRepository Repository, string Candidate)> WithRefusedPublication()
     {
@@ -210,6 +219,29 @@ internal sealed class SigningRepository : IDisposable
         return Address.Replace(Path.GetFileName(Origin), name, StringComparison.Ordinal);
     }
 
+    /// <summary>Adds and fetches a second remote <c>upstream</c> with the same commits, and returns its address.</summary>
+    public async Task<string> AddUpstream()
+    {
+        var address = await CopyOrigin("upstream.git");
+        await Git("remote", "add", "upstream", address);
+        await Git("fetch", "--quiet", "upstream");
+        return address;
+    }
+
+    /// <summary>Makes Git report a version of its own.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void ReportVersion(string text)
+    {
+        var program = At("versioned-git");
+        FakeExecutable.WriteScript(program,
+            $"""
+            case "$*" in *" version") echo {FakeExecutable.Quote(text)}; exit 0 ;; esac
+            exec {FakeExecutable.Quote(PathExecutableResolver.Default.Resolve("git"))} "$@"
+
+            """);
+        Executables.Set("git", program);
+    }
+
     /// <summary>Publishes the topic also as another branch, which the checkout has fetched.</summary>
     public async Task PublishTopicAs(string branch)
     {
@@ -303,12 +335,17 @@ internal sealed class SigningRepository : IDisposable
 
     /// <summary>Appends text to a configuration file after the signer checked it: when the key signs.</summary>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    public void ConfigureDuringSignature(string file, string text)
+    public void ConfigureDuringSignature(string file, string text) =>
+        RunDuringSignature($"printf '%s' {FakeExecutable.Quote(text)} >> {FakeExecutable.Quote(file)}");
+
+    /// <summary>Runs a shell command after the signer checked the repository: when the key signs.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void RunDuringSignature(string command)
     {
         var program = At("configuring-git");
         FakeExecutable.WriteScript(program,
             $"""
-            case "$*" in *" commit-tree "*) printf '%s' {FakeExecutable.Quote(text)} >> {FakeExecutable.Quote(file)} ;; esac
+            case "$*" in *" commit-tree "*) {command} ;; esac
             exec {FakeExecutable.Quote(PathExecutableResolver.Default.Resolve("git"))} "$@"
 
             """);

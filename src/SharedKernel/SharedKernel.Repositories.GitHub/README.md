@@ -53,7 +53,7 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
 - `GitHubWebFlowKey.Import` checks the full fingerprints of the keys that GitHub signs website commits with, imports them
   into the GPG keyring of the user when `apply` is set, and only names the command that certifies the current key
   (`GitHubWebFlowKey.Fingerprint`). A file with a key that is not pinned, or without the current one, is refused. A run without
-  `apply` still starts `gpg` to read the file and the keyring.
+  `apply` still starts `gpg` to read the file and the keyring. No `gpg` of a checkout around the current directory or the file starts.
 - `GitHubDependencySnapshot.TryWrite` writes a
   [dependency submission](https://docs.github.com/rest/dependency-graph/dependency-submission) snapshot from the
   committed NuGet lock files of a reviewed commit, and `GitHubDependencySubmission.Run` submits it.

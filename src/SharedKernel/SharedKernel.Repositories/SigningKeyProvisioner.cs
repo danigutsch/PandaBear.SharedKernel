@@ -15,6 +15,7 @@ public static class SigningKeyProvisioner
     /// Creates an Ed25519 key pair without a passphrase, or checks the pair that is already there. A private key is never
     /// replaced or changed. When only the public half is left, it is renamed and kept, because the signatures that it
     /// verifies still exist. The path must not be a link, and only the user may be able to change its directory.
+    /// No program of a checkout around the current directory or the path runs.
     /// </summary>
     /// <param name="path">The fully qualified path of the private key. The public key gets the same path with <c>.pub</c>.</param>
     /// <param name="comment">The comment of the public key: printable text of at most 100 characters that does not start with <c>-</c>.</param>
@@ -25,12 +26,12 @@ public static class SigningKeyProvisioner
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await Create(path, comment, null, output, error, cancellationToken).ConfigureAwait(false);
+        await Create(path, comment, SigningHost.Default, null, output, error, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Creates or checks a key pair, with another answer to who owns its directory when a test gives one.</summary>
+    /// <summary>Creates or checks a key pair with the programs of <paramref name="host"/>, and with another answer to who owns its directory when a test gives one.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> Create(
-        string path, string comment, Func<string, bool>? ownsDirectory, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string path, string comment, SigningHost host, Func<string, bool>? ownsDirectory, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(comment);
@@ -53,7 +54,7 @@ public static class SigningKeyProvisioner
                 throw new ArgumentException("The comment must be one line of at most 100 characters that does not start with '-'.");
             }
 
-            var pair = new SigningKeyPair(SigningHost.Default, Path.GetFullPath(path), ownsDirectory ?? SigningKeyPair.OwnsDirectory);
+            var pair = new SigningKeyPair(host.RestrictAround(Environment.CurrentDirectory, path), Path.GetFullPath(path), ownsDirectory ?? SigningKeyPair.OwnsDirectory);
             var retained = await pair.CreatePrivateKey(comment, cancellationToken).ConfigureAwait(false);
             if (retained is not null)
             {

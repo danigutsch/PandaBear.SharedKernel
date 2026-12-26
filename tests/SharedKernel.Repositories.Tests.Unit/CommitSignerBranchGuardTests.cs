@@ -396,6 +396,6 @@ public sealed class CommitSignerBranchGuardTests
         var run = await repository.SignBranch(apply: true);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "exactly one push address");
+        run.ShouldFail(ToolExitCodes.NoResult, "exactly one push address of the upstream");
     }
 }

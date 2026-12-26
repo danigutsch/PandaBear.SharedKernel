@@ -183,4 +183,180 @@ public sealed class CommitSignerCheckoutTests
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "No absolute PATH directory");
     }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task Relative_and_empty_search_path_entries_are_skipped_and_an_ancestor_of_the_checkout_is_used()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        var marker = repository.PlantProgram("ssh-keygen", Path.Join(repository.Checkout, "bin"));
+        FakeExecutable.WriteMarker(Path.Join(repository.Checkout, "ssh-keygen"), marker);
+        var used = repository.At("ancestor-ran");
+        FakeExecutable.WriteScript(repository.At("ssh-keygen"),
+            $"""
+            : > {FakeExecutable.Quote(used)}
+            exec {FakeExecutable.Quote(PathExecutableResolver.Default.Resolve("ssh-keygen"))} "$@"
+
+            """);
+        repository.Inherit("PATH", string.Join(
+            Path.PathSeparator, "", ".", "bin", repository.Checkout + "/../topic checkout/bin", repository.At(string.Empty), Environment.GetEnvironmentVariable("PATH")));
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        marker.ShouldNotExistAsFile();
+        used.ShouldExistAsFile();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_git_directory_elsewhere_decides_nothing_for_the_operator(bool shared)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var other = repository.At("other");
+        await repository.Git("clone", "--quiet", "--no-local", repository.Checkout, other);
+        var checkout = Directory.CreateDirectory(repository.At("pointing")).FullName;
+        await File.WriteAllTextAsync(Path.Join(checkout, ".git"), $"gitdir: {(shared ? "own" : Path.Join(other, ".git"))}\n", TestContext.Current.CancellationToken);
+        if (shared)
+        {
+            var own = Directory.CreateDirectory(Path.Join(checkout, "own")).FullName;
+            await File.WriteAllTextAsync(Path.Join(own, "commondir"), Path.Join(other, ".git") + "\n", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Join(own, "HEAD"), "ref: refs/heads/topic\n", TestContext.Current.CancellationToken);
+        }
+
+        await repository.Git("-C", other, "config", "gpg.ssh.program", repository.At("program"));
+
+        // Act
+        var configured = await repository.SignHead(directory: checkout);
+        await repository.Git("-C", other, "config", "--unset", "gpg.ssh.program");
+        await repository.CreateKey(Path.Join(other, "key"));
+        await repository.Configure("user.signingkey", Path.Join(other, "key"));
+        var keyed = await repository.SignHead(directory: checkout);
+
+        // Assert
+        configured.ShouldFail(ToolExitCodes.NoResult, "gpg.*.program");
+        keyed.ShouldFail(ToolExitCodes.NoResult, "user.signingkey names a file inside the repository");
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_linked_worktree_that_leads_to_another_repository_after_the_check_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var linked = repository.At("linked checkout");
+        await repository.Git("worktree", "add", "--quiet", "-b", "linked", linked);
+        var other = repository.At("other");
+        await repository.Git("clone", "--quiet", "--no-local", repository.Checkout, other);
+        await repository.Git("-C", other, "branch", "linked");
+        var original = await repository.Id("linked");
+        var link = await repository.Git("-C", linked, "rev-parse", "--absolute-git-dir");
+        repository.RunDuringSignature($"echo {FakeExecutable.Quote(Path.Join(other, ".git"))} > {FakeExecutable.Quote(Path.Join(link, "commondir"))}");
+
+        // Act
+        var run = await repository.SignHead(apply: true, directory: linked);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "leads to another repository than the one that was checked");
+        var branch = await repository.Id("linked");
+        branch.ShouldBe(original);
+        var otherBranch = await repository.Git("-C", other, "rev-parse", "linked");
+        otherBranch.ShouldBe(original);
+    }
+
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData("main")]
+    [InlineData("worktree")]
+    [InlineData("submodule")]
+    public async Task Every_call_in_a_checked_repository_names_both_of_its_directories(string layout)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var directory = layout switch
+        {
+            "worktree" => repository.At("linked checkout"),
+            "submodule" => Path.Join(repository.Checkout, "module"),
+            _ => repository.Checkout,
+        };
+        if (layout == "worktree")
+        {
+            await repository.Git("worktree", "add", "--quiet", "-b", "linked", directory);
+        }
+        else if (layout == "submodule")
+        {
+            await repository.Git("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", "-b", "topic", repository.Origin, "module");
+        }
+
+        var common = await repository.Git("-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir");
+        var recording = repository.RecordGit();
+
+        // Act
+        var run = await repository.SignHead(directory: directory);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        var environments = recording.Environments();
+        var pinned = environments.Count(static line => line.StartsWith("GIT_DIR=", StringComparison.Ordinal));
+        pinned.ShouldBeGreaterThan(0);
+        environments.Count(line => line == "GIT_COMMON_DIR=" + common).ShouldBe(pinned);
+    }
+
+    [Fact]
+    public async Task A_shallow_repository_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await File.WriteAllTextAsync(
+            Path.Join(repository.Checkout, ".git", "shallow"), await repository.Id("HEAD^") + "\n", TestContext.Current.CancellationToken);
+
+        // Act
+        var head = await repository.SignHead();
+        var branch = await repository.SignBranch();
+
+        // Assert
+        head.ShouldFail(ToolExitCodes.NoResult, "git fetch --unshallow");
+        branch.ShouldFail(ToolExitCodes.NoResult, "git fetch --unshallow");
+    }
+
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData("git version 2.33.8")]
+    [InlineData("git version 1.99.0")]
+    [InlineData("another program")]
+    public async Task An_older_or_unknown_git_is_refused(string version)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        repository.ReportVersion(version);
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Git 2.34 or later");
+    }
+
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData("git version 2.34.0")]
+    [InlineData("git version 2.39.5 (Apple Git-154)")]
+    [InlineData("git version 3.0.0-rc1")]
+    public async Task A_supported_git_is_used(string version)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnsignedHead();
+        repository.ReportVersion(version);
+
+        // Act
+        var run = await repository.SignHead();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+    }
 }

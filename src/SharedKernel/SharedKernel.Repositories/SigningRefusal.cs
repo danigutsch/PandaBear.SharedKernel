@@ -17,7 +17,7 @@ internal static class SigningRefusal
             return await run().ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
-            or InvalidDataException or ArgumentException or TimeoutException)
+            or InvalidDataException or ArgumentException or TimeoutException or PlatformNotSupportedException or EntryPointNotFoundException)
         {
             foreach (var line in EscapeLines(exception.Message))
             {

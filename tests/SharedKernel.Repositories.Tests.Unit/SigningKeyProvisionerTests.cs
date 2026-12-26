@@ -287,4 +287,86 @@ public sealed class SigningKeyProvisionerTests
         run.ShouldSucceedQuietly();
         directory.At("keys/agent").ShouldExistAsFile();
     }
+
+    [UnixTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_program_of_the_checkout_around_the_key_never_starts(bool linked)
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var checkout = Directory.CreateDirectory(directory.At("checkout")).FullName;
+        if (linked)
+        {
+            Directory.CreateDirectory(directory.At("main/.git/worktrees/checkout"));
+            await File.WriteAllTextAsync(Path.Join(checkout, ".git"), $"gitdir: {directory.At("main/.git/worktrees/checkout")}\n", TestContext.Current.CancellationToken);
+        }
+        else
+        {
+            Directory.CreateDirectory(Path.Join(checkout, ".git"));
+        }
+
+        var marker = directory.At("planted-ran");
+        var programs = Path.Join(linked ? directory.At("main") : checkout, ".venv", "bin");
+        FakeExecutable.WriteMarker(Path.Join(programs, "ssh-keygen"), marker);
+
+        // Act
+        var run = await SigningKeyDirectory.Create(
+            Path.Join(checkout, "keys", "agent"), searchPath: programs + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"));
+
+        // Assert
+        marker.ShouldNotExistAsFile();
+        run.ShouldSucceedQuietly();
+    }
+
+    [UnixFact]
+    public async Task A_program_beside_a_key_without_a_checkout_is_used()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var marker = directory.At("ran");
+        FakeExecutable.WriteMarker(directory.At("ssh-keygen"), marker);
+
+        // Act
+        await SigningKeyDirectory.Create(directory.At("agent"), searchPath: directory.Root);
+
+        // Assert
+        marker.ShouldExistAsFile("Only a checkout is not trusted.");
+    }
+
+    [AccessDenialFact]
+    public async Task A_directory_that_its_owner_cannot_read_holds_a_key()
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        var keys = Directory.CreateDirectory(directory.At("keys"), UnixFileMode.UserWrite | UnixFileMode.UserExecute).FullName;
+
+        // Act
+        var created = await SigningKeyDirectory.Create(Path.Join(keys, "agent"));
+        var repeated = await SigningKeyDirectory.Create(Path.Join(keys, "agent"));
+
+        // Assert
+        File.SetUnixFileMode(keys, OwnerOnly | UnixFileMode.UserExecute);
+        created.ShouldSucceedQuietly();
+        repeated.ShouldSucceedQuietly();
+    }
+
+    [UnixTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_system_that_cannot_tell_the_owner_is_refused(bool isOldLibrary)
+    {
+        // Arrange
+        using var directory = new SigningKeyDirectory();
+        Func<string, bool> ownsDirectory = isOldLibrary
+            ? static _ => throw new EntryPointNotFoundException("statx is missing")
+            : static _ => throw new PlatformNotSupportedException("statx is missing");
+
+        // Act
+        var run = await SigningKeyDirectory.Create(directory.At("agent"), ownsDirectory: ownsDirectory);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "statx is missing");
+        directory.At("agent").ShouldNotExistAsFile();
+    }
 }

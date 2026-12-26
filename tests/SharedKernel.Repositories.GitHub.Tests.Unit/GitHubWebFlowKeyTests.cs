@@ -43,6 +43,21 @@ public sealed class GitHubWebFlowKeyTests
         keyring.Environment.ShouldNotContain(static line => line.Contains("credential-marker", StringComparison.Ordinal), "gpg needs no forge token.");
     }
 
+    [UnixFact]
+    public async Task A_program_of_the_checkout_around_the_key_file_never_starts()
+    {
+        // Arrange
+        using var keyring = new WebFlowKeyring(GitHubWebFlowKey.Fingerprint);
+        keyring.BecomeCheckout();
+
+        // Act
+        var run = await keyring.Import(apply: true);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The program gpg is inside the repository");
+        keyring.Ran.ShouldBeFalse();
+    }
+
     [UnixTheory]
     [InlineData(GitHubWebFlowKey.Fingerprint)]
     [InlineData(OlderFingerprint, GitHubWebFlowKey.Fingerprint)]

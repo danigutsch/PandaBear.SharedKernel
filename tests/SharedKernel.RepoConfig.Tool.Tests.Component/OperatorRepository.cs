@@ -61,19 +61,39 @@ internal sealed class OperatorRepository : IDisposable
         return program;
     }
 
-    /// <summary>Runs the tool in the checkout.</summary>
-    public async Task<CommandRun> Run(params string[] arguments)
+    /// <summary>Puts a program that leaves a file before the programs of this machine, into the checkout.</summary>
+    /// <returns>The path of the file that the program leaves.</returns>
+    [UnsupportedOSPlatform("windows")]
+    public string PlantProgram(string name)
     {
-        var dotnet = PathExecutableResolver.Default.Resolve("dotnet");
-        var result = await TestProcess.Run(
-            dotnet, _repository.RootPath, [typeof(RepoConfigCommandLine).Assembly.Location, .. arguments], Cancellation, _environment);
-        return new CommandRun(result.ExitCode, result.StandardOutput, result.StandardError);
+        var marker = At("planted-ran");
+        var directory = Path.Join(_repository.RootPath, ".venv", "bin");
+        FakeExecutable.WriteMarker(Path.Join(directory, name), marker);
+        _environment["PATH"] = directory + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
+        return marker;
     }
+
+    /// <summary>Gets the checkout.</summary>
+    public string Checkout => _repository.RootPath;
+
+    /// <summary>Runs the tool in the checkout.</summary>
+    public async Task<CommandRun> Run(params string[] arguments) => await RunIn(_repository.RootPath, arguments);
+
+    /// <summary>Runs the tool in a directory outside the checkout.</summary>
+    public async Task<CommandRun> RunOutside(params string[] arguments) => await RunIn(_files.Path, arguments);
 
     /// <inheritdoc />
     public void Dispose()
     {
         _files.Dispose();
         _repository.Dispose();
+    }
+
+    private async Task<CommandRun> RunIn(string directory, string[] arguments)
+    {
+        var dotnet = PathExecutableResolver.Default.Resolve("dotnet");
+        var result = await TestProcess.Run(
+            dotnet, directory, [typeof(RepoConfigCommandLine).Assembly.Location, .. arguments], Cancellation, _environment);
+        return new CommandRun(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 }

@@ -28,11 +28,11 @@ public static class CommitSigner
 
     /// <summary>
     /// Replaces the commits of a branch beyond its base with one signed commit, pushes it to the upstream branch with a
-    /// lease on the tip that was reviewed, and then moves the local branch. The commit keeps the tree, the author and author
+    /// lease on the tip that was reviewed, or creates it when the remote does not have it, and then moves the local branch. The commit keeps the tree, the author and author
     /// date of the first commit, and every message.
     /// </summary>
     /// <param name="directory">A directory of the checkout, which must be on the branch to sign.</param>
-    /// <param name="baseRevision">What the branch starts from: a full commit id, or a remote-tracking branch such as <c>origin/main</c>.</param>
+    /// <param name="baseRevision">What the branch starts from: a full commit id, or a remote-tracking branch such as <c>origin/main</c>, which its remote must confirm.</param>
     /// <param name="apply">Whether to sign and push. Otherwise nothing changes.</param>
     /// <param name="review">The value on the last line of the preview that was reviewed, which <paramref name="apply"/> needs. When anything that the preview showed is different now, the run is refused.</param>
     /// <param name="output">Receives what is signed and where it goes.</param>

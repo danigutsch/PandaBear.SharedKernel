@@ -187,8 +187,9 @@ public sealed class CommitSignerBranchTests
         lines.ShouldContain("  | preview: Sign nothing.");
         lines.ShouldContain("  | commit: 0000000000000000000000000000000000000000");
         lines.Count(static line => line.StartsWith("commit: ", StringComparison.Ordinal)).ShouldBe(1);
-        lines[0].ShouldStartWith("preview: Sign 3 commit(s) of refs/heads/topic", StringComparison.Ordinal);
-        lines[^2].ShouldBe(lines[0], "The summary is repeated below the message.");
+        lines[0].ShouldBe("push address: " + repository.Address, "The address is named before a connection to it.");
+        lines[1].ShouldStartWith("preview: Sign 3 commit(s) of refs/heads/topic", StringComparison.Ordinal);
+        lines[^2].ShouldBe(lines[1], "The summary is repeated below the message.");
         lines[^1].ShouldMatch("^review: [0-9a-f]{64}$");
     }
 

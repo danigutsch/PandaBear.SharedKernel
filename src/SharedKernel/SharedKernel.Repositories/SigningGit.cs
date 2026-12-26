@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Repositories;
@@ -12,16 +13,18 @@ namespace SharedKernel.Repositories;
 /// </summary>
 /// <param name="host">Starts Git, and no program of the repository.</param>
 /// <param name="directory">The top directory of the checkout.</param>
-internal sealed class SigningGit(SigningHost host, string directory)
+internal sealed partial class SigningGit(SigningHost host, string directory)
 {
     /// <summary>The variable with the number of settings that the environment adds.</summary>
     public const string SettingCount = "GIT_CONFIG_COUNT";
 
-    private const string GitDirectoryOption = "--git-dir";
     private const string CommonDirectoryOption = "--git-common-dir";
+    private const string CommonDirectoryVariable = "GIT_COMMON_DIR";
     private const int SettingLimit = 1000;
     private const int MaxQuotedLines = 20;
     private const int MaxQuotedLength = 160;
+
+    private static readonly Version MinimumVersion = new(2, 34);
 
     private static readonly string[] FixedSettings =
     [
@@ -45,18 +48,26 @@ internal sealed class SigningGit(SigningHost host, string directory)
     /// </summary>
     private string? GitDirectory { get; init; }
 
+    /// <summary>
+    /// Gets the directory with the references, objects and configuration, which a linked worktree shares, or
+    /// <see langword="null"/> while it is not known. The configuration and objects stay those of the checked directory when the
+    /// file that names it changes; <see cref="RequireCheckout"/> guards the references.
+    /// </summary>
+    private string? CommonDirectory { get; init; }
+
     /// <summary>Finds the checkout that contains <paramref name="directory"/> and checks who decides about keys and trust.</summary>
     /// <exception cref="InvalidOperationException">
-    /// The directory is not in the working tree of a checkout, the repository has a setting that belongs to the person, or the
-    /// file with the trusted or revoked keys is inside the repository.
+    /// Git is too old, the directory is not in the working tree of a checkout, the repository is shallow or has a setting that
+    /// belongs to the person, or a file of the person's configuration or with the trusted or revoked keys is inside the repository.
     /// </exception>
     public static async Task<SigningGit> Open(SigningHost host, string directory, CancellationToken cancellationToken)
     {
         var around = SigningDirectories.Around(directory);
         SigningGit start = new(host.Restrict(around.IsOutside), directory) { Directories = around };
-        await SigningConfiguration.RequireOperatorSettings(start, cancellationToken).ConfigureAwait(false);
+        RequireVersion(await start.Read(["version"], cancellationToken).ConfigureAwait(false));
+        await SigningConfiguration.RequireRepositorySettings(start, cancellationToken).ConfigureAwait(false);
         var paths = await start.Read(
-            ["rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--show-toplevel", GitDirectoryOption, CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
+            ["rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--show-toplevel", "--git-dir", CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
         if (paths.ReplaceLineEndings("\n").Split('\n') is not [var isInside, var top, var gitDirectory, var commonDirectory])
         {
             throw new InvalidOperationException("Git returned an invalid checkout.");
@@ -69,9 +80,18 @@ internal sealed class SigningGit(SigningHost host, string directory)
         }
 
         SigningDirectories directories = new(top, gitDirectory, commonDirectory);
-        SigningGit git = new(host.Restrict(directories.IsOutside), Path.GetFullPath(top)) { Directories = directories, GitDirectory = gitDirectory };
-        await git.RequireDirectories(gitDirectory, commonDirectory, cancellationToken).ConfigureAwait(false);
+        SigningGit git = new(host.Restrict(directories.IsOutside), Path.GetFullPath(top))
+        {
+            Directories = directories,
+            GitDirectory = gitDirectory,
+            CommonDirectory = commonDirectory,
+        };
         await SigningConfiguration.RequireOperatorSettings(git, cancellationToken).ConfigureAwait(false);
+        if (await git.Read(["rev-parse", "--is-shallow-repository"], cancellationToken).ConfigureAwait(false) != "false")
+        {
+            throw new InvalidOperationException("The repository is shallow, so commits can be hidden from the review. Fetch the full history with git fetch --unshallow first.");
+        }
+
         foreach (var setting in (string[])["gpg.ssh.allowedSignersFile", "gpg.ssh.revocationFile"])
         {
             if (await git.FindSetting(["--type=path", "--get", setting], cancellationToken).ConfigureAwait(false) is { Length: > 0 } path)
@@ -202,10 +222,21 @@ internal sealed class SigningGit(SigningHost host, string directory)
         }
     }
 
-    /// <summary>Refuses to continue when another branch was checked out while the key signed.</summary>
-    /// <exception cref="InvalidOperationException">Another branch is checked out.</exception>
+    /// <summary>
+    /// Refuses to continue when another branch was checked out while the key signed, or when the Git directory names another
+    /// common directory by then: Git finds references through that file also when a variable names the directory.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Another branch is checked out, or the references belong to another repository.</exception>
     public async Task RequireCheckout(string branch, CancellationToken cancellationToken)
     {
+        var start = Describe(["rev-parse", "--path-format=absolute", CommonDirectoryOption]);
+        start.Environment.Remove(CommonDirectoryVariable);
+        var found = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, cancellationToken).ConfigureAwait(false);
+        if (Text("rev-parse", found, isLocal: true) != CommonDirectory)
+        {
+            throw new InvalidOperationException("The working tree leads to another repository than the one that was checked. Inspect it before you retry.");
+        }
+
         var result = await Query(["symbolic-ref", "--quiet", "HEAD"], cancellationToken).ConfigureAwait(false);
         if (result.ExitCode != 0 || Text("symbolic-ref", result, isLocal: true) != branch)
         {
@@ -259,14 +290,17 @@ internal sealed class SigningGit(SigningHost host, string directory)
         result.StandardError.Split('\n', MaxQuotedLines + 1).Take(MaxQuotedLines).Where(static line => !string.IsNullOrWhiteSpace(line))
             .Select(static line => "\n" + SigningPreview.QuoteMarker + (line.Length > MaxQuotedLength ? line[..MaxQuotedLength] + "..." : line)));
 
-    private async Task RequireDirectories(string gitDirectory, string commonDirectory, CancellationToken cancellationToken)
+    private static void RequireVersion(string text)
     {
-        var found = await Read(["rev-parse", "--path-format=absolute", GitDirectoryOption, CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
-        if (found.ReplaceLineEndings("\n") != gitDirectory + "\n" + commonDirectory)
+        var match = VersionText().Match(text);
+        if (!match.Success || new Version(int.Parse(match.Groups[1].ValueSpan, CultureInfo.InvariantCulture), int.Parse(match.Groups[2].ValueSpan, CultureInfo.InvariantCulture)) < MinimumVersion)
         {
-            throw new InvalidOperationException("The working tree leads to another repository than the one that was checked.");
+            throw new InvalidOperationException($"Signing needs Git {MinimumVersion} or later.");
         }
     }
+
+    [GeneratedRegex(@"^git version ([0-9]{1,4})\.([0-9]{1,4})(?![0-9])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex VersionText();
 
     private async Task<bool> Differs(string[] arguments, CancellationToken cancellationToken)
     {
@@ -291,6 +325,7 @@ internal sealed class SigningGit(SigningHost host, string directory)
         if (GitDirectory is not null)
         {
             start.Environment["GIT_DIR"] = GitDirectory;
+            start.Environment[CommonDirectoryVariable] = CommonDirectory;
             start.Environment["GIT_WORK_TREE"] = directory;
         }
 

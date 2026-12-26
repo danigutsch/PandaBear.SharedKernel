@@ -6,11 +6,11 @@ namespace SharedKernel.IO;
 [SupportedOSPlatform("linux")]
 public static class LinuxDirectory
 {
-    /// <summary>Returns whether a directory belongs to the process's effective user. It changes nothing, and root owns only its own directories.</summary>
+    /// <summary>Returns whether a directory belongs to the process's effective user. It changes nothing, and root owns only its own directories. The user needs no permission to read the directory.</summary>
     /// <param name="path">An absolute or relative path. The caller supplies any policy for its mode and its parent directories.</param>
     /// <returns><see langword="true"/> when the effective user owns the directory.</returns>
     /// <exception cref="ArgumentException">The path is empty, null or contains a null character.</exception>
-    /// <exception cref="IOException">The path names no directory, it cannot be opened, or its owner cannot be read.</exception>
+    /// <exception cref="IOException">The path names no directory, it cannot be reached, or its owner cannot be read.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system or its open flags are unsupported.</exception>
     public static bool IsOwnedByCurrentUser(string path)
     {
@@ -32,7 +32,7 @@ public static class LinuxDirectory
     /// <exception cref="IOException">The path names no directory, it cannot be opened, or its owner cannot be read.</exception>
     internal static bool IsOwnedBy(string path, uint user)
     {
-        using var directory = LinuxFileEntry.OpenAt(LinuxFileEntry.WorkingDirectory, path, directory: true);
+        using var directory = LinuxFileEntry.OpenAt(LinuxFileEntry.WorkingDirectory, path, directory: true, pathOnly: true);
         return LinuxFileEntry.ReadStatus(directory, LinuxFileEntry.Owner).Owner == user;
     }
 }

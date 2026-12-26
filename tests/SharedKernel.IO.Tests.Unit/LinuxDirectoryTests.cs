@@ -39,6 +39,24 @@ public sealed class LinuxDirectoryTests : IDisposable
         isOwned.ShouldBeFalse();
     }
 
+    [AccessDenialFact]
+    public void A_directory_that_the_owner_cannot_read_is_still_its_own()
+    {
+        // Arrange
+        var path = Directory.CreateDirectory(Path.Join(_directory.Path, "keys"), UnixFileMode.UserWrite | UnixFileMode.UserExecute).FullName;
+        var isOwned = false;
+
+        // Act
+        var error = Record.Exception(() => isOwned = LinuxDirectory.IsOwnedByCurrentUser(path));
+        var mode = File.GetUnixFileMode(path);
+        File.SetUnixFileMode(path, Private);
+
+        // Assert
+        error.ShouldBeNull();
+        mode.ShouldBe(UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        isOwned.ShouldBeTrue();
+    }
+
     [LinuxFact]
     public void Links_files_and_invalid_names_are_refused()
     {

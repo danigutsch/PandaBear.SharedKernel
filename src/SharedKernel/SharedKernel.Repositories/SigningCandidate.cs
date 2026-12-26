@@ -49,11 +49,11 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
     /// the only other tip that a later push may replace.
     /// </summary>
     /// <exception cref="InvalidOperationException">Another run changed the references.</exception>
-    public async Task<SigningCandidate> Replace(SigningGit git, string commit, string remoteTip, CancellationToken cancellationToken)
+    public async Task<SigningCandidate> Replace(SigningGit git, string commit, string? remoteTip, CancellationToken cancellationToken)
     {
         var updates = Commit is null ? $"create {CommitReference} {commit}\n" : $"update {CommitReference} {commit} {Commit}\n";
         var published = PublishedTip;
-        if (Commit == remoteTip)
+        if (remoteTip is not null && Commit == remoteTip)
         {
             updates += published is null ? $"create {LeaseReference} {remoteTip}\n" : $"update {LeaseReference} {remoteTip} {published}\n";
             published = remoteTip;

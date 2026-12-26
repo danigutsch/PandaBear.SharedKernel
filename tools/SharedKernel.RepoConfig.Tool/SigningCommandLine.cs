@@ -38,7 +38,7 @@ internal static class SigningCommandLine
             DefaultValueFactory = static _ => "origin/main",
         };
         Option<bool> force = new("--force") { Description = "Sign and push the commit. Without it, sign-branch only previews. No option replaces an unreviewed remote commit." };
-        Command command = new("sign-branch", "Replace the commits of the checked-out branch with one commit with your signature and push it with a lease.")
+        Command command = new("sign-branch", "Replace the commits of the checked-out branch with one commit with your signature and push it with a lease, or create the branch on the remote.")
         {
             baseRevision, force, root
         };

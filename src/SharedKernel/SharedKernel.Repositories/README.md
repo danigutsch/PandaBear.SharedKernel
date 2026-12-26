@@ -49,13 +49,15 @@ foreach (var issue in links.Issues)
   preview, a SHA-256 of everything that it showed, and is refused when anything differs. The signing calls deliberately
   start Git with the configuration, signing agent and credential helper of the person instead of the isolated start above,
   but without forge tokens and without `GIT_*` variables that select another repository. They treat the checkout as
-  untrusted: a key, trust, program, credential, include or address rewrite in the configuration of the repository is
-  refused, and so is a trusted keys file or an SSH key inside it. Programs are not looked up in the repository, and no
+  untrusted: a key, trust, program, credential, include, Git LFS setting or address rewrite in the configuration of the
+  repository is refused, and so is a trusted keys file, an SSH key or a file of the person's own configuration inside it.
+  Start the calling program from outside the checkout. Git 2.34 or later is needed, and a shallow repository is refused. Programs are not looked up in the repository, and no
   file of the working tree is compared, so no filter runs. Hook files, a file system monitor and push options are turned
   off, also those of the person. What remains is the person's own configuration, such as the signing program, the
   credential helper and the SSH command. A signature counts only when the selected key made it and is trusted with a known
-  validity, and the push goes only to an `https` or SSH address. A remote-tracking base must be in the branch that the
-  remote reports. Output is limited to 1 MiB for each stream, a local call to 30 seconds, and signing or a call to the
+  validity, and the push goes only to an `https` or SSH address. A remote-tracking base must be in the branch that its
+  remote reports, and a base that is a commit id gets a warning in the preview. The push replaces only the reviewed remote
+  commit, or creates a branch that does not exist. Output is limited to 1 MiB for each stream, a local call to 30 seconds, and signing or a call to the
   remote to five minutes.
 - `GitIndexFile.List` snapshots the regular staged files matching a set of Git pathspecs. It rejects a selected symbolic link, submodule or unresolved merge. A pre-commit hook can pass its active `GIT_INDEX_FILE` explicitly, including the temporary index of a partial commit. Call `Read` with a byte limit to obtain the captured blob after concurrent changes to the index or working tree. Git reads the object locally with replacement objects disabled.
 - `GitHistorySnapshot` prepares a disposable working directory for a local history scanner. Supply a trusted absolute Git executable and a complete local SHA-1 checkout. Select all fetched branches and tags, an event's commit range, or a push with a previous tip that may be missing. The snapshot verifies object connectivity and reports the revision and commit count. Keep the checkout's objects available while using the snapshot and dispose it after the scan.

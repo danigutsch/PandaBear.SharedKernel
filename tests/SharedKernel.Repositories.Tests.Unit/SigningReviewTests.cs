@@ -37,4 +37,25 @@ public sealed class SigningReviewTests
         // Assert
         others.ShouldAllSatisfy(other => other.Value.ShouldNotBe(original.Value));
     }
+
+    [Theory]
+    [InlineData("author")]
+    [InlineData("author date")]
+    [InlineData("remote commit")]
+    [InlineData("tracking reference")]
+    public void One_other_detail_alone_changes_the_value(string label)
+    {
+        // Arrange
+        (string Label, string Value)[] details =
+            [("author", "A <a@example.invalid>"), ("author date", "2020-01-01T00:00:00Z"), ("remote commit", "1"), ("tracking reference", "refs/remotes/origin/topic")];
+        SigningReview original = new("sign", "summary", details, "message");
+
+        // Act
+        SigningReview other = new("sign", "summary", [.. details.Select(detail => detail.Label == label ? (label, detail.Value + "x") : detail)], "message");
+
+        // Assert
+        other.Value.ShouldNotBe(original.Value);
+        Action act = () => other.RequireReviewed(original.Value);
+        act.ShouldThrow<InvalidOperationException>().Message.ShouldContain("Nothing was signed or pushed.", StringComparison.Ordinal);
+    }
 }

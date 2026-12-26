@@ -19,14 +19,18 @@ internal static partial class LinuxFileEntry
     public const uint Owner = 8;
     /// <summary>Stands for the working directory in place of a retained directory descriptor.</summary>
     public const int WorkingDirectory = -100;
+    private const int PathOnly = 0x200000;
     private const uint ModeLinksOwner = 2 | 4 | Owner;
 
-    /// <summary>Opens an entry relative to a retained directory and verifies its requested type and ownership.</summary>
+    /// <summary>
+    /// Opens an entry relative to a retained directory and verifies its requested type and ownership. With
+    /// <paramref name="pathOnly"/> the descriptor serves only to read metadata and needs no permission on the entry.
+    /// </summary>
     /// <exception cref="IOException">The entry cannot be opened or fails its requested attribute checks.</exception>
-    public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false)
+    public static SafeFileHandle OpenAt(int directoryDescriptor, string path, bool directory, bool requireOwnerOnly = false, bool requireInode = false, bool pathOnly = false)
     {
         // WHY: Linux UAPI asm/fcntl.h overrides O_DIRECTORY and O_NOFOLLOW on ARM and PowerPC.
-        var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory);
+        var flags = OpenFlags(RuntimeInformation.ProcessArchitecture, directory) | (pathOnly ? PathOnly : 0);
         var handle = Open(directoryDescriptor, path, flags);
         try
         {

@@ -26,7 +26,7 @@ public static class GitHubWebFlowKey
     /// fingerprint is pinned, too, and that the keyring has the current key with a certification. With
     /// <paramref name="apply"/> it imports the file when the current key is missing. It never certifies a key, because that
     /// decision needs the owner of the keyring, and writes the command for it instead. A preview runs <c>gpg</c> to read the
-    /// file and the keyring.
+    /// file and the keyring. No program of a checkout around the current directory or the file runs.
     /// </summary>
     /// <param name="path">The path of the key file, armored or binary.</param>
     /// <param name="apply">Whether to import the file. Otherwise nothing is imported.</param>
@@ -49,6 +49,7 @@ public static class GitHubWebFlowKey
         ArgumentNullException.ThrowIfNull(error);
         return await SigningRefusal.Report(error, async () =>
         {
+            host = host.RestrictAround(Environment.CurrentDirectory, path);
             var file = await BoundedReader.ReadFile(path, MaxKeyBytes, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException("The key file is too large.");
             var shown = await Gpg(host, ["--show-keys", "--with-colons"], file, cancellationToken).ConfigureAwait(false);
