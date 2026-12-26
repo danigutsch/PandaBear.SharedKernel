@@ -122,4 +122,37 @@ public sealed class TrackedCheckIsolatedCommandTests
         run.Output.ShouldContain($"FAIL: {expected}", StringComparison.Ordinal);
         run.Output.ShouldNotContain("build-ran", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task A_lane_program_named_by_path_is_the_file_of_the_commit()
+    {
+        // Arrange
+        using var repository = await TrackedCheckScenario.WithLanes("""{ "name": "program", "pathspec": "src/*", "command": ["tools/lane.sh"] }""");
+        await repository.CommitProgram("tools/lane.sh", "echo committed-program");
+        repository.WriteUncommitted("tools/lane.sh", "#!/bin/sh\necho edited-program\n");
+
+        // Act
+        var run = await repository.CheckTracked("--isolated");
+
+        // Assert
+        run.ShouldSucceed("The path resolves in the scratch checkout.");
+        run.Output.ShouldContain("committed-program", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("edited-program", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_directory_outside_a_work_tree_fails_before_a_checkout_is_made()
+    {
+        // Arrange
+        using var workspace = new TemporaryRepoConfigWorkspace();
+        var initialize = await HookProfileTestOperations.RunGit(workspace, ["init", "--bare", "--template="]);
+
+        // Act
+        var result = await NewTestOperations.CheckTracked(workspace, "--isolated");
+
+        // Assert
+        initialize.ExitCode.ShouldBe(0, initialize.Error);
+        result.ExitCode.ShouldBe(1);
+        result.Output.ShouldContain("FAIL: checks require a Git work tree", StringComparison.Ordinal);
+    }
 }

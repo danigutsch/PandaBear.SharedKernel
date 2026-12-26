@@ -92,6 +92,17 @@ internal sealed class TrackedCheckScenario : IDisposable
         await _repository.RunGit(["commit", "--quiet", "--message", "Change"], Token);
     }
 
+    /// <summary>Commits a shell script that is executable in the commit, whatever the file system of the work tree records.</summary>
+    /// <param name="path">The path relative to the root.</param>
+    /// <param name="script">The script after its interpreter line.</param>
+    public async Task CommitProgram(string path, string script)
+    {
+        _repository.WriteText(path, "#!/bin/sh\n" + script + "\n");
+        await _repository.RunGit(["add", "--", path], Token);
+        await _repository.RunGit(["update-index", "--chmod=+x", "--", path], Token);
+        await _repository.RunGit(["commit", "--quiet", "--message", "Add a program"], Token);
+    }
+
     /// <summary>Commits a managed baseline file as edited, or its removal.</summary>
     /// <param name="path">The path relative to the root.</param>
     /// <param name="edited">Whether to edit the file instead of removing it.</param>
