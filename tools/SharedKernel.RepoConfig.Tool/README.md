@@ -973,7 +973,7 @@ of the branch. The commit has the tree of the branch, the author of its first co
   committer that it names, and the fingerprint and format of the key that signs; for a GPG key that is its primary
   fingerprint. `sign-branch` adds the base, the author and author date, the remote, its branch and push address, the tracking
   reference that follows the push, and the remote commit that the push may replace. Every line of the message starts with
-  `  | `, and the summary is repeated below it, so a message cannot pass for the output of the command.
+  two spaces, `|` and a space, and the summary is repeated below it, so a message cannot pass for the output of the command.
   Control characters are escaped, such as `\u202E`, and a backslash is doubled. In a detail, every space after another one
   and every unusual blank are escaped, too, and so is a space at the end. An author of more than 200 characters ends with
   `\... (cut, <n> characters)`, and the review value covers all of it. No other value is cut: a committer, branch, base, remote name,
@@ -1588,16 +1588,16 @@ unverified engine teardown retains the rendezvous for diagnosis.
   helper, including settings in `GIT_CONFIG_*` variables. They refuse the settings of the repository that could choose a key,
   trust, a program or the destination, see [What the repository cannot decide](#what-the-repository-cannot-decide), and
   repeat the check before they sign and before they push.
-  - Not used, whoever configured it: hook files, also those of your own `core.hooksPath`, a file system monitor, push
-    options, replacement objects, grafts, the commit graph, and the fetch of missing objects from a promisor remote. A Git LFS `pre-push` hook does not run either, so push new LFS objects before you sign.
-  - Used as you configured it: the signing program, trusted keys, credential helper, SSH command, proxy, `insteadOf` rules,
-    and `hook.<name>.command` hooks of Git versions that have them. No filter driver runs.
-  - Printed for your review, because the repository can choose them: the push address, the base and its address, the tracking reference, and the committer when the
-    repository sets `user.name` or `user.email`. The value of `--review` covers them.
-  - Not covered: how `dotnet` finds this tool, so run it from outside the checkout; a message line that is so wide that the terminal
-    wraps it; and a process that changes the repository while a run is active, between a check and the step after it.
-  - The token variables above are removed also for the push: a credential helper needs a stored login. Other inherited
-    `GIT_*` variables, such as `GIT_DIR` of a hook, are removed, and a `GIT_CONFIG_COUNT` of 1000 or more is refused. The push
+    - Not used, whoever configured it: hook files, also those of your own `core.hooksPath`, a file system monitor, push
+      options, replacement objects, grafts, the commit graph, and the fetch of missing objects from a promisor remote. A Git LFS `pre-push` hook does not run either, so push new LFS objects before you sign.
+    - Used as you configured it: the signing program, trusted keys, credential helper, SSH command, proxy, `insteadOf` rules,
+      and `hook.<name>.command` hooks of Git versions that have them. No filter driver runs.
+    - Printed for your review, because the repository can choose them: the push address, the base and its address, the tracking reference, and the committer when the
+      repository sets `user.name` or `user.email`. The value of `--review` covers them.
+    - Not covered: how `dotnet` finds this tool, so run it from outside the checkout; a message line that is so wide that the terminal
+      wraps it; and a process that changes the repository while a run is active, between a check and the step after it.
+    - The token variables above are removed also for the push: a credential helper needs a stored login. Other inherited
+      `GIT_*` variables, such as `GIT_DIR` of a hook, are removed, and a `GIT_CONFIG_COUNT` of 1000 or more is refused. The push
     address reaches Git in its environment and is never an argument.
 - `verify-devcontainer` checks each downloaded archive against the hash pinned in the tool before reading it,
   and extracts only regular files to fixed paths: `bin/node` and the entries under `package/`. Links and

@@ -18,3 +18,14 @@ description = "Synthetic cryptography known-answer vectors derived from made-up 
 paths = [
   '''(^|/)tests/SharedKernel\.Cryptography\.Tests\.Unit/CryptographyVectors\.json$'''
 ]
+
+[[allowlists]]
+description = "The fingerprint of GitHub's public web-flow signing key, as the public API list of the package repeats it"
+condition = "AND"
+paths = [
+  '''^src/SharedKernel/SharedKernel\.Repositories\.GitHub/PublicAPI\.(Shipped|Unshipped)\.txt$'''
+]
+regexTarget = "line"
+regexes = [
+  '''GitHubWebFlowKey\.Fingerprint = "968479A1AFF927E37D1A566BB5690EEEBB952194"'''
+]
