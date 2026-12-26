@@ -56,7 +56,8 @@ internal static class SliceShards
 
     /// <summary>
     /// Returns the JSON array of test jobs: for each required slice one entry, or one for each shard of a slice that the
-    /// configuration splits, with the <c>id</c>, the <c>slice</c> and the <c>shard</c> as <c>index/count</c> or empty.
+    /// configuration splits, with the <c>id</c>, the <c>slice</c>, the <c>shard</c> as <c>index/count</c> or empty, and the
+    /// <c>runner</c> of a slice that names one.
     /// </summary>
     public static string Matrix(string root, CiConfiguration configuration, IReadOnlyList<SliceSelection> slices)
     {
@@ -66,8 +67,8 @@ internal static class SliceShards
             writer.WriteStartArray();
             foreach (var slice in slices.Where(static slice => slice.Required))
             {
-                var size = configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name)?.ShardSeconds;
-                var count = Of(root, slice.Tests.Select(static test => test.Project), size).Count;
+                var configured = configuration.Slices.FirstOrDefault(candidate => candidate.Name == slice.Name);
+                var count = Of(root, slice.Tests.Select(static test => test.Project), configured?.ShardSeconds).Count;
                 for (var index = 1; index <= count; index++)
                 {
                     var shard = count == 1 ? null : string.Create(CultureInfo.InvariantCulture, $"{index}/{count}");
@@ -75,6 +76,11 @@ internal static class SliceShards
                     writer.WriteString("id", Id(slice.Name, shard));
                     writer.WriteString("slice", slice.Name);
                     writer.WriteString("shard", shard ?? string.Empty);
+                    if (configured?.Runner is { } runner)
+                    {
+                        writer.WriteString("runner", runner);
+                    }
+
                     writer.WriteEndObject();
                 }
             }

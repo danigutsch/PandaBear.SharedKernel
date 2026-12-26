@@ -181,7 +181,8 @@ local tool restore, `NUGET_PACKAGES`, and developer certificate trust stay in th
 
 `.github/action-pins.json` is the one manifest of approved third-party Actions. Each entry names the
 `owner/repository`, the full 40-character commit SHA, and the release that SHA belongs to. `firstParty` lists
-repositories, such as this one, that need a full SHA but no manifest entry or version comment.
+repositories, such as this one, that need a full SHA but no manifest entry or version comment. The optional
+`checkoutPaths` lists the directories that a job may fill with a second checkout and then run actions from.
 
 ```json
 { "repository": "actions/checkout", "sha": "de0fac2e4500dabe0009e67214ff5f5447ce83dd", "version": "v6.0.2" }
@@ -198,7 +199,38 @@ dotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release -- verify-act
 
 A consumer builds the tool from its pinned SharedKernel revision and passes `--manifest` with the manifest of that
 same revision (add `.github` to the `src` and `tools` cone of that checkout, because cone mode takes directories, not single files), so both
-repositories fail on the same drift. The check lists the file, line, and reason for each violation. A `uses:` it cannot parse (value on the next line, flow mapping) is a violation, and a root without `.github/workflows` is an error.
+repositories fail on the same drift. The check lists the file, line, and reason for each violation. It reads each file as YAML, so a reference is checked
+however the step writes it, and a file that is not valid YAML is a violation. The version comment must follow the
+reference on the same line. A root without `.github/workflows` is an error.
+
+The same check covers the two other ways a job reaches code:
+
+- A local reference names a file that the check read: for a step, a directory under `./.github/actions/` with an
+  `action.yml` or `action.yaml`; for a job, a workflow file under `./.github/workflows/`. Such a step reference is
+  refused when an earlier `actions/checkout` step of the job can put other content there: one with a `path` at, above
+  or below the action, with a `path` given by an expression, or without `path` but with `repository`. A checkout of
+  the workspace root with only a `ref` is not judged. A step may also name an action
+  below a second checkout, such as `./tool-source/.github/actions/<name>`, when all of this holds:
+    - the manifest lists the directory in `checkoutPaths`;
+    - an earlier step of the same job is an `actions/checkout` with that directory as its literal `with.path`;
+    - that step has no `continue-on-error`, and no `if` or the same `if` as the step that uses the action;
+    - no later checkout before the use fills the workspace root, that directory, the directory of the action, a
+      directory above or below it, or a directory given by an expression;
+    - the step that uses the action has no `if` that calls a status function (`always()`, `failure()`,
+      `cancelled()`, `success()`), so it does not run when the checkout failed;
+    - the reference has no empty, `.` or `..` segment.
+
+  A `checkoutPaths` entry is a relative directory outside `.github` and `.git`. It must not be a directory that the
+  repository itself tracks. The check does not read the second checkout and does not judge its `repository` or `ref`,
+  it compares an `if` as text, and it does not follow what a `run` step, another action or a symbolic link in a
+  checked-out tree does to the directory: whoever adds a directory to `checkoutPaths` reviews which revision the
+  workflows check out there, that a shared condition cannot change between the two steps, and that nothing else
+  writes into the directory.
+- A Docker action under `.github/actions` names its image as `docker://<registry>/<name>:<tag>@sha256:<64 hex>`. A
+  `Dockerfile` fails, because it is built when the job runs and nothing pins its base image.
+
+[`ci verify-workflows`](../../tools/SharedKernel.CI.Tool/README.md#verify-job-image-and-action-pins) checks the job
+images of the same files and the actions of Forgejo workflows.
 
 An action that only a consumer uses must be added to this repository's manifest first; a consumer has no manifest of its own, so an unlisted action fails its check until then.
 
@@ -309,7 +341,7 @@ and the compiled CI tool as a second artifact, so the tool is built once for a r
 
 | Job | Runs | Does |
 | --- | --- | --- |
-| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. |
+| `tests` | Once for each entry of `matrix`, when a build is required: a slice, or one shard of a slice that `slices[].shardSeconds` splits. | Runs `prepare-script`, then `dotnet ci run --slice` with the shard and coverage, and retains the evidence as `validation-<id>-evidence`. The coverage check reads the reports of every job, so a line that only a slice on another runner reaches counts as covered. Its conditions are those of the one report that covers the most: a condition whose halves are reached on different runners stays partly covered. |
 | `build` | When a build is required. | Restores the solution in locked mode and builds it in Release, or the quality or affected build filter of a selective run. Records symbol evidence for a pull request or a merge group, then runs `post-build-script`. |
 | `metrics` | When a build is required and `metrics-script` is set. | Restores the solution in locked mode, builds it or the affected build filter in Release without analyzers, runs `metrics-script` and retains `TestResults/code-metrics`. It runs beside `build`, which reports the diagnostics. |
 | `format` | When a build is required. | Runs `dotnet ci verify-format` on a selective run and `dotnet format --verify-no-changes` on the solution otherwise, without a build: an analyzer that is a project reference does not run here, and the `build` job reports its diagnostics as errors. |
@@ -329,11 +361,12 @@ jobs, such as a package candidate, depend on the selection and start with the te
 
 | Input of `ci-reusable.yml` | Default | Purpose |
 | --- | --- | --- |
-| `runner` | `ubuntu-latest` | Runner label of every job. |
+| `runner` | `ubuntu-latest` | Runner label of every job. A test job of a slice with `slices[].runner` runs on that runner instead. |
+| `slice-runners` | `[]` | JSON array of the runner labels that `slices[].runner` may name. The configuration belongs to the tested revision, so this input of the caller bounds the runners that a change can reach; a slice with another label fails its job. |
 | `source-repository`, `source-ref` | empty | Source of the setup actions, as for PR Metadata. |
 | `stage-candidate` | `false` | Stage the pinned candidate before each restore. |
 | `build-required`, `full-validation`, `matrix`, `base-sha`, `tool-artifact-id` | required | The outputs of the selection with the same names. |
-| `host-capabilities` | empty | `REQUIRE_HOST_CAPABILITIES` of the test jobs. |
+| `host-capabilities` | empty | `REQUIRE_HOST_CAPABILITIES` of the test jobs. A slice with `slices[].runner` gets none. |
 | `require-browser-tests` | `false` | Fail a browser test that cannot start its browser. |
 | `playwright-dependencies` | `true` | Install the operating system dependencies of the Playwright browsers; `false` for a runner image that holds them. |
 | `prepare-script` | empty | Bash script of the calling repository that a test job runs before its slice, with the slice name in `SLICE`. |

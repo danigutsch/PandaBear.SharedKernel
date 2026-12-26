@@ -43,7 +43,8 @@ public static partial class TestDurations
     /// <summary>
     /// Writes the file from every <c>test.log</c> below <paramref name="evidence"/>, the logs that <c>run</c> retains: each
     /// passed test project gets the seconds of its last line, rounded up. A project that no log names keeps its entry while
-    /// its file exists.
+    /// its file exists. A log below a directory whose name holds the name of a slice with a runner is left out, because the
+    /// seconds size the shards of the slice that owns the test project, which runs on another runner.
     /// </summary>
     /// <param name="root">The repository root.</param>
     /// <param name="evidence">The directory that holds the logs, in any depth.</param>
@@ -57,7 +58,7 @@ public static partial class TestDurations
         ArgumentNullException.ThrowIfNull(evidence);
         ArgumentNullException.ThrowIfNull(output);
         var recorded = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var log in Directory.EnumerateFiles(evidence, "test.log", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach (var log in await RunnerSliceLogs.Without(root, evidence, ct).ConfigureAwait(false))
         {
             await foreach (var line in File.ReadLinesAsync(log, ct).ConfigureAwait(false))
             {

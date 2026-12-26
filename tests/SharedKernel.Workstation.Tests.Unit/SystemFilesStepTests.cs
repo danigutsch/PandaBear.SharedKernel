@@ -329,7 +329,7 @@ public sealed class SystemFilesStepTests
     {
         // Arrange
         SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], otherTargets: [target]);
-        Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        Action create = () => _ = IdleStep.Of(declaration);
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -349,7 +349,7 @@ public sealed class SystemFilesStepTests
         SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)], otherTargets: [target]);
 
         // Act
-        SystemFilesStep step = new(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        var step = IdleStep.Of(declaration);
 
         // Assert
         step.Name.ShouldBe("system-files");
@@ -365,7 +365,7 @@ public sealed class SystemFilesStepTests
         SystemFilesDeclaration declaration = new([new SystemFileEntry("a", target)]);
 
         // Act
-        SystemFilesStep step = new(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        var step = IdleStep.Of(declaration);
 
         // Assert
         step.Name.ShouldBe("system-files");
@@ -386,12 +386,11 @@ public sealed class SystemFilesStepTests
     {
         // Arrange
         SystemFileEntry[] files = [new("a", target)];
-        Action create = () => _ = new SystemFilesStep(new SystemFilesDeclaration(files), "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        Action create = () => _ = IdleStep.Of(new SystemFilesDeclaration(files));
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
-        SystemFilesStep permitted = new(
-            new SystemFilesDeclaration(files, otherTargets: [target]), "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        var permitted = IdleStep.Of(new SystemFilesDeclaration(files, otherTargets: [target]));
 
         // Assert
         exception.Message.ShouldStartWith($"files[0].target {target} is not a keyfile, a lock, or a profile of dconf, so otherTargets must name it exactly.", StringComparison.Ordinal);
@@ -408,7 +407,7 @@ public sealed class SystemFilesStepTests
     {
         // Arrange
         SystemFilesDeclaration declaration = new([new SystemFileEntry(source, target)]);
-        Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        Action create = () => _ = IdleStep.Of(declaration);
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();
@@ -424,7 +423,7 @@ public sealed class SystemFilesStepTests
     {
         // Arrange
         SystemFilesDeclaration declaration = new([.. Enumerable.Repeat(new SystemFileEntry("a", "/etc/example"), count)], otherTargets: ["/etc/example"]);
-        Action create = () => _ = new SystemFilesStep(declaration, "/repository", null, ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder());
+        Action create = () => _ = IdleStep.Of(declaration);
 
         // Act
         var exception = create.ShouldThrow<ArgumentException>();

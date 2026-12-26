@@ -19,4 +19,11 @@ public sealed record SliceConfiguration(
     /// one job.
     /// </summary>
     public int? ShardSeconds { get; init; }
+
+    /// <summary>
+    /// The label of the runner that the jobs of the slice run on instead of the runner of the other jobs, such as
+    /// <c>windows-latest</c>. Such a slice repeats its test projects there: they also stay in the slice that runs them on
+    /// the runner of the other jobs. Without it the slice runs there, and no other such slice lists its test projects.
+    /// </summary>
+    public string? Runner { get; init; }
 }

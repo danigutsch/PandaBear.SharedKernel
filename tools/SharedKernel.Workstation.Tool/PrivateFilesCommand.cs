@@ -35,8 +35,7 @@ internal static class PrivateFilesCommand
                 }
 
                 return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-            },
-            checksAccessOnWindows: true);
+            });
         command.Subcommands.Add(CreateStatus(workingDirectory, host.Workstation));
         return command;
     }
@@ -55,7 +54,7 @@ internal static class PrivateFilesCommand
         command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             var declaration = Declaration(await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), checksAccessOnWindows: true, cancellationToken).ConfigureAwait(false));
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false));
             bool isDelivered;
             try
             {

@@ -37,6 +37,26 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void A_slice_runner_is_used_only_when_the_caller_lists_it_in_a_JSON_array()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var reusable = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-reusable.yml"));
+        const string Listed = "startsWith(inputs.slice-runners, '[') && contains(fromJSON(inputs.slice-runners), matrix.runner)";
+
+        // Act
+        var test = WorkflowJobs.Read(reusable, "tests");
+
+        // Assert
+        test.ShouldContain(
+            "    runs-on: ${{ " + Listed + " && matrix.runner || inputs.runner || 'ubuntu-latest' }}\n",
+            StringComparison.Ordinal,
+            "contains() on a JSON string is a substring match, so a list that is not an array must allow no runner.");
+        test.ShouldContain("        if: matrix.runner && !(" + Listed + ")\n", StringComparison.Ordinal);
+        test.IndexOf("Refuse a slice runner", StringComparison.Ordinal).ShouldBeLessThan(test.IndexOf("actions/checkout", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Selective_formatting_uses_the_selection_artifact_and_rechecks_the_checkout()
     {
         // Arrange

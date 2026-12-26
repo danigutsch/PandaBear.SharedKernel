@@ -5,8 +5,8 @@ internal static class IdleStep
 {
     private static ScriptedProcessRunner Runner => ScriptedProcessRunner.InOrder();
 
-    /// <summary>Creates the step for system files.</summary>
-    public static SystemFilesStep Of(SystemFilesDeclaration declaration) => new(declaration, "/repository", null, Runner, Runner);
+    /// <summary>Creates the step for system files, with a repository root that is absolute on every host.</summary>
+    public static SystemFilesStep Of(SystemFilesDeclaration declaration) => new(declaration, Path.GetFullPath("/repository"), null, Runner, Runner);
 
     /// <summary>Creates the step for dconf keys.</summary>
     public static DconfStep Of(DconfDeclaration declaration) => new(declaration, Runner);

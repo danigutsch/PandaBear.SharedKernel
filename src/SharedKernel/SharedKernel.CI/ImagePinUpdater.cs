@@ -105,7 +105,7 @@ public sealed class ImagePinUpdater(CiMachine machine)
 
     private static List<string> Files(string root, string? directory)
     {
-        List<string> linked = [];
+        List<WorkflowPinProblem> linked = [];
         var (workflows, actions) = WorkflowPins.Files(root, directory, linked);
         if (linked.Count != 0)
         {

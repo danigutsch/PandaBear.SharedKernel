@@ -61,7 +61,7 @@ public static class ProjectSelector
 
         if (configuration.DefaultSlice is null)
         {
-            var sliced = configuration.Slices.SelectMany(static slice => slice.Projects).ToHashSet(StringComparer.Ordinal);
+            var sliced = Owned(configuration);
             var unsliced = graph.Tests.Where(test => !sliced.Contains(test)).Order(StringComparer.Ordinal).ToArray();
             if (unsliced.Length > 0)
             {
@@ -273,7 +273,7 @@ public static class ProjectSelector
         IReadOnlyList<string> build,
         Dictionary<string, IReadOnlyList<string>> tests)
     {
-        var sliced = configuration.Slices.SelectMany(static slice => slice.Projects).ToHashSet(StringComparer.Ordinal);
+        var sliced = Owned(configuration);
         var slices = configuration.Slices.Select(slice =>
         {
             SelectedTest[] selected = [.. tests
@@ -284,6 +284,10 @@ public static class ProjectSelector
         }).ToArray();
         return new SelectionPlan(string.Empty, null, full, build.Count > 0 || tests.Count > 0, documentationOnly, reasons, build, slices);
     }
+
+    /// <summary>Returns the test projects that a slice without a runner of its own lists.</summary>
+    private static HashSet<string> Owned(CiConfiguration configuration) =>
+        configuration.Slices.Where(static slice => slice.Runner is null).SelectMany(static slice => slice.Projects).ToHashSet(StringComparer.Ordinal);
 
     private static void ValidateTestProject(string project, string path, HashSet<string> known, SolutionGraph graph)
     {

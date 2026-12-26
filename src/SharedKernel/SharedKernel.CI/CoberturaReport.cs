@@ -99,6 +99,60 @@ internal static partial class CoberturaReport
                 + " is not in a <test project>/<target framework> directory, which test ownership needs to attribute a report to its test project.");
     }
 
+    /// <summary>Requires a Cobertura report of each test project, and makes every report name the files of the repository by their path in it.</summary>
+    /// <exception cref="InvalidOperationException">A test project has no report.</exception>
+    public static void Prepare(string root, string results, IEnumerable<string> projects)
+    {
+        // WHY: The per-module layout gives every test project a <project>/<target-framework>_<runtime> directory.
+        var missing = projects.Where(project =>
+        {
+            var directory = Path.Combine(results, Path.GetFileNameWithoutExtension(project));
+            return !Directory.Exists(directory) || !Directory.EnumerateFiles(directory, FilePattern, SearchOption.AllDirectories).Any();
+        }).ToArray();
+        if (missing.Length != 0)
+        {
+            throw new InvalidOperationException("No Cobertura report for " + string.Join(", ", missing) + " under " + results + ".");
+        }
+
+        // WHY: The check of changed code can run on another host, which has another root and other separators.
+        foreach (var report in Find(root, [results]))
+        {
+            NameByRepositoryPath(root, report);
+        }
+    }
+
+    /// <summary>
+    /// Rewrites <paramref name="file"/> so that each class of a file below <paramref name="root"/> names it by its path in the
+    /// repository with <c>/</c> separators. A host with another root or another operating system can then read the report.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A class has no filename.</exception>
+    /// <exception cref="XmlException">The report is not well-formed XML or declares a document type.</exception>
+    public static void NameByRepositoryPath(string root, string file)
+    {
+        var document = Load(file, null);
+        var sources = document.Descendants("source").Select(static element => element.Value).ToArray();
+        foreach (var entry in document.Descendants("class"))
+        {
+            var filename = entry.Attribute("filename")?.Value ?? throw new InvalidDataException(file + " has a class without a filename.");
+            if (Resolve(filename, sources, root) is { } path)
+            {
+                entry.SetAttributeValue("filename", path);
+            }
+        }
+
+        document.Save(file);
+    }
+
+    /// <summary>Returns the existing file below <paramref name="root"/> that <paramref name="filename"/> names, by itself or below a source, or <see langword="null"/>.</summary>
+    private static string? Resolve(string filename, string[] sources, string root)
+    {
+        var path = Relative(filename, root);
+        return path is not null && File.Exists(Path.Combine(root, path))
+            ? path
+            : sources.Select(source => Relative(Path.Combine(source, filename), root))
+                .FirstOrDefault(candidate => candidate is not null && File.Exists(Path.Combine(root, candidate)));
+    }
+
     private static void ReadInto(
         string root, string file, Func<string, bool> isIncluded, IReadOnlyDictionary<string, string>? hashes, Dictionary<string, Dictionary<int, LineCoverage>> result)
     {
@@ -112,13 +166,7 @@ internal static partial class CoberturaReport
         foreach (var entry in document.Descendants("class"))
         {
             var filename = entry.Attribute("filename")?.Value ?? throw new InvalidDataException(file + " has a class without a filename.");
-            var path = Relative(filename, root);
-            if (path is null || !File.Exists(Path.Combine(root, path)))
-            {
-                path = sources.Select(source => Relative(Path.Combine(source, filename), root))
-                    .FirstOrDefault(candidate => candidate is not null && File.Exists(Path.Combine(root, candidate)));
-            }
-
+            var path = Resolve(filename, sources, root);
             if (path is null || !isIncluded(path))
             {
                 continue;
