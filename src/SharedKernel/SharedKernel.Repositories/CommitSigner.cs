@@ -24,7 +24,7 @@ public static class CommitSigner
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     public static async Task<int> SignHead(string directory, bool apply, string? review, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await SignHead(directory, SigningHost.Default, apply, review, output, error, cancellationToken).ConfigureAwait(false);
+        await SignHead(directory, SigningHost.Default, apply, review, new SigningWriters(output, error), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Replaces the commits of a branch beyond its base with one signed commit, pushes it to the upstream branch with a
@@ -46,17 +46,16 @@ public static class CommitSigner
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     public static async Task<int> SignBranch(
         string directory, string baseRevision, bool apply, string? review, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await SignBranch(directory, baseRevision, SigningHost.Default, apply, review, output, error, cancellationToken).ConfigureAwait(false);
+        await SignBranch(directory, baseRevision, SigningHost.Default, apply, review, new SigningWriters(output, error), cancellationToken).ConfigureAwait(false);
 
     /// <summary>Signs <c>HEAD</c> with the programs and environment of <paramref name="host"/>.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> SignHead(
-        string directory, SigningHost host, bool apply, string? review, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string directory, SigningHost host, bool apply, string? review, SigningWriters writers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(directory);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
-        return await SigningRefusal.Report(error, async () =>
+        ArgumentNullException.ThrowIfNull(writers);
+        return await SigningRefusal.Report(writers.Error, async () =>
         {
             SigningReview.RequireComplete(apply, review);
             var git = await SigningGit.Open(host, directory, cancellationToken).ConfigureAwait(false);
@@ -65,7 +64,7 @@ public static class CommitSigner
             var key = await SelectedSigningKey.Read(git, cancellationToken).ConfigureAwait(false);
             if (await git.Trusts(head, cancellationToken).ConfigureAwait(false) && await key.Signed(head, cancellationToken).ConfigureAwait(false))
             {
-                await SigningPreview.WriteSigned(output, branch, head, cancellationToken).ConfigureAwait(false);
+                await SigningPreview.WriteSigned(writers.Output, branch, head, cancellationToken).ConfigureAwait(false);
                 return ToolExitCodes.Success;
             }
 
@@ -77,7 +76,7 @@ public static class CommitSigner
                 ],
                 proposal.Message);
             proposed.RequireReviewed(review);
-            await proposed.Write(output, apply, cancellationToken).ConfigureAwait(false);
+            await proposed.Write(writers.Output, apply, cancellationToken).ConfigureAwait(false);
             if (!apply)
             {
                 return ToolExitCodes.Failed;
@@ -93,20 +92,19 @@ public static class CommitSigner
     /// <summary>Signs a branch with the programs and environment of <paramref name="host"/>.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> SignBranch(
-        string directory, string baseRevision, SigningHost host, bool apply, string? review, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string directory, string baseRevision, SigningHost host, bool apply, string? review, SigningWriters writers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(directory);
         ArgumentNullException.ThrowIfNull(baseRevision);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
-        return await SigningRefusal.Report(error, async () =>
+        ArgumentNullException.ThrowIfNull(writers);
+        return await SigningRefusal.Report(writers.Error, async () =>
         {
             SigningReview.RequireComplete(apply, review);
             var git = await SigningGit.Open(host, directory, cancellationToken).ConfigureAwait(false);
             var branch = await git.ReadBranch(cancellationToken).ConfigureAwait(false);
             var tip = await git.ReadCommit(branch, cancellationToken).ConfigureAwait(false);
             var key = await SelectedSigningKey.Read(git, cancellationToken).ConfigureAwait(false);
-            return await new SigningBranch(git, key, branch, tip).Run(baseRevision, apply, review, output, cancellationToken).ConfigureAwait(false);
+            return await new SigningBranch(git, key, branch, tip).Run(baseRevision, apply, review, writers.Output, cancellationToken).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
     }
 }

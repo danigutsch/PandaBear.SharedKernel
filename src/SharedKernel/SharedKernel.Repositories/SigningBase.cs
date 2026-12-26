@@ -18,8 +18,8 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// <summary>Gets the text of the base for the review.</summary>
     public string Description => Reference.Length == 0 ? Commit : Reference;
 
-    /// <summary>Gets what the person must know about a base that no remote confirms, or <see langword="null"/>.</summary>
-    public string? Warning => Reference.Length == 0
+    /// <summary>Gets what the person must know about commits that the push may publish and the preview does not show, or <see langword="null"/>.</summary>
+    public string? Warning { get; private init; } = Reference.Length == 0
         ? $"The base {Commit} is not checked against the remote. The push publishes every commit before it that the remote does not have, and this preview does not show them."
         : null;
 
@@ -28,7 +28,7 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// <param name="revision">The full commit id or remote-tracking branch.</param>
     /// <param name="tip">The tip of the branch.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    /// <exception cref="InvalidOperationException">The revision cannot be a base, or the branch has no commits beyond it.</exception>
+    /// <exception cref="InvalidOperationException">The revision cannot be a base, its name is too long to review, or the branch has no commits beyond it.</exception>
     public static async Task<SigningBase> Read(SigningGit git, string revision, string tip, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(revision) || revision.StartsWith('-', StringComparison.Ordinal) || revision.Any(char.IsControl))
@@ -46,6 +46,7 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
                 "The base revision must be a full commit id or the name of a remote-tracking branch, such as origin/main, that no local branch or tag shares.");
         }
 
+        SigningPreview.RequireReviewable("base", reference);
         var remote = isId ? string.Empty : await FindRemote(git, reference, cancellationToken).ConfigureAwait(false);
         var commit = await git.ReadCommit(isId ? revision : reference, cancellationToken).ConfigureAwait(false);
         var parent = await git.Read(["merge-base", commit, tip], cancellationToken).ConfigureAwait(false);
@@ -65,17 +66,12 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// <exception cref="InvalidOperationException">The remote does not have the parent in that branch, or the checkout cannot tell.</exception>
     public async Task RequirePublished(SigningGit git, SigningRemote remote, string? remoteTip, CancellationToken cancellationToken)
     {
-        if (Branch is null || remoteTip == Parent)
+        if (Branch is null || await IsIn(git, remoteTip, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
         var isKnown = remoteTip is not null && await git.Succeeds(["cat-file", "-e", remoteTip + "^{commit}"], cancellationToken).ConfigureAwait(false);
-        if (isKnown && await git.Succeeds(["merge-base", "--is-ancestor", Parent, remoteTip!], cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
         var isElsewhere = await remote.IsNotFetched(cancellationToken).ConfigureAwait(false);
         var name = isElsewhere ? "push address" : "remote";
         var reason = remoteTip is null
@@ -87,6 +83,32 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
             ? $" The push address is not the address that {Remote} fetches from, such as a fork. Bring {Branch} at the push address in line with it, or add the original repository as a remote of its own and name its branch as the base."
             : $" Fetch {Remote}, and then run the preview again."));
     }
+
+    /// <summary>
+    /// Returns this base, with a warning when no tip of the push remote contains the parent. A base that another remote
+    /// confirms is acceptable then, because a fork can be behind.
+    /// </summary>
+    /// <param name="git">Compares the commits.</param>
+    /// <param name="pushTips">The tips that the push remote reports, or <see langword="null"/> for a branch that it does not have.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    public async Task<SigningBase> WarnUnlessPushed(SigningGit git, string?[] pushTips, CancellationToken cancellationToken)
+    {
+        foreach (var tip in pushTips)
+        {
+            if (await IsIn(git, tip, cancellationToken).ConfigureAwait(false))
+            {
+                return this;
+            }
+        }
+
+        return this with
+        {
+            Warning = $"The push remote does not confirm that it has {Parent}. The push may publish commits before the base that the push remote does not have, and this preview does not show them.",
+        };
+    }
+
+    private async Task<bool> IsIn(SigningGit git, string? tip, CancellationToken cancellationToken) =>
+        tip is not null && (tip == Parent || await git.Succeeds(["merge-base", "--is-ancestor", Parent, tip], cancellationToken).ConfigureAwait(false));
 
     private static async Task<string> FindRemote(SigningGit git, string reference, CancellationToken cancellationToken)
     {

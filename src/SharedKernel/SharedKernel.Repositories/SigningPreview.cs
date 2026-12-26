@@ -11,16 +11,33 @@ internal static class SigningPreview
 
     private const int MaxDetailLength = 200;
 
+    private static readonly string[] FreeTextLabels = ["author", "committer"];
+
     /// <summary>Writes that a commit needs no signature, and which one it is, because it can be another one than the reviewed one.</summary>
     public static async Task WriteSigned(TextWriter output, string branch, string commit, CancellationToken cancellationToken) =>
         await output.WriteLineAsync($"Nothing to sign: {SigningRefusal.Escape(branch)} is at {commit}, which has your signature.".AsMemory(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Returns the line of a detail. Blank characters that could push the rest of the value to the start of another line are
-    /// escaped, and a value of more than 200 characters is cut with a marker that no value can contain, because a
-    /// backslash of a value is doubled.
+    /// escaped. An author or committer of more than 200 characters is cut with a marker that no value can contain, because a
+    /// backslash of a value is doubled. Every other value says what is signed or where it goes, and is never cut.
     /// </summary>
-    public static string Describe(string label, string value) => $"{label}: {Render(value, MaxDetailLength)}";
+    public static string Describe(string label, string value) =>
+        $"{label}: {Render(value, FreeTextLabels.Contains(label, StringComparer.Ordinal) ? MaxDetailLength : int.MaxValue)}";
+
+    /// <summary>Refuses a value that is never cut and whose line would be so long that its end could be missed.</summary>
+    /// <param name="name">What the value is.</param>
+    /// <param name="value">The value, which has at most 200 characters after unusual ones are escaped.</param>
+    /// <exception cref="InvalidOperationException">The value is longer.</exception>
+    public static void RequireReviewable(string name, string value)
+    {
+        var length = Render(value, int.MaxValue).Length;
+        if (length > MaxDetailLength)
+        {
+            throw new InvalidOperationException(string.Create(
+                CultureInfo.InvariantCulture, $"The {name} is too long to review: it has {length} characters, and at most {MaxDetailLength} are accepted."));
+        }
+    }
 
     /// <summary>Writes the summary, one line for each detail, the quoted message and the summary again.</summary>
     /// <param name="output">Receives the lines, with backslashes, control characters and unusual blanks escaped.</param>

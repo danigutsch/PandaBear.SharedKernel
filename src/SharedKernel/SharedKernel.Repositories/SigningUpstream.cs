@@ -12,7 +12,7 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
     private const string Heads = "refs/heads/";
 
     /// <summary>Reads the upstream of a branch. The remote can lack the upstream branch, because the push can create it.</summary>
-    /// <exception cref="InvalidOperationException">No remote-tracking upstream is configured, or one of its names is not valid.</exception>
+    /// <exception cref="InvalidOperationException">No remote-tracking upstream is configured, or one of its names is not valid or too long to review.</exception>
     public static async Task<SigningUpstream> Read(SigningGit git, string branch, CancellationToken cancellationToken)
     {
         var fields = await git.Read(
@@ -29,6 +29,11 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
         foreach (var name in (string[])["refs/remotes/" + remote + "/name", target, tracking])
         {
             await git.RequireReferenceName(name, cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var (name, value) in ((string, string)[])[("push remote", remote), ("push target", target), ("tracking reference", tracking)])
+        {
+            SigningPreview.RequireReviewable(name, value);
         }
 
         var hasFetched = await git.FindReference(tracking, cancellationToken).ConfigureAwait(false) is not null;

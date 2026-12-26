@@ -119,6 +119,71 @@ public sealed class CommitSignerBaseTests
         applied.ShouldSucceedQuietly();
     }
 
+    [Theory]
+    [InlineData("main", "main")]
+    [InlineData("develop", "develop")]
+    [InlineData("develop", "main")]
+    public async Task A_base_of_another_remote_that_the_push_remote_has_gets_no_warning(string branch, string pushed)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("push", "--quiet", "upstream", "HEAD^:refs/heads/" + branch);
+        await repository.MoveOrigin(await repository.Id("HEAD^"), pushed);
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "upstream/" + branch);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldNotContain("warning: ", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_base_of_another_remote_that_the_push_remote_lacks_gets_a_reviewed_warning()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("push", "--quiet", "upstream", "HEAD^:refs/heads/main");
+        var parent = await repository.Id("HEAD^");
+        var head = await repository.Id("HEAD");
+
+        // Act
+        var warned = await repository.SignBranch(baseRevision: "upstream/main");
+        var warnedReview = await repository.ReviewBranch("upstream/main");
+        await repository.MoveOrigin(parent, "main");
+        var confirmedReview = await repository.ReviewBranch("upstream/main");
+        await repository.MoveOrigin(await repository.Id("main"), "main");
+        var refused = await repository.SignBranch(apply: true, baseRevision: "upstream/main", review: confirmedReview);
+
+        // Assert
+        warned.ExitCode.ShouldBe(ToolExitCodes.Failed, warned.Error);
+        var lines = warned.Output.TrimEnd('\n').Split('\n');
+        lines[^2].ShouldBe(
+            $"warning: The push remote does not confirm that it has {parent}. The push may publish commits before the base that the push remote does not have, and this preview does not show them.");
+        lines[^1].ShouldBe("review: " + warnedReview);
+        warnedReview.ShouldNotBe(confirmedReview);
+        refused.ShouldNeedAnotherReview();
+        await repository.ShouldStillBeAt(head);
+    }
+
+    [Fact]
+    public async Task A_base_that_the_push_remote_lacks_can_be_applied_with_the_warned_value()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithUnpublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("push", "--quiet", "upstream", "HEAD^:refs/heads/main");
+
+        // Act
+        var run = await repository.SignBranch(apply: true, baseRevision: "upstream/main");
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        run.Output.ShouldContain("\nwarning: The push remote does not confirm", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_tracking_reference_of_another_remote_that_was_moved_forward_is_refused()
     {

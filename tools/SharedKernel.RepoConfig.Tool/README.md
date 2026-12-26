@@ -975,9 +975,10 @@ of the branch. The commit has the tree of the branch, the author of its first co
   reference that follows the push, and the remote commit that the push may replace. Every line of the message starts with
   `  | `, and the summary is repeated below it, so a message cannot pass for the output of the command.
   Control characters are escaped, such as `\u202E`, and a backslash is doubled. In a detail, every space after another one
-  and every unusual blank are escaped, too, and a value of more than 200 characters ends with `\... (cut, <n> characters)`; the
-  review value covers all of it.
-- A preview of `sign-branch` names the push address, and the address of a base on another remote, before it connects to them.
+  and every unusual blank are escaped, too. An author or committer of more than 200 characters ends with
+  `\... (cut, <n> characters)`, and the review value covers all of it. No other value is cut: a branch, base, remote name,
+  push target, tracking reference or address of more than 200 characters is refused as too long to review.
+- `sign-branch` names the push address, and the address of a base on another remote, before it connects to them, also with `--force`.
   Stop it when a host is not the one that you expect, before you confirm a key or enter a password.
 - The last line, `review: <value>`, is a SHA-256 of everything that the preview shows. `--force` requires the complete value
   with `--review`. Before it signs, changes a reference or pushes, the run reads everything again and is refused when anything
@@ -991,6 +992,10 @@ of the branch. The commit has the tree of the branch, the author of its first co
   fetch, fetch it first. A base on the remote that receives the push is checked at the push address. A base on another remote is
   checked at the address that this remote fetches from, which follows the same rules as a push address and is shown as
   `base address`. The name must belong to exactly one configured remote.
+- With a base on another remote, `sign-branch` also asks the push address for its default branch and for the branch with the
+  name of the base. When neither of them nor the upstream branch has the parent of the signed commit, the preview shows a
+  line `warning:` right above the review line, because the push may publish commits before the base that the push remote does
+  not have. A fork that is behind gets this warning, too.
 - When a remote pushes to a fork through `pushurl`, the fork must have the base. Otherwise update the branch of the fork, or add
   the original repository as a remote of its own and use its branch, such as `--base upstream/main`.
 - A commit id as the base cannot be checked: the preview shows a line `warning:` right above the review line. Everything before

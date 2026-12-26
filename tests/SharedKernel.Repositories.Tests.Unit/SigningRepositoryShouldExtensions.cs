@@ -20,7 +20,9 @@ internal static class SigningRepositoryShouldExtensions
     public static void ShouldNeedAnotherReview(this CommandRun run)
     {
         run.ShouldFail(ToolExitCodes.NoResult, "Run the preview again and review it");
-        run.Output.ShouldBe(string.Empty, "Nothing is proposed that could pass for the reviewed preview.");
+        var others = run.Output.Split('\n').Where(static line => line.Length > 0 && !line.StartsWith("push address: ", StringComparison.Ordinal)
+            && !line.StartsWith("base address: ", StringComparison.Ordinal));
+        others.ShouldBeEmpty("Only the addresses are named, and nothing is proposed that could pass for the reviewed preview.");
     }
 
     /// <summary>Checks that a refused run signed and moved nothing.</summary>

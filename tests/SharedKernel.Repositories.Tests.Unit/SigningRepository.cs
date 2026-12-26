@@ -219,6 +219,10 @@ internal sealed class SigningRepository : IDisposable
         return Address.Replace(Path.GetFileName(Origin), name, StringComparison.Ordinal);
     }
 
+    /// <summary>Returns the push address of the bare remote with a user name that makes it as long as wanted.</summary>
+    public string AddressOfLength(int length) =>
+        Address.Replace("git@", new string('u', length - Address.Length + "git".Length) + "@", StringComparison.Ordinal);
+
     /// <summary>Adds and fetches a second remote <c>upstream</c> with the same commits, and returns its address.</summary>
     public async Task<string> AddUpstream()
     {
@@ -422,7 +426,7 @@ internal sealed class SigningRepository : IDisposable
         var reviewed = review != CurrentReview ? review : apply ? await ReviewHead(directory) : null;
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, reviewed, output, error, Cancellation);
+        var exitCode = await CommitSigner.SignHead(directory ?? Checkout, Host(), apply, reviewed, new SigningWriters(output, error), Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
@@ -432,7 +436,7 @@ internal sealed class SigningRepository : IDisposable
         var reviewed = review != CurrentReview ? review : apply ? await ReviewBranch(baseRevision) : null;
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, reviewed, output, error, Cancellation);
+        var exitCode = await CommitSigner.SignBranch(Checkout, baseRevision, Host(), apply, reviewed, new SigningWriters(output, error), Cancellation);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 

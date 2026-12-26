@@ -270,7 +270,7 @@ public sealed class CommitSignerReviewTests
 
         // Assert
         branch.ShouldSucceedQuietly();
-        branch.Output.ShouldStartWith("Nothing to sign: ", StringComparison.Ordinal);
+        branch.Output.ShouldStartWith($"push address: {repository.Address}\nNothing to sign: ", StringComparison.Ordinal);
         head.ShouldSucceedQuietly();
         head.Output.ShouldStartWith("Nothing to sign: ", StringComparison.Ordinal);
         recording.Calls().ShouldNotContain(static call =>

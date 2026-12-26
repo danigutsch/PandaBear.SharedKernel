@@ -27,29 +27,35 @@ internal sealed class SigningRemote
 
     /// <summary>Reads the push address of a configured remote.</summary>
     /// <exception cref="InvalidOperationException">
-    /// There is not exactly one address, it is not an accepted one, or Git would rewrite it to another one.
+    /// There is not exactly one address, it is not an accepted one or too long to review, or Git would rewrite it to another one.
     /// </exception>
     public static async Task<SigningRemote> OpenForPush(SigningGit git, string name, CancellationToken cancellationToken) =>
         await Open(git, name, "push address of the upstream", ["--push"], cancellationToken).ConfigureAwait(false);
 
     /// <summary>Reads the address that a configured remote fetches from, for a base that is only read there.</summary>
     /// <exception cref="InvalidOperationException">
-    /// There is not exactly one address, it is not an accepted one, or Git would rewrite it to another one.
+    /// There is not exactly one address, it is not an accepted one or too long to review, or Git would rewrite it to another one.
     /// </exception>
     public static async Task<SigningRemote> OpenForFetch(SigningGit git, string name, CancellationToken cancellationToken) =>
         await Open(git, name, $"address of the remote {name}", [], cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Returns the tip of a branch, and that of the base, or <see langword="null"/> for one that the remote does not have.</summary>
+    /// <summary>
+    /// Returns the tips of a branch, of the base and of the default branch, or <see langword="null"/> for one that the remote does not have.
+    /// </summary>
     /// <param name="target">The complete name of the branch.</param>
     /// <param name="baseBranch">The complete name of the base on the remote, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The branch is the default branch of the remote.</exception>
-    public async Task<(string? Tip, string? BaseTip)> ReadTips(string target, string? baseBranch, CancellationToken cancellationToken)
+    public async Task<(string? Tip, string? BaseTip, string? DefaultTip)> ReadTips(string target, string? baseBranch, CancellationToken cancellationToken)
     {
         var lines = await List(baseBranch is null ? ["HEAD", target] : ["HEAD", target, baseBranch], cancellationToken).ConfigureAwait(false);
-        return lines.Contains($"ref: {target}\tHEAD", StringComparer.Ordinal)
-            ? throw new InvalidOperationException("The default branch of the remote cannot be replaced.")
-            : (FindTip(lines, target), FindTip(lines, baseBranch));
+        if (lines.Contains($"ref: {target}\tHEAD", StringComparer.Ordinal))
+        {
+            throw new InvalidOperationException("The default branch of the remote cannot be replaced.");
+        }
+
+        string[] commits = [.. lines.Where(static line => !line.StartsWith("ref: ", StringComparison.Ordinal))];
+        return (FindTip(lines, target), FindTip(commits, baseBranch), FindTip(commits, "HEAD"));
     }
 
     /// <summary>Returns the tip of a branch, or <see langword="null"/> when the remote does not have it.</summary>
@@ -107,6 +113,7 @@ internal sealed class SigningRemote
                 + "and for https also without a user name, and keep credentials in a credential helper.");
         }
 
+        SigningPreview.RequireReviewable(kind, address);
         var remote = new SigningRemote(git, name, kind, address);
         await remote.RequireFinalAddress(cancellationToken).ConfigureAwait(false);
         return remote;

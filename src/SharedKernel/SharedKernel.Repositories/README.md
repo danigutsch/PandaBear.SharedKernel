@@ -56,7 +56,8 @@ foreach (var issue in links.Issues)
   off, also those of the person. What remains is the person's own configuration, such as the signing program, the
   credential helper and the SSH command. A signature counts only when the selected key made it and is trusted with a known
   validity, and the push goes only to an `https` or SSH address. A remote-tracking base must be in the branch that its
-  remote reports, and a base that is a commit id gets a warning in the preview. The push replaces only the reviewed remote
+  remote reports. A base that is a commit id, or that is on another remote and not confirmed by the push remote, gets a
+  warning in the preview. An address, branch or reference that is too long to review is refused. The push replaces only the reviewed remote
   commit, or creates a branch that does not exist. Output is limited to 1 MiB for each stream, a local call to 30 seconds, and signing or a call to the
   remote to five minutes.
 - `GitIndexFile.List` snapshots the regular staged files matching a set of Git pathspecs. It rejects a selected symbolic link, submodule or unresolved merge. A pre-commit hook can pass its active `GIT_INDEX_FILE` explicitly, including the temporary index of a partial commit. Call `Read` with a byte limit to obtain the captured blob after concurrent changes to the index or working tree. Git reads the object locally with replacement objects disabled.

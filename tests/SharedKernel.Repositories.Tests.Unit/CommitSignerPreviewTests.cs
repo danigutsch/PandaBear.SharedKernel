@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Repositories.Tests.Unit;
@@ -42,16 +43,19 @@ public sealed class CommitSignerPreviewTests
         await repository.ShouldHaveUnchangedTopic();
     }
 
-    [Fact]
-    public async Task The_addresses_are_named_before_a_connection_that_fails()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_addresses_are_named_before_a_connection_that_fails(bool apply)
     {
         // Arrange
         using var repository = await SigningRepository.WithPublishedTopic();
         var address = await repository.AddUpstream();
+        var review = apply ? await repository.ReviewBranch("upstream/main") : null;
         Directory.Move(repository.Origin, repository.At("moved.git"));
 
         // Act
-        var run = await repository.SignBranch(baseRevision: "upstream/main");
+        var run = await repository.SignBranch(apply, "upstream/main", review);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "Git ls-remote failed");
@@ -84,6 +88,132 @@ public sealed class CommitSignerPreviewTests
 
         // Assert
         lines.ShouldBe(["author: " + fits, "author: " + fits + "\\... (cut, 201 characters)", "author: " + new string('a', 197) + "\\... (cut, 198 characters)"]);
+    }
+
+    [Theory]
+    [InlineData("branch")]
+    [InlineData("base")]
+    [InlineData("base address")]
+    [InlineData("push remote")]
+    [InlineData("push target")]
+    [InlineData("push address")]
+    [InlineData("tracking reference")]
+    [InlineData("remote commit")]
+    [InlineData("commit")]
+    [InlineData("tree")]
+    [InlineData("parent")]
+    [InlineData("key")]
+    [InlineData("key format")]
+    public void A_detail_that_says_what_is_signed_or_where_it_goes_is_never_cut(string label)
+    {
+        // Arrange
+        var value = new string('a', 300);
+
+        // Act
+        var line = SigningPreview.Describe(label, value + "\u202e");
+
+        // Assert
+        line.ShouldBe($"{label}: {value}\\u202E");
+    }
+
+    [Fact]
+    public async Task An_address_at_the_limit_is_shown_as_a_whole()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var address = repository.AddressOfLength(200);
+        await repository.Git("remote", "set-url", "origin", address);
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
+        run.Output.ShouldStartWith($"push address: {address}\n", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("origin", "The push address of the upstream is too long to review")]
+    [InlineData("upstream", "The address of the remote upstream is too long to review")]
+    public async Task An_address_over_the_limit_is_refused(string remote, string expected)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.AddUpstream();
+        await repository.Git("remote", "set-url", remote, repository.AddressOfLength(201));
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "upstream/main");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, expected);
+        run.Output.ShouldBe(string.Empty, "No remote is contacted, so no address is named.");
+    }
+
+    [Theory]
+    [InlineData("branch.topic.merge", "refs/heads/", "push target")]
+    [InlineData("remote.origin.fetch", "+refs/heads/topic:refs/remotes/origin/", "tracking reference")]
+    public async Task A_destination_over_the_limit_is_refused(string setting, string prefix, string label)
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("config", setting, prefix + new string('n', 200));
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, $"The {label} is too long to review");
+        run.Output.ShouldBe(string.Empty);
+    }
+
+    [Fact]
+    public async Task A_push_remote_over_the_limit_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var remote = new string('r', 201);
+        await repository.Git("config", $"remote.{remote}.url", repository.Address);
+        await repository.Git("config", $"remote.{remote}.fetch", "+refs/heads/*:refs/remotes/origin/*");
+        await repository.Git("config", "branch.topic.remote", remote);
+
+        // Act
+        var run = await repository.SignBranch();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The push remote is too long to review");
+    }
+
+    [Fact]
+    public async Task A_branch_over_the_limit_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        await repository.Git("symbolic-ref", "HEAD", "refs/heads/" + new string('n', 200));
+
+        // Act
+        var head = await repository.SignHead();
+        var branch = await repository.SignBranch();
+
+        // Assert
+        head.ShouldFail(ToolExitCodes.NoResult, "The branch is too long to review");
+        branch.ShouldFail(ToolExitCodes.NoResult, "The branch is too long to review");
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_base_over_the_limit_is_refused()
+    {
+        // Arrange
+        using var repository = await SigningRepository.WithPublishedTopic();
+        var name = new string('n', 200);
+        await repository.Git("update-ref", "refs/remotes/origin/" + name, "main");
+
+        // Act
+        var run = await repository.SignBranch(baseRevision: "origin/" + name);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The base is too long to review");
     }
 
     [Fact]

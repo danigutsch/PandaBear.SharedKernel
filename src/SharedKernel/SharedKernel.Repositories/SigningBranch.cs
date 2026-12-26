@@ -35,12 +35,8 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
         var baseRemote = start.Branch is null || start.Remote == upstream.Remote
             ? null
             : await SigningRemote.OpenForFetch(git, start.Remote, cancellationToken).ConfigureAwait(false);
-        if (!apply)
-        {
-            await WriteAddresses(output, remote, baseRemote, cancellationToken).ConfigureAwait(false);
-        }
-
-        var remoteTip = await ReadTips(start, upstream, remote, baseRemote, cancellationToken).ConfigureAwait(false);
+        await WriteAddresses(output, remote, baseRemote, cancellationToken).ConfigureAwait(false);
+        (var remoteTip, start) = await ReadTips(start, upstream, remote, baseRemote, cancellationToken).ConfigureAwait(false);
         var history = await git.Read(["rev-list", "--reverse", start.Parent + ".." + original], cancellationToken).ConfigureAwait(false);
         var commits = history.ReplaceLineEndings("\n").Split('\n');
         if (commits.Length == 1 && remoteTip == original
@@ -81,25 +77,30 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
         await output.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Checks the base on its remote and returns the tip that the push may replace, or <see langword="null"/> when it creates the branch.</summary>
+    /// <summary>
+    /// Checks the base on its remote. Returns the tip that the push may replace, or <see langword="null"/> when it creates the
+    /// branch, and the base, with a warning when the push remote does not have it.
+    /// </summary>
     /// <exception cref="InvalidOperationException">The base is not published, or the fetched branch is gone.</exception>
-    private async Task<string?> ReadTips(
+    private async Task<(string? RemoteTip, SigningBase Start)> ReadTips(
         SigningBase start, SigningUpstream upstream, SigningRemote remote, SigningRemote? baseRemote, CancellationToken cancellationToken)
     {
-        var (remoteTip, baseTip) = await remote.ReadTips(upstream.Target, baseRemote is null ? start.Branch : null, cancellationToken).ConfigureAwait(false);
+        var (remoteTip, baseTip, defaultTip) = await remote.ReadTips(upstream.Target, start.Branch, cancellationToken).ConfigureAwait(false);
         if (remoteTip is null && upstream.FetchedTip is not null)
         {
             throw new InvalidOperationException(
                 "The selected remote branch no longer exists. To create it again, remove its tracking reference first, for example with git fetch --prune.");
         }
 
-        if (baseRemote is not null)
+        if (baseRemote is null)
         {
-            baseTip = await baseRemote.ReadTip(start.Branch!, cancellationToken).ConfigureAwait(false);
+            await start.RequirePublished(git, remote, baseTip, cancellationToken).ConfigureAwait(false);
+            return (remoteTip, start);
         }
 
-        await start.RequirePublished(git, baseRemote ?? remote, baseTip, cancellationToken).ConfigureAwait(false);
-        return remoteTip;
+        var confirmedTip = await baseRemote.ReadTip(start.Branch!, cancellationToken).ConfigureAwait(false);
+        await start.RequirePublished(git, baseRemote, confirmedTip, cancellationToken).ConfigureAwait(false);
+        return (remoteTip, await start.WarnUnlessPushed(git, [baseTip, defaultTip, remoteTip], cancellationToken).ConfigureAwait(false));
     }
 
     private SigningReview Describe(

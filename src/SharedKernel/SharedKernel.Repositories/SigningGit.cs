@@ -197,7 +197,7 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     }
 
     /// <summary>Returns the complete name of the branch that is checked out.</summary>
-    /// <exception cref="InvalidOperationException">No branch is checked out.</exception>
+    /// <exception cref="InvalidOperationException">No branch is checked out, or its name is too long to review.</exception>
     public async Task<string> ReadBranch(CancellationToken cancellationToken)
     {
         var result = await Query(["symbolic-ref", "--quiet", "HEAD"], cancellationToken).ConfigureAwait(false);
@@ -208,6 +208,7 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
         }
 
         await RequireReferenceName(branch, cancellationToken).ConfigureAwait(false);
+        SigningPreview.RequireReviewable("branch", branch);
         return branch;
     }
 
