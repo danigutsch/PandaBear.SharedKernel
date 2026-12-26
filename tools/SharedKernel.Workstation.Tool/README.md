@@ -13,7 +13,7 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman.exe`, `git`, and `pwsh` from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -22,7 +22,7 @@ The programs come from fixed paths, and only `podman.exe`, `git`, and `pwsh` fro
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
-| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need `git` on `PATH`, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
+| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
 | `private-files` | Linux or Windows |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
@@ -360,14 +360,18 @@ around it:
 `git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
 them itself. Otherwise it stops, so an identity is not lost.
 
-The three kinds that change a configuration write under the lock file of Git. They stop while that file exists, and never leave one
-behind. The newest `git.keptVersions` replaced versions stay in the recovery directory with the permissions `0600`, and each change removes the
+The three kinds that change a configuration write under the lock file of Git. They stop while another
+program has it, and remove it when the change ends, also when it fails. A run that is killed leaves `config.lock`, so Git refuses to change
+the configuration until the next `apply` removes the lock. The newest `git.keptVersions` replaced versions stay in the recovery directory with the permissions `0600`, and each change removes the
 older ones. A version can hold a secret, so remove it yourself when you withdraw one. A `rollback.*` file, which can hold a change of
 another program, always stays. On Linux a record there names each exchange first. The next `apply`
 finishes an interrupted one, and `plan` reports it.
 
 Git runs only for questions about these files. It gets a cleared environment with the home directory, reads no configuration of the system
 or of a repository, and has 30 seconds for each question. A message or a note never has the value of a helper or a password of an address.
+To learn which helper Git would ask, it gets the keys of your credential settings, which can have a password, in a temporary file that only
+your account can read. The file is removed after the question; a run that is killed can leave it in a `sharedkernel-workstation-*` directory of
+the temporary directory. A helper of your own never runs for this.
 
 ### PowerShell profile
 
@@ -382,6 +386,8 @@ the encoding. The target ends with `PowerShell/Microsoft.PowerShell_profile.ps1`
   be an absolute path with the same file name, and no directory on the way may be a link. On Windows this happens only when the home directory is the one of the account.
 - The block is put before the first statement that ends the script. PowerShell must be able to parse the profile before and after the change.
   Your profile is only parsed and never run.
+- `pwsh` gets a cleared environment with the few variables that it needs, and loads only its own modules. Paths are compared without
+  their case only on Windows.
 - Without `pwsh` the profile is not checked, and a note says so.
 
 ### Windows Terminal
@@ -394,7 +400,8 @@ have comments too.
 - `profiles` can have `defaults` and `list`. A profile of the list is found by `guid`, or without one by `source` and `name`. A profile without a
   `guid` is changed but never added, because Windows Terminal generates it.
 - When the source sets one side of `colorScheme`, a single scheme becomes the other side.
-- Every other member is replaced as a whole, and comments inside the replaced value are lost.
+- Every other member is replaced as a whole, and comments inside the replaced value can be lost.
+- The changed text is parsed again before it is written. The command stops when it does not hold exactly the merged settings.
 
 No test runs Git for Windows, Windows Terminal, or a profile with redirected documents on a real Windows.
 
@@ -430,8 +437,11 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
   error output; `plan` checks them.
 - The configuration names the files that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
   They need Linux or Windows, where that rule can be checked.
-- The receipt holds the revision, the SHA-256 of the declaration, and for each target the time of its last write and its inode. It has no
-  value, no digest of a value, and no length, so nobody can test a guess of a short secret with it.
+- The receipt holds the revision, the SHA-256 of the declaration, the path of each signing key that the host chose, and for each target its
+  inode, the time of its last write, and the time of its last change, which no program can set. It has no value, no digest of a value, and
+  no length, so nobody can test a guess of a short secret with it.
+- On Windows the receipt has only the time of the last write of each target. `status` there misses a change by a program that sets that
+  time back; `plan` finds it.
 - The revision is recorded as it is. Use the digest of the encrypted file, and never one of the decrypted text.
 - A file that is no longer declared stays, and so does its value. Other programs of your account can read all of these files.
 

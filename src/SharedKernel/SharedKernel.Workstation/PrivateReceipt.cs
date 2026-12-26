@@ -12,8 +12,13 @@ namespace SharedKernel.Workstation;
 /// <param name="Version">The version of the format.</param>
 /// <param name="Revision">The revision of the encrypted document.</param>
 /// <param name="Declaration">The digest of the declaration, which is public.</param>
-/// <param name="Files">The inode and the time of the last write of each target, by its path.</param>
-internal sealed record PrivateReceipt(int Version, string Revision, string Declaration, IReadOnlyDictionary<string, string> Files)
+/// <param name="Files">
+/// The identity of each target, by its path: the inode, the time of the last write, and the time of the last change. On Windows it is only the
+/// time of the last write.
+/// </param>
+/// <param name="SigningKeys">The path of the public signing key that the host chose for each target, by the path of the target.</param>
+internal sealed record PrivateReceipt(
+    int Version, string Revision, string Declaration, IReadOnlyDictionary<string, string> Files, IReadOnlyDictionary<string, string> SigningKeys)
 {
     /// <summary>Describes the files as they are now.</summary>
     /// <returns>The receipt, or <see langword="null"/> when a file is missing or is not private to its owner.</returns>
@@ -30,7 +35,7 @@ internal sealed record PrivateReceipt(int Version, string Revision, string Decla
             files[target] = identity;
         }
 
-        return new PrivateReceipt(1, revision, Digest(declaration), files);
+        return new PrivateReceipt(1, revision, Digest(declaration), files, Keys(declaration, home));
     }
 
     /// <summary>Returns the receipt as the content of its file.</summary>
@@ -56,8 +61,25 @@ internal sealed record PrivateReceipt(int Version, string Revision, string Decla
             return written;
         }
 
+        // WHY: A program can set the time of the last write, but not the time of the last change.
         var status = UnixFileStatus.ReadPath(location.Path);
-        return status is { IsOwnedByCurrentUser: true, Mode: HomeFileModes.OwnerOnly } ? FormattableString.Invariant($"{status.Inode:x}.{written}") : null;
+        return status is { IsOwnedByCurrentUser: true, Mode: HomeFileModes.OwnerOnly }
+            ? FormattableString.Invariant($"{status.Inode:x}.{written}.{status.ChangeTime.UtcTicks:x}")
+            : null;
+    }
+
+    private static Dictionary<string, string> Keys(PrivateFilesDeclaration declaration, string home)
+    {
+        Dictionary<string, string> keys = new(StringComparer.Ordinal);
+        foreach (var file in declaration.Files)
+        {
+            if (GitDeclaration.SigningKey(file.SigningKeys, home) is { } key)
+            {
+                keys[file.Target] = key;
+            }
+        }
+
+        return keys;
     }
 
     private static string Digest(PrivateFilesDeclaration declaration) => Convert.ToHexStringLower(

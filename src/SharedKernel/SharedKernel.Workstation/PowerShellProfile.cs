@@ -60,9 +60,11 @@ internal sealed class PowerShellProfile(PowerShellProgram program, PowerShellDec
     private static bool IsProfile(string? directory, string? name) =>
         string.Equals(name, FileName, StringComparison.OrdinalIgnoreCase) && string.Equals(directory, DirectoryName, StringComparison.OrdinalIgnoreCase);
 
-    private static string Slashed(string path) => path.Replace('\\', '/');
+    /// <summary>Returns a path with <c>/</c> separators. Elsewhere than on Windows a backslash is a part of a name.</summary>
+    private static string Slashed(string path) => OperatingSystem.IsWindows() ? path.Replace('\\', '/') : path;
 
-    private static bool IsSame(string first, string second) => string.Equals(Slashed(first), Slashed(second), StringComparison.OrdinalIgnoreCase);
+    private static bool IsSame(string first, string second) =>
+        string.Equals(Slashed(first), Slashed(second), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
     private static bool IsBelow(string home, string path) => path.StartsWith(home + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 
@@ -71,6 +73,7 @@ internal sealed class PowerShellProfile(PowerShellProgram program, PowerShellDec
     {
         if (!Path.IsPathFullyQualified(path)
             || path.Any(char.IsControl)
+            || (!OperatingSystem.IsWindows() && path.Contains('\\', StringComparison.Ordinal))
             || Path.GetFullPath(path) != path
             || !IsProfile(Path.GetFileName(Path.GetDirectoryName(path)), Path.GetFileName(path)))
         {

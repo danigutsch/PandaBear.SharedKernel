@@ -14,8 +14,8 @@ internal sealed class CommentedJson(ReadOnlyMemory<byte> source)
     /// <summary>Returns the text with other values. It can be called once.</summary>
     /// <param name="before">What the text holds.</param>
     /// <param name="after">
-    /// What it should hold. It has the members and the entries of <paramref name="before"/>, in their order and with more after them. An array
-    /// can also have become the member <c>list</c> of an object.
+    /// What it should hold. An object that lacks a member of <paramref name="before"/> and an array that lacks an entry are replaced as a whole,
+    /// with their comments. An array can also have become the member <c>list</c> of an object.
     /// </param>
     public byte[] Rewrite(JsonObject before, JsonObject after)
     {
@@ -40,7 +40,7 @@ internal sealed class CommentedJson(ReadOnlyMemory<byte> source)
 
         switch (before, after)
         {
-            case (JsonObject was, JsonObject next):
+            case (JsonObject was, JsonObject next) when was.All(member => next.ContainsKey(member.Key)):
                 VisitObject(ref reader, was, next);
                 break;
             case (JsonArray was, JsonArray next) when next.Count >= was.Count:

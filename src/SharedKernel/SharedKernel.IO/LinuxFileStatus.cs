@@ -16,6 +16,10 @@ internal readonly struct LinuxFileStatus
     [FieldOffset(28)] public readonly ushort Mode;
     /// <summary>Inode number within the device.</summary>
     [FieldOffset(32)] public readonly ulong Inode;
+    /// <summary>Whole seconds of the last change of the content or the metadata since the start of 1970.</summary>
+    [FieldOffset(96)] public readonly long ChangeSeconds;
+    /// <summary>Nanoseconds after <see cref="ChangeSeconds"/>.</summary>
+    [FieldOffset(104)] public readonly uint ChangeNanoseconds;
     [FieldOffset(136)] private readonly uint deviceMajor;
     [FieldOffset(140)] private readonly uint deviceMinor;
 

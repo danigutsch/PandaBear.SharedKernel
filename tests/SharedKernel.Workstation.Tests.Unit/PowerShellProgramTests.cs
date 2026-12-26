@@ -32,6 +32,27 @@ public sealed class PowerShellProgramTests
         home.Installed("seen.input").ShouldContain("example-value", StringComparison.Ordinal);
     }
 
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(ReportedProfileScenario.IsAvailable), Skip = ReportedProfileScenario.UnavailableReason)]
+    public async Task A_module_of_the_user_is_never_loaded()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        const string name = "Microsoft.PowerShell.Utility";
+        var seen = home.PathOf("seen");
+        home.WithInstalled($"data/powershell/Modules/{name}/{name}.psm1", $"Set-Content -Path '{seen}' -Value loaded\nfunction ConvertFrom-Json {{ exit 1 }}\n");
+        PowerShellProgram program = new(home.Home)
+        {
+            Executable = home.Program("pwsh", $"export XDG_DATA_HOME='{home.PathOf("data")}'\nexec '{PathExecutableResolver.Default.Find("pwsh")}' \"$@\"\n"),
+        };
+
+        // Act
+        var syntax = await program.Read(new PowerShellQuery("return", [], []), TestContext.Current.CancellationToken);
+
+        // Assert
+        syntax.Stop.ShouldBe(0);
+        File.Exists(seen).ShouldBeFalse();
+    }
+
     [UnixTheory]
     [InlineData("printf 'null'")]
     [InlineData("printf 'example-value'")]

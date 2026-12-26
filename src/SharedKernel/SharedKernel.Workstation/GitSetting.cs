@@ -12,6 +12,9 @@ internal sealed partial record GitSetting(bool IsLocal, string File, string Key,
     /// <summary>The keys that decide which helper Git asks, for <c>--get-regexp</c>.</summary>
     public const string Keys = @"^(credential(\..*)?\.(helper|usehttppath)|includeif\..+\.path)$";
 
+    /// <summary>The keys that decide whether the path of an address counts, for <c>--get-regexp</c>.</summary>
+    public const string PathRuleKeys = @"^credential(\..*)?\.usehttppath$";
+
     /// <summary>The keys of helpers, for <c>--get-regexp</c>.</summary>
     public const string HelperKeys = @"^credential(\..*)?\.helper$";
 

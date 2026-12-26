@@ -14,13 +14,16 @@ internal sealed class PowerShellProgram(string home)
     private const string Unknown = "PowerShell gave an answer about the installed profile that is not known.";
 
     private const string AskProfile = """
+        $env:PSModulePath = "$PSHOME/Modules"
         $ErrorActionPreference = 'Stop'
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         [Console]::Write($PROFILE.CurrentUserCurrentHost)
         """;
 
-    // WHY: The script of the user arrives as data on standard input. Only the parser reads it.
+    // WHY: The script of the user arrives as data on standard input. Only the parser reads it. PowerShell looks for the module of a command
+    // among those of the user first, so the path names only its own modules before the first command.
     private const string AskSyntax = """
+        $env:PSModulePath = "$PSHOME/Modules"
         $ErrorActionPreference = 'Stop'
         [Console]::InputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         $query = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
@@ -44,9 +47,14 @@ internal sealed class PowerShellProgram(string home)
             $command = $statement.PipelineElements[0]
             if ($command -isnot [System.Management.Automation.Language.CommandAst] -or $command.InvocationOperator -ne 'Dot' -or $command.CommandElements.Count -ne 1) { continue }
             if ($command.CommandElements[0] -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { continue }
-            $path = $command.CommandElements[0].Value.Replace('\', '/')
+            $path = $command.CommandElements[0].Value
+            $comparer = [StringComparer]::Ordinal
+            if ($IsWindows) {
+                $path = $path.Replace('\', '/')
+                $comparer = [StringComparer]::OrdinalIgnoreCase
+            }
             for ($i = 0; $i -lt $query.paths.Count; $i++) {
-                if ([StringComparer]::OrdinalIgnoreCase.Equals($path, $query.paths[$i])) { $null = $sources.Add($i) }
+                if ($comparer.Equals($path, $query.paths[$i])) { $null = $sources.Add($i) }
             }
         }
         [Console]::Write((ConvertTo-Json -Compress -InputObject @{ comments = $comments; sources = @($sources); stop = $stop }))
@@ -105,23 +113,29 @@ internal sealed class PowerShellProgram(string home)
             CreateNoWindow = true,
             WorkingDirectory = Path.GetPathRoot(home)!,
         };
-        if (!OperatingSystem.IsWindows())
+        var runtime = start.Environment.TryGetValue("DOTNET_ROOT", out var root) ? root : null;
+        start.Environment.Clear();
+        foreach (var (name, value) in OperatingSystem.IsWindows() ? PowerShellEnvironment.Current().Variables(cache) : UnixVariables(cache))
         {
-            var runtime = start.Environment.TryGetValue("DOTNET_ROOT", out var root) ? root : null;
-            start.Environment.Clear();
-            start.Environment["HOME"] = home;
-            start.Environment["PATH"] = "/usr/bin:/bin";
-            start.Environment["XDG_CACHE_HOME"] = cache;
-            start.Environment["XDG_DATA_HOME"] = cache;
-            if (runtime is not null)
-            {
-                // WHY: PowerShell that is installed as a .NET tool finds its runtime there.
-                start.Environment["DOTNET_ROOT"] = runtime;
-            }
+            start.Environment[name] = value;
+        }
+
+        if (runtime is not null)
+        {
+            // WHY: PowerShell that is installed as a .NET tool finds its runtime there.
+            start.Environment["DOTNET_ROOT"] = runtime;
         }
 
         start.Environment["POWERSHELL_TELEMETRY_OPTOUT"] = "1";
         start.Environment["POWERSHELL_UPDATECHECK"] = "Off";
         return start;
     }
+
+    private Dictionary<string, string> UnixVariables(string cache) => new()
+    {
+        ["HOME"] = home,
+        ["PATH"] = "/usr/bin:/bin",
+        ["XDG_CACHE_HOME"] = cache,
+        ["XDG_DATA_HOME"] = cache,
+    };
 }

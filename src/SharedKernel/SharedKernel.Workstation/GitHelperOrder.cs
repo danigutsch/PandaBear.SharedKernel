@@ -25,12 +25,12 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
             note($"{setting.File} has the key {setting.ShownKey} without a value, which Git refuses. Give the key a value or remove it.");
         }
 
-        // WHY: A key with a password must not become an argument. Git still reports such a setting when it chooses the helper.
-        foreach (var rule in settings.Where(static setting => setting is { IsHelper: false, IsConditional: false } && setting.ShownKey == setting.Key))
+        // WHY: A key can have a password, so the question has a pattern for all of them and never a key as an argument.
+        foreach (var file in settings.Where(static setting => setting is { IsHelper: false, IsConditional: false }).Select(static setting => setting.File).Distinct())
         {
-            if (await git.Refusal(rule.File, ["--type=bool", "--get-all", rule.Key], cancellationToken).ConfigureAwait(false) is { } reason)
+            if (await git.Refusal(file, ["--type=bool", "--get-regexp", GitSetting.PathRuleKeys], cancellationToken).ConfigureAwait(false) is { } reason)
             {
-                throw new InvalidOperationException($"Git refuses a credential setting of {rule.File}: {reason}");
+                throw new InvalidOperationException($"Git refuses a credential setting of {file}: {reason}");
             }
         }
 

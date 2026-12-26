@@ -57,6 +57,12 @@ public sealed class UnixFileStatus
     /// <summary>Gets the number of the entry within its filesystem.</summary>
     public ulong Inode { get; }
 
+    /// <summary>
+    /// Gets when the content, the permissions, the owner, or a name of the entry last changed, in steps of 100 nanoseconds. The kernel sets
+    /// it, and a program that sets the time of the last write back moves this one. The clock of the file system can be coarser.
+    /// </summary>
+    public DateTimeOffset ChangeTime { get; internal init; }
+
     /// <summary>Gets a value indicating whether <see cref="Mode"/> gives the group and others no permission.</summary>
     public bool IsOwnerOnly => (Mode & GroupAndOthers) == 0;
 

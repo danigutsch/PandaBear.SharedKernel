@@ -58,6 +58,37 @@ public sealed class ReportedProfileTests
         observation.Reason!.ShouldEndWith("which would run it again. Remove that line first.", StringComparison.Ordinal);
     }
 
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    public async Task A_reported_path_that_differs_only_in_case_is_another_file()
+    {
+        // Arrange
+        using ReportedProfileScenario profiles = new();
+        const string reported = "documents/PowerShell/" + Name;
+
+        // Act
+        var report = await StepRun.Apply(profiles.Step(profiles.Home.PathOf(reported)));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        profiles.Home.Installed(reported).ShouldBe($". '{profiles.Home.PathOf(Target)}'\r\n");
+    }
+
+    [Fact(SkipType = typeof(ReportedProfileScenario), SkipUnless = nameof(IsAvailable), Skip = UnavailableReason)]
+    public async Task A_line_that_runs_a_path_of_another_case_does_not_run_the_managed_profile()
+    {
+        // Arrange
+        using ReportedProfileScenario profiles = new();
+        var other = PowerShellProfile.Source(profiles.Home.PathOf("documents/PowerShell/" + Name));
+        var step = profiles.WithRedirected(other + "\n").Step(profiles.Redirected);
+
+        // Act
+        _ = await StepRun.Apply(step);
+
+        // Assert
+        var content = await File.ReadAllTextAsync(profiles.Redirected, TestContext.Current.CancellationToken);
+        content.ShouldBe($"{other}\n. '{profiles.Home.PathOf(Target)}'\n");
+    }
+
     [LinuxTheory]
     [InlineData("")]
     [InlineData("PowerShell/" + Name)]
@@ -65,6 +96,7 @@ public sealed class ReportedProfileTests
     [InlineData("/example/" + Name)]
     [InlineData("/example/../PowerShell/" + Name)]
     [InlineData("/example\\n/PowerShell/" + Name)]
+    [InlineData("/example\\\\two/PowerShell/" + Name)]
     public async Task A_path_that_is_no_profile_is_not_used(string reported)
     {
         // Arrange

@@ -144,6 +144,31 @@ public sealed class GitHelperOrderTests
         notes.ShouldNotContain("example-command", StringComparison.Ordinal);
     }
 
+    [UnixTheory]
+    [InlineData("https://git.example.invalid")]
+    [InlineData("https://one:example-password@git.example.invalid")]
+    public async Task A_setting_that_git_refuses_is_never_an_argument(string scope)
+    {
+        // Arrange
+        using GitScenario git = new();
+        var seen = git.Home.PathOf("seen");
+        git.WithConfig($"[credential \"{scope}\"]\n usehttppath = example\n");
+        GitProgram program = new(git.Home.Home)
+        {
+            Executable = git.Home.Program("git", $"printf '%s\\n' \"$@\" >> '{seen}'\nexec /usr/bin/git \"$@\"\n"),
+        };
+        GitHelperOrder order = new(program, new GitCredentialDeclaration(Address, "helper", "reset"), static _ => { });
+        Func<Task> decide = async () => await order.Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await decide.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldStartWith($"Git refuses a credential setting of {git.Home.PathOf(Config)}: ", StringComparison.Ordinal);
+        exception.Message.ShouldNotContain("example-password", StringComparison.Ordinal);
+        git.Home.Installed("seen").ShouldNotContain("git.example.invalid", StringComparison.Ordinal);
+    }
+
     [UnixFact]
     public async Task A_helper_key_without_a_value_is_reported_and_is_no_helper()
     {
