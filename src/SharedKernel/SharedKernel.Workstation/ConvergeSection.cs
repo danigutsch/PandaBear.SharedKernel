@@ -29,6 +29,7 @@ internal sealed class ConvergeSection(string name, Func<IConvergenceStep> create
     {
         Requires = [.. Requires.Where(names.Contains)],
         Platform = Platform,
+        MayElevate = MayElevate,
         Prepare = Prepare,
     };
 

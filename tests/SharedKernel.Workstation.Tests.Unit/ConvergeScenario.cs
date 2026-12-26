@@ -81,6 +81,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets the root of the repository, which is the home directory and the root of the system too.</summary>
     public string Root => _root.Path;
 
+    /// <summary>Gets or sets another path that leads to the root, which a run then gets.</summary>
+    public string? Link { get; set; }
+
     /// <summary>Gets the runner of every program.</summary>
     public ScriptedProcessRunner Runner { get; }
 
@@ -168,7 +171,7 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Runs every section.</summary>
     public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken cancellationToken)
     {
-        WorkstationConverge converge = new(Root, Host)
+        WorkstationConverge converge = new(Link ?? Root, Host)
         {
             AllowElevation = AllowElevation,
             Distribution = Distribution,

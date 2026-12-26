@@ -70,6 +70,33 @@ public sealed class WorkstationConvergeTests
     }
 
     [LinuxFact]
+    public async Task A_link_to_the_root_that_changes_after_the_read_does_not_redirect_a_step()
+    {
+        // Arrange
+        using TemporaryDirectory other = new();
+        using ConvergeScenario host = new(
+            Account, """ "systemFiles": { "files": [{ "source": "greeter", "target": "/etc/dconf/db/example.d/50-greeter" }] } """);
+        host.Write("greeter", "[org/example]\n");
+        var link = Path.Join(other.Path, "link");
+        Directory.CreateSymbolicLink(link, host.Root);
+        host.Link = link;
+        host.Running = command =>
+        {
+            if (command == "/usr/bin/id -u")
+            {
+                File.Delete(link);
+                Directory.CreateSymbolicLink(link, other.Path);
+            }
+        };
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        Outcomes(report).ShouldBe(["account: Changes", "system-files: Changes"]);
+    }
+
+    [LinuxFact]
     public async Task A_section_that_is_not_declared_does_not_run()
     {
         // Arrange
@@ -140,7 +167,7 @@ public sealed class WorkstationConvergeTests
     public async Task Wsl_sections_on_a_physical_host_are_named_and_hold_back_nothing()
     {
         // Arrange
-        using ConvergeScenario host = new(Wsl, Listener);
+        using ConvergeScenario host = new(Listener, """ "wsl": { "conf": { "boot": { "systemd": "true" } }, "journal": { "SystemMaxUse": "1G" } } """);
         host.Write("hardening.conf", "AllowUsers {account}\n");
         host.Write("run/systemd/system/example", string.Empty);
 
@@ -149,7 +176,11 @@ public sealed class WorkstationConvergeTests
 
         // Assert
         Outcomes(report).ShouldBe(["ssh-listener: Changes"]);
-        report.Notes.ShouldBe(["wsl-conf: not run by converge, because it needs a WSL distribution"]);
+        report.Notes.ShouldBe(
+        [
+            "wsl-conf: not run by converge, because it needs a WSL distribution",
+            "wsl-journal: not run by converge, because it needs a WSL distribution",
+        ]);
     }
 
     [LinuxFact]

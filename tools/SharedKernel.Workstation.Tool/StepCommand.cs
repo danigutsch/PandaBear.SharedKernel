@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.Convergence;
 using SharedKernel.InputNormalization;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
@@ -22,8 +23,10 @@ internal static class StepCommand
         Func<StepRequest, CancellationToken, Task<int>> run,
         bool checksAccessOnWindows = false) => CreateModes(command, workingDirectory, options, async (mode, cancellationToken) =>
         {
-            var configuration = await WorkstationCommandLine.Configuration(mode.Root, checksAccessOnWindows, cancellationToken).ConfigureAwait(false);
-            return await run(new StepRequest(configuration, mode), cancellationToken).ConfigureAwait(false);
+            // WHY: The step takes its files from the path that the configuration was read from, also when a link to it changes meanwhile.
+            var resolved = mode with { Root = FilePaths.ResolveLinks(mode.Root) };
+            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, checksAccessOnWindows, cancellationToken).ConfigureAwait(false);
+            return await run(new StepRequest(configuration, resolved), cancellationToken).ConfigureAwait(false);
         });
 
     /// <summary>Creates a command with <c>plan</c> and <c>apply</c> below it, whose work reads the configuration itself.</summary>

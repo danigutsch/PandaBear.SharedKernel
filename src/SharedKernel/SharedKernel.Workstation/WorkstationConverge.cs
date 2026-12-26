@@ -52,7 +52,9 @@ public sealed class WorkstationConverge
     /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
     public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken cancellationToken)
     {
-        var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(_root), cancellationToken).ConfigureAwait(false);
+        // WHY: A link to the root that changes after the check of the configuration would lead a later step to other files.
+        var root = FilePaths.ResolveLinks(_root);
+        var configuration = await WorkstationConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         var isWsl = _host.IsLinux && await WslHost.IsWsl(_host.SystemRoot, cancellationToken).ConfigureAwait(false);
 
         // WHY: One runner for every step of root lets sudo forget the credentials of all of them. The variable matters only to the program that installs packages.
@@ -60,7 +62,7 @@ public sealed class WorkstationConverge
         {
             NonInteractive = !apply,
         };
-        WorkstationSteps steps = new(configuration, _root, _host, apply, AllowElevation ? sudo : null);
+        WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? sudo : null);
         HomeFilesStep? homeFiles = null;
         ConvergeSection[] declared = [.. Sections(configuration, steps, () => homeFiles = steps.HomeFiles(), sudo)];
         ConvergeSection[] present = [.. declared.Where(IsForHost)];

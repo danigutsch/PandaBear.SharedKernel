@@ -203,20 +203,25 @@ public sealed class ConvergeCommandTests
             "power: not run by converge, because it needs Windows\nssh-client: not run by converge, because it needs a decrypted document\n");
     }
 
-    [Fact]
-    public async Task A_section_of_windows_is_refused_without_an_elevated_process()
+    [Theory]
+    [InlineData(false, ToolExitCodes.NoResult, "refused")]
+    [InlineData(true, ToolExitCodes.Success, "applied")]
+    public async Task A_section_of_windows_exits_0_only_in_an_elevated_process(bool isElevated, int exitCode, string outcome)
     {
         // Arrange
+        FakePowerStore store = new();
         using ConvergeScenario host = new(Power);
         host.Harness.IsWindows = true;
-        host.Harness.PowerStore = new FakePowerStore();
+        host.Harness.IsElevated = isElevated;
+        host.Harness.PowerStore = store;
 
         // Act
         var run = await host.Apply(Elevate);
 
         // Assert
-        run.ExitCode.ShouldBe(ToolExitCodes.NoResult, run.Error);
-        Outcomes(run).ShouldBe(["power: refused"]);
+        run.ExitCode.ShouldBe(exitCode, run.Error);
+        Outcomes(run).ShouldBe([$"power: {outcome}"]);
+        store.IsActivated.ShouldBe(isElevated);
     }
 
     [Theory]

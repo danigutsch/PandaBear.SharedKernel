@@ -22,7 +22,10 @@ public sealed class WorkstationSteps
 
     /// <summary>Creates the steps of a plan or an apply.</summary>
     /// <param name="configuration">The configuration. It must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, which nothing here checks.</param>
-    /// <param name="root">The absolute root of the repository.</param>
+    /// <param name="root">
+    /// The absolute root of the repository, with its symbolic links resolved by the caller: the same path that the configuration was read from.
+    /// A step refuses a source below a path that still has a link.
+    /// </param>
     /// <param name="host">The host.</param>
     /// <param name="apply">Whether the steps change the host.</param>
     /// <param name="sudo">
@@ -44,11 +47,11 @@ public sealed class WorkstationSteps
 
     /// <summary>Creates the step of <c>homeFiles</c>.</summary>
     /// <param name="assets">
-    /// The absolute directory of the sources, or <see langword="null"/> for the root. The links in its own path are resolved, so that only links
-    /// below it are refused.
+    /// The absolute directory of the sources, or <see langword="null"/> for the root. The links in the path of the directory are resolved, so
+    /// that only links below it are refused.
     /// </param>
     public HomeFilesStep HomeFiles(string? assets = null) => new(
-        Required(_configuration.HomeFiles, "homeFiles"), FilePaths.ResolveLinks(assets ?? _root), _host.RequireHome());
+        Required(_configuration.HomeFiles, "homeFiles"), assets is null ? _root : FilePaths.ResolveLinks(assets), _host.RequireHome());
 
     /// <summary>Creates the step of <c>wsl.conf</c>.</summary>
     public IConvergenceStep WslConf() => new WslConfStep(
@@ -76,7 +79,7 @@ public sealed class WorkstationSteps
     {
         var declaration = Required(_configuration.SystemFiles, "systemFiles");
         RequireOwnSources(declaration);
-        return new SystemFilesStep(declaration, FilePaths.ResolveLinks(_root), _host.RuntimeDirectory, _host.Observer, Privileged("system-files"))
+        return new SystemFilesStep(declaration, _root, _host.RuntimeDirectory, _host.Observer, Privileged("system-files"))
         {
             SystemRoot = _host.SystemRoot,
         };
@@ -122,7 +125,7 @@ public sealed class WorkstationSteps
         // WHY: The keys that decide whether the server listens are those of the account that runs the command.
         return declaration.Account == _host.Account
             ? new SshListenerStep(
-                declaration, FilePaths.ResolveLinks(_root), _host.RequireHome(), _host.RuntimeDirectory, _host.Observer, Privileged("ssh-listener"))
+                declaration, _root, _host.RequireHome(), _host.RuntimeDirectory, _host.Observer, Privileged("ssh-listener"))
             {
                 SystemRoot = _host.SystemRoot,
             }
