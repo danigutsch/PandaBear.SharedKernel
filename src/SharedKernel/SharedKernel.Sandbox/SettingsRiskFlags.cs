@@ -6,4 +6,5 @@ namespace SharedKernel.Sandbox;
 /// <param name="RemoveDenyRead">Accept removing entries from <c>denyRead</c>.</param>
 /// <param name="BroadWrite">Accept an <c>allowWrite</c> entry for the home folder, a folder above it, or a top-level system folder.</param>
 /// <param name="SensitiveWrite">Accept an <c>allowWrite</c> entry for shell startup files, ssh and gpg folders, autostart, or git hooks and configuration.</param>
-public sealed record SettingsRiskFlags(bool AllowAllUnixSockets, bool ExcludedCommands, bool RemoveDenyRead, bool BroadWrite = false, bool SensitiveWrite = false);
+/// <param name="GitConfiguration">Accept a <c>gitConfiguration</c> key that is not known to be harmless.</param>
+public sealed record SettingsRiskFlags(bool AllowAllUnixSockets, bool ExcludedCommands, bool RemoveDenyRead, bool BroadWrite = false, bool SensitiveWrite = false, bool GitConfiguration = false);

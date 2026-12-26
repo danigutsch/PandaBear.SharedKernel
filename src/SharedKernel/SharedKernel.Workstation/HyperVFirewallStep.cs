@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.NetworkInformation;
-using System.Text;
 using SharedKernel.Convergence;
 using SharedKernel.Processes;
 
@@ -95,15 +94,7 @@ public sealed class HyperVFirewallStep : IConvergenceStep
 
     private async Task<string[]> Addresses(CancellationToken cancellationToken)
     {
-        var wsl = HostProgram.StartInfo(Path.Join(Environment.SystemDirectory, "wsl.exe"), "--list", "--quiet");
-        wsl.StandardOutputEncoding = Encoding.UTF8;
-        wsl.Environment["WSL_UTF8"] = "1";
-        var registered = HostProgram.Lines(await HostProgram.Output(_runner, wsl, "wsl --list", cancellationToken).ConfigureAwait(false));
-        if (!registered.Contains(_distribution, StringComparer.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException($"The WSL distribution {_distribution} is not registered for this account.");
-        }
-
+        await WslDistributions.Require(_runner, _distribution, cancellationToken).ConfigureAwait(false);
         var command = HostProgram.StartInfo(_declaration.LocalAddressCommand[0], [.. _declaration.LocalAddressCommand.Skip(1)]);
         var reported = HostProgram.Lines(await HostProgram.Output(_runner, command, "The local address command", cancellationToken).ConfigureAwait(false));
         return Confirmed(reported);

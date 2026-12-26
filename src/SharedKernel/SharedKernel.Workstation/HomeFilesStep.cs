@@ -14,6 +14,7 @@ public sealed class HomeFilesStep : IConvergenceStep
     private readonly string _assets;
     private readonly string _home;
     private readonly Dictionary<string, HomeFileRule> _rules;
+    private readonly List<string> _notes = [];
 
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The files and links.</param>
@@ -34,15 +35,22 @@ public sealed class HomeFilesStep : IConvergenceStep
         _assets = assets;
         _home = HomeDescent.Normalize(home);
         Dictionary<string, string> variables = new(declaration.Variables, StringComparer.Ordinal) { [TemplateText.Home] = _home };
-        _rules = HomeFileKinds.Rules(variables, kinds ?? new Dictionary<string, IHomeFileKind>());
+        _rules = HomeFileKinds.Rules(declaration, variables, _notes.Add, kinds ?? new Dictionary<string, IHomeFileKind>());
     }
 
     /// <inheritdoc />
     public string Name => "home-files";
 
+    /// <summary>
+    /// Gets what the last observation found that the user should know and that needs no change of the step, such as a credential helper that
+    /// Git never asks. A note never has the value of a setting.
+    /// </summary>
+    public IReadOnlyList<string> Notes => _notes;
+
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {
+        _notes.Clear();
         List<PlannedChange?> changes = [];
         for (var index = 0; index < _declaration.Files.Count; index++)
         {
@@ -51,18 +59,18 @@ public sealed class HomeFilesStep : IConvergenceStep
                 ? known
                 : throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture, $"files[{index}].kind {file.Kind} is not known. The kinds are {string.Join(", ", _rules.Keys)}."));
-            changes.Add(await About(file.Target, async () => await Plan(file, rule, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            changes.AddRange(await About(file.Target, async () => await Plan(file, rule, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         }
 
         foreach (var (target, text) in Links())
         {
-            changes.Add(await About(target, () => Task.FromResult(new HomeLinkWrite(Descent(target), text).Plan())).ConfigureAwait(false));
+            changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([new HomeLinkWrite(Descent(target), text).Plan()])).ConfigureAwait(false));
         }
 
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
     }).ConfigureAwait(false);
 
-    private static async Task<PlannedChange?> About(string target, Func<Task<PlannedChange?>> plan)
+    private static async Task<IReadOnlyList<PlannedChange?>> About(string target, Func<Task<IReadOnlyList<PlannedChange?>>> plan)
     {
         try
         {
@@ -82,23 +90,10 @@ public sealed class HomeFilesStep : IConvergenceStep
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);
 
-    private async Task<PlannedChange?> Plan(HomeFile file, HomeFileRule rule, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PlannedChange?>> Plan(HomeFile file, HomeFileRule rule, CancellationToken cancellationToken)
     {
-        if (OperatingSystem.IsWindows() && file.Kind == HomeFileKinds.Private)
-        {
-            throw new InvalidOperationException("The kind private needs the file permissions of Linux or macOS.");
-        }
-
         var source = await Source(file, cancellationToken).ConfigureAwait(false);
-        var descent = Descent(file.Target);
-        var installed = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
-        if (rule.KeepsExisting && installed is not null)
-        {
-            return null;
-        }
-
-        var content = await rule.Kind.Render(new HomeFileContext(_home, file, source, installed?.Content), cancellationToken).ConfigureAwait(false);
-        return new HomeWrite(descent, installed, content, rule.Access, file.Executable).Plan();
+        return await new HomeFilePlan(rule, _declaration.Git).Changes(file, Descent(file.Target), source, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ReadOnlyMemory<byte>> Source(HomeFile file, CancellationToken cancellationToken)

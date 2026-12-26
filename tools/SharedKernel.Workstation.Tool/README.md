@@ -6,13 +6,14 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
-files and links of the home directory, the hosts of the SSH client, and the keys and the listener of the SSH server. It also
+files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
+engine that Windows reaches through TLS, the settings of a WSL distribution, and files below `/etc`. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, never from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -21,10 +22,18 @@ The programs come from fixed paths, never from `PATH`. Each command needs only i
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
-| `home-files` | Nothing; links and the kind `private` need Linux or macOS |
+| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credential` is set, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
+| `private-files` | Linux or Windows |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
+| `engine` on Linux | A running user manager, a rootless Podman with `podman.socket`, and `/usr/bin/socat` with OpenSSL |
+| `engine` on Windows | WSL with the declared distribution, and `podman.exe` on `PATH` |
+| `engine identity` | Linux or Windows |
+| `wsl conf` | A WSL distribution with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
+| `wsl journal` | The same, with systemd |
+| `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
+| `system-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR`; `/usr/bin/dconf` only for `updateDconf` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -54,23 +63,54 @@ dotnet workstation libvirt-network plan
 dotnet workstation libvirt-network apply --allow-elevation
 dotnet workstation home-files plan
 dotnet workstation home-files apply --assets ../machine-config/files
+dotnet workstation private-files status --revision 0123abcd
+dotnet workstation private-files plan --revision 0123abcd
+dotnet workstation private-files apply --revision 0123abcd
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
 dotnet workstation authorized-keys apply --device example-desk
 dotnet workstation ssh-listener plan
 dotnet workstation ssh-listener apply --allow-elevation
+dotnet workstation engine identity plan
+dotnet workstation engine identity apply
+dotnet workstation engine plan
+dotnet workstation engine apply
+dotnet workstation wsl conf plan
+dotnet workstation wsl conf apply --allow-elevation
+dotnet workstation wsl journal plan
+dotnet workstation wsl journal apply --allow-elevation
+dotnet workstation wsl health
+dotnet workstation wsl health --notify
+dotnet workstation system-files plan
+dotnet workstation system-files apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw`, `libvirt-network`, and `ssh-listener` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
+`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, and `system-files` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
 root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
+
+The configuration decides what root does. These commands, for a plan and an apply, `wsl health --notify`, whose secret goes to an
+address of the configuration, and `private-files`, whose secrets go to its targets, therefore refuse it unless all of this is true:
+
+- `.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
+  others, and are not links. Only the path that `--root` names may lead through links.
+- Every directory above the root, up to `/`, belongs to your account or root and is not writable by the group or others. A sticky one,
+  such as `/tmp`, is accepted when the root belongs to your account.
+
+A checkout made with a umask of 002 is refused: run `chmod g-w` on the file and the directories, and use a umask of 022 when you update
+that checkout. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
+
+On Windows, `private-files` always has this rule, and `power` and `hyperv-firewall` have it in an elevated terminal: only your account, the administrators, and the system
+may be able to change the file, `.config`, and the root, and none of them may be a link. The directories above the root are not checked
+there, because Windows lets every account create directories on a drive. Keep the checkout below your user profile. Without an elevated
+terminal `power` and `hyperv-firewall` change nothing and check nothing of this. The tests of this rule run only on Windows.
 
 ## GitHub CLI bridge
 
@@ -151,7 +191,10 @@ error. Every section is optional, and a command fails when its section is missin
     "localAddressCommand": ["C:\\Program Files\\Example\\overlay.exe", "addresses"]
   },
   "ufw": {
-    "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }]
+    "rules": [
+      { "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] },
+      { "port": "9000/tcp", "action": "allow", "from": "192.0.2.0/24" }
+    ]
   },
   "libvirtNetworks": {
     "connection": "qemu:///system",
@@ -171,10 +214,35 @@ error. Every section is optional, and a command fails when its section is missin
     "variables": { "editor": "vi" },
     "files": [
       { "source": "bin/example.sh", "target": ".local/bin/example", "kind": "managed", "executable": true, "alias": "ex" },
-      { "source": "example/settings.json", "target": ".config/example/settings.json", "kind": "merge-json" }
+      { "source": "example/settings.json", "target": ".config/example/settings.json", "kind": "merge-json" },
+      { "source": "git/defaults", "target": ".config/example/git-defaults", "kind": "managed" },
+      { "source": "git/helper", "target": ".config/example/git-helper", "kind": "git-credential" },
+      { "source": "git/reset", "target": ".config/example/git-reset", "kind": "managed" },
+      { "source": "git/defaults", "target": ".config/git/config", "kind": "git-home" },
+      { "source": "example/profile.ps1", "target": "Documents/PowerShell/Microsoft.PowerShell_profile.ps1", "kind": "powershell-profile" }
     ],
     "linkDirectory": ".local/bin",
-    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }]
+    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }],
+    "git": {
+      "recovery": ".example-recovery",
+      "defaults": ".config/example/git-defaults",
+      "identity": ".config/example/git-identity",
+      "credential": {
+        "address": "https://git.example.invalid",
+        "helper": ".config/example/git-helper",
+        "reset": ".config/example/git-reset"
+      },
+      "signingKeys": ["~/.ssh/id_example.pub"]
+    },
+    "powerShell": { "begin": "# BEGIN example profile", "end": "# END example profile" }
+  },
+  "privateFiles": {
+    "receipt": ".local/state/example/private-files.json",
+    "files": [
+      { "target": ".config/example/git-identity", "format": "git-identity", "member": "git", "signingKeys": ["~/.ssh/id_example.pub"] },
+      { "target": ".config/example/token", "format": "raw", "member": "service.token" },
+      { "target": ".config/example/app.json", "format": "json-member", "member": "app.key", "name": "apiKey" }
+    ]
   },
   "sshClient": {
     "fragment": "example.conf",
@@ -188,6 +256,28 @@ error. Every section is optional, and a command fails when its section is missin
     "port": 2222,
     "account": "example",
     "hardening": "ssh/10-hardening.conf"
+  },
+  "engine": {
+    "connection": "example",
+    "port": 24443,
+    "clientName": "example-client",
+    "distribution": "Example",
+    "testcontainersUserId": 1234
+  },
+  "wsl": {
+    "conf": { "boot": { "systemd": "true" } },
+    "journal": { "SystemMaxUse": "1G", "MaxRetentionSec": "30d" },
+    "health": {
+      "processors": 8,
+      "minMemoryKiB": 15000000,
+      "maxMemoryKiB": 17000000,
+      "notifyAddress": "https://notify.example.invalid/topic",
+      "notifyUser": "example"
+    }
+  },
+  "systemFiles": {
+    "files": [{ "source": "etc/example-greeter", "target": "/etc/dconf/db/example.d/50-greeter" }],
+    "updateDconf": true
   }
 }
 ```
@@ -202,27 +292,43 @@ error. Every section is optional, and a command fails when its section is missin
 | `hyperVFirewall.remoteAddresses` | The ranges of the peers, in CIDR notation. |
 | `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
 | `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
-| `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. |
+| `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
 | `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
+| `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, `credential.helper`, and `credential.reset` are the included files below the home directory. `credential.address` is the only address that the helper serves. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
+| `homeFiles.powerShell` | The comment lines around the managed block of the profile. The first one starts with `begin`, and the last one is `end`. Keep both values: with others the earlier block counts as your own text and stays. |
+| `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
+| `engine` | `connection` is the name of the Podman connection on Windows, `port` a TCP port from 1024 to 65535 at `127.0.0.1`, `clientName` the only name that the certificate of the client may have, and `distribution` the WSL distribution. `testcontainersUserId` is the numeric account of the engine; with it the client also gets the settings of Testcontainers for a rootless engine. |
+| `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
+| `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
+| `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
+| `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
+| `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
+| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `allowOtherTargets` permits targets that do not belong to dconf. |
 
 ## Home files
 
 | Kind | Target | Permissions |
 | --- | --- | --- |
 | `managed` | A copy of the source. | Readable by others; executable with `executable` |
-| `private` | A copy of the source. Needs Linux or macOS. | `0600` |
+| `private` | A copy of the source. | `0600`; on Windows only your account is in the access control list |
 | `create` | A copy of the source, written only when the target is missing. | `0600` |
 | `template` | The source with every `{{name}}` replaced by the variable. An unknown variable is an error. | Readable by others |
 | `merge-json` | The installed JSON object with the members of the source. Other members stay, and a member that is an object is replaced as a whole. | `0600` |
 | `line` | The installed text with the one line of the source, added at the end when no line equals it. | Kept, but the group and others cannot write |
+| `terminal-settings` | The settings of [Windows Terminal](#windows-terminal) with the ones of the source. | `0600` |
+| `powershell-profile` | The installed [PowerShell profile](#powershell-profile) with the source in a managed block. | Kept, but the group and others cannot write |
+| `git-home` | The global [Git configuration](#git-configuration) with managed includes. | `0600` once the content changes |
+| `git-template` | Like `template`, with the variable `gitSigningKey`, for a Git configuration that the source replaces. | `0600` once the content changes |
+| `git-include` | The installed Git configuration with the source at its start. | `0600` once the content changes |
+| `git-credential` | A copy of the source, which sets only the credential helper of `git.credential.address`. | Readable by others |
 
 `home-files` reads every source and target before the first change. It stops there when a target is a link, a directory, a file of
 another account, or a file with several names, when a directory on the way is a link, and when others can write to such
@@ -232,7 +338,126 @@ content and wider permissions is corrected. A name that a link needs and that is
 The targets `.ssh`, `.ssh/config`, and `.ssh/authorized_keys*` are refused, because they belong to the commands below. A second name
 that an interrupted run left on a file is removed; any other hard link stops the command.
 
-A file that is no longer declared stays. The merge does not keep comments or the formatting of the installed JSON.
+A file that is no longer declared stays. `merge-json` does not keep comments or the formatting of the installed JSON.
+
+A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
+change. It does not change the exit code.
+
+### Git configuration
+
+`git-home` manages `.config/git/config`, which Git reads before `.gitconfig`. Its source is the file that the first include leads to, so
+errors in it are found before the configuration changes. Every setting of the configuration stays as it is, and the includes stand
+around it:
+
+- `git.defaults` comes first, so your own settings win over it.
+- `git.identity` comes before your settings. A `[user]` section at the start of the file keeps its name and address until the identity
+  file exists, because Git ignores an include that is missing. After that the identity file wins.
+- `git.credential.helper` comes last, so Git asks your own helpers first. `git.credential.reset` clears the helpers of the system for the
+  address; it stands before your settings when you have helpers of your own, and after them otherwise. Nothing is included when a helper
+  of yours already serves the address. A note names each address where the order leaves a helper unused.
+- A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`.
+
+`git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
+them itself. Otherwise it stops, so an identity is not lost.
+
+The three kinds that change a configuration write under the lock file of Git. They stop while another
+program has it, and remove it when the change ends, also when it fails. A run that is killed leaves `config.lock`, so Git refuses to change
+the configuration until the next `apply` removes the lock. The newest `git.keptVersions` replaced versions stay in the recovery directory with the permissions `0600`, and each change removes the
+older ones. A version can hold a secret, so remove it yourself when you withdraw one. A `rollback.*` file, which can hold a change of
+another program, always stays. On Linux a record there names each exchange first. The next `apply`
+finishes an interrupted one, and `plan` reports it.
+
+Git runs only for questions about these files. It gets a cleared environment with the home directory, reads no configuration of the system
+or of a repository, and has 30 seconds for each question. A message or a note never has the value of a helper or a password of an address.
+To learn which helper Git would ask, it gets the keys of your credential settings, which can have a password, in a temporary file that only
+your account can read. A helper of your own never runs for this. Git before version 2.32 ignores that file and would run your helpers, so
+the command stops when Git is older or does not tell its version.
+
+The file is in a new private `sharedkernel-workstation-*` directory, which is removed after the question. A run that is killed can leave one
+such directory. On Linux and macOS it is in `XDG_RUNTIME_DIR` when that directory exists, and otherwise in the temporary directory; on Windows
+always in the temporary directory. Elsewhere than on Windows the place must be a directory and no link, and either yours and not writable by
+others, or yours or that of root with the sticky bit, as `/tmp` is on most Linux systems. Otherwise the command stops and asks no question
+about a helper. The caches of `pwsh` follow the same rules.
+
+- On macOS `/tmp` is a link, so the command stops when `TMPDIR` is not set.
+- It also stops when the directory belongs to an account that is neither root nor yours. Set the variable that the message names to a
+  directory of yours.
+- The directories above it are not checked. A directory below one that others can change is not safe.
+
+### PowerShell profile
+
+`powershell-profile` keeps a block between two comment lines in the profile, and everything outside it as it is, with the line endings and
+the encoding. The target ends with `PowerShell/Microsoft.PowerShell_profile.ps1`.
+
+- The first comment line ends with the SHA-256 of the block. A block that was changed by hand stops the command. Move your changes out of
+  it, remove the block with its comment lines, and run the command again.
+- Markers that are there twice, that are not in order, or that stand inside other code stop the command too.
+- `pwsh` names the file that it reads as the profile. When that is another file, for example because the documents are
+  redirected, that file gets one line that runs the managed one. This is the only target that can be outside the home directory. It must
+  be an absolute path with the same file name, and no directory on the way may be a link. On Windows this happens only when the home directory is the one of the account.
+- The block is put before the first statement that ends the script. PowerShell must be able to parse the profile before and after the change.
+  Your profile is only parsed and never run.
+- `pwsh` gets a cleared environment with the few variables that it needs, and loads only its own modules. Only `DOTNET_ROOT` comes from
+  your environment, because PowerShell that is installed as a .NET tool can need it.
+- On Linux and macOS two paths are the same profile when they lead to the same file. When a file is missing, on Windows, and in a line that
+  runs a script, the paths themselves are compared: with their case on Linux, and without it elsewhere. So on a
+  case-sensitive volume of macOS, two missing profiles whose paths differ only in case count as one.
+- Without `pwsh` the profile is not checked, and a note says so.
+
+### Windows Terminal
+
+`terminal-settings` keeps comments, trailing commas, the order, and every setting that the source does not have. The source is JSON that can
+have comments too.
+
+- An entry of `actions` is found by `id`, of `keybindings` by its keys in any order, of `newTabMenu` by `type`, and of `schemes` and `themes`
+  by `name`. An entry that is found keeps its other members, and one that is missing is added.
+- `profiles` can have `defaults` and `list`. A profile of the list is found by `guid`, or without one by `source` and `name`. A profile without a
+  `guid` is changed but never added, because Windows Terminal generates it.
+- When the source sets one side of `colorScheme`, a single scheme becomes the other side.
+- Every other member is replaced as a whole, and comments inside the replaced value can be lost.
+- The changed text is parsed again before it is written. The command stops when it does not hold exactly the merged settings.
+
+No test runs Git for Windows, Windows Terminal, or a profile with redirected documents on a real Windows.
+
+## Private files
+
+`private-files` reads a decrypted JSON document from standard input and puts the declared values into files that only your account can
+read. It does not decrypt anything, and it does not know where the document comes from:
+
+```sh
+decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
+```
+
+```json
+{
+  "git": { "name": "Example", "email": "user@example.invalid" },
+  "service": { "token": "<token>" },
+  "app": { "key": "<key>" }
+}
+```
+
+| Format | Content of the target |
+| --- | --- |
+| `raw` | The text of the value and nothing else, also no line end. |
+| `git-identity` | A Git configuration with `name`, `email`, and the optional `signingKey` of an object. Without that member, `signingKeys` of the declaration decides. |
+| `json-member` | The installed JSON object with the value as the member `name`. Several files can share the target. Other members stay; comments and the formatting do not. |
+
+- A value is never an argument, a variable, part of a message, or in the receipt. The plan names only the targets.
+- The files have the permissions `0600`, and missing directories get `0700`. On Windows only your account is in the access control list of a
+  file, which is checked on the open file. A link, a file of another account, and a directory that others can write to stop the command.
+- A target that changed after it was read is kept, and the command fails.
+- `plan` and `apply` need the document. `status` does not: it exits with 0 when the last delivery had the same `--revision` and declaration
+  and no file changed since. Use it to skip a decryption. On Windows it does not check the access control lists and says so on the
+  error output; `plan` checks them.
+- The configuration names the files that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
+  They need Linux or Windows, where that rule can be checked.
+- The receipt holds the revision, the SHA-256 of the declaration, the path of each signing key that the host chose and the document does not have, and for each target its
+  inode, the time of its last write, and the time of its last change, which no program can set. It has no value, no digest of a value, and
+  no length, so nobody can test a guess of a short secret with it.
+- On Windows the receipt has only the time of the last write of each target. `status` there misses a change by a program that sets that
+  time back; `plan` finds it.
+- The revision is recorded as it is. Use the digest of the encrypted file, and never one of the decrypted text.
+- A file that is no longer declared stays, and so does its value. Other programs of your account can read all of these files.
 
 ## SSH
 
@@ -308,11 +533,13 @@ only the files.
 - `/var/lib/sharedkernel-workstation/ssh-listener.accepted` belongs to root and holds the digest of the files that `sshd -t` accepted and
   the socket last started with. While it is missing or differs, `plan` reports a change.
 - Root installs the `hardening` file, so this file and each directory from the root down to it must belong to your account or root,
-  must not be links, and must not be writable by the group or others. The directories above the root are not checked, so keep the checkout
-  where no other account can move it. The limit is 64 KiB. The plan prints the SHA-256 of each file that it installs.
-- A checkout made with a umask of 002 is refused, because its files are writable by the group. Run `chmod g-w` on the file and on the
-  directories, and use a umask of 022 when you update that checkout.
+  must not be links, and must not be writable by the group or others. The directories above the root have the rule of the
+  [configuration](#usage). The limit is 64 KiB. The plan prints the SHA-256 of each file that it installs.
+- The present directories from `/etc` down to each installed file must belong to root, must not be links, and must not be writable by the
+  group or others.
 - A file of the same name that another program wrote is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the command stops.
+- A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
+  A restore also does not bring access control lists and extended attributes back.
 - The files wait in `XDG_RUNTIME_DIR` until root copies them. The command stops when it is unset or not a directory of your account
   with the permissions `0700`.
 - Without a key in `.ssh/authorized_keys` the server is turned off. The command knows no other way to log in. When
@@ -328,6 +555,122 @@ The files of the home directory are checked without following links. On Linux th
 change, and one lock on the home directory keeps two of these commands apart. No part of the path of the home directory may be a
 link there. On macOS and Windows a program of the same account could exchange a directory between the check and the use.
 
+## Container engine
+
+`engine` lets the programs of Windows use the rootless Podman of a WSL distribution. Run it at both ends with the same section: on
+Linux it serves the engine, and on Windows it selects it. First install the identity of each end, from the program that decrypts it:
+
+```sh
+decrypt-engine-server | dotnet workstation engine identity apply
+```
+
+```json
+{
+  "version": 1,
+  "role": "server",
+  "ca": "<PEM of the authority>",
+  "certificate": "<PEM of the certificate>",
+  "privateKey": "<PEM of the unencrypted PKCS #8 key>"
+}
+```
+
+`role` is `server` on Linux and `client` on Windows. The document is at most 32 KiB, and each text has exactly one PEM block. The command
+does not issue certificates. It accepts only these:
+
+- The authority is self-issued, may only sign certificates (key usage `keyCertSign`), and has the path length 0.
+- The authority issued the certificate directly, and the certificate is valid now.
+- The certificate has only the key usage `digitalSignature` and only the extended usage of its end.
+- The server has the alternative name `127.0.0.1`. The client has `clientName` as an alternative name and as its only common name.
+- The private key belongs to the certificate.
+- The keys of the authority and the certificate are RSA keys of at least 2048 bits or EC keys on P-256, P-384, or P-521, and both are signed
+  with RSA PKCS #1 or ECDSA and SHA-256, SHA-384, or SHA-512.
+
+Nothing checks a revocation. To withdraw a certificate, issue both ends from a new authority, run `engine identity apply` at both ends,
+and then `engine apply` on Linux. The running engine trusts the old authority until `engine apply` restarts it, and `engine plan`
+reports that restart as pending. Nothing warns before a certificate expires; `plan` reports it afterwards.
+
+The files are in `~/.config/sharedkernel-workstation/engine` on Linux, where only your account may read the key, and in
+`SharedKernel.Workstation\engine` below the local application data on Windows, where only your account has access. They are replaced
+together, and an interrupted run is completed by the next `engine identity apply`. A file that is not part of an identity, a link, and access for others stop the
+command. Your account and the administrators of the host can read the keys. On Windows a program of your account or of an administrator
+could exchange a file for a link between the check and the use.
+
+On Linux, `engine apply` enables `podman.socket` and the user unit `sharedkernel-engine.service`:
+
+- `socat` listens only at `127.0.0.1` with TLS 1.2 or later, and asks for the certificate of the client. There is no setting for a
+  connection without TLS.
+- A unit that was changed by hand, a drop-in, another address of `podman.socket`, and a run as root stop the command before a change.
+- A new identity or another declaration restarts the unit and ends its open connections.
+- A unit of the user manager runs only while your account has a session, unless you enable lingering. The command does not do that.
+- Whoever has the client identity controls every container of the account, and through it the files of the account.
+
+On Windows, `engine apply` adds the Podman connection as the default, and then sets `DOCKER_CERT_PATH`, `DOCKER_TLS_VERIFY`, the settings of
+Testcontainers, and last `DOCKER_HOST` for the account. Programs that already run do not see them. Another default connection, another
+value of these variables, and `DOCKER_CONTEXT`, `CONTAINER_HOST`, `CONTAINER_CONNECTION`, or `TESTCONTAINERS_HOST_OVERRIDE` for another
+engine stop the command before a change. It removes nothing, and it does not connect to the engine to test the result. `podman.exe`
+comes from `PATH`, so `engine plan` and `engine apply` refuse to run with administrator rights: use an ordinary terminal.
+
+The tests use fake versions of `systemctl`, `podman`, and `wsl.exe`. No test runs `socat`, a real Podman, or a TLS connection between the
+two ends. The access rules of Windows are tested only where the tests run on Windows.
+
+## WSL
+
+`wsl conf` changes only the declared keys and keeps comments, order, and line endings. The first change keeps the present file as
+`/etc/wsl.conf.before-workstation`. A section or a key that is there twice stops the command. WSL reads the file when the
+distribution starts, so restart the distribution yourself after a change. The command does not know which keys WSL supports, and it does not change `.wslconfig` of Windows.
+
+WSL runs `boot.command` as root at every start of the distribution. `wsl conf` refuses it, and every key of `boot` other than `systemd`,
+`protectBinfmt`, and `initTimeout`, unless the section also has `"allowBootCommand": true`. The plan shows the whole command.
+
+With root as `user.default`, every program that Windows starts in the distribution without another user runs as root. `wsl conf` refuses
+that value, also as `0`, unless the section has `"allowRootUser": true`. The keys of the other sections pass without a permission:
+
+- `interop.enabled` lets Linux programs start Windows programs with the rights of your Windows account, and `interop.appendWindowsPath` adds
+  the Windows `PATH`.
+- `automount.enabled` mounts the Windows drives, `automount.root` names their directory, `automount.options` sets their owner and
+  permissions, and `automount.mountFsTab` mounts what `/etc/fstab` names.
+
+`wsl journal` writes `/etc/systemd/journald.conf.d/90-sharedkernel-workstation.conf` and restarts `systemd-journald.service`. When the limits are already in effect
+through other files, it changes nothing. When a file that systemd reads later sets another value, or the restart fails, the previous state comes
+back.
+
+Both commands have the rules of `ssh-listener` for a present file, which must belong to root and its group, and for the directories from
+`/etc` down to it.
+
+`wsl health` prints every condition that is not met, and one that it cannot observe counts as not met. It never starts `sudo`. With `--notify` it
+reads the secret from standard input, also when there is no problem, so a missing or malformed secret is found early:
+
+```sh
+decrypt-secret | dotnet workstation wsl health --notify
+```
+
+The secret is never an argument, a variable, or part of a message. The problems are sent as text within 15 seconds, without following a
+redirect. A notification that fails is printed to the error output, and the exit code stays 1. The certificate of the server is also checked for a
+revocation, so an address whose authority offers no such information fails. A host name in `notifyAddress` is not resolved for a check, so it can
+still lead to a private address. No test sends to a real server, and no test runs a real
+`systemd-analyze` or `systemctl`.
+
+## System files
+
+`system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
+the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it.
+
+- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one needs
+  `"allowOtherTargets": true` in the section. Other programs also read files below `/etc` that make them run something as root, so review
+  each such target before you permit it.
+- These targets are refused also with that permission, because they can give root access or belong to another command: names directly below `/etc` that start with
+  `sudo`, `passwd`, `shadow`, `group`, `gshadow`, `pam.`, `cron`, `ld.so.`, `profile`, or `environment`, everything below them, and
+  `anacrontab`, `init.d`, `modprobe.d`, `polkit-1`, `rc.local`, `ssh`, `systemd`, `udev`, `ufw`, `default/ufw`, and `wsl.conf`. A path with `..`, `.`, or `//` is refused too.
+- The present directories from `/etc` down to a target must belong to root, must not be links, and must not be writable by the group or others.
+- A present file must belong to root and its group. The command stops at any other one, because a restore would lose that owner or group.
+  A restore also does not bring access control lists and extended attributes back.
+- A present file that this command did not write is kept beside the new one as `*.before-workstation`, which only root can read. When that name is taken too, the
+  command stops. A program that reads every file of a directory would also read the kept one.
+- When a part fails or you press Ctrl+C, the files that were there before come back.
+- `/var/lib/sharedkernel-workstation/system-files.accepted` belongs to root and records the digests of what was installed.
+- A file that is no longer declared stays. Files with another owner or other permissions are not supported.
+- Your account must be able to read the targets. No test installs a file as root.
+
 ## Behavior
 
 - `units` reloads the user manager before it starts a unit, and never stops or disables one.
@@ -335,7 +678,10 @@ link there. On macOS and Windows a program of the same account could exchange a 
 - `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
   this again before each write. An existing rule with other settings stops it before the first change.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule. An earlier rule
-  that decides the same traffic in another way stops it before the first change.
+  that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule
+  for the port from anywhere or from an overlapping network. An earlier rule for a range or list with the port, for one interface, for one
+  address of the host, or for one port of the source counts too, and so does a row that names the port in a way that the command does not
+  understand. An application profile whose name does not contain the port is not recognised unless `aliases` names it.
 - `libvirt-network` changes a network only while libvirt has no guest, running or not, and only when the network has a stored
   definition, which it keeps.
 - `podman prune` refuses an engine that is remote or not rootless, and ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`.
@@ -344,8 +690,8 @@ link there. On macOS and Windows a program of the same account could exchange a 
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The host matches the declaration, or the command did its work. |
-| 1 | `plan` found a difference, a change failed, or the host still differs after `apply`. |
+| 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` found the delivery, or the command did its work. |
+| 1 | `plan` found a difference, a change failed, the host still differs after `apply`, `private-files status` found no such delivery, or `wsl health` found a problem. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document on standard input that is not valid, or credentials of `sudo` that may still be cached. |
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.

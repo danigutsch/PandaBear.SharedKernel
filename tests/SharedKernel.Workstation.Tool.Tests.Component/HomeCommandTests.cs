@@ -65,6 +65,41 @@ public sealed class HomeCommandTests
     }
 
     [UnixFact]
+    public async Task A_note_about_a_setting_of_the_user_goes_to_the_error_output()
+    {
+        // Arrange
+        using WorkstationHarness harness = new("""
+            "homeFiles": {
+              "files": [
+                { "source": "defaults", "target": "defaults", "kind": "managed" },
+                { "source": "reset", "target": "reset", "kind": "managed" },
+                { "source": "helper", "target": "helper", "kind": "managed" },
+                { "source": "defaults", "target": ".config/git/config", "kind": "git-home" }
+              ],
+              "git": {
+                "recovery": ".example-recovery",
+                "defaults": "defaults",
+                "identity": "identity",
+                "credential": { "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" }
+              }
+            }
+            """);
+        harness.Write(".gitconfig", "[credential]\n\thelper =\n");
+        foreach (var name in (string[])["defaults", "reset", "helper"])
+        {
+            harness.Write(name, "[alias]\n\tst = status\n");
+        }
+
+        // Act
+        var run = await harness.Run("home-files", "plan");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        run.Output.ShouldBe("home-files: would create .config/git/config\n");
+        run.Error.ShouldStartWith($"home-files: note: {harness.Root}/.gitconfig clears the credential helpers", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
     public async Task The_hosts_of_standard_input_reach_only_the_files()
     {
         // Arrange

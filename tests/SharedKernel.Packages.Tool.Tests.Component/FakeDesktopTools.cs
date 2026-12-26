@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace SharedKernel.Packages.Tool.Tests.Component;
 
@@ -6,6 +7,10 @@ namespace SharedKernel.Packages.Tool.Tests.Component;
 internal sealed class FakeDesktopTools : IProcessRunner
 {
     private readonly List<string> _commands = [];
+    private string _input = string.Empty;
+
+    /// <summary>Gets or sets whether the account 502, and not the current one, owns the Homebrew prefix.</summary>
+    public bool IsHomebrewOfService { get; set; }
 
     /// <summary>Gets every command line in order.</summary>
     public IReadOnlyList<string> Commands => _commands;
@@ -21,7 +26,16 @@ internal sealed class FakeDesktopTools : IProcessRunner
 
     /// <summary>Creates the host for <paramref name="root"/>, on which every program is on <c>PATH</c>.</summary>
     public PackageHost Host(string root, string platform = "osx-arm64", bool isElevated = false) =>
-        new(new ExecutableMap(PackagesToolHarness.ResolveAll), this, this, root) { Platform = platform, IsElevated = isElevated };
+        new(new ExecutableMap(PackagesToolHarness.ResolveAll), this, this, root)
+        {
+            Platform = platform,
+            IsElevated = isElevated,
+            RunWithInput = async (startInfo, input, cancellationToken) =>
+            {
+                _input = Encoding.UTF8.GetString(input.Span);
+                return await Run(startInfo, null, cancellationToken);
+            },
+        };
 
     /// <inheritdoc />
     public Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
@@ -35,8 +49,19 @@ internal sealed class FakeDesktopTools : IProcessRunner
     {
         switch (program, arguments)
         {
+            case ("sudo", _):
+                return Answer(Path.GetFileName(arguments[6]), arguments[7..]);
+            case ("id", ["-un"]):
+                return "example-user\n";
+            case ("id", ["-u", _]):
+                return "502\n";
             case ("id", _):
                 return "501\n";
+            case ("stat", [.., "/opt/homebrew", "/opt/homebrew/bin/brew"]) when IsHomebrewOfService:
+                return "502\n502\n";
+            case ("brew", ["bundle", ..]):
+                Formulae.Add(_input.Split('"')[1] + " 1.0");
+                return string.Empty;
             case ("stat", _):
                 return string.Concat(arguments.SkipWhile(static argument => argument != "--").Skip(1).Select(static _ => "501\n"));
             case ("brew", ["analytics", "off"]):

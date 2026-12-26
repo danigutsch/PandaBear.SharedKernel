@@ -26,6 +26,12 @@ public sealed class PackageSetupPlan
     /// </summary>
     public IReadOnlyList<string> UndeclaredHomebrewPackages { get; internal init; } = [];
 
+    /// <summary>
+    /// Gets the account of <c>brew.excludedOwner</c> when it owns the Homebrew prefix, or <see langword="null"/>. The declared Homebrew packages are
+    /// then left out of the plan, which is information and not a problem.
+    /// </summary>
+    public string? ExcludedHomebrewOwner { get; internal init; }
+
     /// <summary>Gets whether every phase and every installed list was read, so the pending changes are the whole answer.</summary>
     public bool IsComplete => Problems.Count == 0 && Packages.IsComplete;
 

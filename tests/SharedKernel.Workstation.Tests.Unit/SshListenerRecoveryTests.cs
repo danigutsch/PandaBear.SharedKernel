@@ -234,6 +234,60 @@ public sealed class SshListenerRecoveryTests
         observation.Reason!.ShouldContain("already exists. Move one of them away.", StringComparison.Ordinal);
     }
 
+    [LinuxTheory]
+    [InlineData("0:4\n")]
+    [InlineData("1000:0\n")]
+    public async Task A_foreign_settings_file_of_another_owner_or_group_blocks_the_step(string ownership)
+    {
+        // Arrange
+        using SshListenerScenario scenario = new() { Ownership = ownership };
+        scenario.WithKeys(Entry).Write(SshListenerScenario.Settings, "Port 22\n");
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason!.ShouldContain($"/{SshListenerScenario.Settings} must belong to root and its group", StringComparison.Ordinal);
+        scenario.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("etc/ssh")]
+    [InlineData("etc/ssh/sshd_config.d")]
+    [InlineData("etc/systemd/system/ssh.socket.d")]
+    [InlineData("var/lib")]
+    [InlineData("var/lib/sharedkernel-workstation")]
+    public async Task A_directory_of_a_settings_file_or_the_receipt_that_another_account_can_change_blocks_the_step(string directory)
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.WithKeys(Entry).Write($"{directory}/example", string.Empty);
+        File.SetUnixFileMode(scenario.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe($"/{directory} must be a directory of root, not a link, and neither its group nor others may write to it.");
+        scenario.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_settings_directory_that_is_a_link_blocks_the_step()
+    {
+        // Arrange
+        using SshListenerScenario scenario = new();
+        scenario.WithKeys(Entry).Write("etc/other/example", string.Empty);
+        Directory.CreateSymbolicLink(scenario.PathOf("etc/ssh"), scenario.PathOf("etc/other"));
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("/etc/ssh must be a directory of root, not a link, and neither its group nor others may write to it.");
+        scenario.Commands.ShouldBeEmpty();
+    }
+
     [LinuxFact]
     public async Task A_system_file_that_changed_after_it_was_read_is_kept()
     {

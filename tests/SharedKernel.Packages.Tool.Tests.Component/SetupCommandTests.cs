@@ -163,7 +163,7 @@ public sealed class SetupCommandTests
         // Arrange
         using var repository = PackagesToolHarness.CreateRepository(Configuration);
         var plan = await new PackageHost(new ExecutableMap(PackagesToolHarness.ResolveAll), FreshHost(), ScriptedProcessRunner.InOrder(), repository.Path)
-            .Setup(await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken), repository.Path)
+            .Setup(await PackagesConfiguration.Read(IO.FilePaths.ResolveLinks(repository.Path), TestContext.Current.CancellationToken), repository.Path)
             .Plan(TestContext.Current.CancellationToken);
         using var output = new InvariantStringWriter();
 

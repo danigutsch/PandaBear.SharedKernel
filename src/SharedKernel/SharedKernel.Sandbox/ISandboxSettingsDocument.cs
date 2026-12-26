@@ -37,9 +37,18 @@ public interface ISandboxSettingsDocument
     /// <exception cref="InvalidOperationException">An object that holds the flag has the wrong type. The message names the file and the location.</exception>
     bool? GetFlag(SandboxSetting setting);
 
+    /// <summary>Reports whether the file has a value for a flag setting. A format without this operation reports only values that are not false.</summary>
+    /// <param name="setting">A flag setting.</param>
+    bool HasFlag(SandboxSetting setting) => GetFlag(setting) is not false;
+
     /// <summary>Sets a flag setting to <see langword="true"/>, creating what holds it when it is absent.</summary>
     /// <param name="setting">A flag setting.</param>
     void SetFlag(SandboxSetting setting);
+
+    /// <summary>Sets a flag setting to <see langword="false"/>. A format without this operation keeps the default, which refuses.</summary>
+    /// <param name="setting">A flag setting.</param>
+    /// <exception cref="NotSupportedException">The format cannot clear a flag.</exception>
+    void ClearFlag(SandboxSetting setting) => throw new NotSupportedException($"{Name} has no way to clear a flag.");
 
     /// <summary>Looks up an environment variable that the file sets.</summary>
     /// <param name="name">The variable name.</param>

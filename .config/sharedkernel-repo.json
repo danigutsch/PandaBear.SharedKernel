@@ -34,6 +34,7 @@
     "src/SharedKernel/SharedKernel.Aspire.Hosting/SharedKernel.Aspire.Hosting.csproj",
     "src/SharedKernel/SharedKernel.AuditTrail.SourceGenerator/SharedKernel.AuditTrail.SourceGenerator.csproj",
     "src/SharedKernel/SharedKernel.AuditTrail/SharedKernel.AuditTrail.csproj",
+    "src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj",
     "src/SharedKernel/SharedKernel.Blazor.Analyzers/SharedKernel.Blazor.Analyzers.csproj",
     "src/SharedKernel/SharedKernel.Blazor.CodeFixes/SharedKernel.Blazor.CodeFixes.csproj",
     "src/SharedKernel/SharedKernel.Blazor.Consent/SharedKernel.Blazor.Consent.csproj",

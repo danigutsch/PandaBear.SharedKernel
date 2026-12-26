@@ -64,6 +64,31 @@ public sealed class UnixFileStatusTests : IDisposable
         named.Inode.ShouldNotBe(before.Inode);
     }
 
+    [UnixFact]
+    public void The_change_time_shows_a_write_whose_time_was_set_back()
+    {
+        // Arrange
+        var path = UnixFiles.Create(directory.Path, "parcel", OwnerOnly);
+        var written = File.GetLastWriteTimeUtc(path);
+        var before = UnixFileStatus.ReadPath(path).ChangeTime;
+
+        // Act
+        // WHY: The clock of the file system can stand still for a few milliseconds.
+        for (var start = Environment.TickCount64; UnixFileStatus.ReadPath(path).ChangeTime == before && Environment.TickCount64 - start < 2000;)
+        {
+            File.WriteAllText(path, "changed");
+            File.SetLastWriteTimeUtc(path, written);
+        }
+
+        var isLater = UnixFileStatus.ReadPath(path).ChangeTime > before;
+        var isRead = before > DateTimeOffset.UnixEpoch;
+
+        // Assert
+        File.GetLastWriteTimeUtc(path).ShouldBe(written);
+        isLater.ShouldBeTrue();
+        isRead.ShouldBeTrue();
+    }
+
     [UnixTheory]
     [InlineData(UnixFileMode.GroupRead)]
     [InlineData(UnixFileMode.GroupWrite)]
@@ -128,7 +153,7 @@ public sealed class UnixFileStatusTests : IDisposable
     public void Each_field_is_read_from_its_place_in_the_mac_structure()
     {
         // Arrange
-        // WHY: struct stat of <sys/stat.h> with 64-bit inodes: st_dev, st_mode, st_nlink, st_ino, st_uid, st_gid, st_rdev.
+        // WHY: struct stat of <sys/stat.h> with 64-bit inodes: st_dev, st_mode, st_nlink, st_ino, st_uid, st_gid, st_rdev, and at 64 st_ctimespec.
         var structure = new byte[MacFileStatus.Size];
         Array.Fill(structure, (byte)0xEE);
         byte[] fields =
@@ -141,7 +166,13 @@ public sealed class UnixFileStatusTests : IDisposable
             0x14, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00,
         ];
+        byte[] changed =
+        [
+            0x00, 0xCA, 0x9A, 0x3B, 0x00, 0x00, 0x00, 0x00,
+            0xF4, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ];
         fields.CopyTo(structure, 0);
+        changed.CopyTo(structure, 64);
 
         // Act
         var status = MacFileStatus.Describe(structure);
@@ -153,6 +184,7 @@ public sealed class UnixFileStatusTests : IDisposable
         status.LinkCount.ShouldBe(2UL);
         status.Inode.ShouldBe(0x1112131415161718UL);
         status.Owner.ShouldBe(501U);
+        status.ChangeTime.ShouldBe(DateTimeOffset.FromUnixTimeSeconds(1_000_000_000).AddTicks(5));
     }
 
     [UnprivilegedUnixFact]

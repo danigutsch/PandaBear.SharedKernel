@@ -59,6 +59,9 @@ internal sealed class FakeUbuntu : IProcessRunner
     /// <summary>Gets or sets what another program of the account does with the staged files just before root copies them.</summary>
     public Action<IReadOnlyList<string>>? BeforeCopy { get; set; }
 
+    /// <summary>Gets or sets what another account does when the first program starts.</summary>
+    public Action? OnFirstCommand { get; set; }
+
     /// <summary>Gets the content of each file that <c>flatpak remote-add</c> read.</summary>
     public List<string> AddedFiles { get; } = [];
 
@@ -97,6 +100,11 @@ internal sealed class FakeUbuntu : IProcessRunner
     {
         cancellationToken.ThrowIfCancellationRequested();
         _runs.Add(startInfo);
+        if (_runs.Count == 1)
+        {
+            OnFirstCommand?.Invoke();
+        }
+
         var elevated = startInfo.FileName == "/usr/bin/sudo";
         string[] line = elevated ? ["sudo", .. Unwrapped(startInfo.ArgumentList)] : [startInfo.FileName, .. startInfo.ArgumentList];
         var command = string.Join(' ', line);

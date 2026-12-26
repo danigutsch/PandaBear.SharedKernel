@@ -15,6 +15,8 @@ internal static class MacFileStatus
     private const int LinkCount = 6;
     private const int Inode = 8;
     private const int Owner = 16;
+    private const int ChangeSeconds = 64;
+    private const int ChangeNanoseconds = 72;
 
     /// <summary>Describes the entry whose structure the operating system wrote to <paramref name="status"/>. Both architectures are little-endian.</summary>
     public static UnixFileStatus Describe(ReadOnlySpan<byte> status) => new(
@@ -22,5 +24,8 @@ internal static class MacFileStatus
         BinaryPrimitives.ReadUInt32LittleEndian(status[Owner..]),
         BinaryPrimitives.ReadUInt16LittleEndian(status[LinkCount..]),
         BinaryPrimitives.ReadUInt32LittleEndian(status[Device..]),
-        BinaryPrimitives.ReadUInt64LittleEndian(status[Inode..]));
+        BinaryPrimitives.ReadUInt64LittleEndian(status[Inode..]))
+    {
+        ChangeTime = UnixStat.Time(BinaryPrimitives.ReadInt64LittleEndian(status[ChangeSeconds..]), BinaryPrimitives.ReadInt64LittleEndian(status[ChangeNanoseconds..])),
+    };
 }

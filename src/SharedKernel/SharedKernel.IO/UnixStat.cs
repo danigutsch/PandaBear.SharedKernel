@@ -8,8 +8,8 @@ namespace SharedKernel.IO;
 [UnsupportedOSPlatform("windows")]
 internal static unsafe partial class UnixStat
 {
-    // WHY: The STATX_ constants of the Linux UAPI for type, mode, link count, owner and inode, which every filesystem supplies.
-    private const uint LinuxFields = 1 | 2 | 4 | 8 | 0x100;
+    // WHY: The STATX_ constants of the Linux UAPI for type, mode, link count, owner, change time and inode, which every filesystem supplies.
+    private const uint LinuxFields = 1 | 2 | 4 | 8 | 0x80 | 0x100;
 
     /// <summary>Reads the status of a held entry.</summary>
     /// <exception cref="IOException">The status cannot be read.</exception>
@@ -64,7 +64,14 @@ internal static unsafe partial class UnixStat
         }
     }
 
-    private static UnixFileStatus Describe(LinuxFileStatus status) => new(status.Mode, status.Owner, status.Links, status.Device, status.Inode);
+    /// <summary>Returns the time that a structure of the operating system holds.</summary>
+    public static DateTimeOffset Time(long seconds, long nanoseconds) =>
+        DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanoseconds / TimeSpan.NanosecondsPerTick);
+
+    private static UnixFileStatus Describe(LinuxFileStatus status) => new(status.Mode, status.Owner, status.Links, status.Device, status.Inode)
+    {
+        ChangeTime = Time(status.ChangeSeconds, status.ChangeNanoseconds),
+    };
 
     private static IOException PathFailure(string path)
     {

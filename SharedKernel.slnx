@@ -344,6 +344,12 @@
   <Project Path="tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj" />
   <Project Path="tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj" />
   <Project Path="tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj" />
+  <Project Path="tests/SharedKernel.Backups.Restic.Tests.Unit/SharedKernel.Backups.Restic.Tests.Unit.csproj" />
+  <Project Path="tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj" />
+  <Project Path="tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj" />
+  <Project Path="tests/SharedKernel.Backups.Tool.Tests.Component/SharedKernel.Backups.Tool.Tests.Component.csproj" />
+  <Project Path="tests/SharedKernel.Backups.Worker.Tests.Component/SharedKernel.Backups.Worker.Tests.Component.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tests.Unit/SharedKernel.Packages.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj" />

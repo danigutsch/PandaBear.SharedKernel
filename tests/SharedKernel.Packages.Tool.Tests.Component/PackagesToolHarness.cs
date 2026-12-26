@@ -21,7 +21,14 @@ internal static class PackagesToolHarness
         if (configuration is not null)
         {
             Directory.CreateDirectory(Path.Combine(directory.Path, ".config"));
-            File.WriteAllText(Path.Combine(directory.Path, ".config", "sharedkernel-packages.json"), configuration);
+            var file = Path.Combine(directory.Path, ".config", "sharedkernel-packages.json");
+            File.WriteAllText(file, configuration);
+            if (!OperatingSystem.IsWindows())
+            {
+                // WHY: With a umask of 002 the group could write to both, which the tool refuses.
+                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                File.SetUnixFileMode(Path.Combine(directory.Path, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
         }
 
         return directory;

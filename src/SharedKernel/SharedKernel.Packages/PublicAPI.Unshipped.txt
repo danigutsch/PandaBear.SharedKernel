@@ -357,6 +357,9 @@ SharedKernel.Packages.PackageSetupHost.IsElevated.get -> bool?
 SharedKernel.Packages.PackageSetupHost.IsElevated.init -> void
 SharedKernel.Packages.PackageSetupHost.Platform.get -> string?
 SharedKernel.Packages.PackageSetupHost.Platform.init -> void
+SharedKernel.Packages.PackageSetupHost.RunWithInput.get -> System.Func<System.Diagnostics.ProcessStartInfo!, System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!>!
+SharedKernel.Packages.PackageSetupHost.RunWithInput.init -> void
+SharedKernel.Packages.PackageSetupPlan.ExcludedHomebrewOwner.get -> string?
 SharedKernel.Packages.PackageSetupPlan.UndeclaredHomebrewPackages.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Packages.MissingTool.Detail.get -> string?
 SharedKernel.Packages.PackageSetup.Inventory(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageInventory!>!

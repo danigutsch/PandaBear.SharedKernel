@@ -78,7 +78,7 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
     {
         try
         {
-            var key = await BoundedReader.ReadFile(RepositoryPath.Parse(source.KeyFile).ResolveUnder(repositoryRoot), MaxKeyBytes, cancellationToken).ConfigureAwait(false);
+            var key = await RepositoryFile.Read(repositoryRoot, RepositoryPath.Parse(source.KeyFile), MaxKeyBytes, cancellationToken).ConfigureAwait(false);
             var file = key is null ? null : new SystemFile(source.KeyPath, key);
             return file switch
             {

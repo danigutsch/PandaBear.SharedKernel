@@ -8,7 +8,7 @@ internal static class SetupReport
 {
     /// <summary>
     /// Prints every pending step and package change in the order in which <c>apply</c> runs them, then the Homebrew packages that
-    /// are installed and not declared.
+    /// are installed and not declared, and why Homebrew is left out.
     /// </summary>
     /// <param name="plan">The plan.</param>
     /// <param name="format">Builds a line from the ID of the phase or manager, the action, and the privilege.</param>
@@ -23,7 +23,10 @@ internal static class SetupReport
             format(PackageManagers.Id(manager.Manager), PlanCommand.Action(change), SystemPackageInstaller.Classify(manager.Manager, change)))));
         var undeclared = plan.UndeclaredHomebrewPackages.Select(static name =>
             $"{PackageManagers.Id(PackageManagerKind.Brew)}: {name} is installed and not declared; it is not changed.");
-        await Write(InOrder(steps.Concat(changes)).Concat(undeclared), output, cancellationToken).ConfigureAwait(false);
+        string[] excluded = plan.ExcludedHomebrewOwner is { } owner
+            ? [$"{PackageManagers.Id(PackageManagerKind.Brew)}: the excluded account {owner} owns Homebrew; its packages are left out."]
+            : [];
+        await Write([.. InOrder(steps.Concat(changes)), .. undeclared, .. excluded], output, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Prints the outcome of every attempt in the order in which it ran.</summary>

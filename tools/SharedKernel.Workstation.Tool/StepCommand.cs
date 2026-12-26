@@ -14,8 +14,13 @@ internal static class StepCommand
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="options">The options of both subcommands besides <c>--root</c>.</param>
     /// <param name="run">Runs the step and returns the exit code.</param>
+    /// <param name="read">Optional. Reads the configuration below the root instead of <see cref="WorkstationConfiguration.Read"/>.</param>
     public static Command Create(
-        Command command, string workingDirectory, Option[] options, Func<StepRequest, CancellationToken, Task<int>> run)
+        Command command,
+        string workingDirectory,
+        Option[] options,
+        Func<StepRequest, CancellationToken, Task<int>> run,
+        Func<string, CancellationToken, Task<WorkstationConfiguration>>? read = null)
     {
         command.Subcommands.Add(Mode("plan", "Report what differs. Changes nothing.", apply: false));
         command.Subcommands.Add(Mode("apply", "Change what differs, and check the result.", apply: true));
@@ -32,8 +37,9 @@ internal static class StepCommand
 
             mode.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
             {
-                var configuration = await WorkstationCommandLine.Configuration(root, parseResult, cancellationToken).ConfigureAwait(false);
-                return await run(new StepRequest(configuration, root.GetExistingDirectory(parseResult), parseResult, apply, output, error), cancellationToken).ConfigureAwait(false);
+                var directory = root.GetExistingDirectory(parseResult);
+                var configuration = await (read ?? WorkstationConfiguration.Read)(directory, cancellationToken).ConfigureAwait(false);
+                return await run(new StepRequest(configuration, directory, parseResult, apply, output, error), cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false));
             return mode;
         }

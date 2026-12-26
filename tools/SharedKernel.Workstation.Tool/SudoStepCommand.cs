@@ -40,7 +40,7 @@ internal static class SudoStepCommand
 
             var reader = accountCanRead ? host.Observer : new ElevationRequiredRunner(name);
             return await StepCommand.Run(createStep(request, reader), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        });
+        }, TrustedConfiguration.Read);
     }
 
     /// <summary>Runs the step and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>

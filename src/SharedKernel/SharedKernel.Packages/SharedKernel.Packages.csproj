@@ -8,6 +8,12 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
     </PropertyGroup>
 
+    <!-- WHY: Both libraries refuse files that another account can change, and neither may depend on the other. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Workstation\TrustedSource.cs" Link="TrustedSource.cs" />
+        <Compile Include="..\SharedKernel.Workstation\TrustedStatus.cs" Link="TrustedStatus.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Packages.Tests.Unit" />
     </ItemGroup>

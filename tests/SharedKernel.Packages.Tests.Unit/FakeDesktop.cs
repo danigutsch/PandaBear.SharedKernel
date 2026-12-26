@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace SharedKernel.Packages.Tests.Unit;
@@ -30,6 +31,15 @@ internal sealed class FakeDesktop : IProcessRunner
 
     /// <summary>Gets or sets the user ID of the current account.</summary>
     public string Account { get; set; } = "501";
+
+    /// <summary>Gets or sets the name of the current account.</summary>
+    public string AccountName { get; set; } = "example-user";
+
+    /// <summary>Gets the user IDs of the other accounts by name.</summary>
+    public Dictionary<string, string> AccountIds { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets what each program that ran with a standard input read from it, in order.</summary>
+    public List<string> Inputs { get; } = [];
 
     /// <summary>Gets the user ID of the owner of each existing path.</summary>
     public Dictionary<string, string> Owners { get; } = new(StringComparer.Ordinal);
@@ -74,11 +84,19 @@ internal sealed class FakeDesktop : IProcessRunner
             : Answer(Path.GetFileName(startInfo.FileName), arguments));
     }
 
+    /// <summary>Runs a program that reads <paramref name="standardInput"/>.</summary>
+    public async Task<ProcessOutput> RunWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
+    {
+        Inputs.Add(Encoding.UTF8.GetString(standardInput.Span));
+        return await Run(startInfo, null, cancellationToken);
+    }
+
     private static ProcessOutput Lines(IEnumerable<string> lines) => new(0, string.Concat(lines.Select(static line => line + "\n")));
 
     private ProcessOutput Answer(string program, string[] arguments) => program switch
     {
-        "id" => Lines([Account]),
+        "id" => Identity(arguments),
+        "sudo" => Answer(Path.GetFileName(arguments[6]), arguments[7..]),
         "stat" => Stat(arguments),
         "brew" => Brew(arguments),
         "winget" => WinGet(arguments),
@@ -93,6 +111,13 @@ internal sealed class FakeDesktop : IProcessRunner
         installed.Add(name);
         return Lines([]);
     }
+
+    private ProcessOutput Identity(string[] arguments) => arguments switch
+    {
+        ["-un"] => Lines([AccountName]),
+        [_, var name] => AccountIds.TryGetValue(name, out var id) ? Lines([id]) : new ProcessOutput(1, string.Empty, "no such user"),
+        _ => Lines([Account]),
+    };
 
     private ProcessOutput Stat(string[] arguments)
     {
@@ -118,6 +143,8 @@ internal sealed class FakeDesktop : IProcessRunner
                 return Added(Formulae, name);
             case ["install", "--cask", var name]:
                 return Added(Casks, name);
+            case ["bundle", "install", "--no-upgrade", "--file=-"]:
+                return Added(Formulae, Inputs[^1].Split('"')[1]);
             case ["analytics", "off"]:
                 Analytics = KeepsAnalytics ? Analytics : "InfluxDB analytics are disabled.\n";
                 return Lines([]);

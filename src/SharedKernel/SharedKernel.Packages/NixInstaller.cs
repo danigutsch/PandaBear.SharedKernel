@@ -35,14 +35,14 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
 
     private async Task<byte[]> ReadArchive(CancellationToken cancellationToken)
     {
-        if (nix.ArchiveDirectory is { } directory)
+        if (nix.LocalArchive is { } path)
         {
-            var path = RepositoryPath.Parse($"{directory}/{nix.ArchiveName}");
             if (File.Exists(path.ResolveUnder(host.RepositoryRoot)))
             {
                 try
                 {
-                    return await PinnedAsset.ReadFile(host.RepositoryRoot, path, nix.ArchiveSha256, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+                    var local = await RepositoryFile.Read(host.RepositoryRoot, path, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+                    return PinnedAsset.Verified(local, nix.ArchiveSha256, PinnedAsset.MaxBytes);
                 }
                 catch (InvalidDataException exception)
                 {

@@ -1,6 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.InputNormalization;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Packages.Tool;
@@ -49,7 +50,7 @@ internal static class PackagesCommandLine
         plan.SetAction(async (parseResult, cancellationToken) => await Execute(
             parseResult,
             async (output, error) => await PlanCommand.Run(
-                rootOption.GetExistingDirectory(parseResult),
+                Root(rootOption, parseResult),
                 manager: null,
                 host,
                 output,
@@ -71,7 +72,12 @@ internal static class PackagesCommandLine
     private static string? UserProfile() =>
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home ? home : null;
 
-    /// <summary>Runs <paramref name="action"/> and prints the message of a configuration or file error instead of failing.</summary>
+    /// <summary>Returns the root with its links resolved, once for all reads of a run, so all of them see the same repository.</summary>
+    /// <exception cref="DirectoryNotFoundException">The root is not an existing directory.</exception>
+    /// <exception cref="IOException">The path of the root holds too many links.</exception>
+    public static string Root(RootOption option, ParseResult parseResult) => FilePaths.ResolveLinks(option.GetExistingDirectory(parseResult));
+
+    /// <summary>Runs <paramref name="action"/> and prints the message of a configuration, file or platform error instead of failing.</summary>
     public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, TextWriter, Task<int>> action)
     {
         var error = parseResult.InvocationConfiguration.Error;
@@ -79,7 +85,7 @@ internal static class PackagesCommandLine
         {
             return await action(parseResult.InvocationConfiguration.Output, error).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
             // WHY: A canceled run can fail too, for example when sudo keeps its credentials, and its canceled token would drop the message.
             foreach (var line in ControlCharacters.EscapeLines(exception.Message))
