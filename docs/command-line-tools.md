@@ -175,7 +175,8 @@ non-interactive commands and to how they start a UI.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
 - `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
   the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, private files with decrypted values, SSH client hosts, authorized
-  keys, the SSH listener, a container engine behind mutual TLS, the settings and the health of a WSL distribution, and files below `/etc`.
+  keys, the SSH listener, a container engine behind mutual TLS, the settings and the health of a WSL distribution, files below `/etc`,
+  dconf keys, the login shell and the groups of the account, systemd drop-in files with limits, marker files, the package for the processor, and the virtual machine of Podman.
   `private-files`, `ssh-client`, `authorized-keys`, and `engine identity` take their protected document, and `wsl health --notify` its secret, only on standard input.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The

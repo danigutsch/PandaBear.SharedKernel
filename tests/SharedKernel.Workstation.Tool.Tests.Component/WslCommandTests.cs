@@ -13,7 +13,7 @@ public sealed class WslCommandTests
           "journal": { "SystemMaxUse": "1G" },
           "health": { "processors": 8, "notifyAddress": "https://notify.example.invalid/topic" }
         },
-        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "allowOtherTargets": true }
+        "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "otherTargets": ["/etc/example/policy.json"] }
         """;
 
     private const string Kernel = "proc/sys/kernel/osrelease";

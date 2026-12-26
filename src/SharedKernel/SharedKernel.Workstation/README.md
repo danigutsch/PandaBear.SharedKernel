@@ -22,6 +22,12 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `WslConfStep` | keys of `/etc/wsl.conf` |
 | `WslJournalStep` | limits of systemd-journald in a WSL distribution |
 | `SystemFilesStep` | files below `/etc` that root installs from the repository |
+| `DconfStep` | dconf keys of the account |
+| `AccountStep` | the login shell of the account, and groups that it is a member of |
+| `SystemdDropInsStep` | drop-in files with limits, times, and tmpfs options for units of the system manager |
+| `MarkerFilesStep` | empty files whose presence is a setting |
+| `CpuPackagesStep` | the apt package for the processor of a physical host |
+| `PodmanMachineStep` | the default virtual machine of Podman, when the account has none |
 
 `WslHealthCheck` compares the processors, the memory, and the journal limits of a WSL distribution with the declaration, and
 `WslHealthNotifier` sends its problems to an HTTPS address. Neither changes the host.
@@ -101,10 +107,12 @@ redirects, cookies, and revocation itself; the default one follows no redirect.
 `SudoProcessRunner` of `SharedKernel.Processes`. A preview of `UfwStep` needs one with `NonInteractive`, because only root can
 read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forget` of the runner when either run ends, because
 even a preview extends credentials that `sudo` still has.
-`SshListenerStep`, `WslConfStep`, `WslJournalStep`, and `SystemFilesStep` read as the account through their own runner, and use the elevated one only for changes.
-Each is one change that is undone as a whole when a part fails, and it needs the private runtime directory of the account to stage files.
+The other steps that change the system read as the account through their own runner, and use the elevated one only for changes.
+`SshListenerStep`, `WslConfStep`, `WslJournalStep`, `SystemFilesStep`, `SystemdDropInsStep`, and `MarkerFilesStep` are each one change
+that is undone as a whole when a part fails, and they need the private runtime directory of the account to stage files. `AccountStep` and
+`CpuPackagesStep` run one program for each change and undo nothing.
 
-Root acts on the declarations of these six steps. A host that builds the steps itself and reads the declarations from the file must use
+Root acts on the declarations of all these steps. A host that builds the steps itself and reads the declarations from the file must use
 `ReadTrusted`, which refuses a configuration that another account could change. `WorkstationConfiguration.Read` does not check that, and
 the steps cannot tell where a declaration comes from:
 
@@ -118,6 +126,10 @@ Use it also for a declaration whose `WslHealthNotifier` gets a secret, and in an
 The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 
+`DconfStep` and `PodmanMachineStep` change only what belongs to the account and must not run as root. A plan of `DconfStep` shows the
+values, so do not declare a secret there. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#desktop-and-account)
+has what each declaration accepts, and why.
+
 ## Failures
 
 A state that cannot be read, and an existing rule or network that conflicts with the declaration, make the step blocked before
@@ -129,7 +141,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `PrivateFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `EngineClientStep` work on Windows, `EngineIdentityStep` on Linux and Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `PrivateFilesStep` and `PodmanMachineStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

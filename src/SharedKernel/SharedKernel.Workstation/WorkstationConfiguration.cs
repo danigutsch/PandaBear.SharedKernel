@@ -68,6 +68,24 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>privateFiles</c> section, or <see langword="null"/> when the file has none.</summary>
     public PrivateFilesDeclaration? PrivateFiles => _document.PrivateFiles;
 
+    /// <summary>Gets the <c>dconf</c> section, or <see langword="null"/> when the file has none.</summary>
+    public DconfDeclaration? Dconf => _document.Dconf;
+
+    /// <summary>Gets the <c>account</c> section, or <see langword="null"/> when the file has none.</summary>
+    public AccountDeclaration? Account => _document.Account;
+
+    /// <summary>Gets the <c>systemdDropIns</c> section, or <see langword="null"/> when the file has none.</summary>
+    public SystemdDropInsDeclaration? SystemdDropIns => _document.SystemdDropIns;
+
+    /// <summary>Gets the <c>markerFiles</c> section, or <see langword="null"/> when the file has none.</summary>
+    public MarkerFilesDeclaration? MarkerFiles => _document.MarkerFiles;
+
+    /// <summary>Gets the <c>cpuPackages</c> section, or <see langword="null"/> when the file has none.</summary>
+    public CpuPackagesDeclaration? CpuPackages => _document.CpuPackages;
+
+    /// <summary>Gets the <c>podmanMachine</c> section, or <see langword="null"/> when the file has none.</summary>
+    public PodmanMachineDeclaration? PodmanMachine => _document.PodmanMachine;
+
     /// <summary>
     /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
@@ -163,5 +181,11 @@ public sealed class WorkstationConfiguration
         ("wsl", document.Wsl?.Problem),
         ("systemFiles", document.SystemFiles?.Problem),
         ("privateFiles", document.PrivateFiles?.Problem),
+        ("dconf", document.Dconf?.Problem),
+        ("account", document.Account?.Problem),
+        ("systemdDropIns", document.SystemdDropIns?.Problem),
+        ("markerFiles", document.MarkerFiles?.Problem),
+        ("cpuPackages", document.CpuPackages?.Problem),
+        ("podmanMachine", document.PodmanMachine?.Problem),
     ];
 }

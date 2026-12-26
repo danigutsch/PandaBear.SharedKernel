@@ -37,7 +37,11 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
         root.Subcommands.Add(WslCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(SystemFilesCommand.Create(workingDirectory, host));
+        foreach (var command in HostCommands.Create(workingDirectory, host))
+        {
+            root.Subcommands.Add(command);
+        }
+
         return root;
     }
 
@@ -83,6 +87,17 @@ internal static class WorkstationCommandLine
         if (!isSupported)
         {
             throw new InvalidOperationException($"This command needs {name}.");
+        }
+    }
+
+    /// <summary>Checks that root does not run a command that changes what belongs to the account, which would then belong to root.</summary>
+    /// <exception cref="InvalidOperationException">The process runs as root.</exception>
+    public static void RequireAccount(WorkstationHost host)
+    {
+        // WHY: On Windows an elevated process is still the same account, and some virtual machines need it.
+        if (host is { IsElevated: true, IsWindows: false })
+        {
+            throw new InvalidOperationException("This command changes what belongs to your account. Run it without administrator rights.");
         }
     }
 
