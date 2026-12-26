@@ -112,6 +112,7 @@ the restore; nothing relaxes it. Steps use `bash`, so the action runs on Linux, 
 | `global-json-file` | `global.json` | Path of the `global.json` that pins the SDK, relative to the workspace. |
 | `working-directory` | `.` | Directory, relative to the workspace, from which the project is restored and built. |
 | `cache-dependency-path` | `**/packages.lock.json` | Glob of the lock files that key the NuGet cache, relative to the workspace. |
+| `cache` | `true` | Whether to restore and save the NuGet cache. Set `false` in a job that restores no package: the packages folder does not exist there, and saving it after a cache miss fails the job. |
 
 The defaults suit a repository that builds its own tool from its root. The PR Metadata workflow
 calls it from the checked-out tool source (`./tool-source/.github/actions/setup-dotnet-tool`, from the checkout of
