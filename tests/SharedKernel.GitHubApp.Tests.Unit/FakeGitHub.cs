@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace SharedKernel.GitHubApp.Tests.Unit;
 
@@ -11,7 +12,25 @@ internal sealed class FakeGitHub
     /// <summary>Part of the fake: what it answers or records.</summary>
     public const string Secret = "ghs_secrettoken";
 
+    /// <summary>Part of the fake: the id of the merge commit that it answers.</summary>
+    public const string MergeOid = "e000000000000000000000000000000000000000";
+
     private int _commits;
+
+    /// <summary>Part of the fake: the tip of each branch that a request created, moved or that a test set.</summary>
+    public Dictionary<string, string> Heads { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Part of the fake: the status of a merge.</summary>
+    public HttpStatusCode MergeStatus { get; set; } = HttpStatusCode.Created;
+
+    /// <summary>Part of the fake: whether the merge commit is reported as verified.</summary>
+    public bool MergeVerified { get; set; } = true;
+
+    /// <summary>Part of the fake: the tree of the merge commit.</summary>
+    public string MergeTree { get; set; } = "f000000000000000000000000000000000000000";
+
+    /// <summary>Part of the fake: the first parent of the merge commit when the branch moved before the merge.</summary>
+    public string? MovedTip { get; set; }
 
     /// <summary>Part of the fake: what it answers or records.</summary>
     public FakeGitHub() => Handler = new RecordingHttpMessageHandler(Answer);
@@ -100,12 +119,24 @@ internal sealed class FakeGitHub
 
         if (path.Contains("/git/ref/heads/", StringComparison.Ordinal))
         {
-            return BranchHead is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : HttpResponseFactory.Json($$$"""{"object":{"sha":"{{{BranchHead}}}"}}""");
+            var head = BranchHead ?? Heads.GetValueOrDefault(path[(path.IndexOf("/git/ref/heads/", StringComparison.Ordinal) + "/git/ref/heads/".Length)..]);
+            return head is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : HttpResponseFactory.Json($$$"""{"object":{"sha":"{{{head}}}"}}""");
         }
 
         if (path.EndsWith("/git/refs", StringComparison.Ordinal))
         {
+            using var created = JsonDocument.Parse(request.Body!);
+            if (RefStatus == HttpStatusCode.Created)
+            {
+                Heads[created.RootElement.GetProperty("ref").GetString()!["refs/heads/".Length..]] = created.RootElement.GetProperty("sha").GetString()!;
+            }
+
             return HttpResponseFactory.Json("{}", RefStatus);
+        }
+
+        if (path.EndsWith("/merges", StringComparison.Ordinal))
+        {
+            return Merge(request.Body!);
         }
 
         if (request.Method == HttpMethod.Delete)
@@ -116,11 +147,37 @@ internal sealed class FakeGitHub
         return Graphql(request.Body ?? string.Empty);
     }
 
+    private HttpResponseMessage Merge(string body)
+    {
+        if (MergeStatus != HttpStatusCode.Created)
+        {
+            return MergeStatus == HttpStatusCode.NoContent ? new HttpResponseMessage(MergeStatus) : HttpResponseFactory.Json($$"""{"message":"Merge conflict {{Secret}}"}""", MergeStatus);
+        }
+
+        using var merge = JsonDocument.Parse(body);
+        var branch = merge.RootElement.GetProperty("base").GetString()!;
+        var first = MovedTip ?? BranchHead ?? Heads[branch];
+        Heads[branch] = MergeOid;
+        var answer = """{"sha":"OID","parents":[{"sha":"FIRST"},{"sha":"SECOND"}],"commit":{"tree":{"sha":"TREE"},"verification":{"verified":FLAG}}}"""
+            .Replace("OID", MergeOid, StringComparison.Ordinal)
+            .Replace("FIRST", first, StringComparison.Ordinal)
+            .Replace("SECOND", merge.RootElement.GetProperty("head").GetString(), StringComparison.Ordinal)
+            .Replace("TREE", MergeTree, StringComparison.Ordinal)
+            .Replace("FLAG", MergeVerified ? "true" : "false", StringComparison.Ordinal);
+        return HttpResponseFactory.Json(answer, HttpStatusCode.Created);
+    }
+
     private HttpResponseMessage Graphql(string body)
     {
         if (body.Contains("createCommitOnBranch", StringComparison.Ordinal))
         {
             var index = _commits++;
+            if (index != FailCommit)
+            {
+                using var mutation = JsonDocument.Parse(body);
+                Heads[mutation.RootElement.GetProperty("variables").GetProperty("input").GetProperty("branch").GetProperty("branchName").GetString()!] = RemoteOid(index);
+            }
+
             return index == FailCommit
                 ? HttpResponseFactory.Json(FailedCommitAnswer)
                 : HttpResponseFactory.Json("""{"data":{"createCommitOnBranch":{"commit":{"oid":"@"}}}}""".Replace("@", RemoteOid(index), StringComparison.Ordinal));

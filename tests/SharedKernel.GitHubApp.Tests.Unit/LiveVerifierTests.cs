@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 
 namespace SharedKernel.GitHubApp.Tests.Unit;
@@ -22,7 +23,13 @@ public sealed class LiveVerifierTests
         // Assert
         result.Passed.ShouldBeTrue();
         result.Branch.ShouldBe("proof/github-app-20261223-103005");
-        result.Commits.Count.ShouldBe(2);
+        result.Commits.Count.ShouldBe(3);
+        result.Commits[2].Oid.ShouldBe(FakeGitHub.MergeOid);
+        var merge = github.Calls(HttpMethod.Post, "/repos/o/r/merges").ShouldHaveSingleItem();
+        using var sent = JsonDocument.Parse(merge.Body!);
+        sent.RootElement.GetProperty("base").GetString().ShouldBe("proof/github-app-20261223-103005");
+        sent.RootElement.GetProperty("head").GetString().ShouldBe(FakeGitHub.RemoteOid(2));
+        github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/proof/github-app-side-20261223-103005").ShouldHaveSingleItem();
         result.Commits.ShouldNotContain(commit => !commit.CoAuthorListed);
         var deletion = github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/proof/github-app-20261223-103005").ShouldHaveSingleItem();
         deletion.Method.ShouldBe(HttpMethod.Delete);
@@ -49,7 +56,7 @@ public sealed class LiveVerifierTests
 
         // Assert
         result.Passed.ShouldBeFalse();
-        result.Differences.Count.ShouldBe(2);
+        result.Differences.Count.ShouldBe(3);
         result.Differences[0].ShouldContain("state=UNSIGNED", StringComparison.Ordinal);
         result.Commits.ShouldNotContain(commit => commit.CoAuthorListed);
     }
@@ -72,6 +79,40 @@ public sealed class LiveVerifierTests
     }
 
     [Fact]
+    public async Task A_refused_merge_deletes_both_branches()
+    {
+        // Arrange
+        var github = new FakeGitHub { MergeStatus = HttpStatusCode.Conflict };
+        using var client = github.CreateClient();
+        var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
+
+        // Act
+        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
+        var exception = await run.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldContain("without a conflict", StringComparison.Ordinal);
+        exception.Message.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/proof/").Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_merge_that_reports_nothing_to_merge_is_an_error()
+    {
+        // Arrange
+        var github = new FakeGitHub { MergeStatus = HttpStatusCode.NoContent };
+        using var client = github.CreateClient();
+        var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
+
+        // Act
+        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
+        var exception = await run.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Message.ShouldContain("nothing to merge", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Keep_leaves_the_branch_in_place()
     {
         // Arrange
@@ -83,6 +124,7 @@ public sealed class LiveVerifierTests
 
         // Assert
         result.BranchKept.ShouldBeTrue();
+        result.SideBranch.ShouldBe("proof/github-app-side-20261223-103005");
         github.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
     }
 

@@ -7,7 +7,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 `dotnet github-app` gives an agent GitHub-signed commits and short-lived tokens without a signing key on a personal
 account. A GitHub App holds the credentials; the tool stores them with owner-only modes, mints installation tokens
 narrowed to named permissions, and replays local commits through the `createCommitOnBranch` GraphQL mutation, which GitHub
-signs. A commit that the App may not publish goes to the branch with a maintainer's own credentials through
+signs. [`merge`](#merge) brings one published branch into another as a merge commit that GitHub makes and signs. A
+commit that the App may not publish goes to the branch with a maintainer's own credentials through
 [`add-commit`](#add-commit). It is a thin command line over [`PandaBear.SharedKernel.GitHubApp`](../../src/SharedKernel/SharedKernel.GitHubApp/README.md).
 It adds no NuGet dependency beyond `System.CommandLine`.
 
@@ -221,7 +222,7 @@ dotnet github-app publish --repository danigutsch/PandaBear.SharedKernel --branc
 GH_TOKEN="$(cat ~/.cache/github-app/token)" gh pr create --fill --head feat/example
 ```
 
-The token needs `contents=write` for `publish` and `verify-live`, `pull_requests=write` for `gh pr create`, and
+The token needs `contents=write` for `publish`, `merge` and `verify-live`, `pull_requests=write` for `gh pr create`, and
 `workflows=write` when a published commit changes a file under `.github/workflows/`. Allow the sandbox to read the token
 file and nothing of the credential directory.
 
@@ -273,6 +274,41 @@ express: a merge commit, a root commit, an executable file or an executable-bit 
 commit without file changes. File modes are not expressible, so a file always has mode 100644. Each `git` call has 30
 seconds and reads at most 100 MiB, and each request has 30 seconds. Request size limits are GitHub's; a commit that is
 too large fails at the API.
+
+## merge
+
+`github-app merge --repository <owner/name> --branch <name> --from <name> [--remote <name>] [--directory <dir> | --token-file <file>] [--force]`
+
+Merges the remote branch `--from` into the remote branch `--branch` through `POST /repos/{owner}/{repo}/merges`, with an
+installation token of `contents=write,metadata=read` that it mints for the repository, or with the token of
+`--token-file` under the same rules as `publish`. GitHub makes the merge commit and signs it, and the branch moves
+forward, so no forced update is needed.
+
+Use it when a branch that the App published must take a later change of the branch below it, such as the upper branch
+of a stack after a fix on the lower one. `publish` cannot do that, because `createCommitOnBranch` makes no commit with
+two parents, and a rebase needs a forced update.
+
+```bash
+git fetch origin
+dotnet github-app merge --repository danigutsch/PandaBear.SharedKernel --branch feat/upper --from feat/lower --token-file ~/.cache/github-app/token --force
+```
+
+- It reads both tips from the fetched branches of `--remote` (`origin` by default), so fetch first.
+- It merges the two tips locally, without touching the working tree or a branch (`git merge-tree`, Git 2.38 or later).
+  A merge with a conflict is refused before anything is sent: this command resolves none.
+- A branch that already holds the other one is reported as nothing to merge, and nothing is sent. That is judged
+  from the fetched branches alone, so a stale fetch can hide a later commit of `--from`. When GitHub answers
+  that there is nothing to merge after the local check found something, the branch moved and the command fails.
+- Without `--force` it prints both tips and the tree of the local merge, and sends nothing.
+- With `--force` it first requires both remote branches to be at the tips that were read, and sends nothing when one
+  is not. It then sends the commit id of the `--from` tip, not the branch name.
+- The merges endpoint takes no expected commit of the receiving branch. A branch that moves between that check and the
+  merge is found afterwards: the command fails unless the parents of the merge commit are the two tips.
+- It fails unless the tree of the merge commit equals the tree of the local merge, and unless GitHub reports the merge
+  commit as verified. In each of these failures the merge commit is already on the branch; the message names it.
+
+Whether GitHub merges a stack whose upper branch holds a merge commit is decided when the stack is merged. If it
+refuses, the remaining route is the rebase of the stack.
 
 ## add-commit
 
@@ -330,15 +366,17 @@ asks for confirmation.
 Checks against the live service that the App's commits are verified. It mints a token narrowed to the repository, or
 takes the token of `--token-file` under the same rules as `publish`, creates
 the scratch branch `proof/github-app-<timestamp>` at the default branch tip, publishes two commits through the same code as
-`publish` (an addition carrying a `Co-authored-by` trailer, then a rename), reads back each commit's signature, author, and
-committer, and deletes the branch even when a step fails. `--keep` leaves the branch. Without `--force` it only previews.
+`publish` (an addition carrying a `Co-authored-by` trailer, then a rename), publishes one commit to a second scratch
+branch `proof/github-app-side-<timestamp>` and merges it into the first through the same code as `merge`, reads back
+each commit's signature, author, and committer, and deletes both branches even when a step fails. `--keep` leaves the
+branches. Without `--force` it only previews.
 
-It passes (exit 0) when both commits report a valid signature made by GitHub, the author is a bot account and the
+It passes (exit 0) when the two commits and the merge commit report a valid signature made by GitHub, the author is a bot account and the
 committer is GitHub. Anything else exits 1 and prints the facts that differ; a failed step exits with the code of its
 failure. Whether the trailer
 appears in the commit's author list is printed as information and does not decide the result.
 
-A pass shows that the App, its installation and its permissions produce verified commits. It does not exercise the rules
+A pass shows that the App, its installation and its permissions produce verified commits and a verified merge commit. It does not exercise the rules
 of the default branch, such as required signatures or pull request reviews, and it does not cover file modes, which the
 API cannot express. Run it again when the App is installed on another repository, its key is rotated, or its permissions
 change.
@@ -357,7 +395,7 @@ parts of the request.
 | ---- | ------- | ------------- |
 | 0 | The command did what it was asked, or previewed it. | |
 | 1 | `status` found a problem, or `verify-live` found a commit that is not verified. Also a command line that does not parse, a canceled command and an unexpected error. | No |
-| 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published or added, or GitHub's answer was not understood. | For `token`, yes |
+| 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published or added, a merge has a conflict or its merge commit fails a check, or GitHub's answer was not understood. | For `token`, yes |
 | 66 | A credential is missing, unreadable or malformed: a credential file, the private key, or the token file of `--token-file`. | No, until the credential is fixed |
 | 75 | GitHub was not reached: the transport failed, the request timed out, or GitHub answered HTTP 408, 429 or 5xx. | Yes |
 | 77 | GitHub refused the request with another status: a wrong key or an expired token, a missing permission, an unknown installation or repository. | No, until the App, its installation or the token is fixed |

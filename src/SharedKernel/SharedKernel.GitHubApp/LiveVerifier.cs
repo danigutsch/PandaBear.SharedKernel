@@ -8,8 +8,9 @@ namespace SharedKernel.GitHubApp;
 /// <summary>
 /// Proves against the live service that the App's commits are verified: it publishes an addition that carries a
 /// <c>Co-authored-by</c> trailer and then a rename to a scratch branch, through the same code as <see cref="BranchPublisher"/>,
-/// reads back each commit's signature, author, and committer, and removes the branch even when a step fails. A pass says
-/// nothing about the rules of the default branch, and file modes cannot be expressed.
+/// merges a second scratch branch into it through the same code as <see cref="BranchMerger"/>, reads back each commit's
+/// signature, author, and committer, and removes the branches even when a step fails. A pass says nothing about the
+/// rules of the default branch, and file modes cannot be expressed.
 /// </summary>
 public sealed class LiveVerifier
 {
@@ -49,12 +50,16 @@ public sealed class LiveVerifier
     /// <param name="now">The current time.</param>
     public static string BranchName(DateTimeOffset now) => "proof/github-app-" + Stamp(now);
 
+    /// <summary>Returns the name of the second scratch branch for a time: <c>proof/github-app-side-yyyyMMdd-HHmmss</c>.</summary>
+    /// <param name="now">The current time.</param>
+    public static string SideBranchName(DateTimeOffset now) => "proof/github-app-side-" + Stamp(now);
+
     /// <summary>Runs the check.</summary>
     /// <param name="now">The current time, which names the scratch branch and the proof files.</param>
-    /// <param name="keep">Whether to leave the scratch branch in place.</param>
+    /// <param name="keep">Whether to leave the scratch branches in place.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    /// <returns>The facts of both commits. It does not throw for a commit that differs; <see cref="LiveVerification.Passed"/> says.</returns>
-    /// <exception cref="PublishFailedException">A step failed; the branch was removed unless <paramref name="keep"/> is set.</exception>
+    /// <returns>The facts of the two published commits and the merge commit. It does not throw for a commit that differs; <see cref="LiveVerification.Passed"/> says.</returns>
+    /// <exception cref="PublishFailedException">A step failed; the branches were removed unless <paramref name="keep"/> is set.</exception>
     /// <exception cref="GitHubAppException">GitHub refuses a request or answers something unexpected.</exception>
     public async Task<LiveVerification> Run(DateTimeOffset now, bool keep, CancellationToken cancellationToken)
     {
@@ -64,13 +69,36 @@ public sealed class LiveVerifier
         try
         {
             var published = await publisher.Publish(baseId, Commits(Stamp(now)), static (_, _) => Task.FromResult(Content), cancellationToken).ConfigureAwait(false);
+            var side = SideBranchName(now);
+            var merge = await MergeSide((branch, side), baseId, published[^1].RemoteId, Stamp(now), keep, cancellationToken).ConfigureAwait(false);
             var facts = new List<CommitFacts>();
-            foreach (var commit in published)
+            foreach (var id in published.Select(static commit => commit.RemoteId).Append(merge))
             {
-                facts.Add(await ReadFacts(commit.RemoteId, cancellationToken).ConfigureAwait(false));
+                facts.Add(await ReadFacts(id, cancellationToken).ConfigureAwait(false));
             }
 
-            return new LiveVerification(branch, keep, facts);
+            return new LiveVerification(branch, keep, facts) { SideBranch = side };
+        }
+        finally
+        {
+            if (!keep)
+            {
+                await publisher.DeleteBranch(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Publishes one commit to the second scratch branch at the base commit, merges it into the first, and returns the id of the merge commit.</summary>
+    private async Task<string> MergeSide((string Branch, string Side) branches, string baseId, string tip, string stamp, bool keep, CancellationToken cancellationToken)
+    {
+        var (branch, side) = branches;
+        var publisher = new BranchPublisher(_client, _token, BranchTarget.Create(_repository, side));
+        PlannedCommit[] commits = [new("side", "chore(proof): add a file to merge through the API", "Scratch commit.", [new FileChange($".proof/{stamp}/side.txt", "content")])];
+        try
+        {
+            var published = await publisher.Publish(baseId, commits, static (_, _) => Task.FromResult(Content), cancellationToken).ConfigureAwait(false);
+            var merged = await new BranchMerger(_client, _token, BranchTarget.Create(_repository, branch)).Merge(side, tip, published[0].RemoteId, cancellationToken).ConfigureAwait(false);
+            return merged?.Id ?? throw new GitHubAppException("GitHub reported nothing to merge for the scratch branches.");
         }
         finally
         {

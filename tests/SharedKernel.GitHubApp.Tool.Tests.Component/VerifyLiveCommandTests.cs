@@ -20,6 +20,7 @@ public sealed class VerifyLiveCommandTests
         // Assert
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("proof/github-app-20261223-103005", StringComparison.Ordinal);
+        result.Output.ShouldContain("merge the second scratch branch proof/github-app-side-20261223-103005 into it", StringComparison.Ordinal);
         result.Output.ShouldContain("Preview only", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
@@ -38,11 +39,14 @@ public sealed class VerifyLiveCommandTests
         result.ExitCode.ShouldBe(0);
         result.Output.ShouldContain("Verified:", StringComparison.Ordinal);
         result.Output.ShouldContain("branch deleted: proof/github-app-20261223-103005", StringComparison.Ordinal);
+        result.Output.ShouldContain("branch deleted: proof/github-app-side-20261223-103005", StringComparison.Ordinal);
         result.Output.ShouldContain("Co-authored-by trailer in the author list: yes (information only)", StringComparison.Ordinal);
         result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
         var mint = tool.GitHub.Calls(HttpMethod.Post, "/app/installations/").ShouldHaveSingleItem();
         mint.Body.ShouldContain("\"repositories\":[\"r\"]", StringComparison.Ordinal);
-        tool.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/").ShouldHaveSingleItem();
+        tool.GitHub.Calls(HttpMethod.Post, "/repos/o/r/merges").ShouldHaveSingleItem();
+        tool.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/").Select(static call => call.PathAndQuery).ShouldBe(
+            ["/repos/o/r/git/refs/heads/proof/github-app-side-20261223-103005", "/repos/o/r/git/refs/heads/proof/github-app-20261223-103005"]);
     }
 
     [Fact]
@@ -95,6 +99,7 @@ public sealed class VerifyLiveCommandTests
 
         // Assert
         keep.Output.ShouldContain("branch kept: proof/github-app-20261223-103005", StringComparison.Ordinal);
+        keep.Output.ShouldContain("branch kept: proof/github-app-side-20261223-103005", StringComparison.Ordinal);
         kept.GitHub.Calls(HttpMethod.Delete, "/repos/").ShouldBeEmpty();
         failure.ExitCode.ShouldBe(2);
         failing.GitHub.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/").ShouldHaveSingleItem();

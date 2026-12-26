@@ -50,6 +50,9 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   workflow file. When the first commit fails, a branch that the call created is deleted with one `updateRefs` mutation
   whose `beforeOid` is the base commit, so a branch that another writer moved is left in place; the message says which
   happened. The request names no author, committer, or signature.
+- `BranchMerger` merges one remote branch into another through the merges endpoint, so that GitHub makes and signs
+  the merge commit. It requires both branches to be at the commits that the caller read, sends the commit id and not
+  the branch name, and fails when the parents of the merge commit are not those two commits. It resolves no conflict.
 - `BranchCommitAdder` adds local commits to a branch that is already on a remote with plain `git` and the caller's own
   credentials and signing key, for commits that the App may not publish. `Read` refuses commits that change files outside
   `.github/` unless the caller allows them. `Add` fetches the branch, makes the commits again on its tip with
@@ -58,9 +61,10 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   overwrites nothing; its `--force-with-lease` refuses a branch that was deleted, moved back or moved forward after the
   fetch. `ReadSignature` describes the signature of a commit as the local configuration judges it. Both refuse a commit id
   that is not a full hexadecimal id.
-- `LiveVerifier` publishes two scratch commits to a temporary branch through `BranchPublisher`, reads back their signature,
-  author, and committer, and removes the branch even when a step fails. `LiveVerification.Passed` is true when both commits
-  are signed by GitHub, authored by a bot account, and committed by GitHub.
+- `LiveVerifier` publishes two scratch commits to a temporary branch through `BranchPublisher`, merges a second
+  temporary branch into it through `BranchMerger`, reads back the signature, author, and committer of each commit,
+  and removes both branches even when a step fails. `LiveVerification.Passed` is true when the two commits and the
+  merge commit are signed by GitHub, authored by a bot account, and committed by GitHub.
 
 Modes are set and checked on Unix; on Windows the files are created without a mode and neither `Inspect` nor
 `TokenFile.Read` checks modes.

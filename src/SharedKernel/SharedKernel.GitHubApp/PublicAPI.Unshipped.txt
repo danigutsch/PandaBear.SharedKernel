@@ -211,3 +211,28 @@ override SharedKernel.GitHubApp.LocalCommit.GetHashCode() -> int
 override SharedKernel.GitHubApp.LocalCommit.ToString() -> string!
 static SharedKernel.GitHubApp.LocalCommit.operator !=(SharedKernel.GitHubApp.LocalCommit? left, SharedKernel.GitHubApp.LocalCommit? right) -> bool
 static SharedKernel.GitHubApp.LocalCommit.operator ==(SharedKernel.GitHubApp.LocalCommit? left, SharedKernel.GitHubApp.LocalCommit? right) -> bool
+SharedKernel.GitHubApp.BranchMerger
+SharedKernel.GitHubApp.BranchMerger.BranchMerger(System.Net.Http.HttpClient! client, string! token, SharedKernel.GitHubApp.BranchTarget! target) -> void
+SharedKernel.GitHubApp.BranchMerger.Merge(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.MergedCommit?>!
+SharedKernel.GitHubApp.GitCommitReader.IsAncestor(string! ancestorId, string! descendantId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.GitHubApp.GitCommitReader.MergeTree(string! oursId, string! theirsId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.GitHubApp.MergedCommit
+SharedKernel.GitHubApp.MergedCommit.<Clone>$() -> SharedKernel.GitHubApp.MergedCommit!
+SharedKernel.GitHubApp.MergedCommit.Deconstruct(out string! Id, out string! TreeId, out bool Verified) -> void
+SharedKernel.GitHubApp.MergedCommit.Equals(SharedKernel.GitHubApp.MergedCommit? other) -> bool
+SharedKernel.GitHubApp.MergedCommit.Id.get -> string!
+SharedKernel.GitHubApp.MergedCommit.Id.init -> void
+SharedKernel.GitHubApp.MergedCommit.MergedCommit(string! Id, string! TreeId, bool Verified) -> void
+SharedKernel.GitHubApp.MergedCommit.TreeId.get -> string!
+SharedKernel.GitHubApp.MergedCommit.TreeId.init -> void
+SharedKernel.GitHubApp.MergedCommit.Verified.get -> bool
+SharedKernel.GitHubApp.MergedCommit.Verified.init -> void
+override SharedKernel.GitHubApp.MergedCommit.Equals(object? obj) -> bool
+override SharedKernel.GitHubApp.MergedCommit.GetHashCode() -> int
+override SharedKernel.GitHubApp.MergedCommit.ToString() -> string!
+static SharedKernel.GitHubApp.MergedCommit.operator !=(SharedKernel.GitHubApp.MergedCommit? left, SharedKernel.GitHubApp.MergedCommit? right) -> bool
+static SharedKernel.GitHubApp.MergedCommit.operator ==(SharedKernel.GitHubApp.MergedCommit? left, SharedKernel.GitHubApp.MergedCommit? right) -> bool
+SharedKernel.GitHubApp.BranchMerger.Branch.get -> string!
+SharedKernel.GitHubApp.LiveVerification.SideBranch.get -> string?
+SharedKernel.GitHubApp.LiveVerification.SideBranch.init -> void
+static SharedKernel.GitHubApp.LiveVerifier.SideBranchName(System.DateTimeOffset now) -> string!
