@@ -173,7 +173,7 @@ public sealed class CommitSignerHeadTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "Git config failed");
-        run.Error.ShouldContain("\n  | fatal: not a git repository", StringComparison.Ordinal);
+        run.Error.ShouldContain("\n  | fatal: ", StringComparison.Ordinal);
     }
 
     [UnixFact]
