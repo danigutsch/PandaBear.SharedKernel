@@ -14,7 +14,8 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. Each command needs only its own:
+The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Windows `git` from `PATH`. The settings name the paths of three others: the program of
+`hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -41,7 +42,6 @@ The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Window
 | `marker-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
 | `cpu-packages` | Debian or Ubuntu with systemd and `/usr/bin/sudo` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
-| `podman machine` | A Podman with `podman machine`, and the network for the first `apply` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
 ## Installation
@@ -103,8 +103,6 @@ dotnet workstation cpu-packages plan
 dotnet workstation cpu-packages apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
-dotnet workstation podman machine plan
-dotnet workstation podman machine apply
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
@@ -116,7 +114,8 @@ for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure o
 with the cached credentials. This also drops credentials that `sudo` already had in the session.
 
 The configuration decides what root does. These commands, for a plan and an apply, `wsl health --notify`, whose secret goes to an
-address of the configuration, and `private-files`, whose secrets go to its targets, therefore refuse it unless all of this is true:
+address of the configuration, `private-files`, whose secrets go to its targets, and `dconf`, whose keys can hold a program that your session
+starts, therefore refuse it unless all of this is true:
 
 - `.config/sharedkernel-workstation.json`, `.config`, and the root belong to your account or root, are not writable by the group or
   others, and are not links. Only the path that `--root` names may lead through links.
@@ -304,7 +303,7 @@ error. Every section is optional, and a command fails when its section is missin
   "account": {
     "loginShell": "/usr/bin/zsh",
     "groups": ["render", "docker"],
-    "allowPrivilegedGroups": ["docker"]
+    "acknowledgedGroups": ["docker"]
   },
   "systemdDropIns": {
     "files": [
@@ -312,17 +311,20 @@ error. Every section is optional, and a command fails when its section is missin
         "unit": "tmp.mount",
         "name": "50-example.conf",
         "settings": { "Mount": { "Options": "mode=1777,strictatime,nosuid,nodev,size=25%" } }
+      },
+      {
+        "unit": "user.slice",
+        "name": "50-example.conf",
+        "settings": { "Slice": { "MemoryHigh": "80%" } }
       }
-    ]
+    ],
+    "acknowledgedUnits": ["user.slice"]
   },
   "markerFiles": {
     "paths": ["/etc/containers/nodocker"]
   },
   "cpuPackages": {
     "vendors": { "GenuineIntel": "intel-microcode", "AuthenticAMD": "amd64-microcode" }
-  },
-  "podmanMachine": {
-    "program": "/opt/example/bin/podman"
   }
 }
 ```
@@ -358,11 +360,11 @@ error. Every section is optional, and a command fails when its section is missin
 | `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
 | `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `otherTargets` names the exact targets that do not belong to dconf. |
 | `dconf.settings` | The value of each key in the text form that `dconf read` prints. A text keeps its quotes, as in `"'dark'"`. |
-| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `allowPrivilegedGroups` repeats each of them that gives root access or comes close to it. |
+| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `acknowledgedGroups` repeats each of them except for four that are harmless. |
 | `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
+| `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
 | `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
-| `cpuPackages.vendors` | The apt package by the `vendor_id` of `/proc/cpuinfo`. |
-| `podmanMachine.program` | The absolute path of `podman`. |
+| `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 
 ## Home files
 
@@ -730,16 +732,27 @@ the rules of the `hardening` file of `ssh-listener` apply: only your account or 
 - A value is checked as GVariant text before anything runs, and is one argument of `dconf`, so no shell reads it. `dconf` checks its type.
 - The value is compared as text with what `dconf read` prints. When dconf prints it in another form after a write, `apply` fails and shows that form. Declare that one.
 - Plans show the present and the declared value. Do not put a secret there.
-- Some keys start programs in your session, such as custom keyboard shortcuts. Review them like a script.
+- Some keys start programs in your session, such as custom keyboard shortcuts. Review them like a script. The command therefore applies
+  [the rule for a trusted configuration](#usage).
 - A key that is no longer declared stays, and a key that no program reads is not noticed.
 
 `account` changes the account that runs the command, as the databases of the host name it. It never removes a group.
 
 - The shell must be in `/etc/shells`, and every account must be able to run it. `nologin` and `false` are refused.
 - A group must exist. A name that is only digits is refused, and so is another name for the group with the number 0.
+- A shell, a group, and an account name that start with `-` are refused, so `usermod` never reads one as an option.
 - A change takes effect at the next login. When a later change fails, an earlier one stays.
 
-These groups must also stand in `allowPrivilegedGroups`:
+Every declared group must also stand in `acknowledgedGroups`, except for these four. The comparison is exact, so `Users` is not `users`.
+
+| Group | Why it is harmless |
+| --- | --- |
+| `users` | Common distributions put every account in it, so it gives nothing that sets an account apart. |
+| `render` | It opens the render nodes of the graphics processor, which compute but do not show or read a screen. |
+| `kvm` | It opens `/dev/kvm`, which runs a guest with the rights of the account. |
+| `games` | It is for the shared scores of games. |
+
+They are harmless only as distributions set them up. A plan warns about each other group before it adds the account. It knows what a member of these can do:
 
 | Group | What a member can do |
 | --- | --- |
@@ -754,20 +767,25 @@ These groups must also stand in `allowPrivilegedGroups`:
 | `staff` | Replace programs below `/usr/local`, which root also runs. |
 | `input` | Read every key that is pressed, also a password. |
 
-The list cannot be complete, because the rules of sudo and polkit can give every group more rights. Review each group.
+For every other group the plan says that its rights are not known. The rules of sudo and polkit can give each group more rights, also a harmless one, so
+review them.
 
 ## Systemd drop-in files
 
 `systemd-dropins` installs `/etc/systemd/system/<unit>.d/<name>` and runs `systemctl daemon-reload`. It never starts, stops, or restarts a
-unit, so most values take effect only at its next start.
+unit. The keys of `Slice` act on a running unit at once, and most others only at its next start.
 
+- A unit that can lock you out or switch a protection off must also stand in `acknowledgedUnits`: every slice, every unit whose name starts with `systemd-`,
+  `ssh`, `sshd`, `user@`, `getty@`, `dbus`, `dbus-broker`, `polkit`, `NetworkManager`, `gdm`, `gdm3`, `sddm`, `lightdm`, `ufw`, `firewalld`,
+  `nftables`, `iptables`, `auditd`, `apparmor`, and `fail2ban`. The list cannot be complete, so review the limits of each unit that your access needs.
+- Another name of a unit is refused with the name that systemd uses. Declare that one.
 - The unit must be loaded. Its name is one mount, service, slice, or timer. A name that ends with `-` or `@` before the kind is refused,
   because its directory applies to more than one unit, and so is a name with a backslash.
 - Only the keys of the next table are accepted. None of them names a program, an account, a path, an environment, or another unit.
 - A present file that this command did not write stops it. One that it wrote is replaced.
 - When a part fails or systemd can no longer load a unit, the previous files come back. systemd only logs a value that it does not
   understand, so read its log after the first `apply`.
-- A limit that is too small can keep a unit from working. A file that is no longer declared stays.
+- The least values below only refuse obvious mistakes. A larger limit can still keep a unit from working. A file that is no longer declared stays.
 
 | Section | Keys |
 | --- | --- |
@@ -777,10 +795,25 @@ unit, so most values take effect only at its next start.
 | `Slice` | `CPUQuota`, `CPUWeight`, `IOWeight`, `MemoryHigh`, `MemoryMax`, `MemorySwapMax`, `TasksMax` |
 | `Timer` | `AccuracySec`, `Persistent`, `RandomizedDelaySec` |
 
-A time is one number with `ms`, `s`, `min`, `h`, or `d`, or `infinity`. `Options` is only for a tmpfs and replaces all options of the unit. It must
-have `nosuid` and `nodev`, and can have `noexec`, `noatime`, `nodiratime`, `relatime`, `strictatime`, `lazytime`, `noswap`, `usrquota`,
-`x-systemd.graceful-option=usrquota`, `size`, `nr_inodes`, `nr_blocks`, and `mode`. A mode that lets the group or others write must be
-sticky, such as `1777`. Write a percentage with one `%`; the command doubles it for `Options`.
+| Key | Accepted values |
+| --- | --- |
+| `CPUWeight`, `IOWeight` | 1 to 10000 |
+| `CPUQuota` | At least `5%`; more than `100%` is more than one processor |
+| `MemoryHigh`, `MemoryMax` | At least `16M` in bytes or with `K`, `M`, `G`, or `T`, or `5%` to `100%`, or `infinity` |
+| `MemorySwapMax` | The same forms without a least value, so also `0` |
+| `TasksMax` | At least 16 without a suffix, or `5%` to `100%`, or `infinity` |
+| `LimitNOFILE` | At least 256, or `infinity`. With `soft:hard`, the hard limit is not less than the soft one |
+| `StartLimitBurst` | At least 1 |
+| `TimeoutSec`, `TimeoutStartSec`, `TimeoutStopSec` | `1s` to `365d`, or `infinity` |
+| `AccuracySec`, `RandomizedDelaySec`, `RestartSec`, `StartLimitIntervalSec` | `0s` to `1d` |
+| `Persistent` | `true` or `false` |
+
+A time is one number with `ms`, `s`, `min`, `h`, or `d`, and a number without a unit is refused.
+
+`Options` is only for a tmpfs and replaces all options of the unit. It must have `nosuid` and `nodev`. `noexec` is your choice, because
+installers and builds often run programs in `/tmp`. The other options are `noatime`, `nodiratime`, `relatime`, `strictatime`, `lazytime`, `noswap`, `usrquota`,
+`x-systemd.graceful-option=usrquota`, `size` with at least `16M` or `5%`, `nr_blocks` with at least 4096, `nr_inodes` with at least 1024, and `mode`.
+Each can stand there once. A mode that lets the group or others write must be sticky, such as `1777`. Write a percentage with one `%`; the command doubles it for `Options`.
 
 ## Marker files
 
@@ -791,16 +824,11 @@ write to stop the command. A path that is no longer declared stays.
 
 ## Packages for the processor
 
-`cpu-packages` installs the package of the processor's vendor on a physical host. In a virtual machine, in a container, in WSL, and with a vendor that is not
+`cpu-packages` installs the microcode package of the processor's vendor on a physical host. No setting can name another package. In a virtual machine, in a container, in WSL, and with a vendor that is not
 declared, there is nothing to do. It installs without recommended packages, never removes one, and does not refresh the package lists, so run
 `apt-get update` before it on a new host. The installation may take 15 minutes. Microcode takes effect at the next start of the host.
 
-## Virtual machine of Podman
-
-`podman machine apply` runs `podman machine init --now` when your account has no machine at all, which downloads an image. A present machine, running
-or not, is never changed or started. The command ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`, and refuses to run as root.
-
-No test runs a real `dconf`, `usermod`, `systemctl`, `apt-get`, or `podman machine`, or creates a file as root.
+No test runs a real `dconf`, `usermod`, `systemctl`, or `apt-get`, or creates a file as root.
 
 ## Behavior
 

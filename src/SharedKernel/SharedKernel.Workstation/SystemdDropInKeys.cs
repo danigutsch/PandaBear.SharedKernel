@@ -1,49 +1,47 @@
-using System.Text.RegularExpressions;
-
 namespace SharedKernel.Workstation;
 
 /// <summary>
 /// The keys that a drop-in file may set, and the form of their values. None of them names a program, an account, a path, an environment, or
 /// another unit, so a drop-in file cannot make systemd run anything new.
 /// </summary>
-internal static partial class SystemdDropInKeys
+internal static class SystemdDropInKeys
 {
     private static readonly Dictionary<string, Func<string, bool>> Resources = new(StringComparer.Ordinal)
     {
-        ["CPUWeight"] = Weight().IsMatch,
-        ["IOWeight"] = Weight().IsMatch,
-        ["CPUQuota"] = Quota().IsMatch,
-        ["MemoryHigh"] = Amount().IsMatch,
-        ["MemoryMax"] = Amount().IsMatch,
-        ["MemorySwapMax"] = static value => value == "0" || Amount().IsMatch(value),
-        ["TasksMax"] = Amount().IsMatch,
+        ["CPUWeight"] = SystemdLimits.IsWeight,
+        ["IOWeight"] = SystemdLimits.IsWeight,
+        ["CPUQuota"] = SystemdLimits.IsQuota,
+        ["MemoryHigh"] = SystemdLimits.IsMemory,
+        ["MemoryMax"] = SystemdLimits.IsMemory,
+        ["MemorySwapMax"] = SystemdLimits.IsSwap,
+        ["TasksMax"] = SystemdLimits.IsTasks,
     };
 
     private static readonly Dictionary<string, Dictionary<string, Func<string, bool>>> Sections = new(StringComparer.Ordinal)
     {
         ["Unit"] = new(StringComparer.Ordinal)
         {
-            ["StartLimitBurst"] = Count().IsMatch,
-            ["StartLimitIntervalSec"] = Time().IsMatch,
+            ["StartLimitBurst"] = SystemdLimits.IsCount,
+            ["StartLimitIntervalSec"] = SystemdLimits.IsDelay,
         },
         ["Mount"] = new(StringComparer.Ordinal)
         {
             ["Options"] = TmpfsOptions.AreSafe,
-            ["TimeoutSec"] = Time().IsMatch,
+            ["TimeoutSec"] = SystemdLimits.IsTimeout,
         },
         ["Service"] = new(Resources, StringComparer.Ordinal)
         {
-            ["LimitNOFILE"] = FileLimit().IsMatch,
-            ["RestartSec"] = Time().IsMatch,
-            ["TimeoutStartSec"] = Time().IsMatch,
-            ["TimeoutStopSec"] = Time().IsMatch,
+            ["LimitNOFILE"] = SystemdLimits.IsFiles,
+            ["RestartSec"] = SystemdLimits.IsDelay,
+            ["TimeoutStartSec"] = SystemdLimits.IsTimeout,
+            ["TimeoutStopSec"] = SystemdLimits.IsTimeout,
         },
         ["Slice"] = Resources,
         ["Timer"] = new(StringComparer.Ordinal)
         {
-            ["AccuracySec"] = Time().IsMatch,
+            ["AccuracySec"] = SystemdLimits.IsDelay,
             ["Persistent"] = static value => value is "true" or "false",
-            ["RandomizedDelaySec"] = Time().IsMatch,
+            ["RandomizedDelaySec"] = SystemdLimits.IsDelay,
         },
     };
 
@@ -68,22 +66,4 @@ internal static partial class SystemdDropInKeys
 
         return value is not null && isValid(value) ? null : "has a value that is not accepted.";
     }
-
-    [GeneratedRegex(@"\A(?:[1-9][0-9]{0,3}|10000)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Weight();
-
-    [GeneratedRegex(@"\A[1-9][0-9]{0,5}%\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Quota();
-
-    [GeneratedRegex(@"\A(?:infinity|[1-9][0-9]{0,14}[KMGT]?|(?:[1-9][0-9]?|100)%)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Amount();
-
-    [GeneratedRegex(@"\A[1-9][0-9]{0,8}\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Count();
-
-    [GeneratedRegex(@"\A(?:infinity|[0-9]{1,9}(?:ms|s|min|h|d)?)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Time();
-
-    [GeneratedRegex(@"\A(?:infinity|[1-9][0-9]{0,8}(?::[1-9][0-9]{0,8})?)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex FileLimit();
 }

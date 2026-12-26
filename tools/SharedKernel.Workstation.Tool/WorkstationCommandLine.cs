@@ -94,8 +94,7 @@ internal static class WorkstationCommandLine
     /// <exception cref="InvalidOperationException">The process runs as root.</exception>
     public static void RequireAccount(WorkstationHost host)
     {
-        // WHY: On Windows an elevated process is still the same account, and some virtual machines need it.
-        if (host is { IsElevated: true, IsWindows: false })
+        if (host.IsElevated)
         {
             throw new InvalidOperationException("This command changes what belongs to your account. Run it without administrator rights.");
         }

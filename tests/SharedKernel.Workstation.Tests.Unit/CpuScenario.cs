@@ -2,19 +2,19 @@ using System.Runtime.Versioning;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
-/// <summary>A physical host with apt whose processor is from ExampleVendor.</summary>
+/// <summary>A physical host with apt whose processor is from GenuineIntel.</summary>
 [SupportedOSPlatform("linux")]
 internal sealed class CpuScenario : IDisposable
 {
     /// <summary>Creates a host without the package.</summary>
     public CpuScenario()
     {
-        System.Write("proc/cpuinfo", "processor\t: 0\nvendor_id\t: ExampleVendor\n\nprocessor\t: 1\nvendor_id\t: ExampleVendor\n");
+        System.Write("proc/cpuinfo", "processor\t: 0\nvendor_id\t: GenuineIntel\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\n");
         System.Changed = _ => Package = new ProcessOutput(0, "installed");
         System.Reads = run => run.FileName switch
         {
             "/usr/bin/systemd-detect-virt" => Virtualization,
-            "/usr/bin/dpkg-query" when run.Arguments is ["-W", "-f=${db:Status-Status}", "--", "example-microcode"] => Package,
+            "/usr/bin/dpkg-query" when run.Arguments is ["-W", "-f=${db:Status-Status}", "--", "intel-microcode"] => Package,
             _ => null,
         };
     }
@@ -30,7 +30,7 @@ internal sealed class CpuScenario : IDisposable
 
     /// <summary>Creates the step.</summary>
     public CpuPackagesStep Step() =>
-        new(new CpuPackagesDeclaration(new Dictionary<string, string> { ["ExampleVendor"] = "example-microcode" }), System.Observer, System.Privileged)
+        new(new CpuPackagesDeclaration(new Dictionary<string, string> { ["GenuineIntel"] = "intel-microcode" }), System.Observer, System.Privileged)
         {
             SystemRoot = System.Root,
         };

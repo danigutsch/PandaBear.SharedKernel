@@ -12,7 +12,6 @@ namespace SharedKernel.Workstation;
 public sealed class SystemdDropInsStep : IConvergenceStep
 {
     private const string Header = "# Written by the systemd-dropins step of SharedKernel.Workstation. Changes by hand are replaced.\n";
-    private const string LoadState = "LoadState=";
 
     private static readonly string[] Reload = ["/usr/bin/systemctl", "daemon-reload"];
 
@@ -99,13 +98,20 @@ public sealed class SystemdDropInsStep : IConvergenceStep
         var needsReload = false;
         foreach (var entry in _declaration.Files)
         {
-            var startInfo = HostProgram.StartInfo(Reload[0], "show", "--property=LoadState,NeedDaemonReload,Type", "--", entry.Unit);
+            var startInfo = HostProgram.StartInfo(Reload[0], "show", "--property=Id,LoadState,NeedDaemonReload,Type", "--", entry.Unit);
             var output = await HostProgram.Output(_observer, startInfo, $"systemctl show {entry.Unit}", cancellationToken).ConfigureAwait(false);
             var state = HostProgram.Lines(output);
-            var load = state.FirstOrDefault(static line => line.StartsWith(LoadState, StringComparison.Ordinal))?[LoadState.Length..] ?? "unknown";
+            var load = Property(state, "LoadState=");
             if (load != "loaded")
             {
                 throw new InvalidOperationException($"systemd reports {entry.Unit} as {load}, not as loaded.");
+            }
+
+            // WHY: The declaration compares names, so another name of a unit would pass by the units that need an acknowledgement.
+            var id = Property(state, "Id=");
+            if (id != entry.Unit)
+            {
+                throw new InvalidOperationException($"{entry.Unit} is another name of {id}. Declare that one.");
             }
 
             if (entry.HasMountOptions && !state.Contains("Type=tmpfs", StringComparer.Ordinal))
@@ -118,4 +124,7 @@ public sealed class SystemdDropInsStep : IConvergenceStep
 
         return needsReload;
     }
+
+    private static string Property(string[] state, string name) =>
+        state.FirstOrDefault(line => line.StartsWith(name, StringComparison.Ordinal))?[name.Length..] ?? "unknown";
 }

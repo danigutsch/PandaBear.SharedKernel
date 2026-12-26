@@ -30,7 +30,4 @@ internal static class IdleStep
 
     /// <summary>Creates the step for the packages of the processor.</summary>
     public static CpuPackagesStep Of(CpuPackagesDeclaration declaration) => new(declaration, Runner, Runner);
-
-    /// <summary>Creates the step for the virtual machine of Podman.</summary>
-    public static PodmanMachineStep Of(PodmanMachineDeclaration declaration) => new(declaration, Runner);
 }

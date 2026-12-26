@@ -43,7 +43,7 @@ internal static class HostCommands
                 SystemRoot = host.SystemRoot,
             }),
         SudoStepCommand.Create(
-            new Command("cpu-packages", "Install the apt package for the processor of a physical host as root."),
+            new Command("cpu-packages", "Install the microcode package for the processor of a physical host as root."),
             workingDirectory,
             host,
             accountCanRead: true,
@@ -51,7 +51,8 @@ internal static class HostCommands
                 WorkstationCommandLine.Required(request.Configuration.CpuPackages, "cpuPackages"), host.Observer, privileged)
             {
                 SystemRoot = host.SystemRoot,
-            }),
+            },
+            new Dictionary<string, string> { ["DEBIAN_FRONTEND"] = "noninteractive" }),
     ];
 
     private static Command Dconf(string workingDirectory, WorkstationHost host) => StepCommand.Create(
@@ -65,5 +66,8 @@ internal static class HostCommands
             WorkstationCommandLine.RequireAccount(host);
             DconfStep step = new(declaration, request.Apply ? host.Changer : host.Observer) { SystemRoot = host.SystemRoot };
             return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-        });
+        },
+
+        // WHY: A dconf key can hold a program that the session starts, so another account must not be able to choose the values.
+        TrustedConfiguration.Read);
 }

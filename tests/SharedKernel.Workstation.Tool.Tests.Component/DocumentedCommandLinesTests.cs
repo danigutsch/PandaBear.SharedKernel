@@ -56,6 +56,5 @@ public sealed class DocumentedCommandLinesTests
         configuration.SystemdDropIns.ShouldNotBeNull();
         configuration.MarkerFiles.ShouldNotBeNull();
         configuration.CpuPackages.ShouldNotBeNull();
-        configuration.PodmanMachine.ShouldNotBeNull();
     }
 }

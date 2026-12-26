@@ -4,7 +4,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Installs the apt package that is declared for the processor of a physical host. A virtual machine, a container, and a processor of another vendor
+/// Installs the microcode package that is declared for the processor of a physical host. A virtual machine, a container, and a processor of another vendor
 /// need no change. It never removes a package.
 /// </summary>
 public sealed class CpuPackagesStep : IConvergenceStep
@@ -13,7 +13,7 @@ public sealed class CpuPackagesStep : IConvergenceStep
     private static readonly TimeSpan InstallLimit = TimeSpan.FromMinutes(15);
 
     private static readonly string[] Install =
-        ["/usr/bin/env", "DEBIAN_FRONTEND=noninteractive", "/usr/bin/apt-get", "--assume-yes", "--no-install-recommends", "--no-remove", "install", "--"];
+        ["/usr/bin/apt-get", "--assume-yes", "--no-install-recommends", "--no-remove", "install", "--"];
 
     private readonly CpuPackagesDeclaration _declaration;
     private readonly IProcessRunner _observer;
@@ -22,7 +22,10 @@ public sealed class CpuPackagesStep : IConvergenceStep
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The packages. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="observer">Runs the programs that only read, as the account.</param>
-    /// <param name="privileged">Runs <c>apt-get</c>: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends.</param>
+    /// <param name="privileged">
+    /// Runs <c>apt-get</c>: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends. Its environment needs
+    /// <c>DEBIAN_FRONTEND=noninteractive</c>, because a package could otherwise ask a question that nobody answers.
+    /// </param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="declaration"/> is invalid.</exception>
     public CpuPackagesStep(CpuPackagesDeclaration declaration, IProcessRunner observer, IProcessRunner privileged)

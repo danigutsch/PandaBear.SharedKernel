@@ -23,7 +23,7 @@ internal sealed class DropInScenario : IDisposable
                 return null;
             }
 
-            run.Arguments.ShouldBe(["show", "--property=LoadState,NeedDaemonReload,Type", "--", "tmp.mount"]);
+            run.Arguments.ShouldBe(["show", "--property=Id,LoadState,NeedDaemonReload,Type", "--", "tmp.mount"]);
             return Unit;
         };
     }
@@ -36,7 +36,7 @@ internal sealed class DropInScenario : IDisposable
 
     /// <summary>Returns what systemd reports.</summary>
     public static ProcessOutput State(string load = "loaded", string type = "tmpfs", string reload = "no") =>
-        new(0, $"Type={type}\nLoadState={load}\nNeedDaemonReload={reload}\n");
+        new(0, $"Id=tmp.mount\nType={type}\nLoadState={load}\nNeedDaemonReload={reload}\n");
 
     /// <summary>Creates the step for a drop-in file with the options of a tmpfs.</summary>
     public SystemdDropInsStep Step() => new(
