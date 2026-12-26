@@ -7,7 +7,8 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
 files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
-engine that Windows reaches through TLS, the settings of a WSL distribution, and files below `/etc`. It also reports the health of a WSL distribution,
+engine that Windows reaches through TLS, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
+groups of your account, systemd drop-in files, and the package for the processor. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
@@ -34,7 +35,13 @@ The programs come from fixed paths, and only `podman.exe`, `pwsh`, and on Window
 | `wsl journal` | The same, with systemd |
 | `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
 | `system-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR`; `/usr/bin/dconf` only for `updateDconf` |
+| `dconf` | Linux with `/usr/bin/dconf` and the session of the account |
+| `account` | Linux with `/usr/bin/sudo`, `/usr/bin/getent`, `/usr/bin/id`, and `/usr/sbin/usermod` |
+| `systemd-dropins` | Linux with systemd, `/usr/bin/sudo`, and a private `XDG_RUNTIME_DIR` |
+| `marker-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
+| `cpu-packages` | Debian or Ubuntu with systemd and `/usr/bin/sudo` |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
+| `podman machine` | A Podman with `podman machine`, and the network for the first `apply` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
 ## Installation
@@ -84,13 +91,25 @@ dotnet workstation wsl health
 dotnet workstation wsl health --notify
 dotnet workstation system-files plan
 dotnet workstation system-files apply --allow-elevation
+dotnet workstation dconf plan
+dotnet workstation dconf apply
+dotnet workstation account plan
+dotnet workstation account apply --allow-elevation
+dotnet workstation systemd-dropins plan
+dotnet workstation systemd-dropins apply --allow-elevation
+dotnet workstation marker-files plan
+dotnet workstation marker-files apply --allow-elevation
+dotnet workstation cpu-packages plan
+dotnet workstation cpu-packages apply --allow-elevation
 dotnet workstation podman prune
 dotnet workstation podman prune --force
+dotnet workstation podman machine plan
+dotnet workstation podman machine apply
 dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, and `system-files` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
+`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, `system-files`, `account`, `systemd-dropins`, `marker-files`, and `cpu-packages` needs `--allow-elevation`. `ufw plan` needs it too, because ufw prints its rules only to
 root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
@@ -278,6 +297,32 @@ error. Every section is optional, and a command fails when its section is missin
   "systemFiles": {
     "files": [{ "source": "etc/example-greeter", "target": "/etc/dconf/db/example.d/50-greeter" }],
     "updateDconf": true
+  },
+  "dconf": {
+    "settings": { "/org/example/theme": "'dark'", "/org/example/size": "5" }
+  },
+  "account": {
+    "loginShell": "/usr/bin/zsh",
+    "groups": ["render", "docker"],
+    "allowPrivilegedGroups": ["docker"]
+  },
+  "systemdDropIns": {
+    "files": [
+      {
+        "unit": "tmp.mount",
+        "name": "50-example.conf",
+        "settings": { "Mount": { "Options": "mode=1777,strictatime,nosuid,nodev,size=25%" } }
+      }
+    ]
+  },
+  "markerFiles": {
+    "paths": ["/etc/containers/nodocker"]
+  },
+  "cpuPackages": {
+    "vendors": { "GenuineIntel": "intel-microcode", "AuthenticAMD": "amd64-microcode" }
+  },
+  "podmanMachine": {
+    "program": "/opt/example/bin/podman"
   }
 }
 ```
@@ -311,7 +356,13 @@ error. Every section is optional, and a command fails when its section is missin
 | `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
 | `wsl.journal` | `SystemMaxUse`, `SystemKeepFree`, `SystemMaxFileSize`, `SystemMaxFiles`, the same four with `Runtime`, `MaxRetentionSec`, and `MaxFileSec`. A size ends in `K`, `M`, `G`, or `T`, and a time in `s`, `min`, `h`, `d`, or `w`. |
 | `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. With `notifyUser` the secret is the password of that user, and otherwise a bearer token. |
-| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `allowOtherTargets` permits targets that do not belong to dconf. |
+| `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `otherTargets` names the exact targets that do not belong to dconf. |
+| `dconf.settings` | The value of each key in the text form that `dconf read` prints. A text keeps its quotes, as in `"'dark'"`. |
+| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `allowPrivilegedGroups` repeats each of them that gives root access or comes close to it. |
+| `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
+| `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
+| `cpuPackages.vendors` | The apt package by the `vendor_id` of `/proc/cpuinfo`. |
+| `podmanMachine.program` | The absolute path of `podman`. |
 
 ## Home files
 
@@ -655,10 +706,11 @@ still lead to a private address. No test sends to a real server, and no test run
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
 the rules of the `hardening` file of `ssh-listener` apply: only your account or root may be able to change it.
 
-- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one needs
-  `"allowOtherTargets": true` in the section. Other programs also read files below `/etc` that make them run something as root, so review
-  each such target before you permit it.
-- These targets are refused also with that permission, because they can give root access or belong to another command: names directly below `/etc` that start with
+- A target is `/etc/dconf/db/<name>.d/<file>`, `/etc/dconf/db/<name>.d/locks/<file>`, or `/etc/dconf/profile/<name>`. Any other one must
+  also stand in `otherTargets`, as in `"otherTargets": ["/etc/example/policy.json"]`. Each name there is the exact path of one declared
+  file, never a directory or a pattern. Other programs also read files below `/etc` that make them run something as root, so review
+  each such target before you name it.
+- These targets are refused also when `otherTargets` names them, because they can give root access or belong to another command: names directly below `/etc` that start with
   `sudo`, `passwd`, `shadow`, `group`, `gshadow`, `pam.`, `cron`, `ld.so.`, `profile`, or `environment`, everything below them, and
   `anacrontab`, `init.d`, `modprobe.d`, `polkit-1`, `rc.local`, `ssh`, `systemd`, `udev`, `ufw`, `default/ufw`, and `wsl.conf`. A path with `..`, `.`, or `//` is refused too.
 - The present directories from `/etc` down to a target must belong to root, must not be links, and must not be writable by the group or others.
@@ -670,6 +722,85 @@ the rules of the `hardening` file of `ssh-listener` apply: only your account or 
 - `/var/lib/sharedkernel-workstation/system-files.accepted` belongs to root and records the digests of what was installed.
 - A file that is no longer declared stays. Files with another owner or other permissions are not supported.
 - Your account must be able to read the targets. No test installs a file as root.
+
+## Desktop and account
+
+`dconf` writes only the declared keys that differ, and leaves every other key. It refuses to run as root.
+
+- A value is checked as GVariant text before anything runs, and is one argument of `dconf`, so no shell reads it. `dconf` checks its type.
+- The value is compared as text with what `dconf read` prints. When dconf prints it in another form after a write, `apply` fails and shows that form. Declare that one.
+- Plans show the present and the declared value. Do not put a secret there.
+- Some keys start programs in your session, such as custom keyboard shortcuts. Review them like a script.
+- A key that is no longer declared stays, and a key that no program reads is not noticed.
+
+`account` changes the account that runs the command, as the databases of the host name it. It never removes a group.
+
+- The shell must be in `/etc/shells`, and every account must be able to run it. `nologin` and `false` are refused.
+- A group must exist. A name that is only digits is refused, and so is another name for the group with the number 0.
+- A change takes effect at the next login. When a later change fails, an earlier one stays.
+
+These groups must also stand in `allowPrivilegedGroups`:
+
+| Group | What a member can do |
+| --- | --- |
+| `root` | Use what the group of root may read or write, which includes many files of the system. |
+| `sudo`, `wheel`, `admin` | Run every program as root. |
+| `docker`, `lxd`, `incus`, `incus-admin`, `microk8s` | Start containers through a service of root, and in most setups mount the whole file system as root. |
+| `libvirt` | Give a guest every disk and file of the host. |
+| `disk` | Read and write the raw disks below every file permission. |
+| `kmem` | Read the memory of the kernel. |
+| `shadow` | Read the password hashes. |
+| `adm`, `systemd-journal` | Read the logs of the system, which can hold secrets. |
+| `staff` | Replace programs below `/usr/local`, which root also runs. |
+| `input` | Read every key that is pressed, also a password. |
+
+The list cannot be complete, because the rules of sudo and polkit can give every group more rights. Review each group.
+
+## Systemd drop-in files
+
+`systemd-dropins` installs `/etc/systemd/system/<unit>.d/<name>` and runs `systemctl daemon-reload`. It never starts, stops, or restarts a
+unit, so most values take effect only at its next start.
+
+- The unit must be loaded. Its name is one mount, service, slice, or timer. A name that ends with `-` or `@` before the kind is refused,
+  because its directory applies to more than one unit, and so is a name with a backslash.
+- Only the keys of the next table are accepted. None of them names a program, an account, a path, an environment, or another unit.
+- A present file that this command did not write stops it. One that it wrote is replaced.
+- When a part fails or systemd can no longer load a unit, the previous files come back. systemd only logs a value that it does not
+  understand, so read its log after the first `apply`.
+- A limit that is too small can keep a unit from working. A file that is no longer declared stays.
+
+| Section | Keys |
+| --- | --- |
+| `Unit` | `StartLimitBurst`, `StartLimitIntervalSec` |
+| `Mount` | `Options`, `TimeoutSec` |
+| `Service` | `LimitNOFILE`, `RestartSec`, `TimeoutStartSec`, `TimeoutStopSec`, and the keys of `Slice` |
+| `Slice` | `CPUQuota`, `CPUWeight`, `IOWeight`, `MemoryHigh`, `MemoryMax`, `MemorySwapMax`, `TasksMax` |
+| `Timer` | `AccuracySec`, `Persistent`, `RandomizedDelaySec` |
+
+A time is one number with `ms`, `s`, `min`, `h`, or `d`, or `infinity`. `Options` is only for a tmpfs and replaces all options of the unit. It must
+have `nosuid` and `nodev`, and can have `noexec`, `noatime`, `nodiratime`, `relatime`, `strictatime`, `lazytime`, `noswap`, `usrquota`,
+`x-systemd.graceful-option=usrquota`, `size`, `nr_inodes`, `nr_blocks`, and `mode`. A mode that lets the group or others write must be
+sticky, such as `1777`. Write a percentage with one `%`; the command doubles it for `Options`.
+
+## Marker files
+
+`marker-files` creates an empty file of root with the permissions `0644` at one of two built-in paths, and no setting adds another path.
+`/etc/containers/nodocker` turns the notice of the `docker` command of Podman off, and `/etc/cloud/cloud-init.disabled` keeps cloud-init from
+running at the next start. A present file of root counts whatever it holds, and stays. A link, a file of another owner, and a file that others can
+write to stop the command. A path that is no longer declared stays.
+
+## Packages for the processor
+
+`cpu-packages` installs the package of the processor's vendor on a physical host. In a virtual machine, in a container, in WSL, and with a vendor that is not
+declared, there is nothing to do. It installs without recommended packages, never removes one, and does not refresh the package lists, so run
+`apt-get update` before it on a new host. The installation may take 15 minutes. Microcode takes effect at the next start of the host.
+
+## Virtual machine of Podman
+
+`podman machine apply` runs `podman machine init --now` when your account has no machine at all, which downloads an image. A present machine, running
+or not, is never changed or started. The command ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`, and refuses to run as root.
+
+No test runs a real `dconf`, `usermod`, `systemctl`, `apt-get`, or `podman machine`, or creates a file as root.
 
 ## Behavior
 

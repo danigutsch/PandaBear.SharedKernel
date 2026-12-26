@@ -5,15 +5,15 @@ namespace SharedKernel.Workstation;
 /// <summary>The files below <c>/etc</c> that root installs from the repository.</summary>
 /// <param name="files">The files, at least one. Each target is named once.</param>
 /// <param name="updateDconf">Whether <c>dconf update</c> runs after a change, which keyfiles below <c>/etc/dconf/db</c> need.</param>
-/// <param name="allowOtherTargets">
-/// Whether a target may be another file below <c>/etc</c> than a keyfile, a lock, or a profile of dconf. Places that give root access by
-/// themselves and those of other steps stay refused.
+/// <param name="otherTargets">
+/// The targets that are not a keyfile, a lock, or a profile of dconf. Each is the exact path of one of the files, never a directory or a
+/// pattern. Places that give root access by themselves and those of other steps stay refused.
 /// </param>
 /// <exception cref="ArgumentNullException"><paramref name="files"/> is <see langword="null"/>.</exception>
-public sealed class SystemFilesDeclaration(IReadOnlyList<SystemFileEntry> files, bool updateDconf = false, bool allowOtherTargets = false)
+public sealed class SystemFilesDeclaration(IReadOnlyList<SystemFileEntry> files, bool updateDconf = false, IReadOnlyList<string>? otherTargets = null)
 {
-    /// <summary>Gets whether a target may be another file than one of dconf.</summary>
-    public bool AllowOtherTargets { get; } = allowOtherTargets;
+    /// <summary>Gets the exact targets that are not files of dconf.</summary>
+    public IReadOnlyList<string> OtherTargets { get; } = otherTargets ?? [];
 
     /// <summary>Gets the files.</summary>
     public IReadOnlyList<SystemFileEntry> Files { get; } = files ?? throw new ArgumentNullException(nameof(files));
@@ -37,8 +37,8 @@ public sealed class SystemFilesDeclaration(IReadOnlyList<SystemFileEntry> files,
                 {
                     null => "source is missing.",
                     { Problem: { } reason } => reason,
-                    { IsForDconf: false } file when !AllowOtherTargets =>
-                        $"target {file.Target} is not a keyfile, a lock, or a profile of dconf, which needs allowOtherTargets.",
+                    { IsForDconf: false } file when !OtherTargets.Contains(file.Target, StringComparer.Ordinal) =>
+                        $"target {file.Target} is not a keyfile, a lock, or a profile of dconf, so otherTargets must name it exactly.",
                     _ => null,
                 };
                 if (problem is not null)
@@ -48,7 +48,15 @@ public sealed class SystemFilesDeclaration(IReadOnlyList<SystemFileEntry> files,
             }
 
             var repeated = Files.CountBy(static file => file.Target).FirstOrDefault(static target => target.Value > 1).Key;
-            return repeated is null ? null : $"files names {repeated} more than once.";
+            return repeated is null ? OtherTargetsProblem() : $"files names {repeated} more than once.";
         }
+    }
+
+    /// <summary>Checks the names by themselves. A name without a file would permit a target that nobody reviews when a file gets it later.</summary>
+    private string? OtherTargetsProblem()
+    {
+        var problem = DeclarationRules.Entries(OtherTargets, "otherTargets", "an absolute path of a file below /etc", SystemFileEntry.IsBelowEtc);
+        var unused = problem is null ? OtherTargets.FirstOrDefault(name => !Files.Any(file => file.Target == name)) : null;
+        return unused is null ? problem : $"otherTargets names {unused}, which is not the target of a file.";
     }
 }

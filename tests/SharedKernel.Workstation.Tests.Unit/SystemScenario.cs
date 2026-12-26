@@ -46,6 +46,12 @@ internal sealed class SystemScenario : IDisposable
     /// <summary>Gets or sets what decides that a command of root fails.</summary>
     public Func<string, bool> Fails { get; set; } = static _ => false;
 
+    /// <summary>Gets or sets what answers a program that only reads, before the answers of a WSL distribution.</summary>
+    public Func<RecordedProcessRun, ProcessOutput?> Reads { get; set; } = static _ => null;
+
+    /// <summary>Gets or sets what a successful command of root changes besides the files.</summary>
+    public Action<string> Changed { get; set; } = static _ => { };
+
     /// <summary>Gets the commands of root, with the paths of the sources left out.</summary>
     public string[] Commands => [.. Privileged.Runs.Select(Command)];
 
@@ -94,7 +100,8 @@ internal sealed class SystemScenario : IDisposable
     /// <summary>Creates the step for system files.</summary>
     public SystemFilesStep Files(bool updateDconf, params (string Source, string Target)[] files) =>
         new(
-            new SystemFilesDeclaration([.. files.Select(static file => new SystemFileEntry(file.Source, file.Target))], updateDconf, allowOtherTargets: true),
+            new SystemFilesDeclaration(
+                [.. files.Select(static file => new SystemFileEntry(file.Source, file.Target))], updateDconf, otherTargets: [.. files.Select(static file => file.Target)]),
             Home.Assets,
             RuntimeDirectory,
             Observer,
@@ -121,6 +128,11 @@ internal sealed class SystemScenario : IDisposable
 
     private ProcessOutput Observe(RecordedProcessRun run)
     {
+        if (Reads(run) is { } answer)
+        {
+            return answer;
+        }
+
         if (run.FileName == "/usr/bin/nproc")
         {
             return new ProcessOutput(0, Processors);
@@ -159,6 +171,7 @@ internal sealed class SystemScenario : IDisposable
                 break;
         }
 
+        Changed(Command(run));
         return new ProcessOutput(0, string.Empty);
     }
 }

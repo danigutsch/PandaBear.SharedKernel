@@ -283,8 +283,8 @@ SharedKernel.Workstation.SystemFileEntry.SystemFileEntry(string! source, string!
 SharedKernel.Workstation.SystemFileEntry.Target.get -> string!
 SharedKernel.Workstation.SystemFilesDeclaration
 SharedKernel.Workstation.SystemFilesDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>!
-SharedKernel.Workstation.SystemFilesDeclaration.SystemFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>! files, bool updateDconf = false, bool allowOtherTargets = false) -> void
-SharedKernel.Workstation.SystemFilesDeclaration.AllowOtherTargets.get -> bool
+SharedKernel.Workstation.SystemFilesDeclaration.SystemFilesDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemFileEntry!>! files, bool updateDconf = false, System.Collections.Generic.IReadOnlyList<string!>? otherTargets = null) -> void
+SharedKernel.Workstation.SystemFilesDeclaration.OtherTargets.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.SystemFilesDeclaration.UpdateDconf.get -> bool
 SharedKernel.Workstation.SystemFilesStep
 SharedKernel.Workstation.SystemFilesStep.Name.get -> string!
@@ -329,3 +329,68 @@ SharedKernel.Workstation.WslJournalStep.SystemRoot.get -> string!
 SharedKernel.Workstation.WslJournalStep.SystemRoot.init -> void
 SharedKernel.Workstation.WslJournalStep.WslJournalStep(SharedKernel.Workstation.WslDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.WorkstationConfiguration.Wsl.get -> SharedKernel.Workstation.WslDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.Account.get -> SharedKernel.Workstation.AccountDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.CpuPackages.get -> SharedKernel.Workstation.CpuPackagesDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.Dconf.get -> SharedKernel.Workstation.DconfDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.MarkerFiles.get -> SharedKernel.Workstation.MarkerFilesDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.PodmanMachine.get -> SharedKernel.Workstation.PodmanMachineDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.SystemdDropIns.get -> SharedKernel.Workstation.SystemdDropInsDeclaration?
+SharedKernel.Workstation.AccountDeclaration
+SharedKernel.Workstation.AccountDeclaration.AccountDeclaration(string? loginShell = null, System.Collections.Generic.IReadOnlyList<string!>? groups = null, System.Collections.Generic.IReadOnlyList<string!>? allowPrivilegedGroups = null) -> void
+SharedKernel.Workstation.AccountDeclaration.AllowPrivilegedGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.AccountDeclaration.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.AccountDeclaration.LoginShell.get -> string?
+SharedKernel.Workstation.AccountStep
+SharedKernel.Workstation.AccountStep.AccountStep(SharedKernel.Workstation.AccountDeclaration! declaration, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.AccountStep.Name.get -> string!
+SharedKernel.Workstation.AccountStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.AccountStep.SystemRoot.get -> string!
+SharedKernel.Workstation.AccountStep.SystemRoot.init -> void
+SharedKernel.Workstation.CpuPackagesDeclaration
+SharedKernel.Workstation.CpuPackagesDeclaration.CpuPackagesDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! vendors) -> void
+SharedKernel.Workstation.CpuPackagesDeclaration.Vendors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Workstation.CpuPackagesStep
+SharedKernel.Workstation.CpuPackagesStep.CpuPackagesStep(SharedKernel.Workstation.CpuPackagesDeclaration! declaration, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.CpuPackagesStep.Name.get -> string!
+SharedKernel.Workstation.CpuPackagesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.CpuPackagesStep.SystemRoot.get -> string!
+SharedKernel.Workstation.CpuPackagesStep.SystemRoot.init -> void
+SharedKernel.Workstation.DconfDeclaration
+SharedKernel.Workstation.DconfDeclaration.DconfDeclaration(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! settings) -> void
+SharedKernel.Workstation.DconfDeclaration.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Workstation.DconfStep
+SharedKernel.Workstation.DconfStep.DconfStep(SharedKernel.Workstation.DconfDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.DconfStep.Name.get -> string!
+SharedKernel.Workstation.DconfStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.DconfStep.SystemRoot.get -> string!
+SharedKernel.Workstation.DconfStep.SystemRoot.init -> void
+SharedKernel.Workstation.MarkerFilesDeclaration
+SharedKernel.Workstation.MarkerFilesDeclaration.MarkerFilesDeclaration(System.Collections.Generic.IReadOnlyList<string!>! paths) -> void
+SharedKernel.Workstation.MarkerFilesDeclaration.Paths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.MarkerFilesStep
+SharedKernel.Workstation.MarkerFilesStep.MarkerFilesStep(SharedKernel.Workstation.MarkerFilesDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.MarkerFilesStep.Name.get -> string!
+SharedKernel.Workstation.MarkerFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.MarkerFilesStep.SystemRoot.get -> string!
+SharedKernel.Workstation.MarkerFilesStep.SystemRoot.init -> void
+SharedKernel.Workstation.PodmanMachineDeclaration
+SharedKernel.Workstation.PodmanMachineDeclaration.PodmanMachineDeclaration(string! program) -> void
+SharedKernel.Workstation.PodmanMachineDeclaration.Program.get -> string!
+SharedKernel.Workstation.PodmanMachineStep
+SharedKernel.Workstation.PodmanMachineStep.Name.get -> string!
+SharedKernel.Workstation.PodmanMachineStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.PodmanMachineStep.PodmanMachineStep(SharedKernel.Workstation.PodmanMachineDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.SystemdDropInEntry
+SharedKernel.Workstation.SystemdDropInEntry.Name.get -> string!
+SharedKernel.Workstation.SystemdDropInEntry.Settings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>!
+SharedKernel.Workstation.SystemdDropInEntry.SystemdDropInEntry(string! unit, string! name, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, string!>!>! settings) -> void
+SharedKernel.Workstation.SystemdDropInEntry.Unit.get -> string!
+SharedKernel.Workstation.SystemdDropInsDeclaration
+SharedKernel.Workstation.SystemdDropInsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemdDropInEntry!>!
+SharedKernel.Workstation.SystemdDropInsDeclaration.SystemdDropInsDeclaration(System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.SystemdDropInEntry!>! files) -> void
+SharedKernel.Workstation.SystemdDropInsStep
+SharedKernel.Workstation.SystemdDropInsStep.Name.get -> string!
+SharedKernel.Workstation.SystemdDropInsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.get -> string!
+SharedKernel.Workstation.SystemdDropInsStep.SystemRoot.init -> void
+SharedKernel.Workstation.SystemdDropInsStep.SystemdDropInsStep(SharedKernel.Workstation.SystemdDropInsDeclaration! declaration, string? runtimeDirectory, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void

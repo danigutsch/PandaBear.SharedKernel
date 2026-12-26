@@ -44,6 +44,34 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content, Ins
         }
     }
 
+    /// <summary>Checks that a present file is a regular one of root that no other account can change or exchange.</summary>
+    /// <param name="observer">Runs <c>stat</c>, as the account.</param>
+    /// <param name="systemRoot">The directory that holds the files of the system, whose owner the file must have.</param>
+    /// <param name="path">The absolute path.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns><see langword="false"/> when nothing has the name.</returns>
+    /// <exception cref="InvalidOperationException">The entry is another one, or <c>stat</c> failed.</exception>
+    /// <exception cref="IOException">The status cannot be read.</exception>
+    [UnsupportedOSPlatform("windows")]
+    public static async Task<bool> RequireProtected(IProcessRunner observer, string systemRoot, string path, CancellationToken cancellationToken)
+    {
+        RequireDirectories(systemRoot, path);
+        if (InstalledFile.Status(System.IO.Path.Join(systemRoot, path)) is not { } status)
+        {
+            return false;
+        }
+
+        if (status.Type != UnixFileType.RegularFile
+            || status.Owner != InstalledFile.Status(systemRoot)?.Owner
+            || (status.Mode & HomeFileModes.WritableByOthers) != 0)
+        {
+            throw new InvalidOperationException($"{path} must be a regular file of root that neither its group nor others can write to.");
+        }
+
+        await RequireRoot(observer, systemRoot, path, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     /// <summary>Checks the present directories from <c>/etc</c> down to a file, so no other account can decide where root installs it.</summary>
     /// <param name="systemRoot">The directory that holds the files of the system, whose owner every directory must have.</param>
     /// <param name="path">The absolute path of the file.</param>

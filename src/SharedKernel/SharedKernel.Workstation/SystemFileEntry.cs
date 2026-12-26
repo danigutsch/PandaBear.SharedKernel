@@ -4,7 +4,7 @@ namespace SharedKernel.Workstation;
 /// <param name="source">The path of the source below the root of the repository, with <c>/</c> separators.</param>
 /// <param name="target">
 /// The absolute path below <c>/etc</c>. Places that give root access by themselves, such as <c>/etc/sudoers.d</c>, and those of other steps are
-/// not accepted. Another file than one of dconf needs <see cref="SystemFilesDeclaration.AllowOtherTargets"/>.
+/// not accepted. Another file than one of dconf must also be in <see cref="SystemFilesDeclaration.OtherTargets"/>.
 /// </param>
 /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
 public sealed class SystemFileEntry(string source, string target)
@@ -34,10 +34,13 @@ public sealed class SystemFileEntry(string source, string target)
     internal string? Problem => this switch
     {
         _ when !DeclarationRules.IsRelativePath(Source) => "source must be a path below the root of the repository.",
-        _ when !Target.StartsWith("/etc/", StringComparison.Ordinal) || !DeclarationRules.IsRelativePath(Target[1..]) => "target must be an absolute path below /etc.",
+        _ when !IsBelowEtc(Target) => "target must be an absolute path below /etc.",
         _ when IsGuarded(Target["/etc/".Length..]) => $"target must not be {Target}, which can give root access or belongs to another command.",
         _ => null,
     };
+
+    /// <summary>Reports whether a path is absolute, normalised, and below <c>/etc</c>.</summary>
+    internal static bool IsBelowEtc(string path) => path.StartsWith("/etc/", StringComparison.Ordinal) && DeclarationRules.IsRelativePath(path[1..]);
 
     private static bool IsDatabase(string directory) => directory.Length > ".d".Length && directory.EndsWith(".d", StringComparison.Ordinal);
 

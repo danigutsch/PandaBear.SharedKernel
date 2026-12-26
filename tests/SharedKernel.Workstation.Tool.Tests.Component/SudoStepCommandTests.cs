@@ -21,6 +21,10 @@ public sealed class SudoStepCommandTests
     [InlineData("wsl conf", ".config")]
     [InlineData("wsl journal", ".config")]
     [InlineData("system-files", ".config")]
+    [InlineData("account", ".config")]
+    [InlineData("systemd-dropins", ".config")]
+    [InlineData("marker-files", ".config")]
+    [InlineData("cpu-packages", ".config")]
     [SupportedOSPlatform("linux")]
     public async Task A_configuration_that_another_account_can_change_never_reaches_sudo(string command, string path)
     {
