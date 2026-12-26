@@ -123,6 +123,55 @@ SharedKernel.Repositories.AtomicFileWrite.ExpectedContent.get -> string?
 SharedKernel.Repositories.AtomicFileWrite.ExpectedContent.init -> void
 SharedKernel.Repositories.AtomicFileWrite.Path.get -> string!
 SharedKernel.Repositories.AtomicFileWrite.Path.init -> void
+SharedKernel.Repositories.ClosingIssueRequest
+SharedKernel.Repositories.ClosingIssueRequest.<Clone>$() -> SharedKernel.Repositories.ClosingIssueRequest!
+SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.get -> bool
+SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.init -> void
+SharedKernel.Repositories.ClosingIssueRequest.ClosingIssueRequest(string! PullRequest, string! Head, string? LinkedLabel) -> void
+SharedKernel.Repositories.ClosingIssueRequest.Deconstruct(out string! PullRequest, out string! Head, out string? LinkedLabel) -> void
+SharedKernel.Repositories.ClosingIssueRequest.Equals(SharedKernel.Repositories.ClosingIssueRequest? other) -> bool
+SharedKernel.Repositories.ClosingIssueRequest.Head.get -> string!
+SharedKernel.Repositories.ClosingIssueRequest.Head.init -> void
+SharedKernel.Repositories.ClosingIssueRequest.LinkedLabel.get -> string?
+SharedKernel.Repositories.ClosingIssueRequest.LinkedLabel.init -> void
+SharedKernel.Repositories.ClosingIssueRequest.PullRequest.get -> string!
+SharedKernel.Repositories.ClosingIssueRequest.PullRequest.init -> void
+SharedKernel.Repositories.ClosingIssueVerifier
+SharedKernel.Repositories.IPullRequestIssueSource
+SharedKernel.Repositories.IPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
+SharedKernel.Repositories.IPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
+SharedKernel.Repositories.IPullRequestIssueSource.Repository.get -> string!
+SharedKernel.Repositories.PullRequestDescription
+SharedKernel.Repositories.PullRequestDescription.<Clone>$() -> SharedKernel.Repositories.PullRequestDescription!
+SharedKernel.Repositories.PullRequestDescription.Body.get -> string!
+SharedKernel.Repositories.PullRequestDescription.Body.init -> void
+SharedKernel.Repositories.PullRequestDescription.Deconstruct(out long Number, out bool IsOpen, out string! HeadCommit, out string! HeadBranch, out string! Title, out string! Body) -> void
+SharedKernel.Repositories.PullRequestDescription.Equals(SharedKernel.Repositories.PullRequestDescription? other) -> bool
+SharedKernel.Repositories.PullRequestDescription.HeadBranch.get -> string!
+SharedKernel.Repositories.PullRequestDescription.HeadBranch.init -> void
+SharedKernel.Repositories.PullRequestDescription.HeadCommit.get -> string!
+SharedKernel.Repositories.PullRequestDescription.HeadCommit.init -> void
+SharedKernel.Repositories.PullRequestDescription.IsOpen.get -> bool
+SharedKernel.Repositories.PullRequestDescription.IsOpen.init -> void
+SharedKernel.Repositories.PullRequestDescription.Number.get -> long
+SharedKernel.Repositories.PullRequestDescription.Number.init -> void
+SharedKernel.Repositories.PullRequestDescription.PullRequestDescription(long Number, bool IsOpen, string! HeadCommit, string! HeadBranch, string! Title, string! Body) -> void
+SharedKernel.Repositories.PullRequestDescription.Title.get -> string!
+SharedKernel.Repositories.PullRequestDescription.Title.init -> void
+SharedKernel.Repositories.ReferencedIssue
+SharedKernel.Repositories.ReferencedIssue.<Clone>$() -> SharedKernel.Repositories.ReferencedIssue!
+SharedKernel.Repositories.ReferencedIssue.Deconstruct(out long Number, out bool IsOpen, out bool IsPullRequest, out System.Collections.Generic.IReadOnlyList<string!>! Labels) -> void
+SharedKernel.Repositories.ReferencedIssue.Equals(SharedKernel.Repositories.ReferencedIssue? other) -> bool
+SharedKernel.Repositories.ReferencedIssue.HasLabel(string! label) -> bool
+SharedKernel.Repositories.ReferencedIssue.IsOpen.get -> bool
+SharedKernel.Repositories.ReferencedIssue.IsOpen.init -> void
+SharedKernel.Repositories.ReferencedIssue.IsPullRequest.get -> bool
+SharedKernel.Repositories.ReferencedIssue.IsPullRequest.init -> void
+SharedKernel.Repositories.ReferencedIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.ReferencedIssue.Labels.init -> void
+SharedKernel.Repositories.ReferencedIssue.Number.get -> long
+SharedKernel.Repositories.ReferencedIssue.Number.init -> void
+SharedKernel.Repositories.ReferencedIssue.ReferencedIssue(long Number, bool IsOpen, bool IsPullRequest, System.Collections.Generic.IReadOnlyList<string!>! Labels) -> void
 SharedKernel.Repositories.ConsumerConfigurationFile
 SharedKernel.Repositories.DependabotIgnoreVerifier
 SharedKernel.Repositories.GherkinVerifier
@@ -332,6 +381,22 @@ static SharedKernel.Repositories.ActionPinVerifier.Verify(string! rootPath, stri
 static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.AtomicFileWrite.operator !=(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
 static SharedKernel.Repositories.AtomicFileWrite.operator ==(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
+override SharedKernel.Repositories.ClosingIssueRequest.Equals(object? obj) -> bool
+override SharedKernel.Repositories.ClosingIssueRequest.GetHashCode() -> int
+override SharedKernel.Repositories.ClosingIssueRequest.ToString() -> string!
+override SharedKernel.Repositories.PullRequestDescription.Equals(object? obj) -> bool
+override SharedKernel.Repositories.PullRequestDescription.GetHashCode() -> int
+override SharedKernel.Repositories.PullRequestDescription.ToString() -> string!
+override SharedKernel.Repositories.ReferencedIssue.Equals(object? obj) -> bool
+override SharedKernel.Repositories.ReferencedIssue.GetHashCode() -> int
+override SharedKernel.Repositories.ReferencedIssue.ToString() -> string!
+static SharedKernel.Repositories.ClosingIssueRequest.operator !=(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
+static SharedKernel.Repositories.ClosingIssueRequest.operator ==(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
+static SharedKernel.Repositories.ClosingIssueVerifier.Run(SharedKernel.Repositories.IPullRequestIssueSource! source, SharedKernel.Repositories.ClosingIssueRequest! request, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.PullRequestDescription.operator !=(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
+static SharedKernel.Repositories.PullRequestDescription.operator ==(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
+static SharedKernel.Repositories.ReferencedIssue.operator !=(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
+static SharedKernel.Repositories.ReferencedIssue.operator ==(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
 static SharedKernel.Repositories.ConsumerConfigurationFile.ParseLockExemptProjects(byte[]! content) -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Repositories.DependabotIgnoreVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.GherkinVerifier.Verify(string! rootPath, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
@@ -833,68 +898,3 @@ static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool a
 SharedKernel.Repositories.SigningKeyProvisioner
 const SharedKernel.Repositories.SigningKeyProvisioner.DefaultComment = "agent-signing" -> string!
 static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Repositories.ClosingIssueRequest
-SharedKernel.Repositories.ClosingIssueRequest.<Clone>$() -> SharedKernel.Repositories.ClosingIssueRequest!
-SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.get -> bool
-SharedKernel.Repositories.ClosingIssueRequest.AllowNoReference.init -> void
-SharedKernel.Repositories.ClosingIssueRequest.ClosingIssueRequest(string! PullRequest, string! Head, string? LinkedLabel) -> void
-SharedKernel.Repositories.ClosingIssueRequest.Deconstruct(out string! PullRequest, out string! Head, out string? LinkedLabel) -> void
-SharedKernel.Repositories.ClosingIssueRequest.Equals(SharedKernel.Repositories.ClosingIssueRequest? other) -> bool
-SharedKernel.Repositories.ClosingIssueRequest.Head.get -> string!
-SharedKernel.Repositories.ClosingIssueRequest.Head.init -> void
-SharedKernel.Repositories.ClosingIssueRequest.LinkedLabel.get -> string?
-SharedKernel.Repositories.ClosingIssueRequest.LinkedLabel.init -> void
-SharedKernel.Repositories.ClosingIssueRequest.PullRequest.get -> string!
-SharedKernel.Repositories.ClosingIssueRequest.PullRequest.init -> void
-SharedKernel.Repositories.ClosingIssueVerifier
-SharedKernel.Repositories.IPullRequestIssueSource
-SharedKernel.Repositories.IPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
-SharedKernel.Repositories.IPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
-SharedKernel.Repositories.IPullRequestIssueSource.Repository.get -> string!
-SharedKernel.Repositories.PullRequestDescription
-SharedKernel.Repositories.PullRequestDescription.<Clone>$() -> SharedKernel.Repositories.PullRequestDescription!
-SharedKernel.Repositories.PullRequestDescription.Body.get -> string!
-SharedKernel.Repositories.PullRequestDescription.Body.init -> void
-SharedKernel.Repositories.PullRequestDescription.Deconstruct(out long Number, out bool IsOpen, out string! HeadCommit, out string! HeadBranch, out string! Title, out string! Body) -> void
-SharedKernel.Repositories.PullRequestDescription.Equals(SharedKernel.Repositories.PullRequestDescription? other) -> bool
-SharedKernel.Repositories.PullRequestDescription.HeadBranch.get -> string!
-SharedKernel.Repositories.PullRequestDescription.HeadBranch.init -> void
-SharedKernel.Repositories.PullRequestDescription.HeadCommit.get -> string!
-SharedKernel.Repositories.PullRequestDescription.HeadCommit.init -> void
-SharedKernel.Repositories.PullRequestDescription.IsOpen.get -> bool
-SharedKernel.Repositories.PullRequestDescription.IsOpen.init -> void
-SharedKernel.Repositories.PullRequestDescription.Number.get -> long
-SharedKernel.Repositories.PullRequestDescription.Number.init -> void
-SharedKernel.Repositories.PullRequestDescription.PullRequestDescription(long Number, bool IsOpen, string! HeadCommit, string! HeadBranch, string! Title, string! Body) -> void
-SharedKernel.Repositories.PullRequestDescription.Title.get -> string!
-SharedKernel.Repositories.PullRequestDescription.Title.init -> void
-SharedKernel.Repositories.ReferencedIssue
-SharedKernel.Repositories.ReferencedIssue.<Clone>$() -> SharedKernel.Repositories.ReferencedIssue!
-SharedKernel.Repositories.ReferencedIssue.Deconstruct(out long Number, out bool IsOpen, out bool IsPullRequest, out System.Collections.Generic.IReadOnlyList<string!>! Labels) -> void
-SharedKernel.Repositories.ReferencedIssue.Equals(SharedKernel.Repositories.ReferencedIssue? other) -> bool
-SharedKernel.Repositories.ReferencedIssue.HasLabel(string! label) -> bool
-SharedKernel.Repositories.ReferencedIssue.IsOpen.get -> bool
-SharedKernel.Repositories.ReferencedIssue.IsOpen.init -> void
-SharedKernel.Repositories.ReferencedIssue.IsPullRequest.get -> bool
-SharedKernel.Repositories.ReferencedIssue.IsPullRequest.init -> void
-SharedKernel.Repositories.ReferencedIssue.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Repositories.ReferencedIssue.Labels.init -> void
-SharedKernel.Repositories.ReferencedIssue.Number.get -> long
-SharedKernel.Repositories.ReferencedIssue.Number.init -> void
-SharedKernel.Repositories.ReferencedIssue.ReferencedIssue(long Number, bool IsOpen, bool IsPullRequest, System.Collections.Generic.IReadOnlyList<string!>! Labels) -> void
-override SharedKernel.Repositories.ClosingIssueRequest.Equals(object? obj) -> bool
-override SharedKernel.Repositories.ClosingIssueRequest.GetHashCode() -> int
-override SharedKernel.Repositories.ClosingIssueRequest.ToString() -> string!
-override SharedKernel.Repositories.PullRequestDescription.Equals(object? obj) -> bool
-override SharedKernel.Repositories.PullRequestDescription.GetHashCode() -> int
-override SharedKernel.Repositories.PullRequestDescription.ToString() -> string!
-override SharedKernel.Repositories.ReferencedIssue.Equals(object? obj) -> bool
-override SharedKernel.Repositories.ReferencedIssue.GetHashCode() -> int
-override SharedKernel.Repositories.ReferencedIssue.ToString() -> string!
-static SharedKernel.Repositories.ClosingIssueRequest.operator !=(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
-static SharedKernel.Repositories.ClosingIssueRequest.operator ==(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
-static SharedKernel.Repositories.ClosingIssueVerifier.Run(SharedKernel.Repositories.IPullRequestIssueSource! source, SharedKernel.Repositories.ClosingIssueRequest! request, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.PullRequestDescription.operator !=(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
-static SharedKernel.Repositories.PullRequestDescription.operator ==(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
-static SharedKernel.Repositories.ReferencedIssue.operator !=(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
-static SharedKernel.Repositories.ReferencedIssue.operator ==(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
