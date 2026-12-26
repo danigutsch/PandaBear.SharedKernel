@@ -52,6 +52,22 @@ public sealed class WindowsFileSystemTests : IDisposable
         content.ShouldBe("content");
     }
 
+    [WindowsFact]
+    public async Task A_file_is_not_read_as_a_directory_and_the_system_drive_is_fixed()
+    {
+        // Arrange
+        var path = Path.Join(_directory.Path, "file.txt");
+        await File.WriteAllTextAsync(path, "content", TestContext.Current.CancellationToken);
+        Action read = () => _system.DirectoryAccess(path);
+
+        // Act
+        var isFixed = _system.IsOnFixedDrive(Environment.SystemDirectory);
+
+        // Assert
+        isFixed.ShouldBeTrue();
+        read.ShouldThrow<InvalidOperationException>();
+    }
+
     /// <inheritdoc />
     public void Dispose() => _directory.Dispose();
 }

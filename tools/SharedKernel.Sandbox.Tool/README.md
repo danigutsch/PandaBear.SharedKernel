@@ -138,7 +138,7 @@ value that differs from the profile is kept and reported as a warning.
 | Request | Flag | Exposure |
 | --- | --- | --- |
 | `allowAllUnixSockets: true` | `--accept-risk-allow-all-unix-sockets` | Every command can reach the container engine socket, the ssh and gpg agents, and the user session bus. |
-| `gitConfiguration` keys other than `user.name`, `user.email`, `user.signingKey`, `author.*` and `committer.*` names and addresses, `gpg.format`, `commit.gpgSign`, and `tag.gpgSign` | `--accept-risk-git-configuration` | Keys such as `core.hooksPath`, `alias.*`, or `include.path` make Git run a program or read another file, also outside the sandbox. |
+| `gitConfiguration` keys other than `user.name`, `user.email`, `user.signingKey`, `author.*` and `committer.*` names and addresses, `gpg.format`, and `commit.gpgSign` and `tag.gpgSign` with `true`, `yes`, `on`, or `1` | `--accept-risk-git-configuration` | Keys such as `core.hooksPath`, `alias.*`, or `include.path` make Git run a program or read another file, also outside the sandbox. Another value of the two signing keys can leave commits and tags unsigned. |
 | `excludedCommands` entries | `--accept-risk-excluded-commands` | Those commands run outside the sandbox with full access. |
 | `removeDenyRead` entries | `--accept-risk-remove-deny-read` | Hidden paths, such as credential folders, become readable. |
 | `allowWrite` of the home folder, any folder above it, or a path at most one level below `/` (`/home`, `/etc`, `/usr`) | `--accept-risk-broad-write` | Commands can rewrite shell startup files, ssh and gpg configuration, and other tools' state. |

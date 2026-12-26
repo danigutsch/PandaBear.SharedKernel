@@ -31,7 +31,7 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     /// <inheritdoc />
     public void Publish(ApprovedFile file, ReadOnlySpan<byte> content)
     {
-        PrepareDirectory(WindowsPath.Directory(file.Path));
+        PrepareDirectory(WindowsPath.Directory(file.Path), isPrivate: false);
         system.Write(file.Path, content);
     }
 
@@ -68,16 +68,12 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     }
 
     /// <inheritdoc />
-    public void PrepareDirectory(string path)
+    public void PreparePrivateDirectory(string path)
     {
-        RequireParents(path);
-        if (!system.DirectoryExists(path))
+        if (!PrepareDirectory(path, isPrivate: true).IsPrivateToAdministrators)
         {
-            system.CreateDirectory(path);
+            throw new InvalidOperationException($"{path} must belong to the administrators, and no other account may have access to it.");
         }
-
-        // WHY: This check comes after the creation, because another program can have put something else there in the meantime.
-        RequireDirectory(path);
     }
 
     /// <inheritdoc />
@@ -94,7 +90,7 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     }
 
     /// <inheritdoc />
-    public bool IsOnLocalDrive(string path) => system.IsOnLocalDrive(path);
+    public bool IsOnFixedDrive(string path) => system.IsOnFixedDrive(path);
 
     private static void RequireFile(string path, AccessList? access)
     {
@@ -138,8 +134,26 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         }
     }
 
+    private AccessList PrepareDirectory(string path, bool isPrivate)
+    {
+        RequireParents(path);
+        if (!system.DirectoryExists(path))
+        {
+            system.CreateDirectory(path, isPrivate);
+        }
+
+        // WHY: This check comes after the creation, because another program can have put something else there in the meantime.
+        return RequireDirectory(path);
+    }
+
     private void RequireParents(string directory)
     {
+        if (!system.IsOnFixedDrive(directory))
+        {
+            // WHY: The access rules of a removable or network drive do not come from this computer.
+            throw new InvalidOperationException($"{directory} must be on a fixed local drive.");
+        }
+
         foreach (var parent in WindowsPath.Parents(directory))
         {
             if (!system.DirectoryExists(parent))
@@ -156,7 +170,7 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         }
     }
 
-    private void RequireDirectory(string directory)
+    private AccessList RequireDirectory(string directory)
     {
         var access = system.DirectoryAccess(directory);
         RefuseLink(directory, access);
@@ -164,5 +178,7 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         {
             throw new InvalidOperationException($"{directory} must belong to the administrators, and no other account may change it.");
         }
+
+        return access;
     }
 }

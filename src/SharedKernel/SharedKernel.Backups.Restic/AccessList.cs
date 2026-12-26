@@ -43,6 +43,10 @@ internal sealed record AccessList(string? Owner, bool Protected, IReadOnlyList<A
     public bool IsWritableOnlyByAdministrators => !IsLink && IsOwnedByAdministrators && Protected && Rules is { Count: > 0 }
         && Rules.All(static rule => !rule.Allow || rule.Sid is Administrators or LocalSystem || (Map(rule.Mask) & ~(Read | Execute)) == 0);
 
+    /// <summary>Gets whether only administrators and the system have any access to a file or directory.</summary>
+    public bool IsPrivateToAdministrators => IsWritableOnlyByAdministrators
+        && Rules!.All(static rule => !rule.Allow || rule.Sid is Administrators or LocalSystem);
+
     /// <summary>
     /// Gets whether only administrators, the system, and the installer of Windows can move or replace the directories in a directory. Whoever can
     /// replace the protected directory decides which program the task starts.

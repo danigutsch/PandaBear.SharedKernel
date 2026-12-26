@@ -30,11 +30,16 @@ public sealed class GitConfigurationPolicyTests
     [InlineData("url.https://git.example.invalid/.insteadOf")]
     [InlineData("protocol.ext.allow")]
     [InlineData("example.unknown")]
-    public void A_key_that_is_not_known_to_be_harmless_needs_its_flag(string key)
+    [InlineData("commit.gpgSign", "false")]
+    [InlineData("TAG.gpgsign", "off")]
+    [InlineData("commit.gpgSign", "0")]
+    [InlineData("tag.gpgSign", "")]
+    [InlineData("commit.gpgSign", "value")]
+    public void A_setting_that_is_not_known_to_be_harmless_needs_its_flag(string key, string value = "value")
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(key);
-        var configuration = TestSettings.WithGit(key, "value");
+        var configuration = TestSettings.WithGit(key, value);
         var refused = () => DesiredSettings.Build(configuration, NoFlags, ["/home/example"], enforce: true);
 
         // Act
@@ -46,7 +51,7 @@ public sealed class GitConfigurationPolicyTests
         exception.Message.ShouldContain(key, StringComparison.Ordinal);
         exception.Message.ShouldContain("Pass --accept-risk-git-configuration", StringComparison.Ordinal);
         preview.RiskWarnings.ShouldHaveSingleItem().ShouldStartWith("would require --accept-risk-git-configuration", StringComparison.Ordinal);
-        accepted.GitConfiguration[key].ShouldBe("value");
+        accepted.GitConfiguration[key].ShouldBe(value);
     }
 
     [Theory]
@@ -56,12 +61,14 @@ public sealed class GitConfigurationPolicyTests
     [InlineData("author.name")]
     [InlineData("committer.email")]
     [InlineData("gpg.format")]
-    [InlineData("commit.gpgSign")]
-    [InlineData("tag.gpgSign")]
-    public void The_identity_and_the_format_of_signatures_need_no_flag(string key)
+    [InlineData("commit.gpgSign", "true")]
+    [InlineData("tag.gpgsign", "Yes")]
+    [InlineData("commit.gpgSign", "on")]
+    [InlineData("tag.gpgSign", "1")]
+    public void The_identity_and_signing_need_no_flag(string key, string value = "value")
     {
         // Act
-        var desired = DesiredSettings.Build(TestSettings.WithGit(key, "value"), NoFlags, ["/home/example"], enforce: true);
+        var desired = DesiredSettings.Build(TestSettings.WithGit(key, value), NoFlags, ["/home/example"], enforce: true);
 
         // Assert
         desired.RiskWarnings.ShouldBeEmpty();
