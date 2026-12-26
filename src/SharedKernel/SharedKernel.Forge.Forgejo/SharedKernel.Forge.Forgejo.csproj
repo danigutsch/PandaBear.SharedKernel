@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Forge.Forgejo</PackageId>
+        <Description>Forgejo provider for PandaBear.SharedKernel.Forge: the open pull requests, commit statuses, branches, action tasks, merges, comments and branch deletes of a repository through the Forgejo REST API.</Description>
+        <PackageTags>merge-train;stacked-pull-requests;forgejo;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Forge.Forgejo.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeAnswer.cs" Link="ForgeApi\ForgeAnswer.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.Forge\SharedKernel.Forge.csproj" />
+        <ProjectReference Include="..\SharedKernel.Forgejo\SharedKernel.Forgejo.csproj" />
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>
