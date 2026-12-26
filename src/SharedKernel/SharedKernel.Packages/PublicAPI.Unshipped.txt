@@ -325,11 +325,12 @@ SharedKernel.Packages.PackageSetupPhase.Prerequisites = 1 -> SharedKernel.Packag
 SharedKernel.Packages.PackageSetupPhase.Remotes = 2 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.SystemPackages = 3 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.Connections = 4 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Elevation = 5 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Tools = 6 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Homebrew = 7 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.AccountPackages = 8 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Modules = 9 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Nix = 5 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Elevation = 6 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Tools = 7 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Homebrew = 8 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.AccountPackages = 9 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Modules = 10 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPlan
 SharedKernel.Packages.PackageSetupPlan.IsComplete.get -> bool
 SharedKernel.Packages.PackageSetupPlan.Packages.get -> SharedKernel.Packages.PackagePlanReport!
@@ -370,6 +371,5 @@ SharedKernel.Packages.NixDaemonDeclaration.ExperimentalFeatures.get -> System.Co
 SharedKernel.Packages.NixDaemonDeclaration.InstallerSha256.get -> string!
 SharedKernel.Packages.NixDaemonDeclaration.Release.get -> string!
 SharedKernel.Packages.NixDaemonDeclaration.StateName.get -> string!
-SharedKernel.Packages.PackageSetupPhase.Nix = 10 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackagesConfiguration.Nix.get -> SharedKernel.Packages.NixDaemonDeclaration?
 const SharedKernel.Packages.NixDaemonDeclaration.DefaultStateName = "sharedkernel" -> string!

@@ -26,6 +26,7 @@ internal sealed class FakeNixHost : IProcessRunner
     private readonly Dictionary<string, HostFile> _files = new(StringComparer.Ordinal);
     private readonly List<string> _commands = [];
     private readonly List<string> _changes = [];
+    private readonly HashSet<string> _apt = new(StringComparer.Ordinal);
     private bool _socket;
 
     /// <summary>Creates a host with systemd, an empty <c>/etc/nix</c>, and without Nix.</summary>
@@ -96,6 +97,9 @@ internal sealed class FakeNixHost : IProcessRunner
     /// <summary>Gets or sets what happens while the installer runs.</summary>
     public Action? DuringInstall { get; set; }
 
+    /// <summary>Gets or sets what happens on the host after the installer created the store.</summary>
+    public Action? AfterInstall { get; set; }
+
     /// <summary>Creates a file or replaces it.</summary>
     public void SetFile(string path, string content, string mode = "81a4", string owner = "0") => _files[path] = new HostFile(owner, mode, content);
 
@@ -111,7 +115,11 @@ internal sealed class FakeNixHost : IProcessRunner
     /// <summary>Makes the default profile hold a usable program.</summary>
     public void InstallNix()
     {
-        _files["/nix"] = HostFile.Directory();
+        foreach (var directory in new[] { "/nix", "/nix/var", "/nix/var/nix", "/nix/var/nix/profiles" })
+        {
+            _files[directory] = HostFile.Directory();
+        }
+
         _files[DefaultProgram] = new HostFile("0", "81ed", string.Empty);
     }
 
@@ -163,6 +171,11 @@ internal sealed class FakeNixHost : IProcessRunner
         ("install", true) => MakeDirectory(arguments[^1]),
         ("mv", true) => Move(arguments[^2], arguments[^1], overwrite: arguments[0] == "-fT"),
         ("dd", true) => Append(arguments),
+        ("dpkg", false) => Ok("amd64\n"),
+        ("dpkg-query", false) => Ok(string.Concat(_apt.Select(static package => $"{package}\t1.0\tii \n"))),
+        ("apt-cache", false) => Ok($"Package: {arguments[^1]}\n"),
+        ("apt-get", true) => _apt.Add(arguments[^1]) ? Ok() : Refused(),
+        ("cargo" or "cargo-binstall", false) => Ok(),
         _ => throw new InvalidOperationException($"The host has no program {program}, or not with this privilege."),
     };
 
@@ -228,6 +241,7 @@ internal sealed class FakeNixHost : IProcessRunner
         if (!InstallerFails || StoreBeforeFailure)
         {
             InstallNix();
+            AfterInstall?.Invoke();
         }
 
         return InstallerFails ? Refused() : Ok();

@@ -2,8 +2,7 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// The part of a setup run that a step belongs to. The phases run in this order: everything that can run elevated comes before
-/// <see cref="Elevation"/>, and everything that the account installs for itself comes after it. <see cref="Nix"/> is the exception: it is
-/// the last phase, needs <c>sudo</c> again, and ends with <c>sudo</c> forgetting its cached credentials once more.
+/// <see cref="Elevation"/>, and everything that the account installs for itself comes after it.
 /// </summary>
 public enum PackageSetupPhase
 {
@@ -22,6 +21,9 @@ public enum PackageSetupPhase
     /// <summary>The snap connections, which need the installed snaps.</summary>
     Connections,
 
+    /// <summary>The Nix installation, its daemon, and its experimental features.</summary>
+    Nix,
+
     /// <summary>The end of all elevated work, where <c>sudo</c> forgets its cached credentials. It has a step only when that fails.</summary>
     Elevation,
 
@@ -36,7 +38,4 @@ public enum PackageSetupPhase
 
     /// <summary>The PowerShell modules of the account, which need the installed PowerShell.</summary>
     Modules,
-
-    /// <summary>The Nix installation, its daemon, and its experimental features.</summary>
-    Nix,
 }

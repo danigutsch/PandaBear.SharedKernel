@@ -22,7 +22,7 @@ internal sealed class NixSite(string stateName, NixSystem system)
     /// <summary>The root of the store and its state.</summary>
     public const string Store = "/nix";
 
-    /// <summary>The program of the default profile, which only root can change.</summary>
+    /// <summary>The program of the default profile. Only root can change it when <see cref="IsProgramProtected"/> confirms that.</summary>
     public const string DefaultProgram = Store + "/var/nix/profiles/default/bin/nix";
 
     private const string BuildUsers = "nixbld";
@@ -31,6 +31,8 @@ internal sealed class NixSite(string stateName, NixSystem system)
     private const int DirectoryType = 0x4000;
     private const int RegularFileType = 0x8000;
     private const int WritableByOthers = 0x12;
+
+    private static readonly string[] ProgramDirectories = [Store, Store + "/var", Store + "/var/nix", Store + "/var/nix/profiles"];
 
     private readonly string _lock = $"/run/lock/{stateName}-nix-install";
 
@@ -48,6 +50,35 @@ internal sealed class NixSite(string stateName, NixSystem system)
         await Inspect(ConfigurationDirectory, DirectoryType, cancellationToken).ConfigureAwait(false);
         await Inspect(Configuration, RegularFileType, cancellationToken).ConfigureAwait(false);
         await Inspect(Saved, RegularFileType, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reports whether root owns the directories down to the default profile and neither their group nor others can change them, so that the
+    /// account cannot replace <see cref="DefaultProgram"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A directory cannot be read.</exception>
+    public async Task<bool> IsProgramProtected(CancellationToken cancellationToken)
+    {
+        foreach (var directory in ProgramDirectories)
+        {
+            if (await system.Status(directory, cancellationToken).ConfigureAwait(false) is not { } status || !IsProtected(status, DirectoryType))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Requires that <see cref="DefaultProgram"/> can be started while <c>sudo</c> has cached credentials.</summary>
+    /// <exception cref="InvalidOperationException">The account can replace the program.</exception>
+    public async Task RequireProtectedProgram(CancellationToken cancellationToken)
+    {
+        if (!await IsProgramProtected(cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidOperationException(
+                $"{DefaultProgram} was not started, because it could use the cached credentials of sudo: {string.Join(", ", ProgramDirectories)} must belong to root, and neither their group nor others may change them.");
+        }
     }
 
     /// <summary>Reports whether an installation ended before the configuration moved back.</summary>
@@ -141,12 +172,20 @@ internal sealed class NixSite(string stateName, NixSystem system)
             throw Incomplete($"systemd does not know {NixDaemonUnits.Socket}");
         }
 
+        await RequireProtectedProgram(cancellationToken).ConfigureAwait(false);
         await AddBuildUsers(cancellationToken).ConfigureAwait(false);
         await Restore(cancellationToken).ConfigureAwait(false);
     }
 
     private InvalidOperationException Incomplete(string reason) =>
         new($"The Nix installation is incomplete: {reason}. The original configuration stays at {Saved}. Repair the installation and try again.");
+
+    /// <summary>Reports whether the <paramref name="status"/> of a path has the <paramref name="type"/>, and only root can change what it describes.</summary>
+    private static bool IsProtected(string status, int type) =>
+        status.Split(':') is ["0", var bits]
+        && int.TryParse(bits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var mode)
+        && (mode & TypeMask) == type
+        && (mode & WritableByOthers) == 0;
 
     private async Task<bool> Inspect(string path, int type, CancellationToken cancellationToken)
     {
@@ -155,8 +194,7 @@ internal sealed class NixSite(string stateName, NixSystem system)
             return false;
         }
 
-        if (status.Split(':') is not ["0", var bits] || !int.TryParse(bits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var mode)
-            || (mode & TypeMask) != type || (mode & WritableByOthers) != 0)
+        if (!IsProtected(status, type))
         {
             throw new InvalidOperationException(
                 $"{path} must be a {(type == DirectoryType ? "directory" : "regular file")} that root owns and that neither its group nor others can change.");

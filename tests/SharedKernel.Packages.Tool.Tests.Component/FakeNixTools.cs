@@ -49,7 +49,8 @@ internal sealed class FakeNixTools(bool installed) : IProcessRunner
     {
         switch (program)
         {
-            case "stat" when arguments[^1] is "/etc" or "/etc/nix" or "/run/systemd/system" || arguments[^1] == "/nix" && installed:
+            case "stat" when arguments[^1] is "/etc" or "/etc/nix" or "/run/systemd/system"
+                || arguments[^1] is "/nix" or "/nix/var" or "/nix/var/nix" or "/nix/var/nix/profiles" && installed:
                 return new ProcessOutput(0, "0:41ed\n");
             case "stat" when elevated || arguments[^1] == "/usr/bin/sudo":
                 return new ProcessOutput(0, "81a4\n");

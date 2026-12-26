@@ -2,8 +2,7 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// Brings a host to its whole declaration in the order of <see cref="PackageSetupPhase"/>: first everything that runs elevated,
-/// then, after <c>sudo</c> forgot its cached credentials, everything that the account installs for itself, and last Nix, whose
-/// installation needs <c>sudo</c> again and ends with <c>sudo</c> forgetting the credentials once more. A plan reads only. An
+/// then, after <c>sudo</c> forgot its cached credentials, everything that the account installs for itself. A plan reads only. An
 /// apply run observes each phase when it begins, so a manager that an earlier phase installed is used by a later one.
 /// </summary>
 public sealed class PackageSetup
@@ -78,7 +77,7 @@ public sealed class PackageSetup
             {
                 await ApplyPhases(run, system, PackageSetupPhase.Sources, PackageSetupPhase.Remotes, cancellationToken).ConfigureAwait(false);
                 packages.AddRange(await Install(run, system, PackageSetupPhase.SystemPackages, allowElevation, cancellationToken).ConfigureAwait(false));
-                await ApplyPhases(run, system, PackageSetupPhase.Connections, PackageSetupPhase.Connections, cancellationToken).ConfigureAwait(false);
+                await ApplyPhases(run, system, PackageSetupPhase.Connections, PackageSetupPhase.Nix, cancellationToken).ConfigureAwait(false);
             },
             _phases.EndElevation).ConfigureAwait(false);
         if (!ended)
@@ -87,13 +86,7 @@ public sealed class PackageSetup
         }
 
         packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
-
-        // WHY: The last plan starts programs of the account, which must not find the credentials that the Nix phase used.
-        ended = await run.Elevated(
-            async () => await ApplyPhases(run, system, PackageSetupPhase.Nix, PackageSetupPhase.Nix, cancellationToken).ConfigureAwait(false),
-            _phases.EndElevation).ConfigureAwait(false);
-        var remaining = ended ? await Plan(cancellationToken).ConfigureAwait(false) : await PlanElevated(run, cancellationToken).ConfigureAwait(false);
-        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), remaining);
+        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await Plan(cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>

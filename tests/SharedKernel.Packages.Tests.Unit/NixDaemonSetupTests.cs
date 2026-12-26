@@ -1,6 +1,6 @@
 namespace SharedKernel.Packages.Tests.Unit;
 
-/// <summary>Tests the last phase of a setup run, which installs the pinned Nix release and enables its daemon and features.</summary>
+/// <summary>Tests the last elevated phase of a setup run, which installs the pinned Nix release and enables its daemon and features.</summary>
 [Trait(TestTraitNames.CapabilityName, "Packages")]
 public sealed class NixDaemonSetupTests
 {
@@ -8,6 +8,7 @@ public sealed class NixDaemonSetupTests
     private const string ResumeStep = "finish the interrupted Nix installation with the configuration saved at " + NixScenario.Saved;
     private const string EnableSocket = "enable --now nix-daemon.socket";
     private const string AppendFeatures = "append to /etc/nix/nix.conf: extra-experimental-features = nix-command flakes";
+    private const string Prerequisite = """ "packages":{},"prerequisites":{"apt":["example-tool"]}""";
     private const string AppendGroup = "append to " + NixScenario.Saved + ": build-users-group = nixbld";
 
     [Fact]
@@ -80,6 +81,25 @@ public sealed class NixDaemonSetupTests
         var commands = scenario.Host.Commands.ToList();
         commands.IndexOf("sudo -k").ShouldBeGreaterThan(commands.FindLastIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal)));
         commands.Count(static command => command == "sudo -k").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Nix_is_installed_and_sudo_forgets_its_credentials_once_before_any_installer_of_the_account()
+    {
+        // Arrange
+        using var scenario = new NixScenario(others: """ "packages":{"cargo":["example=1.2.3"]},"prerequisites":{"apt":["example-tool"]}""");
+
+        // Act
+        await scenario.Apply();
+
+        // Assert
+        var commands = scenario.Host.Commands.ToList();
+        var forget = commands.IndexOf("sudo -k");
+        commands.Count(static command => command == "sudo -k").ShouldBe(1, string.Join('\n', commands));
+        commands.FindIndex(static command => command.Contains("--daemon --yes", StringComparison.Ordinal)).ShouldBeInRange(0, forget);
+        commands.FindLastIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal)).ShouldBeLessThan(forget);
+        commands.FindIndex(static command => command.StartsWith("/fake/", StringComparison.Ordinal)).ShouldBeGreaterThan(forget, "No program that the account can change runs while sudo remembers the password.");
+        commands.ShouldContain(static command => command.StartsWith("/fake/cargo-binstall", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -770,5 +790,139 @@ public sealed class NixDaemonSetupTests
         var first = commands.FindIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal));
         var forget = commands.IndexOf("sudo -k");
         commands[first..forget].ShouldNotContain(static command => command.StartsWith("/opt/example/nix", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_nix_program_on_the_path_waits_when_an_earlier_phase_used_sudo()
+    {
+        // Arrange
+        using var scenario = new NixScenario(others: Prerequisite) { NixOnPath = "/opt/example/nix" };
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        var commands = scenario.Host.Commands.ToList();
+        commands.FindIndex(static command => command.StartsWith("/opt/example/nix", StringComparison.Ordinal)).ShouldBeGreaterThan(commands.IndexOf("sudo -k"));
+        report.Remaining.ShouldHavePending("enable and start nix-daemon.socket", "enable nix-command, flakes in /etc/nix/nix.conf");
+    }
+
+    [Fact]
+    public async Task A_nix_program_on_the_path_is_set_up_by_a_run_whose_earlier_phases_need_no_sudo()
+    {
+        // Arrange
+        using var scenario = new NixScenario(others: Prerequisite) { NixOnPath = "/opt/example/nix" };
+        await scenario.Apply();
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.ShouldBeComplete();
+    }
+
+    [Fact]
+    public async Task Without_sudo_no_credentials_keep_a_nix_program_on_the_path_from_being_read()
+    {
+        // Arrange
+        using var scenario = new NixScenario(others: Prerequisite) { NixOnPath = "/opt/example/nix" };
+        scenario.Host.Remove("/usr/bin/sudo");
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.Remaining.ShouldHavePending("enable and start nix-daemon.socket", "enable nix-command, flakes in /etc/nix/nix.conf");
+    }
+
+    [Theory]
+    [InlineData("/nix", "41ed", "1000")]
+    [InlineData("/nix/var", "41ed", "1000")]
+    [InlineData("/nix/var/nix", "41ed", "1000")]
+    [InlineData("/nix/var/nix/profiles", "41ed", "1000")]
+    [InlineData("/nix", "41fd", "0")]
+    [InlineData("/nix/var/nix/profiles", "43ff", "0")]
+    public async Task A_default_program_that_the_account_can_replace_waits_when_an_earlier_phase_used_sudo(string directory, string mode, string owner)
+    {
+        // Arrange
+        using var scenario = new NixScenario(others: Prerequisite);
+        scenario.Host.InstallNix();
+        scenario.Host.StartDaemon();
+        scenario.Host.SetFile(directory, string.Empty, mode, owner);
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        var commands = scenario.Host.Commands.ToList();
+        commands.FindIndex(static command => command.StartsWith(FakeNixHost.DefaultProgram, StringComparison.Ordinal)).ShouldBeGreaterThan(commands.IndexOf("sudo -k"));
+        report.Remaining.ShouldHavePending("enable nix-command, flakes in /etc/nix/nix.conf");
+    }
+
+    [Fact]
+    public async Task A_default_program_that_the_account_can_replace_is_not_started_when_sudo_keeps_its_credentials()
+    {
+        // Arrange
+        using var scenario = NixScenario.Installed("");
+        scenario.Host.SetFile("/nix", string.Empty, "41ed", "1000");
+        scenario.Host.Failing = "sudo -k";
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        var commands = scenario.Host.Commands.ToList();
+        var first = commands.FindIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal));
+        commands[first..].ShouldNotContain(static command => command.StartsWith(FakeNixHost.DefaultProgram, StringComparison.Ordinal));
+        report.Remaining.Problems.ShouldContain(static problem => problem.Message.Contains(FakeNixHost.DefaultProgram + " was not started", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_interrupted_installation_whose_program_the_account_can_replace_is_not_finished()
+    {
+        // Arrange
+        using var scenario = NixScenario.InterruptedAfterInstaller();
+        scenario.Host.SetFile("/nix", string.Empty, "41ed", "1000");
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.ShouldHaveFailedStep("must belong to root");
+        scenario.Host.Commands.ShouldNotContain(static command => command.StartsWith(FakeNixHost.DefaultProgram, StringComparison.Ordinal));
+        scenario.Host.Find(NixScenario.Saved).ShouldNotBeNull().Content.ShouldBe(NixScenario.Custom);
+    }
+
+    [Fact]
+    public async Task An_installed_program_that_the_account_can_replace_is_not_started_after_the_installer()
+    {
+        // Arrange
+        using var scenario = new NixScenario();
+        scenario.Host.AfterInstall = () => scenario.Host.SetFile("/nix", string.Empty, "41ed", "1000");
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        report.ShouldHaveFailedStep("must belong to root");
+        var commands = scenario.Host.Commands.ToList();
+        commands.FindIndex(static command => command.StartsWith(FakeNixHost.DefaultProgram, StringComparison.Ordinal)).ShouldBeGreaterThan(commands.IndexOf("sudo -k"));
+    }
+
+    [Fact]
+    public async Task A_nix_program_on_the_path_is_not_started_when_sudo_keeps_its_credentials()
+    {
+        // Arrange
+        using var scenario = new NixScenario { NixOnPath = "/opt/example/nix" };
+        scenario.Host.Failing = "sudo -k";
+
+        // Act
+        var report = await scenario.Apply();
+
+        // Assert
+        var commands = scenario.Host.Commands.ToList();
+        var first = commands.FindIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal));
+        commands[first..].ShouldNotContain(static command => command.StartsWith("/opt/example/nix", StringComparison.Ordinal));
+        report.Remaining.Problems.ShouldContain(static problem => problem.Message.Contains("/opt/example/nix was not started", StringComparison.Ordinal));
     }
 }

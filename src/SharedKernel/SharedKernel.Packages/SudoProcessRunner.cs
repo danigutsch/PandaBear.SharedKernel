@@ -17,6 +17,9 @@ internal sealed class SudoProcessRunner(IProcessRunner inner) : IProcessRunner
 
     private bool _hasRun;
 
+    /// <summary>Gets whether <c>sudo</c> can still have credentials that a program of this runner made it cache.</summary>
+    public bool MayHaveCredentials => _hasRun;
+
     /// <inheritdoc />
     public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
     {
@@ -43,6 +46,7 @@ internal sealed class SudoProcessRunner(IProcessRunner inner) : IProcessRunner
     {
         if (!_hasRun || await IsMissing(observer, cancellationToken).ConfigureAwait(false))
         {
+            _hasRun = false;
             return Result.Ok();
         }
 

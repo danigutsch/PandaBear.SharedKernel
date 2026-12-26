@@ -1,4 +1,3 @@
-using SharedKernel.Processes;
 using SharedKernel.Results;
 
 namespace SharedKernel.Packages;
@@ -11,6 +10,7 @@ internal sealed class NixDaemonSetup
 
     private readonly NixDaemonDeclaration? _nix;
     private readonly PackageSetupHost _host;
+    private readonly SudoProcessRunner _privileged;
     private readonly NixSystem _system;
     private readonly NixSite _site;
 
@@ -18,10 +18,11 @@ internal sealed class NixDaemonSetup
     /// <param name="nix">The declaration, or <see langword="null"/> when Nix is not declared.</param>
     /// <param name="host">The programs, directories, and downloads of the host.</param>
     /// <param name="privileged">Runs programs through <c>sudo</c>.</param>
-    public NixDaemonSetup(NixDaemonDeclaration? nix, PackageSetupHost host, IProcessRunner privileged)
+    public NixDaemonSetup(NixDaemonDeclaration? nix, PackageSetupHost host, SudoProcessRunner privileged)
     {
         _nix = nix;
         _host = host;
+        _privileged = privileged;
         _system = new NixSystem(host.Observer, privileged, host.HomeDirectory);
         _site = new NixSite(nix?.StateName ?? NixDaemonDeclaration.DefaultStateName, _system);
     }
@@ -79,6 +80,13 @@ internal sealed class NixDaemonSetup
         var program = await _system.Test("-x", NixSite.DefaultProgram, cancellationToken).ConfigureAwait(false) ? NixSite.DefaultProgram : _host.Executables.Find("nix");
         if (program is not null)
         {
+            // WHY: A program that the account can replace could elevate without a password.
+            if (_privileged.MayHaveCredentials
+                && (program != NixSite.DefaultProgram || !await _site.IsProgramProtected(cancellationToken).ConfigureAwait(false)))
+            {
+                return SetupObservation.Unknown($"{program} was not started, because sudo can still have cached credentials that it could use. The next run reads it.");
+            }
+
             return await ObserveInstalled(nix, program, cancellationToken).ConfigureAwait(false);
         }
 
@@ -146,6 +154,7 @@ internal sealed class NixDaemonSetup
             throw new InvalidOperationException($"The Nix installation did not produce {NixSite.DefaultProgram}.");
         }
 
+        await _site.RequireProtectedProgram(cancellationToken).ConfigureAwait(false);
         if (!await IsAvailable(cancellationToken).ConfigureAwait(false))
         {
             await EnableSocket(cancellationToken).ConfigureAwait(false);

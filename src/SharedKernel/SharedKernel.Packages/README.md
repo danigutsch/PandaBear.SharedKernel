@@ -141,9 +141,8 @@ could avoid.
 ## Setup
 
 `PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`, in the order of `PackageSetupPhase`: vendor apt
-repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, and snap connections;
-then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules; and last Nix, for which `sudo` asks
-again and which ends with another `sudo -k`. `PackageSetup.PhaseOf` names the phase of a manager's packages.
+repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, snap connections, and Nix;
+then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules. `PackageSetup.PhaseOf` names the phase of a manager's packages.
 
 ```csharp
 var setup = new PackageSetup(configuration, new PackageSetupHost(

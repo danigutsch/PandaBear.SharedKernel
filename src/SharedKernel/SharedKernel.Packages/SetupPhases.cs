@@ -20,6 +20,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
             new(PackageSetupPhase.Prerequisites, new AptPrerequisiteSetup(setup.AptPrerequisites, observer, Installer(programs)).Observe, Uses: PackageManagerKind.Apt),
             new(PackageSetupPhase.Remotes, new FlatpakRemoteSetup(setup.FlatpakRemotes, observer, _privileged, host.CreateClient).Observe, Prepares: PackageManagerKind.Flatpak),
             new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
+            new(PackageSetupPhase.Nix, new NixDaemonSetup(setup.Nix, host, _privileged).Observe),
             new(PackageSetupPhase.Tools, new MiseToolSetup(
                 setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
             new(PackageSetupPhase.Homebrew, new HomebrewSetup(
@@ -27,7 +28,6 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
                 Prepares: PackageManagerKind.Brew),
             new(PackageSetupPhase.Modules, new PowerShellModuleSetup(
                 setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
-            new(PackageSetupPhase.Nix, new NixDaemonSetup(setup.Nix, host, _privileged).Observe),
         ];
     }
 

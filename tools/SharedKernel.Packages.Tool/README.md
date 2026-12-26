@@ -125,12 +125,12 @@ prerequisites: install the apt package snapd (elevated)
 remotes: add the Flatpak remote flathub from https://dl.flathub.org/repo/flathub.flatpakrepo (elevated)
 apt: install git (elevated)
 connections: connect tool:hardware-observe (elevated)
+nix: install Nix 2.30.0 in multi-user daemon mode and enable nix-command, flakes (elevated)
 tools: select node@24 with mise (unprivileged)
 homebrew: turn off the Homebrew analytics (unprivileged)
 cargo: install ripgrep=14.1.0 (unprivileged)
 brew: install wget (unprivileged)
 modules: install the PowerShell module Pester 5.7.1 or later from PSGallery (unprivileged)
-nix: install Nix 2.30.0 in multi-user daemon mode and enable nix-command, flakes (elevated)
 brew: jq is installed and not declared; it is not changed.
 Preview only. Pass --execute to install.
 ```
@@ -142,8 +142,8 @@ declared sources of that manager are not in place, or Homebrew is not as declare
 cached credentials. An installed list that cannot be read stops the package changes on its side of the `elevation` phase. Everything is then read again, so exit code 0 means the declaration is met.
 
 The phases run in this order. Each one is read when it begins, so a manager that an earlier phase installed is used by a later one.
-Everything elevated except Nix runs first. The later installers run downloaded code as the account, so `sudo` forgets its cached credentials
-before the first of them starts. The [Nix](#nix) phase comes last: `sudo` asks for the password again, and forgets its credentials again afterwards.
+Everything elevated, which includes [Nix](#nix), runs first. The later installers run downloaded code as the account, so `sudo` forgets its
+cached credentials before the first of them starts.
 Ctrl+C and SIGTERM stop the running program, and `sudo -k` still runs. When that fails, the command
 prints an error with exit code 2; run `sudo -k` yourself. The command has 20 seconds to stop. After that the process ends with exit code 130
 for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yourself then too.
@@ -155,12 +155,12 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 | `remotes` | `sources.flatpak` | Adds a system remote that does not exist, and reads it back. An address other than the declared one, or no signature verification, fails the step. | Elevated |
 | Packages of root | `packages` | Installs the `apt`, `flatpak`, and `snap` packages. | Elevated |
 | `connections` | `snapConnections` | Connects a snap plug that is not connected. | Elevated |
-| `elevation` | Always | Runs `sudo -k` when an elevated program ran, and again after the `nix` phase when that used `sudo`. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
+| `nix` | `nix` | Installs Nix in daemon mode, or enables its daemon socket or its experimental features. | Elevated |
+| `elevation` | Always | Runs `sudo -k` when an elevated program ran. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
 | `tools` | `mise.tools` | Runs `mise use --global <name>@<version>` when no installed, active version matches. Node downloads are verified. | Unprivileged |
 | `homebrew` | `brew` | Runs `brew analytics off` when `disableAnalytics` is set and the analytics are on, and reads the state again. A forbidden or contradicting package is an error instead, and then nothing of Homebrew is changed. | Unprivileged |
 | Packages of the account | `packages` | Installs the `cargo`, `npm`, `brew`, and `winget` packages. | Unprivileged |
 | `modules` | `powershellModules` | Installs a module for the account when no installed version is at least the minimum. | Unprivileged |
-| `nix` | `nix` | Installs Nix in daemon mode, or enables its daemon socket or its experimental features. | Elevated |
 
 - A signing key is a file of the repository. It is refused when it is larger than 64 KiB, is behind a symbolic link, or differs from
   `keySha256`, and then nothing of its repository is written.
@@ -250,8 +250,12 @@ host with `/usr/bin/stat`, `test`, `tail`, `sha256sum`, and `systemctl`, and unp
   configuration of the account enables do not count. A daemon that does not answer is an error.
 - Without `experimentalFeatures`, no feature is checked or enabled. A feature that the installed release does not know never takes effect. The
   line is then not appended a second time: the step fails with `<feature>: declared but not in effect`.
-- The phase runs after the installers of the account, and `sudo` asks for the password again. While it runs, a program that such an installer
-  left behind could use the cached credentials. The phase ends with `sudo -k`, before anything of the account is started again.
+- The phase runs before `sudo -k` and before anything of the account is started. A `nix` that the account can replace could use the
+  cached credentials. That is every `nix` that is only on `PATH`, and also the one of the default profile unless root owns `/nix`, `/nix/var`,
+  `/nix/var/nix`, and `/nix/var/nix/profiles` and neither their group nor others can write to them.
+- Such a `nix` is not started when an earlier phase of the same run used `sudo`. Its steps are then listed as still needed. An `apply` in which
+  no earlier phase needs `sudo` runs them.
+- When these directories do not meet that rule after the installer ran, or for an interrupted installation, the step fails and does not start `nix`.
 
 ## External assets
 

@@ -24,14 +24,18 @@ internal sealed class NixScenario : IDisposable
     private readonly TemporaryDirectory _repository;
     private readonly TemporaryDirectory _home = new();
 
-    /// <summary>Declares the release with the pins of the synthetic archive and any further <paramref name="members"/>.</summary>
-    public NixScenario(string members = """ "experimentalFeatures":["nix-command","flakes"]""", string? archiveSha256 = null, string? installerSha256 = null)
+    /// <summary>Declares the release with the pins of the synthetic archive, any further <paramref name="members"/>, and the <paramref name="others"/> beside it.</summary>
+    public NixScenario(
+        string members = """ "experimentalFeatures":["nix-command","flakes"]""",
+        string? archiveSha256 = null,
+        string? installerSha256 = null,
+        string others = """ "packages":{}""")
     {
         var archive = archiveSha256 ?? ExternalSamples.Sha256(ArchiveContent);
         var installer = installerSha256 ?? ExternalSamples.Sha256(Encoding.UTF8.GetBytes(FakeNixHost.Installer));
         var further = members.Length == 0 ? string.Empty : "," + members;
         _repository = ConfigurationRepository.Create(
-            $$$"""{"version":1,"packages":{},"nix":{"release":"{{{Release}}}","archiveSha256":"{{{archive}}}","installerSha256":"{{{installer}}}"{{{further}}}}}""");
+            $$$"""{"version":1,{{{others}}},"nix":{"release":"{{{Release}}}","archiveSha256":"{{{archive}}}","installerSha256":"{{{installer}}}"{{{further}}}}}""");
         Downloads.Serve(Archive, ArchiveContent);
     }
 
@@ -117,7 +121,7 @@ internal sealed class NixScenario : IDisposable
     private async Task<PackageSetup> Setup() => new(
         await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
         new PackageSetupHost(
-            new ExecutableMap(command => command == "nix" ? NixOnPath : null), Host, Host, () => new HttpClient(Downloads, disposeHandler: false), Home, _repository.Path)
+            new ExecutableMap(command => command == "nix" ? NixOnPath : "/fake/" + command), Host, Host, () => new HttpClient(Downloads, disposeHandler: false), Home, _repository.Path)
         {
             IsElevated = false,
             Platform = Platform,

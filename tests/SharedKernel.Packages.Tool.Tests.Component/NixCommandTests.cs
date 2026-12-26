@@ -32,7 +32,7 @@ public sealed class NixCommandTests
     }
 
     [Fact]
-    public async Task Apply_previews_the_installation_after_the_packages_of_the_account()
+    public async Task Apply_previews_the_installation_before_the_packages_of_the_account()
     {
         // Arrange
         using var repository = PackagesToolHarness.CreateRepository($$"""{"version":1,"packages":{"npm":["example=1.2.3"]},{{Nix}}}""");
@@ -43,8 +43,8 @@ public sealed class NixCommandTests
 
         // Assert
         output.ShouldBe("""
-            npm: install example=1.2.3 (unprivileged)
             nix: install Nix 1.2.3 in multi-user daemon mode and enable nix-command, flakes (elevated)
+            npm: install example=1.2.3 (unprivileged)
             Preview only. Pass --execute to install.
 
             """);
@@ -94,7 +94,7 @@ public sealed class NixCommandTests
     }
 
     [Fact]
-    public async Task Nix_is_installed_after_every_installer_of_the_account_ran_without_cached_credentials()
+    public async Task Nix_is_set_up_and_sudo_forgets_its_credentials_once_before_any_installer_of_the_account()
     {
         // Arrange
         using var repository = PackagesToolHarness.CreateRepository($$"""{"version":1,"packages":{"npm":["example=1.2.3"]},"prerequisites":{"apt":["snapd"]},{{Nix}}}""");
@@ -105,12 +105,12 @@ public sealed class NixCommandTests
 
         // Assert
         var commands = tools.Commands.ToList();
-        var npm = commands.FindIndex(static command => command.StartsWith("/fake/npm install", StringComparison.Ordinal));
-        commands.IndexOf("/usr/bin/sudo -k").ShouldBeLessThan(npm);
-        commands.IndexOf("sudo /usr/bin/systemctl enable --now nix-daemon.socket").ShouldBeGreaterThan(npm);
-        commands.Count(static command => command == "/usr/bin/sudo -k").ShouldBe(2);
-        var last = commands.LastIndexOf("/usr/bin/sudo -k");
-        commands.FindLastIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal)).ShouldBeLessThan(last);
+        var forget = commands.IndexOf("/usr/bin/sudo -k");
+        commands.Count(static command => command == "/usr/bin/sudo -k").ShouldBe(1);
+        commands.IndexOf("sudo /usr/bin/systemctl enable --now nix-daemon.socket").ShouldBeInRange(0, forget);
+        commands.FindLastIndex(static command => command.StartsWith("sudo /", StringComparison.Ordinal)).ShouldBeLessThan(forget);
+        commands.FindIndex(static command => command.StartsWith("/fake/", StringComparison.Ordinal)).ShouldBeGreaterThan(forget);
+        commands.ShouldContain(static command => command.StartsWith("/fake/npm install", StringComparison.Ordinal));
     }
 
     [Fact]
