@@ -114,6 +114,13 @@ internal sealed class ClaudeCodeSettingsDocument : ISandboxSettingsDocument
     }
 
     /// <inheritdoc />
+    public bool HasFlag(SandboxSetting setting)
+    {
+        var path = PathOf(setting);
+        return FindParent(path)?[path[^1]] is not null;
+    }
+
+    /// <inheritdoc />
     public void SetFlag(SandboxSetting setting) => WriteFlag(setting, true);
 
     /// <inheritdoc />

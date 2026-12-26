@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace SharedKernel.Backups.Tool.Tests.Component;
+namespace SharedKernel.Backups.Worker.Tests.Component;
 
 /// <summary>Tests the built worker as a process.</summary>
 [Trait(TestTraitNames.CapabilityName, "WindowsBackupWorkerProcess")]

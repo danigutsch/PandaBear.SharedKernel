@@ -84,12 +84,12 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
         switch (machine)
         {
             case { DormantReason: { } reason, Repository: null, AccountPasswordItem: null, RepositoryPasswordItem: null }:
-                return BackupRules.IsText(reason, 2048) ? new FleetMachine(name, null, reason) : null;
+                return BackupRules.IsText(reason, 2048) ? new FleetMachine(name, null) : null;
             case { DormantReason: null, Repository: { } path, AccountPasswordItem: { } account, RepositoryPasswordItem: { } repository }
                 when BackupRules.IsText(account, 256) && BackupRules.IsText(repository, 256):
                 var segments = path.Split('/');
                 return segments.Length > 1 && segments.All(BackupRules.IsSegment)
-                    ? new FleetMachine(name, new FleetRepository(new Uri($"{server.AbsoluteUri.TrimEnd('/')}/{path}"), segments[0], account, repository), null)
+                    ? new FleetMachine(name, new FleetRepository(new Uri($"{server.AbsoluteUri.TrimEnd('/')}/{path}"), segments[0], account, repository))
                     : null;
             default:
                 return null;

@@ -24,10 +24,10 @@ internal sealed class PinnedRestic : IDisposable
     private PinnedRestic(byte[] program, byte[]? authority, BackupHost host, CancellationToken cancellationToken)
     {
         _host = host;
-        _program = PrivateCopy.Create(program, "restic", UnixFileMode.UserRead | UnixFileMode.UserExecute, cancellationToken);
+        _program = PrivateCopy.Create(Path.GetTempPath(), program, "restic", UnixFileMode.UserRead | UnixFileMode.UserExecute, cancellationToken);
         try
         {
-            _authority = authority is null ? null : PrivateCopy.Create(authority, "authorities.pem", UnixFileMode.UserRead, cancellationToken);
+            _authority = authority is null ? null : PrivateCopy.Create(Path.GetTempPath(), authority, "authorities.pem", UnixFileMode.UserRead, cancellationToken);
         }
         catch
         {

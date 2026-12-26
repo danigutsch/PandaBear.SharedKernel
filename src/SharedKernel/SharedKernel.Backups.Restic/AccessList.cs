@@ -4,7 +4,8 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Owner">The security identifier of the owner.</param>
 /// <param name="Protected">Whether the list takes no entries from its parent.</param>
 /// <param name="Rules">The entries, or <see langword="null"/> when the object has no list and is open to everyone.</param>
-internal sealed record AccessList(string? Owner, bool Protected, IReadOnlyList<AccessRule>? Rules)
+/// <param name="IsLink">Whether the object is a reparse point such as a junction, whose owner decides where the path leads.</param>
+internal sealed record AccessList(string? Owner, bool Protected, IReadOnlyList<AccessRule>? Rules, bool IsLink = false)
 {
     /// <summary>The group of the administrators.</summary>
     public const string Administrators = "S-1-5-32-544";
@@ -39,19 +40,19 @@ internal sealed record AccessList(string? Owner, bool Protected, IReadOnlyList<A
     }
 
     /// <summary>Gets whether only administrators and the system can change a file or directory.</summary>
-    public bool IsWritableOnlyByAdministrators => IsOwnedByAdministrators && Protected && Rules is { Count: > 0 }
+    public bool IsWritableOnlyByAdministrators => !IsLink && IsOwnedByAdministrators && Protected && Rules is { Count: > 0 }
         && Rules.All(static rule => !rule.Allow || rule.Sid is Administrators or LocalSystem || (Map(rule.Mask) & ~(Read | Execute)) == 0);
 
     /// <summary>
     /// Gets whether only administrators, the system, and the installer of Windows can move or replace the directories in a directory. Whoever can
     /// replace the protected directory decides which program the task starts.
     /// </summary>
-    public bool KeepsDirectories => Owner is Administrators or LocalSystem or TrustedInstaller && Rules is { Count: > 0 }
+    public bool KeepsDirectories => !IsLink && Owner is Administrators or LocalSystem or TrustedInstaller && Rules is { Count: > 0 }
         && Rules.All(static rule => !rule.Allow || rule.IsForContentOnly || rule.Sid is Administrators or LocalSystem or TrustedInstaller || (Map(rule.Mask) & Replace) == 0);
 
     /// <summary>Reports whether a file belongs to an account and has no entry for anyone else.</summary>
     /// <param name="account">The security identifier of the account.</param>
-    public bool IsPrivateTo(string account) => Owner == account && Protected && Rules is { Count: > 0 } && Rules.All(rule => rule.Allow && rule.Sid == account);
+    public bool IsPrivateTo(string account) => !IsLink && Owner == account && Protected && Rules is { Count: > 0 } && Rules.All(rule => rule.Allow && rule.Sid == account);
 
     private uint Rights(string sid) => Rules!.Where(rule => rule.Sid == sid).Aggregate(0u, static (rights, rule) => rights | Map(rule.Mask));
 

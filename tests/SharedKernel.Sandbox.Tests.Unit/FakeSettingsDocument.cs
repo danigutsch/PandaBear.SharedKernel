@@ -58,6 +58,9 @@ internal sealed class FakeSettingsDocument : ISandboxSettingsDocument
         setting is SandboxSetting.AllowAllUnixSockets ? Flag : Flags.GetValueOrDefault(setting, false);
 
     /// <inheritdoc />
+    public bool HasFlag(SandboxSetting setting) => Flags.ContainsKey(setting);
+
+    /// <inheritdoc />
     public void SetFlag(SandboxSetting setting) => Set(setting, true);
 
     /// <inheritdoc />

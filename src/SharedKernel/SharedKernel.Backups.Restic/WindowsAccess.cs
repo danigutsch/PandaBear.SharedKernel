@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 
 namespace SharedKernel.Backups.Restic;
 
@@ -10,11 +11,16 @@ internal static class WindowsAccess
 {
     private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
 
-    /// <summary>Returns the owner and the access rules of a file or directory.</summary>
-    public static AccessList Read(FileSystemSecurity security) => new(
-        security.GetOwner(typeof(SecurityIdentifier))?.Value,
-        security.AreAccessRulesProtected,
-        [.. security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().Select(Read)]);
+    /// <summary>Returns the owner, the access rules, and the link attribute of an open file or directory.</summary>
+    public static AccessList Read(SafeFileHandle handle, bool isDirectory)
+    {
+        HandleSecurity security = new(handle, isDirectory);
+        return new AccessList(
+            security.GetOwner(typeof(SecurityIdentifier))?.Value,
+            security.AreAccessRulesProtected,
+            [.. security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)).Cast<AccessRule<FileSystemRights>>().Select(Read)],
+            File.GetAttributes(handle).HasFlag(FileAttributes.ReparsePoint));
+    }
 
     /// <summary>Gives full access to the administrators and the system, and read access to the other accounts of the host.</summary>
     public static T Protect<T>(T security, InheritanceFlags inheritance)
@@ -35,9 +41,9 @@ internal static class WindowsAccess
         return security;
     }
 
-    private static AccessRule Read(FileSystemAccessRule rule) => new(
+    private static AccessRule Read(AccessRule<FileSystemRights> rule) => new(
         rule.IdentityReference.Value,
-        (int)rule.FileSystemRights,
+        (int)rule.Rights,
         rule.AccessControlType == AccessControlType.Allow,
         rule.PropagationFlags.HasFlag(PropagationFlags.InheritOnly));
 }

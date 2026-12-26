@@ -23,8 +23,8 @@ public static class SettingsMerger
         List<SettingsChange> changes = [];
         List<string> warnings = [];
 
-        TurnOn(document, SandboxSetting.Enabled, desired.EnableSandbox, changes);
-        TurnOn(document, SandboxSetting.AutoAllowSandboxedCommands, desired.AutoAllowSandboxedCommands, changes);
+        TurnOn(document, SandboxSetting.Enabled, desired.EnableSandbox, changes, warnings);
+        TurnOn(document, SandboxSetting.AutoAllowSandboxedCommands, desired.AutoAllowSandboxedCommands, changes, warnings);
         if (desired.RemoveUndeclaredAccess)
         {
             RemoveUndeclared(document, SandboxSetting.AllowedDomains, desired.AllowedDomains, StringComparer.OrdinalIgnoreCase, changes);
@@ -40,7 +40,7 @@ public static class SettingsMerger
         AddMissing(document, SandboxSetting.DeniedTools, desired.DeniedTools, StringComparer.Ordinal, changes);
         SetSockets(document, desired.AllowAllUnixSockets, desired.RemoveUndeclaredAccess, changes, warnings);
         MergeEnvironment(document, desired.Environment, changes, warnings);
-        GitConfigurationMerger.Merge(document, desired.GitConfiguration, changes);
+        GitConfigurationMerger.Merge(document, desired.GitConfiguration, changes, warnings);
 
         var content = changes.Count == 0 ? document.Text ?? string.Empty : document.Serialize();
         return new SettingsPlan(changes, warnings, content, document.Text);
@@ -90,7 +90,7 @@ public static class SettingsMerger
         }
     }
 
-    private static void TurnOn(ISandboxSettingsDocument document, SandboxSetting setting, bool wanted, List<SettingsChange> changes)
+    private static void TurnOn(ISandboxSettingsDocument document, SandboxSetting setting, bool wanted, List<SettingsChange> changes, List<string> warnings)
     {
         if (!wanted)
         {
@@ -99,8 +99,24 @@ public static class SettingsMerger
 
         var location = document.LocationOf(setting);
         var enabled = document.GetFlag(setting) ?? throw new InvalidOperationException($"{document.Name}: {location} must be a boolean.");
-        if (!enabled)
+        if (enabled)
         {
+            return;
+        }
+
+        var isExplicit = document.HasFlag(setting);
+        if (isExplicit && setting is not SandboxSetting.Enabled)
+        {
+            warnings.Add($"{location} is explicitly false in the file; the tool leaves it as it is.");
+        }
+        else
+        {
+            if (isExplicit)
+            {
+                // WHY: To keep the value would leave commands outside the sandbox while the check of the file passes.
+                warnings.Add($"{location} is explicitly false in the file; the tool replaces it, because the configuration requires the sandbox.");
+            }
+
             document.SetFlag(setting);
             changes.Add(new SettingsChange(SettingsChangeKind.Set, location, "true"));
         }

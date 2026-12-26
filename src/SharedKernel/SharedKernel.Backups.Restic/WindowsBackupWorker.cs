@@ -65,6 +65,10 @@ public static class WindowsBackupWorker
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new InvalidOperationException("The current account has no security identifier.");
-        return new WindowsJob(WindowsFiles.For(sid), new BoundedProcessRunner(Limit), Environment.IsPrivilegedProcess);
+        return new WindowsJob(WindowsFiles.For(sid), new BoundedProcessRunner(Limit), new WorkerHost(
+            Environment.ProcessPath ?? string.Empty,
+            Environment.SystemDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            Environment.IsPrivilegedProcess));
     }
 }

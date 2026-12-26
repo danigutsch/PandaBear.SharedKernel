@@ -286,12 +286,6 @@
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
-      "sharedkernel.backups.worker": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.Backups.Restic": "[0.1.0-alpha.0, )"
-        }
-      },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "CentralTransitive",
         "requested": "[11.0.1, )",
