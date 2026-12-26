@@ -205,14 +205,16 @@ public sealed partial class SecretsRepository
         return await Guard(error, async () => await RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<int> Guard(TextWriter error, Func<Task<int>> operation, CancellationToken cancellationToken)
+    /// <summary>Runs an operation and turns a refusal or an input or output failure into one escaped line and exit code <c>2</c>.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="error"/> is <see langword="null"/>.</exception>
+    internal static async Task<int> Guard(TextWriter error, Func<Task<int>> operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(error);
         try
         {
             return await operation().ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
             return await EscapedOutput.Failure(error, exception.Message, cancellationToken).ConfigureAwait(false);
         }

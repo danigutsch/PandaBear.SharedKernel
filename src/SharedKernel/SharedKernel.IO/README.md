@@ -33,6 +33,21 @@ replaced this package's type of the same name in .NET 11.
 
 `LinuxDirectory.IsOwnedByCurrentUser(path)` tells whether the process's effective user owns a directory. It changes nothing and refuses a final symbolic link; pass the path through `FilePaths.ResolveLinks` first when a link is acceptable.
 
+## Status of a file and exchange of two paths
+
+`UnixFileStatus.Read(handle)` returns the type, permission bits, owner, number of hard links, device and inode of a file that is held open, so a check and the use that follows concern the same file. `UnixFileStatus.ReadPath(path)` reads the same of the entry at a path; it does not follow a symbolic link in the last component, and it throws `FileNotFoundException` when nothing is there. `IsOwnerOnly` and `IsOwnedByCurrentUser` answer the two questions that a private file needs. Both work on Linux and macOS; on Windows, on other systems and on Linux with a C library that has no `statx` they throw `PlatformNotSupportedException`. No test runs the macOS calls.
+
+`AtomicExchange.TryExchange(first, second)` swaps the names of two existing entries on one file system in one step, so that no reader sees either name missing. It follows neither path when it is a symbolic link. It returns `false` and changes nothing where the exchange does not exist: outside Linux, with a C library other than glibc 2.28 or later, and on a file system that does not support it. The caller then chooses a fallback. Another failure, such as a missing entry, is an `IOException`.
+
+```csharp
+using var handle = LinuxRegularFile.OpenRead(path);
+var status = UnixFileStatus.Read(handle);
+if (!status.IsOwnerOnly || status.LinkCount != 1)
+{
+    throw new InvalidOperationException("The file is not private.");
+}
+```
+
 ## Atomic streaming writes
 
 `AtomicFile.CreateIfAbsent` publishes a new file and returns whether this call won publication.
@@ -78,6 +93,8 @@ if (!saved && stored.Created)
 ## Secret files and path identity
 
 `SecureFile.WriteAllText` writes private text such as a decrypted export. `SecureFile.WriteAllBytes` preserves arbitrary bytes, including zero bytes and invalid UTF-8. Both stage the complete content in the destination directory before publication. On Unix they create the temporary file with owner-only permissions, including when replacing a previously readable file. On Windows the containing directory's ACL governs access.
+
+`SecureFile.TryCreate(path, bytes, ct)` creates a private file that must not exist yet: it flushes the bytes to disk, publishes them, and returns `false` when a file, a directory or a symbolic link already has the name.
 
 With overwriting disabled, concurrent writers leave the winner's file intact. Windows uses a move without replacement. Unix creates a hard link and therefore requires a filesystem that supports hard links. If cleanup of the temporary name still fails after a retry, the exception identifies the published destination and the temporary name to remove. [Linux link semantics](https://man7.org/linux/man-pages/man2/link.2.html)
 

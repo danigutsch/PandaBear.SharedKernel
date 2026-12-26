@@ -38,6 +38,15 @@ public sealed class RecipientVerification
     /// <summary>Gets a value indicating whether the file's key holders equal the rule's recipient set, with nothing else.</summary>
     public bool IsExact => Missing.Count == 0 && Unexpected.Count == 0 && OtherKeyTypes.Count == 0 && Concerns.Count == 0;
 
+    /// <summary>Says each difference in one short line of public recipients, key types and setting names.</summary>
+    internal IEnumerable<string> Differences() =>
+    [
+        .. Missing.Select(static item => $"missing recipient {item}"),
+        .. Unexpected.Select(static item => $"unexpected recipient {item}"),
+        .. OtherKeyTypes.Select(static item => $"non-age key holder {item}"),
+        .. Concerns.Select(static item => $"weakened: {item}"),
+    ];
+
     /// <summary>
     /// Compares <paramref name="actual"/> with the recipient set of <paramref name="rule"/>: equal sets are exact; a subset,
     /// a superset, a different set, or any non-age key holder is not. Order does not matter.
