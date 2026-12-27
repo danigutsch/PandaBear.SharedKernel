@@ -31,6 +31,7 @@ public sealed class GitCredentialDeclaration(string address, string helper, stri
         _ => null,
     };
 
-    private static bool IsAddress(string address) =>
+    /// <summary>Reports whether a text is <c>https://</c> and a lowercase host, with a port at most.</summary>
+    internal static bool IsAddress(string address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.GetLeftPart(UriPartial.Authority) == address && uri.UserInfo.Length == 0;
 }

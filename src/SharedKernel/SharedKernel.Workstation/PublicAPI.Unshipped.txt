@@ -466,3 +466,18 @@ SharedKernel.Workstation.WorkstationConverge.PackageSteps.init -> void
 SharedKernel.Workstation.WorkstationConverge.ReadDocuments.get -> System.Func<SharedKernel.Workstation.DocumentsDeclaration!, bool, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Workstation.ConvergeDocuments!>!>?
 SharedKernel.Workstation.WorkstationConverge.ReadDocuments.init -> void
 SharedKernel.Workstation.WorkstationConvergeReport.NotCompared.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.GitCredentialsDeclaration
+SharedKernel.Workstation.GitCredentialsDeclaration.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.StoredCredential!>!
+SharedKernel.Workstation.GitCredentialsDeclaration.GitCredentialsDeclaration(string! receipt, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.StoredCredential!>! credentials) -> void
+SharedKernel.Workstation.GitCredentialsDeclaration.Receipt.get -> string!
+SharedKernel.Workstation.GitCredentialsStep
+SharedKernel.Workstation.GitCredentialsStep.GitCredentialsStep(SharedKernel.Workstation.GitCredentialsDeclaration! declaration, SharedKernel.Workstation.PrivateDocument! document, string! home, string? revision = null) -> void
+SharedKernel.Workstation.GitCredentialsStep.Name.get -> string!
+SharedKernel.Workstation.GitCredentialsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.StoredCredential
+SharedKernel.Workstation.StoredCredential.Address.get -> string!
+SharedKernel.Workstation.StoredCredential.Member.get -> string!
+SharedKernel.Workstation.StoredCredential.StoredCredential(string! address, string! userName, string! member) -> void
+SharedKernel.Workstation.StoredCredential.UserName.get -> string!
+SharedKernel.Workstation.WorkstationConfiguration.GitCredentials.get -> SharedKernel.Workstation.GitCredentialsDeclaration?
+static SharedKernel.Workstation.GitCredentialsStep.IsDelivered(SharedKernel.Workstation.GitCredentialsDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

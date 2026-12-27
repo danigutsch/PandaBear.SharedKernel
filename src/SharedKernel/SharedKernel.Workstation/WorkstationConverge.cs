@@ -230,6 +230,7 @@ public sealed class WorkstationConverge
         (bool IsMissing, string Name)[] sections =
         [
             (configuration.PrivateFiles is not null && !privateFiles, DocumentSteps.PrivateFilesName),
+            (configuration.GitCredentials is not null, "git-credentials"),
             (configuration.SshClient is not null && !sshClient, DocumentSteps.SshClientName),
             (configuration.AuthorizedKeys is not null && !authorizedKeys, DocumentSteps.AuthorizedKeysName),
         ];

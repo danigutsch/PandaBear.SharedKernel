@@ -77,6 +77,17 @@ internal sealed class WorkstationHarness : IDisposable
         return harness;
     }
 
+    /// <summary>
+    /// Creates a host whose account has one Git credential helper, which keeps credentials in a file below the root. The empty value
+    /// before it drops the helpers of the machine that runs the test.
+    /// </summary>
+    public static WorkstationHarness WithCredentialStore(string sections, string file)
+    {
+        WorkstationHarness harness = new(sections);
+        harness.Write(".gitconfig", $"[credential]\n\thelper =\n\thelper = store --file {Path.Join(harness.Root, file)}\n");
+        return harness;
+    }
+
     /// <summary>Creates a host with two installations of the GitHub CLI, whose keyring has <paramref name="token"/>.</summary>
     public static WorkstationHarness WithGitHubClis(string token)
     {

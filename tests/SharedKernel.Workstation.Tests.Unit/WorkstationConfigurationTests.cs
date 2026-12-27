@@ -72,6 +72,10 @@ public sealed class WorkstationConfigurationTests
                   { "target": "identity", "format": "git-identity", "member": "git", "signingKeys": ["~/.ssh/id_example.pub"] },
                   { "target": "settings.json", "format": "json-member", "member": "service.token", "name": "token" }
                 ]
+              },
+              "gitCredentials": {
+                "receipt": "credentials-receipt",
+                "credentials": [{ "address": "https://forge.example.invalid:8443", "userName": "someone", "member": "service.token" }]
               }
             }
             """);
@@ -103,6 +107,7 @@ public sealed class WorkstationConfigurationTests
         configuration.HomeFiles.Git!.Credential!.Reset.ShouldBe("reset");
         configuration.HomeFiles.Git.SigningKeys.ShouldBe(["~/.ssh/id_example.pub"]);
         configuration.PrivateFiles!.Files[1].Name.ShouldBe("token");
+        configuration.GitCredentials!.Credentials[0].Address.ShouldBe("https://forge.example.invalid:8443");
         configuration.Dconf!.Settings["/org/example/theme"].ShouldBe("'dark'");
         configuration.Account!.AcknowledgedGroups.ShouldBe(["docker"]);
         configuration.SystemdDropIns!.Files.ShouldHaveSingleItem().Settings["Slice"]["MemoryMax"].ShouldBe("1G");

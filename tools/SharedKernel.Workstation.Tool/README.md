@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
 units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
-files and links of the home directory, private files with values of a decrypted document, the hosts of the SSH client, the keys and the listener of the SSH server, a container
+files and links of the home directory, private files with values of a decrypted document, credentials that Git keeps with such values, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, and the package for the processor. It also reports the health of a WSL distribution,
 prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
@@ -27,6 +27,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
 | `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credential` is set, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
 | `private-files` | Linux or Windows |
+| `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
@@ -78,6 +79,9 @@ dotnet workstation home-files apply --assets ../machine-config/files
 dotnet workstation private-files status --revision 0123abcd
 dotnet workstation private-files plan --revision 0123abcd
 dotnet workstation private-files apply --revision 0123abcd
+dotnet workstation git-credentials status --revision 0123abcd
+dotnet workstation git-credentials plan --revision 0123abcd
+dotnet workstation git-credentials apply --revision 0123abcd
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
@@ -210,6 +214,7 @@ counts.
 - A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
+`gitCredentials` has no entry in `documents`, so `converge` names it there too and does not run it: run its commands yourself.
 `podman prune`, `gh-bridge`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
@@ -381,6 +386,12 @@ error. Every section is optional, and a command fails when its section is missin
       { "target": ".config/example/app.json", "format": "json-member", "member": "app.key", "name": "apiKey" }
     ]
   },
+  "gitCredentials": {
+    "receipt": ".local/state/example/git-credentials.json",
+    "credentials": [
+      { "address": "https://forge.example", "userName": "example", "member": "service.token" }
+    ]
+  },
   "sshClient": {
     "fragment": "example.conf",
     "knownHosts": "example_known_hosts"
@@ -477,6 +488,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
 | `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, `credential.helper`, and `credential.reset` are the included files below the home directory. `credential.address` is the only address that the helper serves. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
+| `gitCredentials` | `receipt` is the file that records the last delivery. In `credentials`, `address` is `https://` and a lowercase host, with a port at most, `userName` is the user name of the credential, and `member` leads to its password with `.` between the names. An address has each user name once. See [below](#git-credentials). |
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
 | `authorizedKeys` | `marker` starts the comment line before the managed entries, and `recovery` names the directory in `.ssh` that keeps the journal and every replaced file. Keep both values: with another marker the earlier managed entries count as your own and stay. |
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
@@ -647,6 +659,31 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
   time back; `plan` finds it.
 - The revision is recorded as it is. Use the digest of the encrypted file, and never one of the decrypted text.
 - A file that is no longer declared stays, and so does its value. Other programs of your account can read all of these files.
+
+## Git credentials
+
+`git-credentials` reads the same kind of decrypted JSON document from standard input and gives the declared values to Git as
+credentials, so that a program that asks Git, such as `git` itself or `dotnet forge`, needs neither a variable nor a file with a token.
+It does not decrypt anything, and it keeps nothing itself: the credential helper that your account has for the address does. Use a helper
+that keeps credentials in the secure storage of the operating system, such as
+[Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager), and declare it with `homeFiles.git.credential`.
+
+```sh
+decrypt-values | dotnet workstation git-credentials apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
+```
+
+- A value is only on the standard input and output of Git, through [`git credential`](https://git-scm.com/docs/git-credential). It is
+  never an argument, a variable, part of a message, or in the receipt. The plan names only the address and the user name.
+- `plan` asks Git for the credential and compares it with the document. `apply` gives Git the credential, asks again, and fails when
+  Git does not answer the same password, as with a helper that stores nothing.
+- An address without a credential helper blocks the command, because Git would keep nothing.
+- Git prompts no one: a missing credential is an answer. Git Credential Manager runs with interaction off.
+- The value must be a text that is not empty and has no control character.
+- `status` needs no document: it exits with 0 when the last delivery had the same `--revision` and declaration and Git still has a
+  credential for each declared one. It cannot tell whether a kept password is still the delivered one; `plan` can. Use it to skip a
+  decryption, and use the digest of the encrypted file as the revision, so that a rotated value is a new delivery.
+- The configuration names the addresses that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
+- A credential that is no longer declared stays with the helper.
 
 ## SSH
 
@@ -1014,8 +1051,8 @@ No test runs a real `dconf`, `usermod`, `systemctl`, or `apt-get`, or creates a 
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` found the delivery, or the command did its work. |
-| 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` found no such delivery, or `wsl health` found a problem. |
+| 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` or `git-credentials status` found the delivery, or the command did its work. |
+| 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` or `git-credentials status` found no such delivery, or `wsl health` found a problem. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document that is not valid or cannot be verified or decrypted, or credentials of `sudo` that may still be cached. |
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.

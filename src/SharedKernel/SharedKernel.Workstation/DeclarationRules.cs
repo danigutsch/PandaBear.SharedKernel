@@ -9,6 +9,8 @@ namespace SharedKernel.Workstation;
 /// </summary>
 internal static class DeclarationRules
 {
+    private const int MaxRevisionLength = 128;
+
     /// <summary>Throws when a declaration has a problem.</summary>
     /// <exception cref="ArgumentException"><paramref name="problem"/> is not <see langword="null"/>.</exception>
     public static void ThrowIfInvalid(string? problem, string parameterName)
@@ -42,6 +44,10 @@ internal static class DeclarationRules
 
         return null;
     }
+
+    /// <summary>Returns why the revision of a decrypted document is invalid, or <see langword="null"/>. No revision is valid.</summary>
+    public static string? RevisionProblem(string? revision) =>
+        revision is null || (revision.Length <= MaxRevisionLength && IsName(revision, "._-")) ? null : "The revision must have 1 to 128 letters, digits, ., _, and -, and not start with -.";
 
     /// <summary>Reports whether a value is visible text without control characters.</summary>
     public static bool IsText(string? value) => !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
