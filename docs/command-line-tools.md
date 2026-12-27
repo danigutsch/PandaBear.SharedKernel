@@ -70,9 +70,14 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - A canceled action exits 1, except `dotnet repo security scan`, which exits 3 as the
   [security baseline](security-baseline.md#failure-handling) describes. When cleanup outlives
   [`InvocationConfiguration.ProcessTerminationTimeout`](https://learn.microsoft.com/dotnet/standard/commandline/how-to-parse-and-invoke#process-termination-timeout),
-  System.CommandLine exits 130 for SIGINT or 143 for SIGTERM. Raise the two-second default only when cleanup
-  needs longer. A signal that System.CommandLine does not handle, such as one during start-up, ends the
+  the tool exits 130 for SIGINT or 143 for SIGTERM. Raise the two-second default only when cleanup
+  needs longer. A signal that arrives before the handler is registered, during start-up, ends the
   process with the same codes.
+- A tool whose action cleans up after a signal invokes with `InvokeUntilTerminated` of
+  `PandaBear.SharedKernel.CommandLine`, never with `InvokeAsync`. System.CommandLine's own handler waits only for
+  the task that the action has already returned: a signal that arrives while the action still runs its
+  synchronous start, before its first incomplete `await`, exits 130 or 143 at once and abandons the cleanup.
+  `InvokeUntilTerminated` cancels the token and waits the timeout from the action's first statement on.
 - Child processes start only from fully qualified paths. A bare command name such as `git` resolves only in the
   absolute directories of `PATH`, as `PathExecutableResolver` does, never in the application directory, the working
   directory, or a relative `PATH` entry, so a checkout cannot supply the executable.

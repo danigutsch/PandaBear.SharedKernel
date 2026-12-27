@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.PlaywrightMcp;
 using SharedKernel.PlaywrightMcp.Tool;
 using SharedKernel.Processes;
@@ -14,5 +15,5 @@ var server = new PlaywrightMcpServer(new SystemProcessRunner(), PathExecutableRe
 return await PlaywrightMcpCommandLine
     .Create(server, Environment.GetEnvironmentVariable)
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

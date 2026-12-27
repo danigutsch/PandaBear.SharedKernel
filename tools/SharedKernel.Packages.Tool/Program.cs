@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Packages.Tool;
 using SharedKernel.Processes;
 
@@ -12,5 +13,5 @@ var configuration = new InvocationConfiguration
 return await PackagesCommandLine
     .Create(Environment.CurrentDirectory, PathExecutableResolver.Default, new BoundedProcessRunner())
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

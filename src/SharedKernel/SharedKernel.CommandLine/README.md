@@ -54,6 +54,21 @@ command.SetAction(parseResult =>
 Each option takes its help text, so a tool says what the root holds or what the repository is for. `Required` and the
 rest of `Option<T>` stay available.
 
+## Waiting for cleanup after a signal
+
+`InvokeUntilTerminated` invokes a parsed command line in place of `ParseResult.InvokeAsync`:
+
+```csharp
+var configuration = new InvocationConfiguration { ProcessTerminationTimeout = TimeSpan.FromSeconds(20) };
+return await root.Parse(args).InvokeUntilTerminated(configuration, CancellationToken.None);
+```
+
+Ctrl+C and SIGTERM cancel the token of the action, and the action gets `ProcessTerminationTimeout` to finish. Its own
+exit code is returned when it does, and 130 (SIGINT) or 143 (SIGTERM) when it does not. This holds from the first
+statement of the action on. System.CommandLine's own handling exits with 130 or 143 at once when the signal arrives
+before the action has returned its task, which is while it runs up to its first incomplete `await`, so a command that
+has started a child process or a container can exit without removing it. A `null` timeout handles no signal.
+
 ## Declared-state command groups
 
 A tool that compares a site with its declaration and converges it offers the same verbs for each part of the site.

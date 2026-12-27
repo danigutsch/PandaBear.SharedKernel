@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Backups.Tool;
 
 var configuration = new InvocationConfiguration
@@ -10,5 +11,5 @@ var configuration = new InvocationConfiguration
 return await BackupsCommandLine
     .Create(Environment.CurrentDirectory, BackupsHost.Current())
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

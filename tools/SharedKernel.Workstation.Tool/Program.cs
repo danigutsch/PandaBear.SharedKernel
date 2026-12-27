@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Workstation;
 using SharedKernel.Workstation.Tool;
 
@@ -13,5 +14,5 @@ var configuration = new InvocationConfiguration
 return await WorkstationCommandLine
     .Create(Environment.CurrentDirectory, ToolHost.Current())
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);
