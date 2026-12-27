@@ -88,7 +88,7 @@ public sealed class DerivedTargetTests
     }
 
     [Fact]
-    public async Task A_detached_train_is_given_the_forge_and_the_repository_that_were_read()
+    public async Task A_detached_train_reads_the_forge_and_the_token_itself()
     {
         // Arrange
         using var scenario = await ForgeToolScenario.Configured(TestContext.Current.CancellationToken);
@@ -100,10 +100,9 @@ public sealed class DerivedTargetTests
 
         // Assert
         run.ShouldSucceed();
-        var detached = scenario.Detached.ShouldHaveSingleItem();
-        detached.Take(6).ShouldBe(
-            ["train", "--force", "--forgejo", "https://forge.example/", "--repository", "team/project"],
-            "the train keeps the target that was shown, whatever happens to the remote afterwards");
-        detached.ShouldNotContain("from-git", "the detached train asks git for the token itself");
+        var log = Path.Combine(scenario.Root, ".git", "merge-train.log");
+        scenario.Detached.ShouldHaveSingleItem().ShouldBe(
+            ["train", "--force", "--root", scenario.Root, "--hours", "3", "--interval", "60", "--log", log],
+            "an option that was not given is not invented, so the train decides as this command did, and the token is no argument");
     }
 }

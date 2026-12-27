@@ -375,7 +375,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   standard input. Never from arguments or environment variables, which leak through process listings, shell
   history, and child processes. A GitHub token is the exception: commands that call the GitHub API read it from
   `GH_TOKEN` or `GITHUB_TOKEN`, as [`gh`](https://cli.github.com/manual/gh_help_environment) does, and a Forgejo token
-  from `FORGEJO_TOKEN`. `dotnet forge` falls back to the credential that git holds for the instance, read with
+  from `FORGEJO_TOKEN`. `dotnet forge` uses that variable only with `--forgejo`, which names the instance it is for, and otherwise
+  the credential that git holds for the instance, read with
   [`git credential fill`](https://git-scm.com/docs/git-credential), so a workstation needs no variable. Every child process that needs no forge access starts without any of them, nor gh's GitHub
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
   `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and

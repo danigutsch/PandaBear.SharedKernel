@@ -23,6 +23,27 @@ public sealed class TokenSourceTests
         scenario.Forgejo.Requests[0].Message.Headers.Authorization.ShouldNotBeNull().Parameter.ShouldBe("from-variable");
     }
 
+    [Fact]
+    public async Task The_variable_is_not_sent_to_a_forge_that_only_the_remote_names()
+    {
+        // Arrange
+        using var scenario = await ForgeToolScenario.Configured(TestContext.Current.CancellationToken);
+        await scenario.CloneOf("https://elsewhere.example/team/project.git");
+        scenario.Token = "from-variable";
+        scenario.EnqueueOneGreenPullRequest(5);
+
+        // Act
+        var run = await scenario.RunInClone("train");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldStartWith("team/project at https://elsewhere.example/: no token\n", StringComparison.Ordinal);
+        scenario.Forgejo.Requests.ShouldAllSatisfy(
+            static request => request.Message.Headers.Authorization.ShouldBeNull(),
+            "the variable names no host, so only --forgejo says which instance receives it");
+        scenario.CredentialQueries.ShouldHaveSingleItem().Input.ShouldBe("protocol=https\nhost=elsewhere.example\n\n");
+    }
+
     [Theory]
     [InlineData("https://forge.example", "protocol=https\nhost=forge.example\n\n")]
     [InlineData("https://forge.example:8443", "protocol=https\nhost=forge.example:8443\n\n")]

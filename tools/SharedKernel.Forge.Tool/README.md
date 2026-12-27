@@ -49,9 +49,11 @@ HTTPS; pass `--forgejo` when the web address of the instance differs from its SS
 a sub-path. Any other URL is refused with a message that names the two options. Each command first prints one line
 with the repository, the forge and where the token came from.
 
-The token comes from the `FORGEJO_TOKEN` environment variable, and otherwise from the credential that git holds for
-the forge: the tool runs [`git credential fill`](https://git-scm.com/docs/git-credential) for `https://<host>` and
-takes the password. It never comes from an argument or from a file of the repository. To let git answer, give it a
+The token comes from the credential that git holds for the forge: the tool runs
+[`git credential fill`](https://git-scm.com/docs/git-credential) for `https://<host>` and takes the password. With
+`--forgejo`, the `FORGEJO_TOKEN` environment variable wins over it. The variable names no host, so it is used only
+when that option says which instance it is for, and never for a forge that was read from a remote: a clone of a foreign
+repository has a foreign remote. It never comes from an argument or from a file of the repository. To let git answer, give it a
 credential helper for the instance in your own git configuration, not in the repository:
 
 ```text

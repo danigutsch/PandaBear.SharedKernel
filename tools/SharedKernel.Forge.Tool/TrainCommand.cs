@@ -85,7 +85,7 @@ internal sealed class TrainCommand
         if (parseResult.GetValue(_detach) && !await train.IsRunning(cancellationToken).ConfigureAwait(false))
         {
             var logPath = await train.LogPath(cancellationToken).ConfigureAwait(false);
-            var processId = _services.StartDetached(DetachedArguments(parseResult, destination, root, logPath), root);
+            var processId = _services.StartDetached(DetachedArguments(parseResult, root, logPath), root);
             CommandExecution.Reporter(output)(string.Create(CultureInfo.InvariantCulture, $"train started as process {processId}; it outlives this shell. Log: {logPath}"));
             return true;
         }
@@ -95,20 +95,28 @@ internal sealed class TrainCommand
         return result.Succeeded;
     }
 
-    // The same train in the foreground of its own session: no --detach, a log in place of standard output, and the forge
-    // that this command found, so the train keeps it. The token is no argument: the train finds it as this command did.
-    private List<string> DetachedArguments(ParseResult parseResult, ForgeDestination destination, string root, string logPath)
+    // The same train in the foreground of its own session: no --detach, and a log in place of standard output. The forge and
+    // the repository are passed on only as they were given, so the train reads the rest, and its token, as this command did.
+    private List<string> DetachedArguments(ParseResult parseResult, string root, string logPath)
     {
-        List<string> arguments =
+        List<string> arguments = ["train", "--force"];
+        if (parseResult.GetValue(_target.Forgejo) is { } forgejo)
+        {
+            arguments.AddRange(["--forgejo", forgejo.ToString()]);
+        }
+
+        if (parseResult.GetValue(_target.Repository) is { } repository)
+        {
+            arguments.AddRange(["--repository", repository]);
+        }
+
+        arguments.AddRange(
         [
-            "train", "--force",
-            "--forgejo", destination.Forgejo.ToString(),
-            "--repository", destination.Repository,
             "--root", root,
             "--hours", parseResult.GetValue(_timing.Hours).ToString(CultureInfo.InvariantCulture),
             "--interval", parseResult.GetValue(_timing.Interval).ToString(CultureInfo.InvariantCulture),
             "--log", logPath,
-        ];
+        ]);
         if (parseResult.GetValue(_watch))
         {
             arguments.Add("--watch");

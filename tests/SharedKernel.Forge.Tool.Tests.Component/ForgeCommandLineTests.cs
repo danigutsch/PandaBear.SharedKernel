@@ -62,7 +62,7 @@ public sealed class ForgeCommandLineTests
         var run = await scenario.Run("stack", "land", "7", "--force");
 
         // Assert
-        run.ShouldFail(2, "No token was found: FORGEJO_TOKEN is not set and git has no credential for https://forge.example/. A command with --force changes the forge and needs a token with write access to the repository.\n");
+        run.ShouldFail(2, "No token was found: git has no credential for https://forge.example/, and FORGEJO_TOKEN is used only with --forgejo, which names the instance that it is for. A command with --force changes the forge and needs a token with write access to the repository.\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
     }
 
