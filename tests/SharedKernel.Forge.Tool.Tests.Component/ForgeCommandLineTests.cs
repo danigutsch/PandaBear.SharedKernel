@@ -20,6 +20,7 @@ public sealed class ForgeCommandLineTests
         run.ShouldSucceed();
         run.Output.ShouldBe(
             """
+            owner/name at https://forge.example/: no token
             #5 feat/a -> main: success, 0 behind, mergeable
             would merge #5
             Preview only; nothing was merged, rebased or pushed. Pass --force to run the train.
@@ -44,7 +45,7 @@ public sealed class ForgeCommandLineTests
 
         // Assert
         run.ShouldSucceed();
-        run.Output.ShouldBe("#5 feat/a MERGED\n");
+        run.Output.ShouldBe("owner/name at https://forge.example/: token from FORGEJO_TOKEN\n#5 feat/a MERGED\n");
         var merge = scenario.Forgejo.Requests[4];
         merge.PathAndQuery.ShouldBe("/api/v1/repos/owner/name/pulls/5/merge");
         merge.Body.ShouldBe("""{"Do":"merge","head_commit_id":"abc","delete_branch_after_merge":true}""");
@@ -61,7 +62,7 @@ public sealed class ForgeCommandLineTests
         var run = await scenario.Run("stack", "land", "7", "--force");
 
         // Assert
-        run.ShouldFail(2, "FORGEJO_TOKEN is not set. A command with --force changes the forge and needs a token with write access to the repository.\n");
+        run.ShouldFail(2, "No token was found: FORGEJO_TOKEN is not set and git has no credential for https://forge.example/. A command with --force changes the forge and needs a token with write access to the repository.\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
     }
 
@@ -108,7 +109,7 @@ public sealed class ForgeCommandLineTests
         // Assert
         run.ShouldSucceed();
         run.Output.ShouldNotContain("\u001b", StringComparison.Ordinal);
-        run.Output.ShouldStartWith("1. #5 feat/a -> main: success, 0 behind, mergeable feat: ", StringComparison.Ordinal);
+        run.Output.ShouldStartWith("owner/name at https://forge.example/: no token\n1. #5 feat/a -> main: success, 0 behind, mergeable feat: ", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -127,7 +128,7 @@ public sealed class ForgeCommandLineTests
         scenario.Detached.ShouldHaveSingleItem().ShouldBe(
             ["train", "--force", "--forgejo", "https://forge.example/", "--repository", "owner/name", "--root", scenario.Root, "--hours", "8", "--interval", "60", "--log", log, "--watch"],
             "the token travels in the environment and never in an argument");
-        run.Output.ShouldBe($"train started as process 4242; it outlives this shell. Log: {log}\n");
+        run.Output.ShouldBe($"owner/name at https://forge.example/: token from FORGEJO_TOKEN\ntrain started as process 4242; it outlives this shell. Log: {log}\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
     }
 

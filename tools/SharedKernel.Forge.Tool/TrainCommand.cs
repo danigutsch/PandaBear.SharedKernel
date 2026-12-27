@@ -59,9 +59,11 @@ internal sealed class TrainCommand
     {
         var root = _target.Root.GetExistingDirectory(parseResult);
         var policy = await TrainPolicyFile.Read(root, cancellationToken).ConfigureAwait(false);
-        using var forge = _target.CreateForge(parseResult, _services);
+        var destination = await _target.Resolve(parseResult, _services, root, policy, cancellationToken).ConfigureAwait(false);
+        using var forge = destination.CreateForge(_services);
         var train = new MergeTrain(forge, root, policy);
         var output = parseResult.InvocationConfiguration.Output;
+        CommandExecution.Reporter(output)(destination.Summary);
         var force = parseResult.GetValue(_target.Force);
         if (parseResult.GetValue(_number) is { } single)
         {
@@ -83,7 +85,7 @@ internal sealed class TrainCommand
         if (parseResult.GetValue(_detach) && !await train.IsRunning(cancellationToken).ConfigureAwait(false))
         {
             var logPath = await train.LogPath(cancellationToken).ConfigureAwait(false);
-            var processId = _services.StartDetached(DetachedArguments(parseResult, root, logPath), root);
+            var processId = _services.StartDetached(DetachedArguments(parseResult, destination, root, logPath), root);
             CommandExecution.Reporter(output)(string.Create(CultureInfo.InvariantCulture, $"train started as process {processId}; it outlives this shell. Log: {logPath}"));
             return true;
         }
@@ -93,14 +95,15 @@ internal sealed class TrainCommand
         return result.Succeeded;
     }
 
-    // The same train in the foreground of its own session: no --detach, and a log in place of standard output.
-    private List<string> DetachedArguments(ParseResult parseResult, string root, string logPath)
+    // The same train in the foreground of its own session: no --detach, a log in place of standard output, and the forge
+    // that this command found, so the train keeps it. The token is no argument: the train finds it as this command did.
+    private List<string> DetachedArguments(ParseResult parseResult, ForgeDestination destination, string root, string logPath)
     {
         List<string> arguments =
         [
             "train", "--force",
-            "--forgejo", parseResult.GetRequiredValue(_target.Forgejo).ToString(),
-            "--repository", parseResult.GetRequiredValue(_target.Repository),
+            "--forgejo", destination.Forgejo.ToString(),
+            "--repository", destination.Repository,
             "--root", root,
             "--hours", parseResult.GetValue(_timing.Hours).ToString(CultureInfo.InvariantCulture),
             "--interval", parseResult.GetValue(_timing.Interval).ToString(CultureInfo.InvariantCulture),

@@ -143,7 +143,8 @@ non-interactive commands and to how they start a UI.
   the format.
 - `dotnet forge train` and `stack` read `.config/sharedkernel-forge.json`: the Git remote and the trunk, the prefix of
   candidate branches, the batch size and wait, the Conventional Commits types that go first, the merge styles, whether a
-  pull request must be up to date with its base, and whether pull requests without a branch are landed. The
+  pull request must be up to date with its base, and whether pull requests without a branch are landed. The forge and
+  the repository are read from the URL of that remote unless `--forgejo` and `--repository` are given. The
   [forge tool README](../tools/SharedKernel.Forge.Tool/README.md#configuration) describes the format.
 - `dotnet sandbox doctor` optionally reads `.config/sharedkernel-sandbox.json`: the paths that the sandbox must
   not let a command read. Without the file it skips that check. The
@@ -374,7 +375,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   standard input. Never from arguments or environment variables, which leak through process listings, shell
   history, and child processes. A GitHub token is the exception: commands that call the GitHub API read it from
   `GH_TOKEN` or `GITHUB_TOKEN`, as [`gh`](https://cli.github.com/manual/gh_help_environment) does, and a Forgejo token
-  from `FORGEJO_TOKEN`. Every child process that needs no forge access starts without any of them, nor gh's GitHub
+  from `FORGEJO_TOKEN`. `dotnet forge` falls back to the credential that git holds for the instance, read with
+  [`git credential fill`](https://git-scm.com/docs/git-credential), so a workstation needs no variable. Every child process that needs no forge access starts without any of them, nor gh's GitHub
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
   `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and
   reads its connection string from a file or from `UMAMI_RETENTION_CONNECTION_STRING`, which container schedulers set from their secrets.

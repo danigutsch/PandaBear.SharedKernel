@@ -1,6 +1,5 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
-using SharedKernel.Forge.Forgejo;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.Forge.Tool;
@@ -11,8 +10,8 @@ internal sealed class ForgeTarget
     /// <summary>Creates the options, with <paramref name="workingDirectory"/> as the default root.</summary>
     public ForgeTarget(string workingDirectory)
     {
-        Forgejo = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN.") { Required = true };
-        Repository = new RepositoryOption("Forgejo repository whose pull requests are landed.") { Required = true };
+        Forgejo = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository. Defaults to https://<host> of the remote that the configuration names. Its token comes from FORGEJO_TOKEN, or else from the credential that git holds for the instance.");
+        Repository = new RepositoryOption("Forgejo repository whose pull requests are landed. Defaults to the owner/name of the remote that the configuration names.");
         Root = new RootOption(workingDirectory, "Clone of the repository, which holds .config/sharedkernel-forge.json and the worktrees of the branches.");
         Force = new Option<bool>("--force") { Description = "Change the forge and the branches. Without it, the command only previews." };
     }
@@ -38,21 +37,35 @@ internal sealed class ForgeTarget
         command.Options.Add(Force);
     }
 
-    /// <summary>Creates the forge of the parsed repository. A command that acts needs a token.</summary>
-    /// <exception cref="InvalidDataException"><c>--force</c> is given and <c>FORGEJO_TOKEN</c> is not set.</exception>
-    public ForgejoPullRequestForge CreateForge(ParseResult parseResult, ForgeToolServices services)
+    /// <summary>
+    /// Finds the forge repository and its token. An option that is not given is read from the URL of the remote that
+    /// <paramref name="policy"/> names. The token is <c>FORGEJO_TOKEN</c>, or else the credential that git holds for the forge.
+    /// </summary>
+    /// <exception cref="InvalidDataException">
+    /// The remote does not name a forge repository, the credential of git is not usable, or <c>--force</c> is given and
+    /// there is no token.
+    /// </exception>
+    public async Task<ForgeDestination> Resolve(ParseResult parseResult, ForgeToolServices services, string root, TrainPolicy policy, CancellationToken cancellationToken)
     {
-        var token = ForgejoToken.Find(services.GetEnvironmentVariable);
-        if (token is null && parseResult.GetValue(Force))
+        var forgejo = parseResult.GetValue(Forgejo);
+        var repository = parseResult.GetValue(Repository);
+        if (forgejo is null || repository is null)
         {
-            throw new InvalidDataException("FORGEJO_TOKEN is not set. A command with --force changes the forge and needs a token with write access to the repository.");
+            var read = await RemoteAddress.Read(services, root, policy.Remote, cancellationToken).ConfigureAwait(false);
+            forgejo ??= read.Forgejo;
+            repository ??= read.Repository;
         }
 
-        return new ForgejoPullRequestForge(
-            services.CreateHandler(),
-            parseResult.GetRequiredValue(Forgejo),
-            parseResult.GetRequiredValue(Repository),
-            ForgeToolServices.UserAgent,
-            token);
+        var token = ForgejoToken.Find(services.GetEnvironmentVariable);
+        var source = "token from FORGEJO_TOKEN";
+        if (token is null)
+        {
+            token = await GitCredential.Find(services, root, forgejo, cancellationToken).ConfigureAwait(false);
+            source = token is null ? "no token" : "token from the git credential of the forge";
+        }
+
+        return token is null && parseResult.GetValue(Force)
+            ? throw new InvalidDataException($"No token was found: FORGEJO_TOKEN is not set and git has no credential for {forgejo}. A command with --force changes the forge and needs a token with write access to the repository.")
+            : new ForgeDestination(forgejo, repository, token, source);
     }
 }
