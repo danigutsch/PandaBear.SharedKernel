@@ -20,17 +20,17 @@ contracts live, how a command line names a forge, and what a command does when i
   GitHub has one address, so its name is enough; `https://github.com` is read as the same forge. A Forgejo instance has no name that a
   tool could know, so its address names it. An address is absolute HTTPS without user information, a query, or a fragment.
 - **No forge is a default.** The option has no default value, and no command reads a missing `--forge` as GitHub or as Forgejo:
-  - A command that works on more than one forge requires `--forge`. Without it the command line fails with
-    `Option '--forge' is required.` before any request; `stage-candidate`, which takes a release or a local directory, fails with
-    `Option '--repository' requires '--forge'.`
-  - A command that works on one kind of forge and needs its address (`find-green-tree`, `upload-generic-package`,
-    `verify-closing-issue`) requires `--forge` and refuses the other kind with a message that names `--forge`.
-  - A command that exists for one forge only and needs no address says so in its name or its help and takes no `--forge`: the
-    `github-app` tool, the `github` commands of `dotnet repo` other than `sync-labels`, and the workflow run commands of `dotnet ci`.
-  - `dotnet forge` is the one tool that derives the forge: without `--forge` it reads `https://<host>` from the Git remote that its
-    configuration names, because it always runs in a clone of the repository it lands. It fails, naming `--forge` and
-    `--repository`, when the remote has no single URL or its URL names no forge repository, and it refuses a remote on a forge
-    it has no provider for. No other command reads a remote.
+    - A command that works on more than one forge requires `--forge`. Without it the command line fails with
+      `Option '--forge' is required.` before any request; `stage-candidate`, which takes a release or a local directory, fails with
+      `Option '--repository' requires '--forge'.`
+    - A command that works on one kind of forge and needs its address (`find-green-tree`, `upload-generic-package`,
+      `verify-closing-issue`) requires `--forge` and refuses the other kind with a message that names `--forge`.
+    - A command that exists for one forge only and needs no address says so in its name or its help and takes no `--forge`: the
+      `github-app` tool, the `github` commands of `dotnet repo` other than `sync-labels`, and the workflow run commands of `dotnet ci`.
+    - `dotnet forge` is the one tool that derives the forge: without `--forge` it reads `https://<host>` from the Git remote that its
+      configuration names, because it always runs in a clone of the repository it lands. It fails, naming `--forge` and
+      `--repository`, when the remote has no single URL or its URL names no forge repository, and it refuses a remote on a forge
+      it has no provider for. No other command reads a remote.
 - **The scaffolding option keeps its meaning.** `dotnet repo new --forge <github|forgejo>` chooses the paths and workflow syntax of
   a kind of forge and reaches no instance, so it takes the kind, not an address.
 
