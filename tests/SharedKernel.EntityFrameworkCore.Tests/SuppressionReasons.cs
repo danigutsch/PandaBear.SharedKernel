@@ -4,5 +4,5 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 internal static class SuppressionReasons
 {
     /// <summary>The fields are disposed, through a helper that the analyzer does not follow.</summary>
-    internal const string DisposeUsesCleanupHelper = "DisposeAsync passes the data source to the independent aggregate cleanup helper.";
+    public const string DisposeUsesCleanupHelper = "DisposeAsync passes the data source to the independent aggregate cleanup helper.";
 }

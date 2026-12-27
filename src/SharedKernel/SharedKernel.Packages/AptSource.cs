@@ -12,26 +12,26 @@ internal sealed record AptSource(
     string Name, string KeyFile, string KeySha256, string Uri, string Suite, string[] Components, string[]? Architectures = null)
 {
     /// <summary>The suite that stands for the release codename of the host.</summary>
-    internal const string Codename = "{codename}";
+    public const string Codename = "{codename}";
 
     /// <summary>Gets the installed path of the signing key.</summary>
-    internal string KeyPath => $"/etc/apt/keyrings/{Name}{KeyFile[^4..]}";
+    public string KeyPath => $"/etc/apt/keyrings/{Name}{KeyFile[^4..]}";
 
     /// <summary>Gets the installed path of the source list.</summary>
-    internal string ListPath => $"/etc/apt/sources.list.d/{Name}.list";
+    public string ListPath => $"/etc/apt/sources.list.d/{Name}.list";
 
     /// <summary>Gets whether the source line depends on the release codename of the host.</summary>
-    internal bool NeedsCodename => Suite == Codename;
+    public bool NeedsCodename => Suite == Codename;
 
     /// <summary>Returns the content of the source list for a host with the given release codename.</summary>
-    internal string SourceLine(string codename)
+    public string SourceLine(string codename)
     {
         var architectures = Architectures is null ? string.Empty : $"arch={string.Join(',', Architectures)} ";
         return $"deb [{architectures}signed-by={KeyPath}] {Address} {ResolveSuite(codename)} {string.Join(' ', Components)}\n";
     }
 
     /// <summary>Returns the paths under which apt keeps the signed index of the repository: one file, or the older pair.</summary>
-    internal string[] IndexPaths(string codename)
+    public string[] IndexPaths(string codename)
     {
         // WHY: apt names a list file after the address, with '_' for '/', and escapes a literal '_' first.
         var address = new Uri(Address);

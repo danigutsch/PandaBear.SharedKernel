@@ -8,7 +8,7 @@ internal static class JsonText
     private const int MaxErrorTypeLength = 64;
 
     /// <summary>Writes JSON with <paramref name="write"/> and returns its UTF-8 bytes.</summary>
-    internal static byte[] Write(Action<Utf8JsonWriter> write)
+    public static byte[] Write(Action<Utf8JsonWriter> write)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -21,7 +21,7 @@ internal static class JsonText
 
     /// <summary>Parses an answer of GitHub.</summary>
     /// <exception cref="GitHubAppException">The content is not JSON.</exception>
-    internal static JsonDocument Parse(byte[] content)
+    public static JsonDocument Parse(byte[] content)
     {
         try
         {
@@ -38,7 +38,7 @@ internal static class JsonText
     /// <c>with FORBIDDEN</c>, or returns <see langword="null"/> when the answer has no <c>errors</c>. Only a value of at most
     /// 64 ASCII letters, digits, and underscores is repeated, so a message of GitHub never is.
     /// </summary>
-    internal static string? GraphqlErrors(JsonElement root)
+    public static string? GraphqlErrors(JsonElement root)
     {
         if (Find(root, "errors") is not { } errors)
         {
@@ -52,7 +52,7 @@ internal static class JsonText
     }
 
     /// <summary>Returns the element at the property path, or <see langword="null"/> when any step is absent or not an object.</summary>
-    internal static JsonElement? Find(JsonElement element, params string[] path)
+    public static JsonElement? Find(JsonElement element, params string[] path)
     {
         foreach (var name in path)
         {
@@ -66,13 +66,13 @@ internal static class JsonText
     }
 
     /// <summary>Returns the non-empty string at the property path, or <see langword="null"/> when it is absent or not a string.</summary>
-    internal static string? FindString(JsonElement element, params string[] path) =>
+    public static string? FindString(JsonElement element, params string[] path) =>
         Find(element, path) is { ValueKind: JsonValueKind.String } found && found.GetString() is { Length: > 0 } value ? value : null;
 
     private static bool IsErrorType(string value) =>
         value.Length <= MaxErrorTypeLength && value.All(static character => char.IsAsciiLetterOrDigit(character) || character == '_');
 
     /// <summary>Returns whether the property at the path is the JSON value <c>true</c>.</summary>
-    internal static bool FindTrue(JsonElement element, params string[] path) =>
+    public static bool FindTrue(JsonElement element, params string[] path) =>
         Find(element, path) is { ValueKind: JsonValueKind.True };
 }

@@ -20,7 +20,7 @@ internal static class RunEnvironment
     private static readonly string[] RefusedPrefixes = ["LD_", "DYLD_", "CORECLR_", "DOTNET_PROFILER", "SOPS_", "ACTIONS_"];
 
     /// <summary>Gets the refused names, with <c>*</c> after a refused prefix.</summary>
-    internal static IEnumerable<string> Refused => [.. ProcessEnvironment.ForgeTokenVariableNames, .. RefusedNames, .. RefusedPrefixes.Select(static prefix => prefix + "*")];
+    public static IEnumerable<string> Refused => [.. ProcessEnvironment.ForgeTokenVariableNames, .. RefusedNames, .. RefusedPrefixes.Select(static prefix => prefix + "*")];
 
     /// <summary>Checks the names of the variables that hold the value and of those that the host passes on.</summary>
     /// <exception cref="InvalidOperationException">A name is invalid, used twice or refused.</exception>
@@ -47,7 +47,7 @@ internal static class RunEnvironment
         Create(settings, value, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     /// <summary>Builds the environment. Names that <paramref name="names"/> calls equal are one variable.</summary>
-    internal static Dictionary<string, string> Create(RunSettings settings, string value, StringComparer names)
+    public static Dictionary<string, string> Create(RunSettings settings, string value, StringComparer names)
     {
         Dictionary<string, string> environment = new(names);
         foreach (var name in RunSettings.InheritedVariableNames.Concat(settings.PassedVariableNames))

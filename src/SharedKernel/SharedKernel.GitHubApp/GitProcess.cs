@@ -10,7 +10,7 @@ namespace SharedKernel.GitHubApp;
 internal static class GitProcess
 {
     /// <summary>The most standard output bytes of one call: the size above which GitHub refuses a file.</summary>
-    internal const int MaxOutputBytes = 100 * 1024 * 1024;
+    public const int MaxOutputBytes = 100 * 1024 * 1024;
     private const int MaxErrorBytes = 64 * 1024;
 
     /// <summary>Runs <c>git</c> in <paramref name="directory"/> and returns what it wrote to standard output.</summary>
@@ -19,13 +19,13 @@ internal static class GitProcess
     /// failure; the message of a failed exit carries its standard error.
     /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    internal static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
         await Run(directory, arguments, GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Runs <c>git</c> with a time limit of its own, for a call that a hook, a signing program or the network can hold up.</summary>
     /// <exception cref="GitHubAppException">As for <see cref="Run(string, IReadOnlyList{string}, CancellationToken)"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    internal static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var output = await Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], timeout, cancellationToken).ConfigureAwait(false);
         return output.ExitCode == 0 ? output.StandardOutput.ToArray() : throw Failure(arguments, output);
@@ -34,7 +34,7 @@ internal static class GitProcess
     /// <summary>Runs <c>git</c> with standard input and variables of its own, and returns the output whatever the exit code is.</summary>
     /// <exception cref="GitHubAppException"><c>git</c> cannot be found or started, runs longer than <paramref name="timeout"/>, or writes more than a limit.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    internal static async Task<CapturedProcessOutput> Capture(
+    public static async Task<CapturedProcessOutput> Capture(
         string directory,
         IReadOnlyList<string> arguments,
         ReadOnlyMemory<byte> input,
@@ -59,6 +59,6 @@ internal static class GitProcess
     }
 
     /// <summary>Describes a failed exit, with the standard error.</summary>
-    internal static GitHubAppException Failure(IReadOnlyList<string> arguments, CapturedProcessOutput output) =>
+    public static GitHubAppException Failure(IReadOnlyList<string> arguments, CapturedProcessOutput output) =>
         new(string.Create(CultureInfo.InvariantCulture, $"git {arguments[0]} failed with exit code {output.ExitCode}: {output.StandardError.Trim()}"));
 }

@@ -14,7 +14,7 @@ internal readonly record struct SignerRecord(int Line, string Principals, string
     /// </summary>
     /// <returns><see langword="null"/> for a blank line or a comment line.</returns>
     /// <exception cref="InvalidDataException">The line is not a well-formed record.</exception>
-    internal static SignerRecord? Parse(int number, string text)
+    public static SignerRecord? Parse(int number, string text)
     {
         var line = text.AsSpan().Trim(AllowedSignersSyntax.Separators);
         if (line.IsEmpty || line[0] == '#')
@@ -36,7 +36,7 @@ internal readonly record struct SignerRecord(int Line, string Principals, string
     }
 
     /// <summary>Whether any principal in the comma-separated list matches the glob, where <c>*</c> and <c>?</c> are wildcards.</summary>
-    internal bool HasPrincipalMatching(string glob) => Principals.Replace("\"", string.Empty, StringComparison.Ordinal)
+    public bool HasPrincipalMatching(string glob) => Principals.Replace("\"", string.Empty, StringComparison.Ordinal)
         .Split(',').Any(principal => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(glob, principal, ignoreCase: false));
 
     private static bool IsKeyType(string token) =>

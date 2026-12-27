@@ -9,11 +9,11 @@ namespace SharedKernel.Analyzers;
 internal static class RuleExemptions
 {
     /// <summary>The rules that read an exemption: SKSTYLE021, SKSTYLE036, SKMED001 and SKMED020.</summary>
-    internal static readonly string[] HonoringRules = ["SKSTYLE021", "SKSTYLE036", "SKMED001", "SKMED020"];
+    public static readonly string[] HonoringRules = ["SKSTYLE021", "SKSTYLE036", "SKMED001", "SKMED020"];
 
     /// <summary>Returns whether a rule reads an exemption, comparing the trimmed identifier without regard to case.</summary>
     /// <param name="ruleId">The identifier that an exemption names.</param>
-    internal static bool IsHonored(string ruleId) =>
+    public static bool IsHonored(string ruleId) =>
         HonoringRules.Any(rule => string.Equals(rule, ruleId.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
@@ -22,7 +22,7 @@ internal static class RuleExemptions
     /// </summary>
     /// <param name="symbol">The declaration the rule would report, or the symbol that encloses the reported code.</param>
     /// <param name="ruleId">The identifier of the rule.</param>
-    internal static bool Exempts(ISymbol? symbol, string ruleId)
+    public static bool Exempts(ISymbol? symbol, string ruleId)
     {
         for (var current = symbol; current is not null and not INamespaceSymbol; current = current.ContainingSymbol)
         {
@@ -37,7 +37,7 @@ internal static class RuleExemptions
 
     /// <summary>Returns whether the attribute is a <c>RuleExemptionAttribute</c>.</summary>
     /// <param name="attribute">The attribute class, or <see langword="null"/> when it did not bind.</param>
-    internal static bool IsExemptionAttribute(INamedTypeSymbol? attribute) =>
+    public static bool IsExemptionAttribute(INamedTypeSymbol? attribute) =>
         attribute is
         {
             Name: "RuleExemptionAttribute",

@@ -9,14 +9,14 @@ namespace SharedKernel.Repositories;
 internal static class RetiredSignerInputs
 {
     /// <summary>The largest allowed signers file that is read.</summary>
-    internal const int MaxSignerBytes = 1024 * 1024;
+    public const int MaxSignerBytes = 1024 * 1024;
     private const string KeygenPath = "/usr/bin/ssh-keygen";
     private static readonly TimeSpan KeygenTimeout = TimeSpan.FromSeconds(15);
 
     /// <summary>Reads a bounded, regular UTF-8 file without control characters.</summary>
     /// <exception cref="InvalidDataException">The file is empty, too large or has control characters.</exception>
     /// <exception cref="PlatformNotSupportedException">The system is not Linux.</exception>
-    internal static async Task<string> Read(string path, int maxBytes, CancellationToken ct)
+    public static async Task<string> Read(string path, int maxBytes, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -44,7 +44,7 @@ internal static class RetiredSignerInputs
 
     /// <summary>Has OpenSSH reject records that are not valid allowed signers.</summary>
     /// <exception cref="InvalidDataException">OpenSSH rejects the records.</exception>
-    internal static async Task Validate(string signers, CancellationToken ct)
+    public static async Task Validate(string signers, CancellationToken ct)
     {
         var start = new ProcessStartInfo(KeygenPath);
         foreach (var argument in (string[])["-Y", "match-principals", "-I", "check", "-f", "/dev/stdin"])

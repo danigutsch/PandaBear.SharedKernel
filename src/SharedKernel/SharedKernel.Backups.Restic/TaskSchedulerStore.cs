@@ -52,7 +52,7 @@ internal sealed class TaskSchedulerStore(string name, string sid, string account
     private static readonly string Home = Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0");
 
     /// <summary>Gets the path of Windows PowerShell.</summary>
-    internal string Shell { get; init; } = Path.Join(Home, "powershell.exe");
+    public string Shell { get; init; } = Path.Join(Home, "powershell.exe");
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">PowerShell failed, or its output is not a task.</exception>

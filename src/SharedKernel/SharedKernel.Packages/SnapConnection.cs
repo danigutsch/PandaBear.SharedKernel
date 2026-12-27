@@ -7,5 +7,5 @@ namespace SharedKernel.Packages;
 internal sealed record SnapConnection(string Snap, string Plug, string? Slot = null)
 {
     /// <summary>Gets the plug as snapd writes it.</summary>
-    internal string PlugReference => $"{Snap}:{Plug}";
+    public string PlugReference => $"{Snap}:{Plug}";
 }

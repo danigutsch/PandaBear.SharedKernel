@@ -9,7 +9,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class SigningCommandLine
 {
     /// <summary>Creates <c>signing</c> with its commands.</summary>
-    internal static Command Create(RepoConfigToolEnvironment environment, RootOption root) =>
+    public static Command Create(RepoConfigToolEnvironment environment, RootOption root) =>
         new("signing", "Sign the commits of an agent with your own key, and manage signing keys.")
         {
             CreateSignHeadCommand(root),

@@ -27,7 +27,7 @@ internal sealed class QrCode
     public int Size => _modules.Size;
 
     /// <summary>Gets the number of the mask pattern, from 0 to 7.</summary>
-    internal int Mask { get; }
+    public int Mask { get; }
 
     /// <summary>Encodes bytes. Text needs ASCII or UTF-8, which readers recognize.</summary>
     /// <param name="content">The bytes.</param>

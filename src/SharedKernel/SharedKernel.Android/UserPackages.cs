@@ -10,7 +10,7 @@ internal sealed class UserPackages(AdbDevice device, string hardwareSerial, int 
     private const string ListedPrefix = "package:";
 
     /// <summary>The start of every command. It reads both serial and package from standard input.</summary>
-    internal const string Guard = """
+    public const string Guard = """
         set -eu
         IFS= read -r expected
         IFS= read -r package

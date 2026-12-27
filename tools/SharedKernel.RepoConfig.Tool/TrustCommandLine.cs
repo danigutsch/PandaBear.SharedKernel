@@ -9,10 +9,10 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class TrustCommandLine
 {
     /// <summary>Creates <c>verify-closing-issue</c>.</summary>
-    internal static Command CreateClosingIssueCommand(RepoConfigToolEnvironment environment) => ClosingIssueCommandLine.Create(environment);
+    public static Command CreateClosingIssueCommand(RepoConfigToolEnvironment environment) => ClosingIssueCommandLine.Create(environment);
 
     /// <summary>Creates <c>verify-commit-signatures</c>.</summary>
-    internal static Command CreateCommitSignatureCommand(RootOption root)
+    public static Command CreateCommitSignatureCommand(RootOption root)
     {
         Option<string> baseRef = new("--base")
         {
@@ -33,7 +33,7 @@ internal static class TrustCommandLine
     }
 
     /// <summary>Creates <c>verify-publication</c>.</summary>
-    internal static Command CreatePublicationGuardCommand(RootOption root)
+    public static Command CreatePublicationGuardCommand(RootOption root)
     {
         Command command = new("verify-publication", "Check a staged publication policy, paths and content.") { root };
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) =>
@@ -42,7 +42,7 @@ internal static class TrustCommandLine
     }
 
     /// <summary>Creates <c>verify-retired-signer</c>.</summary>
-    internal static Command CreateVerifyRetiredSignerCommand()
+    public static Command CreateVerifyRetiredSignerCommand()
     {
         const string dateFormat = "yyyyMMdd";
         Option<string> signers = new("--allowed-signers")
@@ -96,7 +96,7 @@ internal static class TrustCommandLine
     }
 
     /// <summary>Creates <c>verify-signer-labels</c>.</summary>
-    internal static Command CreateVerifySignerLabelsCommand()
+    public static Command CreateVerifySignerLabelsCommand()
     {
         Option<string> file = new("--file")
         {

@@ -6,12 +6,12 @@ namespace SharedKernel.GitHubApp;
 internal static class GitHubAppKey
 {
     /// <summary>The largest key file that is read.</summary>
-    internal const int MaxFileBytes = 16 * 1024;
+    public const int MaxFileBytes = 16 * 1024;
     private const int MinimumBits = 2048;
 
     /// <summary>Reads a key file that is no larger than <see cref="MaxFileBytes"/>.</summary>
     /// <exception cref="GitHubAppException">The file is missing, too large, or cannot be read.</exception>
-    internal static string ReadFile(string path)
+    public static string ReadFile(string path)
     {
         var file = new FileInfo(path);
         if (!file.Exists)
@@ -26,7 +26,7 @@ internal static class GitHubAppKey
 
     /// <summary>Reads a credential file whose size the caller bounded.</summary>
     /// <exception cref="GitHubAppException">Access to the file is denied.</exception>
-    internal static string Read(string path, string what)
+    public static string Read(string path, string what)
     {
         try
         {
@@ -40,7 +40,7 @@ internal static class GitHubAppKey
 
     /// <summary>Parses a PEM private key and proves that it can sign.</summary>
     /// <exception cref="GitHubAppException">The text is not an unencrypted RSA private key of at least 2048 bits.</exception>
-    internal static RSA Parse(string pem)
+    public static RSA Parse(string pem)
     {
         var key = RSA.Create();
         if (TryImport(key, pem))

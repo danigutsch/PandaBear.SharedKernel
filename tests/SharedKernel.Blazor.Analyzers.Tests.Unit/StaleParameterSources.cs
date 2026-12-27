@@ -25,7 +25,7 @@ internal static class StaleParameterSources
     /// <summary>Builds an <c>OnInitializedAsync</c> override with the given statement.</summary>
     /// <param name="statement">The statement in the body.</param>
     /// <returns>The method declaration.</returns>
-    public static string OnInitializedAsync(string statement) => $$"""
+    public static string TaskOnInitialized(string statement) => $$"""
         protected override Task OnInitializedAsync()
         {
             {{statement}}
@@ -46,7 +46,7 @@ internal static class StaleParameterSources
     /// <summary>Builds an <c>OnParametersSetAsync</c> override with the given statement.</summary>
     /// <param name="statement">The statement in the body.</param>
     /// <returns>The method declaration.</returns>
-    public static string OnParametersSetAsync(string statement) => $$"""
+    public static string TaskOnParametersSet(string statement) => $$"""
         protected override Task OnParametersSetAsync()
         {
             {{statement}}

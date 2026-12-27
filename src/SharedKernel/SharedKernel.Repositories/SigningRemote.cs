@@ -97,7 +97,7 @@ internal sealed class SigningRemote
 
     /// <summary>Returns the commit of the line with exactly the name, or <see langword="null"/> when no line or no name matches.</summary>
     /// <exception cref="InvalidOperationException">The line has no commit id.</exception>
-    internal static string? FindTip(string[] lines, string? name)
+    public static string? FindTip(string[] lines, string? name)
     {
         if (name is null || lines.Select(static line => line.Split('\t')).FirstOrDefault(fields => fields is [_, var found] && found == name) is not [var tip, _])
         {

@@ -137,10 +137,10 @@ dotnet_diagnostic.CA1852.severity = warning
 dotnet_diagnostic.CA5394.severity = warning
 dotnet_diagnostic.CS1591.severity = warning
 dotnet_diagnostic.IDE0161.severity = warning
-dotnet_diagnostic.SKSTYLE001.severity = suggestion
+dotnet_diagnostic.SKSTYLE001.severity = warning
 dotnet_diagnostic.SKSTYLE002.severity = suggestion
 dotnet_diagnostic.SKSTYLE003.severity = suggestion
-dotnet_diagnostic.SKSTYLE004.severity = suggestion
+dotnet_diagnostic.SKSTYLE004.severity = warning
 dotnet_diagnostic.SKSTYLE018.severity = warning
 dotnet_diagnostic.SKSTYLE021.severity = warning
 dotnet_diagnostic.SKSTYLE033.severity = warning
@@ -158,6 +158,11 @@ dotnet_diagnostic.SKTEST010.severity = warning
 dotnet_diagnostic.SKTEST016.severity = warning
 dotnet_diagnostic.SKTEST027.severity = warning
 dotnet_diagnostic.SKSTYLE014.severity = warning
+dotnet_diagnostic.SKSTYLE015.severity = warning
+dotnet_diagnostic.SKSTYLE019.severity = warning
+dotnet_diagnostic.SKSTYLE032.severity = warning
+dotnet_diagnostic.SKTEST017.severity = warning
+dotnet_diagnostic.SKTEST024.severity = warning
 
 # Shell scripts
 [*.{sh,bash}]
@@ -273,7 +278,6 @@ dotnet_diagnostic.CA1716.severity = none
 # CS1591 cannot skip test methods, so SKSTYLE017 covers public test types and helpers instead and skips [Fact]/[Theory] methods.
 dotnet_diagnostic.CS1591.severity = none
 sharedkernel_style_document_public_members = true
-dotnet_diagnostic.SKSTYLE004.severity = suggestion
 dotnet_diagnostic.SKSTYLE018.severity = none
 
 # Benchmarks and samples are not consumer API surface, so thrown exceptions need no documentation.

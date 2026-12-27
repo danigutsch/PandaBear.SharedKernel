@@ -62,20 +62,20 @@ internal sealed class ScratchDirectory(string parent, string variable = "TMPDIR"
     /// <summary>Chooses the runtime directory when it exists, also when it is not safe, or else the temporary one.</summary>
     /// <param name="runtime">The runtime directory of the account, or <see langword="null"/>.</param>
     /// <param name="temporary">The temporary directory.</param>
-    internal static ScratchDirectory Of(string? runtime, string temporary) =>
+    public static ScratchDirectory Of(string? runtime, string temporary) =>
         runtime is not null && Path.IsPathFullyQualified(runtime) && Path.Exists(runtime)
             ? new ScratchDirectory(Path.TrimEndingDirectorySeparator(runtime), RuntimeVariable)
             : new ScratchDirectory(Path.TrimEndingDirectorySeparator(temporary));
 
     /// <summary>Reports whether no other account except root can replace an entry of a directory.</summary>
     [UnsupportedOSPlatform("windows")]
-    internal static bool IsSafeParent(UnixFileType type, UnixFileMode mode, uint owner, bool isOwn) =>
+    public static bool IsSafeParent(UnixFileType type, UnixFileMode mode, uint owner, bool isOwn) =>
         type == UnixFileType.Directory
         && ((isOwn && (mode & HomeFileModes.WritableByOthers) == 0) || ((isOwn || owner == 0) && mode.HasFlag(UnixFileMode.StickyBit)));
 
     /// <summary>Reports whether a new directory is private. It can have the set-group bit of its parent.</summary>
     [UnsupportedOSPlatform("windows")]
-    internal static bool IsPrivate(UnixFileType type, UnixFileMode mode, bool isOwn) =>
+    public static bool IsPrivate(UnixFileType type, UnixFileMode mode, bool isOwn) =>
         type == UnixFileType.Directory && isOwn && (mode & ~UnixFileMode.SetGroup) == HomeFileModes.OwnerOnlyDirectory;
 
     private static Exception? Remove(string path)

@@ -10,7 +10,7 @@ namespace SharedKernel.AspNetCore.WebAnalytics;
 internal static class UmamiPrivacyDeclaration
 {
     /// <summary>The feature name under which the page views are declared.</summary>
-    internal const string FeatureName = "Web analytics";
+    public const string FeatureName = "Web analytics";
 
     /// <summary>Creates the declaration of the Umami page-view target.</summary>
     /// <param name="requireConsent">Whether the visitor must consent before a page view is sent.</param>
