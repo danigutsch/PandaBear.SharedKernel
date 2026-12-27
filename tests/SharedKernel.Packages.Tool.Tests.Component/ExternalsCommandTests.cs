@@ -150,7 +150,7 @@ public sealed class ExternalsCommandTests : IDisposable
         // Arrange
         await _harness.Bundle("share/tool");
         var host = new PackageHost(new ExecutableMap(static _ => null), ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder(), profile);
-        var command = ExternalsCommand.Create(_harness.Repository, host, ExternalsCommand.CreateClient);
+        var command = ExternalsCommand.Create(_harness.Repository, host);
 
         // Act
         var unknown = await ExternalsHarness.Invoke(command);
@@ -173,7 +173,7 @@ public sealed class ExternalsCommandTests : IDisposable
         FakeExecutable.WriteScript(decoder, "[ \"$1\" = -dc ] && [ \"$(dirname \"$2\")\" -ef . ] && exec cat \"$2\"\n");
         var host = new PackageHost(
             new ExecutableMap(name => name == "xz" ? decoder : null), ScriptedProcessRunner.InOrder(), ScriptedProcessRunner.InOrder(), _harness.Home);
-        var command = ExternalsCommand.Create(_harness.Repository, host, ExternalsCommand.CreateClient);
+        var command = ExternalsCommand.Create(_harness.Repository, host);
 
         // Act
         var run = await ExternalsHarness.Invoke(command, "--execute");
@@ -295,7 +295,7 @@ public sealed class ExternalsCommandTests : IDisposable
     public void The_download_client_has_no_time_limit_of_its_own_and_sends_a_generic_name()
     {
         // Act
-        using var client = ExternalsCommand.CreateClient();
+        using var client = PackageHttp.CreateDownloadClient();
 
         // Assert
         client.Timeout.ShouldBe(Timeout.InfiniteTimeSpan);

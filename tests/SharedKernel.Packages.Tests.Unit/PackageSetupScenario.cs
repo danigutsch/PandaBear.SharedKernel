@@ -92,6 +92,9 @@ internal sealed class PackageSetupScenario : IDisposable
         }
     }
 
+    /// <summary>Creates the setup as a step of a convergence run.</summary>
+    public async Task<PackagesStep> Step(bool allowElevation = true) => new(await Setup(), allowElevation);
+
     /// <summary>Plans the setup without changing anything.</summary>
     public async Task<PackageSetupPlan> Plan()
     {

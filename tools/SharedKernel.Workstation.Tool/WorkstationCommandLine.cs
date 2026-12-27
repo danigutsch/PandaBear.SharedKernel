@@ -23,7 +23,7 @@ internal static class WorkstationCommandLine
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(ConvergeCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(ConvergeCommand.Create(workingDirectory, toolHost));
         root.Subcommands.Add(UnitsCommand.Create(workingDirectory, host));
         root.Subcommands.Add(PowerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(HyperVFirewallCommand.Create(workingDirectory, host));

@@ -21,4 +21,24 @@ public static class PackageHttp
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
     };
+
+    /// <summary>
+    /// Creates the client for <see cref="ExternalAssetInstaller"/> and <see cref="PackageSetupHost"/>: it follows a limited number of HTTPS
+    /// redirects, because release hosts redirect to their storage, keeps no cookies, and leaves the time limit to the installer.
+    /// </summary>
+    /// <returns>A new client that the caller disposes.</returns>
+    public static HttpClient CreateDownloadClient()
+    {
+        HttpClient client = new(new SocketsHttpHandler
+        {
+            MaxAutomaticRedirections = 5,
+            UseCookies = false,
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+        })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        return client;
+    }
 }

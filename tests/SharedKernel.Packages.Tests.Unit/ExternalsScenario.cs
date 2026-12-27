@@ -124,6 +124,18 @@ internal sealed class ExternalsScenario : IDisposable
     public ExternalAssetInstaller Engine(string? home = null, string? repository = null) =>
         new(_client, new ExternalDecoder(Programs, Decoder.Run), home ?? Home, repository ?? Repository, Platform, Limits);
 
+    /// <summary>Declares an archive with one text file for <c>share/tool</c>, which only <c>xz</c> can decode.</summary>
+    /// <param name="format">The declared format, or <see langword="null"/> for none.</param>
+    public async Task DecodedArchive(string? format)
+    {
+        var entry = Archive("share/tool", ExternalSamples.Xz, await ExternalSamples.TreeSha256(new ArchiveItem("readme.txt", "read me")));
+        Decoder.Decodes(ExternalSamples.Xz, ExternalSamples.Tar(new ArchiveItem("readme.txt", "read me")));
+        if (format is not null)
+        {
+            entry["format"] = format;
+        }
+    }
+
     /// <summary>Writes the declaration to the repository and reads it.</summary>
     public async Task<ExternalsConfiguration> Configuration()
     {

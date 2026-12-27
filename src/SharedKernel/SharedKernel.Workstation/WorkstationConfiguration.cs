@@ -83,6 +83,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>cpuPackages</c> section, or <see langword="null"/> when the file has none.</summary>
     public CpuPackagesDeclaration? CpuPackages => _document.CpuPackages;
 
+    /// <summary>Gets the <c>documents</c> section, or <see langword="null"/> when the file has none.</summary>
+    public DocumentsDeclaration? Documents => _document.Documents;
+
     /// <summary>
     /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
@@ -178,5 +181,6 @@ public sealed class WorkstationConfiguration
         ("systemdDropIns", document.SystemdDropIns?.Problem),
         ("markerFiles", document.MarkerFiles?.Problem),
         ("cpuPackages", document.CpuPackages?.Problem),
+        ("documents", document.Documents?.Problem),
     ];
 }

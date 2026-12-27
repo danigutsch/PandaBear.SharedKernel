@@ -1,0 +1,24 @@
+namespace SharedKernel.Workstation;
+
+/// <summary>Where the decrypted document of one section comes from.</summary>
+/// <param name="file">The encrypted JSON file, relative to the root of the encrypted files, with <c>/</c> separators.</param>
+/// <param name="member">The name of the top-level member whose value is the document, or <see langword="null"/> when the whole file is.</param>
+/// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
+public sealed class DocumentDeclaration(string file, string? member = null)
+{
+    /// <summary>Gets the path of the encrypted file.</summary>
+    public string File { get; } = file ?? throw new ArgumentNullException(nameof(file));
+
+    /// <summary>Gets the name of the top-level member, or <see langword="null"/>.</summary>
+    public string? Member { get; } = member;
+
+    /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
+    internal string? Problem => this switch
+    {
+        // WHY: Nothing checks the member names of a decrypted document in another format.
+        _ when !DeclarationRules.IsRelativePath(File) || !File.EndsWith(".json", StringComparison.OrdinalIgnoreCase) =>
+            "file must be the path of a JSON file, relative, with / separators and without empty, . or .. segments.",
+        _ when Member is not null && !DeclarationRules.IsText(Member) => "member must be the name of a top-level member.",
+        _ => null,
+    };
+}

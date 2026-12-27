@@ -1,6 +1,5 @@
 using System.Globalization;
 using SharedKernel.ConfigurationFiles;
-using SharedKernel.IO;
 
 namespace SharedKernel.Packages;
 
@@ -67,18 +66,8 @@ public sealed class PackagesConfiguration
     /// <summary>Reads the bytes of the configuration under the rule of <see cref="Read"/>.</summary>
     /// <exception cref="InvalidOperationException">Another account can change the file, a link is on the path, or the file is missing or larger than 1 MiB.</exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
-    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await RepositoryFile.Read(root, RepositoryPath.Parse(RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException($"{RelativePath} is larger than 1 MiB.");
-        }
-        catch (FileNotFoundException exception)
-        {
-            throw new InvalidOperationException($"{RelativePath} does not exist.", exception);
-        }
-    }
+    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken) =>
+        await RepositoryFile.ReadConfiguration(root, RelativePath, RepositoryFile.Elevated, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Parses the bytes of the configuration.</summary>
     /// <exception cref="InvalidOperationException">The content is not strict JSON of the expected shape.</exception>

@@ -40,6 +40,12 @@ internal sealed class ExternalArchive : ExternalEntry
     public override ExternalCompression? Compression => CompressionOf(Format);
 
     /// <inheritdoc />
+    public override IReadOnlyList<ExternalCompression> UndeclaredCompressions => Format is null ? [ExternalCompression.Xz, ExternalCompression.Bzip2] : [];
+
+    /// <inheritdoc />
+    public override ExternalCompression? CompressionIn(ReadOnlySpan<byte> content) => CompressionOf(Format ?? Detect(content));
+
+    /// <inheritdoc />
     public override string? Obstacle(string path) => File.Exists(path) ? "The target is a file; an archive needs a directory." : null;
 
     /// <inheritdoc />
@@ -100,8 +106,7 @@ internal sealed class ExternalArchive : ExternalEntry
 
     private async Task Unpack(byte[] content, string directory, ExternalDecoder decoder, ExternalLimits limits, CancellationToken cancellationToken)
     {
-        var format = Format ?? Detect(content);
-        if (CompressionOf(format) is { } compression)
+        if (CompressionIn(content) is { } compression)
         {
             await decoder.Decode(
                 compression,
@@ -117,7 +122,7 @@ internal sealed class ExternalArchive : ExternalEntry
         }
 
         using var input = new MemoryStream(content, writable: false);
-        if (format == Tar)
+        if ((Format ?? Detect(content)) == Tar)
         {
             await Extract(input, directory, limits, cancellationToken).ConfigureAwait(false);
             return;

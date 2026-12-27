@@ -74,11 +74,11 @@ public sealed class WorkstationSteps
         SystemRoot = _host.SystemRoot,
     };
 
-    /// <summary>Creates the step of <c>systemFiles</c>. It refuses a source that <c>homeFiles</c> writes.</summary>
+    /// <summary>Creates the step of <c>systemFiles</c>. It refuses a source that <c>homeFiles</c> or <c>privateFiles</c> writes.</summary>
     public IConvergenceStep SystemFiles()
     {
         var declaration = Required(_configuration.SystemFiles, "systemFiles");
-        RequireOwnSources(declaration);
+        RequireOwnSources("systemFiles", declaration.Files.Select(static file => file.Source));
         return new SystemFilesStep(declaration, _root, _host.RuntimeDirectory, _host.Observer, Privileged("system-files"))
         {
             SystemRoot = _host.SystemRoot,
@@ -117,10 +117,13 @@ public sealed class WorkstationSteps
     };
 
     /// <summary>Creates the step of <c>sshListener</c>.</summary>
-    /// <exception cref="InvalidOperationException">The section is for another account, or the configuration has no such section.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The section is for another account, <c>homeFiles</c> or <c>privateFiles</c> writes its <c>hardening</c> file, or the configuration has no such section.
+    /// </exception>
     public IConvergenceStep SshListener()
     {
         var declaration = Required(_configuration.SshListener, "sshListener");
+        RequireOwnSources("sshListener", [declaration.Hardening]);
 
         // WHY: The keys that decide whether the server listens are those of the account that runs the command.
         return declaration.Account == _host.Account
@@ -188,17 +191,33 @@ public sealed class WorkstationSteps
         where T : class =>
         section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
 
-    /// <summary>Checks that <c>homeFiles</c> writes no file that root installs, because its own sources and results are not checked for other writers.</summary>
-    /// <exception cref="InvalidOperationException">It writes one.</exception>
-    private void RequireOwnSources(SystemFilesDeclaration declaration)
+    /// <summary>
+    /// Checks that <c>homeFiles</c> and <c>privateFiles</c> write no file that root installs, because nothing checks who can change what they write.
+    /// </summary>
+    /// <param name="section">The section whose files root installs.</param>
+    /// <param name="sources">The files, as paths below the root.</param>
+    /// <exception cref="InvalidOperationException">One of them writes such a file.</exception>
+    private void RequireOwnSources(string section, IEnumerable<string> sources)
     {
-        // WHY: Without a home directory homeFiles writes nothing.
-        string[] written = Path.IsPathFullyQualified(_host.Home) ? [.. (_configuration.HomeFiles?.Targets ?? []).Select(target => Path.Join(_host.Home, target))] : [];
-        var source = declaration.Files.Select(static file => file.Source)
-            .FirstOrDefault(source => written.Any(target => FilePaths.MayNameSameFile(target, Path.Join(_root, source))));
-        if (source is not null)
+        // WHY: Without a home directory these sections write nothing.
+        if (!Path.IsPathFullyQualified(_host.Home))
         {
-            throw new InvalidOperationException($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+            return;
+        }
+
+        var privateFiles = _configuration.PrivateFiles;
+        (string Section, string Target)[] written =
+        [
+            .. (_configuration.HomeFiles?.Targets ?? []).Select(static target => ("homeFiles", target)),
+            .. privateFiles is null ? [] : privateFiles.Targets.Append(privateFiles.Receipt).Select(static target => ("privateFiles", target)),
+        ];
+        foreach (var source in sources)
+        {
+            var path = Path.Join(_root, source);
+            if (written.FirstOrDefault(entry => FilePaths.MayNameSameFile(Path.Join(_host.Home, entry.Target), path)).Section is { } writer)
+            {
+                throw new InvalidOperationException($"{writer} writes {source}, which is a source of {section}. Root installs only what the repository itself holds.");
+            }
         }
     }
 

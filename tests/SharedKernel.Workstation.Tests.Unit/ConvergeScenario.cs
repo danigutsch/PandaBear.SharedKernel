@@ -43,6 +43,27 @@ internal sealed class ConvergeScenario : IDisposable
         }
         """;
 
+    /// <summary>One private file with a value of the document.</summary>
+    public const string PrivateFiles = """ "privateFiles": { "receipt": "receipt", "files": [{ "target": "new/token", "format": "raw", "member": "token" }] } """;
+
+    /// <summary>The files of the SSH client.</summary>
+    public const string SshClient = """ "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" } """;
+
+    /// <summary>The marker of the authorized keys.</summary>
+    public const string AuthorizedKeys = """ "authorizedKeys": { "marker": "# Example v1", "recovery": ".example-recovery" } """;
+
+    /// <summary>The encrypted file of each section that needs a document.</summary>
+    public const string Documents = """
+        "documents": {
+          "privateFiles": { "file": "hosts/example.sops.json", "member": "applications" },
+          "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" },
+          "authorizedKeys": { "file": "hosts/example-keys.sops.json" }
+        }
+        """;
+
+    /// <summary>A value of the decrypted documents.</summary>
+    public const string Secret = "disposable-value-7f3a";
+
     private const string Connection = """
         {
           "connection": "example", "user": "example", "host": "server.example.invalid",
@@ -104,6 +125,21 @@ internal sealed class ConvergeScenario : IDisposable
 
     /// <summary>Gets or sets the home directory of the account, which is the root without a value.</summary>
     public string? Home { get; set; }
+
+    /// <summary>Gets or sets the name of the device.</summary>
+    public string? Device { get; set; } = "example-desk";
+
+    /// <summary>Gets or sets what reads the documents. Nothing does without a value.</summary>
+    public Func<DocumentsDeclaration, bool, CancellationToken, Task<ConvergeDocuments>>? ReadDocuments { get; set; }
+
+    /// <summary>Gets the steps that install programs.</summary>
+    public List<IConvergenceStep> PackageSteps { get; } = [];
+
+    /// <summary>Gets the delivered private file.</summary>
+    public string PrivateFile => Path.Join(Root, "new/token");
+
+    /// <summary>Gets the file with the authorized keys.</summary>
+    public string KeyFile => Path.Join(Root, ".ssh/authorized_keys");
 
     /// <summary>Gets the power schemes.</summary>
     public FakePowerStore PowerStore { get; } = new();
@@ -175,6 +211,9 @@ internal sealed class ConvergeScenario : IDisposable
         {
             AllowElevation = AllowElevation,
             Distribution = Distribution,
+            Device = Device,
+            ReadDocuments = ReadDocuments,
+            PackageSteps = PackageSteps,
         };
         return await converge.Run(apply, cancellationToken);
     }

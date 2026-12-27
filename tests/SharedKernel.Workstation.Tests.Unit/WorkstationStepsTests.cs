@@ -109,6 +109,46 @@ public sealed class WorkstationStepsTests
         exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
     }
 
+    [LinuxTheory]
+    [InlineData("new/tool.conf")]
+    [InlineData("new/alias.conf")]
+    public async Task The_listener_never_gets_settings_that_home_files_writes(string source)
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, $$""" "sshListener": { "port": 2222, "account": "example", "hardening": "{{source}}" } """);
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SshListener();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of sshListener. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxTheory]
+    [InlineData("new/token")]
+    [InlineData("receipt")]
+    public async Task Root_never_installs_a_file_that_private_files_writes(string source)
+    {
+        // Arrange
+        using ConvergeScenario host = new(
+            PrivateFiles,
+            $$""" "sshListener": { "port": 2222, "account": "example", "hardening": "{{source}}" } """,
+            $$""" "systemFiles": { "files": [{ "source": "{{source}}", "target": "/etc/dconf/db/example.d/50-example" }] } """);
+        var steps = await host.Steps();
+        Action listen = () => _ = steps.SshListener();
+        Action install = () => _ = steps.SystemFiles();
+
+        // Act
+        var listener = listen.ShouldThrow<InvalidOperationException>();
+        var files = install.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        listener.Message.ShouldBe($"privateFiles writes {source}, which is a source of sshListener. Root installs only what the repository itself holds.");
+        files.Message.ShouldBe($"privateFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
     [LinuxFact]
     public async Task Home_files_below_another_directory_do_not_hold_back_system_files()
     {

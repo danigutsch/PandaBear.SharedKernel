@@ -85,7 +85,10 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
 
 `SecretsConfigurationFile` reads `.config/sharedkernel-secrets.json` with `SharedKernel.ConfigurationFiles.JsonConfigurationFile`.
 The [tool README](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.Secrets.Tool/README.md) describes the
-format and each command's exact behavior.
+format and each command's exact behavior. `Read` does not check who can change the file. `ReadTrusted` refuses it, except on Windows, unless the
+file and every directory above it belong to the running account or root and neither group nor others can write to them, and no link is on the path.
+A sticky directory above the root, such as `/tmp`, is accepted when the running account owns the root. Resolve the links of the root first, for
+example with `FilePaths.ResolveLinks`.
 
 ## Seams and the runner
 

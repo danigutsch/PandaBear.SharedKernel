@@ -1,3 +1,8 @@
+using System.Formats.Tar;
+using System.Security.Cryptography;
+using SharedKernel.IO;
+using SharedKernel.Packages;
+
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
 /// <summary>Runs <c>converge</c> on a Linux host that differs from every section that it is given, and that changes as its programs are told.</summary>
@@ -39,6 +44,28 @@ internal sealed class ConvergeScenario : IDisposable
 
     /// <summary>Gets the copied file.</summary>
     public string HomeFile => Path.Join(Harness.Root, "new/tool.conf");
+
+    /// <summary>Declares a release asset for <c>share/tool</c> whose archive with one file is in the repository.</summary>
+    /// <param name="sha256">The declared SHA-256 of the archive, or <see langword="null"/> for the right one.</param>
+    public async Task WriteExternal(string? sha256 = null)
+    {
+        const string archive = "files/tool.tar";
+        Harness.Write("files/tree/tool.txt", "tool");
+        var tree = Path.Join(Harness.Root, "files/tree");
+        var path = Path.Join(Harness.Root, archive);
+        await TarFile.CreateFromDirectoryAsync(tree, path, includeBaseDirectory: false, TestContext.Current.CancellationToken);
+        sha256 ??= Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken)));
+        var treeSha256 = await FileTree.Digest(tree, TestContext.Current.CancellationToken);
+        Harness.Write(ExternalsConfiguration.RelativePath, $$"""
+            {
+              "version": 1,
+              "archives": [{
+                "url": "https://downloads.example.invalid/tool.tar", "localSource": "{{archive}}", "format": "tar",
+                "sha256": "{{sha256}}", "treeSha256": "{{treeSha256}}", "target": "share/tool"
+              }]
+            }
+            """);
+    }
 
     /// <summary>Runs <c>converge plan</c>.</summary>
     public async Task<CommandRun> Plan(params string[] options) => await Harness.Run(["converge", "plan", .. options]);

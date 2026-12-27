@@ -65,6 +65,7 @@ public sealed class WorkstationConfigurationTests
               "systemdDropIns": { "files": [{ "unit": "a.slice", "name": "a.conf", "settings": { "Slice": { "MemoryMax": "1G" } } }], "acknowledgedUnits": ["a.slice"] },
               "markerFiles": { "paths": ["/etc/containers/nodocker"] },
               "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } },
+              "documents": { "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" }, "authorizedKeys": { "file": "hosts/keys.sops.json" } },
               "privateFiles": {
                 "receipt": "receipt",
                 "files": [
@@ -108,6 +109,9 @@ public sealed class WorkstationConfigurationTests
         configuration.SystemdDropIns.AcknowledgedUnits.ShouldBe(["a.slice"]);
         configuration.MarkerFiles!.Paths.ShouldBe(["/etc/containers/nodocker"]);
         configuration.CpuPackages!.Vendors["GenuineIntel"].ShouldBe("intel-microcode");
+        configuration.Documents!.SshClient!.Member.ShouldBe("sshHosts");
+        configuration.Documents.AuthorizedKeys!.File.ShouldBe("hosts/keys.sops.json");
+        configuration.Documents.PrivateFiles.ShouldBeNull();
     }
 
     [LinuxTheory]
@@ -249,6 +253,11 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "systemdDropIns": { "files": [{ "unit": "a.service", "name": "a.conf", "settings": { "Service": null } }] } }""", "$.systemdDropIns.files[0].settings must have")]
     [InlineData("""{ "version": 1, "markerFiles": { "paths": ["/etc/a"] } }""", "$.markerFiles.paths[0] must be")]
     [InlineData("""{ "version": 1, "cpuPackages": { "vendors": { "A": null } } }""", "$.cpuPackages.vendors.A must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "../a.sops.json" } } }""", "$.documents.sshClient.file must be")]
+    [InlineData("""{ "version": 1, "documents": { "privateFiles": { "file": "a.sops.yaml" } } }""", "$.documents.privateFiles.file must be")]
+    [InlineData("""{ "version": 1, "documents": { "authorizedKeys": { "file": "a.sops.json", "member": " " } } }""", "$.documents.authorizedKeys.member must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "member": "a" } } }""", "is not valid at $.documents.sshClient")]
+    [InlineData("""{ "version": 1, "documents": { "homeFiles": { "file": "a.sops.json" } } }""", "homeFiles")]
     [InlineData("""{ "version": 1, "podmanMachine": { "program": "/opt/example/bin/podman" } }""", "podmanMachine")]
     [InlineData("""{ "version": 1, "unknown": {} }""", "unknown")]
     [InlineData("""{ "version": 1, "podmanPrune": { "olderThanHours": 1, "resources": [], "all": true } }""", "all")]

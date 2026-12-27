@@ -14,8 +14,8 @@ internal static class ExternalsCommand
     /// <summary>Builds the <c>externals</c> command.</summary>
     /// <param name="workingDirectory">The directory that a relative path and the default root are resolved from.</param>
     /// <param name="host">The programs and the default home directory of this host.</param>
-    /// <param name="createClient">Creates the client for the downloads.</param>
-    public static Command Create(string workingDirectory, PackageHost host, Func<HttpClient> createClient)
+    /// <param name="createClient">Creates the client for the downloads; <see cref="PackageHttp.CreateDownloadClient"/> when <see langword="null"/>.</param>
+    public static Command Create(string workingDirectory, PackageHost host, Func<HttpClient>? createClient = null)
     {
         var rootOption = new RootOption(workingDirectory);
         var homeOption = new HomeOption(workingDirectory, host.HomeDirectory);
@@ -36,30 +36,11 @@ internal static class ExternalsCommand
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var home = homeOption.GetExistingDirectory(parseResult);
-                using var client = createClient();
+                using var client = (createClient ?? PackageHttp.CreateDownloadClient)();
                 return await Run(
                     root, host.Externals(client, home, root), parseResult.GetValue(executeOption), output, error, cancellationToken).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
-    }
-
-    /// <summary>
-    /// Creates the client for the downloads: it follows a limited number of HTTPS redirects, because release hosts redirect
-    /// to their storage, keeps no cookies, and leaves the time limit to the installer.
-    /// </summary>
-    public static HttpClient CreateClient()
-    {
-        var client = new HttpClient(new SocketsHttpHandler
-        {
-            MaxAutomaticRedirections = 5,
-            UseCookies = false,
-            ConnectTimeout = TimeSpan.FromSeconds(10),
-        })
-        {
-            Timeout = Timeout.InfiniteTimeSpan,
-        };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd(PackageHttp.UserAgent);
-        return client;
     }
 
     private static async Task<int> Run(

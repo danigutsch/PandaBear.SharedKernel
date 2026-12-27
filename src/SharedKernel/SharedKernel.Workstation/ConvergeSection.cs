@@ -15,6 +15,9 @@ internal sealed class ConvergeSection(string name, Func<IConvergenceStep> create
     /// <inheritdoc />
     public IReadOnlyList<string> Requires { get; init; } = [];
 
+    /// <inheritdoc />
+    public bool ChangesAreIndependent => _step?.ChangesAreIndependent ?? false;
+
     /// <summary>Gets the only kind of host that has what the section changes, or <see langword="null"/>.</summary>
     public string? Platform { get; init; }
 

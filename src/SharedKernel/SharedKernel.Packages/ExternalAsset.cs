@@ -30,4 +30,13 @@ public sealed class ExternalAsset
     /// it before printing.
     /// </summary>
     public string? Problem { get; }
+
+    /// <summary>
+    /// Gets whether the declared format needs <c>xz</c> or <c>bzip2</c>, and that program is not on <c>PATH</c>. The declared packages can install
+    /// it, so the asset can be installed after them.
+    /// </summary>
+    public bool WaitsForDecoder { get; internal init; }
+
+    /// <summary>Gets whether the format is not declared, so that only the content tells whether it needs a program that is not on <c>PATH</c>.</summary>
+    internal bool MayWaitForDecoder { get; init; }
 }

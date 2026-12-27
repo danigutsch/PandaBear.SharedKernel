@@ -63,7 +63,7 @@ internal static class PackagesCommandLine
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(plan);
         root.Subcommands.Add(ApplyCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(ExternalsCommand.Create(workingDirectory, host, ExternalsCommand.CreateClient));
+        root.Subcommands.Add(ExternalsCommand.Create(workingDirectory, host));
         root.Subcommands.Add(UpdatesCommand.Create(workingDirectory, host, updateSources));
         root.Subcommands.Add(PackageReviewCommand.Create(workingDirectory, host, updateSources, reviewTerminal));
         return root;

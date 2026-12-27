@@ -80,14 +80,14 @@ public sealed class ExternalAssetInstaller
     {
         ArgumentNullException.ThrowIfNull(configuration);
         var pending = await Pending(configuration, cancellationToken).ConfigureAwait(false);
-        var ready = pending.Select(item => item.Asset.Problem ?? MissingDecoder(item.Entry)).ToArray();
+        var ready = pending.Select(item => item.Asset.Problem ?? MissingDecoder(item.Entry.Compression)).ToArray();
         List<ExternalAssetOutcome> outcomes = [];
         foreach (var ((entry, asset), problem) in pending.Zip(ready))
         {
             cancellationToken.ThrowIfCancellationRequested();
             outcomes.Add(problem is null
                 ? await Install(entry, asset, cancellationToken).ConfigureAwait(false)
-                : new ExternalAssetOutcome(asset, installed: false, problem));
+                : new ExternalAssetOutcome(asset, installed: false, problem) { WaitsForDecoder = asset.Problem is null });
         }
 
         return new ExternalAssetReport(outcomes, await Plan(configuration, cancellationToken).ConfigureAwait(false));
@@ -136,17 +136,26 @@ public sealed class ExternalAssetInstaller
             problem = exception.Message;
         }
 
-        return new ExternalAsset(entry.Kind, entry.Target.Value, Path.Exists(Path.Combine(_homeDirectory, entry.Target.Value)), problem);
+        return new ExternalAsset(entry.Kind, entry.Target.Value, Path.Exists(Path.Combine(_homeDirectory, entry.Target.Value)), problem)
+        {
+            WaitsForDecoder = problem is null && MissingDecoder(entry.Compression) is not null,
+            MayWaitForDecoder = problem is null && entry.UndeclaredCompressions.Any(compression => MissingDecoder(compression) is not null),
+        };
     }
 
-    private string? MissingDecoder(ExternalEntry entry) =>
-        entry.Compression is { } compression && !_decoder.IsAvailable(compression) ? compression.MissingMessage : null;
+    private string? MissingDecoder(ExternalCompression? compression) =>
+        compression is not null && !_decoder.IsAvailable(compression) ? compression.MissingMessage : null;
 
     private async Task<ExternalAssetOutcome> Install(ExternalEntry entry, ExternalAsset asset, CancellationToken cancellationToken)
     {
         try
         {
             var content = await _source.Read(entry, cancellationToken).ConfigureAwait(false);
+            if (MissingDecoder(entry.CompressionIn(content)) is { } missing)
+            {
+                return new ExternalAssetOutcome(asset, installed: false, missing) { WaitsForDecoder = true };
+            }
+
             var path = entry.Target.ResolveUnder(_homeDirectory);
             var note = await entry.Install(path, content, _decoder, _limits, cancellationToken).ConfigureAwait(false);
             return new ExternalAssetOutcome(asset, installed: true, note);

@@ -182,7 +182,8 @@ non-interactive commands and to how they start a UI.
   keys, the SSH listener, a container engine reached through SSH, the settings and the health of a WSL distribution, files below `/etc`,
   dconf keys, the login shell and the groups of the account, systemd drop-in files with limits, marker files, and the microcode package for the processor.
   `private-files`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
-  `converge` runs every other declared section that has a step, in one fixed order.
+  `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
+  the documents of the first three from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
@@ -362,7 +363,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
   providers, which run the local `age`, `age-keygen`, and `sops` programs.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
-- `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`.
+- `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
+  `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`.
 - `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
   published with NativeAOT for one machine, so it is neither a package nor a .NET tool.
 

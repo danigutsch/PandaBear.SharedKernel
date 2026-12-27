@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
+using SharedKernel.Secrets;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
@@ -47,6 +48,9 @@ internal sealed class WorkstationHarness : IDisposable
 
     /// <summary>Gets or sets what sends a notification.</summary>
     public HttpMessageHandler? NotificationHandler { get; set; }
+
+    /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
+    public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
 
     /// <summary>Gets the programs that took the place of the process, with the count of their arguments.</summary>
     public List<(GitHubCliLaunch Launch, int ArgumentCount)> Replacements { get; } = [];
@@ -163,5 +167,8 @@ internal sealed class WorkstationHarness : IDisposable
         InputLimit = InputLimit,
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
         NotificationHandler = NotificationHandler,
+        FindSops = () => FindSops(),
+        Executables = new ExecutableMap(),
+        PackageObserver = Runner,
     };
 }
