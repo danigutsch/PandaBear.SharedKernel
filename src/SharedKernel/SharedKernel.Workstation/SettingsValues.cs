@@ -76,7 +76,8 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
 
         IEnumerable<string> found = entry.Key switch
         {
-            Existing => AbsolutePath(entry) is var path && Path.Exists(path) ? [path] : [],
+            // WHY: The entry is written in the form of the host, as a repository of a search is, so both kinds of entry match the same paths.
+            Existing => Path.GetFullPath(AbsolutePath(entry)) is var path && Path.Exists(path) ? [path] : [],
             Host => await AgentHost.Read(home, Text(entry), cancellationToken).ConfigureAwait(false) is { } host ? [host] : [],
             Repositories => Search(entry.Value).Find(home),
             _ => throw new InvalidOperationException($"The source has an entry with an unknown name. The names are {Existing}, {Host}, and {Repositories}."),

@@ -755,7 +755,7 @@ An entry of a list in both kinds can be an object with only one of these members
 | Member | Entries that it stands for |
 | --- | --- |
 | `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. Without `entries`, a repository in another one is not found. |
-| `$existing` | The path, when it exists. It must be absolute, such as `{{home}}/.ssh`; `~` is refused. |
+| `$existing` | The path, when it exists, in the form of the host: on Windows with `\` between its parts. It must be absolute, such as `{{home}}/.ssh`; `~` is refused. |
 | `$host` | The host that a file below the home directory names, such as one of [`private-files`](#private-files) with the format `raw`. Nothing when the file is missing or empty. The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
 
 `$repositories` stops the command in these cases:
