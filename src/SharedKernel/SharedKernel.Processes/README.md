@@ -45,7 +45,8 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   honor asynchronous cancellation because the runner waits for writes to finish before returning.
 - `GitStartInfo.Create(workingDirectory, arguments)` describes a `git` run: `git` from an absolute `PATH` directory (or
   the `IExecutableResolver` given), the arguments one by one without a shell, both output streams redirected,
-  `GIT_TERMINAL_PROMPT=0`, and none of the host's forge tokens, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, or `GIT_*` variables,
+  `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=0` (named in `WSLENV`, so a Windows Git Credential Manager started from WSL
+  gets it and fails where it would open a prompt), and none of the host's forge tokens, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, or `GIT_*` variables,
   `GIT_ASKPASS` and `GIT_DIR` among them. A caller adds its own `GIT_*` variables afterwards. `ApplyEnvironment(startInfo)`
   applies the same environment rules to start information that a caller built itself, such as one whose `git` a host's
   resolver chose. `GitStartInfo.Timeout` (30 seconds) is the limit that every git call of these libraries gets.
