@@ -38,7 +38,7 @@ internal static class LeftoverKeys
     /// <summary>Decides from the status of a temporary file whether it is one that this account left. In a private directory only root can add another one.</summary>
     /// <param name="type">What the entry is.</param>
     /// <param name="isOwned">Whether it belongs to the running account.</param>
-    internal static bool IsRemovable(UnixFileType type, bool isOwned) => type == UnixFileType.RegularFile && isOwned;
+    public static bool IsRemovable(UnixFileType type, bool isOwned) => type == UnixFileType.RegularFile && isOwned;
 
     [UnsupportedOSPlatform("windows")]
     private static bool IsRemovable(string path)

@@ -26,7 +26,7 @@ internal static class TokenFilePath
     /// The path is relative, is not in its shortest form, ends in a separator, is outside the home directory or directly in
     /// it, is under a refused directory, or is in a directory that holds one. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
-    internal static string Resolve(string tokenFile, string home, IReadOnlyList<string> refused)
+    public static string Resolve(string tokenFile, string home, IReadOnlyList<string> refused)
     {
         home = Home(home);
         var path = tokenFile is ['~', '/', ..] ? Path.Combine(home, tokenFile[2..].Replace('/', Path.DirectorySeparatorChar)) : tokenFile;
@@ -50,7 +50,7 @@ internal static class TokenFilePath
     /// Finds the first existing part of <paramref name="path"/> that is a symbolic link, the file included. The parts are
     /// those below the home directory, or below the root for a path outside it.
     /// </summary>
-    internal static string? LinkedComponent(string path, string home)
+    public static string? LinkedComponent(string path, string home)
     {
         home = Home(home);
         var current = IsUnder(path, home) ? home : Path.GetPathRoot(path)!;
@@ -72,7 +72,7 @@ internal static class TokenFilePath
     /// Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
     /// <exception cref="IOException">The directory cannot be created.</exception>
-    internal static void Prepare(string path, string home)
+    public static void Prepare(string path, string home)
     {
         RequireNoLink(path, home);
         if (Directory.Exists(path))
@@ -97,7 +97,7 @@ internal static class TokenFilePath
 
     /// <summary>Proves that <paramref name="path"/> holds <paramref name="token"/> as an owner-only file that no symbolic link leads to.</summary>
     /// <exception cref="GitHubAppException">The file is not that. The message never repeats the token.</exception>
-    internal static void RequireHolds(string path, string home, string token)
+    public static void RequireHolds(string path, string home, string token)
     {
         RequireNoLink(path, home);
         if (!string.Equals(TokenFile.Read(path), token, StringComparison.Ordinal))
@@ -115,7 +115,7 @@ internal static class TokenFilePath
     /// <param name="maxAge">The age from which the file shows a missed refresh, or <see langword="null"/> to accept any age.</param>
     /// <param name="now">The time to measure the age from.</param>
     /// <returns>One finding for each check; a problem makes the file unusable, unsafe or stale.</returns>
-    internal static IReadOnlyList<CredentialFinding> Inspect(string path, string home, TimeSpan? maxAge, DateTimeOffset now)
+    public static IReadOnlyList<CredentialFinding> Inspect(string path, string home, TimeSpan? maxAge, DateTimeOffset now)
     {
         if (LinkedComponent(path, home) is { } linked)
         {
@@ -151,7 +151,7 @@ internal static class TokenFilePath
 
     /// <summary>Refuses a path that a symbolic link leads to.</summary>
     /// <exception cref="GitHubAppException">A part of the path is a symbolic link. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.</exception>
-    internal static void RequireNoLink(string path, string home)
+    public static void RequireNoLink(string path, string home)
     {
         if (LinkedComponent(path, home) is { } linked)
         {

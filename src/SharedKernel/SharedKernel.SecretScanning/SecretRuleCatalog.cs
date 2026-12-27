@@ -14,7 +14,7 @@ internal static class SecretRuleCatalog
     private const int MaxStructureLength = 16_384;
 
     /// <summary>The identifier of the rule for a password that code or configuration sets to a written-out value.</summary>
-    internal const string AssignedPasswordRule = "assigned-password";
+    public const string AssignedPasswordRule = "assigned-password";
 
     // WHY: brackets come from code and templates, and these words from examples, which a written-out password does not hold.
     private static readonly SearchValues<char> CodeCharacters = SearchValues.Create("()[]{}<>");

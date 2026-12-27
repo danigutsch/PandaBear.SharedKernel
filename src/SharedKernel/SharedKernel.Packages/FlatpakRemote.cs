@@ -8,7 +8,7 @@ namespace SharedKernel.Packages;
 internal sealed record FlatpakRemote(string Name, string Url, string? RepositoryUrl = null, string? Sha256 = null)
 {
     /// <summary>Reports whether a configured remote with the address <paramref name="url"/> is this one.</summary>
-    internal bool HasRepository(string url)
+    public bool HasRepository(string url)
     {
         var listed = Uri.TryCreate(url, UriKind.Absolute, out var address) ? address.AbsoluteUri : url;
         var expected = RepositoryUrl ?? Url[..Url.LastIndexOf('/', StringComparison.Ordinal)];

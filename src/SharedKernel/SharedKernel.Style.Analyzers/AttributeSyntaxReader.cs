@@ -12,7 +12,7 @@ internal static class AttributeSyntaxReader
     /// </summary>
     /// <param name="attribute">The attribute.</param>
     /// <param name="names">The attribute names without the suffix.</param>
-    internal static bool MayName(AttributeSyntax attribute, params string[] names)
+    public static bool MayName(AttributeSyntax attribute, params string[] names)
     {
         var name = attribute.Name switch
         {
@@ -31,7 +31,7 @@ internal static class AttributeSyntaxReader
     /// <param name="attribute">The attribute.</param>
     /// <param name="name">The constructor parameter name.</param>
     /// <param name="ordinal">The constructor parameter position.</param>
-    internal static ExpressionSyntax? Argument(AttributeSyntax attribute, string name, int ordinal)
+    public static ExpressionSyntax? Argument(AttributeSyntax attribute, string name, int ordinal)
     {
         var arguments = attribute.ArgumentList?.Arguments ?? default;
         var argument = arguments.FirstOrDefault(argument => argument.NameColon?.Name.Identifier.ValueText == name)
@@ -42,6 +42,6 @@ internal static class AttributeSyntaxReader
     /// <summary>Returns the expression that an attribute assigns to a property, or <see langword="null"/> when it assigns none.</summary>
     /// <param name="attribute">The attribute.</param>
     /// <param name="name">The property name.</param>
-    internal static ExpressionSyntax? Property(AttributeSyntax attribute, string name) =>
+    public static ExpressionSyntax? Property(AttributeSyntax attribute, string name) =>
         attribute.ArgumentList?.Arguments.FirstOrDefault(argument => argument.NameEquals?.Name.Identifier.ValueText == name)?.Expression;
 }

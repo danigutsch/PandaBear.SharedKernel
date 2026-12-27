@@ -12,11 +12,11 @@ namespace SharedKernel.GitHubApp;
 internal static class GitHubCall
 {
     /// <summary>The address that every path is below.</summary>
-    internal const string Root = "https://api.github.com/";
+    public const string Root = "https://api.github.com/";
     private const int MaxResponseBytes = 1024 * 1024;
 
     /// <summary>Creates a request for a path below <see cref="Root"/> with an optional JSON body.</summary>
-    internal static ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected, byte[]? json = null) =>
+    public static ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected, byte[]? json = null) =>
         new(method, new Uri(Root + path), expected) { Body = json };
 
     private static GitHubAppFailure Kind(HttpStatusCode status) =>
@@ -37,7 +37,7 @@ internal static class GitHubCall
     /// for a status that the same request meets again, and <see cref="GitHubAppFailure.Unreachable"/> for every other of these failures.
     /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    internal static async Task<ForgeAnswer> Send(HttpClient client, string operation, ForgeRequest request, string bearer, CancellationToken cancellationToken)
+    public static async Task<ForgeAnswer> Send(HttpClient client, string operation, ForgeRequest request, string bearer, CancellationToken cancellationToken)
     {
         var http = new ForgeHttp("GitHub " + operation, MaxResponseBytes, TimeProvider.System, AddHeaders, static (message, status) => new GitHubAppException(message) { StatusCode = status, Failure = Kind(status) });
         try

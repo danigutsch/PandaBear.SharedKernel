@@ -55,7 +55,7 @@ internal static class UnixTrustedFile
     /// <param name="use">What happens with the file, for the message.</param>
     /// <exception cref="InvalidOperationException">The file is another one, or another account can change it.</exception>
     /// <exception cref="IOException">The file cannot be opened.</exception>
-    internal static FileStream Open(string path, UnixFileStatus expected, string name, string use)
+    public static FileStream Open(string path, UnixFileStatus expected, string name, string use)
     {
         FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         try

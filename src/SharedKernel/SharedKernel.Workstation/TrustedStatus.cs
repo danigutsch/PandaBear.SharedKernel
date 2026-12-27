@@ -54,7 +54,7 @@ internal static class TrustedStatus
     /// <remarks>
     /// In a sticky directory others can create entries, but only the owner of an entry can move it, and the directories below are checked too.
     /// </remarks>
-    internal static bool IsTrustedAncestor(bool hasTrustedOwner, UnixFileMode mode, bool ownsRoot) =>
+    public static bool IsTrustedAncestor(bool hasTrustedOwner, UnixFileMode mode, bool ownsRoot) =>
         hasTrustedOwner && ((mode & WritableByOthers) == 0 || (ownsRoot && mode.HasFlag(UnixFileMode.StickyBit)));
 
     private static bool HasTrustedOwner(UnixFileStatus status) => status.IsOwnedByCurrentUser || status.Owner == Root;

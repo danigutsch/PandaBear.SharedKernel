@@ -85,7 +85,7 @@ internal sealed record RepositorySearch(string Below, int Depth = 1, string[]? E
     }
 
     /// <summary>Reports whether a path has a control character, or a character that an agent reads as a pattern.</summary>
-    internal static bool IsPattern(string path) => path.AsSpan().ContainsAny(Pattern) || path.Any(char.IsControl);
+    public static bool IsPattern(string path) => path.AsSpan().ContainsAny(Pattern) || path.Any(char.IsControl);
 
     private static string Entry(string repository, string entry)
     {

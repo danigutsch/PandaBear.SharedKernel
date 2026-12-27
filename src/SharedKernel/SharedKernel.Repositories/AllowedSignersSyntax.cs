@@ -4,11 +4,11 @@ namespace SharedKernel.Repositories;
 internal static class AllowedSignersSyntax
 {
     /// <summary>The characters that separate the fields of a line.</summary>
-    internal const string Separators = " \t";
+    public const string Separators = " \t";
 
     /// <summary>Returns the type and the encoded key of an Ed25519 or SK-Ed25519 public key line.</summary>
     /// <exception cref="InvalidDataException">The line is not a supported key, or a quote is open.</exception>
-    internal static (string Algorithm, string Encoded) ParsePublicKey(string publicLine)
+    public static (string Algorithm, string Encoded) ParsePublicKey(string publicLine)
     {
         var key = publicLine.AsSpan().TrimStart(Separators);
         var algorithm = Take(ref key, Separators);
@@ -18,7 +18,7 @@ internal static class AllowedSignersSyntax
     }
 
     /// <summary>Whether the options make a direct grant that ends at UTC midnight of the date.</summary>
-    internal static bool HasCutoff(string options, string date)
+    public static bool HasCutoff(string options, string date)
     {
         const string Prefix = "valid-before=";
         var fields = options.AsSpan();
@@ -54,7 +54,7 @@ internal static class AllowedSignersSyntax
 
     /// <summary>Returns what follows the principal. OpenSSH ends a quoted principal at its closing quote, so it needs an unambiguous boundary.</summary>
     /// <exception cref="InvalidDataException">The record has no unambiguous principal.</exception>
-    internal static ReadOnlySpan<char> AfterPrincipal(ReadOnlySpan<char> line)
+    public static ReadOnlySpan<char> AfterPrincipal(ReadOnlySpan<char> line)
     {
         var cut = line.IndexOfAny(' ', '\t', '"');
         if (cut < 0)
@@ -82,7 +82,7 @@ internal static class AllowedSignersSyntax
 
     /// <summary>Removes and returns the next field. Quoted separators and escaped quotes stay inside it.</summary>
     /// <exception cref="InvalidDataException">A quote is open.</exception>
-    internal static string Take(ref ReadOnlySpan<char> input, string separators)
+    public static string Take(ref ReadOnlySpan<char> input, string separators)
     {
         var quoted = false;
         for (var index = 0; index < input.Length; index++)

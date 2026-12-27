@@ -13,7 +13,7 @@ internal static class CommandRun
     /// kind, and an input or output error with <see cref="ToolExitCodes.NoResult"/>. The failure is written even when
     /// the command was canceled, so that a failed cleanup is never silent.
     /// </summary>
-    internal static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, Task<int>> action)
+    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, Task<int>> action)
     {
         try
         {
@@ -36,7 +36,7 @@ internal static class CommandRun
     /// Says what a failed request usually means and what to check, from its status alone: GitHub's answer is never
     /// repeated, because it can echo the request.
     /// </summary>
-    internal static string? Hint(GitHubAppException exception) => exception.StatusCode switch
+    public static string? Hint(GitHubAppException exception) => exception.StatusCode switch
     {
         HttpStatusCode.Unauthorized => "GitHub did not accept the credential. A token is expired or revoked: mint a new one. When minting itself fails this way, the private key is not a key of this App, or the clock is off by more than a minute.",
         HttpStatusCode.Forbidden => "the credential is valid and may not do this: a permission is missing. publish needs a token with contents=write, and workflows=write to change workflow files, and the App must hold each permission that a token asks for. A rate limit answers 403 too.",
@@ -47,9 +47,9 @@ internal static class CommandRun
     };
 
     /// <summary>Creates the failure of a value that is outside the rules, which exits with <see cref="ExitCodes.InvalidInput"/>.</summary>
-    internal static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
+    public static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
 
     /// <summary>Writes a line with control characters escaped.</summary>
-    internal static async Task Line(TextWriter output, string text, CancellationToken cancellationToken) =>
+    public static async Task Line(TextWriter output, string text, CancellationToken cancellationToken) =>
         await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
 }

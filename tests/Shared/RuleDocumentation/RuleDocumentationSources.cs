@@ -10,17 +10,17 @@ internal static partial class RuleDocumentationSources
     private const string TestProjectSuffix = ".Tests.Unit";
 
     /// <summary>Gets the name of the project under test: the name of the test assembly without <c>.Tests.Unit</c>.</summary>
-    internal static string Project { get; } = typeof(RuleDocumentationSources).Assembly.GetName().Name![..^TestProjectSuffix.Length];
+    public static string Project { get; } = typeof(RuleDocumentationSources).Assembly.GetName().Name![..^TestProjectSuffix.Length];
 
     /// <summary>Gets the rule identifiers that the release files of the project under test list.</summary>
-    internal static List<string> ReleasedRuleIds() =>
+    public static List<string> ReleasedRuleIds() =>
         [.. Directory.EnumerateFiles(Path.Combine(SourceDirectory(), Project), "AnalyzerReleases.*.md")
             .SelectMany(static file => ReleaseRow().Matches(File.ReadAllText(file)))
             .Select(static match => match.Groups["id"].Value)
             .Distinct(StringComparer.Ordinal)];
 
     /// <summary>Gets the descriptors that the static fields and properties of the assembly under test hold.</summary>
-    internal static List<DocumentedRule> Rules()
+    public static List<DocumentedRule> Rules()
     {
         const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         var assembly = Assembly.LoadFrom(Path.Combine(AppContext.BaseDirectory, Project + ".dll"));
@@ -40,13 +40,13 @@ internal static partial class RuleDocumentationSources
     /// <summary>Returns whether the README of a project has a heading that is the rule identifier alone.</summary>
     /// <param name="project">The project name.</param>
     /// <param name="id">The rule identifier.</param>
-    internal static bool HasSection(string project, string id) =>
+    public static bool HasSection(string project, string id) =>
         Readme(project) is { } text && Regex.IsMatch(text, $@"^#{{2,6}} `?{Regex.Escape(id)}`?[ \t]*\r?$", RegexOptions.Multiline);
 
     /// <summary>Gets the severity cells of the README table rows of a project that start with the rule identifier.</summary>
     /// <param name="project">The project name.</param>
     /// <param name="id">The rule identifier.</param>
-    internal static List<string> SeverityCells(string project, string id) =>
+    public static List<string> SeverityCells(string project, string id) =>
         Readme(project) is { } text
             ? [.. Regex.Matches(text, $@"^\| *`{Regex.Escape(id)}` *\| *(?<severity>[^|]*?) *\|", RegexOptions.Multiline).Select(static match => match.Groups["severity"].Value)]
             : [];

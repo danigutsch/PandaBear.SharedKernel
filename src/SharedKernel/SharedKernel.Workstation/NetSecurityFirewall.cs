@@ -39,10 +39,10 @@ internal sealed class NetSecurityFirewall(HyperVFirewallDeclaration declaration,
     private static readonly string Home = Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0");
 
     /// <summary>Gets the path of Windows PowerShell.</summary>
-    internal string Shell { get; init; } = Path.Join(Home, "powershell.exe");
+    public string Shell { get; init; } = Path.Join(Home, "powershell.exe");
 
     /// <summary>Gets the path of the NetSecurity module.</summary>
-    internal string Module { get; init; } = Path.Join(Home, "Modules", "NetSecurity", "NetSecurity.psd1");
+    public string Module { get; init; } = Path.Join(Home, "Modules", "NetSecurity", "NetSecurity.psd1");
 
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">PowerShell failed, or its output is not a list of rules.</exception>

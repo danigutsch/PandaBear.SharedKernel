@@ -22,7 +22,7 @@ internal sealed class SuppressionAttributes(Compilation compilation)
     /// <param name="attribute">The attribute.</param>
     /// <param name="model">The semantic model of its tree.</param>
     /// <param name="ct">Cancels the binding.</param>
-    internal bool IsSuppression(AttributeSyntax attribute, SemanticModel model, CancellationToken ct) =>
+    public bool IsSuppression(AttributeSyntax attribute, SemanticModel model, CancellationToken ct) =>
         AttributeSyntaxReader.MayName(attribute, SuppressMessageName, UnconditionalSuppressMessageName)
         && model.GetSymbolInfo(attribute, ct).Symbol is IMethodSymbol constructor
         && (SymbolEqualityComparer.Default.Equals(constructor.ContainingType, _suppressMessage)
@@ -32,28 +32,28 @@ internal sealed class SuppressionAttributes(Compilation compilation)
     /// <param name="attribute">The attribute.</param>
     /// <param name="model">The semantic model of its tree.</param>
     /// <param name="ct">Cancels the binding.</param>
-    internal static bool IsExemption(AttributeSyntax attribute, SemanticModel model, CancellationToken ct) =>
+    public static bool IsExemption(AttributeSyntax attribute, SemanticModel model, CancellationToken ct) =>
         AttributeSyntaxReader.MayName(attribute, RuleExemptionName)
         && model.GetSymbolInfo(attribute, ct).Symbol is IMethodSymbol constructor
         && RuleExemptions.IsExemptionAttribute(constructor.ContainingType);
 
     /// <summary>Returns the category argument of a suppression.</summary>
     /// <param name="suppression">The suppression attribute.</param>
-    internal static ExpressionSyntax? Category(AttributeSyntax suppression) => AttributeSyntaxReader.Argument(suppression, "category", 0);
+    public static ExpressionSyntax? Category(AttributeSyntax suppression) => AttributeSyntaxReader.Argument(suppression, "category", 0);
 
     /// <summary>Returns the rule argument of a suppression.</summary>
     /// <param name="suppression">The suppression attribute.</param>
-    internal static ExpressionSyntax? CheckId(AttributeSyntax suppression) => AttributeSyntaxReader.Argument(suppression, "checkId", 1);
+    public static ExpressionSyntax? CheckId(AttributeSyntax suppression) => AttributeSyntaxReader.Argument(suppression, "checkId", 1);
 
     /// <summary>Returns the justification of a suppression.</summary>
     /// <param name="suppression">The suppression attribute.</param>
-    internal static ExpressionSyntax? Justification(AttributeSyntax suppression) => AttributeSyntaxReader.Property(suppression, "Justification");
+    public static ExpressionSyntax? Justification(AttributeSyntax suppression) => AttributeSyntaxReader.Property(suppression, "Justification");
 
     /// <summary>Returns the rule argument of an exemption.</summary>
     /// <param name="exemption">The exemption attribute.</param>
-    internal static ExpressionSyntax? ExemptRule(AttributeSyntax exemption) => AttributeSyntaxReader.Argument(exemption, "ruleId", 0);
+    public static ExpressionSyntax? ExemptRule(AttributeSyntax exemption) => AttributeSyntaxReader.Argument(exemption, "ruleId", 0);
 
     /// <summary>Returns the reason of an exemption.</summary>
     /// <param name="exemption">The exemption attribute.</param>
-    internal static ExpressionSyntax? Reason(AttributeSyntax exemption) => AttributeSyntaxReader.Argument(exemption, "reason", 1);
+    public static ExpressionSyntax? Reason(AttributeSyntax exemption) => AttributeSyntaxReader.Argument(exemption, "reason", 1);
 }

@@ -69,7 +69,7 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <param name="isOwned">Whether the account owns the file.</param>
     /// <param name="hasOtherNames">Whether the file has a name that no interrupted run left.</param>
     /// <exception cref="InvalidOperationException">The file must not be read or replaced.</exception>
-    internal static void Require(bool isOwned, bool hasOtherNames)
+    public static void Require(bool isOwned, bool hasOtherNames)
     {
         if (!isOwned)
         {

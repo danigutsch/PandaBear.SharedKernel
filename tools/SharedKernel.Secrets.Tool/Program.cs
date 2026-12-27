@@ -29,7 +29,7 @@ internal static class Program
     }
 
     /// <summary>Gives <c>run</c> the time that its program may take to end after a signal. Every other command keeps the default.</summary>
-    internal static InvocationConfiguration Configuration(ParseResult parseResult)
+    public static InvocationConfiguration Configuration(ParseResult parseResult)
     {
         InvocationConfiguration configuration = new();
         if (parseResult.CommandResult.Command.Name == RunCommand.Name)

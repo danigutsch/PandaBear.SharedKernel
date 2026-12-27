@@ -11,7 +11,7 @@ public sealed class StaleParameterAnalyzerTests
     public async Task A_route_parameter_read_in_async_initialization_is_reported()
     {
         // Arrange
-        var source = StaleParameterSources.Page(IdRoute, IdParameter, StaleParameterSources.OnInitializedAsync("var id = Id;"));
+        var source = StaleParameterSources.Page(IdRoute, IdParameter, StaleParameterSources.TaskOnInitialized("var id = Id;"));
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
@@ -66,7 +66,7 @@ public sealed class StaleParameterAnalyzerTests
     public async Task A_parameter_read_in_parameters_set_is_not_reported()
     {
         // Arrange
-        var source = StaleParameterSources.Page(IdRoute, IdParameter, StaleParameterSources.OnParametersSetAsync("var id = Id;"));
+        var source = StaleParameterSources.Page(IdRoute, IdParameter, StaleParameterSources.TaskOnParametersSet("var id = Id;"));
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
@@ -79,7 +79,7 @@ public sealed class StaleParameterAnalyzerTests
     public async Task A_parameter_read_in_a_component_without_a_route_is_not_reported()
     {
         // Arrange
-        var source = StaleParameterSources.Page(string.Empty, IdParameter, StaleParameterSources.OnInitializedAsync("var id = Id;"));
+        var source = StaleParameterSources.Page(string.Empty, IdParameter, StaleParameterSources.TaskOnInitialized("var id = Id;"));
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
@@ -92,7 +92,7 @@ public sealed class StaleParameterAnalyzerTests
     public async Task A_parameter_read_in_a_component_with_one_parameterless_route_is_not_reported()
     {
         // Arrange
-        var source = StaleParameterSources.Page("[Route(\"/items\")]", IdParameter, StaleParameterSources.OnInitializedAsync("var id = Id;"));
+        var source = StaleParameterSources.Page("[Route(\"/items\")]", IdParameter, StaleParameterSources.TaskOnInitialized("var id = Id;"));
 
         // Act
         var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);

@@ -6,7 +6,7 @@ namespace SharedKernel.AspNetCore.Conversions;
 internal static class Ga4PrivacyDeclaration
 {
     /// <summary>The feature name under which the target is declared.</summary>
-    internal const string FeatureName = "Conversions: Google Analytics";
+    public const string FeatureName = "Conversions: Google Analytics";
 
     /// <summary>Creates the declaration.</summary>
     /// <returns>The declaration, in the category <see cref="ConsentCategory.Analytics"/>, which needs consent.</returns>

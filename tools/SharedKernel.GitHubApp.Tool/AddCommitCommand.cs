@@ -6,7 +6,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class AddCommitCommand
 {
     /// <summary>The option that accepts a commit that changes files outside <see cref="BranchCommitAdder.DefaultDirectory"/>.</summary>
-    internal const string AllowOutsideName = "--allow-outside-github";
+    public const string AllowOutsideName = "--allow-outside-github";
 
     /// <summary>Creates the command.</summary>
     public static Command Create(GitHubAppEnvironment environment)
@@ -27,7 +27,7 @@ internal static class AddCommitCommand
     }
 
     /// <summary>Returns the command line that previews how <paramref name="commits"/> are added to <paramref name="branch"/>.</summary>
-    internal static string CommandLine(string branch, IReadOnlyList<PlannedCommit> commits) =>
+    public static string CommandLine(string branch, IReadOnlyList<PlannedCommit> commits) =>
         $"dotnet github-app add-commit --branch {branch}{string.Concat(commits.Select(static commit => " --commit " + commit.Id))}";
 
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, AddCommitOptions options, TextWriter output, CancellationToken cancellationToken)

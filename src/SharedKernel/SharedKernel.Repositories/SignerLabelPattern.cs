@@ -15,11 +15,11 @@ internal sealed class SignerLabelPattern
     }
 
     /// <summary>The pattern as supplied.</summary>
-    internal string Text { get; }
+    public string Text { get; }
 
     /// <summary>Parses a pattern that holds <c>{name}</c> exactly once.</summary>
     /// <returns>Whether the pattern holds one placeholder.</returns>
-    internal static bool TryParse(string text, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SignerLabelPattern? pattern)
+    public static bool TryParse(string text, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out SignerLabelPattern? pattern)
     {
         var index = text.IndexOf(Placeholder, StringComparison.Ordinal);
         var valid = index >= 0 && text.IndexOf(Placeholder, index + 1, StringComparison.Ordinal) < 0;
@@ -28,7 +28,7 @@ internal sealed class SignerLabelPattern
     }
 
     /// <summary>Returns the name the comment holds, or <see langword="null"/> when the comment does not follow the pattern.</summary>
-    internal string? Match(string comment)
+    public string? Match(string comment)
     {
         var fits = comment.Length > _prefix.Length + _suffix.Length
             && comment.StartsWith(_prefix, StringComparison.Ordinal)

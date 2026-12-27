@@ -4,5 +4,5 @@ namespace SharedKernel.ContentRights;
 internal static class SuppressionReasons
 {
     /// <summary>A declared address is kept as it was written, next to its validated form.</summary>
-    internal const string PreservesSuppliedSpelling = "Preserves the supplied spelling alongside the validated WebUrl.";
+    public const string PreservesSuppliedSpelling = "Preserves the supplied spelling alongside the validated WebUrl.";
 }

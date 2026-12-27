@@ -35,7 +35,7 @@ internal static partial class JournalLimits
         [.. declared.Where(limit => effective.GetValueOrDefault(limit.Key) != limit.Value).Select(static limit => limit.Key).Order(StringComparer.Ordinal)];
 
     /// <summary>Reads the output of <c>systemd-analyze cat-config</c>, which prints each file after a comment with its path.</summary>
-    internal static Dictionary<string, string> Parse(string output)
+    public static Dictionary<string, string> Parse(string output)
     {
         Dictionary<string, string> values = new(StringComparer.Ordinal);
         var isInJournal = false;

@@ -1074,7 +1074,7 @@ internal static class RepoConfigCommandLine
     }
 
     /// <summary>Sets the action, reporting its expected failures on the error writer.</summary>
-    internal static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
+    public static void SetGuardedAction(Command command, Func<ParseResult, TextWriter, TextWriter, CancellationToken, Task<int>> action) =>
         command.SetAction(async (parseResult, ct) =>
         {
             var output = parseResult.InvocationConfiguration.Output;

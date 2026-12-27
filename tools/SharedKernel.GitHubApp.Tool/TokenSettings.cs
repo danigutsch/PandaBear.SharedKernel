@@ -28,7 +28,7 @@ internal sealed partial record TokenSettings(int Version, IReadOnlyList<string> 
     /// an unknown or a repeated member, or holds a value outside the rules. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    internal static async Task<TokenSettings> Read(string path, CancellationToken cancellationToken)
+    public static async Task<TokenSettings> Read(string path, CancellationToken cancellationToken)
     {
         if (Path.GetDirectoryName(path) is not { } directory)
         {

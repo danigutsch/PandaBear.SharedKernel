@@ -6,6 +6,6 @@ namespace SharedKernel.Packages;
 internal sealed record MiseTool(string Name, string Version)
 {
     /// <summary>Reports whether <paramref name="version"/> is the declared version or one that it starts.</summary>
-    internal bool Accepts(string version) =>
+    public bool Accepts(string version) =>
         version == Version || version.StartsWith(Version + ".", StringComparison.Ordinal);
 }

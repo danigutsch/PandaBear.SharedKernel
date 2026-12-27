@@ -6,7 +6,7 @@ namespace SharedKernel.AspNetCore.Conversions;
 internal static class MetaPrivacyDeclaration
 {
     /// <summary>The feature name under which the target is declared.</summary>
-    internal const string FeatureName = "Conversions: Meta";
+    public const string FeatureName = "Conversions: Meta";
 
     /// <summary>Creates the declaration.</summary>
     /// <returns>The declaration, in the category <see cref="ConsentCategory.Marketing"/>, which needs consent.</returns>

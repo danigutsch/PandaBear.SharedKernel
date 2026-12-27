@@ -52,7 +52,7 @@ internal sealed record WorkstationDocument(
     GuestVmDeclaration? GuestVm = null)
 {
     /// <summary>Returns each section with the first problem of its declaration, or <see langword="null"/> for a section without one.</summary>
-    internal (string Section, string? Problem)[] Problems() =>
+    public (string Section, string? Problem)[] Problems() =>
     [
         ("userUnits", UserUnits?.Problem),
         ("acPower", AcPower?.Problem),

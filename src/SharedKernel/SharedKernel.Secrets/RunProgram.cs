@@ -55,7 +55,7 @@ internal static class RunProgram
     /// <param name="owner">The number of the account that owns it.</param>
     /// <param name="mode">Its permissions.</param>
     [UnsupportedOSPlatform("windows")]
-    internal static bool IsTrusted(bool isOwned, uint owner, UnixFileMode mode)
+    public static bool IsTrusted(bool isOwned, uint owner, UnixFileMode mode)
     {
         const uint root = 0;
         return TrustedStatus.IsTrustedAncestor(isOwned || owner == root, mode, ownsRoot: false);
