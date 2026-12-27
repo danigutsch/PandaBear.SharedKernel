@@ -35,6 +35,8 @@ flowchart TB
     Infrastructure --> Machines
     Main -.->|temporary exception| Engineering
     Infrastructure -.->|temporary exception| Engineering
+    Machines -.->|temporary exception| Infrastructure
+    Machines -.->|temporary exception| Engineering
     Machines -.->|temporary exception| Secrets
 ```
 
@@ -43,6 +45,9 @@ flowchart TB
 | `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
 | `command-line-forgejo-repository-name` | `SharedKernel.CommandLine` (Main) references `SharedKernel.Forgejo` (Engineering) | The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address. |
 | `inventory-forgejo-repository-name` | `SharedKernel.InfrastructureInventory` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name. |
+| `workstation-openssh` | `SharedKernel.Workstation` (Machines) references `SharedKernel.Processes.OpenSsh` (Infrastructure) | The guest shell and guest token delivery reach a guest over OpenSSH until the Workstation split decides where the OpenSSH process library and these steps belong. |
+| `workstation-tool-github` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHub` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
+| `workstation-tool-github-app` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHubApp` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
 | `workstation-tool-secrets` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 | `workstation-tool-secrets-sops` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 <!-- generated:repository-clusters:end -->

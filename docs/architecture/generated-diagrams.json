@@ -180,6 +180,24 @@
           "target": "SharedKernel.Forgejo"
         },
         {
+          "name": "workstation-openssh",
+          "reason": "The guest shell and guest token delivery reach a guest over OpenSSH until the Workstation split decides where the OpenSSH process library and these steps belong.",
+          "source": "SharedKernel.Workstation",
+          "target": "SharedKernel.Processes.OpenSsh"
+        },
+        {
+          "name": "workstation-tool-github",
+          "reason": "The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.GitHub"
+        },
+        {
+          "name": "workstation-tool-github-app",
+          "reason": "The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.GitHubApp"
+        },
+        {
           "name": "workstation-tool-secrets",
           "reason": "The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
           "source": "SharedKernel.Workstation.Tool",
