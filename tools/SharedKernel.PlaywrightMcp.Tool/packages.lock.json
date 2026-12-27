@@ -14,6 +14,23 @@
         "resolved": "3.0.1",
         "contentHash": "lkqtQZGPFAeKvizrKh+j8VXebU3eKAPLx/Va1mgWuljZ5960DzoaqSoX6rSLxANFAboA0J2Le0Y0We1gXh1Lyw=="
       },
+      "PandaBear.SharedKernel.CommandLine": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
+        }
+      },
+      "PandaBear.SharedKernel.Forgejo": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.InputNormalization": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.PlaywrightMcp": {
         "type": "Project",
         "dependencies": {

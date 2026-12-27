@@ -1,5 +1,6 @@
 using System.Collections;
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.K6.Tool;
 using SharedKernel.LoadTesting;
 using SharedKernel.LoadTesting.K6;
@@ -27,5 +28,5 @@ var runner = new LoadTestRunner(new K6LoadGenerator(new SystemProcessRunner()), 
 return await K6CommandLine
     .Create(Environment.CurrentDirectory, environment, runner)
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

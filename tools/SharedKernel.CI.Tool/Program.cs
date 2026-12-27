@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.CI.Tool;
 
 // WHY: A cancelled run stops its services before it exits, and the real one needs about ten seconds to remove its container, but
@@ -10,5 +11,5 @@ using SharedKernel.CI.Tool;
 var configuration = new InvocationConfiguration { ProcessTerminationTimeout = TimeSpan.FromSeconds(90) };
 return await RepositoryCommandLine.Create(Environment.CurrentDirectory, CiToolServices.CreateDefault())
     .Parse(args)
-    .InvokeAsync(configuration)
+    .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

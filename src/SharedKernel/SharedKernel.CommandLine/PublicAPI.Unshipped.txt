@@ -34,3 +34,5 @@ override SharedKernel.CommandLine.DeclaredStateVerb.GetHashCode() -> int
 override SharedKernel.CommandLine.DeclaredStateVerb.ToString() -> string!
 static SharedKernel.CommandLine.DeclaredStateVerb.operator !=(SharedKernel.CommandLine.DeclaredStateVerb? left, SharedKernel.CommandLine.DeclaredStateVerb? right) -> bool
 static SharedKernel.CommandLine.DeclaredStateVerb.operator ==(SharedKernel.CommandLine.DeclaredStateVerb? left, SharedKernel.CommandLine.DeclaredStateVerb? right) -> bool
+SharedKernel.CommandLine.TerminationInvocation
+static SharedKernel.CommandLine.TerminationInvocation.InvokeUntilTerminated(this System.CommandLine.ParseResult! parseResult, System.CommandLine.InvocationConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
