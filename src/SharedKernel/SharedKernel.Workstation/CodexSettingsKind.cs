@@ -1,0 +1,86 @@
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace SharedKernel.Workstation;
+
+/// <summary>
+/// The TOML settings of Codex with the declared ones. A declared table is replaced as a whole, and a profile keeps no setting of its own for a
+/// declared one, because it would win. Every other line stays as it is.
+/// </summary>
+/// <param name="variables">The variables of the source.</param>
+internal sealed class CodexSettingsKind(IReadOnlyDictionary<string, string> variables) : IHomeFileKind
+{
+    private const string Profiles = "profiles";
+    private const char Mark = '\ufeff';
+
+    /// <inheritdoc />
+    public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var declared = await new SettingsValues(context.Home, variables).Read(context.Source, cancellationToken).ConfigureAwait(false);
+        if (declared.Count == 0 || declared.ContainsKey(Profiles))
+        {
+            throw new InvalidOperationException($"The source must have at least one setting, and not {Profiles}, whose entries belong to the user.");
+        }
+
+        if (context.Installed is not { } installed)
+        {
+            return TemplateText.Utf8.GetBytes(Merge(string.Empty, declared));
+        }
+
+        var text = TemplateText.Decode(installed.Span);
+        var mark = text is [Mark, ..] ? 1 : 0;
+        var merged = Merge(text[mark..], declared);
+        return text.AsSpan(mark).SequenceEqual(merged) ? installed : TemplateText.Utf8.GetBytes(text[..mark] + merged);
+    }
+
+    private static string Merge(string installed, JsonObject declared)
+    {
+        var assignments = TomlText.Assignments(declared);
+        var tables = TomlText.Tables(declared);
+        var wanted = Identities(TomlScanner.Read(assignments + tables));
+        var replaced = Declared(installed, declared);
+        if (Identities(replaced).SequenceEqual(wanted))
+        {
+            return installed;
+        }
+
+        var ending = installed.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var kept = Without(installed, replaced).TrimEnd();
+        kept += kept.Length == 0 ? string.Empty : ending;
+        var separator = tables.Length == 0 || (assignments.Length == 0 && kept.Length == 0) ? string.Empty : ending;
+        var merged = assignments.ReplaceLineEndings(ending) + kept + separator + tables.ReplaceLineEndings(ending);
+
+        // WHY: An error of the scan must never reach the file, which decides what the agent may do.
+        return Identities(Declared(merged, declared)).SequenceEqual(wanted)
+            ? merged
+            : throw new InvalidOperationException("The result does not hold exactly the declared settings, so the installed file was kept.");
+    }
+
+    /// <summary>Returns the statements of a text that set something that is declared, also in a profile.</summary>
+    /// <exception cref="InvalidOperationException">A profile has a form whose settings are not single statements.</exception>
+    private static TomlStatement[] Declared(string text, JsonObject declared)
+    {
+        var statements = TomlScanner.Read(text);
+        var closed = statements.Find(static statement =>
+            statement.Path[0] == Profiles && statement.Path.Length <= 2 && statement.Value != TomlStatement.Table);
+        return closed is null
+            ? [.. statements.Where(statement => declared.ContainsKey(statement.Path[0]) || (statement.Path is [Profiles, _, var name, ..] && declared.ContainsKey(name)))]
+            : throw TomlScanner.Refused(text, closed.Start, $"has {Profiles} that are not tables, such as [{Profiles}.example]");
+    }
+
+    private static string[] Identities(IEnumerable<TomlStatement> statements) => [.. statements.Select(static statement => statement.Identity).Order(StringComparer.Ordinal)];
+
+    private static string Without(string text, TomlStatement[] removed)
+    {
+        StringBuilder kept = new();
+        var position = 0;
+        foreach (var statement in removed)
+        {
+            kept.Append(text, position, statement.Start - position);
+            position = statement.End;
+        }
+
+        return kept.Append(text, position, text.Length - position).ToString();
+    }
+}

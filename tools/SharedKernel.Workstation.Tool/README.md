@@ -535,7 +535,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
-| `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
+| `homeFiles.variables` | The variables of `template`, `json-settings`, and `codex-settings` files. `home` is always the home directory and cannot be declared. |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
 | `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, and `helper` and `reset` of each entry of `credentials` are the included files below the home directory. `credentials` has one entry for each address that gets a managed helper; `address` is the only address that the helper of the entry serves, and no two entries share an address or a file. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
@@ -576,6 +576,8 @@ error. Every section is optional, and a command fails when its section is missin
 | `create` | A copy of the source, written only when the target is missing. | `0600` |
 | `template` | The source with every `{{name}}` replaced by the variable. An unknown variable is an error. | Readable by others |
 | `merge-json` | The installed JSON object with the members of the source. Other members stay, and a member that is an object is replaced as a whole. | `0600` |
+| `json-settings` | The installed JSON object with the [declared members and list entries](#agent-settings) at any depth. Everything else stays. | `0600` |
+| `codex-settings` | The installed TOML settings of Codex with the [declared settings](#agent-settings). Every other line stays. | `0600` |
 | `line` | The installed text with the one line of the source, added at the end when no line equals it. | Kept, but the group and others cannot write |
 | `terminal-settings` | The settings of [Windows Terminal](#windows-terminal) with the ones of the source. | `0600` |
 | `powershell-profile` | A copy of the source, which the [PowerShell profile](#powershell-profile) runs with one line. | Readable by others; those of the profile are kept, but the group and others cannot write |
@@ -592,7 +594,8 @@ content and wider permissions is corrected. A name that a link needs and that is
 The targets `.ssh`, `.ssh/config`, and `.ssh/authorized_keys*` are refused, because they belong to the commands below. A second name
 that an interrupted run left on a file is removed; any other hard link stops the command.
 
-A file that is no longer declared stays. `merge-json` does not keep comments or the formatting of the installed JSON.
+A file that is no longer declared stays. `merge-json` and `json-settings` do not keep the formatting of an installed
+JSON file that changes, and refuse one with comments.
 
 A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
 change. It does not change the exit code.
@@ -664,6 +667,69 @@ everything else in the profile stays as it is, with the encoding, the line endin
   themselves are compared: with their case on Linux, and without it elsewhere.
 - The content of the script is not checked. The profile is not changed when the script is no longer declared: remove the line yourself.
 - Without `pwsh` only the script is installed, and a note says so.
+
+### Agent settings
+
+Both kinds take a JSON source. A text in it can name variables, as in a `template`. The source decides what an agent may do, so review a
+change of it like code; the command does not judge the values.
+
+A source of `json-settings` has the objects `set` and `add`:
+
+```json
+{
+  "set": {
+    "sandbox": {
+      "enabled": true,
+      "excludedCommands": [],
+      "network": { "allowedDomains": ["api.example.test", { "$host": ".config/example/agent-host" }] }
+    }
+  },
+  "add": {
+    "sandbox": {
+      "filesystem": {
+        "denyRead": ["~/.ssh"],
+        "denyWrite": [{ "$repositories": { "below": "repos", "depth": 2, "entries": [".git/hooks", ".git/config"] } }]
+      }
+    }
+  }
+}
+```
+
+- `set` gives each member its value. An object is not replaced: its members are set in turn, and the others stay. A list is replaced as a
+  whole, so an entry that is no longer declared goes.
+- `add` puts the entries that a list lacks behind the installed ones. An entry that is no longer declared stays: remove it yourself.
+- The command stops when the installed file has another kind of value where the source has an object, or a list in `add`.
+
+A source of `codex-settings` is one object with the settings themselves, such as `approval_policy`:
+
+```json
+{
+  "sandbox_mode": "workspace-write",
+  "sandbox_workspace_write": {
+    "network_access": false,
+    "writable_roots": [{ "$repositories": { "below": "repos", "except": ["example-private"] } }]
+  }
+}
+```
+
+- An object becomes a table that replaces the installed one as a whole. Tables in tables are refused.
+- The same settings are removed from every `[profiles.<name>]`, because one there would win. The source cannot have `profiles` itself.
+- Settings stand at the start of the file and tables at its end. Settings that are right stay where they are. All other lines stay,
+  with their comments, but a comment beside a replaced setting goes with it.
+- The command finds where each setting starts and ends, and does not check the values of the others. It stops, and names the line, when it
+  cannot tell that for certain, when `profiles` or a profile is an inline table, and when a key has a character as an escape with its number.
+
+An entry of a list in both kinds can be an object with one of these members:
+
+| Member | Entries that it stands for |
+| --- | --- |
+| `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. |
+| `$existing` | The path, when it exists. |
+| `$host` | The host that a file below the home directory names, such as one of [`private-files`](#private-files) with the format `raw`. Nothing when the file is missing or empty. The file must be yours alone, with the permissions `0600`, and hold one exact DNS name. |
+
+A repository that is created later needs another `apply`. For the Git settings in the environment of Claude Code, use
+[`dotnet sandbox settings`](../SharedKernel.Sandbox.Tool/README.md#settings) on the same file, without its `allowedDomains` and
+`removeUndeclaredAccess`: it would remove the entry of `$host`.
 
 ### Windows Terminal
 

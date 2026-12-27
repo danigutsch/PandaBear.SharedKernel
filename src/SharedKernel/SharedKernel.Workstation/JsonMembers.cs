@@ -7,6 +7,9 @@ namespace SharedKernel.Workstation;
 /// <summary>Puts the members of one JSON object into another one.</summary>
 internal static class JsonMembers
 {
+    /// <summary>What a message calls the target.</summary>
+    public const string InstalledFile = "The installed file";
+
     private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
 
     /// <summary>
@@ -19,7 +22,7 @@ internal static class JsonMembers
     public static ReadOnlyMemory<byte> Merge(ReadOnlyMemory<byte>? installed, ReadOnlyMemory<byte> source)
     {
         var declared = Object(source, "The source");
-        var settings = installed is { } present ? Object(present, "The installed file") : [];
+        var settings = installed is { } present ? Object(present, InstalledFile) : [];
         var isChanged = false;
         foreach (var (name, value) in declared)
         {
@@ -35,6 +38,12 @@ internal static class JsonMembers
             return current;
         }
 
+        return Indented(settings);
+    }
+
+    /// <summary>Returns the text of an object with indentation and a line end.</summary>
+    public static ReadOnlyMemory<byte> Indented(JsonObject settings)
+    {
         ArrayBufferWriter<byte> buffer = new();
         using (Utf8JsonWriter writer = new(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
         {
@@ -45,7 +54,11 @@ internal static class JsonMembers
         return buffer.WrittenMemory;
     }
 
-    private static JsonObject Object(ReadOnlyMemory<byte> json, string name)
+    /// <summary>Reads an object without comments, trailing commas, and repeated members.</summary>
+    /// <param name="json">The text.</param>
+    /// <param name="name">What the message calls it.</param>
+    /// <exception cref="InvalidOperationException">The text is something else. The message does not quote it.</exception>
+    public static JsonObject Object(ReadOnlyMemory<byte> json, string name)
     {
         try
         {
