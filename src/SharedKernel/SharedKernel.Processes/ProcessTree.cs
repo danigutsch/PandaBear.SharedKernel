@@ -13,7 +13,7 @@ public static class ProcessTree
     /// <param name="startInfo">The process to start.</param>
     /// <returns>The started process, which the caller disposes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="ProcessStartException">
     /// The process could not start. The message is <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c> with the operating
     /// system's reason, which the inner exception also carries, or <c>Failed to start &lt;file&gt;.</c> without one.
     /// </exception>
@@ -22,11 +22,11 @@ public static class ProcessTree
         ArgumentNullException.ThrowIfNull(startInfo);
         try
         {
-            return Process.Start(startInfo) ?? throw new InvalidOperationException($"Failed to start {startInfo.FileName}.");
+            return Process.Start(startInfo) ?? throw new ProcessStartException($"Failed to start {startInfo.FileName}.");
         }
         catch (Win32Exception exception)
         {
-            throw new InvalidOperationException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
+            throw new ProcessStartException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
         }
     }
 

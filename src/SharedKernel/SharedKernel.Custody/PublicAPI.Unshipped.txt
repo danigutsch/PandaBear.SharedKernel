@@ -33,3 +33,7 @@ static SharedKernel.Custody.SiteDeclarationFields.Flag(SharedKernel.Configuratio
 static SharedKernel.Custody.SiteDeclarationFields.Items(SharedKernel.ConfigurationFiles.Yaml.YamlValue! node) -> System.Collections.Generic.IReadOnlyList<SharedKernel.ConfigurationFiles.Yaml.YamlValue!>!
 static SharedKernel.Custody.SiteDeclarationFields.Text(SharedKernel.ConfigurationFiles.Yaml.YamlValue! value) -> string!
 static SharedKernel.Custody.SiteStoreTools.System.get -> SharedKernel.Custody.SiteStoreTools!
+SharedKernel.Custody.InputFileException
+SharedKernel.Custody.InputFileException.InputFileException() -> void
+SharedKernel.Custody.InputFileException.InputFileException(string! message) -> void
+SharedKernel.Custody.InputFileException.InputFileException(string! message, System.Exception! innerException) -> void

@@ -15,7 +15,7 @@ public interface IProcessRunner
     /// <returns>The exit code and the collected output.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="startInfo"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when the file name of <paramref name="startInfo"/> is not a fully qualified path.</exception>
-    /// <exception cref="InvalidOperationException">The process could not be started.</exception>
+    /// <exception cref="InvalidOperationException">The process could not be started; the runners of this library throw a <see cref="ProcessStartException"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled; the process tree has been ended.</exception>
     Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken);
 }

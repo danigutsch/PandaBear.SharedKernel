@@ -84,11 +84,11 @@ public sealed class CiMachine
         await Run("git", arguments, workingDirectory, ct).ConfigureAwait(false);
 
     /// <summary>Returns <paramref name="fileName"/> when it is fully qualified, and otherwise finds it with the resolver.</summary>
-    /// <exception cref="InvalidOperationException">The resolver does not find the command.</exception>
+    /// <exception cref="ProcessStartException">The resolver does not find the command.</exception>
     internal string Resolve(string fileName) =>
         Path.IsPathFullyQualified(fileName)
             ? fileName
-            : ExecutableResolver.Find(fileName) ?? throw new InvalidOperationException($"Failed to start {fileName}: no absolute PATH directory contains it.");
+            : ExecutableResolver.Find(fileName) ?? throw new ProcessStartException($"Failed to start {fileName}: no absolute PATH directory contains it.");
 
     /// <summary>
     /// Runs a process with a configured start and a timeout, and returns its standard output. A <c>git</c> run gets the

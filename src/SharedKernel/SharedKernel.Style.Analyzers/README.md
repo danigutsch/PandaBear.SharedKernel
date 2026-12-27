@@ -27,7 +27,7 @@ for the files it matches.
 | `SKSTYLE004` | Warning | Source files should not declare more than one top-level type unless they fall under a documented rollout exception. |
 | `SKSTYLE005` | Warning | Generic type names should not include suffixes that repeat generic arity. |
 | `SKSTYLE006` | Warning | Catch filters should not suppress every `OperationCanceledException` without checking the operation token. |
-| `SKSTYLE007` | Warning | Production logging should use source-generated `LoggerMessage` methods instead of direct `ILogger.Log*` calls. |
+| `SKSTYLE007` | Warning | Production logging should use source-generated `LoggerMessage` methods instead of direct `ILogger.Log*` calls. Test code, a compilation that references a test framework, is not reported. |
 | `SKSTYLE008` | Warning | Domain event types implementing `IDomainEvent` should end with `DomainEvent`. |
 | `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides, interface implementations, and default interface bodies, which implementations override, are excluded. |
 | `SKSTYLE010` | Warning | Methods returning `SharedKernel.Results.Result<T>` only as `Ok` or `NotFound` should return `Option<T>`. |
@@ -55,6 +55,8 @@ for the files it matches.
 | `SKSTYLE033` | Warning | Name the rule and category of a suppression or exemption through constants, such as `RuleIds.CA1031`. |
 | `SKSTYLE034` | Warning | Declare a justification that several suppressions of a project repeat once, as a constant. |
 | `SKSTYLE035` | Disabled; opt-in warning | Name an awaited result before using its members, instead of `(await Call()).Member`. |
+| `SKSTYLE036` | Warning | Await a task in production code instead of blocking on `Wait`, `Result` or `GetAwaiter().GetResult()`. |
+| `SKSTYLE037` | Warning | Decide on the type or data of an exception in production code, not on the text of its message. |
 
 ## Configuration
 
@@ -85,6 +87,8 @@ dotnet_diagnostic.SKSTYLE032.severity = warning
 dotnet_diagnostic.SKSTYLE033.severity = warning
 dotnet_diagnostic.SKSTYLE034.severity = warning
 dotnet_diagnostic.SKSTYLE035.severity = warning
+dotnet_diagnostic.SKSTYLE036.severity = warning
+dotnet_diagnostic.SKSTYLE037.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -682,6 +686,7 @@ reason and refuse to be silenced by an empty one. It cannot be applied to an ass
 | Rule | Exempted declaration |
 | --- | --- |
 | `SKSTYLE021` | The method, or the type that contains it, whose returned task is not awaited. |
+| `SKSTYLE036` | The member, or the type that contains it, that blocks on a task. |
 | `SKMED001` | The request or stream request type without a handler. |
 | `SKMED020` | The pipeline behavior type with an unsupported number of type parameters. |
 
@@ -864,3 +869,65 @@ no Fix All, because a good name needs a person.
 [*.cs]
 dotnet_diagnostic.SKSTYLE035.severity = warning
 ```
+
+## SKSTYLE036
+
+A blocking wait holds a thread until a task completes, and it deadlocks where the task needs that thread to continue. The
+rule reports `Task.Wait`, `Task.WaitAll`, `Task.WaitAny`, the `Result` of a `Task<T>` or `ValueTask<T>`, and
+`GetAwaiter().GetResult()`, also after `ConfigureAwait`. Await the task and make the caller asynchronous.
+
+```csharp
+var text = store.Read(reference, ct).GetAwaiter().GetResult(); // SKSTYLE036
+var text = await store.Read(reference, ct);                    // compliant
+```
+
+Not reported:
+
+- the result of a task that has completed, which cannot block. The rule sees that in two shapes: a condition around the
+  read checks the same task with `IsCompleted`, `IsCompletedSuccessfully` or a `Wait` with a time limit, as in
+  `task.IsCompletedSuccessfully ? task.Result : fallback`, an `if` statement or the right side of `&&`; and the read is of
+  the task that `ContinueWith` passes to its function. A check of another task, the other branch of the condition, and a
+  completion that only an earlier statement proves, such as `await Task.WhenAll(tasks)`, are reported: await such a task,
+  which costs nothing;
+- `Wait`, `WaitAll` and `WaitAny` with a time limit, an `int` or a `TimeSpan`: the wait gives the thread back. A wait with
+  a cancellation token only is reported;
+- a synchronous member that overrides or implements a member of a type from another assembly, such as `Stream.Read`,
+  `IDisposable.Dispose` or `TextWriter.Write`, and the lambdas and local functions inside it: that contract has no
+  asynchronous form, so the member has to block. A contract of the same assembly is reported, because it can return a task,
+  and so is a member whose contract already returns a task;
+- test code: a compilation that references a test framework, as for [SKSTYLE028](#skstyle028); `xUnit1031` covers test
+  methods there;
+- same-named members of other types, `nameof`, and generated code.
+
+A synchronous member that has to block and has none of these shapes, such as a callback that a terminal toolkit raises
+on its own loop, carries a `RuleExemption` with its reason ([SKSTYLE029](#skstyle029)). On a local function the
+exemption covers that function only.
+
+There is no code fix: making a caller asynchronous changes its signature and every caller above it.
+
+## SKSTYLE037
+
+An exception message is written for people. Code that compares its text stops matching, without a compile error, when a
+runtime or library rewords the message or the host runs in another language. The rule reports `Contains`, `StartsWith`,
+`EndsWith`, `Equals` and `IndexOf` of `string`, the `==` and `!=` operators, and a constant pattern, where one side is the
+`Message` of a type derived from `System.Exception`.
+
+```csharp
+catch (IOException exception) when (exception.Message.Contains("Read-only file system", StringComparison.Ordinal)) // SKSTYLE037
+catch (IOException exception) when (exception.HResult == ReadOnlyFileSystem)                                       // compliant
+```
+
+Decide on the exception type, on `HResult`, or on a typed property such as `SocketException.SocketErrorCode`. Where your
+own code has to tell two failures apart, throw a type of your own for each.
+
+Not reported:
+
+- reading, logging, wrapping or returning a message, and checking it for null or empty;
+- equality (`==`, `!=`, `Equals`, a constant pattern) with a constant field that the same compilation declares. The
+  constant is then the one place that holds a message this code throws, so the comparison cannot drift from it. A part of
+  a message (`StartsWith`, `Contains`), a literal, a local constant and a constant of another assembly are reported;
+- a `Message` member of a type that does not derive from `System.Exception`;
+- test code: a compilation that references a test framework, where an assertion on a message is the point;
+- generated code.
+
+There is no code fix: only a person knows which type or value identifies the failure.

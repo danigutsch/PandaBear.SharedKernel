@@ -72,7 +72,7 @@ public sealed class BoundedProcessRunnerTests
         Func<Task> run = async () => await new BoundedProcessRunner().Run(new ProcessStartInfo(missing), null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessStartException>();
         exception.InnerException.ShouldBeOfType<Win32Exception>();
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
     }

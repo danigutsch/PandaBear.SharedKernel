@@ -83,7 +83,7 @@ public sealed class PathExecutableResolverTests
         Action resolve = () => new PathExecutableResolver("relative", OperatingSystem.IsWindows()).Resolve("git");
 
         // Assert
-        resolve.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Failed to start git: no absolute PATH directory contains it.");
+        resolve.ShouldThrow<ProcessStartException>().Message.ShouldBe("Failed to start git: no absolute PATH directory contains it.");
     }
 
     [Fact]

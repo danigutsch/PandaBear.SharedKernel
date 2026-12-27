@@ -41,6 +41,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
 | `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
 | `SKTEST027` | Disabled; opt-in warning | Mark the Act phase of each xUnit test with `// Act` or `// Act, Assert`. |
+| `SKTEST028` | Warning | Set an environment variable in a disposable scope that restores it. |
 
 See [test assertion conventions](../../../docs/TEST_GUIDELINES.md) for migrations, exception-testing
 exemptions, and the supported code-fix boundaries.
@@ -62,6 +63,7 @@ dotnet_diagnostic.SKTEST009.severity = warning
 dotnet_diagnostic.SKTEST011.severity = suggestion
 dotnet_diagnostic.SKTEST025.severity = warning
 dotnet_diagnostic.SKTEST026.severity = warning
+dotnet_diagnostic.SKTEST028.severity = warning
 sharedkernel_testing_required_traits = Category=Smoke, Scope=Integration
 sharedkernel_testing_strict_test_method_casing = false
 
@@ -497,3 +499,30 @@ followed only by `Should*` assertions on it, in a body without other line commen
 [tests/**.cs]
 dotnet_diagnostic.SKTEST027.severity = warning
 ```
+
+## SKTEST028
+
+`Environment.SetEnvironmentVariable` changes the whole test process. A variable that a test, a helper or a fixture sets and
+never restores changes every later test of the module, and a failure then depends on the order in which the tests ran.
+The rule reports the call in a compilation that references xUnit.
+
+```csharp
+Environment.SetEnvironmentVariable("FORGE_TOKEN", token);            // SKTEST028
+
+using var scope = new EnvironmentVariableScope("FORGE_TOKEN", token); // compliant
+```
+
+Not reported:
+
+- a call in a type that implements `IDisposable` or `IAsyncDisposable`, also through a base type. That is the shape of a
+  scope that restores the variable when it is disposed, such as `EnvironmentVariableScope` in `SharedKernel.Testing` or
+  a fixture. The rule does not check that the type restores the value;
+- a call in a member that sets the same variable again in a `finally` block, and the call in that block: the member
+  restores the variable also when the code between them throws. A restore after the code, without `finally`, is reported
+  with its set;
+- a call in a method with `[ModuleInitializer]`: it runs once before the first test, so every test of the module sees the
+  same value;
+- production code and same-named methods of other types.
+
+There is no code fix: the scope has to live as long as the code that reads the variable. Tests that change the same
+variable also have to run in one serial collection.

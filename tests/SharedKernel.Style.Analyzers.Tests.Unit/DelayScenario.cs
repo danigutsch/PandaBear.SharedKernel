@@ -7,10 +7,10 @@ using SharedKernel.Testing.Roslyn;
 
 namespace SharedKernel.Style.Analyzers.Tests.Unit;
 
-/// <summary>Runs the style analyzer over production or test code for SKSTYLE028 and keeps its diagnostics.</summary>
+/// <summary>Runs the style analyzer over production or test code and keeps the diagnostics of one rule, SKSTYLE028 by default.</summary>
 internal static class DelayScenario
 {
-    private const string DiagnosticId = "SKSTYLE028";
+    private const string DelayDiagnosticId = "SKSTYLE028";
 
     // The test host loads xUnit, so its trusted platform assemblies would make every compilation test code.
     private static readonly Lazy<MetadataReference[]> PlatformReferences = new(static () =>
@@ -31,14 +31,16 @@ internal static class DelayScenario
     /// <summary>Compiles the member in a class of a production compilation, which references no test framework.</summary>
     /// <param name="member">The member under test.</param>
     /// <param name="path">The file path given to the syntax tree.</param>
-    public static async Task<ImmutableArray<Diagnostic>> Production(string member, string path = "TestSource.cs") =>
-        await Analyze(Source(member), [], path);
+    /// <param name="diagnosticId">The rule to keep.</param>
+    public static async Task<ImmutableArray<Diagnostic>> Production(string member, string path = "TestSource.cs", string diagnosticId = DelayDiagnosticId) =>
+        await Analyze(Source(member), [], path, diagnosticId);
 
     /// <summary>Compiles the source in a compilation that references the given test framework assemblies.</summary>
     /// <param name="source">The C# source, which gets the default usings.</param>
     /// <param name="references">The assemblies the compilation references besides the platform.</param>
     /// <param name="path">The file path given to the syntax tree.</param>
-    public static async Task<ImmutableArray<Diagnostic>> Analyze(string source, IEnumerable<Assembly> references, string path = "TestSource.cs")
+    /// <param name="diagnosticId">The rule to keep.</param>
+    public static async Task<ImmutableArray<Diagnostic>> Analyze(string source, IEnumerable<Assembly> references, string path = "TestSource.cs", string diagnosticId = DelayDiagnosticId)
     {
         var tree = CSharpSyntaxTree.ParseText(Usings + source, new CSharpParseOptions(LanguageVersion.Preview), path: path);
         var compilation = CSharpCompilation.Create(
@@ -48,7 +50,7 @@ internal static class DelayScenario
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         ScenarioCompilation.ThrowIfBroken(compilation, TestContext.Current.CancellationToken);
         var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new StyleAnalyzer(), cancellationToken: TestContext.Current.CancellationToken);
-        return [.. diagnostics.Where(static diagnostic => diagnostic.Id == DiagnosticId)];
+        return [.. diagnostics.Where(diagnostic => diagnostic.Id == diagnosticId)];
     }
 
     /// <summary>Returns a class that holds the member and a provider and token to pass.</summary>

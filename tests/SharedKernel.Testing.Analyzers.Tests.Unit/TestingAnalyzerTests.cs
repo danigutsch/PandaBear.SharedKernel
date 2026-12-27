@@ -38,6 +38,7 @@ public sealed class TestingAnalyzerTests
             TestingDiagnosticIds.PlaywrightFixedDelay,
             TestingDiagnosticIds.UnconditionalSkip,
             TestingDiagnosticIds.FixedDurationDelay,
+            TestingDiagnosticIds.UnrestoredEnvironmentVariable,
         ];
 
         // Act

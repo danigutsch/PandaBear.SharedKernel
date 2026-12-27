@@ -30,3 +30,4 @@ const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.PlaywrightFixedDelay =
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.UnconditionalSkip = "SKTEST025" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.FixedDurationDelay = "SKTEST026" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.XunitActMarker = "SKTEST027" -> string!
+const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.UnrestoredEnvironmentVariable = "SKTEST028" -> string!

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.IO;
 using SharedKernel.InputNormalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CI;
 
@@ -290,7 +291,7 @@ internal static partial class LocalCheck
             }
             catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
             {
-                return exception.Message.StartsWith("Failed to start ", StringComparison.Ordinal)
+                return exception is ProcessStartException
                     ? (LaneStatus.Skipped, ControlCharacters.Escape(Path.GetFileName(fileName)) + " could not start, so it is not installed or not in an absolute PATH directory.")
                     : (LaneStatus.Failed, Describe(exception.Message));
             }

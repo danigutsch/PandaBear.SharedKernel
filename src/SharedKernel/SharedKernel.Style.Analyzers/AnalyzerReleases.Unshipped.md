@@ -37,3 +37,5 @@ SKSTYLE032 | Style | Disabled | Members of types hidden from other assemblies sh
 SKSTYLE033 | Style | Warning | Suppressions and exemptions should name rules and categories through constants
 SKSTYLE034 | Style | Warning | A justification that several suppressions repeat should be one constant
 SKSTYLE035 | Style | Disabled | Member access on a parenthesized await should use a named variable
+SKSTYLE036 | Style | Warning | Production code should await a task instead of blocking on Wait, Result or GetAwaiter().GetResult()
+SKSTYLE037 | Style | Warning | Production code should not decide on the text of an exception message

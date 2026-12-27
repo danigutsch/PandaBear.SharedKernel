@@ -1,4 +1,5 @@
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -45,9 +46,17 @@ internal sealed class LocalCheckScript
     /// <summary>Gets the failure message for a request, or <see langword="null"/> when the request succeeds.</summary>
     public Func<string, string[], string?>? Fail { get; set; }
 
-    /// <summary>Answers a request, or throws the failure that <see cref="Fail"/> names, as the real process runner does.</summary>
+    /// <summary>Gets whether the tool of a request cannot start, as a tool that is not installed cannot.</summary>
+    public Func<string, string[], bool>? Missing { get; set; }
+
+    /// <summary>Answers a request, or throws the failure that <see cref="Fail"/> or <see cref="Missing"/> names, as the real process runner does.</summary>
     public Task<string> Respond(string fileName, string[] arguments, CancellationToken ct)
     {
+        if (Missing?.Invoke(fileName, arguments) == true)
+        {
+            throw new ProcessStartException($"Failed to start {fileName}: no absolute PATH directory contains it.");
+        }
+
         if (Fail?.Invoke(fileName, arguments) is { } message)
         {
             throw new InvalidOperationException(message);

@@ -35,7 +35,7 @@ public static class InputFailure
     {
         ArgumentNullException.ThrowIfNull(io);
         ArgumentNullException.ThrowIfNull(exception);
-        var detail = exception is FormatException || (exception is IOException && exception.Message.StartsWith("The file ", StringComparison.Ordinal)) ? exception.Message : "The file cannot be read.";
+        var detail = exception is FormatException or InputFileException ? exception.Message : "The file cannot be read.";
         await io.Error.WriteLineAsync($"Invalid {what}: {detail}".AsMemory(), ct).ConfigureAwait(false);
         return ToolExitCodes.NoResult;
     }

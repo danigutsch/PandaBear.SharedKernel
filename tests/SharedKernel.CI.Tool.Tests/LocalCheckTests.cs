@@ -112,7 +112,7 @@ public sealed class LocalCheckTests
     {
         // Arrange
         using var check = LocalCheckScenario.CoreChange();
-        check.Script.Fail = (_, arguments) => arguments is ["format", ..] ? "Failed to start dotnet: no absolute PATH directory contains it." : null;
+        check.Script.Missing = (_, arguments) => arguments is ["format", ..];
 
         // Act
         var lenient = await check.Check();
@@ -334,7 +334,7 @@ public sealed class LocalCheckTests
     {
         // Arrange
         using var check = LocalCheckScenario.CoreChange();
-        check.Script.Fail = (fileName, arguments) => fileName == "dotnet" ? "Failed to start dotnet: no absolute PATH directory contains it." : null;
+        check.Script.Missing = (fileName, _) => fileName == "dotnet";
 
         // Act
         var result = await check.Check();

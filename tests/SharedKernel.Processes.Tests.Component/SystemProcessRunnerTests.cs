@@ -91,8 +91,20 @@ public sealed class SystemProcessRunnerTests
         Func<Task> run = async () => await new SystemProcessRunner().Run(new ProcessStartInfo(missing) { UseShellExecute = false }, null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessStartException>();
         exception.InnerException.ShouldBeOfType<Win32Exception>();
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
+    }
+
+    [Fact]
+    public void A_process_start_exception_is_an_invalid_operation_with_or_without_a_message()
+    {
+        // Act
+        InvalidOperationException unstated = new ProcessStartException();
+        InvalidOperationException stated = new ProcessStartException("Failed to start tool.");
+
+        // Assert
+        unstated.InnerException.ShouldBeNull();
+        stated.Message.ShouldBe("Failed to start tool.");
     }
 }

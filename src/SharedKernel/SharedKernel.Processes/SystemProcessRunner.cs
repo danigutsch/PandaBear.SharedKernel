@@ -12,7 +12,7 @@ namespace SharedKernel.Processes;
 public sealed class SystemProcessRunner : IProcessRunner
 {
     /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="ProcessStartException">
     /// The process could not start. The message is <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c> with the operating
     /// system's reason, which the inner <see cref="Win32Exception"/> also carries, as <see cref="ProcessTree.Start"/> reports it.
     /// </exception>
@@ -34,13 +34,13 @@ public sealed class SystemProcessRunner : IProcessRunner
         {
             if (!process.Start())
             {
-                throw new InvalidOperationException($"Failed to start {startInfo.FileName}.");
+                throw new ProcessStartException($"Failed to start {startInfo.FileName}.");
             }
         }
         catch (Win32Exception exception)
         {
-            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
-            throw new InvalidOperationException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
+            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented ProcessStartException.
+            throw new ProcessStartException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
         }
 
         if (startInfo.RedirectStandardInput)

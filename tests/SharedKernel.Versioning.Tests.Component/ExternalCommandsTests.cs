@@ -46,7 +46,7 @@ public static class ExternalCommandsTests
     }
 
     [Fact]
-    public static async Task Run_reports_an_executable_that_cannot_start_as_an_invalid_operation()
+    public static async Task Run_reports_an_executable_that_cannot_start_as_a_start_failure()
     {
         // Arrange
         var commands = SystemCommands.Instance;
@@ -56,7 +56,7 @@ public static class ExternalCommandsTests
         Func<Task> action = async () => await commands.Run(missing, [], null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await action.ShouldThrow<ProcessStartException>();
         exception.Message.ShouldStartWith("Failed to start " + missing + ": ", StringComparison.Ordinal);
         exception.InnerException.ShouldBeOfType<Win32Exception>();
     }

@@ -41,7 +41,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">
     /// The process cannot be started, writes more than the output limit, or leaves its output open after it exits. A start
-    /// failure has the message <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c> with the operating system's reason, which the
+    /// failure is a <see cref="ProcessStartException"/> and has the message <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c> with the operating system's reason, which the
     /// inner <see cref="Win32Exception"/> also carries, as <see cref="ProcessTree.Start"/> reports it.
     /// </exception>
     /// <exception cref="TimeoutException">
@@ -135,7 +135,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <exception cref="ArgumentException">The file name of <paramref name="startInfo"/> is not a fully qualified path.</exception>
     /// <exception cref="ArgumentOutOfRangeException">A limit is not positive.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The process cannot be started (<c>Failed to start &lt;file&gt;: &lt;reason&gt;</c>, with the operating system's
+    /// The process cannot be started (a <see cref="ProcessStartException"/>, <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c>, with the operating system's
     /// <see cref="Win32Exception"/> inside), writes more than a limit, or leaves its output open after it exits.
     /// </exception>
     /// <exception cref="TimeoutException">The process runs longer than the time limit.</exception>
@@ -302,7 +302,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         {
             if (!process.Start())
             {
-                throw new InvalidOperationException($"Failed to start {startInfo.FileName}.");
+                throw new ProcessStartException($"Failed to start {startInfo.FileName}.");
             }
 
             return process;
@@ -311,8 +311,8 @@ public sealed class BoundedProcessRunner : IProcessRunner
         {
             process.Dispose();
 
-            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented InvalidOperationException.
-            throw new InvalidOperationException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
+            // WHY: Reported as ProcessTree.Start reports it, so every start failure is the documented ProcessStartException.
+            throw new ProcessStartException($"Failed to start {startInfo.FileName}: {exception.Message}", exception);
         }
         catch
         {

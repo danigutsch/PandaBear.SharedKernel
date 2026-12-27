@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.IO;
 using SharedKernel.Secrets;
 
@@ -8,6 +9,7 @@ namespace SharedKernel.Custody;
 /// The credentials of one command run: a name that the environment sets keeps its value, and any other mapped name is taken from its source the first time a
 /// command asks for it. A name that no command asks for is never read, and a name that the map does not hold is read from the environment only.
 /// </summary>
+[RuleExemption(RuleIds.SKSTYLE036, "A command reads a credential where it reads an environment variable, which is synchronous code, so the store is read on the thread that asks.")]
 public sealed class SiteCustody
 {
     private const int MaxDocument = 1_048_576;

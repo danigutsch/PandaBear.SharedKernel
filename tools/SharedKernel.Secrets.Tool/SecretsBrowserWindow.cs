@@ -104,6 +104,7 @@ internal sealed class SecretsBrowserWindow : Window
         }
     }
 
+    [RuleExemption(RuleIds.SKSTYLE036, "The terminal raises the selection event on its own loop, which takes a synchronous handler.")]
     private void ShowSelection()
     {
         if (fileList.SelectedItem is not int index || (uint)index >= (uint)files.Count)

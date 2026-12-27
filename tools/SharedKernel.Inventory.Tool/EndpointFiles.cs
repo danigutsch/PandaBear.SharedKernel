@@ -23,10 +23,10 @@ internal static class EndpointFiles
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             // WHY: the message of a framework exception names the full path, which a transcript does not need.
-            throw new IOException(ex is FileNotFoundException or DirectoryNotFoundException ? "The file does not exist." : "The file cannot be read.", ex);
+            throw new InputFileException(ex is FileNotFoundException or DirectoryNotFoundException ? "The file does not exist." : "The file cannot be read.", ex);
         }
 
-        return bytes ?? throw new IOException("The file is larger than 1 MiB.");
+        return bytes ?? throw new InputFileException("The file is larger than 1 MiB.");
     }
 
     /// <summary>Reads a bounded file as UTF-8 text.</summary>
@@ -40,7 +40,7 @@ internal static class EndpointFiles
         }
         catch (DecoderFallbackException ex)
         {
-            throw new IOException("The file is not UTF-8 text.", ex);
+            throw new InputFileException("The file is not UTF-8 text.", ex);
         }
     }
 }
