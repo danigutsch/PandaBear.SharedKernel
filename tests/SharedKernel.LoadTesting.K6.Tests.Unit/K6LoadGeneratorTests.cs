@@ -268,7 +268,7 @@ public sealed class K6LoadGeneratorTests
         var exception = await Record.ExceptionAsync(async () => await new K6LoadGenerator(new SystemProcessRunner()).Run(workspace.Run(executable: missing), TestContext.Current.CancellationToken));
 
         // Assert
-        var failure = exception.ShouldBeOfType<InvalidOperationException>();
+        var failure = exception.ShouldBeOfType<ProcessStartException>();
         failure.Message.ShouldStartWith("Failed to start " + missing + ": ", StringComparison.Ordinal);
         failure.InnerException.ShouldBeOfType<Win32Exception>();
     }
