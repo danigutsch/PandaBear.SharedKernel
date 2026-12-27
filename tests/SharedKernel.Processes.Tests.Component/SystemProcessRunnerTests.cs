@@ -95,4 +95,16 @@ public sealed class SystemProcessRunnerTests
         exception.InnerException.ShouldBeOfType<Win32Exception>();
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
     }
+
+    [Fact]
+    public void A_process_start_exception_is_an_invalid_operation_with_or_without_a_message()
+    {
+        // Act
+        InvalidOperationException unstated = new ProcessStartException();
+        InvalidOperationException stated = new ProcessStartException("Failed to start tool.");
+
+        // Assert
+        unstated.InnerException.ShouldBeNull();
+        stated.Message.ShouldBe("Failed to start tool.");
+    }
 }

@@ -58,6 +58,7 @@ public sealed class ExceptionMessageMatchAnalyzerTests
     [InlineData("public bool Run(Exception e) => string.Equals(e.Message, Moved, StringComparison.Ordinal);")]
     [InlineData("public bool Run(Exception e) => e.Message.Equals(Texts.Gone, StringComparison.Ordinal);")]
     [InlineData("public bool Run(Exception e) => e.Message is Moved;")]
+    [InlineData("public bool Run(Exception e) => e.Message.Equals((object)Moved);")]
     public async Task Equality_with_a_constant_that_names_a_message_of_the_same_assembly_is_not_reported(string member)
     {
         // Act

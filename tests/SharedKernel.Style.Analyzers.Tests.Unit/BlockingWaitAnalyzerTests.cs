@@ -24,6 +24,11 @@ public sealed class BlockingWaitAnalyzerTests
     [InlineData("public int Run(Task<int> task) => task.ConfigureAwait(false).GetAwaiter().GetResult();", "task.ConfigureAwait(false).GetAwaiter().GetResult()", "GetAwaiter().GetResult()")]
     [InlineData("public Func<int> Run(Task<int> task) => () => task.Result;", "task.Result", "Task.Result")]
     [InlineData("public async Task<int> Run(Task<int> task) { await Task.Yield(); return task.Result; }", "task.Result", "Task.Result")]
+    [InlineData("public int Run(Task<int> task) { if (task.IsCompleted) { return Read(); int Read() => task.Result; } return 0; }", "task.Result", "Task.Result")]
+    [InlineData("public int Run(Task<int> task, bool wanted) => wanted ? task.Result : 0;", "task.Result", "Task.Result")]
+    [InlineData("public int Run(Task<int> task, Task<int> other, bool wanted) => wanted && other.IsCompleted ? task.Result : 0;", "task.Result", "Task.Result")]
+    [InlineData("public Func<Task<int>, int> Run() => done => done.Result;", "done.Result", "Task.Result")]
+    [InlineData("public int Run(Task<int> task) => new Lazy<int>(() => task.Result).Value;", "task.Result", "Task.Result")]
     public async Task A_blocking_wait_on_a_task_is_reported(string member, string text, string name)
     {
         // Act
@@ -59,6 +64,9 @@ public sealed class BlockingWaitAnalyzerTests
     [InlineData("public bool Run(Task<int> task) => !task.IsCompleted || (task.IsCompletedSuccessfully && task.Result > 0);")]
     [InlineData("public int Run(ValueTask<int> task) => task.IsCompletedSuccessfully ? task.Result : 0;")]
     [InlineData("public int Run(Task<int> task) => task.Wait(TimeSpan.FromSeconds(2)) ? task.Result : 0;")]
+    [InlineData("public int Run(Task<int> task, bool wanted) => wanted && task.IsCompletedSuccessfully ? task.Result : 0;")]
+    [InlineData("public int Run(Task<int> task, bool wanted) => task.IsCompletedSuccessfully && wanted ? task.Result : 0;")]
+    [InlineData("public int Run(Task<int> task, bool wanted) { if (task.IsCompleted && wanted) { return task.GetAwaiter().GetResult(); } return 0; }")]
     [InlineData("public Task Run(Task<IDisposable> task) => task.ContinueWith(static done => done.Result.Dispose(), TaskScheduler.Default);")]
     public async Task The_result_of_a_task_that_has_completed_is_not_reported(string member)
     {
@@ -126,6 +134,31 @@ public sealed class BlockingWaitAnalyzerTests
 
         // Assert
         diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_synchronous_property_that_a_base_type_of_another_assembly_requires_is_not_reported()
+    {
+        // Arrange
+        const string source = "public sealed class Sized(Task<long> size) : System.IO.MemoryStream { public override long Length => size.Result; }";
+
+        // Act
+        var diagnostics = await DelayScenario.Analyze(source, [], diagnosticId: DiagnosticId);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("public sealed class Holder(Task<int> task) { private readonly int _value = task.Result; public int Value => _value; }")]
+    [InlineData("public abstract class Sized { public abstract long Length { get; } } public sealed class Now(Task<long> size) : Sized { public override long Length => size.Result; }")]
+    public async Task A_field_initializer_or_a_property_contract_of_the_same_assembly_is_reported(string source)
+    {
+        // Act
+        var diagnostics = await DelayScenario.Analyze(source, [], diagnosticId: DiagnosticId);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem();
     }
 
     [Theory]

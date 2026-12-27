@@ -27,6 +27,24 @@ public sealed class InputFailureTests
         InputFailure.Message("thing", new IOException("Could not find file '/private/place'.")).ShouldBe("Invalid thing.");
     }
 
+    [Fact]
+    public void An_input_file_exception_keeps_its_message_and_its_cause_and_is_handled()
+    {
+        // Arrange
+        var cause = new FileNotFoundException("Could not find file '/private/place'.");
+
+        // Act
+        var stated = new InputFileException("The file cannot be read.", cause);
+        var unstated = new InputFileException();
+
+        // Assert
+        stated.Message.ShouldBe("The file cannot be read.");
+        stated.InnerException.ShouldBeSameAs(cause);
+        unstated.InnerException.ShouldBeNull();
+        InputFailure.Handles(stated).ShouldBeTrue();
+        InputFailure.Handles(unstated).ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("format", "Invalid thing: a stated reason")]
     [InlineData("stated", "Invalid thing: The file is a symbolic link.")]
