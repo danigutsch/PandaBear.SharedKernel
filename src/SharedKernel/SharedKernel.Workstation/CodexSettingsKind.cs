@@ -19,7 +19,8 @@ internal sealed class CodexSettingsKind(SettingsHost host) : IHomeFileKind
     public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var declared = await new SettingsValues(context, host).Read(cancellationToken).ConfigureAwait(false);
+        SettingsValues values = new(context, host);
+        var declared = await values.Read(cancellationToken).ConfigureAwait(false);
         if (declared.Count == 0 || declared.ContainsKey(Profiles))
         {
             throw new InvalidOperationException($"The source must have at least one setting, and not {Profiles}, whose entries belong to the user.");
@@ -27,12 +28,14 @@ internal sealed class CodexSettingsKind(SettingsHost host) : IHomeFileKind
 
         if (context.Installed is not { } installed)
         {
+            values.RequireDecided(static _ => []);
             return TemplateText.Utf8.GetBytes(Merge(string.Empty, declared));
         }
 
         var text = TemplateText.Decode(installed.Span);
         var mark = text is [Mark, ..] ? 1 : 0;
         var merged = Merge(text[mark..], declared);
+        values.RequireDecided(path => Lost(text[mark..], declared, path));
         return text.AsSpan(mark).SequenceEqual(merged) ? installed : TemplateText.Utf8.GetBytes(text[..mark] + merged);
     }
 
@@ -69,6 +72,25 @@ internal sealed class CodexSettingsKind(SettingsHost host) : IHomeFileKind
         return closed is null
             ? [.. statements.Where(statement => declared.ContainsKey(statement.Path[0]) || (statement.Path is [Profiles, _, var name, ..] && declared.ContainsKey(name)))]
             : throw TomlScanner.Refused(text, closed.Start, $"has {Profiles} that are not tables, such as [{Profiles}.example]");
+    }
+
+    /// <summary>Returns the entries of a declared list that the installed text has, also in a profile, and the declared one does not.</summary>
+    private static IEnumerable<string> Lost(string installed, JsonObject declared, string[] path)
+    {
+        var kept = TomlScanner.Read(TomlText.Assignments(declared) + TomlText.Tables(declared)).SelectMany(statement => Entries(statement, path));
+        return Declared(installed, declared).SelectMany(statement => Entries(statement, path)).Except(kept, StringComparer.Ordinal);
+    }
+
+    private static IEnumerable<string> Entries(TomlStatement statement, string[] path)
+    {
+        var place = statement.Path is [Profiles, _, .. var rest] ? rest : statement.Path;
+        if (place.AsSpan().StartsWith(path))
+        {
+            return TomlScanner.Entries(statement.Value);
+        }
+
+        // WHY: The members of a table on one line are not read one by one, so one that can have the list counts as a whole.
+        return path.AsSpan().StartsWith(place) && statement.Value is ['{', ..] && statement.Value.Contains(path[^1], StringComparison.Ordinal) ? [statement.Value] : [];
     }
 
     private static string[] Identities(IEnumerable<TomlStatement> statements) => [.. statements.Select(static statement => statement.Identity).Order(StringComparer.Ordinal)];

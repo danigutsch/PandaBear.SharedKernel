@@ -378,19 +378,13 @@ public sealed class JsonSettingsKindTests
         Texts(settings["domains"]).ShouldBe(["public.example.test", "forge.example.test"]);
     }
 
-    [UnixTheory]
-    [InlineData(null)]
-    [InlineData("")]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
-    public async Task A_host_that_was_withdrawn_is_removed(string? content)
+    public async Task A_host_that_an_empty_file_withdraws_is_removed()
     {
         // Arrange
         using AgentSettingsScenario agent = new(Kind);
-        agent.Declaring(Domains).WithInstalled("""{"domains":["public.example.test","forge.example.test"]}""");
-        if (content is not null)
-        {
-            agent.WithHost(content);
-        }
+        agent.Declaring(Domains).WithHost(string.Empty).WithInstalled("""{"domains":["public.example.test","forge.example.test"]}""");
 
         // Act
         var settings = await agent.ApplyJson();

@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace SharedKernel.Workstation;
 
@@ -43,12 +45,74 @@ internal sealed class TomlScanner(string text)
         return new TomlScanner(text).Read();
     }
 
+    /// <summary>Returns the entries of the value of a statement, or the value itself when it is no list. A text on one line has the form of JSON.</summary>
+    /// <param name="value">The value.</param>
+    /// <exception cref="InvalidOperationException">An entry cannot be delimited.</exception>
+    public static IReadOnlyList<string> Entries(string value)
+    {
+        if (value is not ['[', .., ']'])
+        {
+            return [Comparable(value)];
+        }
+
+        List<string> entries = [];
+        TomlScanner scanner = new(value[1..^1]);
+        while (scanner.IsBeforeEntry())
+        {
+            entries.Add(Comparable(scanner.Value(0)));
+        }
+
+        return entries;
+    }
+
     /// <summary>Creates the refusal of a statement.</summary>
     /// <param name="text">The text.</param>
     /// <param name="position">A place in the line that the message names.</param>
     /// <param name="problem">What is wrong, without a quote of the text.</param>
     public static InvalidOperationException Refused(string text, int position, string problem) => new(string.Create(
         CultureInfo.InvariantCulture, $"line {text.AsSpan(0, position).Count('\n') + 1} of the installed file {problem}. The file was not changed."));
+
+    /// <summary>Returns a text in the form of JSON, so that two ways to write it are equal, and any other value as it is.</summary>
+    private static string Comparable(string value)
+    {
+        if (value.StartsWith("\"\"\"", StringComparison.Ordinal) || value.StartsWith("'''", StringComparison.Ordinal))
+        {
+            return value;
+        }
+
+        try
+        {
+            return value[0] switch
+            {
+                '\'' => JsonValue.Create(value[1..^1]).ToJsonString(),
+                '"' => JsonValue.Create(JsonNode.Parse(value)!.GetValue<string>()).ToJsonString(),
+                _ => value,
+            };
+        }
+        catch (JsonException)
+        {
+            // WHY: TOML has escapes that JSON does not have.
+            return value;
+        }
+    }
+
+    /// <summary>Skips what separates two entries of a list, and reports whether another one follows.</summary>
+    private bool IsBeforeEntry()
+    {
+        while (Current is ' ' or '\t' or '\r' or '\n' or ',' or '#')
+        {
+            if (Current == '#')
+            {
+                SkipLine();
+            }
+            else
+            {
+                _position++;
+            }
+        }
+
+        return !IsAtEnd;
+    }
 
     private List<TomlStatement> Read()
     {

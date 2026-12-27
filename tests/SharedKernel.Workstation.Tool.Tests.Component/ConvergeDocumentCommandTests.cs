@@ -232,6 +232,22 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     }
 
     [LinuxFact]
+    public async Task Private_files_that_cannot_be_delivered_hold_back_the_home_files()
+    {
+        // Arrange
+        _ = Directory.CreateDirectory(PrivateFile);
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        Outcomes(run).ShouldContain("private-files: blocked");
+        Outcomes(run).ShouldContain("home-files: blocked");
+        run.Error.ShouldContain("home-files: Requires 'private-files', which did not end satisfied.", StringComparison.Ordinal);
+        _host.HomeFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxFact]
     public async Task Another_member_of_the_same_file_is_another_delivery()
     {
         // Arrange

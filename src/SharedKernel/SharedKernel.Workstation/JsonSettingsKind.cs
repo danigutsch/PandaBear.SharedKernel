@@ -11,14 +11,34 @@ internal sealed class JsonSettingsKind(SettingsHost host) : IHomeFileKind
     public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var declared = await new SettingsValues(context, host).Read(cancellationToken).ConfigureAwait(false);
+        SettingsValues values = new(context, host);
+        var declared = await values.Read(cancellationToken).ConfigureAwait(false);
         var (set, add) = Document(declared);
         var settings = context.Installed is { } present ? JsonMembers.Object(present, JsonMembers.InstalledFile) : [];
         var original = settings.DeepClone();
         Set(settings, set ?? []);
         Add(settings, add ?? []);
+
+        // WHY: The first name is set or add, which the installed file does not have.
+        values.RequireDecided(path => Lost(original, settings, path), skipped: 1);
         return context.Installed is { } installed && JsonNode.DeepEquals(original, settings) ? installed : JsonMembers.Indented(settings);
     }
+
+    /// <summary>Returns the entries that a list had and no longer has.</summary>
+    private static IEnumerable<string> Lost(JsonNode before, JsonNode after, string[] path)
+    {
+        var kept = Entries(after, path);
+        return Entries(before, path).Where(entry => !Array.Exists(kept, present => JsonNode.DeepEquals(present, entry))).Select(static entry => entry?.ToJsonString() ?? "null");
+    }
+
+    /// <summary>Returns the entries of a list, or the one value that stands in its place.</summary>
+    private static JsonNode?[] Entries(JsonNode settings, string[] path) =>
+        path.Aggregate((JsonNode?)settings, static (node, name) => (node as JsonObject)?[name]) switch
+        {
+            null => [],
+            JsonArray list => [.. list],
+            var value => [value],
+        };
 
     private static JsonSettingsDocument Document(JsonObject declared)
     {

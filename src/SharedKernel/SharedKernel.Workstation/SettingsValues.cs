@@ -17,14 +17,46 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
 
     private static readonly string[] Reserved = [Existing, Host, Repositories];
 
+    private readonly List<(string[] List, string File, string Reason, string Remedy)> _undecided = [];
+
     /// <summary>Returns the settings with every variable replaced and every such entry resolved.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="InvalidOperationException">The source is invalid, or a file that names a host must not be used.</exception>
     /// <exception cref="IOException">A directory or a file cannot be read.</exception>
     public async Task<JsonObject> Read(CancellationToken cancellationToken) =>
-        await Members(JsonMembers.Object(context.Source, "The source"), cancellationToken).ConfigureAwait(false);
+        await Members(JsonMembers.Object(context.Source, "The source"), [], false, cancellationToken).ConfigureAwait(false);
 
-    private async Task<JsonObject> Members(JsonObject declared, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses the settings when an installed list would lose an entry while nothing decides the host of an entry of the source, because the lost
+    /// one can be that host. Without a loss, such an entry is only a note.
+    /// </summary>
+    /// <param name="lost">Returns the entries that an installed list would lose, by the path of the list.</param>
+    /// <param name="skipped">How many of the first names of a path the installed file does not have.</param>
+    /// <exception cref="InvalidOperationException">An installed list would lose an entry.</exception>
+    public void RequireDecided(Func<string[], IEnumerable<string>> lost, int skipped = 0)
+    {
+        foreach (var (list, file, reason, remedy) in _undecided)
+        {
+            var path = list[skipped..];
+            string[] entries = [.. lost(path).Select(UntrustedText.Shown)];
+            if (entries.Length > 0)
+            {
+                throw new InvalidOperationException($"The list {string.Join('.', path)} would lose {string.Join(", ", entries)}, because nothing decides the entry of {Host} for {file}: {reason}. {remedy}");
+            }
+        }
+
+        foreach (var (_, file, reason, _) in _undecided)
+        {
+            host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because {reason}.");
+        }
+    }
+
+    /// <summary>Resolves an object.</summary>
+    /// <param name="declared">The object.</param>
+    /// <param name="path">The names that lead to it, or to the outermost list around it.</param>
+    /// <param name="isInList">Whether a list is around it, which is replaced as a whole.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    private async Task<JsonObject> Members(JsonObject declared, string[] path, bool isInList, CancellationToken cancellationToken)
     {
         JsonObject resolved = [];
         foreach (var (name, value) in declared)
@@ -34,18 +66,18 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
                 throw new InvalidOperationException($"The source can have {entry} only as the one member of an object in a list.");
             }
 
-            resolved[name] = await Value(value, cancellationToken).ConfigureAwait(false);
+            resolved[name] = await Value(value, isInList ? path : [.. path, name], isInList, cancellationToken).ConfigureAwait(false);
         }
 
         return resolved;
     }
 
-    private async Task<JsonNode?> Value(JsonNode? declared, CancellationToken cancellationToken)
+    private async Task<JsonNode?> Value(JsonNode? declared, string[] path, bool isInList, CancellationToken cancellationToken)
     {
         switch (declared)
         {
             case JsonObject members:
-                return await Members(members, cancellationToken).ConfigureAwait(false);
+                return await Members(members, path, isInList, cancellationToken).ConfigureAwait(false);
             case JsonArray entries:
                 JsonArray resolved = [];
                 foreach (var entry in entries)
@@ -56,7 +88,7 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
                         continue;
                     }
 
-                    foreach (var value in await Entry(entry, cancellationToken).ConfigureAwait(false))
+                    foreach (var value in await Entry(entry, path, cancellationToken).ConfigureAwait(false))
                     {
                         resolved.Add(value);
                     }
@@ -70,20 +102,20 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
         }
     }
 
-    private async Task<IEnumerable<JsonNode?>> Entry(JsonNode? declared, CancellationToken cancellationToken)
+    private async Task<IEnumerable<JsonNode?>> Entry(JsonNode? declared, string[] list, CancellationToken cancellationToken)
     {
         if (declared is not JsonObject { Count: 1 } members || members.First() is not { Key: ['$', ..] name } member)
         {
-            return [await Value(declared, cancellationToken).ConfigureAwait(false)];
+            return [await Value(declared, list, true, cancellationToken).ConfigureAwait(false)];
         }
 
-        KeyValuePair<string, JsonNode?> entry = new(name, await Value(member.Value, cancellationToken).ConfigureAwait(false));
+        KeyValuePair<string, JsonNode?> entry = new(name, await Value(member.Value, list, true, cancellationToken).ConfigureAwait(false));
 
         IEnumerable<string> found = entry.Key switch
         {
             // WHY: The entry is written in the form of the host, as a repository of a search is, so both kinds of entry match the same paths.
             Existing => Path.GetFullPath(AbsolutePath(entry)) is var path && Path.Exists(path) ? [path] : [],
-            Host => await AgentName(Text(entry), cancellationToken).ConfigureAwait(false) is { } agentHost ? [agentHost] : [],
+            Host => await AgentName(Text(entry), list, cancellationToken).ConfigureAwait(false) is { } agentHost ? [agentHost] : [],
             Repositories => Search(entry.Value).Find(context.Home),
             _ => throw new InvalidOperationException($"The source has an entry with an unknown name. The names are {Existing}, {Host}, and {Repositories}."),
         };
@@ -91,27 +123,36 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
     }
 
     /// <summary>Returns the host that a file names. When private files are declared, only one of them as the last delivery left it can name a host.</summary>
-    private async Task<string?> AgentName(string file, CancellationToken cancellationToken)
+    private async Task<string?> AgentName(string file, string[] list, CancellationToken cancellationToken)
     {
         var isDelivery = host.PrivateFiles is null || host.PrivateFiles.Files.Any(delivered => delivered.Target == file && delivered.Format == PrivateFile.Raw);
         var installed = isDelivery ? await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false) : null;
-        if (host.PrivateFiles is not { } files)
+        if (host.PrivateFiles is { } files
+            && (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, cancellationToken).ConfigureAwait(false)))
         {
-            return AgentHost.TryName(installed, out var name) ? name : throw new InvalidOperationException($"{file} must hold {AgentHost.Form}.");
-        }
-
-        if (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, cancellationToken).ConfigureAwait(false))
-        {
-            host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because it is no raw file of privateFiles that the receipt lists as delivered and unchanged.");
+            _undecided.Add((
+                list, file, "it is no raw file of privateFiles that the receipt lists as delivered and unchanged",
+                "Deliver it with converge, or with private-files apply and a revision."));
             return null;
         }
 
-        if (AgentHost.TryName(installed, out var delivered))
+        if (installed is null)
         {
-            return delivered;
+            _undecided.Add((list, file, "the file is missing", "Write the host into it, or leave it empty to remove the host."));
+            return null;
         }
 
-        host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because the file does not hold {AgentHost.Form}.");
+        if (AgentHost.TryName(installed, out var name))
+        {
+            return name;
+        }
+
+        if (host.PrivateFiles is null)
+        {
+            throw new InvalidOperationException($"{file} must hold {AgentHost.Form}.");
+        }
+
+        _undecided.Add((list, file, $"the file does not hold {AgentHost.Form}", "Deliver such a name."));
         return null;
     }
 

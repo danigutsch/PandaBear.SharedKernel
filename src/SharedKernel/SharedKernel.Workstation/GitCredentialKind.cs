@@ -57,7 +57,7 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
         }
 
         // WHY: A link that the step creates starts only what it leads to, so that is what must exist.
-        var file = BehindLinks(Path.GetFullPath(relative is null ? program : Path.Join(home, relative)), home);
+        var file = declaration.BehindLinks(Path.GetFullPath(relative is null ? program : Path.Join(home, relative)), home);
         if (declaration.Files.FirstOrDefault(installed => Path.GetFullPath(Path.Join(home, installed.Target)) == file) is { } declared)
         {
             // WHY: The step installs the file without the right to run it then. Windows has no such right.
@@ -72,24 +72,6 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
         return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
             ? NotExecutable
             : null;
-    }
-
-    /// <summary>Returns what a path leads to once the declared links exist. Links that lead to each other end at one of them.</summary>
-    private string BehindLinks(string path, string home)
-    {
-        // WHY: The step creates no link on Windows, and refuses the declaration when it comes to one.
-        if (OperatingSystem.IsWindows())
-        {
-            return path;
-        }
-
-        var links = declaration.InstalledLinks.ToDictionary(link => Path.GetFullPath(Path.Join(home, link.Target)), static link => link.Text, StringComparer.Ordinal);
-        for (var followed = 0; followed < links.Count && links.TryGetValue(path, out var text); followed++)
-        {
-            path = Path.GetFullPath(text, Path.GetDirectoryName(path)!);
-        }
-
-        return path;
     }
 
     /// <summary>

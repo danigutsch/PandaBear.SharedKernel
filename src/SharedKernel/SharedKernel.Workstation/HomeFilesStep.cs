@@ -87,7 +87,7 @@ public sealed class HomeFilesStep : IConvergenceStep
 
         foreach (var (target, text) in _declaration.InstalledLinks)
         {
-            changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([new HomeLinkWrite(Descent(target), text).Plan()])).ConfigureAwait(false));
+            changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([Link(target, text)])).ConfigureAwait(false));
         }
 
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
@@ -111,6 +111,12 @@ public sealed class HomeFilesStep : IConvergenceStep
         {
             throw new InvalidOperationException($"{target}: {exception.Message}", exception);
         }
+    }
+
+    private PlannedChange? Link(string target, string text)
+    {
+        var change = new HomeLinkWrite(Descent(target), text).Plan();
+        return _declaration.LinkProblem(target, text, _home) is { } problem ? throw new InvalidOperationException(problem) : change;
     }
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);

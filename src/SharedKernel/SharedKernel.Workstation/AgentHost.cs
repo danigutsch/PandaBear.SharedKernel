@@ -46,13 +46,13 @@ internal static class AgentHost
     }
 
     /// <summary>Returns the host that a file names.</summary>
-    /// <param name="installed">The file, or <see langword="null"/>.</param>
-    /// <param name="name">The host in lower case, or <see langword="null"/> when the file is missing or empty.</param>
+    /// <param name="installed">The file.</param>
+    /// <param name="name">The host in lower case, or <see langword="null"/> when the file is empty.</param>
     /// <returns>Whether the file holds nothing else than a host.</returns>
-    public static bool TryName(InstalledFile? installed, out string? name)
+    public static bool TryName(InstalledFile installed, out string? name)
     {
         // WHY: Bytes that are not UTF-8 become characters that no host has.
-        var text = installed is null ? string.Empty : Encoding.UTF8.GetString(installed.Content.Span).TrimEnd('\r', '\n');
+        var text = Encoding.UTF8.GetString(installed.Content.Span).TrimEnd('\r', '\n');
         name = IsHost(text) ? text.ToLowerInvariant() : null;
         return name is not null || text.Length == 0;
     }
