@@ -36,6 +36,26 @@ public sealed class ObtainiumImportTests
         settings["trackOnly"]!.GetValue<bool>().ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("includeDrafts", "true", "false")]
+    [InlineData("invertReleaseTitlesFilter", "true", "false")]
+    [InlineData("filterReleaseNotesByRegEx", "\"beta\"", "\"\"")]
+    [InlineData("invertReleaseNotesFilter", "true", "false")]
+    [InlineData("useLatestAssetDateAsReleaseDate", "true", "false")]
+    public void A_release_filter_that_is_not_declared_is_reset(string name, string stored, string expected)
+    {
+        // Arrange
+        JsonObject app = new() { ["id"] = "org.example.first", ["author"] = "example", ["url"] = "https://github.com/example/first", ["additionalSettings"] = $$"""{"{{name}}":{{stored}}}""" };
+        JsonObject export = new() { ["apps"] = new JsonArray(app) };
+
+        // Act
+        var import = Create(export: export.ToJsonString());
+
+        // Assert
+        var settings = JsonNode.Parse(Apps(import)[0]["additionalSettings"]!.GetValue<string>())!;
+        settings[name]!.ToJsonString().ShouldBe(expected);
+    }
+
     [Fact]
     public void The_link_file_starts_with_the_unknown_apps()
     {

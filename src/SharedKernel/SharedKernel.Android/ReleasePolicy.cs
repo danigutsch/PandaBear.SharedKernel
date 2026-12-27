@@ -117,14 +117,14 @@ internal sealed class ReleasePolicy
                 }
                 catch (NotSupportedException exception)
                 {
-                    // WHY: Obtainium accepts such a filter, so it is no error of the policy, and the other apps can still be checked.
+                    // WHY: Obtainium accepts such a setting, so it is no error of the policy, and the other apps can still be checked.
                     return new ReleaseSource(position, name, Endpoint: null, Problem: exception.Message);
                 }
 
             case FDroid:
-                return IsSegment(segments[^1])
-                    ? new ReleaseSource(position, name, new Uri("https://f-droid.org/api/v1/packages/" + segments[^1]), Package: segments[^1])
-                    : throw new InvalidOperationException($"{label}: an F-Droid source needs a package.");
+                return StorePackage(segments) is { } package
+                    ? new ReleaseSource(position, name, new Uri("https://f-droid.org/api/v1/packages/" + package), Package: package)
+                    : throw new InvalidOperationException($"{label}: the path of an F-Droid source must be packages/<package>, with an optional language before it.");
             default:
                 return new ReleaseSource(position, name, Endpoint: null);
         }
@@ -135,6 +135,18 @@ internal sealed class ReleasePolicy
     {
         "github.com" or "www.github.com" => GitHub,
         "f-droid.org" or "www.f-droid.org" => FDroid,
+        _ => null,
+    };
+
+    /// <summary>Returns the package of an F-Droid address, or <see langword="null"/>.</summary>
+    /// <remarks>
+    /// Obtainium takes the segment after <c>packages</c> and drops the rest. More segments are refused here, so that a reader of the policy cannot take the
+    /// last one for the package.
+    /// </remarks>
+    private static string? StorePackage(string[] segments) => segments switch
+    {
+        ["packages", var package] when IsSegment(package) => package,
+        [var language, "packages", var package] when IsSegment(language) && IsSegment(package) => package,
         _ => null,
     };
 

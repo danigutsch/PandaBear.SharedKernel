@@ -173,6 +173,20 @@ public sealed class AdbClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_permission_to_connect_an_endpoint_still_needs_the_hardware_serial()
+    {
+        // Arrange
+        _phone.Attached.Clear();
+
+        // Act
+        Func<Task> act = async () => await _phone.Select(new AdbSettings([Endpoint]), connect: false);
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("adb.hardwareSerial", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Endpoints_are_tried_in_order_until_one_connects()
     {
         // Arrange

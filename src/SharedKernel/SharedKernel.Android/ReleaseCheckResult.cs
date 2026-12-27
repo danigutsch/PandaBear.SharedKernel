@@ -27,7 +27,7 @@ public sealed record ReleaseCheckResult
     /// <summary>Gets the number of sources that could not be reached, for example because of a rate limit.</summary>
     public int UnprovenCount { get; }
 
-    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid, whose <c>overrideSource</c> selects another type, or whose filter needs backtracking.</summary>
+    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid, whose <c>overrideSource</c> selects another type, or whose filter needs backtracking or is not one that the check applies.</summary>
     public int UnsupportedCount { get; }
 
     /// <summary>Gets the number of unsupported sources that the policy does not name in <c>acknowledgedUnsupported</c>. Nothing is known about them.</summary>

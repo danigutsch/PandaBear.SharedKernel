@@ -26,12 +26,17 @@ internal sealed class ReleaseSelection
 
     /// <summary>Reads the settings and the pin of an app.</summary>
     /// <exception cref="InvalidOperationException">The pin or an expression is invalid.</exception>
-    /// <exception cref="NotSupportedException">A filter of the app needs backtracking. The message names its path and no value.</exception>
+    /// <exception cref="NotSupportedException">A filter of the app needs backtracking, or a setting of the app is not evaluated. The message names its path and no value.</exception>
     public ReleaseSelection(JsonObject managed, JsonObject pin, ReleaseSettings settings, int position)
     {
         var label = ReleasePolicy.Label(position);
         var app = string.Create(CultureInfo.InvariantCulture, $"$.apps[{position - 1}]");
         var pinned = $"$.pins[name of {app}]";
+        if (ManagedAppSettings.NotEvaluated(managed) is { } setting)
+        {
+            throw new NotSupportedException($"the setting at {app}.obtainium.{setting} selects releases in a way that this check does not apply");
+        }
+
         _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label, app + ".obtainium.filterReleaseTitlesByRegEx", isFilter: true);
         _asset = Expression(StrictJson.Text(managed, "apkFilterRegEx"), label, app + ".obtainium.apkFilterRegEx", isFilter: true);
         _isAssetInverted = StrictJson.Switch(managed, "invertAPKFilter") == true;

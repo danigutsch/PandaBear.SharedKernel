@@ -114,7 +114,7 @@ the defaults.
 - `--state` must lie outside both roots and be private. Linux and macOS check that it belongs to you with mode 0700; on Windows use a directory below your user profile. The [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#repository-operations) says what its receipts reveal.
 - `endpoints` and `mdnsHost` count only when no phone is attached, and only `capture apply` connects. Of the services that adb discovers, only the port is used, on
   the configured host.
-- A phone on the network needs `hardwareSerial` or `--device-id`; without one the command ends with 2 before it connects to the phone or runs a command on it. **The check tells phones apart and is not authentication**: adb proves this machine to the
+- A phone on the network needs `hardwareSerial` or `--device-id`; without one a plan and an apply end with 2 before it connects to the phone or runs a command on it. **The check tells phones apart and is not authentication**: adb proves this machine to the
   phone, not the phone to this machine, and the expected serial is sent to whatever answers, which can simply repeat it. Name only addresses that you trust.
 - `hardwareSerial` is what the phone reports with `getprop ro.serialno`; `--device-id` replaces it. Every script of a capture or a delivery then checks it first, in the same shell, and another
   phone is neither read nor changed. A placeholder that many phones report, such as `unknown` or `0123456789ABCDEF`, is refused. One phone on USB and on the network is used through USB.
@@ -129,7 +129,8 @@ The declaration is JSON with the wanted apps. `obtainium` settings are optional:
 ```
 
 The tool manages `apkFilterRegEx`, `invertAPKFilter`, `filterReleaseTitlesByRegEx`, `includePrereleases`, `fallbackToOlderReleases`, `sortMethodChoice`,
-`verifyLatestTag`, `versionDetection`, `trackOnly`, `allowIdChange` and `overrideSource`. A missing one gets its default, and every other setting of the phone stays.
+`verifyLatestTag`, `versionDetection`, `trackOnly`, `allowIdChange`, `overrideSource`, `includeDrafts`, `invertReleaseTitlesFilter`,
+`filterReleaseNotesByRegEx`, `invertReleaseNotesFilter` and `useLatestAssetDateAsReleaseDate`. A missing one gets its default, and every other setting of the phone stays.
 An app that the phone does not know has no package name yet: it is left out of an import, and `--kind links` adds it first.
 
 1. `render apply` writes a plain-text file. Review it. It must not lie inside `--secrets-root`.
@@ -178,11 +179,17 @@ Without `--network` an F-Droid app is not judged, because it has no recorded lis
 proves nothing gives 2.
 
 A source that is neither GitHub nor F-Droid is unsupported, and so is an app whose `overrideSource` differs from the type of its address, `GitHub` or `FDroid`: Obtainium then reads the address as another
-source type. Nothing is known about its releases, so the exit code is 2. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
+source type. Nothing is known about its releases, so the exit code is 2. The same holds for a GitHub app that declares another value than
+the default for one of the last five settings of the list above, because the check does not apply them. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
 
 ```text
 { "version": 1, "acknowledgedUnsupported": ["Example"], "apps": [{ "name": "Example", "source": "https://example.invalid/app" }], "pins": {} }
 ```
+
+The address of an F-Droid app is `https://f-droid.org/packages/<package>`, with an optional language before `packages`.
+
+**The check knows the declaration and not the phone.** Settings of the Obtainium app stay unseen. One is `GHReqPrefix`, the prefix for GitHub requests: with it Obtainium asks another host for the releases,
+which can answer with other files. It can also be stored with one app. Settings of an app that the tool does not manage, such as a minimum age of updates, stay unseen too.
 
 An expression has at most 4096 characters and is matched without backtracking. A pin with a lookaround, a backreference or an atomic group is refused with its JSON path. An app whose own filter (`apkFilterRegEx` or `filterReleaseTitlesByRegEx`)
 needs one counts as unsupported, and the report names the path. The check matches with .NET, and Obtainium with Dart, where two things differ: `\d` matches every Unicode digit in .NET and only `0` to `9` in Dart, and `$` also matches before

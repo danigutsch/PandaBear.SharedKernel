@@ -285,7 +285,7 @@ public sealed class ObtainiumCommandTests : IDisposable
         _harness.Configure(static configuration => configuration["adb"] = new JsonObject { ["endpoints"] = new JsonArray("phone.example.invalid:5555") });
 
         // Act
-        var run = await _harness.Run(["obtainium", "capture", "plan", "--allow-absent", .. Capture]);
+        var run = await _harness.Run(["obtainium", "capture", "plan", "--allow-absent", "--device-id", FakePhone.Hardware, .. Capture]);
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Failed);
@@ -437,10 +437,12 @@ public sealed class ObtainiumCommandTests : IDisposable
 
         // Act
         var run = await _harness.Run(["obtainium", "deliver", "apply", "--kind", "import", "--reviewed", "import.json", "--serial", endpoint, .. Files]);
+        var plan = await _harness.Run(["obtainium", "deliver", "plan", "--kind", "import", "--reviewed", "import.json", "--serial", endpoint, .. Files]);
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "--device-id");
-        _harness.Phone.Calls.ShouldNotContain(static call => call.Contains("shell"));
+        plan.ShouldFail(ToolExitCodes.NoResult, "--device-id");
+        _harness.Phone.Calls.ShouldNotContain(static call => call.Contains(endpoint));
     }
 
     [LinuxFact]
@@ -457,6 +459,23 @@ public sealed class ObtainiumCommandTests : IDisposable
 
         // Assert
         run.ShouldSucceed();
+    }
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task A_selected_phone_on_the_network_is_not_captured_without_its_hardware_serial(string command)
+    {
+        // Arrange
+        const string endpoint = "phone.example.invalid:5555";
+        _harness.Phone.Attached.Add(endpoint + "\tdevice");
+
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", command, "--serial", endpoint, "--secrets-root", "secrets", "--state", "state", "--rules-root", "secrets"]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "--device-id");
+        _harness.Phone.Calls.ShouldNotContain(static call => call.Contains(endpoint));
     }
 
     /// <inheritdoc />

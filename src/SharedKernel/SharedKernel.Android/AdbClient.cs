@@ -89,12 +89,12 @@ public sealed class AdbClient
         if (attached.Length == 0)
         {
             var candidates = await Candidates(settings, serial, cancellationToken).ConfigureAwait(false);
+            RequireHardware(settings, candidates);
             if (candidates.Length > 0 && !connect)
             {
                 return PhoneSelection.Waiting;
             }
 
-            RequireHardware(settings, candidates);
             foreach (var candidate in candidates)
             {
                 _ = await Invoke(["connect", candidate], default, MaxListBytes, cancellationToken).ConfigureAwait(false);

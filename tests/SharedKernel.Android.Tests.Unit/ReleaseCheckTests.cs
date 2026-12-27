@@ -325,6 +325,76 @@ public sealed class ReleaseCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("packages/org.example.app")]
+    [InlineData("packages/org.example.app/")]
+    [InlineData("de/packages/org.example.app/")]
+    public async Task A_store_address_names_its_package(string path)
+    {
+        // Arrange
+        using ReleaseServer server = new(HttpStatusCode.OK, """{"packageName":"org.example.app","packages":[{"versionCode":7}]}""");
+
+        // Act
+        var result = await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/{{path}}" }], "pins": {} }""", handler: server);
+
+        // Assert
+        result.VerifiedCount.ShouldBe(1);
+        server.Requests.ShouldHaveSingleItem().RequestUri!.AbsoluteUri.ShouldBe("https://f-droid.org/api/v1/packages/org.example.app");
+    }
+
+    [Theory]
+    [InlineData("packages/a.b/c.d")]
+    [InlineData("de/packages/a.b/c.d")]
+    [InlineData("de/more/packages/a.b")]
+    [InlineData("packages")]
+    [InlineData("de/packages/")]
+    [InlineData("repo/a.b")]
+    [InlineData("a.b")]
+    public async Task A_store_address_of_another_form_is_refused(string path)
+    {
+        // Act
+        Func<Task> act = async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/{{path}}" }], "pins": {} }""");
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("packages/<package>", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("includeDrafts", "true")]
+    [InlineData("invertReleaseTitlesFilter", "true")]
+    [InlineData("filterReleaseNotesByRegEx", "\"PRIVATE\"")]
+    [InlineData("invertReleaseNotesFilter", "true")]
+    [InlineData("useLatestAssetDateAsReleaseDate", "true")]
+    public async Task An_app_with_a_setting_that_the_check_does_not_apply_is_unsupported(string name, string value)
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good, settings: $"\"{name}\": {value}"));
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(1);
+        result.PinnedCount.ShouldBe(0);
+        _scenario.Output.ShouldContain($"$.apps[0].obtainium.{name}", StringComparison.Ordinal);
+        _scenario.Output.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_hostile_name_is_escaped_and_cut_in_the_report_of_apps_that_were_not_judged()
+    {
+        // Arrange
+        var name = "\\u001b[31m\\n" + new string('a', 300);
+
+        // Act
+        _ = await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "{{name}}", "source": "https://f-droid.org/packages/org.example.app" }], "pins": {} }""", hasDetails: true);
+
+        // Assert
+        var line = _scenario.Output.Split('\n').Where(static line => line.Contains("not judged", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        line.ShouldContain("\\u001B[31m\\n", StringComparison.Ordinal);
+        line.ShouldContain("... (cut)", StringComparison.Ordinal);
+        line.ShouldNotContain("\u001b", StringComparison.Ordinal);
+        line.ShouldNotContain(new string('a', 200), StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(false, "Sources that only the network can judge, not judged: 2 (Source 1, Source 3).")]
     [InlineData(true, "Sources that only the network can judge, not judged: 2 (Source 1 \"PRIVATE store\", Source 3 \"b\").")]
     public async Task Without_a_network_the_store_apps_are_named_as_not_judged(bool hasDetails, string expected)
@@ -465,7 +535,7 @@ public sealed class ReleaseCheckTests : IDisposable
     [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "(PRIVATE", "asset": "a", "want": [], "reject": [] } } }""", "is not valid")]
     [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "a", "asset": "a", "want": [3], "reject": [] } } }""", "list of tags")]
     [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }], "pins": { "a": { "releases": [], "tag": "a", "asset": "a", "want": [], "reject": [], "window": 0 } } }""", "from 1 to 100")]
-    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/" }], "pins": {} }""", "needs a package")]
+    [InlineData("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/" }], "pins": {} }""", "must be packages/<package>")]
     public void An_invalid_policy_is_refused_without_its_values(string policy, string expected)
     {
         // Act

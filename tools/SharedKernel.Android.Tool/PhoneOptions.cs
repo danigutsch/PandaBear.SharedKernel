@@ -40,14 +40,16 @@ internal static class PhoneOptions
         return deviceId is null ? settings : settings.WithHardwareSerial(ToSerial(deviceId, "--device-id"));
     }
 
-    /// <summary>Returns the phone with a check of its hardware when the settings name one. A phone on the network needs that.</summary>
-    /// <exception cref="InvalidOperationException">adb reaches the phone over the network, and no hardware serial is expected.</exception>
-    public static AdbDevice WithHardware(AdbDevice device, AdbSettings settings) => settings.HardwareSerial switch
-    {
-        { } serial => device.Require(ToSerial(serial, "--device-id")),
-        null when device.Serial.IsNetwork => throw new InvalidOperationException("A phone on the network needs --device-id, or adb.hardwareSerial in the configuration."),
-        _ => device,
-    };
+    /// <summary>Opens a phone, with a check of its hardware when the settings name one. A phone on the network needs that, and without it adb is not called.</summary>
+    /// <exception cref="InvalidOperationException">The serial leads over the network and no hardware serial is expected, or the phone is absent.</exception>
+    public static async Task<AdbDevice> Open(AdbClient adb, AdbSerial serial, AdbSettings settings, CancellationToken cancellationToken) =>
+        serial.IsNetwork && settings.HardwareSerial is null
+            ? throw new InvalidOperationException("A phone on the network needs --device-id, or adb.hardwareSerial in the configuration.")
+            : WithHardware(await adb.Open(serial, cancellationToken).ConfigureAwait(false), settings);
+
+    /// <summary>Returns an opened phone with a check of its hardware when the settings name one.</summary>
+    public static AdbDevice WithHardware(AdbDevice device, AdbSettings settings) =>
+        settings.HardwareSerial is { } serial ? device.Require(ToSerial(serial, "--device-id")) : device;
 
     /// <summary>Refuses a <c>--device-id</c> that names no phone, before any phone is called.</summary>
     /// <exception cref="InvalidOperationException">The text is not a serial, or it is a placeholder.</exception>

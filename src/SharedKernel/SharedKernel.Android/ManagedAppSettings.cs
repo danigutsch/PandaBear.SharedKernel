@@ -19,7 +19,16 @@ internal static class ManagedAppSettings
         ["trackOnly"] = false,
         ["allowIdChange"] = false,
         ["overrideSource"] = null,
+        ["includeDrafts"] = false,
+        ["invertReleaseTitlesFilter"] = false,
+        ["filterReleaseNotesByRegEx"] = string.Empty,
+        ["invertReleaseNotesFilter"] = false,
+        ["useLatestAssetDateAsReleaseDate"] = false,
     };
+
+    /// <summary>The settings that change which release Obtainium installs, and that the release check applies only with their defaults.</summary>
+    private static readonly string[] DefaultsOnly =
+        ["includeDrafts", "invertReleaseTitlesFilter", "filterReleaseNotesByRegEx", "invertReleaseNotesFilter", "useLatestAssetDateAsReleaseDate"];
 
     /// <summary>Returns the defaults with the declared values of one app.</summary>
     /// <param name="app">The entry, whose optional <c>obtainium</c> member holds the values.</param>
@@ -45,6 +54,11 @@ internal static class ManagedAppSettings
 
         return settings;
     }
+
+    /// <summary>Returns the name of a setting with a value that the release check does not apply, or <see langword="null"/>.</summary>
+    /// <param name="settings">The result of <see cref="Read"/>.</param>
+    public static string? NotEvaluated(JsonObject settings) =>
+        DefaultsOnly.FirstOrDefault(name => !JsonNode.DeepEquals(settings[name], Defaults[name]));
 
     private static bool IsValid(string name, JsonNode? value)
     {

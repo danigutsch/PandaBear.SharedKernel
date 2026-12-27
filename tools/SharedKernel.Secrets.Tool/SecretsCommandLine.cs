@@ -217,7 +217,6 @@ internal static class SecretsCommandLine
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or <see langword="null"/> when neither is given.</summary>
-    /// <summary>Reads an explicit identity argument or the configured SOPS age identity path.</summary>
     public static string? OptionalIdentity(ParseResult parseResult, FileOption identityOption, SecretsEnvironment environment)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
