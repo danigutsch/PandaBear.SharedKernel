@@ -78,7 +78,6 @@ internal sealed class GitCredentialStore(string home)
         GitStartInfo.ApplyEnvironment(start);
         start.Environment["HOME"] = home;
         start.Environment["LC_ALL"] = "C";
-        start.Environment["GCM_INTERACTIVE"] = "0";
 
         // WHY: Git would otherwise look for a repository around the working directory, and read the helpers of its configuration.
         start.Environment["GIT_DIR"] = Path.Join(home, ".no-git-repository");

@@ -59,7 +59,7 @@ public sealed class GitStartInfoTests
         GitStartInfo.ApplyEnvironment(startInfo);
 
         // Assert
-        startInfo.Environment.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["GIT_TERMINAL_PROMPT", "HOME"]);
+        startInfo.Environment.Keys.Order(StringComparer.Ordinal).ToArray().ShouldBe(["GCM_INTERACTIVE", "GIT_TERMINAL_PROMPT", "HOME", "WSLENV"]);
         startInfo.Environment["GIT_TERMINAL_PROMPT"].ShouldBe("0");
     }
 
@@ -125,5 +125,29 @@ public sealed class GitStartInfoTests
 
         // Assert
         timeout.ShouldBe(TimeSpan.FromSeconds(30));
+    }
+
+    [Theory]
+    [InlineData(null, "GCM_INTERACTIVE")]
+    [InlineData("", "GCM_INTERACTIVE")]
+    [InlineData("USERPROFILE/p:OTHER", "USERPROFILE/p:OTHER:GCM_INTERACTIVE")]
+    [InlineData("GCM_INTERACTIVE/w:OTHER", "OTHER:GCM_INTERACTIVE")]
+    public void A_credential_manager_is_told_not_to_interact_also_as_a_windows_program_started_from_wsl(string? shared, string expected)
+    {
+        // Arrange
+        var startInfo = new System.Diagnostics.ProcessStartInfo("git");
+        startInfo.Environment.Clear();
+        startInfo.Environment["GCM_INTERACTIVE"] = "always";
+        if (shared is not null)
+        {
+            startInfo.Environment["WSLENV"] = shared;
+        }
+
+        // Act
+        GitStartInfo.ApplyEnvironment(startInfo);
+
+        // Assert
+        startInfo.Environment["GCM_INTERACTIVE"].ShouldBe("0");
+        startInfo.Environment["WSLENV"].ShouldBe(expected);
     }
 }

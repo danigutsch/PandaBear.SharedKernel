@@ -15,9 +15,9 @@ internal static class GitCredential
     public static async Task<string?> Find(ForgeToolServices services, string root, Uri forgejo, CancellationToken cancellationToken)
     {
         // WHY: a missing credential must fail and never ask. An empty core.askPass keeps git from starting a program that asks
-        // for a password, GitStartInfo forbids the terminal prompt, and the last two tell Git Credential Manager not to interact.
+        // for a password, GitStartInfo forbids the terminal prompt and tells Git Credential Manager not to interact, and so does
+        // credential.interactive for a manager that reads the configuration of this git.
         var start = GitStartInfo.Create(root, ["-c", "core.askPass=", "-c", "credential.interactive=false", "credential", "fill"]);
-        start.Environment["GCM_INTERACTIVE"] = "0";
         var answer = await services.AskGit(start, Encoding.UTF8.GetBytes($"protocol=https\nhost={forgejo.Authority}\n\n"), cancellationToken).ConfigureAwait(false);
         if (answer.ExitCode != 0)
         {
