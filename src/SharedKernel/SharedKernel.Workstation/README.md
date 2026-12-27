@@ -27,6 +27,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `SystemdDropInsStep` | drop-in files with limits, times, and tmpfs options for units of the system manager |
 | `MarkerFilesStep` | empty files whose presence is a setting |
 | `CpuPackagesStep` | the microcode package for the processor of a physical host |
+| `GuestVmSteps` | a virtual machine whose network leaves the host only through an allowlist proxy, with its storage, bridge, firewall rules, and host key |
 
 `WslHealthCheck` compares the processors, the memory, and the journal limits of a WSL distribution with the declaration, and
 `WslHealthNotifier` sends its problems to an HTTPS address. Neither changes the host.
@@ -67,6 +68,24 @@ text, and `NotCompared` names the steps whose difference it cannot know. Without
 them.
 
 Print `Notes` and `CredentialFailure` too. The messages name the options of the tool, such as `--allow-elevation` for `AllowElevation`.
+
+## Guest VM
+
+`GuestVmSteps.Create` returns the steps of the `guestVm` section, which share one run and need the order that they have. `WorkstationConverge` does not run
+them and says so in `Notes`. `GuestTokenDelivery` delivers a short-lived token into the guest: the caller creates the token, for
+example with `SharedKernel.GitHubApp`, after `Check` passed, and this library sends no request to a service. The caller also names the program that relays through
+`GuestConnection`, whose socket the kernel keeps on one network device.
+
+```csharp
+var guest = GuestVmSteps.Create(steps);
+var report = await new ConvergenceRun(guest.Steps).Run(apply: true, (_, _) => true, cancellationToken);
+
+var delivery = GuestTokenDelivery.Create(configuration, WorkstationHost.Current(), [Environment.ProcessPath!, "guest-vm", "connect"]);
+await delivery.Check(cancellationToken);
+await delivery.Deliver(token, cancellationToken);
+```
+
+The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#guest-vm) describes the section, what each step protects, and how to remove a guest.
 
 ## Home directory
 

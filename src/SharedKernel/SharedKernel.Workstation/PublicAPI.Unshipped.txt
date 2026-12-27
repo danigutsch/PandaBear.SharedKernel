@@ -466,6 +466,20 @@ SharedKernel.Workstation.WorkstationConverge.PackageSteps.init -> void
 SharedKernel.Workstation.WorkstationConverge.ReadDocuments.get -> System.Func<SharedKernel.Workstation.DocumentsDeclaration!, bool, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Workstation.ConvergeDocuments!>!>?
 SharedKernel.Workstation.WorkstationConverge.ReadDocuments.init -> void
 SharedKernel.Workstation.WorkstationConvergeReport.NotCompared.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.GuestConnection
+SharedKernel.Workstation.GuestConnection.Relay(System.IO.Stream! input, System.IO.Stream! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestTokenDelivery
+SharedKernel.Workstation.GuestTokenDelivery.AccessDirectory.get -> string!
+SharedKernel.Workstation.GuestTokenDelivery.Check(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestTokenDelivery.Deliver(string! token, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.GuestTokenDelivery.Permissions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Workstation.GuestTokenDelivery.Repositories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.GuestVmSteps
+SharedKernel.Workstation.GuestVmSteps.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.GuestVmSteps.Steps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>!
+static SharedKernel.Workstation.GuestTokenDelivery.Create(SharedKernel.Workstation.WorkstationConfiguration! configuration, SharedKernel.Workstation.WorkstationHost! host, System.Collections.Generic.IReadOnlyList<string!>! connect) -> SharedKernel.Workstation.GuestTokenDelivery!
+static SharedKernel.Workstation.GuestVmSteps.Create(SharedKernel.Workstation.WorkstationSteps! steps) -> SharedKernel.Workstation.GuestVmSteps!
+static SharedKernel.Workstation.GuestConnection.Parse(string? device, string? address, string? port) -> SharedKernel.Workstation.GuestConnection?
 SharedKernel.Workstation.GitCredentialsDeclaration
 SharedKernel.Workstation.GitCredentialsDeclaration.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.StoredCredential!>!
 SharedKernel.Workstation.GitCredentialsDeclaration.GitCredentialsDeclaration(string! receipt, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.StoredCredential!>! credentials) -> void

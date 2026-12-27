@@ -5,10 +5,10 @@
         <PackAsTool>true</PackAsTool>
         <ToolCommandName>workstation</ToolCommandName>
         <PackageId>PandaBear.SharedKernel.Workstation.Tool</PackageId>
-        <Description>Converges the parts of a workstation that .config/sharedkernel-workstation.json declares: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory with the Git configuration, private files with decrypted values, SSH client hosts, authorized keys, the SSH listener, a container engine reached through SSH, WSL settings, files below /etc, dconf keys, the login shell and groups, systemd drop-in files, and the package for the processor. Reports the health of a WSL distribution. Prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring.</Description>
+        <Description>Converges the parts of a workstation that .config/sharedkernel-workstation.json declares: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory with the Git configuration, private files with decrypted values, SSH client hosts, authorized keys, the SSH listener, a container engine reached through SSH, WSL settings, files below /etc, dconf keys, the login shell and groups, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy. Reports the health of a WSL distribution. Prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring.</Description>
         <RootNamespace>SharedKernel.Workstation.Tool</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>workstation;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;wsl;firewall;gh;dotnet-tool</PackageTags>
+        <PackageTags>workstation;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;wsl;firewall;incus;gh;dotnet-tool</PackageTags>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 
@@ -23,6 +23,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Convergence\SharedKernel.Convergence.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHub\SharedKernel.GitHub.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHubApp\SharedKernel.GitHubApp.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.IO\SharedKernel.IO.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Packages\SharedKernel.Packages.csproj" />

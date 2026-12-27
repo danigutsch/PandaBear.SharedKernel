@@ -185,15 +185,26 @@ public sealed class WorkstationSteps
             : new HyperVFirewallStep(declaration, distribution, _host.Observer);
     }
 
+    /// <summary>Gets the configuration.</summary>
+    internal WorkstationConfiguration Configuration => _configuration;
+
+    /// <summary>Gets the root of the repository.</summary>
+    internal string Root => _root;
+
+    /// <summary>Gets the host.</summary>
+    internal WorkstationHost Host => _host;
+
     private IProcessRunner Runner => _apply ? _host.Changer : _host.Observer;
 
-    private static T Required<T>(T? section, string name)
+    /// <summary>Returns a section.</summary>
+    /// <exception cref="InvalidOperationException">The configuration has no such section.</exception>
+    internal static T Required<T>(T? section, string name)
         where T : class =>
         section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
 
     /// <summary>Returns what runs the programs of root. Without <c>sudo</c>, a plan reads as the account where the account can read.</summary>
     /// <exception cref="InvalidOperationException">An apply may not elevate.</exception>
-    private IProcessRunner Privileged(string name, bool accountCanRead = true) =>
+    internal IProcessRunner Privileged(string name, bool accountCanRead = true) =>
         _sudo is not null ? _sudo
             : _apply ? throw new InvalidOperationException($"{name} changes the host as root. Add --allow-elevation to allow sudo.")
             : accountCanRead ? _host.Observer

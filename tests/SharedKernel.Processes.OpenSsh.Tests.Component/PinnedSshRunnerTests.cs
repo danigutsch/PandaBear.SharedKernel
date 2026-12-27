@@ -221,4 +221,60 @@ public sealed class PinnedSshRunnerTests
         Directory.Exists(scope).ShouldBeFalse();
         afterDisposal.ShouldThrow<ObjectDisposedException>();
     }
+
+    [Fact]
+    public async Task A_proxy_command_is_quoted_and_its_percent_signs_are_escaped()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        string[] proxy = ["/opt/it's 100%/relay", "$(id)", "sandboxbr0"];
+        var opened = await PinnedSshRunner.Open(target, scenario.Tools, scenario.Controller, useSudo: false, proxy, token);
+        using var ssh = opened.ShouldBeSuccess();
+
+        // Act
+        var client = ssh.CreateCommand(new ProcessStartInfo("/bin/true"));
+
+        // Assert
+        client.ArgumentList.ShouldContain("ProxyCommand='/opt/it'\\''s 100%%/relay' '$(id)' 'sandboxbr0' %h %p");
+    }
+
+    [Fact]
+    public async Task No_configuration_can_add_a_host_key_source_or_share_the_connection()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: false, token);
+
+        // Act
+        var client = ssh.CreateCommand(new ProcessStartInfo("/bin/true"));
+
+        // Assert
+        client.ArgumentList.ShouldContain("KnownHostsCommand=none");
+        client.ArgumentList.ShouldContain("ControlMaster=no");
+        client.ArgumentList.ShouldContain("ControlPath=none");
+        client.ArgumentList.ShouldNotContain(static argument => argument.StartsWith("ProxyCommand=", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("relay")]
+    [InlineData("/opt/relay\nProxyCommand=other")]
+    [InlineData("/opt/back\\slash")]
+    public async Task A_proxy_command_that_a_shell_could_read_in_another_way_is_refused(string program)
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        Func<Task> open = async () => await PinnedSshRunner.Open(target, scenario.Tools, scenario.Controller, useSudo: false, [program], token);
+
+        // Act
+        await open.ShouldThrow<ArgumentException>();
+
+        // Assert
+        scenario.Controller.ShouldNotHaveStartedAnyProcess();
+    }
 }

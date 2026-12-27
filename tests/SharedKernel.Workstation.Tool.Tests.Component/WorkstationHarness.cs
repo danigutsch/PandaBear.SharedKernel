@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
 using SharedKernel.Secrets;
+using SharedKernel.Workstation.Tests.Unit;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
@@ -48,6 +49,18 @@ internal sealed class WorkstationHarness : IDisposable
 
     /// <summary>Gets or sets what sends a notification.</summary>
     public HttpMessageHandler? NotificationHandler { get; set; }
+
+    /// <summary>Gets or sets what answers the requests to GitHub. A run that sends one fails the test without a value.</summary>
+    public HttpMessageHandler GitHubHandler { get; set; } = new RefusingHttpMessageHandler();
+
+    /// <summary>Gets the standard output of a command that writes bytes.</summary>
+    public MemoryStream OutputStream { get; } = new();
+
+    /// <summary>Gets or sets the IPv4 addresses of each network interface, with their prefixes.</summary>
+    public Func<string, IReadOnlyList<string>> InterfaceAddresses { get; set; } = static _ => [];
+
+    /// <summary>Gets or sets what checks that a guest accepts a connection.</summary>
+    public Func<Task> ProbeGuest { get; set; } = static () => Task.CompletedTask;
 
     /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
     public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
@@ -149,6 +162,18 @@ internal sealed class WorkstationHarness : IDisposable
         }
     }
 
+    /// <summary>Writes the files that a guest is made from, and the programs of its first steps.</summary>
+    public void WriteGuestHost()
+    {
+        Write("files/policy.json", """{ "allowedDomains": [] }""");
+        Write("files/cloud-init.yaml", GuestSettings.CloudInit);
+        Write("files/vendor.asc", GuestSettings.Vendor);
+        foreach (var program in new[] { "ip", "lvs", "lvcreate", "cryptsetup", "wipefs" })
+        {
+            Write("usr/sbin/" + program, string.Empty);
+        }
+    }
+
     /// <summary>Runs a command line.</summary>
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 
@@ -184,6 +209,8 @@ internal sealed class WorkstationHarness : IDisposable
             FindPodman = static () => "/example/podman",
             AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
             SystemRoot = _root.Path,
+            InterfaceAddresses = name => InterfaceAddresses(name),
+            ProbeGuest = async (_, _, _, _) => await ProbeGuest(),
         },
         OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
         InputLimit = InputLimit,
@@ -192,5 +219,8 @@ internal sealed class WorkstationHarness : IDisposable
         FindSops = () => FindSops(),
         Executables = Executables,
         PackageObserver = Runner,
+        OpenOutput = () => OutputStream,
+        Self = ["/example/workstation"],
+        GitHubHandler = GitHubHandler,
     };
 }

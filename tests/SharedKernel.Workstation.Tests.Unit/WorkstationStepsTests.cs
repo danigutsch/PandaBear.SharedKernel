@@ -195,6 +195,21 @@ public sealed class WorkstationStepsTests
     }
 
     [LinuxFact]
+    public async Task A_guest_is_never_made_from_a_file_that_home_files_writes()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, $""" "guestVm": {GuestSettings.With("guest.cloudInit", "\"new/tool.conf\"")} """);
+        var steps = await host.Steps();
+        Action create = () => _ = GuestVmSteps.Create(steps);
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("homeFiles writes new/tool.conf, which is a source of guestVm. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxFact]
     public async Task Home_files_below_another_directory_do_not_hold_back_system_files()
     {
         // Arrange

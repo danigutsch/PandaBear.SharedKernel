@@ -125,6 +125,7 @@ public sealed class WorkstationConverge
             .. declared.Where(section => !IsForHost(section)).Select(static section => NotRun(section.Name, section.Platform!)),
             .. WithoutDocument(configuration).Select(static name => NotRun(name, "a decrypted document")),
             .. credentials.Elsewhere is { } sudo ? [$"sudo: note: {sudo} is not {SudoReset.Sudo}, so converge does not make it forget its credentials. Run sudo -k yourself before converge."] : Array.Empty<string>(),
+            .. configuration.GuestVm is null ? [] : (string[])[NotRun("guest-vm", "its own command, workstation guest-vm apply")],
         ];
         return new WorkstationConvergeReport(report, verification, notes, failure, apply ? [] : DocumentSteps.NotCompared(report));
 

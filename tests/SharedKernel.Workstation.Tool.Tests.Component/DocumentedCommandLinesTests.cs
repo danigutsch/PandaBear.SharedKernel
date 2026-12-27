@@ -57,5 +57,6 @@ public sealed class DocumentedCommandLinesTests
         configuration.MarkerFiles.ShouldNotBeNull();
         configuration.CpuPackages.ShouldNotBeNull();
         configuration.Documents.ShouldNotBeNull();
+        configuration.GuestVm.ShouldNotBeNull();
     }
 }

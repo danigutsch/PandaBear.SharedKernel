@@ -2,7 +2,7 @@ using System.Runtime.Versioning;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
-/// <summary>Tests which directories above the root of the repository <see cref="TrustedSource"/> accepts.</summary>
+/// <summary>Tests which directories above the root of the repository <c>TrustedSource</c> accepts.</summary>
 [Trait(TestTraitNames.CapabilityName, "WorkstationConfiguration")]
 [SupportedOSPlatform("linux")]
 public sealed class TrustedSourceTests

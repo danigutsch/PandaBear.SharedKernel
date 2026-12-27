@@ -3,8 +3,8 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Workstation</PackageId>
-        <Description>Convergence steps for a workstation: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory with the Git configuration, private files with decrypted values, SSH client hosts, authorized keys, the SSH listener, a container engine reached through SSH, WSL settings, files below /etc, dconf keys, the login shell and groups, systemd drop-in files, and the package for the processor, with Podman pruning, a GitHub CLI credential bridge, and the .config/sharedkernel-workstation.json declaration.</Description>
-        <PackageTags>workstation;convergence;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;wsl;firewall;shared-kernel;dotnet</PackageTags>
+        <Description>Convergence steps for a workstation: systemd user units, Windows AC power timeouts, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks, files of the home directory with the Git configuration, private files with decrypted values, SSH client hosts, authorized keys, the SSH listener, a container engine reached through SSH, WSL settings, files below /etc, dconf keys, the login shell and groups, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy, with Podman pruning, a GitHub CLI credential bridge, and the .config/sharedkernel-workstation.json declaration.</Description>
+        <PackageTags>workstation;convergence;systemd;ufw;libvirt;ssh;dotfiles;podman;hyper-v;wsl;firewall;incus;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <!-- The source-generated Windows power functions take addresses. -->
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -17,6 +17,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Workstation.Tests.Unit" />
+        <InternalsVisibleTo Include="SharedKernel.Workstation.Tool.Tests.Component" />
     </ItemGroup>
 
     <ItemGroup>
@@ -24,6 +25,7 @@
         <ProjectReference Include="..\SharedKernel.Convergence\SharedKernel.Convergence.csproj" />
         <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
         <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+        <ProjectReference Include="..\SharedKernel.Processes.OpenSsh\SharedKernel.Processes.OpenSsh.csproj" />
         <ProjectReference Include="..\SharedKernel.Results\SharedKernel.Results.csproj" />
     </ItemGroup>
 

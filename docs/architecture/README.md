@@ -374,6 +374,7 @@ flowchart TB
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Convergence[SharedKernel.Convergence]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Processes[SharedKernel.Processes]
+    SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Processes_OpenSsh[SharedKernel.Processes.OpenSsh]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Results[SharedKernel.Results]
 ```
 <!-- generated:library-dependencies:end -->

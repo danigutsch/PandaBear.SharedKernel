@@ -13,15 +13,17 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
     private readonly IProcessRunner controller;
     private readonly bool useSudo;
     private readonly DirectoryInfo scope;
+    private readonly string? proxyCommand;
     private bool disposed;
 
-    private PinnedSshRunner(SshTarget target, IExecutableResolver executables, IProcessRunner controller, bool useSudo, DirectoryInfo scope)
+    private PinnedSshRunner(SshTarget target, IExecutableResolver executables, IProcessRunner controller, bool useSudo, DirectoryInfo scope, string? proxyCommand)
     {
         this.target = target;
         this.executables = executables;
         this.controller = controller;
         this.useSudo = useSudo;
         this.scope = scope;
+        this.proxyCommand = proxyCommand;
     }
 
     /// <summary>Snapshots one independently recorded Ed25519 host entry before starting an SSH process.</summary>
@@ -34,15 +36,40 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="OperationCanceledException">Creating the transport was canceled.</exception>
     public static async Task<Result<PinnedSshRunner>> Open(
-        SshTarget target, IExecutableResolver executables, IProcessRunner controller, bool useSudo, CancellationToken cancellationToken)
+        SshTarget target, IExecutableResolver executables, IProcessRunner controller, bool useSudo, CancellationToken cancellationToken) =>
+        await Open(target, executables, controller, useSudo, [], cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Opens the transport like the other overload, over the standard input and output of a program instead of a direct connection.</summary>
+    /// <param name="target">The target, its operator-supplied public host key entry and its login identity reference.</param>
+    /// <param name="executables">Resolves controller-side OpenSSH tools.</param>
+    /// <param name="controller">Runs controller-side OpenSSH processes.</param>
+    /// <param name="useSudo">Whether to execute guest commands through noninteractive sudo.</param>
+    /// <param name="proxyCommand">
+    /// The absolute path of the program and its first arguments. The address and the port of the target follow them. Each word reaches the program
+    /// as it is: OpenSSH hands the command to the login shell, so every word is quoted, and its percent signs are escaped. Empty for a direct connection.
+    /// </param>
+    /// <param name="cancellationToken">Cancels creating the session.</param>
+    /// <returns>The transport, or a diagnostic that omits paths, addresses and keys.</returns>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    /// <exception cref="ArgumentException">The program has no absolute path, or a word is null or has a control character or a backslash, which shells quote differently.</exception>
+    /// <exception cref="OperationCanceledException">Creating the transport was canceled.</exception>
+    public static async Task<Result<PinnedSshRunner>> Open(
+        SshTarget target,
+        IExecutableResolver executables,
+        IProcessRunner controller,
+        bool useSudo,
+        IReadOnlyList<string> proxyCommand,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(executables);
         ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(proxyCommand);
+        var proxy = ProxyCommand(proxyCommand);
         cancellationToken.ThrowIfCancellationRequested();
         var staged = await SshHostPin.Stage(target, cancellationToken).ConfigureAwait(false);
         return staged.TryGetError(out var error) ? Result<PinnedSshRunner>.FromError(error)
-            : Result.Ok(new PinnedSshRunner(target, executables, controller, useSudo, staged.Value));
+            : Result.Ok(new PinnedSshRunner(target, executables, controller, useSudo, staged.Value, proxy));
     }
 
     /// <inheritdoc />
@@ -127,7 +154,8 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
         {
             "BatchMode=yes", "PreferredAuthentications=publickey", "IdentitiesOnly=yes", "IdentityAgent=none",
             "StrictHostKeyChecking=yes", "UpdateHostKeys=no", "VerifyHostKeyDNS=no", "HostKeyAlgorithms=ssh-ed25519",
-            "GlobalKnownHostsFile=none", "UserKnownHostsFile=known_hosts", "ClearAllForwardings=yes",
+            "GlobalKnownHostsFile=none", "UserKnownHostsFile=known_hosts", "KnownHostsCommand=none",
+            "ControlMaster=no", "ControlPath=none", "ClearAllForwardings=yes",
             "ConnectTimeout=15", "User=" + target.User, "Port=" + target.Port.ToString(CultureInfo.InvariantCulture),
         })
         {
@@ -135,7 +163,30 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
             info.ArgumentList.Add(option);
         }
 
+        if (proxyCommand is not null)
+        {
+            info.ArgumentList.Add("-o");
+            info.ArgumentList.Add("ProxyCommand=" + proxyCommand);
+        }
+
         return info;
+    }
+
+    private static string? ProxyCommand(IReadOnlyList<string> words)
+    {
+        if (words.Count == 0)
+        {
+            return null;
+        }
+
+        if (words.Any(static word => word is null || word.Contains('\\', StringComparison.Ordinal) || word.Any(char.IsControl)) || words[0] is not ['/', ..])
+        {
+            throw new ArgumentException("Supply the absolute path of the proxy program and arguments without control characters and backslashes.", nameof(words));
+        }
+
+        var quoted = words.Select(static word =>
+            $"'{word.Replace("'", "'\\''", StringComparison.Ordinal).Replace("%", "%%", StringComparison.Ordinal)}'");
+        return string.Join(' ', quoted) + " %h %p";
     }
 
     private string Resolve(string executable) => executables.Find(executable) is { } path && Path.IsPathFullyQualified(path)

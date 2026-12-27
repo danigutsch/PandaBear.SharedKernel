@@ -31,6 +31,26 @@ internal sealed class ToolHost
     /// <summary>Gets what sends a notification, or <see langword="null"/> for the default.</summary>
     public HttpMessageHandler? NotificationHandler { get; init; }
 
+    /// <summary>Gets what opens standard output for bytes.</summary>
+    public required Func<Stream> OpenOutput { get; init; }
+
+    /// <summary>Gets the program, and its first arguments, that start this tool again.</summary>
+    public required IReadOnlyList<string> Self { get; init; }
+
+    /// <summary>Gets what sends the requests to GitHub, or <see langword="null"/> for the default.</summary>
+    public HttpMessageHandler? GitHubHandler { get; init; }
+
+    /// <summary>Returns the program, and its first arguments, that start this tool again.</summary>
+    /// <param name="processPath">The program of this process, which is the host <c>dotnet</c> for a local tool.</param>
+    /// <param name="directory">The directory of the assembly of this tool.</param>
+    /// <exception cref="InvalidOperationException">The system does not name the program of this process.</exception>
+    public static IReadOnlyList<string> SelfCommand(string? processPath, string directory) => processPath switch
+    {
+        null => throw new InvalidOperationException("The path of this program is unknown."),
+        _ when Path.GetFileNameWithoutExtension(processPath) == "dotnet" => [processPath, Path.Combine(directory, $"{typeof(ToolHost).Assembly.GetName().Name}.dll")],
+        _ => [processPath],
+    };
+
     /// <summary>Returns the host that runs this process.</summary>
     public static ToolHost Current() => new()
     {
@@ -39,6 +59,8 @@ internal sealed class ToolHost
         FindSops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
         Executables = PathExecutableResolver.Default,
         PackageObserver = new BoundedProcessRunner(),
+        OpenOutput = static () => Console.OpenStandardOutput(),
+        Self = SelfCommand(Environment.ProcessPath, AppContext.BaseDirectory),
         Replace = static (launch, argumentCount) =>
         {
             if (!OperatingSystem.IsLinux())

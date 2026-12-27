@@ -39,7 +39,7 @@ internal static class WorkstationCommandLine
         root.Subcommands.Add(SshListenerCommand.Create(workingDirectory, host));
         root.Subcommands.Add(EngineCommand.Create(workingDirectory, host));
         root.Subcommands.Add(WslCommand.Create(workingDirectory, toolHost));
-        foreach (var command in HostCommands.Create(workingDirectory, host))
+        foreach (var command in HostCommands.Create(workingDirectory, toolHost))
         {
             root.Subcommands.Add(command);
         }

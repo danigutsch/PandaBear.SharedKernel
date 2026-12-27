@@ -1,0 +1,338 @@
+using System.Runtime.Versioning;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests a whole run of <see cref="GuestVmSteps"/>: what it changes, in which order, and what stops it.</summary>
+[Trait(TestTraitNames.CapabilityName, "Converge")]
+[SupportedOSPlatform("linux")]
+public sealed class GuestVmStepsTests
+{
+    [LinuxFact]
+    public async Task Apply_creates_the_guest_in_order_and_derives_every_address_from_the_bridge()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        string[] expected =
+        [
+            "lvcreate --wipesignatures n -L 100GiB -n sandbox vg0",
+            "cryptsetup luksFormat --batch-mode --type luks2 --key-file /etc/sandbox-vm/luks.key /dev/vg0/sandbox",
+            "cryptsetup open --key-file /etc/sandbox-vm/luks.key /dev/vg0/sandbox sandbox-vm",
+            "incus storage create sandbox zfs source=/dev/mapper/sandbox-vm",
+            "incus storage volume create sandbox sandbox-persist",
+            "incus network create sandboxbr0 ipv4.address=172.30.5.1/24 ipv4.nat=false ipv6.address=none raw.dnsmasq=port=0",
+            "ufw allow in on sandboxbr0 to any port 67 proto udp",
+            "ufw allow in on sandboxbr0 to any port 3128 proto tcp",
+            "incus network acl create sandbox",
+            "systemctl restart guest-sandbox-proxy.service",
+            "incus init images:debian/13/cloud sandbox --vm --no-profiles --storage sandbox",
+            "incus start sandbox",
+            "incus config set sandbox security.protection.delete=true",
+        ];
+        host.Changes.Among(expected).ShouldBe(expected);
+        host.Command("incus config device add sandbox eth0").Arguments.ShouldBe(
+        [
+            "config", "device", "add", "sandbox", "eth0", "nic", "network=sandboxbr0", "name=eth0", "ipv4.address=172.30.5.10",
+            "security.mac_filtering=true", "security.ipv4_filtering=true", "security.ipv6_filtering=true", "security.acls=sandbox",
+            "security.acls.default.egress.action=reject", "security.acls.default.ingress.action=reject",
+        ]);
+        host.Read("etc/squid/guest-sandbox.conf").ShouldNotBeNull().ShouldContain("http_port 172.30.5.1:3128\n", StringComparison.Ordinal);
+        host.Read("etc/crypttab").ShouldBe("sandbox-vm UUID=11111111-2222-3333-4444-555555555555 /etc/sandbox-vm/luks.key luks,nofail\n");
+    }
+
+    [LinuxFact]
+    public async Task The_cloud_init_data_gets_every_variable_and_the_included_file()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        await host.Apply();
+
+        // Assert
+        host.Command("incus config set sandbox cloud-init.user-data=").Arguments[^1].ShouldBe(
+            $"""
+            cloud-init.user-data=#cloud-config
+            users: [worker]
+            key: ssh-ed25519 {SshKeys.Ed25519(9)}
+            proxy: http://172.30.5.1:3128
+            domains: ["packages.example.org","*.cdn.example.org","registry.example.org"]
+            mount: /persist
+            vendor: |
+              first line
+
+              last line
+
+            """);
+    }
+
+    [LinuxFact]
+    public async Task A_converged_host_has_nothing_left_to_do()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.PlannedCount.ShouldBe(0, report.Problems());
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Changes.Length.ShouldBe(before);
+    }
+
+    [LinuxFact]
+    public async Task A_plan_of_a_fresh_host_names_every_change_and_makes_none()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.IsBlocked.ShouldBeFalse(report.Problems());
+        report.Steps.Where(static step => step.Observed.PlannedChanges.Count > 0).Select(static step => step.Name)
+            .ShouldBe(["volume", "storage", "bridge", "firewall", "access", "proxy", "key", "machine", "host-key"]);
+        host.Changes.ShouldBeEmpty();
+        Directory.Exists(host.Access).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task Routes_that_cannot_be_listed_stop_the_run_before_any_change()
+    {
+        // Arrange
+        using GuestScenario host = new() { Routes = null };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.Steps.First(static step => step.Observed.Kind == ObservationKind.Blocked).Observed.Reason
+            .ShouldBe("The list of the routes failed with exit code 2. Cannot open netlink socket");
+        host.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_source_that_another_account_can_change_stops_the_run_before_any_program()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.OpenSource("files/cloud-init.yaml");
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.Steps[0].Observed.Kind.ShouldBe(ObservationKind.Blocked);
+        host.Commands.ShouldBeEmpty();
+        host.Observer.Runs.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("usr/sbin/cryptsetup", "volume")]
+    [InlineData("usr/bin/incus", "storage")]
+    [InlineData("usr/sbin/ufw", "firewall")]
+    [InlineData("usr/sbin/squid", "proxy")]
+    [InlineData("usr/bin/ssh-keygen", "key")]
+    public async Task A_step_without_its_program_says_what_to_install(string program, string step)
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Remove(program);
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        var blocked = report.Steps.First(static candidate => candidate.Observed.Kind == ObservationKind.Blocked);
+        blocked.Name.ShouldBe(step);
+        blocked.Observed.Reason.ShouldBe($"Install /{program} first. The syspackages tool can install the package that has it.");
+    }
+
+    [LinuxFact]
+    public async Task A_bridge_that_has_an_address_keeps_it()
+    {
+        // Arrange
+        using GuestScenario host = new(GuestSettings.With("network.address", null));
+        await host.Apply();
+        host.Objects["/1.0/networks/sandboxbr0"]["config"]!["ipv4.address"]!.GetValue<string>().ShouldBe("10.20.30.1/24");
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Changes.Length.ShouldBe(before);
+        host.Read("etc/squid/guest-sandbox.conf").ShouldNotBeNull().ShouldContain("acl guest src 10.20.30.10\n", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_bridge_with_another_address_than_the_declared_one_stops_the_run()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/networks/sandboxbr0"]["config"]!["ipv4.address"] = "172.30.6.1/24";
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("access").ShouldBe(
+            "The bridge sandboxbr0 has the address 172.30.6.1/24, not the declared 172.30.5.1/24. Remove guestVm.network.address to keep the bridge, or remove the guest and the bridge.");
+    }
+
+    [LinuxFact]
+    public async Task A_declared_range_that_a_route_uses_creates_no_bridge()
+    {
+        // Arrange
+        using GuestScenario host = new() { Routes = """[{ "dst": "172.30.0.0/16", "dev": "vpn0" }]""" };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("bridge").ShouldStartWith(
+            "guestVm.network.address 172.30.5.1/24 is not free, because the route 172.30.0.0/16 on vpn0 overlaps its range.", StringComparison.Ordinal);
+        host.Changes.ShouldNotContain(static line => line.StartsWith("incus network ", StringComparison.Ordinal));
+    }
+
+    [LinuxFact]
+    public async Task A_bridge_that_the_provider_cannot_place_is_not_attempted()
+    {
+        // Arrange
+        using GuestScenario host = new(GuestSettings.With("network.address", null)) { Routes = """[{ "dst": "10.0.0.0/8", "dev": "vpn0" }]""" };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("bridge").ShouldStartWith(
+            "Incus cannot choose a range for the bridge sandboxbr0, because the route 10.0.0.0/8 on vpn0 contains every range", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_bridge_that_the_provider_could_not_place_is_explained()
+    {
+        // Arrange
+        using GuestScenario host = new(GuestSettings.With("network.address", null));
+        host.Answers = static line => line.StartsWith("incus network create ", StringComparison.Ordinal)
+            ? new ProcessOutput(1, string.Empty, "Error: Failed to automatically find an unused IPv4 subnet, manual configuration required")
+            : null;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.FailureOf("bridge").ShouldContain("because a route that Incus reads contains every range that it chooses from", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_route_inside_the_range_of_a_present_bridge_stops_the_run_before_root_is_asked()
+    {
+        // Arrange
+        using GuestScenario host = new() { Routes = """[{ "dst": "172.30.5.0/24", "dev": "sandboxbr0" }, { "dst": "172.30.5.0/25", "dev": "vpn0" }]""" };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("range").ShouldStartWith(
+            "The route 172.30.5.0/25 on vpn0 takes traffic of the range 172.30.5.0/24 of the bridge sandboxbr0.", StringComparison.Ordinal);
+        host.Commands.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_wider_route_over_the_bridge_is_only_a_note()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Routes = """[{ "dst": "172.30.5.0/24", "dev": "sandboxbr0" }, { "dst": "172.16.0.0/12", "dev": "vpn0" }]""";
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Notes.ShouldHaveSingleItem().ShouldStartWith("The route 172.16.0.0/12 on vpn0 contains the range", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_guest_that_holds_another_address_stops_the_run()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["devices"]!["eth0"]!["ipv4.address"] = "172.30.9.10";
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("access").ShouldStartWith(
+            "The guest sandbox has the address 172.30.9.10, but the bridge sandboxbr0 (172.30.5.0/24) gives it 172.30.5.10. Create the guest again: Run 'sudo incus config set sandbox security.protection.delete=false'",
+            StringComparison.Ordinal);
+        host.Changes.Length.ShouldBe(before);
+    }
+
+    [LinuxFact]
+    public async Task The_network_rules_are_replaced_unless_they_are_exactly_the_two_derived_ones()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/network-acls/sandbox"]["egress"]!.AsArray().Add(new System.Text.Json.Nodes.JsonObject { ["action"] = "allow", ["destination"] = "0.0.0.0/0\u001b[2J" });
+
+        // Act
+        var plan = await host.Plan();
+        var apply = await host.Apply();
+
+        // Assert
+        plan.Step("access").Observed.Descriptions().ShouldBe(
+            ["let the network ACL sandbox allow only the proxy at 172.30.5.1:3128 out and SSH from 172.30.5.1 in, and remove egress action=allow destination=0.0.0.0/0\\u001B[2J"]);
+        apply.IsComplete.ShouldBeTrue(apply.Problems());
+        host.Objects["/1.0/network-acls/sandbox"]["egress"]!.AsArray().Count.ShouldBe(1);
+    }
+
+    [LinuxFact]
+    public async Task The_default_proxy_service_is_disabled_before_the_dedicated_one_starts()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Units.Add("squid.service");
+
+        // Act
+        await host.Apply();
+
+        // Assert
+        string[] expected =
+        [
+            "systemctl disable --now squid.service",
+            "systemctl enable guest-sandbox-proxy.service",
+            "systemctl restart guest-sandbox-proxy.service",
+        ];
+        host.Changes.Among(expected).ShouldBe(expected);
+        host.Units.ShouldBe(["guest-sandbox-proxy.service"]);
+    }
+
+    [LinuxFact]
+    public async Task What_a_failed_program_says_is_shown_escaped()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Answers = static line => line == "incus query /1.0/storage-pools" ? new ProcessOutput(1, string.Empty, "bad\u001b]0;title\u0007\nnext \u202e") : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("storage").ShouldBe(
+            "'incus query /1.0/storage-pools' failed with exit code 1, so nothing was changed. bad\\u001B]0;title\\u0007\\u000Anext \\u202E");
+    }
+}

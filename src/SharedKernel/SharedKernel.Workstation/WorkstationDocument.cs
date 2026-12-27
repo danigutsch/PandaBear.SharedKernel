@@ -24,6 +24,7 @@ namespace SharedKernel.Workstation;
 /// <param name="MarkerFiles">The empty files whose presence is a setting.</param>
 /// <param name="CpuPackages">The microcode package for the processor.</param>
 /// <param name="Documents">The encrypted files that have the documents of other sections.</param>
+/// <param name="GuestVm">The virtual machine whose network leaves the host only through a proxy.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -47,4 +48,5 @@ internal sealed record WorkstationDocument(
     SystemdDropInsDeclaration? SystemdDropIns = null,
     MarkerFilesDeclaration? MarkerFiles = null,
     CpuPackagesDeclaration? CpuPackages = null,
-    DocumentsDeclaration? Documents = null);
+    DocumentsDeclaration? Documents = null,
+    GuestVmDeclaration? GuestVm = null);

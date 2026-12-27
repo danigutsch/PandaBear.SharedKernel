@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using SharedKernel.Processes;
 
@@ -41,6 +42,17 @@ public sealed class WorkstationHost
 
     /// <summary>Gets the directory that holds the files of the system.</summary>
     public string SystemRoot { get; init; } = "/";
+
+    /// <summary>Gets what returns the IPv4 addresses of a network interface with their prefixes.</summary>
+    internal Func<string, IReadOnlyList<string>> InterfaceAddresses { get; init; } = GuestInterfaces.Addresses;
+
+    /// <summary>Gets what checks that a guest accepts a connection through a network interface, or throws an <see cref="IOException"/>.</summary>
+    internal Func<string, string, int, CancellationToken, Task> ProbeGuest { get; init; } = static async (device, address, port, cancellationToken) =>
+    {
+        var connection = GuestConnection.Parse(device, address, port.ToString(CultureInfo.InvariantCulture))
+            ?? throw new InvalidOperationException("The address of the guest is not valid.");
+        using var socket = await connection.Open(cancellationToken).ConfigureAwait(false);
+    };
 
     /// <summary>Returns the host that runs this process.</summary>
     public static WorkstationHost Current() => new()

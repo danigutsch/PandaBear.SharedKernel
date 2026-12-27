@@ -1,0 +1,253 @@
+using System.Runtime.Versioning;
+using System.Text.Json.Nodes;
+
+namespace SharedKernel.Workstation.Tests.Unit;
+
+/// <summary>Tests how a run creates and starts the guest and records its host key, whatever the guest answers.</summary>
+[Trait(TestTraitNames.CapabilityName, "Converge")]
+[SupportedOSPlatform("linux")]
+public sealed class GuestMachineTests
+{
+    private const string Record = "known_hosts";
+
+    [LinuxFact]
+    public async Task The_host_key_is_recorded_owner_only_and_the_change_needs_elevation()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.Step("host-key").Executions.ShouldHaveSingleItem().Privilege.ShouldBe(ChangePrivilege.Elevated);
+        var file = Path.Join(host.Access, Record);
+        var record = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        record.ShouldBe($"172.30.5.10 ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        File.GetUnixFileMode(file).ShouldBe(HomeFileModes.OwnerOnly);
+        File.GetUnixFileMode(host.Access).ShouldBe(HomeFileModes.OwnerOnlyDirectory);
+    }
+
+    [LinuxFact]
+    public async Task A_new_host_key_of_the_guest_replaces_the_recorded_one_and_both_are_named()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.HostKey = $"ssh-ed25519 {SshKeys.Ed25519(2)}\n";
+
+        // Act
+        var plan = await host.Plan();
+        var apply = await host.Apply();
+
+        // Assert
+        var change = plan.Step("host-key").Observed.Descriptions().ShouldHaveSingleItem();
+        change.ShouldStartWith("replace the recorded SSH host key of the guest sandbox (SHA256:", StringComparison.Ordinal);
+        change.Split("SHA256:").Length.ShouldBe(3);
+        apply.IsComplete.ShouldBeTrue(apply.Problems());
+        var record = await File.ReadAllTextAsync(Path.Join(host.Access, Record), TestContext.Current.CancellationToken);
+        record.ShouldContain(SshKeys.Ed25519(2), StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task The_host_key_is_read_only_after_the_first_start_has_ended()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.FirstBoot.Clear();
+        host.FirstBoot.Enqueue(new ProcessOutput(1, string.Empty, "Error: the agent is not running"));
+        host.FirstBoot.Enqueue(GuestScenario.Status("not started"));
+        host.FirstBoot.Enqueue(GuestScenario.Status("running"));
+        host.FirstBoot.Enqueue(GuestScenario.Status("done"));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        var asked = host.Commands.Where(static line => line.StartsWith("timeout ", StringComparison.Ordinal)).ToArray();
+        asked.Skip(1).TakeWhile(static line => line.EndsWith("cloud-init status", StringComparison.Ordinal)).Count().ShouldBe(4);
+        asked[5].ShouldEndWith("ssh_host_ed25519_key.pub", StringComparison.Ordinal);
+        asked[0].ShouldStartWith("timeout --signal=TERM --kill-after=2 15 /usr/bin/incus exec sandbox -- ", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("error - done", true)]
+    [InlineData("error - running", false)]
+    [InlineData("error - \u001b[2J", false)]
+    [InlineData(null, false)]
+    public async Task An_error_of_the_first_start_is_final_only_when_it_has_ended(string? extended, bool isComplete)
+    {
+        // Arrange
+        using GuestScenario host = new() { Patience = Short };
+        host.FirstBoot.Clear();
+        host.FirstBoot.Enqueue(GuestScenario.Status("error", extended));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBe(isComplete, report.Problems());
+        report.Problems().ShouldNotContain('\u001b');
+    }
+
+    [LinuxFact]
+    public async Task An_image_without_cloud_init_is_noted()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.FirstBoot.Clear();
+        host.FirstBoot.Enqueue(new ProcessOutput(127, string.Empty, "Error: Command not found"));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Notes.ShouldContain("The image of the guest sandbox has no cloud-init, so nothing replaces its host key during the first start.");
+    }
+
+    [LinuxFact]
+    public async Task A_guest_that_never_answers_holds_neither_a_plan_nor_an_apply()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Hangs = true;
+        host.Patience = Short;
+
+        // Act
+        var plan = await host.Plan();
+        var apply = await host.Apply();
+
+        // Assert
+        plan.Step("host-key").Observed.Descriptions().ShouldHaveSingleItem().ShouldEndWith("once the guest answers", StringComparison.Ordinal);
+        apply.FailureOf("host-key").ShouldContain("did not finish its first start within", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_program_of_root_that_cannot_be_ended_counts_as_no_answer()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Answers = static line => line.StartsWith("timeout ", StringComparison.Ordinal) ? throw new AggregateException("Not every process could be ended.") : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Step("host-key").Observed.Descriptions().ShouldHaveSingleItem().ShouldEndWith("once the guest answers", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData(125, "timeout failed on this host")]
+    [InlineData(126, "/usr/bin/incus cannot be run on this host")]
+    public async Task A_command_that_the_host_cannot_run_in_the_guest_is_named_at_once(int exitCode, string problem)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Answers = line => line.StartsWith("timeout ", StringComparison.Ordinal) ? new ProcessOutput(exitCode, string.Empty) : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("host-key").ShouldContain(problem, StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("ssh-rsa AAAA")]
+    [InlineData("ssh-ed25519 AAAA")]
+    [InlineData("KEY\nother ssh-ed25519 KEY")]
+    [InlineData("KEY \u001b[2J")]
+    [InlineData("KEY comment more")]
+    public async Task Anything_but_one_ed25519_key_is_never_recorded(string answer)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(answer);
+        using GuestScenario host = new() { HostKey = answer.Replace("KEY", $"ssh-ed25519 {SshKeys.Ed25519(1)}", StringComparison.Ordinal) };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("host-key").ShouldEndWith("The guest did not return one ed25519 host public key.", StringComparison.Ordinal);
+        File.Exists(Path.Join(host.Access, Record)).ShouldBeFalse();
+    }
+
+    [LinuxFact]
+    public async Task A_guest_without_protection_is_reported_as_incomplete()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Answers = static line => line == "incus start sandbox" ? new ProcessOutput(1, string.Empty, "Error: no memory") : null;
+        await host.Apply();
+        host.Answers = static _ => null;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        host.Changes.ShouldNotContain(static line => line.EndsWith("security.protection.delete=true", StringComparison.Ordinal));
+        report.BlockedReason("machine").ShouldStartWith("The guest sandbox is incomplete, because an earlier creation stopped part way.", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_stopped_guest_is_started_by_an_apply()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["status"] = "Stopped";
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Changes[^1].ShouldBe("incus start sandbox");
+    }
+
+    [LinuxFact]
+    public async Task An_image_with_another_fingerprint_never_starts()
+    {
+        // Arrange
+        using GuestScenario host = new(GuestSettings.With("incus.fingerprint", $"\"{new string('b', 64)}\""));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        host.Changes.ShouldContain($"incus init images:{new string('b', 64)} sandbox --vm --no-profiles --storage sandbox");
+        report.FailureOf("machine").ShouldContain("and not the declared one, so the guest was not started.", StringComparison.Ordinal);
+        host.Changes.ShouldNotContain("incus start sandbox");
+    }
+
+    [LinuxFact]
+    public async Task An_answer_of_another_shape_is_not_taken_as_a_missing_guest()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"] = new JsonObject { ["error"] = "\u001b[2J" };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.Problems().ShouldContain("'incus query /1.0/instances/sandbox' did not answer in the form of the REST API of Incus", StringComparison.Ordinal);
+        report.Problems().ShouldNotContain('\u001b');
+    }
+
+    [LinuxFact]
+    public async Task A_host_key_pair_that_lost_a_file_is_not_replaced()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        File.Delete(Path.Join(host.Access, "ssh_ed25519.pub"));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("key").ShouldStartWith("~/.secrets/sandbox-vm must have both ssh_ed25519 and ssh_ed25519.pub", StringComparison.Ordinal);
+    }
+
+    private static GuestPatience Short => new(TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(5));
+}

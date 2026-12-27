@@ -256,4 +256,18 @@ public sealed class WorkstationConvergeTests
         report.Run.Steps.ShouldHaveSingleItem().Observed.Reason.ShouldBe("The rules are for one WSL distribution. Name it with --distribution.");
         host.Commands.ShouldBeEmpty();
     }
+
+    [LinuxFact]
+    public async Task The_guest_is_named_and_not_run()
+    {
+        // Arrange
+        using ConvergeScenario host = new($""" "guestVm": {GuestSettings.With(string.Empty, null)} """);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Run.Steps.ShouldBeEmpty();
+        report.Notes.ShouldBe(["guest-vm: not run by converge, because it needs its own command, workstation guest-vm apply"]);
+    }
 }
