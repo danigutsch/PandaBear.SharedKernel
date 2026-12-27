@@ -1127,14 +1127,16 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
 - **Present bridge or guest.** The command compares the isolation of a bridge and a guest that exist with that of new ones: the settings of the bridge with
   its network rules and tunnels, and of the guest the network rules, the default actions, the address filters, the profiles, and every setting that starts with `raw.`. A guest has only the
   network device and the three disks that this command gives it. A difference stops the run and is named, and the command does not change it.
-- **Firewall.** ufw must be active, because the network of the host is open without it. Three ufw rules follow from the bridge and the port of the proxy: they allow DHCP and
+- **Firewall.** ufw must be active and refuse incoming traffic by default, because the network of the host is open without it. Three ufw rules follow from the bridge and the port of the proxy: they allow DHCP and
   the proxy, and refuse everything else that comes in on the bridge. The command puts them before every rule that could let the guest in, also before one like `ufw allow 53`, and
   puts them back when such a rule comes first later. They need no entry in `ufw`, and that section leaves the bridge to them.
+  A rule that is right stays where it is. ufw cannot move a rule, so one that must move is missing for a moment, and a failure says whether it is back. A row of ufw
+  before these rules that the command does not understand stops the run.
 - **Network rules.** The provider refuses everything else between the guest and the network, and the command sets its rules back to exactly two. The provider always lets the
   guest ask the host for DNS and DHCP, whatever the rules say, so only ufw keeps the guest from a name server on the host.
 - **Proxy.** It runs as its own unit, `guest-<name>-proxy.service`. The unit `squid.service` of the package, which would listen on every address, is turned off.
   It allows only names: a request for an IP address is refused, and squid looks up no name for an address. It also refuses an
-  allowed name that leads to a loopback, private, shared, or link-local address or into the network of the bridge, and a name that has no address. The unit can write only to the directories of squid.
+  allowed name that leads to a loopback, private, shared, link-local, reserved, or multicast address, to one that NAT64 or 6to4 translates, or into the network of the bridge, and a name that has no address. The unit can write only to the directories of squid.
   The access log in `/var/log/squid` grows with every request of the guest, so set up its rotation. A rotation that comes with squid does not signal this unit.
 - **Guest.** It is protected against deletion only after it started. A guest without that protection is one whose creation stopped, and the
   command says how to delete it. A changed image, size, or cloud-init file does not change a guest that exists.

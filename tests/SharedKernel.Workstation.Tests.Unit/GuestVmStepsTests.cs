@@ -461,6 +461,129 @@ public sealed class GuestVmStepsTests
         host.Firewall.ShouldBe([row]);
     }
 
+    [LinuxTheory]
+    [InlineData("3128/tcp", "3128/tcp (v6)", "ufw prepend allow in on sandboxbr0 to any port 3128 proto tcp")]
+    [InlineData("67/udp", "67/udp (v6)", "ufw prepend allow in on sandboxbr0 to any port 67 proto udp")]
+    [InlineData("Anywhere (v6)", null, "ufw prepend deny in on sandboxbr0")]
+    public async Task Only_the_missing_rule_is_added_while_the_others_are_right(string target, string? further, string command)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Firewall.RemoveAll(row => row.StartsWith(target + " on", StringComparison.Ordinal) || (further is not null && row.StartsWith(further, StringComparison.Ordinal)));
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Changes[before..].ShouldBe([command]);
+    }
+
+    [LinuxFact]
+    public async Task An_allowing_rule_below_the_refusing_one_moves_alone()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Reverse(1, 2);
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        host.Changes[before..].ShouldBe(
+            ["ufw delete allow in on sandboxbr0 to any port 3128 proto tcp", "ufw prepend allow in on sandboxbr0 to any port 3128 proto tcp"]);
+    }
+
+    [LinuxTheory]
+    [InlineData("ufw prepend deny", "The rule 'deny in on sandboxbr0' is present, but not before every other one. Run this command again.")]
+    [InlineData("ufw ", "The rule 'deny in on sandboxbr0' may be missing. Add it with 'sudo ufw prepend deny in on sandboxbr0'.")]
+    public async Task A_refusing_rule_that_cannot_move_is_added_back_and_the_message_names_the_state(string failing, string state)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(failing);
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Insert(0, "53 ALLOW Anywhere");
+        host.Answers = line => line.StartsWith(failing, StringComparison.Ordinal) && line.Contains("deny", StringComparison.Ordinal) && !line.StartsWith("ufw delete ", StringComparison.Ordinal)
+            ? new ProcessOutput(1, string.Empty, "ERROR: problem running")
+            : null;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.FailureOf("firewall").ShouldEndWith(state, StringComparison.Ordinal);
+        host.Firewall.Contains("Anywhere on sandboxbr0 DENY Anywhere").ShouldBe(failing != "ufw ");
+    }
+
+    [LinuxFact]
+    public async Task A_canceled_run_never_ends_between_the_removal_and_the_return_of_the_refusing_rule()
+    {
+        // Arrange
+        using CancellationTokenSource source = new();
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Insert(0, "53 ALLOW Anywhere");
+        host.Cancellation = source.Token;
+        host.Answers = line =>
+        {
+            if (line == "ufw delete deny in on sandboxbr0")
+            {
+                source.Cancel();
+            }
+
+            return null;
+        };
+        Func<Task> apply = async () => await host.Apply();
+
+        // Act
+        await apply.ShouldThrow<OperationCanceledException>();
+
+        // Assert
+        host.Firewall[0].ShouldBe("Anywhere on sandboxbr0 DENY Anywhere");
+    }
+
+    [LinuxTheory]
+    [InlineData("deny", true)]
+    [InlineData("reject", true)]
+    [InlineData("allow", false)]
+    [InlineData("\u001b[2J", false)]
+    public async Task Incoming_traffic_that_no_rule_names_must_be_refused(string policy, bool isRight)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.FirewallPolicy = policy;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.IsBlocked.ShouldBe(!isRight);
+        report.Step("firewall").Observed.Reason.ShouldBe(isRight
+            ? null
+            : "ufw does not refuse incoming traffic by default, so traffic that no rule names, also over IPv6, reaches the host. Allow what you use first, such as SSH. Then run 'sudo ufw default deny incoming' and this command again.");
+    }
+
+    [LinuxTheory]
+    [InlineData(0, true)]
+    [InlineData(4, true)]
+    [InlineData(6, false)]
+    public async Task A_row_that_is_not_understood_stops_the_run_before_the_refusing_rule_only(int index, bool isBlocked)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Insert(index, "53/udp BLOCK Anywhere");
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Step("firewall").Observed.Reason.ShouldBe(isBlocked
+            ? "ufw prints the rule '53/udp BLOCK Anywhere' before 'deny in on sandboxbr0', and it is not understood, so it may let the guest in. Move it behind that rule or delete it, and run this command again."
+            : null);
+    }
+
     [LinuxFact]
     public async Task A_rule_that_ufw_did_not_put_first_fails_the_run()
     {

@@ -354,6 +354,7 @@ public sealed class GuestVmCommandTests
     [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "secrets": "read" }, "repository_selection": "selected", "repositories": [{ "name": "example-repo" }] }""")]
     [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write" }, "repository_selection": "selected", "repositories": [{ "name": "other" }] }""")]
     [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "read" }, "repository_selection": "selected" }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "read" }, "repository_selection": "selected", "repositories": [] }""")]
     public async Task A_token_that_can_do_more_than_requested_is_not_delivered(string answer)
     {
         // Arrange

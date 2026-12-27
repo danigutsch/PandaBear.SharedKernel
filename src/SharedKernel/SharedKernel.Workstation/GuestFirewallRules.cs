@@ -20,35 +20,54 @@ internal sealed class GuestFirewallRules(string bridge, int proxyPort)
     /// <summary>Gets the rules in the order that they must have, as the arguments of ufw.</summary>
     public IEnumerable<string> Commands => _rules.Select(static rule => rule.Command);
 
+    /// <summary>Gets the rule that refuses what the other two do not allow.</summary>
+    public string Refusal => _rules[^1].Command;
+
     /// <summary>
     /// Reports whether the guest reaches the proxy and nothing else, whatever other rules there are: both allowing rules come before the refusing
-    /// one, and no other rule before it lets anything in on the bridge. Without the refusing rule for IPv6 there is no such rule for IPv6 at all.
+    /// one, and no other rule before it lets anything in on the bridge. For IPv6 the refusing rule is needed as soon as ufw has any rule for it.
     /// </summary>
     /// <param name="status">The output of <c>ufw status</c>.</param>
-    public bool AreFirst(string status)
-    {
-        var rows = Rows(status);
-        return HoldBeforeOthers([.. rows.Where(static row => !row.IsIpv6)], isNeeded: true) && HoldBeforeOthers([.. rows.Where(static row => row.IsIpv6)], isNeeded: false);
-    }
+    public bool AreFirst(string status) => Changes(status).Count == 0;
 
     /// <summary>
-    /// Returns the commands that put the rules first. ufw does not move a rule that it has, so such a rule is deleted right before it is added. The
-    /// refusing rule goes first, so that the guest reaches less and not more while the other two follow.
+    /// Returns the rules to put first, and whether ufw has each already. ufw does not move a rule that it has, so such a rule must be deleted before
+    /// it is added. The refusing rule comes first and stays when it is right, so that the guest reaches less and not more meanwhile.
     /// </summary>
     /// <param name="status">The output of <c>ufw status</c>.</param>
-    public IEnumerable<string[]> Changes(string status)
+    public IReadOnlyList<(string Command, bool IsPresent)> Changes(string status)
     {
         var rows = Rows(status);
-        foreach (var rule in _rules.Reverse())
+        UfwRow[] ipv4 = [.. rows.Where(static row => !row.IsIpv6)];
+        UfwRow[] ipv6 = [.. rows.Where(static row => row.IsIpv6)];
+        var refusal = Array.FindIndex(ipv4, IsRefusal);
+        var isBehind = IsBehindOpening(ipv4) || IsBehindOpening(ipv6);
+        List<(string Command, bool IsPresent)> changes = [];
+        if (isBehind || refusal < 0 || (ipv6.Length > 0 && !ipv6.Any(IsRefusal)))
         {
-            string[] arguments = rule.Command.Split(' ');
-            if (rows.Any(row => Is(row, rule)))
-            {
-                yield return ["delete", .. arguments];
-            }
-
-            yield return ["prepend", .. arguments];
+            changes.Add((Refusal, isBehind));
         }
+
+        var first = isBehind || refusal < 0 ? 0 : refusal;
+        foreach (var rule in _rules[..^1].Reverse())
+        {
+            var index = Array.FindIndex(ipv4, row => Is(row, rule));
+            if (index < 0 || index >= first)
+            {
+                changes.Add((rule.Command, index >= 0));
+            }
+        }
+
+        return changes;
+    }
+
+    /// <summary>Returns the first row before a refusing rule that is not understood and could let the guest in, or <see langword="null"/>.</summary>
+    /// <param name="status">The output of <c>ufw status</c>.</param>
+    public string? Unknown(string status)
+    {
+        string[] lines = [.. UfwRows.Lines(status).Where(static line => line is not ("" or "To Action From" or ['-', '-', ..]) && !line.StartsWith("Status: ", StringComparison.Ordinal))];
+        var last = Array.FindLastIndex(lines, line => UfwRow.FromStatus(line) is { IsIncoming: true } row && IsRefusal(row));
+        return lines.Take(Math.Max(last, 0)).FirstOrDefault(static line => UfwRow.FromStatus(line) is null);
     }
 
     /// <summary>
@@ -66,13 +85,10 @@ internal sealed class GuestFirewallRules(string bridge, int proxyPort)
     private static bool IsFor(UfwRow row, string traffic) =>
         string.Join(' ', row.Text.Split(' ').Where(static word => word is not ['(', ..])) == $"{traffic} {row.Action.ToUpperInvariant()} {UfwRow.Anywhere}";
 
-    private bool HoldBeforeOthers(UfwRow[] rows, bool isNeeded)
-    {
-        var refusal = Array.FindIndex(rows, row => Is(row, _rules[^1]));
-        var earlier = refusal < 0 ? rows : rows[..refusal];
-        return (!isNeeded || (refusal >= 0 && _rules[..^1].All(rule => earlier.Any(row => Is(row, rule)))))
-            && earlier.All(row => !IsOpening(row) || _rules.Any(rule => Is(row, rule)));
-    }
+    private bool IsRefusal(UfwRow row) => Is(row, _rules[^1]);
+
+    private bool IsBehindOpening(UfwRow[] rows) =>
+        rows[..Math.Max(Array.FindIndex(rows, IsRefusal), 0)].Any(row => IsOpening(row) && !_rules.Any(rule => Is(row, rule)));
 
     // WHY: A name that ends with a plus sign stands for every interface that starts like it.
     private bool IsOpening(UfwRow row) => row.Action is "allow" or "limit"

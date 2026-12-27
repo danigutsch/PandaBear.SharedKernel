@@ -256,12 +256,14 @@ public sealed class GuestVolumeTests
         host.Read("etc/crypttab").ShouldBe(Present + "sandbox-vm UUID=11111111-2222-3333-4444-555555555555 /etc/sandbox-vm/luks.key luks,nofail\n");
     }
 
-    [LinuxFact]
-    public async Task A_table_that_only_root_can_read_must_be_text()
+    [LinuxTheory]
+    [InlineData((byte)0xFF)]
+    [InlineData((byte)0xC3)]
+    public async Task A_table_that_only_root_can_read_must_be_text(byte invalid)
     {
         // Arrange
         using GuestScenario host = new();
-        host.Write("etc/crypttab", "data\uFFFD UUID=x /key luks\n");
+        host.Write("etc/crypttab", [invalid, (byte)' ', (byte)'x', (byte)'\n']);
         host.SetMode("etc/crypttab", UnixFileMode.None);
 
         // Act

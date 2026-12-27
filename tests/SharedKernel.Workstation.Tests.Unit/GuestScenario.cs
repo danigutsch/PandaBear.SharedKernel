@@ -84,6 +84,12 @@ internal sealed class GuestScenario : IDisposable
     /// <summary>Gets or sets the first line of <c>ufw status</c>.</summary>
     public string FirewallStatus { get; set; } = "Status: active";
 
+    /// <summary>Gets or sets what ufw does with incoming traffic that no rule names.</summary>
+    public string FirewallPolicy { get; set; } = "deny";
+
+    /// <summary>Gets or sets what cancels a run, instead of the end of the test.</summary>
+    public CancellationToken? Cancellation { get; set; }
+
     /// <summary>Gets the cloud-init data that reached the provider.</summary>
     public string? CloudInit { get; private set; }
 
@@ -147,6 +153,13 @@ internal sealed class GuestScenario : IDisposable
         File.SetUnixFileMode(file, SystemFile.Mode);
     }
 
+    /// <summary>Writes bytes that are no text to a file of the system.</summary>
+    public void Write(string path, byte[] content)
+    {
+        Write(path, string.Empty);
+        File.WriteAllBytes(Path.Join(_system.Path, path), content);
+    }
+
     /// <summary>Changes the permissions of a file of the system.</summary>
     public void SetMode(string path, UnixFileMode mode) => File.SetUnixFileMode(Path.Join(_system.Path, path), mode);
 
@@ -196,12 +209,12 @@ internal sealed class GuestScenario : IDisposable
         || line.StartsWith("cryptsetup luksUUID ", StringComparison.Ordinal)
         || line.StartsWith("incus query /", StringComparison.Ordinal)
         || line.StartsWith("cat ", StringComparison.Ordinal)
-        || line == "ufw status"
+        || line is "ufw status" or "ufw status verbose"
         || line.StartsWith("timeout ", StringComparison.Ordinal);
 
     private async Task<ConvergenceReport> Run(bool apply)
     {
-        var token = TestContext.Current.CancellationToken;
+        var token = Cancellation ?? TestContext.Current.CancellationToken;
         var configuration = await WorkstationConfiguration.ReadTrusted(_root.Path, token);
         GuestRun run = new(configuration.GuestVm!, _root.Path, Host(), Privileged) { Patience = Patience };
         var steps = new GuestVmSteps(run);
@@ -284,10 +297,12 @@ internal sealed class GuestScenario : IDisposable
                 CloudInit = await File.ReadAllTextAsync(arguments[^1], cancellationToken);
                 CloudInitMode = File.GetUnixFileMode(arguments[^1]);
                 break;
+            case "/usr/sbin/ufw" when arguments is ["status", "verbose"]:
+                return new ProcessOutput(0, $"{FirewallStatus}\nLogging: on (low)\nDefault: {FirewallPolicy} (incoming), allow (outgoing), disabled (routed)\nNew profiles: skip\n");
             case "/usr/sbin/ufw" when arguments[0] == "status":
                 return new ProcessOutput(0, FirewallStatus + "\n\nTo                         Action      From\n--                         ------      ----\n" + string.Join('\n', Firewall) + "\n");
             case "/usr/sbin/ufw":
-                ChangeFirewall(arguments[0], arguments[1..]);
+                ChangeFirewall(arguments[0], arguments[0] is "delete" or "prepend" ? arguments[1..] : arguments);
                 break;
             case "/usr/bin/cat" when arguments is ["--", var source]:
                 return new ProcessOutput(0, AsRoot(source, File.ReadAllText));
@@ -329,8 +344,10 @@ internal sealed class GuestScenario : IDisposable
             }
             else if (!Firewall.Any(row => row.StartsWith(start, StringComparison.Ordinal) && row.EndsWith(end, StringComparison.Ordinal)))
             {
-                var first = family.Length == 0 ? 0 : Firewall.FindIndex(static row => row.Contains("(v6)", StringComparison.Ordinal));
-                Firewall.Insert(first < 0 ? Firewall.Count : first, start + action + end);
+                var ipv6 = Firewall.FindIndex(static row => row.Contains("(v6)", StringComparison.Ordinal));
+                var (first, last) = family.Length > 0 ? (ipv6, Firewall.Count) : (0, ipv6);
+                var index = change == "prepend" ? first : last;
+                Firewall.Insert(index < 0 ? Firewall.Count : index, start + action + end);
             }
         }
     }
