@@ -20,7 +20,13 @@ internal sealed class GitScenario : IDisposable
     /// <summary>The address of the managed helper.</summary>
     public const string Address = "https://git.example.invalid";
 
+    /// <summary>The address of the second managed helper of <see cref="ApplyTwoHelpers"/>.</summary>
+    public const string OtherAddress = "https://forge.example.invalid";
+
     private const string Defaults = ".config/example/git-defaults";
+    private const string OtherHelper = ".config/example/other-credential";
+    private const string OtherReset = ".config/example/other-credential-reset";
+    private const string OtherProgram = ".local/bin/other-helper";
     private const string Helper = ".config/example/git-credential";
     private const string Reset = ".config/example/git-credential-reset";
     private const string Program = ".local/bin/example-helper";
@@ -59,7 +65,7 @@ internal sealed class GitScenario : IDisposable
     public static string Include(string file) => $"[include]\n    path = ~/{file}\n";
 
     /// <summary>Creates what decides the place of a helper for the managed address.</summary>
-    public static GitHelperOrder Order(GitProgram program) => new(program, new GitCredentialDeclaration(Address, "helper", "reset"), static _ => { });
+    public static GitHelperOrder Order(GitProgram program) => new(program, new GitCredentialDeclaration(Address, "helper", "reset"), ["helper", "reset"], static _ => { });
 
     /// <summary>Writes the global configuration. A name in braces becomes the path of a helper with that name.</summary>
     public GitScenario WithConfig(string content) => With(Config, content);
@@ -79,7 +85,7 @@ internal sealed class GitScenario : IDisposable
             new HomeFile("git-credential", Helper, hasCredential ? "git-credential" : "managed"),
             new HomeFile("git-defaults", Config, "git-home"),
         ],
-        git: new GitDeclaration(Recovery, Defaults, Identity, hasCredential ? new GitCredentialDeclaration(Address, Helper, Reset) : null, signingKeys)));
+        git: new GitDeclaration(Recovery, Defaults, Identity, hasCredential ? [new GitCredentialDeclaration(Address, Helper, Reset)] : null, signingKeys)));
 
     /// <summary>Applies the step for the global configuration, which must succeed, and returns the step.</summary>
     public async Task<HomeFilesStep> Apply(bool hasCredential = true, params string[] signingKeys)
@@ -89,6 +95,31 @@ internal sealed class GitScenario : IDisposable
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason ?? Installed());
         return step;
     }
+
+    /// <summary>Applies the step with a managed helper for each of two addresses, which must succeed. The second helper answers <c>other</c>.</summary>
+    public async Task<HomeFilesStep> ApplyTwoHelpers()
+    {
+        Home.WithSource("other-credential", $"[credential \"{OtherAddress}\"]\n\thelper = !~/{OtherProgram}\n")
+            .WithSource("other-credential-reset", $"[credential \"{OtherAddress}\"]\n\thelper =\n");
+        Script(Home.PathOf(OtherProgram), "other");
+        var step = Home.Step(new HomeFilesDeclaration(
+            [
+                new HomeFile("git-defaults", Defaults, "managed"),
+                new HomeFile("git-credential-reset", Reset, "managed"),
+                new HomeFile("git-credential", Helper, "git-credential"),
+                new HomeFile("other-credential-reset", OtherReset, "managed"),
+                new HomeFile("other-credential", OtherHelper, "git-credential"),
+                new HomeFile("git-defaults", Config, "git-home"),
+            ],
+            git: new GitDeclaration(
+                Recovery, Defaults, Identity, [new GitCredentialDeclaration(Address, Helper, Reset), new GitCredentialDeclaration(OtherAddress, OtherHelper, OtherReset)])));
+        var report = await StepRun.Apply(step);
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason ?? Installed());
+        return step;
+    }
+
+    /// <summary>Gets the includes of the second managed helper, as a new configuration has them.</summary>
+    public static string OtherIncludes { get; } = Include(OtherReset) + Include(OtherHelper);
 
     /// <summary>Returns the global configuration.</summary>
     public string Installed() => Home.Installed(Config);

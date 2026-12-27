@@ -86,7 +86,7 @@ public sealed class GitCredentialsStep : IConvergenceStep
         {
             if (!await Store.HasHelper(credential.Address, cancellationToken).ConfigureAwait(false))
             {
-                return StepObservation.Blocked($"Git has no credential helper for {credential.Address}, so it would keep nothing. Give the account one first, such as with homeFiles.git.credential.");
+                return StepObservation.Blocked($"Git has no credential helper for {credential.Address}, so it would keep nothing. Give the account one first, such as with homeFiles.git.credentials.");
             }
 
             var password = Password(credential);

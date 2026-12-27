@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Text;
 using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
@@ -8,9 +9,9 @@ namespace SharedKernel.Workstation;
 /// instead of saying why.
 /// </summary>
 /// <param name="git">Reads the source.</param>
-/// <param name="credential">The address that the file may name a helper for.</param>
+/// <param name="credentials">The addresses and the file of each that may name a helper for it.</param>
 /// <param name="targets">The files below the home directory that the step installs, which can be missing yet.</param>
-internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration credential, IReadOnlySet<string> targets) : IHomeFileKind
+internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredentialDeclaration> credentials, IReadOnlySet<string> targets) : IHomeFileKind
 {
     private const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
 
@@ -21,6 +22,7 @@ internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration
     public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+        var credential = credentials.First(credential => credential.Helper == context.File.Target);
         var entries = await git.List(context.Source, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"Git cannot read the source {context.File.Source}.");
         var helpers = entries.Select(static entry => entry.Split('\n', 2)).ToArray();
@@ -45,11 +47,11 @@ internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration
     private string? Problem(string helper, string home)
     {
         var isShell = helper[0] == '!';
-        var program = (isShell ? helper[1..] : helper).Split(' ', 2)[0];
+        var program = Program(isShell ? helper[1..] : helper);
         var relative = isShell && program.StartsWith("~/", StringComparison.Ordinal) ? program[2..] : null;
         if ((relative is null && !Path.IsPathFullyQualified(program)) || program.AsSpan().ContainsAny(Syntax) || (relative is not null && !RepositoryPath.IsValid(relative)))
         {
-            return "that must start with the plain absolute path of its program, or with !~/ and a path below the home directory.";
+            return "that must start with the plain absolute path of its program, or with !~/ and a path below the home directory. Only a space may follow a backslash.";
         }
 
         if (relative is not null && targets.Contains(relative))
@@ -66,5 +68,23 @@ internal sealed class GitCredentialKind(GitProgram git, GitCredentialDeclaration
         return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
             ? "whose program is a file that is not executable."
             : null;
+    }
+
+    /// <summary>
+    /// Returns the path that starts a helper, up to its first space. A space after a backslash belongs to the path, as the shell reads it
+    /// that starts the helper for Git. Any other backslash stays, and is refused as syntax.
+    /// </summary>
+    private static string Program(string command)
+    {
+        StringBuilder program = new();
+        var index = 0;
+        while (index < command.Length && command[index] != ' ')
+        {
+            var isEscapedSpace = command[index] == '\\' && index + 1 < command.Length && command[index + 1] == ' ';
+            program.Append(isEscapedSpace ? ' ' : command[index]);
+            index += isEscapedSpace ? 2 : 1;
+        }
+
+        return program.ToString();
     }
 }

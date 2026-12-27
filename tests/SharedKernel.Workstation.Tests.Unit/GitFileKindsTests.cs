@@ -143,6 +143,22 @@ public sealed class GitFileKindsTests
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
     }
 
+    [UnixFact]
+    public async Task A_helper_below_a_directory_with_a_space_is_installed_when_a_backslash_stands_before_the_space()
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With("program files/tool", string.Empty);
+        File.SetUnixFileMode(git.Home.PathOf("program files/tool"), HomeFileModes.OwnerOnlyDirectory);
+        var helper = git.Home.PathOf("program files/tool").Replace(" ", @"\\ ", StringComparison.Ordinal);
+
+        // Act
+        var report = await StepRun.Apply(CredentialStep(git, $"[credential \"{Address}\"]\n\thelper = {helper} get\n"));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+    }
+
     [UnixTheory]
     [InlineData("!~/bin/missing get", "that is missing")]
     [InlineData("/nonexistent/helper get", "that is missing")]
@@ -153,6 +169,8 @@ public sealed class GitFileKindsTests
     [InlineData("!~/../tool get", "must start with the plain absolute path")]
     [InlineData("!/bin/$NAME get", "must start with the plain absolute path")]
     [InlineData("!f() { echo; }; f", "must start with the plain absolute path")]
+    [InlineData(@"/bin/s\\h get", "Only a space may follow a backslash")]
+    [InlineData(@"/nonexistent/program\\ files/helper get", "that is missing")]
     public async Task A_helper_that_git_could_not_start_is_refused(string helper, string expected)
     {
         // Arrange

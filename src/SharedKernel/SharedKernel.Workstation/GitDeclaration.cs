@@ -11,7 +11,7 @@ namespace SharedKernel.Workstation;
 /// The file with the name and the e-mail address of the user, below the home directory. It can be missing. <c>git-home</c> includes it, and
 /// <c>git-template</c> replaces a configuration with a name of its own only when the file has both.
 /// </param>
-/// <param name="credential">The credential helper that <c>git-home</c> includes, or <see langword="null"/>.</param>
+/// <param name="credentials">The credential helpers that <c>git-home</c> includes, one for each address.</param>
 /// <param name="signingKeys">
 /// The public signing keys as <c>~/</c> paths. The first one that exists, or else the last, is the variable <c>gitSigningKey</c> of a
 /// <c>git-template</c>.
@@ -22,7 +22,7 @@ public sealed class GitDeclaration(
     string recovery,
     string? defaults = null,
     string? identity = null,
-    GitCredentialDeclaration? credential = null,
+    IReadOnlyList<GitCredentialDeclaration>? credentials = null,
     IReadOnlyList<string>? signingKeys = null,
     int keptVersions = GitDeclaration.DefaultKeptVersions)
 {
@@ -46,8 +46,8 @@ public sealed class GitDeclaration(
     /// <summary>Gets the file with the identity of the user, or <see langword="null"/>.</summary>
     public string? Identity { get; } = identity;
 
-    /// <summary>Gets the credential helper, or <see langword="null"/>.</summary>
-    public GitCredentialDeclaration? Credential { get; } = credential;
+    /// <summary>Gets the credential helpers, one for each address.</summary>
+    public IReadOnlyList<GitCredentialDeclaration> Credentials { get; } = credentials ?? [];
 
     /// <summary>Gets the public signing keys as <c>~/</c> paths.</summary>
     public IReadOnlyList<string> SigningKeys { get; } = signingKeys ?? [];
@@ -61,10 +61,45 @@ public sealed class GitDeclaration(
         _ when !IsDirectoryName(Recovery) => "recovery must be a directory name that starts with ., made of letters, digits, ., _, and -.",
         _ when Defaults is not null && !IsFile(Defaults) => $"defaults must be {FileRule}.",
         _ when Identity is not null && (!IsFile(Identity) || Identity == Defaults) => $"identity must be {FileRule}, and not that of defaults.",
-        _ when Credential?.Problem is { } problem => $"credential.{problem}",
+        _ when CredentialProblem(Credentials) is { } problem => problem,
         _ when KeptVersions is < 1 or > MaxKeptVersions => "keptVersions must be from 1 to 1000.",
         _ => SigningKeyProblem(SigningKeys),
     };
+
+    /// <summary>Gets the files that the credential helpers include, which are the settings of no user.</summary>
+    internal IReadOnlyList<string> CredentialFiles => [.. Credentials.SelectMany(static credential => (string[])[credential.Helper, credential.Reset])];
+
+    private static string? CredentialProblem(IReadOnlyList<GitCredentialDeclaration> credentials)
+    {
+        HashSet<string> addresses = new(StringComparer.Ordinal);
+        HashSet<string> files = new(StringComparer.Ordinal);
+        for (var index = 0; index < credentials.Count; index++)
+        {
+            var credential = credentials[index];
+            if (credential is null)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"credentials[{index}] must not be null.");
+            }
+
+            if (credential.Problem is { } problem)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"credentials[{index}].{problem}");
+            }
+
+            if (!addresses.Add(credential.Address))
+            {
+                return $"credentials names {credential.Address} more than once.";
+            }
+
+            // WHY: each file sets the helper of one address only, so two entries cannot share one.
+            if (!files.Add(credential.Helper) || !files.Add(credential.Reset))
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"credentials[{index}] must have a helper and a reset that no other entry has.");
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Reports whether a path can stand in a Git configuration without quotes.</summary>
     internal static bool IsFile(string value) =>
@@ -98,7 +133,7 @@ public sealed class GitDeclaration(
     private static string? Missing(GitDeclaration? git, HomeFile file, IReadOnlyList<HomeFile> files) => file.Kind switch
     {
         _ when git is null => "needs the property git.",
-        HomeFileKinds.GitCredential => git.Credential is null || git.Credential.Helper != file.Target ? "must have the target of git.credential.helper." : null,
+        HomeFileKinds.GitCredential => git.Credentials.All(credential => credential.Helper != file.Target) ? "must have the target of the helper of an entry of git.credentials." : null,
         HomeFileKinds.GitHome => MissingOfHome(git, file, files),
         _ => null,
     };
@@ -116,7 +151,7 @@ public sealed class GitDeclaration(
         }
 
         // WHY: Git ignores an include that is missing, so nothing would report that the settings are not there.
-        string?[] installed = [git.Defaults, git.Credential?.Helper, git.Credential?.Reset];
+        string?[] installed = [git.Defaults, .. git.CredentialFiles];
         var absent = installed.OfType<string>().FirstOrDefault(path => files.All(other => other.Target != path));
         return absent is null ? null : $"includes {absent}, which no file installs.";
     }

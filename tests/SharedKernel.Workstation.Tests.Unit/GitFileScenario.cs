@@ -41,6 +41,6 @@ internal static class GitFileScenario
         git.Home.WithSource("credential", source).WithSource("tool", "#!/bin/sh\n");
         return git.Home.Step(new HomeFilesDeclaration(
             [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "installed", "managed", executable: true)],
-            git: new GitDeclaration(GitScenario.Recovery, credential: new GitCredentialDeclaration(GitScenario.Address, "helper", "reset"))));
+            git: new GitDeclaration(GitScenario.Recovery, credentials: [new GitCredentialDeclaration(GitScenario.Address, "helper", "reset")])));
     }
 }

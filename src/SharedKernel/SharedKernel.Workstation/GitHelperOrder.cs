@@ -8,8 +8,9 @@ namespace SharedKernel.Workstation;
 /// </summary>
 /// <param name="git">Reads the settings, and tells which of them Git applies to an address.</param>
 /// <param name="credential">The managed helper.</param>
+/// <param name="managed">The installed files of every managed helper, below the home directory. Their settings are not those of the user.</param>
 /// <param name="note">Receives what the user should know. A note never has the value of a helper, which can be a command with a secret.</param>
-internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration credential, Action<string> note)
+internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration credential, IReadOnlyList<string> managed, Action<string> note)
 {
     private const string Probe = "sharedkernel-probe-";
 
@@ -46,7 +47,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
 
     private async Task<List<GitSetting>> Settings(string global, CancellationToken cancellationToken)
     {
-        string[] managed = [Origin(credential.Helper), Origin(credential.Reset)];
+        string[] origins = [.. managed.Select(Origin)];
         List<GitSetting> settings = [];
         foreach (var file in (string[])[global, Path.Join(git.Home, ".gitconfig")])
         {
@@ -58,7 +59,7 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
             var fields = await git.Ask(file, default, ["--includes", "--show-origin", "--get-regexp", GitSetting.Keys], cancellationToken).ConfigureAwait(false)
                 ?? throw Unreadable(file);
             settings.AddRange(fields.Chunk(2)
-                .Where(pair => pair.Length == 2 && !managed.Contains(pair[0]))
+                .Where(pair => pair.Length == 2 && !origins.Contains(pair[0]))
                 .Select(pair => (Origin: pair[0]["file:".Length..], Entry: pair[1].Split('\n', 2)))
                 .Select(pair => new GitSetting(file != global, pair.Origin, pair.Entry[0], pair.Entry is [_, var value] ? value : null)));
         }

@@ -25,7 +25,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
-| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credential` is set, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
+| `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credentials` has an entry, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
 | `private-files` | Linux or Windows |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `ssh-client` | Linux or macOS |
@@ -371,11 +371,9 @@ error. Every section is optional, and a command fails when its section is missin
       "recovery": ".example-recovery",
       "defaults": ".config/example/git-defaults",
       "identity": ".config/example/git-identity",
-      "credential": {
-        "address": "https://git.example.invalid",
-        "helper": ".config/example/git-helper",
-        "reset": ".config/example/git-reset"
-      },
+      "credentials": [
+        { "address": "https://git.example.invalid", "helper": ".config/example/git-helper", "reset": ".config/example/git-reset" }
+      ],
       "signingKeys": ["~/.ssh/id_example.pub"]
     }
   },
@@ -488,7 +486,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
 | `homeFiles.variables` | The variables of `template` files. `home` is always the home directory and cannot be declared. |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
-| `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, `credential.helper`, and `credential.reset` are the included files below the home directory. `credential.address` is the only address that the helper serves. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
+| `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, and `helper` and `reset` of each entry of `credentials` are the included files below the home directory. `credentials` has one entry for each address that gets a managed helper; `address` is the only address that the helper of the entry serves, and no two entries share an address or a file. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
 | `gitCredentials` | `receipt` is the file that records the last delivery. In `credentials`, `address` is `https://` and a lowercase host, with a port at most, `userName` is the user name of the credential, and `member` leads to its password with `.` between the names. An address has each user name once. See [below](#git-credentials). |
 | `sshClient` | File names in `.ssh` that only this command writes: `fragment` gets the host blocks, and `knownHosts` the pinned host keys. |
@@ -525,7 +523,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `git-home` | The global [Git configuration](#git-configuration) with managed includes. | `0600` once the content changes |
 | `git-template` | Like `template`, with the variable `gitSigningKey`, for a Git configuration that the source replaces. | `0600` once the content changes |
 | `git-include` | The installed Git configuration with the source at its start. | `0600` once the content changes |
-| `git-credential` | A copy of the source, which sets only the credential helper of `git.credential.address`. | Readable by others |
+| `git-credential` | A copy of the source, which sets only the credential helper of the `address` of the entry of `git.credentials` whose `helper` is the target. | Readable by others |
 
 `home-files` reads every source and target before the first change. It stops there when a target is a link, a directory, a file of
 another account, or a file with several names, when a directory on the way is a link, and when others can write to such
@@ -549,10 +547,12 @@ around it:
 - `git.defaults` comes first, so your own settings win over it.
 - `git.identity` comes before your settings. A `[user]` section at the start of the file keeps its name and address until the identity
   file exists, because Git ignores an include that is missing. After that the identity file wins.
-- `git.credential.helper` comes last, so Git asks your own helpers first. `git.credential.reset` clears the helpers of the system for the
-  address; it stands before your settings when you have helpers of your own, and after them otherwise. Nothing is included when a helper
-  of yours already serves the address. A note names each address where the order leaves a helper unused.
-- A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`.
+- The `helper` of each entry of `git.credentials` comes last, so Git asks your own helpers first. Its `reset` clears the helpers of the
+  system for the address; it stands before your settings when you have helpers of your own, and after them otherwise. Nothing is
+  included for an address that a helper of yours already serves. A note names each address where the order leaves a helper unused.
+- A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`. A space of the path
+  has a backslash before it, as in `/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe`, which the file itself writes
+  with two backslashes; no other backslash is allowed.
 
 `git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
 them itself. Otherwise it stops, so an identity is not lost.
@@ -668,7 +668,7 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
 credentials, so that a program that asks Git, such as `git` itself or `dotnet forge`, needs neither a variable nor a file with a token.
 It does not decrypt anything, and it keeps nothing itself: the credential helper that your account has for the address does. Use a helper
 that keeps credentials in the secure storage of the operating system, such as
-[Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager), and declare it with `homeFiles.git.credential`.
+[Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager), and declare it with an entry of `homeFiles.git.credentials`.
 
 ```sh
 decrypt-values | dotnet workstation git-credentials apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
