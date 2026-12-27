@@ -171,9 +171,7 @@ public sealed class WorkstationConverge
             (privateFiles, OfAccount(DocumentSteps.PrivateFilesName, () => documents.PrivateFiles!, LinuxOrWindows)),
             (sshClient, OfAccount(DocumentSteps.SshClientName, () => documents.SshClient!, LinuxOrMacOS)),
             (authorizedKeys, OfAccount(DocumentSteps.AuthorizedKeysName, () => documents.AuthorizedKeys!, Linux)),
-
-            // WHY: Only a delivered private file can name the host that the settings of an agent get.
-            (configuration.HomeFiles is not null, OfAccount("home-files", homeFiles, null, DocumentSteps.PrivateFilesName)),
+            (configuration.HomeFiles is not null, OfAccount("home-files", homeFiles, null)),
 
             // WHY: home-files can install the credential helper that keeps what this step gives to Git.
             (gitCredentials, OfAccount(DocumentSteps.GitCredentialsName, () => documents.GitCredentials!, Linux, "home-files")),

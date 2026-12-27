@@ -171,7 +171,7 @@ root declare, in this order:
 | 1 | `private-files` | `privateFiles` | | Linux and Windows |
 | 2 | `ssh-client` | `sshClient` | | Linux and macOS |
 | 3 | `authorized-keys` | `authorizedKeys` | | Linux |
-| 4 | `home-files` | `homeFiles` | `private-files` | Every system |
+| 4 | `home-files` | `homeFiles` | | Every system |
 | 5 | `git-credentials` | `gitCredentials` | `home-files` | Linux |
 | 6 | `wsl-conf` | `wsl.conf` | | WSL, as root |
 | 7 | `wsl-journal` | `wsl.journal` | | WSL, as root |
@@ -607,7 +607,7 @@ change. It does not change the exit code.
 
 ### Links
 
-A link or an alias must lead to a file or a directory that exists, or to one that the same `homeFiles` creates, also through other links of that section. Otherwise
+A link or an alias must lead to a file or a directory that exists, or to one that the same `homeFiles` creates, also when other links of that section are on the way. Otherwise
 `home-files` stops in a plan and an apply, names the link and its target, and writes nothing. This also holds for a link that is already installed. Two links that lead to each other lead to nothing.
 
 `"mayBeMissing": true` turns the check off for one link. Declare it for a program that something else installs later: `converge` runs `externals` and `packages` after
@@ -802,18 +802,21 @@ permissions than the table names stops the command. `converge` writes the receip
   change of the file that was read.
 - On Windows the comparison uses only the time of the last write, which a program can set back, and nothing checks who owns the receipt or can write it.
 - The receipt says nothing about the content, and not whether the encrypted file or the declaration changed since the delivery. Deliver again after such a change.
+- A receipt that your group or others can write does not count. The next delivery replaces it.
 - A program that runs as your account can write both the file and the receipt. The check finds stale and edited files, and does not stop such a program.
 
 #### An entry that would be lost
 
 While nothing decides the host of `$host`, one of the installed entries can be that host. So `home-files` stops, in a plan and an apply, when the installed list
-would lose any entry then, and nothing is written. The message names the file, the list, the entries, and what decides the host. It shows the entries as they are, so a private host in the
-installed list appears in the output. When the installed list loses nothing, as on a new computer, the entry is left out with a note.
+would lose any entry then. One such file stops the whole command, so no other file or link is written. The message names the file, the list, the entries, and what decides the host. It shows at most five
+entries that are texts, so a private host in the installed list appears in the output, and only counts the others. When the installed list loses nothing, as on a new computer, the entry is left out with a note.
 
 - The host is not decided when the file is missing, or with a `privateFiles` section when it is not delivered as above or does not hold one exact DNS name.
-- In `converge` a plan stops for such a list also when its apply would deliver the file first. The apply holds `home-files` back when `private-files` fails.
+- In `converge` a plan stops for such a list also when its apply would deliver the file first. When `private-files`
+  fails, `home-files` still runs, and stops only when an installed list would lose an entry.
 - To remove a host on purpose, deliver a value that is only a line break (`"\n"`), or without a `privateFiles` section make the file empty. Removing the entry of `$host` from the source also removes the host.
-- In `codex-settings` a table on one line that can have the list counts as one entry, and lists in the profiles of the file count too.
+  A note names the file, the list, and the entries that a withdrawn host removes.
+- In `codex-settings` a table on one line, or a list of them, that can have the list counts as one entry that is no text, and lists in the profiles of the file count too.
 
 `$repositories` stops the command in these cases:
 

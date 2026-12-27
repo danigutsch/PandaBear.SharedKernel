@@ -80,7 +80,7 @@ public sealed class HomeFilesDeclaration(
         .. Links.Select(link => ($"{LinkDirectory}/{link.Name}", link.Target)),
     ];
 
-    /// <summary>Returns what a path leads to once the declared links exist. Links that lead to each other end at one of them.</summary>
+    /// <summary>Returns what a path leads to once the declared links exist, also when one is a directory on the way. Links that lead to each other end at one of them.</summary>
     /// <param name="path">The full path.</param>
     /// <param name="home">The home directory.</param>
     internal string BehindLinks(string path, string home)
@@ -91,10 +91,16 @@ public sealed class HomeFilesDeclaration(
             return path;
         }
 
-        var links = InstalledLinks.ToDictionary(link => Path.GetFullPath(Path.Join(home, link.Target)), static link => link.Text, StringComparer.Ordinal);
-        for (var followed = 0; followed < links.Count && links.TryGetValue(path, out var text); followed++)
+        var links = InstalledLinks.Select(link => (Path: Path.GetFullPath(Path.Join(home, link.Target)), link.Text)).ToArray();
+        for (var followed = 0; followed < links.Length; followed++)
         {
-            path = Path.GetFullPath(text, Path.GetDirectoryName(path)!);
+            var (link, text) = Array.Find(links, link => path == link.Path || path.StartsWith(link.Path + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+            if (link is null)
+            {
+                break;
+            }
+
+            path = Path.GetFullPath(Path.Join(text, path[link.Length..]), Path.GetDirectoryName(link)!);
         }
 
         return path;

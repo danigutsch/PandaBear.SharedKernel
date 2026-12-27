@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -17,7 +18,10 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
 
     private static readonly string[] Reserved = [Existing, Host, Repositories];
 
+    private const int MaxShown = 5;
+
     private readonly List<(string[] List, string File, string Reason, string Remedy)> _undecided = [];
+    private readonly List<(string[] List, string File)> _withdrawn = [];
 
     /// <summary>Returns the settings with every variable replaced and every such entry resolved.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
@@ -28,20 +32,22 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
 
     /// <summary>
     /// Refuses the settings when an installed list would lose an entry while nothing decides the host of an entry of the source, because the lost
-    /// one can be that host. Without a loss, such an entry is only a note.
+    /// one can be that host. Without a loss, such an entry is only a note. A loss after a host was withdrawn is a note too.
     /// </summary>
-    /// <param name="lost">Returns the entries that an installed list would lose, by the path of the list.</param>
+    /// <param name="lost">
+    /// Returns the entries that an installed list would lose, by the path of the list. An entry that is no text is <see langword="null"/>, because it can
+    /// hold a secret beside the host.
+    /// </param>
     /// <param name="skipped">How many of the first names of a path the installed file does not have.</param>
     /// <exception cref="InvalidOperationException">An installed list would lose an entry.</exception>
-    public void RequireDecided(Func<string[], IEnumerable<string>> lost, int skipped = 0)
+    public void RequireDecided(Func<string[], IEnumerable<string?>> lost, int skipped = 0)
     {
         foreach (var (list, file, reason, remedy) in _undecided)
         {
             var path = list[skipped..];
-            string[] entries = [.. lost(path).Select(UntrustedText.Shown)];
-            if (entries.Length > 0)
+            if (Shown(lost(path)) is { } entries)
             {
-                throw new InvalidOperationException($"The list {string.Join('.', path)} would lose {string.Join(", ", entries)}, because nothing decides the entry of {Host} for {file}: {reason}. {remedy}");
+                throw new InvalidOperationException($"The list {string.Join('.', path)} would lose {entries}, because nothing decides the entry of {Host} for {file}: {reason}. {remedy}");
             }
         }
 
@@ -49,6 +55,35 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
         {
             host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because {reason}.");
         }
+
+        foreach (var (list, file) in _withdrawn)
+        {
+            var path = list[skipped..];
+            if (Shown(lost(path)) is { } entries)
+            {
+                host.Removal($"{context.File.Target}: the list {string.Join('.', path)} loses {entries}, because {file} names no host.");
+            }
+        }
+    }
+
+    /// <summary>Returns the first texts and the number of the other entries, or <see langword="null"/> without an entry.</summary>
+    private static string? Shown(IEnumerable<string?> entries)
+    {
+        var all = entries.ToArray();
+        string[] texts = [.. all.OfType<string>()];
+        var others = all.Length - texts.Length;
+        string[] parts =
+        [
+            .. texts.Take(MaxShown).Select(UntrustedText.Shown),
+            .. texts.Length > MaxShown ? [string.Create(CultureInfo.InvariantCulture, $"{texts.Length - MaxShown} more")] : Array.Empty<string>(),
+            .. others switch
+            {
+                0 => Array.Empty<string>(),
+                1 => ["1 entry that is no text"],
+                _ => [string.Create(CultureInfo.InvariantCulture, $"{others} entries that are no text")],
+            },
+        ];
+        return parts.Length == 0 ? null : string.Join(", ", parts);
     }
 
     /// <summary>Resolves an object.</summary>
@@ -144,6 +179,11 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
 
         if (AgentHost.TryName(installed, out var name))
         {
+            if (name is null)
+            {
+                _withdrawn.Add((list, file));
+            }
+
             return name;
         }
 

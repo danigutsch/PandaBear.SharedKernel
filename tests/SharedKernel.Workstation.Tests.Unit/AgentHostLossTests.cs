@@ -72,12 +72,17 @@ public sealed class AgentHostLossTests
         agent.Home.PrivateFiles = PrivateScenario.Declaration(File);
         agent.Declaring(agent.NetworkSource).WithInstalled(agent.InstalledNetwork);
 
+        var step = agent.Step();
+
         // Act
-        var settings = await agent.Apply();
+        var report = await StepRun.Apply(step);
 
         // Assert
+        report.IsComplete.ShouldBeTrue(report.Steps[0].Observed.Reason ?? report.Failure());
+        var settings = agent.Home.Installed(Target);
         settings.ShouldContain("public.example.test", StringComparison.Ordinal);
         settings.ShouldNotContain("forge.example.test", StringComparison.Ordinal);
+        step.Notes.ShouldBe([$"{Target}: the list network.domains loses \"forge.example.test\", because {HostFile} names no host."]);
     }
 
     [UnixTheory]
@@ -115,7 +120,9 @@ public sealed class AgentHostLossTests
     }
 
     [UnixTheory]
-    [InlineData("""{"rules":[{"to":["forge.example.test"]}]}""", """{"set":{"rules":[{"to":[{"$host":".config/example/agent-host"}]}]}}""", "rules would lose {\"to\":[\"forge.example.test\"]}")]
+    [InlineData("""{"rules":[{"to":["forge.example.test"]}]}""", """{"set":{"rules":[{"to":[{"$host":".config/example/agent-host"}]}]}}""", "rules would lose 1 entry that is no text")]
+    [InlineData("""{"rules":[{"to":"a","token":"disposable-value"},{"to":"b"},"c"]}""", """{"set":{"rules":[{"to":[{"$host":".config/example/agent-host"}]}]}}""", "rules would lose \"c\", 2 entries that are no text")]
+    [InlineData("""{"rules":["1","2","3","4","5","6","7"]}""", """{"set":{"rules":[{"$host":".config/example/agent-host"}]}}""", "rules would lose \"1\", \"2\", \"3\", \"4\", \"5\", 2 more")]
     [InlineData("""{"rules":"forge.example.test"}""", """{"set":{"rules":[{"$host":".config/example/agent-host"}]}}""", "rules would lose \"forge.example.test\"")]
     public async Task An_entry_in_another_shape_stays_too(string installed, string source, string expected)
     {
@@ -128,18 +135,23 @@ public sealed class AgentHostLossTests
 
         // Assert
         observation.Reason.ShouldNotBeNull().ShouldStartWith($"{Target}: The list {expected}, because", StringComparison.Ordinal);
+        observation.Reason.ShouldNotContain("disposable-value", StringComparison.Ordinal);
     }
 
     [UnixTheory]
-    [InlineData("network.domains = ['forge.example.test']\n", true)]
-    [InlineData("network.domains = [\n  'public.example.test', # mine, [\n  \"forge.example.test\", # why\n]\n", true)]
-    [InlineData("network = { domains = [\"forge.example.test\"] }\n", true)]
-    [InlineData("[profiles.a.network]\ndomains = [\"forge.example.test\"]\n", true)]
-    [InlineData("[network]\ndomains = [ 'public.example.test', ] # mine\n", false)]
-    [InlineData("[network]\ndomains = [\"public\\u002eexample.test\"]\n", false)]
-    [InlineData("network = { other = true }\n", false)]
-    [InlineData("[other]\ndomains = [\"forge.example.test\"]\n", false)]
-    public async Task Every_spelling_of_an_installed_entry_of_codex_counts(string installed, bool isLost)
+    [InlineData("network.domains = ['forge.example.test']\n", "\"forge.example.test\"")]
+    [InlineData("network.domains = [\n  'public.example.test', # mine, [\n  \"forge.example.test\", # why\n]\n", "\"forge.example.test\"")]
+    [InlineData("network = { domains = [\"forge.example.test\"], token = \"disposable-value\" }\n", "1 entry that is no text")]
+    [InlineData("network = { \"dom\\u0061ins\" = [\"forge.example.test\"] }\n", "1 entry that is no text")]
+    [InlineData("network = [{ domains = [\"forge.example.test\"] }]\n", "1 entry that is no text")]
+    [InlineData("[network.domains]\ntoken = \"disposable-value\"\n", "1 entry that is no text")]
+    [InlineData("[[network]]\ndomains = [\"forge.example.test\"]\n", "\"forge.example.test\"")]
+    [InlineData("[profiles.a.network]\ndomains = [\"forge.example.test\"]\n", "\"forge.example.test\"")]
+    [InlineData("[network]\ndomains = [ 'public.example.test', ] # mine\n", null)]
+    [InlineData("[network]\ndomains = [\"public\\u002eexample.test\"]\n", null)]
+    [InlineData("network = { other = true }\n", null)]
+    [InlineData("[other]\ndomains = [\"forge.example.test\"]\n", null)]
+    public async Task Every_spelling_of_an_installed_entry_of_codex_counts(string installed, string? lost)
     {
         // Arrange
         using AgentSettingsScenario agent = new(Codex);
@@ -149,6 +161,47 @@ public sealed class AgentHostLossTests
         var observation = await StepRun.Plan(agent.Step());
 
         // Assert
-        observation.Kind.ShouldBe(isLost ? ObservationKind.Blocked : ObservationKind.Changes, observation.Reason ?? string.Empty);
+        if (lost is null)
+        {
+            observation.Kind.ShouldBe(ObservationKind.Changes, observation.Reason ?? string.Empty);
+            return;
+        }
+
+        observation.Reason.ShouldNotBeNull().ShouldStartWith($"{Target}: The list network.domains would lose {lost}, because nothing decides", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("""{"$host":".config/example/other-host"}""", "other.example.test")]
+    [InlineData("""{"$existing":"{{home}}"}""", "{home}")]
+    public async Task An_undecided_host_beside_another_entry_still_keeps_the_installed_one(string entry, string present)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(present);
+        using AgentSettingsScenario agent = new(Json);
+        agent.Home.WithInstalled(".config/example/other-host", "other.example.test", HomeFileModes.OwnerOnly);
+        agent.Declaring($$"""{"set":{"domains":[{{entry}},{"$host":".config/example/agent-host"}] } }""")
+            .WithInstalled($$"""{"domains":["{{present.Replace("{home}", agent.Home.Home, StringComparison.Ordinal)}}","forge.example.test"]}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldStartWith(
+            $"{Target}: The list domains would lose \"forge.example.test\", because nothing decides the entry of $host for {HostFile}", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task Two_undecided_hosts_in_one_list_name_the_first_file()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Json);
+        agent.Declaring("""{"set":{"domains":[{"$host":"first"},{"$host":"second"}]}}""").WithInstalled("""{"domains":["one.example.test","two.example.test"]}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldStartWith(
+            $"{Target}: The list domains would lose \"one.example.test\", \"two.example.test\", because nothing decides the entry of $host for first: ", StringComparison.Ordinal);
     }
 }

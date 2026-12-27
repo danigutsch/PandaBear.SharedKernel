@@ -32,7 +32,7 @@ internal static class HomeFileKinds
     public static Dictionary<string, HomeFileRule> Rules(
         HomeFilesDeclaration declaration, SettingsHost host, IReadOnlyDictionary<string, IHomeFileKind> added)
     {
-        var (variables, _, note) = host;
+        var (variables, _, note, _) = host;
         ComputedFileKind copy = new(static context => context.Source);
         Dictionary<string, HomeFileRule> rules = new(StringComparer.Ordinal)
         {

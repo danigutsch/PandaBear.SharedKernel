@@ -180,6 +180,30 @@ public sealed class PrivateReceiptTests
         receipts[0].ShouldContain($"\"files\":{{\"{Raw.Target}\":\"identity\"}}", StringComparison.Ordinal);
     }
 
+    [UnixTheory]
+    [InlineData(UnixFileMode.GroupWrite)]
+    [InlineData(UnixFileMode.OtherWrite)]
+    public async Task A_receipt_that_others_can_write_is_written_once_more(UnixFileMode added)
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        File.SetUnixFileMode(scenario.Home.PathOf(Receipt), HomeFileModes.OwnerOnly | added);
+
+        // Act
+        var before = await scenario.IsDelivered(Revision, Raw);
+        var report = await StepRun.Apply(scenario.Step(Raw));
+        var after = await scenario.IsDelivered(Revision, Raw);
+
+        // Assert
+        before.ShouldBeFalse();
+        report.Steps[0].Observed.Descriptions().ShouldBe([$"record the delivery in {Receipt}"]);
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        after.ShouldBeTrue();
+        scenario.Home.ModeOf(Receipt).ShouldBe(HomeFileModes.OwnerOnly);
+        await StepRun.ShouldBeSatisfied(scenario.Step(Raw));
+    }
+
     [UnixFact]
     public async Task Without_a_revision_nothing_is_recorded()
     {

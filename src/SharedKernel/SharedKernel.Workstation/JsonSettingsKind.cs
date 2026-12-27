@@ -24,11 +24,11 @@ internal sealed class JsonSettingsKind(SettingsHost host) : IHomeFileKind
         return context.Installed is { } installed && JsonNode.DeepEquals(original, settings) ? installed : JsonMembers.Indented(settings);
     }
 
-    /// <summary>Returns the entries that a list had and no longer has.</summary>
-    private static IEnumerable<string> Lost(JsonNode before, JsonNode after, string[] path)
+    /// <summary>Returns the entries that a list had and no longer has, and <see langword="null"/> for each that is no text.</summary>
+    private static IEnumerable<string?> Lost(JsonNode before, JsonNode after, string[] path)
     {
         var kept = Entries(after, path);
-        return Entries(before, path).Where(entry => !Array.Exists(kept, present => JsonNode.DeepEquals(present, entry))).Select(static entry => entry?.ToJsonString() ?? "null");
+        return Entries(before, path).Where(entry => !Array.Exists(kept, present => JsonNode.DeepEquals(present, entry))).Select(static entry => entry?.GetValueKind() == JsonValueKind.String ? entry.ToJsonString() : null);
     }
 
     /// <summary>Returns the entries of a list, or the one value that stands in its place.</summary>

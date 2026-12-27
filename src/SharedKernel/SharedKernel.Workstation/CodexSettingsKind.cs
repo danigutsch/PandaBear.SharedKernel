@@ -74,23 +74,26 @@ internal sealed class CodexSettingsKind(SettingsHost host) : IHomeFileKind
             : throw TomlScanner.Refused(text, closed.Start, $"has {Profiles} that are not tables, such as [{Profiles}.example]");
     }
 
-    /// <summary>Returns the entries of a declared list that the installed text has, also in a profile, and the declared one does not.</summary>
-    private static IEnumerable<string> Lost(string installed, JsonObject declared, string[] path)
+    /// <summary>Returns the entries of a declared list that the installed text has, also in a profile, and the declared one does not. An entry that is no text is <see langword="null"/>.</summary>
+    private static IEnumerable<string?> Lost(string installed, JsonObject declared, string[] path)
     {
         var kept = TomlScanner.Read(TomlText.Assignments(declared) + TomlText.Tables(declared)).SelectMany(statement => Entries(statement, path));
-        return Declared(installed, declared).SelectMany(statement => Entries(statement, path)).Except(kept, StringComparer.Ordinal);
+        return Declared(installed, declared).SelectMany(statement => Entries(statement, path)).Except(kept, StringComparer.Ordinal)
+            .Select(static entry => entry is ['"' or '\'', ..] ? entry : null);
     }
 
     private static IEnumerable<string> Entries(TomlStatement statement, string[] path)
     {
         var place = statement.Path is [Profiles, _, .. var rest] ? rest : statement.Path;
+        var isHeader = statement.Value is TomlStatement.Table or TomlStatement.TableEntry;
         if (place.AsSpan().StartsWith(path))
         {
-            return TomlScanner.Entries(statement.Value);
+            return isHeader || place.Length > path.Length ? [TomlStatement.Table] : TomlScanner.Entries(statement.Value);
         }
 
-        // WHY: The members of a table on one line are not read one by one, so one that can have the list counts as a whole.
-        return path.AsSpan().StartsWith(place) && statement.Value is ['{', ..] && statement.Value.Contains(path[^1], StringComparison.Ordinal) ? [statement.Value] : [];
+        // WHY: The members of a value above the list are not read one by one. Only one without the name of the list, also as an escape, cannot have it.
+        return path.AsSpan().StartsWith(place) && !isHeader && statement.Value is ['{' or '[', ..]
+            && (statement.Value.Contains(path[^1], StringComparison.Ordinal) || statement.Value.Contains('\\', StringComparison.Ordinal)) ? [statement.Value] : [];
     }
 
     private static string[] Identities(IEnumerable<TomlStatement> statements) => [.. statements.Select(static statement => statement.Identity).Order(StringComparer.Ordinal)];

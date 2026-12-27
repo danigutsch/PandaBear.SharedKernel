@@ -236,6 +236,19 @@ public sealed class GitFileKindsTests
     }
 
     [UnixFact]
+    public async Task A_helper_behind_a_link_that_may_lead_to_nothing_is_still_refused()
+    {
+        // Arrange
+        using GitScenario git = new();
+
+        // Act
+        var observation = await StepRun.Plan(LinkedCredentialStep(git, "linked", "/nonexistent/helper", mayBeMissing: true));
+
+        // Assert
+        observation.Reason.ShouldBe("helper: The source credential names a helper whose program is a file that is missing.");
+    }
+
+    [UnixFact]
     public async Task A_link_whose_name_is_taken_installs_no_credential_file()
     {
         // Arrange

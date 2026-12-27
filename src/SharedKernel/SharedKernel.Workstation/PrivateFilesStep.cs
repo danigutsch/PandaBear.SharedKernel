@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SharedKernel.Convergence;
 using SharedKernel.IO;
 
@@ -59,8 +60,12 @@ public sealed class PrivateFilesStep : IConvergenceStep
         ArgumentNullException.ThrowIfNull(revision);
         var directory = Validate(declaration, home, revision);
         var receipt = await HomeWrite.Observe(Descent(directory, declaration.Receipt), cancellationToken).ConfigureAwait(false);
-        return receipt is not null && PrivateReceipt.IsCurrent(receipt.Content.Span, declaration, directory, revision);
+        return IsTrusted(receipt) && PrivateReceipt.IsCurrent(receipt.Content.Span, declaration, directory, revision);
     }
+
+    /// <summary>Reports whether there is a receipt that no other account can write. A delivery replaces any other one.</summary>
+    private static bool IsTrusted([NotNullWhen(true)] InstalledFile? receipt) =>
+        receipt is not null && (receipt.Mode.GetValueOrDefault() & HomeFileModes.WritableByOthers) == 0;
 
     /// <summary>Reports whether the receipt lists a file, and the file that was read is still the one that the delivery left.</summary>
     /// <param name="declaration">The files, which are valid.</param>
@@ -74,9 +79,7 @@ public sealed class PrivateFilesStep : IConvergenceStep
         PrivateFilesDeclaration declaration, string home, string target, InstalledFile file, CancellationToken cancellationToken)
     {
         var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), cancellationToken).ConfigureAwait(false);
-        return receipt is not null
-            && (receipt.Mode.GetValueOrDefault() & HomeFileModes.WritableByOthers) == 0
-            && PrivateReceipt.Lists(receipt.Content.Span, target, file);
+        return IsTrusted(receipt) && PrivateReceipt.Lists(receipt.Content.Span, target, file);
     }
 
     /// <inheritdoc />

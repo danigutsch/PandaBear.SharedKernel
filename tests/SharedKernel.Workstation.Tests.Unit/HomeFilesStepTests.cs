@@ -304,6 +304,26 @@ public sealed class HomeFilesStepTests
         new FileInfo(home.PathOf($"bin/{name}")).LinkTarget.ShouldBeNull();
     }
 
+    [UnixTheory]
+    [InlineData("directory/tool", true)]
+    [InlineData("again/tool", true)]
+    [InlineData("directory/missing", false)]
+    public async Task A_link_can_lead_through_a_declared_link_to_a_directory(string target, bool isPresent)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        home.WithInstalled("programs/tool", string.Empty);
+        var step = home.Step(new HomeFilesDeclaration([], linkDirectory: "bin", links:
+            [new HomeLink("directory", home.PathOf("programs")), new HomeLink("again", "directory"), new HomeLink("tool", target)]));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBe(isPresent, report.Steps[0].Observed.Reason ?? report.Failure() ?? string.Empty);
+        File.Exists(home.PathOf("bin/tool")).ShouldBe(isPresent);
+    }
+
     [UnixFact]
     public async Task An_installed_link_whose_target_went_away_stops_the_step()
     {

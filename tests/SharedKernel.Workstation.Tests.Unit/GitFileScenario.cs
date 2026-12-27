@@ -52,14 +52,15 @@ internal static class GitFileScenario
     /// <param name="helper">The name of the helper below <c>bin</c>, or its command, in which <c>{home}</c> becomes the path of the home directory.</param>
     /// <param name="target">What <c>linked</c> holds. A <c>~</c> in it becomes the path of the home directory.</param>
     /// <param name="isExecutable">Whether <c>bin/installed</c> is declared executable.</param>
-    public static HomeFilesStep LinkedCredentialStep(GitScenario git, string helper, string target, bool isExecutable = true)
+    /// <param name="mayBeMissing">Whether <c>linked</c> may lead to nothing.</param>
+    public static HomeFilesStep LinkedCredentialStep(GitScenario git, string helper, string target, bool isExecutable = true, bool mayBeMissing = false)
     {
         var command = helper.Contains('/', StringComparison.Ordinal) ? helper.Replace("{home}", git.Home.Home, StringComparison.Ordinal) : $"!~/bin/{helper}";
         git.Home.WithSource("credential", $"[credential \"{GitScenario.Address}\"]\n\thelper = {command} get\n").WithSource("tool", "#!/bin/sh\n");
         return git.Home.Step(new HomeFilesDeclaration(
             [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "bin/installed", "managed", isExecutable, alias: "alias")],
             linkDirectory: "bin",
-            links: [new HomeLink("linked", target.Replace("~", git.Home.Home, StringComparison.Ordinal)), new HomeLink("second", "linked")],
+            links: [new HomeLink("linked", target.Replace("~", git.Home.Home, StringComparison.Ordinal), mayBeMissing), new HomeLink("second", "linked")],
             git: new GitDeclaration(GitScenario.Recovery, credentials: [new GitCredentialDeclaration(GitScenario.Address, "helper", "reset")])));
     }
 }

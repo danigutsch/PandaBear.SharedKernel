@@ -12,6 +12,8 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
 {
     private const string Device = "--device";
     private const string Desk = "example-desk";
+    private const string AgentHomeFiles = """ "homeFiles": { "files": [{ "source": "agent.json", "target": "new/agent.json", "kind": "json-settings" }] } """;
+    private const string AgentSource = """{ "set": { "domains": [{ "$host": "new/token" }] } }""";
     private readonly ConvergeScenario _host = new(EncryptedDocuments.Sections, EncryptedDocuments.Declaration, HomeFiles, Dconf);
     private readonly EncryptedDocuments _documents;
 
@@ -232,19 +234,48 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     }
 
     [LinuxFact]
-    public async Task Private_files_that_cannot_be_delivered_hold_back_the_home_files()
+    public async Task Private_files_that_cannot_be_delivered_hold_back_home_files_only_when_an_installed_host_would_go()
     {
         // Arrange
-        _ = Directory.CreateDirectory(PrivateFile);
+        const string Installed = """{"domains":["forge.example.test"]}""";
+        var sections = EncryptedDocuments.Sections.Replace(
+            "\"files\": [", "\"files\": [{ \"target\": \"new/taken\", \"format\": \"raw\", \"member\": \"token\" }, ", StringComparison.Ordinal);
+        _host.Harness.Configure(sections, EncryptedDocuments.Declaration, AgentHomeFiles);
+        _host.Harness.Write("agent.json", AgentSource);
+        _ = Directory.CreateDirectory(Path.Join(_host.Harness.Root, "new/taken"));
 
         // Act
+        var fresh = await _host.Apply([Device, Desk, .. _documents.Identity]);
+        _host.Harness.Write("new/agent.json", Installed);
         var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
 
         // Assert
+        Outcomes(fresh).ShouldBe(["private-files: blocked", "ssh-client: applied", "authorized-keys: applied", "home-files: applied"]);
+        run.ShouldFail(ToolExitCodes.NoResult, "home-files: new/agent.json: The list domains would lose \"forge.example.test\", because nothing decides the entry of $host for new/token");
         Outcomes(run).ShouldContain("private-files: blocked");
         Outcomes(run).ShouldContain("home-files: blocked");
-        run.Error.ShouldContain("home-files: Requires 'private-files', which did not end satisfied.", StringComparison.Ordinal);
-        _host.HomeFile.ShouldNotExistAsFile();
+        var content = await File.ReadAllTextAsync(Path.Join(_host.Harness.Root, "new/agent.json"), TestContext.Current.CancellationToken);
+        content.ShouldBe(Installed);
+    }
+
+    [LinuxFact]
+    public async Task An_apply_delivers_the_host_that_its_plan_could_not_decide()
+    {
+        // Arrange
+        _documents.HostsText = _documents.HostsText.Replace(EncryptedDocuments.Secret, "forge.example.test", StringComparison.Ordinal);
+        _host.Harness.Configure(EncryptedDocuments.Sections, EncryptedDocuments.Declaration, AgentHomeFiles);
+        _host.Harness.Write("agent.json", AgentSource);
+        _host.Harness.Write("new/agent.json", """{"domains":["forge.example.test"]}""");
+
+        // Act
+        var plan = await _host.Plan(Device, Desk);
+        var apply = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        plan.ShouldFail(ToolExitCodes.NoResult, "home-files: new/agent.json: The list domains would lose \"forge.example.test\", because nothing decides the entry of $host for new/token");
+        apply.ExitCode.ShouldBe(ToolExitCodes.Success, apply.Error);
+        var content = await File.ReadAllTextAsync(Path.Join(_host.Harness.Root, "new/agent.json"), TestContext.Current.CancellationToken);
+        content.ShouldContain("forge.example.test", StringComparison.Ordinal);
     }
 
     [LinuxFact]
