@@ -30,7 +30,7 @@ public sealed class WorkstationConfigurationTests
                 "variables": { "name": "value" },
                 "files": [{ "source": "tool", "target": ".local/bin/tool", "kind": "managed", "executable": true, "alias": "t" }],
                 "linkDirectory": "bin",
-                "links": [{ "name": "other", "target": "/opt/example/other" }],
+                "links": [{ "name": "other", "target": "/opt/example/other", "mayBeMissing": true }],
                 "git": {
                   "recovery": ".example-recovery",
                   "defaults": "defaults",
@@ -93,6 +93,7 @@ public sealed class WorkstationConfigurationTests
         configuration.GitHubCliBridge!.Shim.ShouldBe("~/bin/gh");
         configuration.HomeFiles!.Files.ShouldHaveSingleItem().Alias.ShouldBe("t");
         configuration.HomeFiles.Links.ShouldHaveSingleItem().Name.ShouldBe("other");
+        configuration.HomeFiles.Links[0].MayBeMissing.ShouldBeTrue();
         configuration.HomeFiles.Variables["name"].ShouldBe("value");
         configuration.SshClient!.KnownHosts.ShouldBe("example_hosts");
         configuration.AuthorizedKeys!.Recovery.ShouldBe(".example-recovery");

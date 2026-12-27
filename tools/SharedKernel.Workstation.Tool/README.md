@@ -380,7 +380,7 @@ error. Every section is optional, and a command fails when its section is missin
       { "source": "example/profile.ps1", "target": ".config/example/profile.ps1", "kind": "powershell-profile" }
     ],
     "linkDirectory": ".local/bin",
-    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool" }],
+    "links": [{ "name": "example-tool", "target": "/opt/example/bin/tool", "mayBeMissing": true }],
     "git": {
       "recovery": ".example-recovery",
       "defaults": ".config/example/git-defaults",
@@ -541,7 +541,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
 | `homeFiles.variables` | The variables of `template`, `json-settings`, and `codex-settings` files. `home` is always the home directory, and `runtimeDirectory` always the runtime directory of the account. Neither can be declared. See [below](#runtime-directory). |
-| `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
+| `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. `mayBeMissing` creates the link also while nothing exists there. See [below](#links). |
 | `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, and `helper` and `reset` of each entry of `credentials` are the included files below the home directory. `credentials` has one entry for each address that gets a managed helper; `address` is the only address that the helper of the entry serves, and no two entries share an address or a file. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
 | `gitCredentials` | `receipt` is the file that records the last delivery. In `credentials`, `address` is `https://` and a lowercase host, with a port at most, `userName` is the user name of the credential, and `member` leads to its password with `.` between the names. An address has each user name once. See [below](#git-credentials). |
@@ -604,6 +604,14 @@ JSON file that changes, and refuse one with comments, trailing commas, a byte or
 
 A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
 change. It does not change the exit code.
+
+### Links
+
+A link or an alias must lead to a file or a directory that exists, or to one that the same `homeFiles` creates, also when other links of that section are on the way. Otherwise
+`home-files` stops in a plan and an apply, names the link and its target, and writes nothing. This also holds for a link that is already installed. Two links that lead to each other lead to nothing.
+
+`"mayBeMissing": true` turns the check off for one link. Declare it for a program that something else installs later: `converge` runs `externals` and `packages` after
+`home-files`, so on a new computer a link to such a program needs it. When a second link leads to the first, each needs its own.
 
 ### Runtime directory
 
@@ -782,19 +790,33 @@ An entry of a list in both kinds can be an object with only one of these members
 | --- | --- |
 | `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. Without `entries`, a repository in another one is not found. |
 | `$existing` | The path, when it exists, in the form of the host: on Windows with `\` between its parts. It must be absolute, such as `{{home}}/.ssh`; `~` is refused. |
-| `$host` | The host that a file below the home directory names. With a `privateFiles` section it must be [a delivered file](#a-host-from-a-private-file) of that section. Without one, any file with the checks named here is accepted. Nothing when the file is missing or empty. The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
+| `$host` | The host that a file below the home directory names. With a `privateFiles` section it must be [a delivered file](#a-host-from-a-private-file) of that section. Without one, any file with the checks named here is accepted. An empty file stands for no host. A missing file [never removes an installed entry](#an-entry-that-would-be-lost). The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
 
 #### A host from a private file
 
 When the configuration has a `privateFiles` section, `$host` accepts only a file that is a `target` of that section, with the format `raw`, and that its
-`receipt` lists as it is now. Otherwise the entry is left out with a note, also when a delivered file does not hold one exact DNS name. A file with other
+`receipt` lists as it is now. Otherwise the entry is left out with a note, or the command stops [when an installed entry would be lost](#an-entry-that-would-be-lost). The same holds for a delivered file that does not hold one exact DNS name. A file with other
 permissions than the table names stops the command. `converge` writes the receipt; `private-files apply` writes it only with `--revision`.
 
 - An edited or replaced file does not count until the next delivery. The comparison uses the inode and the times of the last write and the last
   change of the file that was read.
 - On Windows the comparison uses only the time of the last write, which a program can set back, and nothing checks who owns the receipt or can write it.
 - The receipt says nothing about the content, and not whether the encrypted file or the declaration changed since the delivery. Deliver again after such a change.
+- A receipt that your group or others can write does not count. The next delivery replaces it.
 - A program that runs as your account can write both the file and the receipt. The check finds stale and edited files, and does not stop such a program.
+
+#### An entry that would be lost
+
+While nothing decides the host of `$host`, one of the installed entries can be that host. So `home-files` stops, in a plan and an apply, when the installed list
+would lose any entry then. One such file stops the whole command, so no other file or link is written. The message names the file, the list, the entries, and what decides the host. It shows at most five
+entries that are texts, so a private host in the installed list appears in the output, and only counts the others. When the installed list loses nothing, as on a new computer, the entry is left out with a note.
+
+- The host is not decided when the file is missing, or with a `privateFiles` section when it is not delivered as above or does not hold one exact DNS name.
+- In `converge` a plan stops for such a list also when its apply would deliver the file first. When `private-files`
+  fails, `home-files` still runs, and stops only when an installed list would lose an entry.
+- To remove a host on purpose, deliver a value that is only a line break (`"\n"`), or without a `privateFiles` section make the file empty. Removing the entry of `$host` from the source also removes the host.
+  A note names the file, the list, and the entries that a withdrawn host removes.
+- In `codex-settings` a table on one line, or a list of them, that can have the list counts as one entry that is no text, and lists in the profiles of the file count too.
 
 `$repositories` stops the command in these cases:
 

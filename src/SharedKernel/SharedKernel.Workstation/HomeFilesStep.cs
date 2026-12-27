@@ -15,6 +15,7 @@ public sealed class HomeFilesStep : IConvergenceStep
     private readonly string _home;
     private readonly Dictionary<string, HomeFileRule> _rules;
     private readonly List<string> _notes = [];
+    private readonly List<string> _removals = [];
     private readonly string? _runtimeDirectory;
 
     /// <summary>Creates the step.</summary>
@@ -53,7 +54,7 @@ public sealed class HomeFilesStep : IConvergenceStep
             variables[TemplateText.RuntimeDirectory] = _runtimeDirectory;
         }
 
-        _rules = HomeFileKinds.Rules(declaration, new SettingsHost(variables, privateFiles, Note), kinds ?? new Dictionary<string, IHomeFileKind>());
+        _rules = HomeFileKinds.Rules(declaration, new SettingsHost(variables, privateFiles, note => Note(_notes, note), note => Note(_removals, note)), kinds ?? new Dictionary<string, IHomeFileKind>());
     }
 
     /// <inheritdoc />
@@ -61,9 +62,9 @@ public sealed class HomeFilesStep : IConvergenceStep
 
     /// <summary>
     /// Gets what the last observation found that the user should know and that needs no change of the step, such as a credential helper that
-    /// Git never asks. A note never has the value of a setting.
+    /// Git never asks, and what any observation found that a change removes on purpose, such as a host that was withdrawn.
     /// </summary>
-    public IReadOnlyList<string> Notes => _notes;
+    public IReadOnlyList<string> Notes => [.. _removals, .. _notes];
 
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
@@ -87,17 +88,17 @@ public sealed class HomeFilesStep : IConvergenceStep
 
         foreach (var (target, text) in _declaration.InstalledLinks)
         {
-            changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([new HomeLinkWrite(Descent(target), text).Plan()])).ConfigureAwait(false));
+            changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([Link(target, text)])).ConfigureAwait(false));
         }
 
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
     }).ConfigureAwait(false);
 
-    private void Note(string note)
+    private static void Note(List<string> notes, string note)
     {
-        if (!_notes.Contains(note, StringComparer.Ordinal))
+        if (!notes.Contains(note, StringComparer.Ordinal))
         {
-            _notes.Add(note);
+            notes.Add(note);
         }
     }
 
@@ -111,6 +112,12 @@ public sealed class HomeFilesStep : IConvergenceStep
         {
             throw new InvalidOperationException($"{target}: {exception.Message}", exception);
         }
+    }
+
+    private PlannedChange? Link(string target, string text)
+    {
+        var change = new HomeLinkWrite(Descent(target), text).Plan();
+        return _declaration.LinkProblem(target, text, _home) is { } problem ? throw new InvalidOperationException(problem) : change;
     }
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);

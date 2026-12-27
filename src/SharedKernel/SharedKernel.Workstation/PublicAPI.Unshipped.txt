@@ -172,7 +172,8 @@ SharedKernel.Workstation.HomeFilesStep.HomeFilesStep(SharedKernel.Workstation.Ho
 SharedKernel.Workstation.HomeFilesStep.Name.get -> string!
 SharedKernel.Workstation.HomeFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.HomeLink
-SharedKernel.Workstation.HomeLink.HomeLink(string! name, string! target) -> void
+SharedKernel.Workstation.HomeLink.HomeLink(string! name, string! target, bool mayBeMissing = false) -> void
+SharedKernel.Workstation.HomeLink.MayBeMissing.get -> bool
 SharedKernel.Workstation.HomeLink.Name.get -> string!
 SharedKernel.Workstation.HomeLink.Target.get -> string!
 SharedKernel.Workstation.IHomeFileKind

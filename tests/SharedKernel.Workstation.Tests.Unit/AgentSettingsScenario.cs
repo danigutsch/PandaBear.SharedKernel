@@ -17,6 +17,21 @@ internal sealed class AgentSettingsScenario(string kind, string target = AgentSe
     /// <summary>Gets the home directory.</summary>
     public HomeScenario Home { get; } = new();
 
+    /// <summary>Gets a source with the list <c>network.domains</c> of a public host and the one of <see cref="HostFile"/>.</summary>
+    public string NetworkSource
+    {
+        get
+        {
+            const string Members = """{"network":{"domains":["public.example.test",{"$host":".config/example/agent-host"}]}}""";
+            return kind == "json-settings" ? $$"""{"set":{{Members}} }""" : Members;
+        }
+    }
+
+    /// <summary>Gets installed settings whose list <c>network.domains</c> has both hosts.</summary>
+    public string InstalledNetwork => kind == "json-settings"
+        ? """{"network":{"domains":["public.example.test", "forge.example.test"]}}"""
+        : "[network]\ndomains = [\"public.example.test\", \"forge.example.test\"]\n";
+
     /// <summary>Writes the declared settings.</summary>
     public AgentSettingsScenario Declaring(string source)
     {

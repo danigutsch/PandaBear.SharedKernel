@@ -261,7 +261,7 @@ public sealed class HomeFilesStepTests
         var step = home.WithSource("source", "#!/bin/sh\n").Step(new HomeFilesDeclaration(
             [new HomeFile("source", "bin/tool", "managed", executable: true, alias: "t")],
             linkDirectory: "bin",
-            links: [new HomeLink("other", "/opt/example/other"), new HomeLink("near", "tool")]));
+            links: [new HomeLink("other", "/opt/example/other", mayBeMissing: true), new HomeLink("near", "tool")]));
 
         // Act
         var report = await StepRun.Apply(step);
@@ -274,6 +274,97 @@ public sealed class HomeFilesStepTests
         new FileInfo(home.PathOf("bin/t")).LinkTarget.ShouldBe("tool");
         new FileInfo(home.PathOf("bin/other")).LinkTarget.ShouldBe("/opt/example/other");
         observation.Kind.ShouldBe(ObservationKind.Satisfied);
+    }
+
+    [UnixTheory]
+    [InlineData("tool", "/nonexistent/example/tool")]
+    [InlineData("tool", "missing")]
+    [InlineData("tool", "dangling")]
+    [InlineData("tool", "second")]
+    [InlineData("second", "/nonexistent/example/tool")]
+    public async Task A_link_that_would_lead_to_nothing_stops_the_step_before_anything_is_written(string name, string target)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("bin"));
+        File.CreateSymbolicLink(home.PathOf("bin/dangling"), "nowhere");
+        HomeLink[] links = name == "tool" ? [new HomeLink("tool", target), new HomeLink("second", "tool")] : [new HomeLink("second", target)];
+        var step = home.WithSource("source", "content").Step(
+            new HomeFilesDeclaration([new HomeFile("source", "target", "managed")], linkDirectory: "bin", links: links));
+
+        // Act
+        var plan = await StepRun.Plan(step);
+        var apply = await StepRun.Apply(step);
+
+        // Assert
+        plan.Reason.ShouldBe(
+            $"bin/{name}: The link leads to {target}, and nothing that homeFiles declares or that exists is there. Install it first, or declare the link with mayBeMissing.");
+        apply.Steps[0].Observed.Reason.ShouldBe(plan.Reason);
+        home.PathOf("target").ShouldNotExistAsFile();
+        new FileInfo(home.PathOf($"bin/{name}")).LinkTarget.ShouldBeNull();
+    }
+
+    [UnixTheory]
+    [InlineData("directory/tool", true)]
+    [InlineData("again/tool", true)]
+    [InlineData("directory/missing", false)]
+    public async Task A_link_can_lead_through_a_declared_link_to_a_directory(string target, bool isPresent)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        home.WithInstalled("programs/tool", string.Empty);
+        var step = home.Step(new HomeFilesDeclaration([], linkDirectory: "bin", links:
+            [new HomeLink("directory", home.PathOf("programs")), new HomeLink("again", "directory"), new HomeLink("tool", target)]));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBe(isPresent, report.Steps[0].Observed.Reason ?? report.Failure() ?? string.Empty);
+        File.Exists(home.PathOf("bin/tool")).ShouldBe(isPresent);
+    }
+
+    [UnixFact]
+    public async Task An_installed_link_whose_target_went_away_stops_the_step()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("bin"));
+        File.CreateSymbolicLink(home.PathOf("bin/tool"), "/nonexistent/example/tool");
+        var step = home.Step(new HomeFilesDeclaration([], linkDirectory: "bin", links: [new HomeLink("tool", "/nonexistent/example/tool")]));
+
+        // Act
+        var observation = await StepRun.Plan(step);
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldStartWith("bin/tool: The link leads to /nonexistent/example/tool", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("/usr")]
+    [InlineData("/bin/sh")]
+    [InlineData("own")]
+    [InlineData("directory")]
+    [InlineData("share")]
+    [InlineData("share/installed")]
+    [InlineData("alias")]
+    public async Task A_link_leads_to_what_exists_or_to_what_the_same_section_creates(string target)
+    {
+        // Arrange
+        using HomeScenario home = new();
+        home.WithInstalled("bin/own", string.Empty).WithSource("source", "content");
+        Directory.CreateDirectory(home.PathOf("bin/directory"));
+        var step = home.Step(new HomeFilesDeclaration(
+            [new HomeFile("source", "bin/share/installed", "managed"), new HomeFile("source", "bin/other", "managed", alias: "alias")],
+            linkDirectory: "bin", links: [new HomeLink("first", target), new HomeLink("second", "first")]));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Steps[0].Observed.Reason ?? report.Failure());
+        Path.Exists(home.PathOf("bin/second")).ShouldBeTrue();
+        await StepRun.ShouldBeSatisfied(step);
     }
 
     [Fact]

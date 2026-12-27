@@ -204,4 +204,24 @@ public sealed class HomeCommandTests
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "The account has no home directory.");
     }
+
+    [UnixTheory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task Home_files_never_remove_an_installed_host_that_nothing_decides(string mode)
+    {
+        // Arrange
+        const string Installed = """{"domains":["forge.example.test"]}""";
+        using WorkstationHarness harness = new(""" "homeFiles": { "files": [{ "source": "agent.json", "target": "new/agent.json", "kind": "json-settings" }] } """);
+        harness.Write("agent.json", """{ "set": { "domains": [{ "$host": "missing" }] } }""");
+        harness.Write("new/agent.json", Installed);
+
+        // Act
+        var run = await harness.Run("home-files", mode);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "home-files: new/agent.json: The list domains would lose \"forge.example.test\", because nothing decides the entry of $host for missing");
+        var content = await File.ReadAllTextAsync(Path.Join(harness.Root, "new/agent.json"), TestContext.Current.CancellationToken);
+        content.ShouldBe(Installed);
+    }
 }

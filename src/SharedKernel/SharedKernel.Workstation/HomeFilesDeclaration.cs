@@ -80,6 +80,54 @@ public sealed class HomeFilesDeclaration(
         .. Links.Select(link => ($"{LinkDirectory}/{link.Name}", link.Target)),
     ];
 
+    /// <summary>Returns what a path leads to once the declared links exist, also when one is a directory on the way. Links that lead to each other end at one of them.</summary>
+    /// <param name="path">The full path.</param>
+    /// <param name="home">The home directory.</param>
+    internal string BehindLinks(string path, string home)
+    {
+        // WHY: The step creates no link on Windows, and refuses the declaration when it comes to one.
+        if (OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
+        var links = InstalledLinks.Select(link => (Path: Path.GetFullPath(Path.Join(home, link.Target)), link.Text)).ToArray();
+        for (var followed = 0; followed < links.Length; followed++)
+        {
+            var (link, text) = Array.Find(links, link => path == link.Path || path.StartsWith(link.Path + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+            if (link is null)
+            {
+                break;
+            }
+
+            path = Path.GetFullPath(Path.Join(text, path[link.Length..]), Path.GetDirectoryName(link)!);
+        }
+
+        return path;
+    }
+
+    /// <summary>Returns why a link would lead to nothing, or <see langword="null"/>. A file or a directory that the declaration creates counts as present.</summary>
+    /// <param name="target">The link below the home directory.</param>
+    /// <param name="text">What the link holds.</param>
+    /// <param name="home">The home directory.</param>
+    internal string? LinkProblem(string target, string text, string home)
+    {
+        if (Links.Any(link => link.MayBeMissing && $"{LinkDirectory}/{link.Name}" == target))
+        {
+            return null;
+        }
+
+        var end = BehindLinks(Path.GetFullPath(Path.Join(home, target)), home);
+        var isDeclared = Files.Select(file => Path.GetFullPath(Path.Join(home, file.Target)))
+            .Any(file => file == end || file.StartsWith(end + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+        return isDeclared || Leads(end)
+            ? null
+            : $"The link leads to {text}, and nothing that homeFiles declares or that exists is there. Install it first, or declare the link with mayBeMissing.";
+    }
+
+    // WHY: A link that leads to nothing exists too, so only its end tells.
+    private static bool Leads(string path) => Path.Exists(path) && Path.Exists(File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path);
+
     /// <summary>Returns why the entries cannot all exist together, or belong to another step, or <see langword="null"/>.</summary>
     /// <param name="all">Every entry below the home directory that a step writes.</param>
     internal static string? PlaceProblem(string[] all)
