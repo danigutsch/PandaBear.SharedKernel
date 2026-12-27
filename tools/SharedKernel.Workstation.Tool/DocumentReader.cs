@@ -25,7 +25,7 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
         var key = apply ? Identity() : null;
         var rules = await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         Dictionary<string, VerifiedSopsDocument> files = new(StringComparer.Ordinal);
-        foreach (var file in new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct())
+        foreach (var file in new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct())
         {
             files.Add(file, await Verified(file, rules, cancellationToken).ConfigureAwait(false));
         }
@@ -107,6 +107,7 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
                 PrivateFiles = Create(declared.PrivateFiles),
                 SshClient = Create(declared.SshClient),
                 AuthorizedKeys = Create(declared.AuthorizedKeys),
+                GitCredentials = Create(declared.GitCredentials),
             };
         }
         catch

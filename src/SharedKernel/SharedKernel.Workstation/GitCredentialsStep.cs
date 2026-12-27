@@ -68,6 +68,16 @@ public sealed class GitCredentialsStep : IConvergenceStep
         return await IsDelivered(declaration, directory, revision, new GitCredentialStore(directory), cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Checks that the document has a usable password for every credential, before anything changes.</summary>
+    /// <exception cref="InvalidOperationException">A value is missing, empty, no text, or has a control character. The message names the member only.</exception>
+    internal void RequireValues()
+    {
+        foreach (var credential in _declaration.Credentials)
+        {
+            _ = Password(credential);
+        }
+    }
+
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {

@@ -4,7 +4,7 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// The steps of a run that need a decrypted document. They exist before the first observation, so that a document that is not valid leaves the
-/// host as it is. Disposal overwrites the decrypted text of <c>privateFiles</c>, the only one that a step keeps.
+/// host as it is. Disposal overwrites the decrypted text of <c>privateFiles</c> and <c>gitCredentials</c>, the ones that a step keeps.
 /// </summary>
 internal sealed class DocumentSteps : IDisposable
 {
@@ -17,13 +17,18 @@ internal sealed class DocumentSteps : IDisposable
     /// <summary>The name of the step of <c>authorizedKeys</c>.</summary>
     public const string AuthorizedKeysName = "authorized-keys";
 
-    private PrivateDocument? _privateDocument;
+    /// <summary>The name of the step of <c>gitCredentials</c>.</summary>
+    public const string GitCredentialsName = "git-credentials";
 
-    private DocumentSteps(IConvergenceStep? privateFiles = null, IConvergenceStep? sshClient = null, IConvergenceStep? authorizedKeys = null)
+    private PrivateDocument? _privateDocument;
+    private PrivateDocument? _credentialDocument;
+
+    private DocumentSteps(IConvergenceStep? privateFiles = null, IConvergenceStep? sshClient = null, IConvergenceStep? authorizedKeys = null, IConvergenceStep? gitCredentials = null)
     {
         PrivateFiles = privateFiles;
         SshClient = sshClient;
         AuthorizedKeys = authorizedKeys;
+        GitCredentials = gitCredentials;
     }
 
     /// <summary>Gets the step of <c>privateFiles</c>, or <see langword="null"/> when it does not take part.</summary>
@@ -34,6 +39,9 @@ internal sealed class DocumentSteps : IDisposable
 
     /// <summary>Gets the step of <c>authorizedKeys</c>, or <see langword="null"/> when it does not take part.</summary>
     public IConvergenceStep? AuthorizedKeys { get; private set; }
+
+    /// <summary>Gets the step of <c>gitCredentials</c>, or <see langword="null"/> when it does not take part.</summary>
+    public IConvergenceStep? GitCredentials { get; private set; }
 
     /// <summary>Reads the documents of the declared sections of this host and creates their steps.</summary>
     /// <param name="converge">The run, which has the device and what reads the documents.</param>
@@ -47,7 +55,7 @@ internal sealed class DocumentSteps : IDisposable
         WorkstationConverge converge, WorkstationConfiguration configuration, WorkstationHost host, bool apply, SudoCredentials credentials, CancellationToken cancellationToken)
     {
         var declared = ForHost(configuration, host);
-        if (converge.ReadDocuments is not { } read || declared is { PrivateFiles: null, SshClient: null, AuthorizedKeys: null })
+        if (converge.ReadDocuments is not { } read || declared is { PrivateFiles: null, SshClient: null, AuthorizedKeys: null, GitCredentials: null })
         {
             return new DocumentSteps();
         }
@@ -55,7 +63,7 @@ internal sealed class DocumentSteps : IDisposable
         // WHY: The program that decrypts comes from PATH, and what an elevated process writes would belong to root.
         if (host.IsElevated)
         {
-            return new DocumentSteps(Refused(PrivateFilesName), Refused(SshClientName), Refused(AuthorizedKeysName));
+            return new DocumentSteps(Refused(PrivateFilesName), Refused(SshClientName), Refused(AuthorizedKeysName), Refused(GitCredentialsName));
         }
 
         if (declared.AuthorizedKeys is not null && converge.Device is null)
@@ -80,18 +88,23 @@ internal sealed class DocumentSteps : IDisposable
     public static string[] NotCompared(ConvergenceReport report) =>
     [
         .. report.Steps
-            .Where(static step => step.Name is PrivateFilesName or SshClientName or AuthorizedKeysName && step.Observed.Kind == ObservationKind.Changes)
+            .Where(static step => step.Name is PrivateFilesName or SshClientName or AuthorizedKeysName or GitCredentialsName && step.Observed.Kind == ObservationKind.Changes)
             .Select(static step => step.Name),
     ];
 
     /// <inheritdoc />
-    public void Dispose() => _privateDocument?.Dispose();
+    public void Dispose()
+    {
+        _privateDocument?.Dispose();
+        _credentialDocument?.Dispose();
+    }
 
     /// <summary>Returns the documents of the declared sections that this host has.</summary>
     private static DocumentsDeclaration ForHost(WorkstationConfiguration configuration, WorkstationHost host) => new(
         configuration.PrivateFiles is not null && (host.IsLinux || host.IsWindows) ? configuration.Documents?.PrivateFiles : null,
         configuration.SshClient is not null && !host.IsWindows ? configuration.Documents?.SshClient : null,
-        configuration.AuthorizedKeys is not null && host.IsLinux ? configuration.Documents?.AuthorizedKeys : null);
+        configuration.AuthorizedKeys is not null && host.IsLinux ? configuration.Documents?.AuthorizedKeys : null,
+        configuration.GitCredentials is not null && host.IsLinux ? configuration.Documents?.GitCredentials : null);
 
     private static DocumentSteps Create(
         ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply, string? device)
@@ -141,6 +154,15 @@ internal sealed class DocumentSteps : IDisposable
                 ? new AuthorizedKeysStep(configuration.AuthorizedKeys!, keys, device, home)
                 : throw new InvalidOperationException("The document of authorizedKeys is for another device than --device names.");
         }
+
+        if (declared.GitCredentials is not null)
+        {
+            const string section = "gitCredentials";
+            _credentialDocument = Parsed(section, documents.GitCredentials, PrivateDocument.Parse);
+            GitCredentialsStep step = new(configuration.GitCredentials!, _credentialDocument, home, documents.GitCredentials!.Revision);
+            Require(section, step.RequireValues);
+            GitCredentials = step;
+        }
     }
 
     /// <summary>Creates the steps of a plan, which has no decrypted text.</summary>
@@ -151,6 +173,15 @@ internal sealed class DocumentSteps : IDisposable
             var revision = documents.PrivateFiles?.Revision ?? throw new InvalidOperationException("The document of privateFiles was not read.");
             PrivateFiles = ConvergenceStep.From(PrivateFilesName, async cancellationToken =>
                 await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, cancellationToken).ConfigureAwait(false)
+                    ? StepObservation.Satisfied()
+                    : Uncompared());
+        }
+
+        if (declared.GitCredentials is not null)
+        {
+            var revision = documents.GitCredentials?.Revision ?? throw new InvalidOperationException("The document of gitCredentials was not read.");
+            GitCredentials = ConvergenceStep.From(GitCredentialsName, async cancellationToken =>
+                await GitCredentialsStep.IsDelivered(configuration.GitCredentials!, home, revision, cancellationToken).ConfigureAwait(false)
                     ? StepObservation.Satisfied()
                     : Uncompared());
         }
