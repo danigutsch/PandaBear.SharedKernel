@@ -33,6 +33,12 @@ public sealed class WorkstationConverge
         _host = host;
     }
 
+    /// <summary>
+    /// Gets the absolute directory of the sources of <c>homeFiles</c>, or <see langword="null"/> for the root. Every other section takes its sources
+    /// from the root. Nothing checks who can change the directory. The links in its path are resolved, so that only links below it are refused.
+    /// </summary>
+    public string? Assets { get; init; }
+
     /// <summary>Gets whether the sections that change the system may use <c>sudo</c>. On Windows only an elevated process can make the changes that need it.</summary>
     public bool AllowElevation { get; init; }
 
@@ -94,7 +100,7 @@ public sealed class WorkstationConverge
         WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? credentials.Runner : null);
         HomeFilesStep? homeFiles = null;
         using var documents = await DocumentSteps.Read(this, configuration, _host, apply, credentials, cancellationToken).ConfigureAwait(false);
-        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(), credentials)];
+        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(Assets), credentials)];
         ConvergeSection[] present = [.. declared.Where(IsForHost)];
         string[] names = [.. present.Select(static section => section.Name)];
         ConvergenceRun converge = new([.. present.Select(section => section.Among(names))]);

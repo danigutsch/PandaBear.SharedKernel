@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using System.Net.NetworkInformation;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
@@ -46,6 +47,9 @@ public sealed class WorkstationHost
 
     /// <summary>Gets what returns the IPv4 addresses of a network interface with their prefixes.</summary>
     internal Func<string, IReadOnlyList<string>> InterfaceAddresses { get; init; } = GuestInterfaces.Addresses;
+
+    /// <summary>Gets what returns the addresses and ports on which the host accepts TCP connections.</summary>
+    internal Func<IReadOnlyList<IPEndPoint>> TcpListeners { get; init; } = static () => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
 
     /// <summary>Gets what checks that a guest accepts a connection through a network interface, or throws an <see cref="IOException"/>.</summary>
     internal Func<string, string, int, CancellationToken, Task> ProbeGuest { get; init; } = static async (device, address, port, cancellationToken) =>

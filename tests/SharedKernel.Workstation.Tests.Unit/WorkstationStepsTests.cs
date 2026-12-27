@@ -108,6 +108,26 @@ public sealed class WorkstationStepsTests
         exception.Message.ShouldBe("The account has no home directory.");
     }
 
+    [LinuxFact]
+    public async Task Home_files_get_the_runtime_directory_and_the_private_files_of_the_host()
+    {
+        // Arrange
+        using ConvergeScenario host = new(
+            PrivateFiles, """ "homeFiles": { "files": [{ "source": "agent.json", "target": "new/agent.json", "kind": "json-settings" }] } """);
+        host.Write("agent.json", """{ "set": { "a": "{{runtimeDirectory}}", "b": [{ "$host": "undelivered" }] } }""");
+        var steps = await host.Steps();
+        var step = steps.HomeFiles();
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Steps[0].Observed.Reason ?? report.Failure());
+        var content = await File.ReadAllTextAsync(Path.Join(host.Root, "new/agent.json"), TestContext.Current.CancellationToken);
+        content.ShouldContain($"\"{host.Root}\"", StringComparison.Ordinal);
+        step.Notes.ShouldHaveSingleItem().ShouldContain("$host for undelivered was left out", StringComparison.Ordinal);
+    }
+
     [LinuxTheory]
     [InlineData("new/tool.conf")]
     [InlineData("new/alias.conf")]

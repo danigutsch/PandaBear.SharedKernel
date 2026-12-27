@@ -76,13 +76,16 @@ internal sealed record RepositorySearch(string Below, int Depth = 1, string[]? E
     private IEnumerable<string> Paths(string repository)
     {
         // WHY: The agent reads the path as a pattern, which would then name something else.
-        if (repository.AsSpan().ContainsAny(Pattern) || repository.Any(char.IsControl))
+        if (IsPattern(repository))
         {
             throw new InvalidOperationException($"The repository {Shown(repository)} has a control character or one of * ? [ ] {{ }} in its path, which an agent reads as a pattern.");
         }
 
         return Entries is null ? [repository] : Entries.Select(entry => Entry(repository, entry));
     }
+
+    /// <summary>Reports whether a path has a control character, or a character that an agent reads as a pattern.</summary>
+    internal static bool IsPattern(string path) => path.AsSpan().ContainsAny(Pattern) || path.Any(char.IsControl);
 
     private static string Entry(string repository, string entry)
     {

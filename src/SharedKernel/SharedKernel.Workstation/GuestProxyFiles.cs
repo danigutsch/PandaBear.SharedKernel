@@ -24,6 +24,11 @@ internal sealed class GuestProxyFiles(string name)
     /// <summary>Gets the path of the configuration.</summary>
     public string ConfigurationPath => $"/etc/squid/{_id}.conf";
 
+    /// <summary>Returns the line of the configuration that names the address and the port.</summary>
+    /// <param name="network">The addresses.</param>
+    /// <param name="port">The port of the proxy.</param>
+    public static string Listener(GuestNetwork network, int port) => string.Create(CultureInfo.InvariantCulture, $"http_port {network.HostAddress}:{port}");
+
     /// <summary>Returns the configuration. The values have closed forms, so none can add a line.</summary>
     /// <param name="network">The addresses.</param>
     /// <param name="port">The port of the proxy.</param>
@@ -31,7 +36,7 @@ internal sealed class GuestProxyFiles(string name)
     public string Configuration(GuestNetwork network, int port, IReadOnlyList<string> domains) => string.Join(
         '\n',
         "# Managed by workstation guest-vm.",
-        string.Create(CultureInfo.InvariantCulture, $"http_port {network.HostAddress}:{port}"),
+        Listener(network, port),
         $"pid_filename /run/squid/{_id}.pid",
         $"acl guest src {network.GuestAddress}",
         // WHY: Without -n squid asks for the name of an address, and whoever holds the address chooses that name.

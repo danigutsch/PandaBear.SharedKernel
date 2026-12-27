@@ -15,27 +15,45 @@ public sealed class HomeFilesStep : IConvergenceStep
     private readonly string _home;
     private readonly Dictionary<string, HomeFileRule> _rules;
     private readonly List<string> _notes = [];
+    private readonly string? _runtimeDirectory;
 
     /// <summary>Creates the step.</summary>
     /// <param name="declaration">The files and links.</param>
     /// <param name="assets">The absolute directory that the sources are below.</param>
     /// <param name="home">The absolute home directory that the targets are below. On Linux no part of its path may be a symbolic link.</param>
     /// <param name="kinds">Further kinds by their names, or <see langword="null"/>.</param>
+    /// <param name="runtimeDirectory">
+    /// The runtime directory of the account, such as the value of <c>XDG_RUNTIME_DIR</c>, or <see langword="null"/> when it has none. It is the value of the
+    /// variable <c>runtimeDirectory</c>. On Linux and macOS it must be a directory of the account with the permissions 0700, or the step is blocked.
+    /// On Windows it is not used.
+    /// </param>
+    /// <param name="privateFiles">
+    /// The declared private files, or <see langword="null"/>. With them, the settings of an agent get a host only from one of these files as it was delivered.
+    /// </param>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="declaration"/> is invalid, a directory is not absolute, or a kind has a name that is taken or not usable.
+    /// <paramref name="declaration"/> or <paramref name="privateFiles"/> is invalid, a directory is not absolute, or a kind has a name that is taken or not usable.
     /// </exception>
-    public HomeFilesStep(HomeFilesDeclaration declaration, string assets, string home, IReadOnlyDictionary<string, IHomeFileKind>? kinds = null)
+    public HomeFilesStep(
+        HomeFilesDeclaration declaration, string assets, string home, IReadOnlyDictionary<string, IHomeFileKind>? kinds = null,
+        string? runtimeDirectory = null, PrivateFilesDeclaration? privateFiles = null)
     {
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(assets);
         DeclarationRules.ThrowIfInvalid(declaration.Problem, nameof(declaration));
         DeclarationRules.ThrowIfInvalid(Path.IsPathFullyQualified(assets) ? null : "The assets directory must be an absolute path.", nameof(assets));
+        DeclarationRules.ThrowIfInvalid(privateFiles?.Problem, nameof(privateFiles));
         _declaration = declaration;
         _assets = assets;
         _home = HomeDescent.Normalize(home);
         Dictionary<string, string> variables = new(declaration.Variables, StringComparer.Ordinal) { [TemplateText.Home] = _home };
-        _rules = HomeFileKinds.Rules(declaration, variables, _notes.Add, kinds ?? new Dictionary<string, IHomeFileKind>());
+        _runtimeDirectory = OperatingSystem.IsWindows() || string.IsNullOrEmpty(runtimeDirectory) ? null : runtimeDirectory;
+        if (_runtimeDirectory is not null)
+        {
+            variables[TemplateText.RuntimeDirectory] = _runtimeDirectory;
+        }
+
+        _rules = HomeFileKinds.Rules(declaration, new SettingsHost(variables, privateFiles, Note), kinds ?? new Dictionary<string, IHomeFileKind>());
     }
 
     /// <inheritdoc />
@@ -51,6 +69,11 @@ public sealed class HomeFilesStep : IConvergenceStep
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {
         _notes.Clear();
+        if (_runtimeDirectory is not null && !OperatingSystem.IsWindows())
+        {
+            _ = StagingDirectory.RequireExact(_runtimeDirectory);
+        }
+
         List<PlannedChange?> changes = [];
         for (var index = 0; index < _declaration.Files.Count; index++)
         {
@@ -62,13 +85,21 @@ public sealed class HomeFilesStep : IConvergenceStep
             changes.AddRange(await About(file.Target, async () => await Plan(file, rule, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         }
 
-        foreach (var (target, text) in Links())
+        foreach (var (target, text) in _declaration.InstalledLinks)
         {
             changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([new HomeLinkWrite(Descent(target), text).Plan()])).ConfigureAwait(false));
         }
 
         return StepGuard.Planned([.. changes.OfType<PlannedChange>()]);
     }).ConfigureAwait(false);
+
+    private void Note(string note)
+    {
+        if (!_notes.Contains(note, StringComparer.Ordinal))
+        {
+            _notes.Add(note);
+        }
+    }
 
     private static async Task<IReadOnlyList<PlannedChange?>> About(string target, Func<Task<IReadOnlyList<PlannedChange?>>> plan)
     {
@@ -81,12 +112,6 @@ public sealed class HomeFilesStep : IConvergenceStep
             throw new InvalidOperationException($"{target}: {exception.Message}", exception);
         }
     }
-
-    private IEnumerable<(string Target, string Text)> Links() =>
-    [
-        .. _declaration.Files.Where(static file => file.AliasTarget is not null).Select(static file => (file.AliasTarget!, Path.GetFileName(file.Target))),
-        .. _declaration.Links.Select(link => ($"{_declaration.LinkDirectory}/{link.Name}", link.Target)),
-    ];
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);
 

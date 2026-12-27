@@ -7,9 +7,9 @@ namespace SharedKernel.Workstation;
 /// Reads the declared settings of an agent. Each text can name variables, and an entry of a list can be an object with one member that starts
 /// with <c>$</c>, which stands for the paths or the host that this computer has.
 /// </summary>
-/// <param name="home">The home directory.</param>
-/// <param name="variables">The variables of the texts.</param>
-internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, string> variables)
+/// <param name="context">The settings file and its source, a JSON object.</param>
+/// <param name="host">What the source can take from the host.</param>
+internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
 {
     private const string Existing = "$existing";
     private const string Host = "$host";
@@ -18,12 +18,11 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
     private static readonly string[] Reserved = [Existing, Host, Repositories];
 
     /// <summary>Returns the settings with every variable replaced and every such entry resolved.</summary>
-    /// <param name="source">The JSON object.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <exception cref="InvalidOperationException">The source is invalid, or a file that names a host must not be used.</exception>
     /// <exception cref="IOException">A directory or a file cannot be read.</exception>
-    public async Task<JsonObject> Read(ReadOnlyMemory<byte> source, CancellationToken cancellationToken) =>
-        await Members(JsonMembers.Object(source, "The source"), cancellationToken).ConfigureAwait(false);
+    public async Task<JsonObject> Read(CancellationToken cancellationToken) =>
+        await Members(JsonMembers.Object(context.Source, "The source"), cancellationToken).ConfigureAwait(false);
 
     private async Task<JsonObject> Members(JsonObject declared, CancellationToken cancellationToken)
     {
@@ -51,6 +50,12 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
                 JsonArray resolved = [];
                 foreach (var entry in entries)
                 {
+                    if (NeedsMissingDirectory(entry))
+                    {
+                        host.Note($"{context.File.Target}: entries of lists that use the variable {TemplateText.RuntimeDirectory} were left out, because Windows has no runtime directory.");
+                        continue;
+                    }
+
                     foreach (var value in await Entry(entry, cancellationToken).ConfigureAwait(false))
                     {
                         resolved.Add(value);
@@ -59,7 +64,7 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
 
                 return resolved;
             case JsonValue text when text.GetValueKind() == JsonValueKind.String:
-                return TemplateText.Render(text.GetValue<string>(), variables);
+                return TemplateText.Render(text.GetValue<string>(), host.Variables);
             default:
                 return declared?.DeepClone();
         }
@@ -78,12 +83,43 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
         {
             // WHY: The entry is written in the form of the host, as a repository of a search is, so both kinds of entry match the same paths.
             Existing => Path.GetFullPath(AbsolutePath(entry)) is var path && Path.Exists(path) ? [path] : [],
-            Host => await AgentHost.Read(home, Text(entry), cancellationToken).ConfigureAwait(false) is { } host ? [host] : [],
-            Repositories => Search(entry.Value).Find(home),
+            Host => await AgentName(Text(entry), cancellationToken).ConfigureAwait(false) is { } agentHost ? [agentHost] : [],
+            Repositories => Search(entry.Value).Find(context.Home),
             _ => throw new InvalidOperationException($"The source has an entry with an unknown name. The names are {Existing}, {Host}, and {Repositories}."),
         };
         return found.Select(static text => (JsonNode?)text);
     }
+
+    /// <summary>Returns the host that a file names. When private files are declared, only one of them as the last delivery left it can name a host.</summary>
+    private async Task<string?> AgentName(string file, CancellationToken cancellationToken)
+    {
+        var isDelivery = host.PrivateFiles is null || host.PrivateFiles.Files.Any(delivered => delivered.Target == file && delivered.Format == PrivateFile.Raw);
+        var installed = isDelivery ? await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false) : null;
+        if (host.PrivateFiles is not { } files)
+        {
+            return AgentHost.TryName(installed, out var name) ? name : throw new InvalidOperationException($"{file} must hold {AgentHost.Form}.");
+        }
+
+        if (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, cancellationToken).ConfigureAwait(false))
+        {
+            host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because it is no raw file of privateFiles that the receipt lists as delivered and unchanged.");
+            return null;
+        }
+
+        if (AgentHost.TryName(installed, out var delivered))
+        {
+            return delivered;
+        }
+
+        host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because the file does not hold {AgentHost.Form}.");
+        return null;
+    }
+
+    // WHY: An entry that is left out also leaves the installed list, which can be a denial. Only Windows never has the directory, so only there
+    // no earlier run can have written the entry.
+    private static bool NeedsMissingDirectory(JsonNode? entry) =>
+        OperatingSystem.IsWindows()
+        && entry?.ToJsonString().Contains("{{" + TemplateText.RuntimeDirectory + "}}", StringComparison.Ordinal) == true;
 
     private static string Text(KeyValuePair<string, JsonNode?> entry) => entry.Value is JsonValue value && value.TryGetValue<string>(out var text)
         ? text

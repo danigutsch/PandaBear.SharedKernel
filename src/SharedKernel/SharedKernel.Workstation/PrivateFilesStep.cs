@@ -62,6 +62,23 @@ public sealed class PrivateFilesStep : IConvergenceStep
         return receipt is not null && PrivateReceipt.IsCurrent(receipt.Content.Span, declaration, directory, revision);
     }
 
+    /// <summary>Reports whether the receipt lists a file, and the file that was read is still the one that the delivery left.</summary>
+    /// <param name="declaration">The files, which are valid.</param>
+    /// <param name="home">The absolute home directory.</param>
+    /// <param name="target">The path of the file.</param>
+    /// <param name="file">The file as it was read.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="IOException">The receipt cannot be read.</exception>
+    /// <exception cref="InvalidOperationException">The receipt is no regular file of the account, or another account can change a directory on the way.</exception>
+    internal static async Task<bool> IsUnchanged(
+        PrivateFilesDeclaration declaration, string home, string target, InstalledFile file, CancellationToken cancellationToken)
+    {
+        var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), cancellationToken).ConfigureAwait(false);
+        return receipt is not null
+            && (receipt.Mode.GetValueOrDefault() & HomeFileModes.WritableByOthers) == 0
+            && PrivateReceipt.Lists(receipt.Content.Span, target, file);
+    }
+
     /// <inheritdoc />
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {

@@ -15,6 +15,13 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
     protected override async Task<StepObservation> Plan(CancellationToken cancellationToken)
     {
         Run.Programs.Require(Program);
+
+        // WHY: The rules of this step and the next one let the guest reach whatever listens at the address of the proxy.
+        GuestProxyAddress proxy = new(Run);
+        var network = await Run.Provider.BridgeAddress(cancellationToken).ConfigureAwait(false) is { } address
+            ? GuestNetwork.Parse(address, Run.Declaration.Network.GuestHostNumber)
+            : null;
+        var mayListen = await proxy.Check(network, cancellationToken).ConfigureAwait(false);
         var status = await Status(cancellationToken).ConfigureAwait(false);
         switch (status.Split('\n')[0].TrimEnd())
         {
@@ -45,7 +52,11 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
 
         return rules.Conflict(status) is { } conflict
             ? StepObservation.Blocked($"ufw has the rule '{UntrustedText.Shown(conflict)}', and it adds no second rule for the same traffic. Delete that rule, and run this command again.")
-            : StepObservation.Changes([Elevated($"put these ufw rules before every other one: {string.Join("; ", rules.Commands)}", async token => await PutFirst(rules, token).ConfigureAwait(false))]);
+            : StepObservation.Changes([Elevated($"put these ufw rules before every other one: {string.Join("; ", rules.Commands)}", async token =>
+            {
+                proxy.RequireFree(network, mayListen);
+                await PutFirst(rules, token).ConfigureAwait(false);
+            })]);
     }
 
     // WHY: ufw that gets IPv6 later has no rule for it, and then only the default decides.

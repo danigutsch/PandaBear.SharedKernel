@@ -58,6 +58,7 @@ public sealed class HomeFilesDeclaration(
     {
         _ when !TemplateText.IsVariable(name) => "variables must have names that start with a letter and are made of letters, digits, and _.",
         TemplateText.Home => $"variables must not declare {TemplateText.Home}, which is always the home directory.",
+        TemplateText.RuntimeDirectory => $"variables must not declare {TemplateText.RuntimeDirectory}, which is always the runtime directory of the account.",
         _ => value is null ? $"variables has no value for {name}." : null,
     };
 
@@ -69,8 +70,14 @@ public sealed class HomeFilesDeclaration(
     internal string[] Targets =>
     [
         .. Files.Select(static file => file.Target),
-        .. Files.Select(static file => file.AliasTarget).OfType<string>(),
-        .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
+        .. InstalledLinks.Select(static link => link.Target),
+    ];
+
+    /// <summary>Gets every link and alias as a path below the home directory, with what it holds.</summary>
+    internal IEnumerable<(string Target, string Text)> InstalledLinks =>
+    [
+        .. Files.Where(static file => file.AliasTarget is not null).Select(static file => (file.AliasTarget!, Path.GetFileName(file.Target))),
+        .. Links.Select(link => ($"{LinkDirectory}/{link.Name}", link.Target)),
     ];
 
     /// <summary>Returns why the entries cannot all exist together, or belong to another step, or <see langword="null"/>.</summary>

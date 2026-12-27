@@ -33,7 +33,28 @@ public sealed class GitHelperOrderTests
         await git.ShouldAskFirst(Address + path, expected);
         await git.ShouldAskFirst(Address + "/another/project", elsewhere);
         await StepRun.ShouldBeSatisfied(step);
-        step.Notes.ShouldBeEmpty();
+        step.Notes.Count.ShouldBe(elsewhere == "managed" ? 0 : 1);
+    }
+
+    [UnixTheory]
+    [InlineData(Config, "[credential]\n helper = store --file example-secret\n", "credential.helper")]
+    [InlineData(".gitconfig", "[credential \"https://one:example-secret@git.example.invalid\"]\n helper = \"!echo example-secret\"\n[credential]\n helper = \"!echo example-secret\"\n", "credential.helper")]
+    [InlineData(".gitconfig", "[credential \"https://git.example.invalid\"]\n helper = cache\n", "credential.https://git.example.invalid.helper")]
+    public async Task A_helper_of_the_user_that_keeps_the_managed_one_out_is_reported_without_its_value(string file, string config, string key)
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With(file, config);
+
+        // Act
+        var plan = git.Step();
+        _ = await StepRun.Plan(plan);
+        var apply = await git.Apply();
+
+        // Assert
+        var expected = $"{git.Home.PathOf(file)} already names a credential helper for {Address} with {key}. It stays in use, and Git never asks the managed one. Remove that setting to use the managed one.";
+        plan.Notes.ShouldBe([expected]);
+        apply.Notes.ShouldBe([expected]);
     }
 
     [UnixFact]
@@ -139,9 +160,47 @@ public sealed class GitHelperOrderTests
 
         // Assert
         var notes = string.Join('\n', step.Notes);
-        notes.ShouldContain("https://one:***@git.example.invalid", StringComparison.Ordinal);
+        notes.ShouldContain("https://***@git.example.invalid", StringComparison.Ordinal);
         notes.ShouldNotContain("example-password", StringComparison.Ordinal);
         notes.ShouldNotContain("example-command", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("credential.https://example-token@git.example.invalid.helper", "credential.https://***@git.example.invalid.helper")]
+    [InlineData("credential.https://one:example-token@git.example.invalid/a@b.helper", "credential.https://***@git.example.invalid/a@b.helper")]
+    [InlineData("credential.https://one:a@example-token@git.example.invalid.helper", "credential.https://***@git.example.invalid.helper")]
+    [InlineData("credential.example-token@git.example.invalid.helper", "credential.***@git.example.invalid.helper")]
+    [InlineData("includeif.hasconfig:remote.*.url:https://example-token@git.example.invalid/**.path", "includeif.hasconfig:remote.*.url:https://***@git.example.invalid/**.path")]
+    [InlineData("includeif.hasconfig:remote.*.url:example-token@git.example.invalid:a/**.path", "includeif.hasconfig:remote.*.url:***@git.example.invalid:a/**.path")]
+    [InlineData("includeif.gitdir:~/work@home/.path", "includeif.gitdir:~/work@home/.path")]
+    public void A_shown_key_has_no_user_information(string key, string expected)
+    {
+        // Arrange
+        GitSetting setting = new(IsLocal: true, "file", key, null);
+
+        // Act
+        var shown = setting.ShownKey;
+
+        // Assert
+        shown.ShouldBe(expected);
+    }
+
+    [UnixFact]
+    public async Task A_note_about_a_conditional_include_has_no_token_of_its_address()
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With(".gitconfig", "[includeIf \"hasconfig:remote.*.url:https://example-token@git.example.invalid/**\"]\n path = ~/.config/git/work\n")
+            .With(".config/git/work", "[credential]\n helper = other\n");
+
+        // Act
+        var step = git.Step();
+        _ = await StepRun.Plan(step);
+
+        // Assert
+        var notes = string.Join('\n', step.Notes);
+        notes.ShouldContain("(includeif.hasconfig:remote.*.url:https://***@git.example.invalid/**.path)", StringComparison.Ordinal);
+        notes.ShouldNotContain("example-token", StringComparison.Ordinal);
     }
 
     [UnixTheory]

@@ -96,8 +96,11 @@ permissions, and keeps a target that changed meanwhile.
 
 ```csharp
 var kinds = new Dictionary<string, IHomeFileKind> { ["example-settings"] = new ExampleSettingsKind() };
-var step = new HomeFilesStep(configuration.HomeFiles!, assets, home, kinds);
+var step = new HomeFilesStep(configuration.HomeFiles!, assets, home, kinds, runtimeDirectory, configuration.PrivateFiles);
 ```
+
+The step reads no environment for its variables: the caller passes the runtime directory, or `null`. On Linux and macOS a directory that
+is not private to the account blocks the step. With `privateFiles`, the settings of an agent take a host only from a private file that the receipt lists unchanged. Without it, they take it from any file that only the account can read.
 
 `SshHost.ParseDocument` and `InboundKeys.ParseDocument` read the protected documents of `SshClientStep` and `AuthorizedKeysStep`. Their
 messages name a line or a property, and never a value. A parsed document stays in managed memory, which cannot be cleared.
@@ -109,7 +112,7 @@ can undo. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.
 recovery directory.
 
 `HomeFilesStep.Notes` has what the last observation found that needs no change of the step, such as a credential helper that Git
-never asks. A host should print it. The kinds for Git start `git` with a cleared environment, and `powershell-profile` starts `pwsh`
+never asks, or an entry that was left out. A host should print it. The kinds for Git start `git` with a cleared environment, and `powershell-profile` starts `pwsh`
 without a profile. Neither runs a repository hook or a script of the user.
 
 ## Private files

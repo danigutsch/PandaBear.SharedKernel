@@ -1,3 +1,4 @@
+using System.Net;
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 
@@ -87,6 +88,9 @@ internal sealed class GuestScenario : IDisposable
     /// <summary>Gets or sets what ufw does with incoming traffic that no rule names.</summary>
     public string FirewallPolicy { get; set; } = "deny";
 
+    /// <summary>Gets the addresses and ports on which other programs of the host listen.</summary>
+    public List<IPEndPoint> Listeners { get; } = [];
+
     /// <summary>Gets or sets what cancels a run, instead of the end of the test.</summary>
     public CancellationToken? Cancellation { get; set; }
 
@@ -104,6 +108,12 @@ internal sealed class GuestScenario : IDisposable
 
     /// <summary>Gets the units that run and start with the system.</summary>
     public HashSet<string> Units { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the state that systemd reports for a unit that is on.</summary>
+    public string ActiveState { get; set; } = "active";
+
+    /// <summary>Gets or sets what happens after a unit is disabled.</summary>
+    public Action<string> Disabled { get; set; } = static _ => { };
 
     /// <summary>Gets or sets the public host key of the guest.</summary>
     public string HostKey { get; set; } = $"ssh-ed25519 {SshKeys.Ed25519(1)} root@sandbox\n";
@@ -237,6 +247,7 @@ internal sealed class GuestScenario : IDisposable
         FindPodman = static () => throw new InvalidOperationException("The host has no podman."),
         AssignedAddresses = static () => [],
         SystemRoot = _system.Path,
+        TcpListeners = () => Listeners,
     };
 
     private ProcessOutput Observe(RecordedProcessRun run)
@@ -262,7 +273,7 @@ internal sealed class GuestScenario : IDisposable
         var isOn = Units.Contains(unit);
         var isLoaded = isOn || Read("etc/systemd/system/" + unit) is not null;
         return new ProcessOutput(
-            0, $"LoadState={(isLoaded ? "loaded" : "not-found")}\nActiveState={(isOn ? "active" : "inactive")}\nUnitFileState={(isOn ? "enabled" : "disabled")}\nNeedDaemonReload=no\n");
+            0, $"LoadState={(isLoaded ? "loaded" : "not-found")}\nActiveState={(isOn ? ActiveState : "inactive")}\nUnitFileState={(isOn ? "enabled" : "disabled")}\nNeedDaemonReload=no\n");
     }
 
     private static void CreateKey(string path)
@@ -367,6 +378,7 @@ internal sealed class GuestScenario : IDisposable
         if (arguments[0] == "disable")
         {
             Units.Remove(arguments[^1]);
+            Disabled(arguments[^1]);
         }
         else if (arguments[0] == "enable")
         {

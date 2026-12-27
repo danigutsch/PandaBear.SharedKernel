@@ -18,6 +18,8 @@ internal static class ConvergeCommand
     {
         var allowElevation = SudoStepCommand.AllowElevation();
         var distribution = HyperVFirewallCommand.Distribution(isRequired: false);
+        DirectoryOption assets = new(
+            "--assets", "Directory that the sources of homeFiles are below. Defaults to the repository root.", workingDirectory);
         DirectoryOption secretsRoot = new(
             "--secrets-root", "Root directory of the encrypted files and of .config/sharedkernel-secrets.json. Defaults to the repository root.", workingDirectory);
         Option<string> device = new("--device") { Description = "Name of this device, for authorizedKeys. The document must be for the same one.", HelpName = "name" };
@@ -25,7 +27,7 @@ internal static class ConvergeCommand
         var command = StepCommand.CreateModes(
             new Command(Name, "Run every declared section, and the declared packages, in one fixed order. apply then checks all of them again."),
             workingDirectory,
-            [allowElevation, distribution, secretsRoot, device],
+            [allowElevation, distribution, assets, secretsRoot, device],
             async (request, cancellationToken) =>
             {
                 var elevate = request.ParseResult.GetValue(allowElevation);
@@ -41,6 +43,7 @@ internal static class ConvergeCommand
                 WorkstationConverge converge = new(root, host.Workstation)
                 {
                     AllowElevation = elevate,
+                    Assets = request.ParseResult.GetValue(assets),
                     Distribution = request.ParseResult.GetValue(distribution),
                     Device = request.ParseResult.GetValue(device),
                     ReadDocuments = documents.Read,

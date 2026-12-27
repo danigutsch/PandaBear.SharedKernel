@@ -59,6 +59,42 @@ public sealed class ConvergeCommandTests
         Outcomes(plan).ShouldBe(["home-files: matches", "ufw: matches", "dconf: matches"]);
     }
 
+    [LinuxFact]
+    public async Task Only_home_files_come_from_the_named_assets_directory()
+    {
+        // Arrange
+        using ConvergeScenario host = new(
+            """ "homeFiles": { "files": [{ "source": "home.conf", "target": "new/tool.conf", "kind": "managed" }] } """,
+            """ "systemFiles": { "files": [{ "source": "system.conf", "target": "/etc/dconf/db/example.d/50-example" }] } """,
+            """ "sshListener": { "port": 2222, "account": "example", "hardening": "hardening.conf" } """);
+        host.Harness.Write("assets/home.conf", "example");
+        host.Harness.Write("hardening.conf", "PermitRootLogin no\n");
+        host.Harness.Write("run/systemd/system/example", string.Empty);
+        host.Harness.Write("system.conf", "example");
+
+        // Act
+        var run = await host.Plan("--assets", "assets");
+
+        // Assert
+        Outcomes(run).ShouldBe(["home-files: differs", "system-files: differs", "ssh-listener: differs"], run.Error);
+    }
+
+    [Fact]
+    public async Task An_apply_installs_the_home_file_of_the_named_assets_directory()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles);
+        host.Harness.Write("assets/tool.conf", "assets");
+
+        // Act
+        var run = await host.Apply("--assets", "assets");
+
+        // Assert
+        Outcomes(run).ShouldBe(["home-files: applied"], run.Error);
+        var content = await File.ReadAllTextAsync(host.HomeFile, TestContext.Current.CancellationToken);
+        content.ShouldBe("assets");
+    }
+
     [Fact]
     public async Task A_plan_prints_what_differs_and_exits_1()
     {
@@ -232,7 +268,7 @@ public sealed class ConvergeCommandTests
 
     [Theory]
     [InlineData("converge")]
-    [InlineData("converge plan --assets files")]
+    [InlineData("converge plan --assets=")]
     [InlineData("converge apply --force")]
     [InlineData("converge plan --distribution=")]
     [InlineData("converge plan --secrets-root=")]

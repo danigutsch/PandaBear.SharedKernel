@@ -138,6 +138,7 @@ public sealed class HomeFilesDeclarationTests
 
     [Theory]
     [InlineData("home", "variables must not declare home")]
+    [InlineData("runtimeDirectory", "variables must not declare runtimeDirectory")]
     [InlineData("1st", "variables must have names")]
     [InlineData("a}} {{b", "variables must have names")]
     public void A_variable_with_another_name_is_refused(string name, string expected)

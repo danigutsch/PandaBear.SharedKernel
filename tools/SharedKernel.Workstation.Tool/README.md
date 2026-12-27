@@ -65,6 +65,7 @@ A local tool runs as `dotnet tool run workstation -- units plan`.
 dotnet workstation converge plan
 dotnet workstation converge apply --allow-elevation
 dotnet workstation converge plan --distribution Example
+dotnet workstation converge plan --assets ../machine-config/files
 dotnet workstation converge plan --device example-desk --secrets-root ../secrets
 dotnet workstation converge apply --device example-desk --identity /home/example/age-identity.txt
 dotnet workstation units plan
@@ -157,7 +158,7 @@ profile, and which engine and identity file `engine client` gives to Podman. The
 because a file must not switch off its own check. No other command takes it, and in an elevated terminal none does: there it is an unknown
 option. Outside Windows the three commands refuse it with exit code 2, because there the check always runs.
 
-The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
+The rule covers only the configuration. The files below `--assets` are your own files, and neither `home-files` nor `converge` checks who can change them. The
 configuration decides which of them goes where.
 
 ## Converge
@@ -214,7 +215,11 @@ counts.
 - Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
   refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
-- `home-files` takes its sources from the root. They are your own files, and nothing checks who can change them. What
+- `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
+  The option changes no other step: `system-files` and `ssh-listener` take their sources from the root.
+  The source of a `git-credential` file decides which program gets the credentials. When `gitCredentials` or a step of root runs in the same `converge`, protect the
+  assets directory like the root: no other account may be able to change it.
+- The sources of `home-files` are your own files, and nothing checks who can change them. What
   `homeFiles`, `privateFiles`, `sshClient`, or `authorizedKeys` writes must therefore not be a source of `systemFiles` or the `hardening` file of
   `sshListener` in the same configuration, also not through a link or another spelling: `system-files` or `ssh-listener` is blocked then, also as its own command.
 - `--secrets-root` names the root of the encrypted files, `--identity` the age identity file of an apply, and `--device` this device; see
@@ -535,7 +540,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
 | `homeFiles.files` | `source` is a path below `--assets`, and `target` a path below the home directory. The next section describes `kind`. `executable` is only for `managed`. `alias` is the name of a link beside the target that leads to it. |
-| `homeFiles.variables` | The variables of `template`, `json-settings`, and `codex-settings` files. `home` is always the home directory and cannot be declared. |
+| `homeFiles.variables` | The variables of `template`, `json-settings`, and `codex-settings` files. `home` is always the home directory, and `runtimeDirectory` always the runtime directory of the account. Neither can be declared. See [below](#runtime-directory). |
 | `homeFiles.links` | Symbolic links in `linkDirectory`, a path below the home directory. `target` is an absolute path or a path below that directory. |
 | `homeFiles.git` | What the kinds for Git share. `recovery` starts the names of the directories beside each Git configuration that keep the journal and the replaced versions, and `keptVersions` is how many versions stay in each, from 1 to 1000 (default: 10). `defaults`, `identity`, and `helper` and `reset` of each entry of `credentials` are the included files below the home directory. `credentials` has one entry for each address that gets a managed helper; `address` is the only address that the helper of the entry serves, and no two entries share an address or a file. `signingKeys` are paths of public keys that start with `~/`; the first one that exists is used, or else the last. |
 | `privateFiles` | `receipt` is the file that records the last delivery. In `files`, `target` is a path below the home directory, `format` is one of the formats [below](#private-files), and `member` leads to the value with `.` between the names. |
@@ -600,6 +605,25 @@ JSON file that changes, and refuse one with comments, trailing commas, a byte or
 A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
 change. It does not change the exit code.
 
+### Runtime directory
+
+`{{runtimeDirectory}}` stands for the private runtime directory of the account, such as `/run/user/1234` on Linux with systemd.
+
+On Linux and macOS its value is `XDG_RUNTIME_DIR`:
+
+- When the variable is not set or empty, a file that uses `{{runtimeDirectory}}` stops `home-files`, in a plan and an apply, and nothing is written. An entry of a list is not
+  left out, because an apply replaces the whole list of a member in `set` and would remove an installed denial. macOS does not set the variable, so set it
+  there yourself before you use such a file.
+- When it is set, it must name an existing directory that belongs to your account and has the permissions `0700`. On Linux no part of the path may be a symbolic link. The text
+  must be the path itself: absolute, without `/` at its end, an empty part, `.`, `..`, a control character, or one of `* ? [ ] { }`. Any
+  other value stops `home-files`, also when no file uses the variable.
+
+Windows has no such directory, and `XDG_RUNTIME_DIR` is not used there:
+
+- In `json-settings` and `codex-settings`, each entry of a list that uses `{{runtimeDirectory}}` is always left out, also when it uses it inside an object such as
+  `{ "$existing": "{{runtimeDirectory}}/example" }`. A note names the settings file.
+- Any other use stops the command, such as one in a `template` or in a member that is not in a list.
+
 ### Git configuration
 
 `git-home` manages `.config/git/config`, which Git reads before `.gitconfig`. Its source is the file that the first include leads to, so
@@ -611,10 +635,12 @@ around it:
   file exists, because Git ignores an include that is missing. After that the identity file wins.
 - The `helper` of each entry of `git.credentials` comes last, so Git asks your own helpers first. Its `reset` clears the helpers of the
   system for the address; it stands before your settings when you have helpers of your own, and after them otherwise. Nothing is
-  included for an address that a helper of yours already serves. A note names each address where the order leaves a helper unused.
-- A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`. A space of the path
+  included for an address that a helper of yours already serves: that helper stays in use, Git never asks the managed one, and a note names the
+  address and the file with the setting. A note also names each address where the order leaves a helper unused. No note has the value of a helper.
+- A file of `git-credential` must name an executable by its plain absolute path, or start with `!~/` and a path below the home directory. A space of the path
   has a backslash before it, as in `/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe`, which the file itself writes
-  with two backslashes; no other backslash is allowed.
+  with two backslashes; no other backslash is allowed. The program can be a file, an alias, or a link of the same `homeFiles` that is not
+  installed yet. The path is compared without its empty, `.`, and `..` parts. A link or an alias counts as what it leads to, which must be such a file with `executable`, or an executable that exists. A link to a directory does not count.
 
 `git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
 them itself. Otherwise it stops, so an identity is not lost.
@@ -627,7 +653,7 @@ another program, always stays. On Linux a record there names each exchange first
 finishes an interrupted one, and `plan` reports it.
 
 Git runs only for questions about these files. It gets a cleared environment with the home directory, reads no configuration of the system
-or of a repository, and has 30 seconds for each question. A message or a note never has the value of a helper or a password of an address.
+or of a repository, and has 30 seconds for each question. A message or a note never has the value of a helper, and shows `***` for the user, the password, or the token of an address.
 To learn which helper Git would ask, it gets the keys of your credential settings, which can have a password, in a temporary file that only
 your account can read. A helper of your own never runs for this. Git before version 2.32 ignores that file and would run your helpers, so
 the command stops when Git is older or does not tell its version.
@@ -756,7 +782,19 @@ An entry of a list in both kinds can be an object with only one of these members
 | --- | --- |
 | `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. Without `entries`, a repository in another one is not found. |
 | `$existing` | The path, when it exists, in the form of the host: on Windows with `\` between its parts. It must be absolute, such as `{{home}}/.ssh`; `~` is refused. |
-| `$host` | The host that a file below the home directory names, such as one of [`private-files`](#private-files) with the format `raw`. Nothing when the file is missing or empty. The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
+| `$host` | The host that a file below the home directory names. With a `privateFiles` section it must be [a delivered file](#a-host-from-a-private-file) of that section. Without one, any file with the checks named here is accepted. Nothing when the file is missing or empty. The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
+
+#### A host from a private file
+
+When the configuration has a `privateFiles` section, `$host` accepts only a file that is a `target` of that section, with the format `raw`, and that its
+`receipt` lists as it is now. Otherwise the entry is left out with a note, also when a delivered file does not hold one exact DNS name. A file with other
+permissions than the table names stops the command. `converge` writes the receipt; `private-files apply` writes it only with `--revision`.
+
+- An edited or replaced file does not count until the next delivery. The comparison uses the inode and the times of the last write and the last
+  change of the file that was read.
+- On Windows the comparison uses only the time of the last write, which a program can set back, and nothing checks who owns the receipt or can write it.
+- The receipt says nothing about the content, and not whether the encrypted file or the declaration changed since the delivery. Deliver again after such a change.
+- A program that runs as your account can write both the file and the receipt. The check finds stale and edited files, and does not stop such a program.
 
 `$repositories` stops the command in these cases:
 
@@ -1245,6 +1283,12 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
   before these rules that the command does not understand stops the run.
 - **Network rules.** The provider refuses everything else between the guest and the network, and the command sets its rules back to exactly two. The provider always lets the
   guest ask the host for DNS and DHCP, whatever the rules say, so only ufw keeps the guest from a name server on the host.
+- **Port of the proxy.** The step `firewall` is blocked, in a plan and an apply, while another program listens on the address and port of the proxy, or on that port
+  of every address. The message names both. Stop that listener first; until then the command adds no rule that lets the guest reach it. Rules of an earlier run stay. The steps before it can already have run. The step
+  `proxy` checks again before it writes a file or starts the unit.
+  A listener on every IPv6 address (`[::]`) counts too, also one that takes only IPv6, because the host does not tell the two apart.
+  While `squid.service` runs, a listener there counts as that service, and the step `proxy` stops it before it checks again. Until then a guest that already runs can
+  reach what listens there, so stop `squid.service` yourself first when such a guest must not.
 - **Proxy.** It runs as its own unit, `guest-<name>-proxy.service`. The unit `squid.service` of the package, which would listen on every address, is turned off.
   It allows only names: a request for an IP address is refused, and squid looks up no name for an address. It also refuses an
   allowed name that leads to a loopback, private, shared, link-local, reserved, or multicast address, to one that NAT64 or 6to4 translates, or into the network of the bridge, and a name that has no address. The unit can write only to the directories of squid.

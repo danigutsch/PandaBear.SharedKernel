@@ -10,10 +10,12 @@ namespace SharedKernel.Workstation;
 /// </summary>
 /// <param name="git">Reads the source.</param>
 /// <param name="credentials">The addresses and the file of each that may name a helper for it.</param>
-/// <param name="targets">The files below the home directory that the step installs, which can be missing yet.</param>
-internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredentialDeclaration> credentials, IReadOnlySet<string> targets) : IHomeFileKind
+/// <param name="declaration">The files and links that the step installs, which can be missing yet.</param>
+internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredentialDeclaration> credentials, HomeFilesDeclaration declaration) : IHomeFileKind
 {
     private const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+
+    private const string NotExecutable = "whose program is a file that is not executable.";
 
     /// <summary>What a shell or Git would not take as a part of a plain path.</summary>
     private static readonly SearchValues<char> Syntax = SearchValues.Create("\t\\\"'`$*?[;&|<>(){}");
@@ -54,20 +56,40 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
             return "that must start with the plain absolute path of its program, or with !~/ and a path below the home directory. Only a space may follow a backslash.";
         }
 
-        if (relative is not null && targets.Contains(relative))
+        // WHY: A link that the step creates starts only what it leads to, so that is what must exist.
+        var file = BehindLinks(Path.GetFullPath(relative is null ? program : Path.Join(home, relative)), home);
+        if (declaration.Files.FirstOrDefault(installed => Path.GetFullPath(Path.Join(home, installed.Target)) == file) is { } declared)
         {
-            return null;
+            // WHY: The step installs the file without the right to run it then. Windows has no such right.
+            return declared.Executable || OperatingSystem.IsWindows() ? null : NotExecutable;
         }
 
-        var file = relative is null ? program : Path.Join(home, relative);
         if (!File.Exists(file))
         {
             return "whose program is a file that is missing.";
         }
 
         return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
-            ? "whose program is a file that is not executable."
+            ? NotExecutable
             : null;
+    }
+
+    /// <summary>Returns what a path leads to once the declared links exist. Links that lead to each other end at one of them.</summary>
+    private string BehindLinks(string path, string home)
+    {
+        // WHY: The step creates no link on Windows, and refuses the declaration when it comes to one.
+        if (OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
+        var links = declaration.InstalledLinks.ToDictionary(link => Path.GetFullPath(Path.Join(home, link.Target)), static link => link.Text, StringComparer.Ordinal);
+        for (var followed = 0; followed < links.Count && links.TryGetValue(path, out var text); followed++)
+        {
+            path = Path.GetFullPath(text, Path.GetDirectoryName(path)!);
+        }
+
+        return path;
     }
 
     /// <summary>
