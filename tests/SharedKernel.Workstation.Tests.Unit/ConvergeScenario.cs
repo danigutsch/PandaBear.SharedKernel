@@ -43,6 +43,27 @@ internal sealed class ConvergeScenario : IDisposable
         }
         """;
 
+    /// <summary>One private file with a value of the document.</summary>
+    public const string PrivateFiles = """ "privateFiles": { "receipt": "receipt", "files": [{ "target": "new/token", "format": "raw", "member": "token" }] } """;
+
+    /// <summary>The files of the SSH client.</summary>
+    public const string SshClient = """ "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" } """;
+
+    /// <summary>The marker of the authorized keys.</summary>
+    public const string AuthorizedKeys = """ "authorizedKeys": { "marker": "# Example v1", "recovery": ".example-recovery" } """;
+
+    /// <summary>The encrypted file of each section that needs a document.</summary>
+    public const string Documents = """
+        "documents": {
+          "privateFiles": { "file": "hosts/example.sops.json", "member": "applications" },
+          "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" },
+          "authorizedKeys": { "file": "hosts/example-keys.sops.json" }
+        }
+        """;
+
+    /// <summary>A value of the decrypted documents.</summary>
+    public const string Secret = "disposable-value-7f3a";
+
     private const string Connection = """
         {
           "connection": "example", "user": "example", "host": "server.example.invalid",
@@ -64,6 +85,11 @@ internal sealed class ConvergeScenario : IDisposable
         Write("etc/default/ufw", "IPV6=no\n");
         Write("etc/ufw/ufw.conf", "ENABLED=yes\n");
     }
+
+    /// <summary>Returns a section that installs a file as root.</summary>
+    /// <param name="source">The path of the file below the root.</param>
+    public static string InstalledFrom(string source) =>
+        $$""" "systemFiles": { "files": [{ "source": "{{source}}", "target": "/etc/dconf/db/example.d/50-example" }] } """;
 
     /// <summary>Gets every section that has a step.</summary>
     public static string[] EverySection =>
@@ -105,6 +131,21 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets or sets the home directory of the account, which is the root without a value.</summary>
     public string? Home { get; set; }
 
+    /// <summary>Gets or sets the name of the device.</summary>
+    public string? Device { get; set; } = "example-desk";
+
+    /// <summary>Gets or sets what reads the documents. Nothing does without a value.</summary>
+    public Func<DocumentsDeclaration, bool, CancellationToken, Task<ConvergeDocuments>>? ReadDocuments { get; set; }
+
+    /// <summary>Gets the steps that install programs.</summary>
+    public List<IConvergenceStep> PackageSteps { get; } = [];
+
+    /// <summary>Gets the delivered private file.</summary>
+    public string PrivateFile => Path.Join(Root, "new/token");
+
+    /// <summary>Gets the file with the authorized keys.</summary>
+    public string KeyFile => Path.Join(Root, ".ssh/authorized_keys");
+
     /// <summary>Gets the power schemes.</summary>
     public FakePowerStore PowerStore { get; } = new();
 
@@ -116,6 +157,9 @@ internal sealed class ConvergeScenario : IDisposable
 
     /// <summary>Gets or sets what decides that a change fails.</summary>
     public Func<string, bool> Fails { get; set; } = static _ => false;
+
+    /// <summary>Gets or sets what <c>stat</c> prints for <c>sudo</c>: a program that runs as its owner without a value.</summary>
+    public ProcessOutput SudoStatus { get; set; } = new(0, "89ed\n");
 
     /// <summary>Gets or sets the answer of <c>sudo -k</c>.</summary>
     public ProcessOutput Forgotten { get; set; } = new(0, string.Empty);
@@ -175,6 +219,9 @@ internal sealed class ConvergeScenario : IDisposable
         {
             AllowElevation = AllowElevation,
             Distribution = Distribution,
+            Device = Device,
+            ReadDocuments = ReadDocuments,
+            PackageSteps = PackageSteps,
         };
         return await converge.Run(apply, cancellationToken);
     }
@@ -211,7 +258,7 @@ internal sealed class ConvergeScenario : IDisposable
         Running(string.Join(' ', command));
         return (Path.GetFileName(command[0]), command[1..]) switch
         {
-            ("stat", _) => new ProcessOutput(0, "81ed\n"),
+            ("stat", _) => SudoStatus,
             ("id", ["-u"]) => new ProcessOutput(0, "1000\n"),
             ("id", _) => new ProcessOutput(0, _done.Contains("usermod") ? "1000 990\n" : "1000\n"),
             ("getent", ["passwd", _]) => new ProcessOutput(0, "example:x:1000:1000::/home/example:/bin/bash\n"),

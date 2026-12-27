@@ -1,6 +1,6 @@
 namespace SharedKernel.Workstation;
 
-/// <summary>The owner and the access control list of a Windows object, and what a private or trusted file requires of them. Every check fails closed.</summary>
+/// <summary>The owner and the access control list of a Windows object, and what a private or trusted file requires of them. Every check fails closed. SharedKernel.Packages and SharedKernel.Secrets compile this file too.</summary>
 /// <param name="Owner">The security identifier of the owner, or <see langword="null"/>.</param>
 /// <param name="IsProtected">Whether the list takes no entries from its parent.</param>
 /// <param name="IsLink">Whether the object is a reparse point, such as a junction.</param>
@@ -30,6 +30,13 @@ internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool Is
         !IsLink
         && IsTrusted(Owner, account)
         && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || (rule.Rights & Change) == 0 || IsTrusted(rule.Account, account));
+
+    /// <summary>Reports whether no account besides the account, the administrators, and the system has any access to a file.</summary>
+    /// <param name="account">The security identifier of the account.</param>
+    public bool IsClosedToOthers(string account) =>
+        !IsLink
+        && IsTrusted(Owner, account)
+        && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || IsTrusted(rule.Account, account));
 
     private static bool IsTrusted(string? identifier, string account) => identifier is Administrators or LocalSystem || identifier == account;
 }

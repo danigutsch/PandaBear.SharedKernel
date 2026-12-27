@@ -1,3 +1,5 @@
+using SharedKernel.Results;
+
 namespace SharedKernel.Packages;
 
 /// <summary>
@@ -77,7 +79,7 @@ public sealed class PackageSetup
     /// <summary>
     /// Applies the pending steps and package changes of each phase, then plans again. A failed or refused one does not stop
     /// later ones, except that packages wait for the sources of their own manager, and that nothing of the account is started
-    /// when <c>sudo</c> does not forget the credentials that the elevated steps used; the remaining plan then covers only the elevated phases.
+    /// when <c>sudo</c> does not forget the credentials that the elevated steps, or a Homebrew that may start it, used; the remaining plan then covers only the elevated phases.
     /// A canceled run also makes <c>sudo</c> forget them.
     /// </summary>
     /// <param name="allowElevation">Whether steps and changes may run through <c>sudo</c>; without it they are refused.</param>
@@ -109,9 +111,16 @@ public sealed class PackageSetup
             return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanElevated(run, cancellationToken).ConfigureAwait(false));
         }
 
-        packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
-        return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanAll(cancellationToken).ConfigureAwait(false));
+        return new PackageSetupReport(
+            run.Executions,
+            packages.AsReadOnly(),
+            await ApplyForAccount(run, packages, cancellationToken).ConfigureAwait(false)
+                ? await PlanAll(cancellationToken).ConfigureAwait(false)
+                : await PlanElevated(run, cancellationToken).ConfigureAwait(false));
     }
+
+    /// <summary>Makes <c>sudo</c> forget the credentials that an earlier <see cref="Apply"/> could not make it forget.</summary>
+    internal async Task<Result> EndElevation(CancellationToken cancellationToken) => await _phases.EndElevation(cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Requires before the first program that no other account can change a file that an elevated step installs. The step reads the file under the
@@ -130,16 +139,32 @@ public sealed class PackageSetup
 
     /// <summary>
     /// Runs the phases after <see cref="PackageSetupPhase.Elevation"/>. The programs are selected again before the packages, because
-    /// the npm that mise selects can exist only after the tools phase.
+    /// the npm that mise selects can exist only after the tools phase. A Homebrew that may start <c>sudo</c> leaves its credentials, which
+    /// <c>sudo</c> forgets before the next program that the account can replace.
     /// </summary>
-    private async Task<IReadOnlyList<PackageChangeExecution>> ApplyForAccount(SetupPhaseRun run, CancellationToken cancellationToken)
+    /// <returns>Whether <c>sudo</c> has no credentials, so that a program of the account can start.</returns>
+    private async Task<bool> ApplyForAccount(SetupPhaseRun run, List<PackageChangeExecution> packages, CancellationToken cancellationToken)
     {
         var programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
-        await ApplyPhases(run, programs, PackageSetupPhase.Tools, PackageSetupPhase.Homebrew, cancellationToken).ConfigureAwait(false);
+        var ended = await run.Elevated(
+            async () => await ApplyPhases(run, programs, PackageSetupPhase.Tools, PackageSetupPhase.Homebrew, cancellationToken).ConfigureAwait(false),
+            _phases.EndHomebrew).ConfigureAwait(false);
+        if (!ended)
+        {
+            return false;
+        }
+
         programs = await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false);
-        var packages = await Install(run, programs, PackageSetupPhase.AccountPackages, allowElevation: false, cancellationToken).ConfigureAwait(false);
-        await ApplyPhases(run, programs, PackageSetupPhase.Modules, PackageSetupPhase.Modules, cancellationToken).ConfigureAwait(false);
-        return packages;
+        ended = await run.Elevated(
+            async () => packages.AddRange(
+                await Install(run, programs, PackageSetupPhase.AccountPackages, allowElevation: false, cancellationToken).ConfigureAwait(false)),
+            _phases.EndHomebrew).ConfigureAwait(false);
+        if (ended)
+        {
+            await ApplyPhases(run, programs, PackageSetupPhase.Modules, PackageSetupPhase.Modules, cancellationToken).ConfigureAwait(false);
+        }
+
+        return ended;
     }
 
     /// <summary>Plans only what root installs, because a program of the account must not start while <c>sudo</c> still has its credentials.</summary>

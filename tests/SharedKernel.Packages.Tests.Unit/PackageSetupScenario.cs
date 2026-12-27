@@ -92,6 +92,9 @@ internal sealed class PackageSetupScenario : IDisposable
         }
     }
 
+    /// <summary>Creates the setup as a step of a convergence run.</summary>
+    public async Task<PackagesStep> Step(bool allowElevation = true) => new(await Setup(), allowElevation);
+
     /// <summary>Plans the setup without changing anything.</summary>
     public async Task<PackageSetupPlan> Plan()
     {
@@ -123,7 +126,7 @@ internal sealed class PackageSetupScenario : IDisposable
 
     private async Task<PackageSetup> Setup() => new(
         await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
-        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path) { IsElevated = false });
+        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path) { IsElevated = false, SystemRoot = Home });
 
     private string? Resolve(string command) => NotOnPath.Contains(command) ? null : "/fake/" + command;
 

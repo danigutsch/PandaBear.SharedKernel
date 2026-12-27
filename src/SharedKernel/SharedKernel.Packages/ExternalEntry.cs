@@ -26,6 +26,13 @@ internal abstract class ExternalEntry
     /// <summary>Gets the compression that the declaration names and an external program decodes, or <see langword="null"/>.</summary>
     public abstract ExternalCompression? Compression { get; }
 
+    /// <summary>Gets the compressions that need an external program and that the content can have although the declaration does not name one.</summary>
+    public virtual IReadOnlyList<ExternalCompression> UndeclaredCompressions => [];
+
+    /// <summary>Returns the compression of the content that an external program decodes, or <see langword="null"/>.</summary>
+    /// <param name="content">The published asset.</param>
+    public virtual ExternalCompression? CompressionIn(ReadOnlySpan<byte> content) => Compression;
+
     /// <summary>Returns why nothing can be installed at <paramref name="path"/>, or <see langword="null"/>.</summary>
     public abstract string? Obstacle(string path);
 

@@ -435,3 +435,34 @@ SharedKernel.Workstation.WorkstationSteps.UserUnits() -> SharedKernel.Convergenc
 SharedKernel.Workstation.WorkstationSteps.WorkstationSteps(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host, bool apply, SharedKernel.Processes.SudoProcessRunner? sudo) -> void
 SharedKernel.Workstation.WorkstationSteps.WslConf() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.WslJournal() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.ConvergeDocument
+SharedKernel.Workstation.ConvergeDocument.ConvergeDocument(string! revision) -> void
+SharedKernel.Workstation.ConvergeDocument.ConvergeDocument(string! revision, System.ReadOnlySpan<byte> content) -> void
+SharedKernel.Workstation.ConvergeDocument.Dispose() -> void
+SharedKernel.Workstation.ConvergeDocument.Revision.get -> string!
+SharedKernel.Workstation.ConvergeDocuments
+SharedKernel.Workstation.ConvergeDocuments.AuthorizedKeys.get -> SharedKernel.Workstation.ConvergeDocument?
+SharedKernel.Workstation.ConvergeDocuments.AuthorizedKeys.init -> void
+SharedKernel.Workstation.ConvergeDocuments.ConvergeDocuments() -> void
+SharedKernel.Workstation.ConvergeDocuments.Dispose() -> void
+SharedKernel.Workstation.ConvergeDocuments.PrivateFiles.get -> SharedKernel.Workstation.ConvergeDocument?
+SharedKernel.Workstation.ConvergeDocuments.PrivateFiles.init -> void
+SharedKernel.Workstation.ConvergeDocuments.SshClient.get -> SharedKernel.Workstation.ConvergeDocument?
+SharedKernel.Workstation.ConvergeDocuments.SshClient.init -> void
+SharedKernel.Workstation.DocumentDeclaration
+SharedKernel.Workstation.DocumentDeclaration.DocumentDeclaration(string! file, string? member = null) -> void
+SharedKernel.Workstation.DocumentDeclaration.File.get -> string!
+SharedKernel.Workstation.DocumentDeclaration.Member.get -> string?
+SharedKernel.Workstation.DocumentsDeclaration
+SharedKernel.Workstation.DocumentsDeclaration.AuthorizedKeys.get -> SharedKernel.Workstation.DocumentDeclaration?
+SharedKernel.Workstation.DocumentsDeclaration.DocumentsDeclaration(SharedKernel.Workstation.DocumentDeclaration? privateFiles = null, SharedKernel.Workstation.DocumentDeclaration? sshClient = null, SharedKernel.Workstation.DocumentDeclaration? authorizedKeys = null) -> void
+SharedKernel.Workstation.DocumentsDeclaration.PrivateFiles.get -> SharedKernel.Workstation.DocumentDeclaration?
+SharedKernel.Workstation.DocumentsDeclaration.SshClient.get -> SharedKernel.Workstation.DocumentDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.Documents.get -> SharedKernel.Workstation.DocumentsDeclaration?
+SharedKernel.Workstation.WorkstationConverge.Device.get -> string?
+SharedKernel.Workstation.WorkstationConverge.Device.init -> void
+SharedKernel.Workstation.WorkstationConverge.PackageSteps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>!
+SharedKernel.Workstation.WorkstationConverge.PackageSteps.init -> void
+SharedKernel.Workstation.WorkstationConverge.ReadDocuments.get -> System.Func<SharedKernel.Workstation.DocumentsDeclaration!, bool, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Workstation.ConvergeDocuments!>!>?
+SharedKernel.Workstation.WorkstationConverge.ReadDocuments.init -> void
+SharedKernel.Workstation.WorkstationConvergeReport.NotCompared.get -> System.Collections.Generic.IReadOnlyList<string!>!

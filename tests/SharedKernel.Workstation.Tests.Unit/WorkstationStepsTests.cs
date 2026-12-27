@@ -109,6 +109,91 @@ public sealed class WorkstationStepsTests
         exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
     }
 
+    [LinuxTheory]
+    [InlineData("new/tool.conf")]
+    [InlineData("new/alias.conf")]
+    public async Task The_listener_never_gets_settings_that_home_files_writes(string source)
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, $$""" "sshListener": { "port": 2222, "account": "example", "hardening": "{{source}}" } """);
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SshListener();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of sshListener. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxTheory]
+    [InlineData("new/token")]
+    [InlineData("receipt")]
+    public async Task Root_never_installs_a_file_that_private_files_writes(string source)
+    {
+        // Arrange
+        using ConvergeScenario host = new(
+            PrivateFiles,
+            $$""" "sshListener": { "port": 2222, "account": "example", "hardening": "{{source}}" } """,
+            $$""" "systemFiles": { "files": [{ "source": "{{source}}", "target": "/etc/dconf/db/example.d/50-example" }] } """);
+        var steps = await host.Steps();
+        Action listen = () => _ = steps.SshListener();
+        Action install = () => _ = steps.SystemFiles();
+
+        // Act
+        var listener = listen.ShouldThrow<InvalidOperationException>();
+        var files = install.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        listener.Message.ShouldBe($"privateFiles writes {source}, which is a source of sshListener. Root installs only what the repository itself holds.");
+        files.Message.ShouldBe($"privateFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxTheory]
+    [InlineData(".ssh/example.conf", "sshClient")]
+    [InlineData(".ssh/example_hosts", "sshClient")]
+    [InlineData(".ssh/config", "sshClient")]
+    [InlineData(".ssh/authorized_keys", "authorizedKeys")]
+    [InlineData(".ssh/.example-recovery/pending", "authorizedKeys")]
+    public async Task Root_never_installs_a_file_that_a_document_writes(string source, string writer)
+    {
+        // Arrange
+        using ConvergeScenario host = new(SshClient, AuthorizedKeys, InstalledFrom(source));
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SystemFiles();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe($"{writer} writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxTheory]
+    [InlineData("New/Tool.conf")]
+    [InlineData("linked.conf")]
+    [InlineData("links/example")]
+    public async Task Root_never_installs_another_name_of_a_file_that_home_files_writes(string source)
+    {
+        // Arrange
+        const string homeFiles = """
+            "homeFiles": {
+              "files": [{ "source": "tool.conf", "target": "new/tool.conf", "kind": "managed" }],
+              "linkDirectory": "links", "links": [{ "name": "example", "target": "/example/tool" }]
+            }
+            """;
+        using ConvergeScenario host = new(homeFiles, InstalledFrom(source));
+        _ = File.CreateSymbolicLink(Path.Join(host.Root, "linked.conf"), Path.Join(host.Root, "new/tool.conf"));
+        var steps = await host.Steps();
+        Action create = () => _ = steps.SystemFiles();
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
     [LinuxFact]
     public async Task Home_files_below_another_directory_do_not_hold_back_system_files()
     {

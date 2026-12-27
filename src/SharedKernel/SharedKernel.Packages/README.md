@@ -48,12 +48,12 @@ var updates = await inventory.CheckUpdates(
   `Prepare` validates a replacement list for that manager and returns the new file, or `null` when nothing changes, and
   `Save` writes it only while the file still matches the opened bytes, under a lock, through a temporary file that keeps
   the file mode. A file changed in the meantime throws `InvalidOperationException`; open the edit again.
-- `ExternalsConfiguration.Read` reads `.config/sharedkernel-externals.json` with the same limits, without a check of owners and permissions, and returns a `Result`. Every problem is an
+- `ExternalsConfiguration.Read` reads `.config/sharedkernel-externals.json` with the same limits, without a check of owners and permissions, and returns a `Result`. `ReadTrusted` adds the check of [Who may change the repository](#who-may-change-the-repository) and throws instead. Every problem is an
   `invalid` error whose detail names the file, the JSON path, and the target of the entry. The
   [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#external-asset-configuration) describes the format.
 - `ExternalAssetInstaller` takes an `HttpClient`, an `IExecutableResolver`, the home directory, and the repository root. `Plan`
   reads only local files and lists the assets for this platform that differ from their pins; an asset whose target cannot be
-  read or cannot take it carries a `Problem`, and `Replaces` tells whether something exists at the target. `Apply` installs what
+  read or cannot take it carries a `Problem`, `WaitsForDecoder` tells that its declared format needs `xz` or `bzip2` and the program is missing, and `Replaces` tells whether something exists at the target. `Apply` installs what
   a new plan lists and plans again. It checks each download against its SHA-256 before anything reads it, and the extracted tree
   or executable against its own pin before it replaces the previous installation. An installed tree may also equal one of the
   `acceptedTreeSha256` values of its entry; a tree that was just extracted may not. The previous tree of an archive is kept beside
@@ -164,7 +164,8 @@ var report = await setup.Apply(allowElevation: approved, ct);
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
   declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the
-  `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`.
+  `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`. With
+  `brew.allowSudo` this also holds for the `sudo -k` after the Homebrew phase and after the packages of the account.
   A canceled run also runs `sudo -k` before it throws `OperationCanceledException`; when that fails, it throws `InvalidOperationException` instead.
   Give the process enough time to end after a signal, because the cleanup starts only when the running program stopped.
 - `PackagesConfiguration.Nix` is the declared `NixDaemonDeclaration`, or `null`. The `Nix` phase installs the pinned upstream release in
@@ -221,6 +222,16 @@ is honoured for apt only, through `AptBootstrap`. `MisePackageTools.Select` find
 use it as the resolver and `Wrap` the runners of both the inventory and the installer, so npm is read and installed through
 `mise exec`. `PackageSetup` does this for a declaration and adds its search paths. `PackagesConfiguration.Installation` carries the declaration's choices.
 
+`ExternalAssetsStep` and `PackagesStep` are the steps `externals` and `packages` of a `ConvergenceRun` of `PandaBear.SharedKernel.Convergence`:
+
+```csharp
+var externals = new ExternalAssetsStep(installer, await ExternalsConfiguration.ReadTrusted(root, ct));
+var run = new ConvergenceRun([externals, new PackagesStep(setup, allowElevation: true), externals.AfterPackages()]);
+```
+
+`PackagesStep` needs a step named `externals` before it. `AfterPackages` returns the step `externals-decoded`, which installs the assets whose
+content needs `xz` or `bzip2` while the program is missing (`ExternalAssetOutcome.WaitsForDecoder`); without it they fail in `externals`. The changes of a step share one run of the installer or the setup.
+
 The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 
 ### Who may change the repository
@@ -238,7 +249,8 @@ every read of a run sees the same repository. `PackageConfigurationEdit.Save` re
 
 On Linux the directories stay open during the read. On macOS they are checked by path, so an exchange between the check and the opening of the
 file is not excluded, and only the file is checked again after it is opened. Access control lists are not read. On Windows only links are
-refused, because nothing there uses `sudo`. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
+refused, because nothing there uses `sudo`. `PackagesConfiguration.ReadTrusted` and `ExternalsConfiguration.ReadTrusted` also require on Windows
+that only the running account, administrators, and the system can change the file, its directory, and the root. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
 
 ## Limits to know
 

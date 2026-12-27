@@ -74,6 +74,10 @@ public sealed class EngineAccessListTests
     [InlineData(Account, Users, 0x00000002u, false)]
     [InlineData(Account, Users, 0x00040000u, false)]
     [InlineData(Account, Users, 0x40000000u, false)]
+    [InlineData(Account, Users, 0x00010000u, false)]
+    [InlineData(Account, Users, 0x00000040u, false)]
+    [InlineData(Account, Users, 0x00080000u, false)]
+    [InlineData(Account, Users, 0x10000000u, false)]
     public void A_directory_on_the_way_is_trusted_when_no_other_account_can_change_it(string owner, string account, uint rights, bool expected)
     {
         // Arrange
@@ -86,6 +90,21 @@ public sealed class EngineAccessListTests
         isTrusted.ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void An_entry_that_gives_no_access_to_the_directory_itself_does_not_matter(bool isAllowed, bool isForContentOnly)
+    {
+        // Arrange
+        EngineAccessList list = new(Account, IsProtected: false, IsLink: false, [Own, new EngineAccessRule(Users, FullControl, isAllowed, isForContentOnly)]);
+
+        // Act
+        var isTrusted = list.IsTrustedAncestor(Account);
+
+        // Assert
+        isTrusted.ShouldBeTrue();
+    }
+
     [Fact]
     public void A_junction_on_the_way_is_not_trusted()
     {
@@ -94,5 +113,30 @@ public sealed class EngineAccessListTests
 
         // Assert
         isTrusted.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("own", true)]
+    [InlineData("inherited-administrators", true)]
+    [InlineData("other-reader", false)]
+    [InlineData("other-owner", false)]
+    [InlineData("link", false)]
+    public void Only_a_file_without_access_for_another_account_is_closed(string kind, bool expected)
+    {
+        // Arrange
+        var list = kind switch
+        {
+            "own" => Private,
+            "inherited-administrators" => Private with { IsProtected = false, Rules = [Own, Own with { Account = Administrators }] },
+            "other-reader" => Private with { Rules = [Own, Own with { Account = Users, Rights = Read }] },
+            "other-owner" => Private with { Owner = Users },
+            _ => Private with { IsLink = true },
+        };
+
+        // Act
+        var isClosed = list.IsClosedToOthers(Account);
+
+        // Assert
+        isClosed.ShouldBe(expected);
     }
 }

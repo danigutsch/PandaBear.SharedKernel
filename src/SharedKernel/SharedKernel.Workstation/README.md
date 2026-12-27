@@ -47,10 +47,23 @@ from a configuration that the caller must read with `ReadTrusted`, and `Workstat
 [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#converge) has the order and what does not take part.
 
 ```csharp
+var root = FilePaths.ResolveLinks(repositoryRoot);
 var converge = new WorkstationConverge(root, WorkstationHost.Current()) { AllowElevation = true };
 var report = await converge.Run(apply: true, cancellationToken);
 var isClean = report.Run.IsComplete && report.Verification!.IsComplete && report.CredentialFailure is null;
 ```
+
+Three sections need a decrypted document. This library never decrypts: `ReadDocuments` is a function of the caller that gets the `documents`
+section and whether the run is an apply. It runs once, before the first observation, and returns a `ConvergeDocuments` with a
+`ConvergeDocument` for each asked section: a revision, such as the SHA-256 of the encrypted file, and for an apply the decrypted JSON text. The
+run reads all of them before the first step and refuses keys for another `Device`. It overwrites its copies before the first step, except the
+one of `privateFiles`, which it overwrites when it ends. An apply first makes `sudo` forget its credentials, and an elevated process never calls
+the function and blocks the three sections. A plan gets no
+text, and `NotCompared` names the steps whose difference it cannot know. Without `ReadDocuments` these sections do not run and are in `Notes`.
+
+`PackageSteps` takes steps of the caller that install programs, such as `ExternalAssetsStep` and `PackagesStep` of
+`PandaBear.SharedKernel.Packages`. They run before the sections of root, which need the last of them. An apply runs `sudo -k` around each of
+them.
 
 Print `Notes` and `CredentialFailure` too. The messages name the options of the tool, such as `--allow-elevation` for `AllowElevation`.
 
@@ -93,7 +106,8 @@ The declaration decides where the secrets go, so read it with `WorkstationConfig
 
 `PrivateFilesStep.IsDelivered` compares the receipt of the last delivery without the document, so a caller can skip the decryption. The
 [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#private-files) has the formats and what the receipt holds.
-Disposal clears the bytes of the document, but the runtime can keep copies of single values in memory until the process ends.
+Disposal overwrites the bytes of the document, which the garbage collector never copies. The runtime can still keep copies of single values in
+memory until the process ends.
 
 ## GitHub CLI bridge
 

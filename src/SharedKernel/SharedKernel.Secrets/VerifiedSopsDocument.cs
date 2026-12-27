@@ -1,5 +1,4 @@
 using System.Text;
-using SharedKernel.IO;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
@@ -95,19 +94,44 @@ public sealed class VerifiedSopsDocument
     {
         CheckArguments(root, file, maxBytes);
         ArgumentNullException.ThrowIfNull(rules);
-        if (rules.FirstMatch(file) is not { } rule)
-        {
-            return Refused(file, "No creation rule matches this file.");
-        }
+        return await Read(file, rules, async () => await SopsDocumentFile.Read(root, file.Value, maxBytes, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+    }
 
-        if (file.Format is not { } format)
+    /// <summary>
+    /// Reads and checks <paramref name="file"/> like <see cref="Read(string, EncryptedFilePath, SopsCreationRuleSet, int, CancellationToken)"/> for a
+    /// caller that acts on the content. The recipients do not tell who wrote a document, so only the running account or root may be able to change
+    /// the file or a directory above it, with the same rule as for <see cref="SecretsConfigurationFile.ReadTrusted"/>. The bytes come from the same
+    /// open file that was checked.
+    /// </summary>
+    /// <param name="root">The absolute root that <paramref name="file"/> is relative to. Except on Windows, its path must not lead through a symbolic link.</param>
+    /// <param name="file">The encrypted YAML or JSON file, in the exact spelling of its name on disk.</param>
+    /// <param name="rules">The trusted creation rules, from <see cref="SecretsConfigurationFile.ReadTrusted"/>.</param>
+    /// <param name="maxBytes">The largest file accepted, from 1 to <see cref="MaxBytes"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>
+    /// The checked snapshot, or an error that names what another account can change, or public recipients and setting names, but no value of the
+    /// document.
+    /// </returns>
+    /// <remarks>On macOS the directories are checked by path, so an exchange between the check and the opening of the file is not excluded.</remarks>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="root"/> is not an absolute path.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is out of range.</exception>
+    /// <exception cref="PlatformNotSupportedException">The C library of a Linux system has no <c>statx</c>.</exception>
+    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">Matching a creation rule took longer than one second.</exception>
+    public static async Task<Result<VerifiedSopsDocument>> ReadTrusted(
+        string root, EncryptedFilePath file, SopsCreationRuleSet rules, int maxBytes, CancellationToken cancellationToken)
+    {
+        CheckArguments(root, file, maxBytes);
+        ArgumentNullException.ThrowIfNull(rules);
+        try
         {
-            return Refused(file, "Only YAML and JSON SOPS files have readable recipients.");
+            return await Read(file, rules, async () => await SopsDocumentFile.ReadTrusted(root, file.Value, maxBytes, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
         }
-
-        var (ciphertext, problem) = await ReadOnce(root, file.Value, maxBytes, cancellationToken).ConfigureAwait(false);
-        problem ??= CheckRecipients(ciphertext, format, rule);
-        return problem is null ? Result.Ok(new VerifiedSopsDocument(file, format, ciphertext)) : Refused(file, problem);
+        catch (InvalidOperationException exception)
+        {
+            // WHY: The trusted read names the file in the message itself.
+            return Result.Error<VerifiedSopsDocument>(exception.Message);
+        }
     }
 
     /// <summary>
@@ -198,26 +222,22 @@ public sealed class VerifiedSopsDocument
         }
     }
 
-    /// <summary>Reads the file through directories that are held open, so that no link is followed even when a name changes during the read.</summary>
-    private static async Task<(byte[] Ciphertext, string? Problem)> ReadOnce(string root, string file, int maxBytes, CancellationToken cancellationToken)
+    private static async Task<Result<VerifiedSopsDocument>> Read(
+        EncryptedFilePath file, SopsCreationRuleSet rules, Func<Task<(byte[] Ciphertext, string? Problem)>> read)
     {
-        try
+        if (rules.FirstMatch(file) is not { } rule)
         {
-            using var parent = MoveDirectory.Open(root, file);
-            var name = Path.GetFileName(file);
-            parent.RequireSpelling(name);
-            using var stream = parent.OpenFile(name);
-            var ciphertext = await BoundedReader.ReadToEnd(stream, maxBytes, cancellationToken).ConfigureAwait(false);
-            return ciphertext is null ? ([], $"The file is larger than {maxBytes} bytes.") : (ciphertext, null);
+            return Refused(file, "No creation rule matches this file.");
         }
-        catch (InvalidOperationException)
+
+        if (file.Format is not { } format)
         {
-            return ([], "The file does not exist in this spelling.");
+            return Refused(file, "Only YAML and JSON SOPS files have readable recipients.");
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return ([], "The file must be a readable, nonempty regular file that is reached without symbolic links.");
-        }
+
+        var (ciphertext, problem) = await read().ConfigureAwait(false);
+        problem ??= CheckRecipients(ciphertext, format, rule);
+        return problem is null ? Result.Ok(new VerifiedSopsDocument(file, format, ciphertext)) : Refused(file, problem);
     }
 
     private static string? CheckRecipients(byte[] ciphertext, SopsFormat format, SopsCreationRule rule)

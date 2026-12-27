@@ -29,7 +29,7 @@ internal sealed class FakeUbuntu : IProcessRunner
     public FakeUbuntu()
     {
         SetFile("/etc/os-release", "ID=ubuntu\nVERSION_CODENAME=\"example\"\n");
-        SetProgram("sudo");
+        SetFile("/usr/bin/sudo", "sudo", "0:0:89ed");
     }
 
     /// <summary>Gets every command line in order, with <c>sudo</c> written first for an elevated one.</summary>

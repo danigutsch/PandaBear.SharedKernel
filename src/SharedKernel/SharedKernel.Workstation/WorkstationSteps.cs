@@ -74,11 +74,11 @@ public sealed class WorkstationSteps
         SystemRoot = _host.SystemRoot,
     };
 
-    /// <summary>Creates the step of <c>systemFiles</c>. It refuses a source that <c>homeFiles</c> writes.</summary>
+    /// <summary>Creates the step of <c>systemFiles</c>. It refuses a source that a section of the home directory writes.</summary>
     public IConvergenceStep SystemFiles()
     {
         var declaration = Required(_configuration.SystemFiles, "systemFiles");
-        RequireOwnSources(declaration);
+        RootSources.Require(_configuration, _root, _host.Home, "systemFiles", declaration.Files.Select(static file => file.Source));
         return new SystemFilesStep(declaration, _root, _host.RuntimeDirectory, _host.Observer, Privileged("system-files"))
         {
             SystemRoot = _host.SystemRoot,
@@ -117,10 +117,13 @@ public sealed class WorkstationSteps
     };
 
     /// <summary>Creates the step of <c>sshListener</c>.</summary>
-    /// <exception cref="InvalidOperationException">The section is for another account, or the configuration has no such section.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The section is for another account, a section of the home directory writes its <c>hardening</c> file, or the configuration has no such section.
+    /// </exception>
     public IConvergenceStep SshListener()
     {
         var declaration = Required(_configuration.SshListener, "sshListener");
+        RootSources.Require(_configuration, _root, _host.Home, "sshListener", [declaration.Hardening]);
 
         // WHY: The keys that decide whether the server listens are those of the account that runs the command.
         return declaration.Account == _host.Account
@@ -187,20 +190,6 @@ public sealed class WorkstationSteps
     private static T Required<T>(T? section, string name)
         where T : class =>
         section ?? throw new InvalidOperationException($"{WorkstationConfiguration.RelativePath} has no {name} section, which this command needs.");
-
-    /// <summary>Checks that <c>homeFiles</c> writes no file that root installs, because its own sources and results are not checked for other writers.</summary>
-    /// <exception cref="InvalidOperationException">It writes one.</exception>
-    private void RequireOwnSources(SystemFilesDeclaration declaration)
-    {
-        // WHY: Without a home directory homeFiles writes nothing.
-        string[] written = Path.IsPathFullyQualified(_host.Home) ? [.. (_configuration.HomeFiles?.Targets ?? []).Select(target => Path.Join(_host.Home, target))] : [];
-        var source = declaration.Files.Select(static file => file.Source)
-            .FirstOrDefault(source => written.Any(target => FilePaths.MayNameSameFile(target, Path.Join(_root, source))));
-        if (source is not null)
-        {
-            throw new InvalidOperationException($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
-        }
-    }
 
     /// <summary>Returns what runs the programs of root. Without <c>sudo</c>, a plan reads as the account where the account can read.</summary>
     /// <exception cref="InvalidOperationException">An apply may not elevate.</exception>

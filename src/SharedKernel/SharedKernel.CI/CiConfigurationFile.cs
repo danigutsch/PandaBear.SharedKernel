@@ -148,15 +148,8 @@ public static partial class CiConfigurationFile
         }
 
         // WHY: A service is checked after every slice, because a later slice can list the project as a test project.
-        var handedVariables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        for (var index = 0; index < configuration.Slices.Count; index++)
-        {
-            if (configuration.Slices[index].Service is { } service)
-            {
-                ValidateService(service, "$.slices[" + index.ToString(CultureInfo.InvariantCulture) + "].service", configuration.Slices[index].Name, owners, handedVariables);
-            }
-        }
-
+        ValidateServices(configuration.Slices, owners);
+        ValidateRunnerSliceNames(configuration.Slices);
         if (configuration.DefaultSlice is { } defaultSlice && !names.Contains(defaultSlice))
         {
             throw Invalid("$.defaultSlice must name a slice in $.slices.");
@@ -421,6 +414,38 @@ public static partial class CiConfigurationFile
             if (string.IsNullOrWhiteSpace(values[index]) || values[index].Contains('\\', StringComparison.Ordinal))
             {
                 throw Invalid(path + "[" + index.ToString(CultureInfo.InvariantCulture) + "] must be a non-empty value with '/' separators.");
+            }
+        }
+    }
+
+    private static void ValidateServices(IReadOnlyList<SliceConfiguration> slices, Dictionary<string, string> owners)
+    {
+        var handedVariables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < slices.Count; index++)
+        {
+            if (slices[index].Service is { } service)
+            {
+                ValidateService(service, "$.slices[" + index.ToString(CultureInfo.InvariantCulture) + "].service", slices[index].Name, owners, handedVariables);
+            }
+        }
+    }
+
+    /// <summary>Refuses a slice whose name a job or an evidence directory of a slice with a runner also carries.</summary>
+    private static void ValidateRunnerSliceNames(IReadOnlyList<SliceConfiguration> slices)
+    {
+        // WHY: The workflow names the shards of a slice <slice>-<index> and its evidence <slice>-evidence, and the logs of a slice with a runner
+        // are told from the others by those names.
+        foreach (var runnerSlice in slices.Where(static slice => slice.Runner is not null).Select(static slice => slice.Name))
+        {
+            for (var index = 0; index < slices.Count; index++)
+            {
+                var rest = slices[index].Name.StartsWith(runnerSlice + "-", StringComparison.Ordinal) ? slices[index].Name[(runnerSlice.Length + 1)..] : null;
+                rest = rest is not null && rest.EndsWith("evidence", StringComparison.Ordinal) ? rest[..^"evidence".Length].TrimEnd('-') : rest;
+                if (rest is not null && rest.All(char.IsAsciiDigit))
+                {
+                    throw Invalid("$.slices[" + index.ToString(CultureInfo.InvariantCulture) + "].name must not be " + runnerSlice
+                        + " followed by '-<digits>' or '-evidence', because slice " + runnerSlice + " has a runner and its jobs and evidence carry such names.");
+                }
             }
         }
     }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using SharedKernel.ConfigurationFiles;
-using SharedKernel.IO;
 
 namespace SharedKernel.Packages;
 
@@ -64,21 +63,32 @@ public sealed class PackagesConfiguration
         return Validate(Parse(await ReadContent(root, cancellationToken).ConfigureAwait(false)));
     }
 
+    /// <summary>
+    /// Reads and validates the configuration like <see cref="Read"/>, and checks on Windows too who can change it: there only the running account,
+    /// the administrators, and the system may be able to change the file, its directory, and <paramref name="root"/>, and none of them may be a
+    /// link. The directories above the root are not checked on Windows, because it lets every account create directories on a drive.
+    /// </summary>
+    /// <param name="root">The repository root directory, as for <see cref="Read"/>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The validated configuration.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The configuration is refused as in <see cref="Read"/>, or another account can change it on Windows.</exception>
+    /// <exception cref="IOException">The file or a directory cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    public static async Task<PackagesConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        return Validate(Parse(await ReadContent(root, checksWindows: true, cancellationToken).ConfigureAwait(false)));
+    }
+
     /// <summary>Reads the bytes of the configuration under the rule of <see cref="Read"/>.</summary>
     /// <exception cref="InvalidOperationException">Another account can change the file, a link is on the path, or the file is missing or larger than 1 MiB.</exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
-    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await RepositoryFile.Read(root, RepositoryPath.Parse(RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                ?? throw new InvalidOperationException($"{RelativePath} is larger than 1 MiB.");
-        }
-        catch (FileNotFoundException exception)
-        {
-            throw new InvalidOperationException($"{RelativePath} does not exist.", exception);
-        }
-    }
+    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken) =>
+        await ReadContent(root, checksWindows: false, cancellationToken).ConfigureAwait(false);
+
+    private static async Task<byte[]> ReadContent(string root, bool checksWindows, CancellationToken cancellationToken) =>
+        await RepositoryFile.ReadConfiguration(root, RelativePath, RepositoryFile.Elevated, checksWindows, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Parses the bytes of the configuration.</summary>
     /// <exception cref="InvalidOperationException">The content is not strict JSON of the expected shape.</exception>

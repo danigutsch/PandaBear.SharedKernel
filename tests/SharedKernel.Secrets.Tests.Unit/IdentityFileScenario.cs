@@ -50,6 +50,26 @@ internal sealed class IdentityFileScenario : IDisposable
         return scenario;
     }
 
+    /// <summary>Brings the identity file into a state, and returns the path to use for it.</summary>
+    public string PathFor(string kind)
+    {
+        switch (kind)
+        {
+            case "group":
+                File.SetUnixFileMode(FilePath, PrivateFile | UnixFileMode.GroupRead);
+                return FilePath;
+            case "link":
+                File.CreateSymbolicLink(FilePath + ".link", FilePath);
+                return FilePath + ".link";
+            case "missing":
+                return FilePath + ".missing";
+            case "directory":
+                return DirectoryPath;
+            default:
+                return FilePath;
+        }
+    }
+
     /// <summary>A private identity file that holds <see cref="FakeKeys.Secret"/> in a private directory.</summary>
     public static IdentityFileScenario WithIdentity() => WithContent(FakeKeys.Secret + "\n");
 

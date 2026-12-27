@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Secrets.Tests.Unit;
 
 /// <summary>Tests that an identity reference is a file path and never key material.</summary>
@@ -70,5 +72,26 @@ public sealed class AgeIdentityRefTests
     {
         // Act, Assert
         AgeIdentityRef.Create("/k").ShouldBeSuccess().ShouldBe(AgeIdentityRef.Create("/k").ShouldBeSuccess());
+    }
+
+    [LinuxTheory]
+    [InlineData("private", null)]
+    [InlineData("group", ": mode 0640 lets others use it")]
+    [InlineData("link", ": is a symbolic link")]
+    [InlineData("missing", ": does not exist")]
+    [InlineData("directory", ": is not a regular file")]
+    [SupportedOSPlatform("linux")]
+    public void An_identity_file_that_others_could_use_has_a_problem(string kind, string? problem)
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithIdentity();
+        var path = scenario.PathFor(kind);
+        var identity = AgeIdentityRef.Create(path).ShouldBeSuccess();
+
+        // Act
+        var found = identity.AccessProblem();
+
+        // Assert
+        found.ShouldBe(problem is null ? null : path + problem);
     }
 }

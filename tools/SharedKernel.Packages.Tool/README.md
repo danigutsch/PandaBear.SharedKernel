@@ -235,7 +235,9 @@ apt, snap, and Flatpak changes are elevated; the others are unprivileged and nev
   `brew` is not started. `brew` reads settings from the home directory. No `HOMEBREW_*` variable of the caller reaches `brew`, so a mirror
   or another `git` or `curl` set there has no effect. The tool sets only those that turn off the update of Homebrew and of other packages,
   the cleanup, and, unless `allowSudo` is set, `sudo`. The `brew.env` files that `brew` reads itself still apply. With `allowSudo`, `brew`
-  can ask for the password again and leave new cached credentials to the installers after it.
+  can ask for the password again. `sudo -k` then runs after the Homebrew phase, before another program of the account starts after `brew`
+  changed something, and after the packages. When it fails, no later program of the account is started. It does not run when `/usr/bin/sudo`
+  cannot elevate.
     - With `serviceOwner`, that account must own the prefix and `brew`, and the tool never starts `brew` as the current account, unless both are the same.
       Every command is `/usr/bin/sudo -k -n -H -u <account> -- <prefix>/bin/brew <arguments>` from the directory `/` with only `PATH` and `LC_ALL` set.
       `sudo` neither asks for a password nor uses cached credentials, so a sudoers rule must let the current account run `<prefix>/bin/brew` as that

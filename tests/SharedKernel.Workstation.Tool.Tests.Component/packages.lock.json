@@ -184,6 +184,12 @@
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Domain": {
+        "type": "Project"
+      },
+      "PandaBear.SharedKernel.Encodings": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Forgejo": {
         "type": "Project",
         "dependencies": {
@@ -196,11 +202,41 @@
       "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Packages": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Secrets": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Domain": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Encodings": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Secrets.Sops": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Testing": {
         "type": "Project",
@@ -240,7 +276,10 @@
           "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Packages": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Workstation": "[0.1.0-alpha.0, )",
           "System.CommandLine": "[3.0.1, )"
         }

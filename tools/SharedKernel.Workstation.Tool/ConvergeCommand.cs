@@ -1,5 +1,7 @@
 using System.CommandLine;
 using SharedKernel.Convergence;
+using SharedKernel.IO;
+using SharedKernel.Packages;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
@@ -12,24 +14,44 @@ internal static class ConvergeCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host)
+    public static Command Create(string workingDirectory, ToolHost host)
     {
         var allowElevation = SudoStepCommand.AllowElevation();
         var distribution = HyperVFirewallCommand.Distribution(isRequired: false);
-        return StepCommand.CreateModes(
-            new Command(Name, "Run every declared section that needs no decrypted document, in one fixed order. apply then checks all of them again."),
+        DirectoryOption secretsRoot = new(
+            "--secrets-root", "Root directory of the encrypted files and of .config/sharedkernel-secrets.json. Defaults to the repository root.", workingDirectory);
+        Option<string> device = new("--device") { Description = "Name of this device, for authorizedKeys. The document must be for the same one.", HelpName = "name" };
+        Option<string> identity = new("--identity") { Description = "Absolute path of the age identity file that decrypts the documents.", HelpName = "file" };
+        var command = StepCommand.CreateModes(
+            new Command(Name, "Run every declared section, and the declared packages, in one fixed order. apply then checks all of them again."),
             workingDirectory,
-            [allowElevation, distribution],
+            [allowElevation, distribution, secretsRoot, device],
             async (request, cancellationToken) =>
             {
+                var elevate = request.ParseResult.GetValue(allowElevation);
+
+                // WHY: A link that changes during the run must not lead a later read to another directory than the one that was checked.
+                var root = FilePaths.ResolveLinks(request.Root);
+                var documentRoot = request.ParseResult.GetValue(secretsRoot) is { } other ? FilePaths.ResolveLinks(other) : root;
+                DocumentReader documents = new(
+                    documentRoot, request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops);
+                using var client = PackageHttp.CreateDownloadClient();
+
                 // WHY: The run reads the configuration itself and checks on every system who can change it.
-                WorkstationConverge converge = new(request.Root, host)
+                WorkstationConverge converge = new(root, host.Workstation)
                 {
-                    AllowElevation = request.ParseResult.GetValue(allowElevation),
+                    AllowElevation = elevate,
                     Distribution = request.ParseResult.GetValue(distribution),
+                    Device = request.ParseResult.GetValue(device),
+                    ReadDocuments = documents.Read,
+                    PackageSteps = await PackageSteps.Read(root, host, client, elevate, cancellationToken).ConfigureAwait(false),
                 };
                 return await Write(await converge.Run(request.Apply, cancellationToken).ConfigureAwait(false), request).ConfigureAwait(false);
             });
+
+        // WHY: A plan never decrypts, so it takes no identity.
+        command.Subcommands.Single(static mode => mode.Name == "apply").Options.Add(identity);
+        return command;
     }
 
     /// <summary>Prints the report and returns the highest exit code that a part of it reached.</summary>
@@ -49,7 +71,7 @@ internal static class ConvergeCommand
         foreach (var step in report.Run.Steps)
         {
             await WorkstationCommandLine.WriteLines(
-                request.Output, $"{Name}: {step.Name}: {(undone.Contains(step.Name) ? "changed again" : Outcome(step))}").ConfigureAwait(false);
+                request.Output, $"{Name}: {step.Name}: {Outcome(step, undone, report.NotCompared)}").ConfigureAwait(false);
         }
 
         if (report.Run.Steps.Count == 0)
@@ -91,8 +113,10 @@ internal static class ConvergeCommand
         return names;
     }
 
-    private static string Outcome(StepReport step) => step switch
+    private static string Outcome(StepReport step, string[] undone, IReadOnlyList<string> notCompared) => step switch
     {
+        _ when undone.Contains(step.Name) => "changed again",
+        _ when notCompared.Contains(step.Name) => "not compared, needs the document",
         { Observed.Kind: ObservationKind.Satisfied } => "matches",
         { Observed.Kind: ObservationKind.Blocked } or { Remaining.Kind: ObservationKind.Blocked } => "blocked",
         { Executions.Count: 0 } => "differs",

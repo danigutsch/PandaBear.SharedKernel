@@ -220,6 +220,7 @@ flowchart TB
     SharedKernel_Offerings[SharedKernel.Offerings] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_OpenApi[SharedKernel.OpenApi] --> SharedKernel_ApiVersioning[SharedKernel.ApiVersioning]
     SharedKernel_Packages[SharedKernel.Packages] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
+    SharedKernel_Packages[SharedKernel.Packages] --> SharedKernel_Convergence[SharedKernel.Convergence]
     SharedKernel_Packages[SharedKernel.Packages] --> SharedKernel_Domain[SharedKernel.Domain]
     SharedKernel_Packages[SharedKernel.Packages] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Packages[SharedKernel.Packages] --> SharedKernel_Processes[SharedKernel.Processes]

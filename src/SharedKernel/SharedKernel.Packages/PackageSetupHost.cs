@@ -39,6 +39,7 @@ public sealed class PackageSetupHost
         CreateClient = createClient;
         HomeDirectory = PackageReaderSupport.RequireAbsolute(homeDirectory, nameof(homeDirectory));
         RepositoryRoot = PackageReaderSupport.RequireAbsolute(repositoryRoot, nameof(repositoryRoot));
+        HomebrewSudo = new HomebrewSudo(this);
     }
 
     /// <summary>
@@ -58,6 +59,12 @@ public sealed class PackageSetupHost
     /// its exit code and captured output. The default ends the process after one hour or above 16 MiB of output.
     /// </summary>
     public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> RunWithInput { get; init; } = RunBoundedWithInput;
+
+    /// <summary>Gets the directory that holds the files of the system, which only a test changes.</summary>
+    internal string SystemRoot { get; init; } = "/";
+
+    /// <summary>Gets the credentials that Homebrew can have made <c>sudo</c> cache.</summary>
+    internal HomebrewSudo HomebrewSudo { get; }
 
     /// <summary>Gets the lookup of unprivileged programs.</summary>
     internal IExecutableResolver Executables { get; }

@@ -49,6 +49,7 @@ the input.
   superset is not.
 - `AgeIdentityRef`: the absolute path of an identity file. Text that looks like key material is refused with "Pass the path
   of an identity file, never the key itself." A plugin identity is referenced the same way, as the file that holds its stub.
+  `AccessProblem` says why the file is missing or not private, without reading it.
 - `EncryptedFilePath`: a safe relative path (`/` separators, no empty, `.` or `..` segment, no `\`, `:`, or control
   character) whose file name matches `*.sops.*`. `ResolveUnder(root)` joins it to a root and refuses a symbolic link.
 - `SecretRef`: `secrets/app.sops.yaml#db.password` or `...#servers[0].token`. It names a value; it never holds one. Key
@@ -85,7 +86,12 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
 
 `SecretsConfigurationFile` reads `.config/sharedkernel-secrets.json` with `SharedKernel.ConfigurationFiles.JsonConfigurationFile`.
 The [tool README](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/tools/SharedKernel.Secrets.Tool/README.md) describes the
-format and each command's exact behavior.
+format and each command's exact behavior. `Read` does not check who can change the file. `ReadTrusted` refuses it unless the
+file and every directory above it belong to the running account or root and neither group nor others can write to them, and no link is on the path.
+On Windows only the running account, administrators, and the system may be able to change the file, its directory, and the root, and the
+directories above the root are not checked. `VerifiedSopsDocument.ReadTrusted` has the same rule for an encrypted file, because recipients are
+public and do not tell who wrote it. A sticky directory above the root, such as `/tmp`, is accepted when the running account owns the root. Resolve the links of the root first, for
+example with `FilePaths.ResolveLinks`.
 
 ## Seams and the runner
 

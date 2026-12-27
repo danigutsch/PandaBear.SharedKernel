@@ -22,6 +22,7 @@ namespace SharedKernel.Workstation;
 /// <param name="SystemdDropIns">The drop-in files of units of the system manager.</param>
 /// <param name="MarkerFiles">The empty files whose presence is a setting.</param>
 /// <param name="CpuPackages">The microcode package for the processor.</param>
+/// <param name="Documents">The encrypted files that have the documents of other sections.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -43,4 +44,5 @@ internal sealed record WorkstationDocument(
     AccountDeclaration? Account = null,
     SystemdDropInsDeclaration? SystemdDropIns = null,
     MarkerFilesDeclaration? MarkerFiles = null,
-    CpuPackagesDeclaration? CpuPackages = null);
+    CpuPackagesDeclaration? CpuPackages = null,
+    DocumentsDeclaration? Documents = null);

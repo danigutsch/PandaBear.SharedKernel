@@ -21,7 +21,7 @@ internal sealed class PackagePrograms : IExecutableResolver
     private readonly IExecutableResolver _executables;
     private readonly string _searchPath;
     private readonly string _homeDirectory;
-    private readonly bool _allowSudo;
+    private readonly HomebrewSudo? _sudo;
     private readonly Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> _runWithInput;
     private MisePackageTools? _mise;
     private HomebrewProgram? _homebrew;
@@ -34,7 +34,7 @@ internal sealed class PackagePrograms : IExecutableResolver
         _runWithInput = host.RunWithInput;
         _searchPath = searchPath;
         _homeDirectory = host.HomeDirectory;
-        _allowSudo = allowSudo;
+        _sudo = allowSudo ? host.HomebrewSudo : null;
     }
 
     /// <summary>Gets why the search paths are not used, or <see langword="null"/>.</summary>
@@ -125,8 +125,9 @@ internal sealed class PackagePrograms : IExecutableResolver
     /// program except Homebrew, which gets its fixed environment. Elevated programs never run through it.
     /// </summary>
     /// <param name="runner">Runs the processes.</param>
+    /// <param name="changes">Whether the programs change the host.</param>
     /// <exception cref="ArgumentNullException"><paramref name="runner"/> is <see langword="null"/>.</exception>
-    public IProcessRunner Wrap(IProcessRunner runner)
+    public IProcessRunner Wrap(IProcessRunner runner, bool changes = false)
     {
         ArgumentNullException.ThrowIfNull(runner);
         var searching = _searchPath.Length == 0 ? runner : new SearchPathRunner(_searchPath, runner);
@@ -134,7 +135,7 @@ internal sealed class PackagePrograms : IExecutableResolver
         return _homebrew switch
         {
             { Path: { } brew, Service: { } service } => new HomebrewServiceRunner(brew, service, runner, _runWithInput, selected),
-            { Path: { } brew } => new HomebrewRunner(brew, _allowSudo, _homeDirectory, runner, selected),
+            { Path: { } brew } => new HomebrewRunner(brew, _sudo, changes, _homeDirectory, runner, selected),
             _ => selected,
         };
     }

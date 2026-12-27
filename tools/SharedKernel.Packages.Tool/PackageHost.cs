@@ -35,7 +35,7 @@ internal sealed class PackageHost(
 
     private PackageSetupHost SetupHost(string root)
     {
-        var create = createClient ?? ExternalsCommand.CreateClient;
+        var create = createClient ?? PackageHttp.CreateDownloadClient;
         return RunWithInput is { } run
             ? new PackageSetupHost(executables, observer, installer, create, _startDirectory, root) { Platform = Platform, IsElevated = IsElevated, RunWithInput = run }
             : new PackageSetupHost(executables, observer, installer, create, _startDirectory, root) { Platform = Platform, IsElevated = IsElevated };

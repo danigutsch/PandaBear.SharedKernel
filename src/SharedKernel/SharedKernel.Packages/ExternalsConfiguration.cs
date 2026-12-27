@@ -12,6 +12,8 @@ public sealed class ExternalsConfiguration
     /// <summary>The configuration path relative to the repository root.</summary>
     public const string RelativePath = ".config/sharedkernel-externals.json";
 
+    private const string Use = $"{RelativePath} decides which programs are installed";
+
     private ExternalsConfiguration(IReadOnlyList<ExternalEntry> entries) => Entries = entries;
 
     /// <summary>Gets the validated entries for every platform, archives before executables.</summary>
@@ -41,6 +43,27 @@ public sealed class ExternalsConfiguration
         {
             return Result.Invalid<ExternalsConfiguration>(exception.Message, "$", exception.Message);
         }
+    }
+
+    /// <summary>
+    /// Reads and validates the configuration for a run that starts installed programs later. Only the running account or root may be able to
+    /// change the file or a directory above it, as <see cref="PackagesConfiguration.ReadTrusted"/> describes, also on Windows.
+    /// </summary>
+    /// <param name="root">The absolute repository root directory. Except on Windows, its path must not lead through a symbolic link.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The configuration.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Another account can change the file or a directory above it, a symbolic link is on the path, or the file is missing, larger than 1 MiB, or
+    /// invalid.
+    /// </exception>
+    /// <exception cref="IOException">The file or a directory cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    public static async Task<ExternalsConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        var content = await RepositoryFile.ReadConfiguration(root, RelativePath, Use, checksWindows: true, cancellationToken).ConfigureAwait(false);
+        return Validate(JsonConfigurationFile.Parse(content, RelativePath, ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument), PathComparer());
     }
 
     /// <summary>Validates the entries, and that no target of a platform is another target of that platform or inside one.</summary>

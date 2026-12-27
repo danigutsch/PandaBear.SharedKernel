@@ -1,4 +1,6 @@
 using SharedKernel.Processes;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Sops;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -14,6 +16,15 @@ internal sealed class ToolHost
     /// <summary>Gets how long standard input may take until it ends, which only a test changes.</summary>
     public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>Gets what finds the program that decrypts. It is called only by an apply, and throws <see cref="InvalidOperationException"/> without one.</summary>
+    public required Func<ISopsTool> FindSops { get; init; }
+
+    /// <summary>Gets what finds the programs of the declared packages.</summary>
+    public required IExecutableResolver Executables { get; init; }
+
+    /// <summary>Gets what runs the programs that list packages, which can take longer than the other programs that only read.</summary>
+    public required IProcessRunner PackageObserver { get; init; }
+
     /// <summary>Gets what replaces this process: the program, the count of its arguments, and the variables. It returns only by throwing.</summary>
     public required Action<GitHubCliLaunch, int> Replace { get; init; }
 
@@ -25,6 +36,9 @@ internal sealed class ToolHost
     {
         Workstation = WorkstationHost.Current(),
         OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
+        FindSops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
+        Executables = PathExecutableResolver.Default,
+        PackageObserver = new BoundedProcessRunner(),
         Replace = static (launch, argumentCount) =>
         {
             if (!OperatingSystem.IsLinux())

@@ -12,6 +12,13 @@
     <ItemGroup>
         <Compile Include="..\SharedKernel.Workstation\TrustedSource.cs" Link="TrustedSource.cs" />
         <Compile Include="..\SharedKernel.Workstation\TrustedStatus.cs" Link="TrustedStatus.cs" />
+        <Compile Include="..\SharedKernel.Workstation\WindowsTrustedSource.cs" Link="WindowsTrustedSource.cs" />
+        <Compile Include="..\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
+        <Compile Include="..\SharedKernel.Workstation\HostProgram.cs" Link="HostProgram.cs" />
+        <Compile Include="..\SharedKernel.Workstation\SudoPresence.cs" Link="SudoPresence.cs" />
+        <Compile Include="..\SharedKernel.Workstation\SudoReset.cs" Link="SudoReset.cs" />
     </ItemGroup>
 
     <ItemGroup>
@@ -20,6 +27,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.ConfigurationFiles\SharedKernel.ConfigurationFiles.csproj" />
+        <ProjectReference Include="..\SharedKernel.Convergence\SharedKernel.Convergence.csproj" />
         <ProjectReference Include="..\SharedKernel.Domain\SharedKernel.Domain.csproj" />
         <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
         <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />

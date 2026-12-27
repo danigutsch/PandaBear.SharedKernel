@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.Packages;
 using static SharedKernel.Workstation.Tool.Tests.Component.ConvergeScenario;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
@@ -20,15 +21,20 @@ public sealed class ConvergeCommandTests
         var documented = readme.Split("\n## Converge\n")[1].Split("\n## ")[0].Split('\n')
             .Where(static line => line.Length > 2 && line[0] == '|' && char.IsAsciiDigit(line[2]))
             .Select(static line => line.Split('|'))
-            .Where(cells => cells[5].Trim() == "Every system" || cells[5].Contains("Windows", StringComparison.Ordinal) == isWindows)
+            .Where(cells => cells[5].Trim() == "Every system"
+                || cells[5].Contains(isWindows ? "Windows" : "Linux", StringComparison.Ordinal)
+                || (!isWindows && cells[5].Contains("WSL", StringComparison.Ordinal)))
             .Select(static cells => cells[2].Trim().Trim('`'));
         using ConvergeScenario host = new();
         host.Harness.Write(WorkstationConfiguration.RelativePath, readme.Split("```json\n")[1].Split("```")[0]);
+        host.Harness.Write(ExternalsConfiguration.RelativePath, """{ "version": 1 }""");
+        host.Harness.Write(PackagesConfiguration.RelativePath, """{ "version": 1, "packages": {} }""");
+        _ = new EncryptedDocuments(host.Harness);
         host.Harness.Write("proc/sys/kernel/osrelease", "6.6.0-microsoft-standard-WSL2\n");
         host.Harness.IsWindows = isWindows;
 
         // Act
-        var run = await host.Plan(Elevate, "--distribution", "Example");
+        var run = await host.Plan(Elevate, "--distribution", "Example", "--device", "example-desk");
 
         // Assert
         Outcomes(run).Select(static outcome => outcome.Split(':')[0]).ShouldBe(documented);
@@ -229,6 +235,9 @@ public sealed class ConvergeCommandTests
     [InlineData("converge plan --assets files")]
     [InlineData("converge apply --force")]
     [InlineData("converge plan --distribution=")]
+    [InlineData("converge plan --secrets-root=")]
+    [InlineData("converge plan --device=")]
+    [InlineData("converge plan --identity /example/identity.txt")]
     public async Task An_incomplete_or_unknown_command_line_exits_1_and_runs_nothing(string commandLine)
     {
         // Arrange

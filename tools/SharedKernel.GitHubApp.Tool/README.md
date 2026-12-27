@@ -312,8 +312,8 @@ dotnet github-app merge --repository danigutsch/PandaBear.SharedKernel --branch 
 - It fails unless the tree of the merge commit equals the tree of the local merge, and unless GitHub reports the merge
   commit as verified. In each of these failures the merge commit is already on the branch; the message names it.
 
-Whether GitHub merges a stack whose upper branch holds a merge commit is decided when the stack is merged. If it
-refuses, the remaining route is the rebase of the stack.
+GitHub merges a stack whose upper branch holds such a merge commit: `gh stack merge <stack> --squash` lands every pull
+request of the stack at once.
 
 ## add-commit
 

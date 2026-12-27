@@ -376,3 +376,21 @@ SharedKernel.Packages.NixDaemonDeclaration.Release.get -> string!
 SharedKernel.Packages.NixDaemonDeclaration.StateName.get -> string!
 SharedKernel.Packages.PackagesConfiguration.Nix.get -> SharedKernel.Packages.NixDaemonDeclaration?
 const SharedKernel.Packages.NixDaemonDeclaration.DefaultStateName = "sharedkernel" -> string!
+SharedKernel.Packages.ExternalAsset.WaitsForDecoder.get -> bool
+SharedKernel.Packages.ExternalAssetOutcome.WaitsForDecoder.get -> bool
+SharedKernel.Packages.ExternalAssetsStep
+SharedKernel.Packages.ExternalAssetsStep.AfterPackages() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Packages.ExternalAssetsStep.ChangesAreIndependent.get -> bool
+SharedKernel.Packages.ExternalAssetsStep.ExternalAssetsStep(SharedKernel.Packages.ExternalAssetInstaller! installer, SharedKernel.Packages.ExternalsConfiguration! configuration) -> void
+SharedKernel.Packages.ExternalAssetsStep.Name.get -> string!
+SharedKernel.Packages.ExternalAssetsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Packages.ExternalAssetsStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.PackagesStep
+SharedKernel.Packages.PackagesStep.ChangesAreIndependent.get -> bool
+SharedKernel.Packages.PackagesStep.Name.get -> string!
+SharedKernel.Packages.PackagesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Packages.PackagesStep.PackagesStep(SharedKernel.Packages.PackageSetup! setup, bool allowElevation) -> void
+SharedKernel.Packages.PackagesStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Packages.ExternalsConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalsConfiguration!>!
+static SharedKernel.Packages.PackageHttp.CreateDownloadClient() -> System.Net.Http.HttpClient!
+static SharedKernel.Packages.PackagesConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!

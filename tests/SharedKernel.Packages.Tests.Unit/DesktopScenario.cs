@@ -31,6 +31,17 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>Gets or sets the programs that are not on <c>PATH</c>, which holds every other program, also a planted <c>brew</c>.</summary>
     public IReadOnlyList<string> NotOnPath { get; set; } = [];
 
+    /// <summary>Creates a desktop whose Homebrew may start <c>sudo</c>, with a package of Homebrew, a crate, and a PowerShell module.</summary>
+    /// <param name="sudoMode">What <c>stat</c> prints for <c>sudo</c>.</param>
+    public static DesktopScenario WithBrewSudo(string sudoMode = "89ed")
+    {
+        DesktopScenario scenario = new(
+            """{"brew":["example-tool"],"cargo":["example=1.2.3"]}""",
+            """ "brew":{"allowSudo":true},"powershellModules":[{"name":"Example","minimumVersion":"1.0.0","repository":"PSGallery"}]""");
+        scenario.Host.Owners["/usr/bin/sudo"] = sudoMode;
+        return scenario;
+    }
+
     /// <summary>Creates a scenario on a Windows desktop.</summary>
     public static DesktopScenario Windows(string packages, string sections = "") => new(packages, sections) { Platform = "win-x64" };
 
@@ -88,6 +99,7 @@ internal sealed class DesktopScenario : IDisposable
         Platform = Platform,
         IsElevated = IsElevated,
         RunWithInput = Host.RunWithInput,
+        SystemRoot = Home,
     };
 
     /// <inheritdoc />
