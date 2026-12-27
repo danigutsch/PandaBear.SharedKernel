@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Text;
 using static SharedKernel.Workstation.Tests.Unit.GitFileScenario;
 using static SharedKernel.Workstation.Tests.Unit.GitScenario;
 
@@ -9,6 +10,10 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [UnsupportedOSPlatform("windows")]
 public sealed class GitFileKindsTests
 {
+    private static readonly HomeFilesDeclaration AliasBelowHome = new(
+        [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "installed", "managed", executable: true, alias: "alias")],
+        git: new GitDeclaration(Recovery, credentials: [new GitCredentialDeclaration(Address, "helper", "reset")]));
+
     [UnixTheory]
     [InlineData("", "~/.ssh/third.pub")]
     [InlineData("second third", "~/.ssh/second.pub")]
@@ -104,7 +109,7 @@ public sealed class GitFileKindsTests
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
         var content = await File.ReadAllBytesAsync(git.Home.PathOf(Target), TestContext.Current.CancellationToken);
-        content.ShouldBe(System.Text.Encoding.UTF8.GetBytes(expected));
+        content.ShouldBe(Encoding.UTF8.GetBytes(expected));
     }
 
     [UnixTheory]
@@ -165,9 +170,12 @@ public sealed class GitFileKindsTests
     [InlineData("linked", "~/bin/installed")]
     [InlineData("second", "installed")]
     [InlineData("alias", "installed")]
+    [InlineData("{home}/bin/linked", "installed")]
+    [InlineData("{home}/bin/installed", "/bin/sh")]
     public async Task A_helper_whose_program_is_a_declared_link_is_installed_together_with_the_link(string helper, string target)
     {
         // Arrange
+        ArgumentNullException.ThrowIfNull(helper);
         ArgumentNullException.ThrowIfNull(target);
         using GitScenario git = new();
 
@@ -176,7 +184,10 @@ public sealed class GitFileKindsTests
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
-        git.Home.PathOf($"bin/{helper}").ShouldExistAsFile();
+        new FileInfo(git.Home.PathOf("bin/linked")).LinkTarget.ShouldBe(target.Replace("~", git.Home.Home, StringComparison.Ordinal));
+        new FileInfo(git.Home.PathOf("bin/alias")).LinkTarget.ShouldBe("installed");
+        new FileInfo(git.Home.PathOf("bin/second")).LinkTarget.ShouldBe("linked");
+        git.Home.PathOf("helper").ShouldExistAsFile();
     }
 
     [UnixTheory]
@@ -184,10 +195,12 @@ public sealed class GitFileKindsTests
     [InlineData("linked", "/nonexistent/helper", "that is missing")]
     [InlineData("second", "/nonexistent/helper", "that is missing")]
     [InlineData("linked", "second", "that is missing")]
+    [InlineData("linked", "/usr", "that is missing")]
     [InlineData("linked", "/etc/passwd", "that is not executable")]
     public async Task A_helper_whose_declared_link_leads_to_no_program_is_refused(string helper, string target, string expected)
     {
         // Arrange
+        ArgumentNullException.ThrowIfNull(helper);
         ArgumentNullException.ThrowIfNull(target);
         using GitScenario git = new();
 
@@ -197,6 +210,70 @@ public sealed class GitFileKindsTests
         // Assert
         observation.Reason!.ShouldStartWith("helper: The source credential names a helper ", StringComparison.Ordinal);
         observation.Reason!.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("installed")]
+    [InlineData("alias")]
+    [InlineData("linked")]
+    [InlineData("second")]
+    public async Task A_helper_whose_declared_program_is_not_executable_is_refused(string helper)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(helper);
+        using GitScenario git = new();
+
+        // Act
+        var observation = await StepRun.Plan(LinkedCredentialStep(git, helper, "installed", isExecutable: false));
+
+        // Assert
+        observation.Reason.ShouldBe("helper: The source credential names a helper whose program is a file that is not executable.");
+    }
+
+    [UnixFact]
+    public async Task A_link_whose_name_is_taken_installs_no_credential_file()
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With("bin/linked", "of the user");
+
+        // Act
+        var report = await StepRun.Apply(LinkedCredentialStep(git, "linked", "installed"));
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("bin/linked: Another entry has the name of the link, and was kept. Move it away first.");
+        git.Home.PathOf("helper").ShouldNotExistAsFile();
+        git.Home.Installed("bin/linked").ShouldBe("of the user");
+    }
+
+    [UnixFact]
+    public async Task A_helper_can_be_an_alias_directly_below_the_home_directory()
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.Home.WithSource("credential", $"[credential \"{Address}\"]\n\thelper = !~/alias get\n").WithSource("tool", "#!/bin/sh\n");
+
+        // Act
+        var report = await StepRun.Apply(git.Home.Step(AliasBelowHome));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        new FileInfo(git.Home.PathOf("alias")).LinkTarget.ShouldBe("installed");
+    }
+
+    [UnixFact]
+    public async Task An_alias_of_a_home_directory_that_is_the_root_leads_to_its_file()
+    {
+        // Arrange
+        using GitScenario git = new();
+        GitCredentialKind kind = new(new GitProgram(git.Home.Home), AliasBelowHome.Git!.Credentials, AliasBelowHome);
+        var source = Encoding.UTF8.GetBytes($"[credential \"{Address}\"]\n\thelper = !~/alias get\n");
+
+        // Act
+        var content = await kind.Render(new HomeFileContext("/", AliasBelowHome.Files[0], source, null), TestContext.Current.CancellationToken);
+
+        // Assert
+        content.ToArray().ShouldBe(source);
     }
 
     [UnixTheory]

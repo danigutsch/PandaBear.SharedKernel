@@ -10,6 +10,9 @@ internal sealed record SshUnitState(bool IsLoaded, bool IsActive, bool IsEnabled
     /// <summary>The properties that <see cref="Parse"/> needs.</summary>
     public const string Properties = "--property=LoadState,ActiveState,UnitFileState,NeedDaemonReload";
 
+    /// <summary>Gets whether the unit runs now, and is neither starting nor waiting for its next start.</summary>
+    public bool IsRunning { get; init; }
+
     /// <summary>Gets whether the unit accepts connections now or after the next start.</summary>
     public bool IsOn => IsActive || IsEnabled;
 
@@ -26,7 +29,10 @@ internal sealed record SshUnitState(bool IsLoaded, bool IsActive, bool IsEnabled
             Field("LoadState") != "not-found",
             Field("ActiveState") is not ("inactive" or "failed"),
             Field("UnitFileState").StartsWith("enabled", StringComparison.Ordinal),
-            Field("NeedDaemonReload") == "yes");
+            Field("NeedDaemonReload") == "yes")
+        {
+            IsRunning = Field("ActiveState") is "active" or "reloading",
+        };
 
         string Field(string name) =>
             fields.TryGetValue(name, out var value) ? value : throw new InvalidOperationException($"systemctl printed no {name} for {unit}.");

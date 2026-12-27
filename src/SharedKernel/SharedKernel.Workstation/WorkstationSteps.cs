@@ -51,7 +51,8 @@ public sealed class WorkstationSteps
     /// that only links below it are refused.
     /// </param>
     public HomeFilesStep HomeFiles(string? assets = null) => new(
-        Required(_configuration.HomeFiles, "homeFiles"), assets is null ? _root : FilePaths.ResolveLinks(assets), _host.RequireHome());
+        Required(_configuration.HomeFiles, "homeFiles"), assets is null ? _root : FilePaths.ResolveLinks(assets), _host.RequireHome(),
+        runtimeDirectory: _host.RuntimeDirectory, privateFiles: _configuration.PrivateFiles);
 
     /// <summary>Creates the step of <c>wsl.conf</c>.</summary>
     public IConvergenceStep WslConf() => new WslConfStep(

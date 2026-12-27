@@ -26,13 +26,13 @@ internal static class HomeFileKinds
 
     /// <summary>Returns the rule of every kind by its name.</summary>
     /// <param name="declaration">The files, and what their kinds share.</param>
-    /// <param name="variables">The variables of the templates.</param>
-    /// <param name="note">Receives what the user should know and what stops nothing.</param>
+    /// <param name="host">The variables of the templates, and what receives what the user should know and what stops nothing.</param>
     /// <param name="added">The kinds of the host.</param>
     /// <exception cref="ArgumentException">A kind of the host has no usable name, is <see langword="null"/>, or has the name of another kind.</exception>
     public static Dictionary<string, HomeFileRule> Rules(
-        HomeFilesDeclaration declaration, IReadOnlyDictionary<string, string> variables, Action<string> note, IReadOnlyDictionary<string, IHomeFileKind> added)
+        HomeFilesDeclaration declaration, SettingsHost host, IReadOnlyDictionary<string, IHomeFileKind> added)
     {
+        var (variables, _, note) = host;
         ComputedFileKind copy = new(static context => context.Source);
         Dictionary<string, HomeFileRule> rules = new(StringComparer.Ordinal)
         {
@@ -42,8 +42,8 @@ internal static class HomeFileKinds
             ["template"] = new(new ComputedFileKind(context => TemplateText.Render(context.Source.Span, variables)), HomeFileAccess.Readable),
             ["merge-json"] = new(new ComputedFileKind(static context => JsonMembers.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
             ["terminal-settings"] = new(new ComputedFileKind(static context => TerminalSettings.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
-            ["json-settings"] = new(new JsonSettingsKind(variables), HomeFileAccess.OwnerOnly),
-            ["codex-settings"] = new(new CodexSettingsKind(variables), HomeFileAccess.OwnerOnly),
+            ["json-settings"] = new(new JsonSettingsKind(host), HomeFileAccess.OwnerOnly),
+            ["codex-settings"] = new(new CodexSettingsKind(host), HomeFileAccess.OwnerOnly),
             ["line"] = new(new ComputedFileKind(static context => LineText.Ensure(context.Installed, context.Source)), HomeFileAccess.Kept),
             [PowerShell] = new(copy, HomeFileAccess.Readable)
             {

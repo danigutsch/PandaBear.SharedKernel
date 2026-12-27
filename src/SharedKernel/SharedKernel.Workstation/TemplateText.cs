@@ -9,6 +9,9 @@ internal static partial class TemplateText
     /// <summary>The variable that is always the home directory.</summary>
     public const string Home = "home";
 
+    /// <summary>The variable that is always the runtime directory of the account. It has no value when the account has none.</summary>
+    public const string RuntimeDirectory = "runtimeDirectory";
+
     /// <summary>The encoding of text files, which refuses bytes that are not UTF-8.</summary>
     public static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -28,7 +31,7 @@ internal static partial class TemplateText
             var name = match.Groups[1].Value;
             return variables.TryGetValue(name, out var value)
                 ? value
-                : throw new InvalidOperationException($"The template uses the variable {name}, which is not declared.");
+                : throw new InvalidOperationException($"The template uses the variable {name}, which {(name == RuntimeDirectory && variables.ContainsKey(Home) ? "has no value because XDG_RUNTIME_DIR is not set" : "is not declared")}.");
         });
 
     /// <summary>Decodes a text file.</summary>

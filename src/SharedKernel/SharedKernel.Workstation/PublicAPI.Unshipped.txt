@@ -168,7 +168,7 @@ SharedKernel.Workstation.PrivateFilesStep.PrivateFilesStep(SharedKernel.Workstat
 static SharedKernel.Workstation.PrivateFilesStep.IsDelivered(SharedKernel.Workstation.PrivateFilesDeclaration! declaration, string! home, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 SharedKernel.Workstation.WorkstationConfiguration.PrivateFiles.get -> SharedKernel.Workstation.PrivateFilesDeclaration?
 SharedKernel.Workstation.HomeFilesStep
-SharedKernel.Workstation.HomeFilesStep.HomeFilesStep(SharedKernel.Workstation.HomeFilesDeclaration! declaration, string! assets, string! home, System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.Workstation.IHomeFileKind!>? kinds = null) -> void
+SharedKernel.Workstation.HomeFilesStep.HomeFilesStep(SharedKernel.Workstation.HomeFilesDeclaration! declaration, string! assets, string! home, System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.Workstation.IHomeFileKind!>? kinds = null, string? runtimeDirectory = null, SharedKernel.Workstation.PrivateFilesDeclaration? privateFiles = null) -> void
 SharedKernel.Workstation.HomeFilesStep.Name.get -> string!
 SharedKernel.Workstation.HomeFilesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Workstation.HomeLink

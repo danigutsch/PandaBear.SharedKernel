@@ -24,6 +24,12 @@ internal sealed class HomeScenario : IDisposable
     /// <summary>Gets the home directory.</summary>
     public string Home { get; }
 
+    /// <summary>Gets or sets the runtime directory of the account.</summary>
+    public string? RuntimeDirectory { get; set; }
+
+    /// <summary>Gets or sets the declared private files.</summary>
+    public PrivateFilesDeclaration? PrivateFiles { get; set; }
+
     /// <summary>Writes a source.</summary>
     public HomeScenario WithSource(string name, string content)
     {
@@ -72,7 +78,7 @@ internal sealed class HomeScenario : IDisposable
 
     /// <summary>Creates the step.</summary>
     public HomeFilesStep Step(HomeFilesDeclaration declaration, IReadOnlyDictionary<string, IHomeFileKind>? kinds = null) =>
-        new(declaration, Assets, Home, kinds);
+        new(declaration, Assets, Home, kinds, RuntimeDirectory, PrivateFiles);
 
     /// <inheritdoc />
     public void Dispose() => _directory.Dispose();

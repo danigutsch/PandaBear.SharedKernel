@@ -21,7 +21,7 @@ internal sealed class PrivateScenario : IDisposable
     private readonly List<PrivateDocument> _documents = [];
 
     /// <summary>Gets the home directory.</summary>
-    public HomeScenario Home { get; } = new();
+    public HomeScenario Home { get; init; } = new();
 
     /// <summary>Returns a document whose <c>service.token</c> is a value.</summary>
     public static string Document(string token) => $$"""{ "service": { "token": "{{token}}", "port": 8443 }, "git": { "name": "Example \"One\" \\", "email": "one@example.invalid" } }""";

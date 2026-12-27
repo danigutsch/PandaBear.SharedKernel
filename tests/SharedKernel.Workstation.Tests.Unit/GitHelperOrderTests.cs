@@ -33,7 +33,28 @@ public sealed class GitHelperOrderTests
         await git.ShouldAskFirst(Address + path, expected);
         await git.ShouldAskFirst(Address + "/another/project", elsewhere);
         await StepRun.ShouldBeSatisfied(step);
-        step.Notes.ShouldBeEmpty();
+        step.Notes.Count.ShouldBe(elsewhere == "managed" ? 0 : 1);
+    }
+
+    [UnixTheory]
+    [InlineData(Config, "[credential]\n helper = store --file example-secret\n", "credential.helper")]
+    [InlineData(".gitconfig", "[credential \"https://one:example-secret@git.example.invalid\"]\n helper = \"!echo example-secret\"\n[credential]\n helper = \"!echo example-secret\"\n", "credential.helper")]
+    [InlineData(".gitconfig", "[credential \"https://git.example.invalid\"]\n helper = cache\n", "credential.https://git.example.invalid.helper")]
+    public async Task A_helper_of_the_user_that_keeps_the_managed_one_out_is_reported_without_its_value(string file, string config, string key)
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With(file, config);
+
+        // Act
+        var plan = git.Step();
+        _ = await StepRun.Plan(plan);
+        var apply = await git.Apply();
+
+        // Assert
+        var expected = $"{git.Home.PathOf(file)} already names a credential helper for {Address} with {key}. It stays in use, and Git never asks the managed one. Remove that setting to use the managed one.";
+        plan.Notes.ShouldBe([expected]);
+        apply.Notes.ShouldBe([expected]);
     }
 
     [UnixFact]

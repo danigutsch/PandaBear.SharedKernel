@@ -65,15 +65,18 @@ public sealed class ConvergeCommandTests
         // Arrange
         using ConvergeScenario host = new(
             """ "homeFiles": { "files": [{ "source": "home.conf", "target": "new/tool.conf", "kind": "managed" }] } """,
-            """ "systemFiles": { "files": [{ "source": "system.conf", "target": "/etc/dconf/db/example.d/50-example" }] } """);
+            """ "systemFiles": { "files": [{ "source": "system.conf", "target": "/etc/dconf/db/example.d/50-example" }] } """,
+            """ "sshListener": { "port": 2222, "account": "example", "hardening": "hardening.conf" } """);
         host.Harness.Write("assets/home.conf", "example");
+        host.Harness.Write("hardening.conf", "PermitRootLogin no\n");
+        host.Harness.Write("run/systemd/system/example", string.Empty);
         host.Harness.Write("system.conf", "example");
 
         // Act
         var run = await host.Plan("--assets", "assets");
 
         // Assert
-        Outcomes(run).ShouldBe(["home-files: differs", "system-files: differs"], run.Error);
+        Outcomes(run).ShouldBe(["home-files: differs", "system-files: differs", "ssh-listener: differs"], run.Error);
     }
 
     [Fact]

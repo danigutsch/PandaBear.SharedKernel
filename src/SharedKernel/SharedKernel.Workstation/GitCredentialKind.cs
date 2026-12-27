@@ -15,6 +15,8 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
 {
     private const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
 
+    private const string NotExecutable = "whose program is a file that is not executable.";
+
     /// <summary>What a shell or Git would not take as a part of a plain path.</summary>
     private static readonly SearchValues<char> Syntax = SearchValues.Create("\t\\\"'`$*?[;&|<>(){}");
 
@@ -56,9 +58,10 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
 
         // WHY: A link that the step creates starts only what it leads to, so that is what must exist.
         var file = BehindLinks(relative is null ? program : Path.Join(home, relative), home);
-        if (declaration.Files.Any(installed => Path.Join(home, installed.Target) == file))
+        if (declaration.Files.FirstOrDefault(installed => Path.Join(home, installed.Target) == file) is { } declared)
         {
-            return null;
+            // WHY: The step installs the file without the right to run it then. Windows has no such right.
+            return declared.Executable || OperatingSystem.IsWindows() ? null : NotExecutable;
         }
 
         if (!File.Exists(file))
@@ -67,17 +70,23 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
         }
 
         return !OperatingSystem.IsWindows() && (File.GetUnixFileMode(File.ResolveLinkTarget(file, returnFinalTarget: true)?.FullName ?? file) & Execute) == 0
-            ? "whose program is a file that is not executable."
+            ? NotExecutable
             : null;
     }
 
     /// <summary>Returns what a path leads to once the declared links exist. Links that lead to each other end at one of them.</summary>
     private string BehindLinks(string path, string home)
     {
+        // WHY: The step creates no link on Windows, and refuses the declaration when it comes to one.
+        if (OperatingSystem.IsWindows())
+        {
+            return path;
+        }
+
         var links = declaration.InstalledLinks.ToDictionary(link => Path.Join(home, link.Target), static link => link.Text, StringComparer.Ordinal);
         for (var followed = 0; followed < links.Count && links.TryGetValue(path, out var text); followed++)
         {
-            path = Path.Combine(path[..path.LastIndexOf('/', StringComparison.Ordinal)], text);
+            path = Path.Combine(Path.GetDirectoryName(path) ?? home, text);
         }
 
         return path;

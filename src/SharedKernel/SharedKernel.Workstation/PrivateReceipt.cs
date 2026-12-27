@@ -66,6 +66,24 @@ internal sealed record PrivateReceipt(
         }
     }
 
+    /// <summary>Reports whether an installed receipt lists a file as it is now.</summary>
+    /// <param name="installed">The content of the installed receipt.</param>
+    /// <param name="home">The home directory.</param>
+    /// <param name="target">The path of the file.</param>
+    public static bool Lists(ReadOnlySpan<byte> installed, string home, string target)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(installed, WorkstationJsonContext.Default.PrivateReceipt) is { Files: { } files }
+                && files.TryGetValue(target, out var identity)
+                && identity == Identity(new HomeDescent(home, RepositoryPath.Parse(target), AllowsGroupWrite: false));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Returns the receipt as the content of its file.</summary>
     public byte[] ToBytes() => [.. JsonSerializer.SerializeToUtf8Bytes(this, WorkstationJsonContext.Default.PrivateReceipt), .. "\n"u8];
 

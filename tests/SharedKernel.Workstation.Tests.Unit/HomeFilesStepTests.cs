@@ -334,4 +334,22 @@ public sealed class HomeFilesStepTests
         // Act, Assert
         create.ShouldThrow<ArgumentException>().Message.ShouldContain("must be an absolute path", StringComparison.Ordinal);
     }
+
+    [WindowsFact]
+    public async Task On_windows_a_credential_helper_that_is_an_alias_below_the_home_directory_is_refused()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        home.WithSource("credential", "[credential \"https://git.example.invalid\"]\n\thelper = !~/alias get\n").WithSource("tool", "example");
+        HomeFilesDeclaration declaration = new(
+            [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "installed", "managed", executable: true, alias: "alias")],
+            git: new GitDeclaration(".example-recovery", credentials: [new GitCredentialDeclaration("https://git.example.invalid", "helper", "reset")]));
+
+        // Act
+        var observation = await StepRun.Plan(home.Step(declaration));
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Blocked);
+        home.PathOf("helper").ShouldNotExistAsFile();
+    }
 }

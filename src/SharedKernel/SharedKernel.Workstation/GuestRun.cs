@@ -1,3 +1,4 @@
+using System.Net;
 using SharedKernel.Convergence;
 using SharedKernel.Processes;
 
@@ -19,6 +20,7 @@ internal sealed class GuestRun
         Root = root;
         Programs = new GuestPrograms(host.Observer, privileged, host.SystemRoot);
         RuntimeDirectory = host.RuntimeDirectory;
+        Listeners = host.TcpListeners;
         Files = new GuestAccessFiles(declaration.Access, host.RequireHome());
         Provider = new IncusGuestProvider(declaration, declaration.Incus!, Programs, host.RuntimeDirectory);
         Patience = GuestPatience.For(declaration.Guest.FirstBootMinutes);
@@ -35,6 +37,9 @@ internal sealed class GuestRun
 
     /// <summary>Gets the private runtime directory of the account, or <see langword="null"/>.</summary>
     public string? RuntimeDirectory { get; }
+
+    /// <summary>Gets what returns the addresses and ports on which the host accepts TCP connections.</summary>
+    public Func<IReadOnlyList<IPEndPoint>> Listeners { get; }
 
     /// <summary>Gets the files with which the host logs in.</summary>
     public GuestAccessFiles Files { get; }

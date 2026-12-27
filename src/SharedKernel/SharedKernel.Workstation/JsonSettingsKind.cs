@@ -4,14 +4,14 @@ using System.Text.Json.Nodes;
 namespace SharedKernel.Workstation;
 
 /// <summary>JSON settings that get declared members and list entries at any depth, and keep everything else.</summary>
-/// <param name="variables">The variables of the source.</param>
-internal sealed class JsonSettingsKind(IReadOnlyDictionary<string, string> variables) : IHomeFileKind
+/// <param name="host">What the source can take from the host.</param>
+internal sealed class JsonSettingsKind(SettingsHost host) : IHomeFileKind
 {
     /// <inheritdoc />
     public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var declared = await new SettingsValues(context.Home, variables).Read(context.Source, cancellationToken).ConfigureAwait(false);
+        var declared = await new SettingsValues(context, host).Read(cancellationToken).ConfigureAwait(false);
         var (set, add) = Document(declared);
         var settings = context.Installed is { } present ? JsonMembers.Object(present, JsonMembers.InstalledFile) : [];
         var original = settings.DeepClone();

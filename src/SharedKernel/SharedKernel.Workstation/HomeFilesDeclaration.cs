@@ -58,6 +58,7 @@ public sealed class HomeFilesDeclaration(
     {
         _ when !TemplateText.IsVariable(name) => "variables must have names that start with a letter and are made of letters, digits, and _.",
         TemplateText.Home => $"variables must not declare {TemplateText.Home}, which is always the home directory.",
+        TemplateText.RuntimeDirectory => $"variables must not declare {TemplateText.RuntimeDirectory}, which is always the runtime directory of the account.",
         _ => value is null ? $"variables has no value for {name}." : null,
     };
 

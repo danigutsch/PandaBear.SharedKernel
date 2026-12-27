@@ -191,6 +191,14 @@ internal sealed class GitHelperOrder(GitProgram git, GitCredentialDeclaration cr
 
     private void Report(List<(string Address, List<GitSetting> Applied)> requests, List<GitSetting> conditional, GitHelperPlacement placement, string global)
     {
+        if (placement == GitHelperPlacement.None)
+        {
+            foreach (var setting in Asked(requests[0].Applied, placement).Helpers.OfType<GitSetting>())
+            {
+                note($"{setting.File} already names a credential helper for {credential.Address} with {setting.ShownKey}. It stays in use, and Git never asks the managed one. Remove that setting to use the managed one.");
+            }
+        }
+
         foreach (var (address, applied) in requests)
         {
             var (helpers, cleared) = Asked(applied, placement);

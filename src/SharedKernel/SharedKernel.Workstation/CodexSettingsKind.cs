@@ -9,8 +9,8 @@ namespace SharedKernel.Workstation;
 /// Every other line stays as it is, also <c>default_permissions</c> and <c>[permissions.*]</c>. What other files or the command line set above
 /// this file is not seen.
 /// </summary>
-/// <param name="variables">The variables of the source.</param>
-internal sealed class CodexSettingsKind(IReadOnlyDictionary<string, string> variables) : IHomeFileKind
+/// <param name="host">What the source can take from the host.</param>
+internal sealed class CodexSettingsKind(SettingsHost host) : IHomeFileKind
 {
     private const string Profiles = "profiles";
     private const char Mark = '\ufeff';
@@ -19,7 +19,7 @@ internal sealed class CodexSettingsKind(IReadOnlyDictionary<string, string> vari
     public async Task<ReadOnlyMemory<byte>> Render(HomeFileContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var declared = await new SettingsValues(context.Home, variables).Read(context.Source, cancellationToken).ConfigureAwait(false);
+        var declared = await new SettingsValues(context, host).Read(cancellationToken).ConfigureAwait(false);
         if (declared.Count == 0 || declared.ContainsKey(Profiles))
         {
             throw new InvalidOperationException($"The source must have at least one setting, and not {Profiles}, whose entries belong to the user.");

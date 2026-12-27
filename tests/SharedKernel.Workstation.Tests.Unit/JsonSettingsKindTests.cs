@@ -152,6 +152,114 @@ public sealed class JsonSettingsKindTests
         Texts(settings["deny"]).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task Entries_below_the_runtime_directory_get_its_path()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Home.RuntimeDirectory = agent.Home.Home;
+        agent.Declaring("""{"set":{"deny":["{{runtimeDirectory}}",{"$existing":"{{runtimeDirectory}}"},{"$existing":"{{runtimeDirectory}}/missing"}]}}""");
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        Texts(settings["deny"]).ShouldBe([agent.Home.Home, agent.Home.Home]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Entries_that_use_a_missing_runtime_directory_are_left_out_with_one_note(string? directory)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Home.RuntimeDirectory = directory;
+        agent.Declaring("""{"set":{"deny":["~/kept","{{runtimeDirectory}}/one",{"$existing":"{{runtimeDirectory}}/two"},{"path":"{{runtimeDirectory}}"}]}}""");
+        var step = agent.Step();
+
+        // Act
+        _ = await StepRun.Apply(step);
+
+        // Assert
+        Texts(JsonNode.Parse(agent.Home.Installed(Target))!["deny"]).ShouldBe(["~/kept"]);
+        step.Notes.ShouldBe([$"{Target}: entries of lists that use the variable runtimeDirectory were left out, because XDG_RUNTIME_DIR is not set."]);
+    }
+
+    [Theory]
+    [InlineData("json-settings", """{"set":{"path":"{{runtimeDirectory}}/one"}}""")]
+    [InlineData("template", "{{runtimeDirectory}}/one")]
+    public async Task Any_other_use_of_a_missing_runtime_directory_is_refused(string kind, string source)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(kind);
+        agent.Declaring(source);
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldBe($"{Target}: The template uses the variable runtimeDirectory, which has no value because XDG_RUNTIME_DIR is not set.");
+    }
+
+    [Fact]
+    public async Task A_runtime_directory_that_is_not_absolute_is_refused()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Home.RuntimeDirectory = "relative";
+        agent.Declaring("""{"set":{"deny":["{{runtimeDirectory}}/one"]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldBe("XDG_RUNTIME_DIR must be an absolute path, because it is the value of the variable runtimeDirectory.");
+    }
+
+    [UnixTheory]
+    [InlineData("delivered", true)]
+    [InlineData("without a receipt", false)]
+    [InlineData("edited", false)]
+    [InlineData("not in the receipt", false)]
+    [InlineData("receipt of others", false)]
+    [InlineData("damaged receipt", false)]
+    [InlineData("undeclared", false)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task With_private_files_a_host_comes_only_from_a_file_as_it_was_delivered(string state, bool isAccepted)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        using PrivateScenario secrets = new() { Home = agent.Home };
+        PrivateFile file = new(HostFile, "raw", "service.token");
+        _ = await StepRun.Apply(secrets.Step(PrivateScenario.Document("forge.example.test"), state == "without a receipt" ? null : PrivateScenario.Revision, state == "not in the receipt" ? PrivateScenario.Raw : file));
+        agent.Home.PrivateFiles = PrivateScenario.Declaration(state == "undeclared" ? PrivateScenario.Raw : file);
+        switch (state)
+        {
+            case "edited" or "not in the receipt":
+                File.Delete(agent.Home.PathOf(HostFile));
+                agent.WithHost("other.example.test");
+                break;
+            case "receipt of others":
+                File.SetUnixFileMode(agent.Home.PathOf(PrivateScenario.Receipt), HomeFileModes.OwnerOnly | UnixFileMode.OtherWrite);
+                break;
+            case "damaged receipt":
+                agent.Home.WithInstalled(PrivateScenario.Receipt, "{}");
+                break;
+        }
+
+        agent.Declaring(Domains);
+        var step = agent.Step();
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Steps[0].Observed.Reason ?? report.Failure());
+        Texts(JsonNode.Parse(agent.Home.Installed(Target))!["domains"]).ShouldBe(isAccepted ? ["public.example.test", "forge.example.test"] : ["public.example.test"]);
+        step.Notes.ShouldBe(isAccepted ? [] : [$"{Target}: the entry of $host for {HostFile} was left out, because it is no file of privateFiles that the receipt lists as delivered and unchanged."]);
+    }
+
     [UnixTheory]
     [InlineData("forge.example.test")]
     [InlineData("Forge.Example.Test\n")]
