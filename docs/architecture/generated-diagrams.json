@@ -119,6 +119,7 @@
           "name": "Machines",
           "scope": "Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests",
           "projects": [
+            "SharedKernel.Android*",
             "SharedKernel.Installer",
             "SharedKernel.Packages*"
           ],
@@ -167,6 +168,18 @@
         }
       ],
       "referenceExceptions": [
+        {
+          "name": "android-tool-secrets-age",
+          "reason": "The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Android.Tool",
+          "target": "SharedKernel.Secrets.Age"
+        },
+        {
+          "name": "android-tool-secrets-sops",
+          "reason": "The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Android.Tool",
+          "target": "SharedKernel.Secrets.Sops"
+        },
         {
           "name": "command-line-forgejo-repository-name",
           "reason": "The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address.",

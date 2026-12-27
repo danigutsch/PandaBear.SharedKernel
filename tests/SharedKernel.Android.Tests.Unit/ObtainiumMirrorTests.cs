@@ -115,7 +115,7 @@ public sealed class ObtainiumMirrorTests : IDisposable
 
         // Act, Assert
         Func<Task> act = async () => await _phone.ReadMirror();
-        await act.ShouldThrow<InvalidOperationException>();
+        await act.ShouldThrow<ProcessLimitException>();
     }
 
     [LinuxFact]

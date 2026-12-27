@@ -22,7 +22,7 @@ flowchart TB
     Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>151 projects"]
     Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
     Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>32 projects"]
-    Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>5 projects"]
+    Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>7 projects"]
     UserEnvironment["UserEnvironment<br/>Bringing one user's environment on a machine to a declared state: home files, shell, agent settings, signing<br/>0 projects"]
     Infrastructure["Infrastructure<br/>Declaring, setting up, backing up and recovering self-hosted servers and their services<br/>14 projects"]
     Secrets --> Main
@@ -33,16 +33,18 @@ flowchart TB
     Infrastructure --> Main
     Infrastructure --> Secrets
     Infrastructure --> Machines
+    Machines -.->|temporary exception| Secrets
     Main -.->|temporary exception| Engineering
     Infrastructure -.->|temporary exception| Engineering
     Machines -.->|temporary exception| Infrastructure
     Machines -.->|temporary exception| Engineering
-    Machines -.->|temporary exception| Secrets
 ```
 
 | Temporary exception | Applies to | Reason |
 | --- | --- | --- |
 | `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
+| `android-tool-secrets-age` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Age` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
+| `android-tool-secrets-sops` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
 | `command-line-forgejo-repository-name` | `SharedKernel.CommandLine` (Main) references `SharedKernel.Forgejo` (Engineering) | The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address. |
 | `inventory-forgejo-repository-name` | `SharedKernel.InfrastructureInventory` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name. |
 | `workstation-openssh` | `SharedKernel.Workstation` (Machines) references `SharedKernel.Processes.OpenSsh` (Infrastructure) | The guest shell and guest token delivery reach a guest over OpenSSH until the Workstation split decides where the OpenSSH process library and these steps belong. |
