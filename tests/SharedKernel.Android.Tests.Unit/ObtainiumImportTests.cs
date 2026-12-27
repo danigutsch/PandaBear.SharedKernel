@@ -42,7 +42,8 @@ public sealed class ObtainiumImportTests
     [InlineData("filterReleaseNotesByRegEx", "\"beta\"", "\"\"")]
     [InlineData("invertReleaseNotesFilter", "true", "false")]
     [InlineData("useLatestAssetDateAsReleaseDate", "true", "false")]
-    public void A_release_filter_that_is_not_declared_is_reset(string name, string stored, string expected)
+    [InlineData("GHReqPrefix", "\"proxy.example.invalid\"", "\"\"")]
+    public void A_release_setting_that_is_not_declared_is_reset(string name, string stored, string expected)
     {
         // Arrange
         JsonObject app = new() { ["id"] = "org.example.first", ["author"] = "example", ["url"] = "https://github.com/example/first", ["additionalSettings"] = $$"""{"{{name}}":{{stored}}}""" };

@@ -24,11 +24,12 @@ internal static class ManagedAppSettings
         ["filterReleaseNotesByRegEx"] = string.Empty,
         ["invertReleaseNotesFilter"] = false,
         ["useLatestAssetDateAsReleaseDate"] = false,
+        ["GHReqPrefix"] = string.Empty,
     };
 
-    /// <summary>The settings that change which release Obtainium installs, and that the release check applies only with their defaults.</summary>
+    /// <summary>The settings that change which release Obtainium installs or which host it asks, and that the release check applies only with their defaults.</summary>
     private static readonly string[] DefaultsOnly =
-        ["includeDrafts", "invertReleaseTitlesFilter", "filterReleaseNotesByRegEx", "invertReleaseNotesFilter", "useLatestAssetDateAsReleaseDate"];
+        ["includeDrafts", "invertReleaseTitlesFilter", "filterReleaseNotesByRegEx", "invertReleaseNotesFilter", "useLatestAssetDateAsReleaseDate", "GHReqPrefix"];
 
     /// <summary>Returns the defaults with the declared values of one app.</summary>
     /// <param name="app">The entry, whose optional <c>obtainium</c> member holds the values.</param>

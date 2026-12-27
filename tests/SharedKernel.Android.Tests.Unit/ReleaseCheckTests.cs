@@ -97,6 +97,31 @@ public sealed class ReleaseCheckTests : IDisposable
         result.FailureCount.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData("null", "^v2$", 0)]
+    [InlineData("\"\"", "^v2$", 0)]
+    [InlineData("\"  \"", "^v2$", 0)]
+    [InlineData("\" App 2 \"", "^App 2$", 0)]
+    [InlineData("\"App 2\"", "^v2$", 1)]
+    [InlineData("null", "^App", 1)]
+    public async Task A_title_filter_sees_the_trimmed_title_or_the_tag(string title, string filter, int failures)
+    {
+        // Arrange
+        var release = $$"""{"tag_name":"v2","name":{{title}},"draft":false,"prerelease":false,"assets":[{"name":"app-arm64.apk"}]}""";
+
+        // Act
+        var result = await _scenario.Check($$"""
+            {
+              "version": 1,
+              "apps": [{ "name": "a", "source": "https://github.com/example/app", "obtainium": { "filterReleaseTitlesByRegEx": "{{filter}}" } }],
+              "pins": { "a": { "tag": "^v2$", "asset": "app-arm64\\.apk", "want": ["v2"], "reject": [], "releases": [{{release}}] } }
+            }
+            """);
+
+        // Assert
+        result.FailureCount.ShouldBe(failures);
+    }
+
     [Fact]
     public async Task Published_releases_are_requested_with_the_window()
     {
@@ -365,6 +390,7 @@ public sealed class ReleaseCheckTests : IDisposable
     [InlineData("filterReleaseNotesByRegEx", "\"PRIVATE\"")]
     [InlineData("invertReleaseNotesFilter", "true")]
     [InlineData("useLatestAssetDateAsReleaseDate", "true")]
+    [InlineData("GHReqPrefix", "\"PRIVATE.example.invalid\"")]
     public async Task An_app_with_a_setting_that_the_check_does_not_apply_is_unsupported(string name, string value)
     {
         // Act

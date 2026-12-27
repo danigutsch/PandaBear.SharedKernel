@@ -34,7 +34,7 @@ internal sealed class ReleaseSelection
         var pinned = $"$.pins[name of {app}]";
         if (ManagedAppSettings.NotEvaluated(managed) is { } setting)
         {
-            throw new NotSupportedException($"the setting at {app}.obtainium.{setting} selects releases in a way that this check does not apply");
+            throw new NotSupportedException($"the setting at {app}.obtainium.{setting} is not one that this check applies");
         }
 
         _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label, app + ".obtainium.filterReleaseTitlesByRegEx", isFilter: true);
@@ -142,7 +142,10 @@ internal sealed class ReleaseSelection
 
             position++;
             var title = StrictJson.Text(release, "name") ?? string.Empty;
-            if ((Required(release, "prerelease") && !_hasPrereleases) || _title?.IsMatch(title) == false)
+
+            // WHY: Obtainium applies the filter to the trimmed title, and to the tag when there is no title.
+            var filtered = string.IsNullOrWhiteSpace(title) ? StrictJson.Text(release, "tag_name") ?? string.Empty : title;
+            if ((Required(release, "prerelease") && !_hasPrereleases) || _title?.IsMatch(filtered.Trim()) == false)
             {
                 continue;
             }

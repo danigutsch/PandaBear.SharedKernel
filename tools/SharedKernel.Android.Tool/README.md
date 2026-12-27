@@ -130,7 +130,7 @@ The declaration is JSON with the wanted apps. `obtainium` settings are optional:
 
 The tool manages `apkFilterRegEx`, `invertAPKFilter`, `filterReleaseTitlesByRegEx`, `includePrereleases`, `fallbackToOlderReleases`, `sortMethodChoice`,
 `verifyLatestTag`, `versionDetection`, `trackOnly`, `allowIdChange`, `overrideSource`, `includeDrafts`, `invertReleaseTitlesFilter`,
-`filterReleaseNotesByRegEx`, `invertReleaseNotesFilter` and `useLatestAssetDateAsReleaseDate`. A missing one gets its default, and every other setting of the phone stays.
+`filterReleaseNotesByRegEx`, `invertReleaseNotesFilter`, `useLatestAssetDateAsReleaseDate` and `GHReqPrefix`. A missing one gets its default, and every other setting of the phone stays.
 An app that the phone does not know has no package name yet: it is left out of an import, and `--kind links` adds it first.
 
 1. `render apply` writes a plain-text file. Review it. It must not lie inside `--secrets-root`.
@@ -180,7 +180,7 @@ proves nothing gives 2.
 
 A source that is neither GitHub nor F-Droid is unsupported, and so is an app whose `overrideSource` differs from the type of its address, `GitHub` or `FDroid`: Obtainium then reads the address as another
 source type. Nothing is known about its releases, so the exit code is 2. The same holds for a GitHub app that declares another value than
-the default for one of the last five settings of the list above, because the check does not apply them. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
+the default for one of the last six settings of the list above, because the check does not apply them. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
 
 ```text
 { "version": 1, "acknowledgedUnsupported": ["Example"], "apps": [{ "name": "Example", "source": "https://example.invalid/app" }], "pins": {} }
@@ -188,8 +188,8 @@ the default for one of the last five settings of the list above, because the che
 
 The address of an F-Droid app is `https://f-droid.org/packages/<package>`, with an optional language before `packages`.
 
-**The check knows the declaration and not the phone.** Settings of the Obtainium app stay unseen. One is `GHReqPrefix`, the prefix for GitHub requests: with it Obtainium asks another host for the releases,
-which can answer with other files. It can also be stored with one app. Settings of an app that the tool does not manage, such as a minimum age of updates, stay unseen too.
+**The check knows the declaration and not the phone.** Settings of the Obtainium app itself are neither seen nor reset. One is `GHReqPrefix`, the prefix for GitHub requests: with it Obtainium asks another host for
+the releases, which can answer with other files. The tool resets only a prefix that is stored with one app. Settings of an app that the tool does not manage, such as a minimum age of updates, stay unseen too.
 
 An expression has at most 4096 characters and is matched without backtracking. A pin with a lookaround, a backreference or an atomic group is refused with its JSON path. An app whose own filter (`apkFilterRegEx` or `filterReleaseTitlesByRegEx`)
 needs one counts as unsupported, and the report names the path. The check matches with .NET, and Obtainium with Dart, where two things differ: `\d` matches every Unicode digit in .NET and only `0` to `9` in Dart, and `$` also matches before
