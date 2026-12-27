@@ -105,8 +105,11 @@ internal static partial class StackCommands
             {
                 var root = target.Root.GetExistingDirectory(parseResult);
                 var policy = await TrainPolicyFile.Read(root, cancellationToken).ConfigureAwait(false);
-                using var forge = target.CreateForge(parseResult, services);
-                return await action(new StackedPullRequests(forge, root, policy), CommandExecution.Reporter(parseResult.InvocationConfiguration.Output)).ConfigureAwait(false);
+                var destination = await target.Resolve(parseResult, services, root, policy, cancellationToken).ConfigureAwait(false);
+                using var forge = destination.CreateForge(services);
+                var say = CommandExecution.Reporter(parseResult.InvocationConfiguration.Output);
+                say(destination.Summary);
+                return await action(new StackedPullRequests(forge, root, policy), say).ConfigureAwait(false);
             },
             cancellationToken).ConfigureAwait(false);
 

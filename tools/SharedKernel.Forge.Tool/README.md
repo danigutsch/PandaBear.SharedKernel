@@ -21,28 +21,53 @@ not (a pull request is parked, a stack did not land), and 2 means that it could 
 or invalid configuration file, a refused or unanswered request, or a failed `git` call.
 
 ```text
-dotnet forge train --forgejo https://forge.example --repository owner/name
-dotnet forge train --forgejo https://forge.example --repository owner/name --force --watch --hours 8
-dotnet forge train 42 --forgejo https://forge.example --repository owner/name --force
-dotnet forge stack view 44 --forgejo https://forge.example --repository owner/name
-dotnet forge stack submit feat/parser feat/printer --forgejo https://forge.example --repository owner/name --force
-dotnet forge stack restack 44 --forgejo https://forge.example --repository owner/name --force
-dotnet forge stack land 44 --forgejo https://forge.example --repository owner/name --force
+dotnet forge train
+dotnet forge train --force --watch --hours 8
+dotnet forge train 42 --force
+dotnet forge stack view 44
+dotnet forge stack submit feat/parser feat/printer --force
+dotnet forge stack restack 44 --force
+dotnet forge stack land 44 --force
 ```
+
+Each command runs in a clone of the repository and names nothing else: the clone tells which forge and which
+repository, and git holds the token.
 
 ## Common options
 
 | Option | Meaning |
 | --- | --- |
-| `--forgejo <url>` | The Forgejo instance that hosts the repository. Required. |
-| `--repository <owner/name>` | The repository whose pull requests are landed. Required. |
+| `--forgejo <url>` | The Forgejo instance that hosts the repository. Defaults to `https://<host>` of the remote. |
+| `--repository <owner/name>` | The repository whose pull requests are landed. Defaults to the `owner/name` of the remote. |
 | `--root <path>` | The clone, which holds the configuration file and the worktrees of the branches. Defaults to the current directory. |
 | `--force` | Change the forge and the branches. Without it the command only previews. |
 
-The token comes from the `FORGEJO_TOKEN` environment variable and never from an argument. A preview of a public
-repository needs none; a command with `--force` refuses to start without one. The token needs write access to the
-repository. `git` runs without that variable and pushes with the credentials of the clone. No message holds the token or
-an answer of the forge: a refused request is reported by its method, its path and its status code.
+Without the two options, the forge and the repository are read from the URL of the remote that the configuration
+names: `https://host[:port]/owner/name`, `ssh://[user@]host[:port]/owner/name` or `[user@]host:owner/name`, each with or
+without `.git`. The port of an HTTPS URL is kept. The port of an SSH URL is dropped, because it says nothing about
+HTTPS; pass `--forgejo` when the web address of the instance differs from its SSH host, or when the instance is behind
+a sub-path. Any other URL is refused with a message that names the two options. Each command first prints one line
+with the repository, the forge and where the token came from.
+
+The token comes from the credential that git holds for the forge: the tool runs
+[`git credential fill`](https://git-scm.com/docs/git-credential) for `https://<host>` and takes the password. With
+`--forgejo`, the `FORGEJO_TOKEN` environment variable wins over it. The variable names no host, so it is used only
+when that option says which instance it is for, and never for a forge that was read from a remote: a clone of a foreign
+repository has a foreign remote. It never comes from an argument or from a file of the repository. To let git answer, give it a
+credential helper for the instance in your own git configuration, not in the repository:
+
+```text
+git config --global credential.https://forge.example.helper <helper>
+```
+
+Use a helper that keeps the token in the secure storage of the operating system, such as
+[Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager); git discourages its own `store`
+helper, which writes the token to a file as it is. The helper must answer a user name and a password; the password is
+the token. The tool only reads: it never prompts, also not through Git Credential Manager, which it runs with
+interaction off, stores nothing with `approve` and deletes nothing with `reject`. A preview of a public repository needs no token; a
+command with `--force` refuses to start without one. The token needs write access to the repository. Every `git` call
+runs without the variable, and a push uses the credentials of the clone. No message holds the token or an answer of
+the forge: a refused request is reported by its method, its path and its status code.
 
 ## Which pull requests are handled
 

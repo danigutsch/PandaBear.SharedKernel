@@ -10,11 +10,13 @@ namespace SharedKernel.Forge.Tool;
 /// <param name="GetEnvironmentVariable">Reads an environment variable, such as <c>FORGEJO_TOKEN</c>, or returns <see langword="null"/>.</param>
 /// <param name="Time">Tells the time of each reported line.</param>
 /// <param name="StartDetached">Starts this tool again with the given arguments in a session of its own, in the given directory, and returns its process id.</param>
+/// <param name="AskGit">Runs one short <c>git</c> call with the given standard input and returns its exit code and output, such as the URL of a remote or a credential.</param>
 internal sealed record ForgeToolServices(
     Func<HttpMessageHandler> CreateHandler,
     Func<string, string?> GetEnvironmentVariable,
     TimeProvider Time,
-    Func<IReadOnlyList<string>, string, int> StartDetached)
+    Func<IReadOnlyList<string>, string, int> StartDetached,
+    Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> AskGit)
 {
     /// <summary>Gets the user agent of every request: <c>sharedkernel-forge/&lt;version&gt;</c>.</summary>
     public static ProductInfoHeaderValue UserAgent { get; } = new(
@@ -26,7 +28,22 @@ internal sealed record ForgeToolServices(
         static () => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false },
         Environment.GetEnvironmentVariable,
         TimeProvider.System,
-        StartSelf);
+        StartSelf,
+        RunGit);
+
+    private const int MaxAnswerBytes = 64 * 1024;
+
+    private static async Task<CapturedProcessOutput> RunGit(ProcessStartInfo start, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await new BoundedProcessRunner(GitStartInfo.Timeout).Capture(start, input, MaxAnswerBytes, MaxAnswerBytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new InvalidOperationException($"git {start.ArgumentList[^2]} {start.ArgumentList[^1]} did not answer in time: {exception.Message}", exception);
+        }
+    }
 
     // A train is a foreground process, so one started from a shell that returns would end with it. setsid gives it a session of its own.
     private static int StartSelf(IReadOnlyList<string> arguments, string workingDirectory)

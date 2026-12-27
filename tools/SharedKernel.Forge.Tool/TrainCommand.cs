@@ -59,9 +59,11 @@ internal sealed class TrainCommand
     {
         var root = _target.Root.GetExistingDirectory(parseResult);
         var policy = await TrainPolicyFile.Read(root, cancellationToken).ConfigureAwait(false);
-        using var forge = _target.CreateForge(parseResult, _services);
+        var destination = await _target.Resolve(parseResult, _services, root, policy, cancellationToken).ConfigureAwait(false);
+        using var forge = destination.CreateForge(_services);
         var train = new MergeTrain(forge, root, policy);
         var output = parseResult.InvocationConfiguration.Output;
+        CommandExecution.Reporter(output)(destination.Summary);
         var force = parseResult.GetValue(_target.Force);
         if (parseResult.GetValue(_number) is { } single)
         {
@@ -93,19 +95,28 @@ internal sealed class TrainCommand
         return result.Succeeded;
     }
 
-    // The same train in the foreground of its own session: no --detach, and a log in place of standard output.
+    // The same train in the foreground of its own session: no --detach, and a log in place of standard output. The forge and
+    // the repository are passed on only as they were given, so the train reads the rest, and its token, as this command did.
     private List<string> DetachedArguments(ParseResult parseResult, string root, string logPath)
     {
-        List<string> arguments =
+        List<string> arguments = ["train", "--force"];
+        if (parseResult.GetValue(_target.Forgejo) is { } forgejo)
+        {
+            arguments.AddRange(["--forgejo", forgejo.ToString()]);
+        }
+
+        if (parseResult.GetValue(_target.Repository) is { } repository)
+        {
+            arguments.AddRange(["--repository", repository]);
+        }
+
+        arguments.AddRange(
         [
-            "train", "--force",
-            "--forgejo", parseResult.GetRequiredValue(_target.Forgejo).ToString(),
-            "--repository", parseResult.GetRequiredValue(_target.Repository),
             "--root", root,
             "--hours", parseResult.GetValue(_timing.Hours).ToString(CultureInfo.InvariantCulture),
             "--interval", parseResult.GetValue(_timing.Interval).ToString(CultureInfo.InvariantCulture),
             "--log", logPath,
-        ];
+        ]);
         if (parseResult.GetValue(_watch))
         {
             arguments.Add("--watch");
