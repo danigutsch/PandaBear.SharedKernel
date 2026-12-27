@@ -10,8 +10,12 @@ internal static class PrereleasePruningRuns
     public static PrereleasePruningServices Services(FakeGitHubReleasesApi api, string? token) =>
         new(() => api, name => name == "GITHUB_TOKEN" ? token : null);
 
-    /// <summary>Runs <c>prune-prereleases --repository</c> for the fake's repository with <paramref name="options"/>.</summary>
+    /// <summary>Runs <c>prune-prereleases --forge github --repository</c> for the fake's repository with <paramref name="options"/>.</summary>
     public static async Task<CommandRun> Run(FakeGitHubReleasesApi api, string[] options, string? token = Token) =>
+        await RunWithoutForge(api, ["--forge", "github", .. options], token);
+
+    /// <summary>Runs <c>prune-prereleases --repository</c> for the fake's repository with <paramref name="options"/>, which name the forge or leave it out.</summary>
+    public static async Task<CommandRun> RunWithoutForge(FakeGitHubReleasesApi api, string[] options, string? token = Token) =>
         await RepositoryToolInvocation.RunPruning(
             ["prune-prereleases", "--repository", FakeGitHubReleasesApi.Repository, .. options],
             Services(api, token),

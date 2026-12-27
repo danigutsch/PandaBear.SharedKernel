@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.Forge;
 
 namespace SharedKernel.Repositories;
 
@@ -895,7 +896,7 @@ public static class RoadmapVerifier
         }
 
         if (github.TryGetProperty("repository", out var repository)
-            && (repository.ValueKind != JsonValueKind.String || !GitHubRepositoryName.IsValid(repository.GetString() ?? string.Empty)))
+            && (repository.ValueKind != JsonValueKind.String || !RepositoryName.IsValid(repository.GetString() ?? string.Empty, ForgeKind.GitHub)))
         {
             issues.Add(new VerificationIssue(path, "integrations.github.repository must be shaped as owner/repository."));
         }
@@ -913,7 +914,7 @@ public static class RoadmapVerifier
                 location.ValueKind != JsonValueKind.Object
                 || !location.TryGetProperty("repository", out var oldRepository)
                 || oldRepository.ValueKind != JsonValueKind.String
-                || !GitHubRepositoryName.IsValid(oldRepository.GetString() ?? string.Empty)
+                || !RepositoryName.IsValid(oldRepository.GetString() ?? string.Empty, ForgeKind.GitHub)
                 || !location.TryGetProperty("issue", out var oldIssue)
                 || oldIssue.ValueKind != JsonValueKind.Number || !oldIssue.TryGetInt32(out var number) || number < 1
                 || !seen.Add($"{oldRepository.GetString()}#{number}")))
@@ -975,7 +976,7 @@ public static class RoadmapVerifier
         if (github.TryGetProperty("enabled", out enabled) && enabled.ValueKind == JsonValueKind.True)
         {
             var repository = GetString(github, "repository");
-            if (string.IsNullOrWhiteSpace(repository) || !GitHubRepositoryName.IsValid(repository))
+            if (string.IsNullOrWhiteSpace(repository) || !RepositoryName.IsValid(repository, ForgeKind.GitHub))
             {
                 issues.Add(new VerificationIssue(relativePath, "integrations.github.repository must be shaped as owner/repository when GitHub sync is enabled."));
             }
@@ -1058,7 +1059,7 @@ public static class RoadmapVerifier
         }
 
         var owner = GetString(projectV2, "owner");
-        if (string.IsNullOrWhiteSpace(owner) || !GitHubRepositoryName.IsValidOwner(owner))
+        if (string.IsNullOrWhiteSpace(owner) || !RepositoryName.IsValidOwner(owner, ForgeKind.GitHub))
         {
             issues.Add(new VerificationIssue(relativePath, "integrations.github.projectV2.owner must be a valid GitHub owner."));
         }

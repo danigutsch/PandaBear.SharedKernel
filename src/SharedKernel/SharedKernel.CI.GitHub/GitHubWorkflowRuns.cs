@@ -37,7 +37,7 @@ public sealed class GitHubWorkflowRuns : IDisposable
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
-        var (owner, name) = GitHubRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = GitHubRepository.Parse(repository, nameof(repository));
         _owner = owner;
         _repository = repository;
         _repositoryUri = "https://api.github.com/repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name);

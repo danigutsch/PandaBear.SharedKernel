@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using SharedKernel.CI;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 using SharedKernel.InputNormalization;
 using SharedKernel.Repositories;
@@ -258,7 +259,7 @@ internal static class RepoConfigToolApplication
         CancellationToken ct)
     {
         // WHY: The CLI names the option; the store's ArgumentException names its parameter.
-        if (!ForgejoRepositoryName.TryParse(repository, out _, out _))
+        if (!RepositoryName.TryParse(repository, out _, out _))
         {
             throw new InvalidOperationException("--repository must name a Forgejo repository as owner/name.");
         }

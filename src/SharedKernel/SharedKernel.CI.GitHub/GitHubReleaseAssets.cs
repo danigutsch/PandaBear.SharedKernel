@@ -1,3 +1,4 @@
+
 namespace SharedKernel.CI.GitHub;
 
 /// <summary>
@@ -15,7 +16,7 @@ public sealed class GitHubReleaseAssets : IReleaseAssets
     public GitHubReleaseAssets(string repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        GitHubRepositoryName.Parse(repository, nameof(repository));
+        GitHubRepository.Parse(repository, nameof(repository));
         _repository = repository;
     }
 

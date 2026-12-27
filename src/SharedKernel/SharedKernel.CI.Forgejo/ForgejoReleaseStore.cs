@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.CI.Forgejo;
@@ -32,7 +33,7 @@ public sealed class ForgejoReleaseStore : IReleaseStore, IDisposable
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
 
         _repository = repository;
         _releasesPath = "repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name) + "/releases";

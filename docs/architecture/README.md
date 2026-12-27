@@ -34,7 +34,6 @@ flowchart TB
     Infrastructure --> Secrets
     Infrastructure --> Machines
     Machines -.->|temporary exception| Secrets
-    Main -.->|temporary exception| Engineering
     Infrastructure -.->|temporary exception| Engineering
     Machines -.->|temporary exception| Infrastructure
     Machines -.->|temporary exception| Engineering
@@ -45,8 +44,7 @@ flowchart TB
 | `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
 | `android-tool-secrets-age` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Age` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
 | `android-tool-secrets-sops` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
-| `command-line-forgejo-repository-name` | `SharedKernel.CommandLine` (Main) references `SharedKernel.Forgejo` (Engineering) | The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address. |
-| `inventory-forgejo-repository-name` | `SharedKernel.InfrastructureInventory` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name. |
+| `inventory-tool-forgejo-pager` | `SharedKernel.Inventory.Tool` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | The inventory tool reads the lists of a Forgejo instance with the Forgejo pager until the forge clients offer paging behind a forge-neutral surface. |
 | `workstation-openssh` | `SharedKernel.Workstation` (Machines) references `SharedKernel.Processes.OpenSsh` (Infrastructure) | The guest shell and guest token delivery reach a guest over OpenSSH until the Workstation split decides where the OpenSSH process library and these steps belong. |
 | `workstation-tool-github` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHub` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
 | `workstation-tool-github-app` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHubApp` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
@@ -148,12 +146,13 @@ flowchart TB
     SharedKernel_CI[SharedKernel.CI] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_CI[SharedKernel.CI] --> SharedKernel_Versioning[SharedKernel.Versioning]
     SharedKernel_CI_Forgejo[SharedKernel.CI.Forgejo] --> SharedKernel_CI[SharedKernel.CI]
+    SharedKernel_CI_Forgejo[SharedKernel.CI.Forgejo] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_CI_Forgejo[SharedKernel.CI.Forgejo] --> SharedKernel_Forgejo[SharedKernel.Forgejo]
     SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_CI[SharedKernel.CI]
+    SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_GitHub[SharedKernel.GitHub]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_Processes[SharedKernel.Processes]
-    SharedKernel_CommandLine[SharedKernel.CommandLine] --> SharedKernel_Forgejo[SharedKernel.Forgejo]
     SharedKernel_CommandLine[SharedKernel.CommandLine] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ContentRights[SharedKernel.ContentRights] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
@@ -226,7 +225,7 @@ flowchart TB
     SharedKernel_ImageIntake[SharedKernel.ImageIntake] --> SharedKernel_MalwareScanning[SharedKernel.MalwareScanning]
     SharedKernel_ImageIntake[SharedKernel.ImageIntake] --> SharedKernel_UploadSanitizing[SharedKernel.UploadSanitizing]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Encodings[SharedKernel.Encodings]
-    SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Forgejo[SharedKernel.Forgejo]
+    SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
     SharedKernel_InfrastructureInventory[SharedKernel.InfrastructureInventory] --> SharedKernel_Results[SharedKernel.Results]
@@ -289,12 +288,15 @@ flowchart TB
     SharedKernel_Processes_OpenSsh[SharedKernel.Processes.OpenSsh] --> SharedKernel_Secrets[SharedKernel.Secrets]
     SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_DevContainers[SharedKernel.DevContainers]
+    SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_Repositories[SharedKernel.Repositories] --> SharedKernel_Processes[SharedKernel.Processes]
+    SharedKernel_Repositories_Forgejo[SharedKernel.Repositories.Forgejo] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_Repositories_Forgejo[SharedKernel.Repositories.Forgejo] --> SharedKernel_Forgejo[SharedKernel.Forgejo]
     SharedKernel_Repositories_Forgejo[SharedKernel.Repositories.Forgejo] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Repositories_Forgejo[SharedKernel.Repositories.Forgejo] --> SharedKernel_Repositories[SharedKernel.Repositories]
+    SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_GitHub[SharedKernel.GitHub]
     SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Repositories_GitHub[SharedKernel.Repositories.GitHub] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]

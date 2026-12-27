@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SharedKernel.Forge;
 
 namespace SharedKernel.Repositories;
 
@@ -33,7 +34,7 @@ public static class RoadmapConfigSetter
             throw new ArgumentException($"Unsupported config key: {key}", nameof(key));
         }
 
-        if (!GitHubRepositoryName.IsValid(value))
+        if (!RepositoryName.IsValid(value, ForgeKind.GitHub))
         {
             throw new ArgumentException("github.repository must be shaped as owner/repository.", nameof(value));
         }

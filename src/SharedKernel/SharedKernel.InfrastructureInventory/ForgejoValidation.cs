@@ -1,4 +1,4 @@
-using SharedKernel.Forgejo;
+using SharedKernel.Forge;
 using SharedKernel.Results;
 
 namespace SharedKernel.InfrastructureInventory;
@@ -19,7 +19,7 @@ internal static class ForgejoValidation
             errors.Add(field + ".recipientGroup", "Expected a declared archive recipient group.");
         }
 
-        if (!ForgejoRepositoryName.TryParse(policy.Repository, out _, out _))
+        if (!RepositoryName.TryParse(policy.Repository, out _, out _))
         {
             errors.Add(field + ".repository", "Expected a repository in owner/name form.");
         }

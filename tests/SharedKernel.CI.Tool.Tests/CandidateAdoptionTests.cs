@@ -141,7 +141,7 @@ public sealed class CandidateAdoptionTests
         consumer.Server.Set(Raw, static () => FakeReleaseServer.Ok("""{ "sdk": { "version": "10.0.500", "rollForward": "disable" } }"""u8.ToArray()));
 
         // Act
-        var result = await consumer.Adopt(TestContext.Current.CancellationToken, "--forgejo", Forge);
+        var result = await consumer.AdoptWithoutForge(TestContext.Current.CancellationToken, "--forge", Forge);
 
         // Assert
         result.ShouldSucceed();

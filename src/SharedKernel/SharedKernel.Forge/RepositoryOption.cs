@@ -1,14 +1,13 @@
 using System.CommandLine;
-using SharedKernel.Forgejo;
 
-namespace SharedKernel.CommandLine;
+namespace SharedKernel.Forge;
 
 /// <summary>
 /// The <c>--repository</c> option of a tool: a forge repository as <c>owner/name</c>. The value becomes part of a request
 /// address, so the option accepts only what can add neither a path segment, a query, nor a host: two parts of ASCII
 /// letters, digits, <c>-</c>, <c>.</c>, and <c>_</c>, neither of which is <c>.</c> or <c>..</c>. That is the form that
-/// <see cref="ForgejoRepositoryName"/> accepts and that includes every GitHub repository; the forge client still applies
-/// its own, narrower rule.
+/// <see cref="RepositoryName.TryParse"/> accepts and that includes every repository of every forge; the forge client still
+/// applies its own, narrower rule.
 /// </summary>
 public sealed class RepositoryOption : Option<string>
 {
@@ -27,7 +26,7 @@ public sealed class RepositoryOption : Option<string>
         HelpName = "owner/name";
         Validators.Add(static result =>
         {
-            if (!ForgejoRepositoryName.TryParse(result.GetValueOrDefault<string>() ?? string.Empty, out _, out _))
+            if (!RepositoryName.TryParse(result.GetValueOrDefault<string>() ?? string.Empty, out _, out _))
             {
                 result.AddError(InvalidMessage);
             }

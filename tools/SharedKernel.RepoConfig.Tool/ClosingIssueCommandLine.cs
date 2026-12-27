@@ -1,6 +1,6 @@
 using System.CommandLine;
 using System.Net.Http.Headers;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 using SharedKernel.Repositories;
 using SharedKernel.Repositories.Forgejo;
@@ -13,7 +13,7 @@ internal static class ClosingIssueCommandLine
     /// <summary>Creates <c>verify-closing-issue</c>.</summary>
     public static Command Create(RepoConfigToolEnvironment environment)
     {
-        var forgejo = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN and is sent only to --repository.")
+        var forge = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN and is sent only to --repository.", ForgeKind.Forgejo)
         {
             Required = true,
         };
@@ -44,11 +44,11 @@ internal static class ClosingIssueCommandLine
         };
         Command command = new("verify-closing-issue", "Verify that a pull request names an open issue that it closes.")
         {
-            forgejo, repository, pullRequest, head, linkedLabel, allowNoReference
+            forge, repository, pullRequest, head, linkedLabel, allowNoReference
         };
         RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await Run(
             environment.ForgejoHandler,
-            parseResult.GetRequiredValue(forgejo),
+            parseResult.GetRequiredValue(forge).Server,
             parseResult.GetRequiredValue(repository),
             new ClosingIssueRequest(parseResult.GetRequiredValue(pullRequest), parseResult.GetRequiredValue(head), parseResult.GetValue(linkedLabel))
             {

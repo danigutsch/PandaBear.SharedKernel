@@ -90,7 +90,7 @@ internal sealed class ClosingIssueScenario : IDisposable
     /// <param name="head">The value of <c>--head</c>.</param>
     /// <param name="options">Options after the required ones.</param>
     public async Task<CommandRun> VerifyHead(string head, params string[] options) => await Run(
-        ["verify-closing-issue", "--forgejo", "https://forge.example", "--repository", Repository, "--pull-request", "2", "--head", head, .. options]);
+        ["verify-closing-issue", "--forge", "https://forge.example", "--repository", Repository, "--pull-request", "2", "--head", head, .. options]);
 
     /// <summary>Runs the command line with the arguments as given against the instance.</summary>
     /// <param name="args">The command-line arguments.</param>

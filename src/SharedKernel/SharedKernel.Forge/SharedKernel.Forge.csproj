@@ -3,14 +3,18 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Forge</PackageId>
-        <Description>Forge-neutral merge train and stacked pull requests: orders the open pull requests of a repository, lands them one at a time or as a batch candidate that one CI round judges, bisects a red candidate, re-syncs a branch with a local signed rebase, and views, submits, restacks, syncs and lands a stack of chained pull requests.</Description>
-        <PackageTags>merge-train;merge-queue;stacked-pull-requests;forge;shared-kernel;dotnet</PackageTags>
+        <Description>Forge-neutral contracts, merge train and stacked pull requests: names a forge by kind and address, checks the owner/name of a repository, supplies the --repository and --forge options, orders the open pull requests of a repository, lands them one at a time or as a batch candidate that one CI round judges, bisects a red candidate, re-syncs a branch with a local signed rebase, and views, submits, restacks, syncs and lands a stack of chained pull requests.</Description>
+        <PackageTags>forge;github;forgejo;merge-train;merge-queue;stacked-pull-requests;shared-kernel;dotnet</PackageTags>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <IsAotCompatible>true</IsAotCompatible>
     </PropertyGroup>
 
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Forge.Tests.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 
     <ItemGroup>

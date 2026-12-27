@@ -45,7 +45,7 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
 
         Repository = repository;
         _path = $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}/";

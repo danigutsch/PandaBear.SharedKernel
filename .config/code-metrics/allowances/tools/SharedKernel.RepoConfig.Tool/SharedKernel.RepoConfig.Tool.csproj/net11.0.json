@@ -1,6 +1,6 @@
 [
   {"symbol": "SharedKernel.RepoConfig.Tool.LinuxResourceBudgetSampler.ReadCgroupHeadroom(System.Func<string, string?>)", "metric": "cognitiveComplexity", "actual": 16},
-  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine", "metric": "coupling", "actual": 82},
+  {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine", "metric": "coupling", "actual": 83},
   {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine.CreateNewCommand(SharedKernel.RepoConfig.Tool.RepoConfigToolEnvironment, SharedKernel.CommandLine.RootOption)", "metric": "sourceLines", "actual": 118},
   {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigCommandLine.CreateRunIsolatedPodmanCommand(SharedKernel.RepoConfig.Tool.RepoConfigToolEnvironment)", "metric": "sourceLines", "actual": 116},
   {"symbol": "SharedKernel.RepoConfig.Tool.RepoConfigToolApplication", "metric": "coupling", "actual": 88},

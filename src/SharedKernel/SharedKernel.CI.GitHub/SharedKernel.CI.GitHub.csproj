@@ -14,6 +14,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\SharedKernel.CI\SharedKernel.CI.csproj" />
+        <ProjectReference Include="..\SharedKernel.Forge\SharedKernel.Forge.csproj" />
         <ProjectReference Include="..\SharedKernel.GitHub\SharedKernel.GitHub.csproj" />
     </ItemGroup>
 

@@ -125,14 +125,14 @@ internal sealed class CandidateStagingScope : IDisposable
             .Order(StringComparer.Ordinal),
     ];
 
-    /// <summary>Returns the stage-candidate arguments for the feed or, with <paramref name="repository"/>, a release.</summary>
+    /// <summary>Returns the stage-candidate arguments for the feed or, with <paramref name="repository"/>, a release on GitHub.</summary>
     public string[] Arguments(string? repository = null) =>
     [
         "stage-candidate",
         "--pin", PinPath,
         "--library-root", LibraryRoot,
         "--output", Output,
-        .. repository is null ? new[] { "--feed", Feed } : ["--repository", repository],
+        .. repository is null ? new[] { "--feed", Feed } : ["--repository", repository, "--forge", "github"],
         "--root", Root,
     ];
 
@@ -145,7 +145,7 @@ internal sealed class CandidateStagingScope : IDisposable
         "stage-candidate",
         "--pin", PinPath,
         "--output", Output,
-        .. repository is null ? new[] { "--feed", Feed } : ["--repository", repository],
+        .. repository is null ? new[] { "--feed", Feed } : ["--repository", repository, "--forge", "github"],
         "--root", Root,
     ];
 

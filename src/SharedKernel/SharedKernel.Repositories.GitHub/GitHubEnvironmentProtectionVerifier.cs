@@ -25,7 +25,7 @@ public static class GitHubEnvironmentProtectionVerifier
         ArgumentNullException.ThrowIfNull(client);
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
         ArgumentException.ThrowIfNullOrWhiteSpace(environment);
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new ArgumentException("The GitHub repository must be a valid owner/name.", nameof(repository));
         }

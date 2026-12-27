@@ -171,7 +171,7 @@ internal sealed class RoadmapGitHubPublisher
             throw new InvalidOperationException("Roadmap publication exceeds the allowed changed-path count.");
         }
 
-        if (!GitHubRepositoryName.IsValid(plan.Repository))
+        if (!GitHubRepository.IsValid(plan.Repository))
         {
             throw new InvalidOperationException("Roadmap publication repository is invalid.");
         }

@@ -174,7 +174,8 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
         }
       },
       "PandaBear.SharedKernel.Forge.Forgejo": {
@@ -232,6 +233,12 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ=="
+      },
+      "System.CommandLine": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "lkqtQZGPFAeKvizrKh+j8VXebU3eKAPLx/Va1mgWuljZ5960DzoaqSoX6rSLxANFAboA0J2Le0Y0We1gXh1Lyw=="
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",

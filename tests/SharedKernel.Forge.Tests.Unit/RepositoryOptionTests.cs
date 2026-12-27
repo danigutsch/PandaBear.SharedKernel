@@ -1,4 +1,6 @@
-namespace SharedKernel.CommandLine.Tests.Unit;
+using SharedKernel.CommandLine.Tests.Unit;
+
+namespace SharedKernel.Forge.Tests.Unit;
 
 /// <summary>Tests the shared <c>--repository</c> option.</summary>
 public sealed class RepositoryOptionTests

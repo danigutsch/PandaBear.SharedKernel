@@ -52,7 +52,8 @@ scripted stand-in covers an engine that fails. CI requires Podman, so there the 
 `SharedKernel.ContentRights.Tests.Unit` verifies licence declarations, attribution validation and conversion of
 reviewed image credits in process. The SEO and Blazor Site suites exercise their metadata and UI projections.
 
-`SharedKernel.CommandLine.Tests.Unit` parses the shared `--root`, `--repository`, and `--forgejo` options in process. Each
+`SharedKernel.CommandLine.Tests.Unit` parses the shared `--root` option in process, and `SharedKernel.Forge.Tests.Unit` the
+shared `--repository` and `--forge` options. Each
 tool's own suite runs a command with `--root ""` to prove that the tool uses them.
 
 `SharedKernel.CommandLine.Analyzers.Tests.Unit` compiles synthetic tools in process and checks that the thin-wrapper rules

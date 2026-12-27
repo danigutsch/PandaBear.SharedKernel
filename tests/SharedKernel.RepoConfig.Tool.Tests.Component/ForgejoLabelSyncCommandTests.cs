@@ -6,7 +6,7 @@ using static SharedKernel.RepoConfig.Tool.Tests.Component.GitHubLabelSyncTestOpe
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
-/// <summary>Tests the <c>github sync-labels --forgejo</c> command, which synchronizes the labels of a Forgejo repository.</summary>
+/// <summary>Tests the <c>github sync-labels --forge</c> command, which synchronizes the labels of a Forgejo repository.</summary>
 [Trait(TestTraitNames.CategoryName, TestTraits.CommandLineCategory)]
 [Collection(RepoConfigToolEnvironmentGroup.Name)]
 public sealed class ForgejoLabelSyncCommandTests
@@ -147,7 +147,7 @@ public sealed class ForgejoLabelSyncCommandTests
 
         // Assert
         exitCode.ShouldNotBe(0);
-        error.ShouldContain("--forgejo requires an absolute HTTPS address without user information, a query, or a fragment, such as https://codeberg.org.", StringComparison.Ordinal);
+        error.ShouldContain("--forge requires github or the absolute HTTPS address of a Forgejo instance without user information, a query, or a fragment, such as https://codeberg.org.", StringComparison.Ordinal);
         handler.Requests.ShouldBeEmpty();
     }
 }

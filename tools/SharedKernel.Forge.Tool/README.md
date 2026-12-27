@@ -37,21 +37,22 @@ repository, and git holds the token.
 
 | Option | Meaning |
 | --- | --- |
-| `--forgejo <url>` | The Forgejo instance that hosts the repository. Defaults to `https://<host>` of the remote. |
-| `--repository <owner/name>` | The repository whose pull requests are landed. Defaults to the `owner/name` of the remote. |
+| `--forge <url>` | The address of the Forgejo instance that hosts the repository. Without it, `https://<host>` of the remote. `github` is refused: the tool works only on Forgejo. |
+| `--repository <owner/name>` | The repository whose pull requests are landed. Without it, the `owner/name` of the remote. |
 | `--root <path>` | The clone, which holds the configuration file and the worktrees of the branches. Defaults to the current directory. |
 | `--force` | Change the forge and the branches. Without it the command only previews. |
 
 Without the two options, the forge and the repository are read from the URL of the remote that the configuration
 names: `https://host[:port]/owner/name`, `ssh://[user@]host[:port]/owner/name` or `[user@]host:owner/name`, each with or
 without `.git`. The port of an HTTPS URL is kept. The port of an SSH URL is dropped, because it says nothing about
-HTTPS; pass `--forgejo` when the web address of the instance differs from its SSH host, or when the instance is behind
-a sub-path. Any other URL is refused with a message that names the two options. Each command first prints one line
+HTTPS; pass `--forge` when the web address of the instance differs from its SSH host, or when the instance is behind
+a sub-path. Any other URL is refused with a message that names the two options, and a remote on `github.com` is
+refused because the tool works only on Forgejo: the forge is never assumed. Each command first prints one line
 with the repository, the forge and where the token came from.
 
 The token comes from the credential that git holds for the forge: the tool runs
 [`git credential fill`](https://git-scm.com/docs/git-credential) for `https://<host>` and takes the password. With
-`--forgejo`, the `FORGEJO_TOKEN` environment variable wins over it. The variable names no host, so it is used only
+`--forge`, the `FORGEJO_TOKEN` environment variable wins over it. The variable names no host, so it is used only
 when that option says which instance it is for, and never for a forge that was read from a remote: a clone of a foreign
 repository has a foreign remote. It never comes from an argument or from a file of the repository. To let git answer, give it a
 credential helper for the instance in your own git configuration, not in the repository:

@@ -52,4 +52,4 @@ jobs:
           if [[ "$APPLY" == true ]]; then
             args+=(--force)
           fi
-          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- prune-prereleases --repository "$GITHUB_REPOSITORY" --keep "$KEEP" "${args[@]}"
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- prune-prereleases --repository "$GITHUB_REPOSITORY" --forge github --keep "$KEEP" "${args[@]}"

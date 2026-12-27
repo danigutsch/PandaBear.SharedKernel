@@ -76,7 +76,7 @@ public static class GitHubProjectTaxonomyVerifier
         HashSet<string> issueNames = new(StringComparer.OrdinalIgnoreCase);
         foreach (var issue in configuration.Issues)
         {
-            if (issue is null || issue.Number < 1 || !GitHubRepositoryName.IsValid(issue.Repository))
+            if (issue is null || issue.Number < 1 || !GitHubRepository.IsValid(issue.Repository))
             {
                 throw new InvalidOperationException($"{ConfigurationPath} requires issue references with an owner/name repository and positive number.");
             }

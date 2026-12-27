@@ -40,7 +40,7 @@ public sealed class TokenSourceTests
         run.Output.ShouldStartWith("team/project at https://elsewhere.example/: no token\n", StringComparison.Ordinal);
         scenario.Forgejo.Requests.ShouldAllSatisfy(
             static request => request.Message.Headers.Authorization.ShouldBeNull(),
-            "the variable names no host, so only --forgejo says which instance receives it");
+            "the variable names no host, so only --forge says which instance receives it");
         scenario.CredentialQueries.ShouldHaveSingleItem().Input.ShouldBe("protocol=https\nhost=elsewhere.example\n\n");
     }
 
@@ -55,7 +55,7 @@ public sealed class TokenSourceTests
         scenario.EnqueueOneGreenPullRequest(5);
 
         // Act
-        var run = await scenario.RunInClone("train", "--forgejo", forge, "--repository", "owner/name");
+        var run = await scenario.RunInClone("train", "--forge", forge, "--repository", "owner/name");
 
         // Assert
         run.ShouldSucceed();

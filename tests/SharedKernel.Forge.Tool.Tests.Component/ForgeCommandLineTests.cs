@@ -62,7 +62,7 @@ public sealed class ForgeCommandLineTests
         var run = await scenario.Run("stack", "land", "7", "--force");
 
         // Assert
-        run.ShouldFail(2, "No token was found: git has no credential for https://forge.example/, and FORGEJO_TOKEN is used only with --forgejo, which names the instance that it is for. A command with --force changes the forge and needs a token with write access to the repository.\n");
+        run.ShouldFail(2, "No token was found: git has no credential for https://forge.example/, and FORGEJO_TOKEN is used only with --forge, which names the instance that it is for. A command with --force changes the forge and needs a token with write access to the repository.\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
     }
 
@@ -126,7 +126,7 @@ public sealed class ForgeCommandLineTests
         run.ShouldSucceed();
         var log = Path.Combine(scenario.Root, ".git", "merge-train.log");
         scenario.Detached.ShouldHaveSingleItem().ShouldBe(
-            ["train", "--force", "--forgejo", "https://forge.example/", "--repository", "owner/name", "--root", scenario.Root, "--hours", "8", "--interval", "60", "--log", log, "--watch"],
+            ["train", "--force", "--forge", "https://forge.example/", "--repository", "owner/name", "--root", scenario.Root, "--hours", "8", "--interval", "60", "--log", log, "--watch"],
             "the token travels in the environment and never in an argument");
         run.Output.ShouldBe($"owner/name at https://forge.example/: token from FORGEJO_TOKEN\ntrain started as process 4242; it outlives this shell. Log: {log}\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();

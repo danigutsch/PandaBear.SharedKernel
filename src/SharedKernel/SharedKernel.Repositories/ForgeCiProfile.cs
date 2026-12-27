@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using SharedKernel.DevContainers;
+using SharedKernel.Forge;
 
 namespace SharedKernel.Repositories;
 
@@ -157,7 +158,7 @@ internal static class ForgeCiProfile
             throw new InvalidOperationException($"CI policy {field} must match githubActionOrigin.");
         }
 
-        if (!GitHubRepositoryName.IsValid(segments[0] + "/" + segments[1]))
+        if (!RepositoryName.IsValid(segments[0] + "/" + segments[1], ForgeKind.GitHub))
         {
             throw InvalidAction(field);
         }

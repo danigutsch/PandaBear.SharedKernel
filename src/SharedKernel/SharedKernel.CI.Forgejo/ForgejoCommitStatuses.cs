@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.CI.Forgejo;
@@ -31,7 +32,7 @@ public sealed class ForgejoCommitStatuses : IDisposable
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
 
         _commitsPath = "repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name) + "/commits/";
         _client = ForgejoApiClient.Create(handler, server, userAgent, token);

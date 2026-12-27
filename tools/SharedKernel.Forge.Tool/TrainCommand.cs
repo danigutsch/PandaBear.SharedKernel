@@ -100,9 +100,9 @@ internal sealed class TrainCommand
     private List<string> DetachedArguments(ParseResult parseResult, string root, string logPath)
     {
         List<string> arguments = ["train", "--force"];
-        if (parseResult.GetValue(_target.Forgejo) is { } forgejo)
+        if (parseResult.GetValue(_target.Forge) is { } forge)
         {
-            arguments.AddRange(["--forgejo", forgejo.ToString()]);
+            arguments.AddRange(["--forge", forge.ToString()]);
         }
 
         if (parseResult.GetValue(_target.Repository) is { } repository)

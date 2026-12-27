@@ -96,7 +96,7 @@ internal sealed class GreenTreeScenario : IDisposable
         var run = await RepositoryToolInvocation.Run(
             Checkout,
             [
-                "find-green-tree", "--forgejo", FakeForgejoCommitStatuses.Server, "--repository", FakeForgejoCommitStatuses.Repository,
+                "find-green-tree", "--forge", FakeForgejoCommitStatuses.Server, "--repository", FakeForgejoCommitStatuses.Repository,
                 "--github-output", "outputs.txt", .. arguments,
             ],
             services,

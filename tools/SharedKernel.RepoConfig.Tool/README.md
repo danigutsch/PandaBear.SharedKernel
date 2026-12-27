@@ -53,10 +53,10 @@ dotnet repo github reconcile --force
 dotnet repo github link-subissue --repository owner/repository --parent 10 --child 20
 dotnet repo github link-subissue --repository owner/repository --parent 10 --child 20 --force
 dotnet repo github verify-environment-protection --repository owner/repository --environment production
-dotnet repo github sync-labels --repository owner/repository
-dotnet repo github sync-labels --repository owner/repository --force
-dotnet repo github sync-labels --repository owner/repository --forgejo https://codeberg.org --force
-dotnet repo verify-closing-issue --forgejo https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567
+dotnet repo github sync-labels --repository owner/repository --forge github
+dotnet repo github sync-labels --repository owner/repository --forge github --force
+dotnet repo github sync-labels --repository owner/repository --forge https://codeberg.org --force
+dotnet repo verify-closing-issue --forge https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567
 dotnet repo baseline verify
 dotnet repo baseline apply
 dotnet repo baseline apply --force
@@ -95,7 +95,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `github import` | Imports the reconciled issue snapshot into roadmap items. |
 | `github link-subissue` | Previews or creates a native GitHub parent/subissue link between existing issues in the same repository. |
 | `github verify-environment-protection` | Reads the exact environment and verifies that it requires a reviewer and disables administrator bypass. |
-| `github sync-labels` | Creates the configured labels that are missing and updates those that differ, on GitHub or, with `--forgejo <url>`, on a Forgejo instance; see [Repository labels](#repository-labels). |
+| `github sync-labels` | Creates the configured labels that are missing and updates those that differ, on the forge that `--forge` names: `github` or the address of a Forgejo instance; see [Repository labels](#repository-labels). |
 | `baseline verify` | Fails when a managed baseline file is missing, outdated, edited by hand, or unmanaged; see [Repository baseline](#repository-baseline). |
 | `baseline apply` | Creates and updates the managed baseline files; previews unless `--force` is given. |
 | `new` | Starts a repository from a language and features: writes the baseline files and their configuration and initializes Git; previews unless `--force` is given. See [Starting a repository](#starting-a-repository). |
@@ -106,7 +106,7 @@ dotnet repo verify-devcontainer --exec "dotnet --version" --exec "git --version"
 | `signing create-key`, `signing verify-key`, `signing import-web-flow-key` | Create an SSH signing key for an agent, check that a GitHub account lists it, and import the keys that GitHub signs website commits with. See [Managing signing keys](#managing-signing-keys). |
 | `verify-retired-signer --allowed-signers <path> --public-key <path>` | With `--lost-before <yyyyMMdd>` or `--compromised`, verifies that a retired SSH signing key is no longer trusted. See [Verifying a retired signing key](#verifying-a-retired-signing-key). |
 | `verify-signer-labels --file <path> --pattern <pattern>` | Verifies that the key comments of an allowed signers file follow a naming pattern. See [Verifying signer labels](#verifying-signer-labels). |
-| `verify-closing-issue --forgejo <url> --repository <owner>/<name> --pull-request <number> --head <sha>` | Verifies that a pull request names an open issue that merging it closes. See [Requiring a closing issue](#requiring-a-closing-issue). |
+| `verify-closing-issue --forge <url> --repository <owner>/<name> --pull-request <number> --head <sha>` | Verifies that a pull request names an open issue that merging it closes. See [Requiring a closing issue](#requiring-a-closing-issue). |
 | `verify-publication` | Checks a staged policy, Git paths, and index blobs before publication. See [Publication guard](#publication-guard). |
 | `automation <step>` | Runs the integrity-bound GitHub Actions steps `plan-github`, `validate-plan`, `apply-plan`, `seal-result`, `verify-result`, and `publish-result`. `publish-result --force` opens the sealed result as a draft pull request; see [Roadmap publication](#roadmap-publication). |
 | `verify-text-encoding` | Fails when a text blob in the Git index is not valid UTF-8 or contains NUL. |
@@ -621,13 +621,14 @@ permission. Requests go only to api.github.com, do not follow redirects, read re
 time out after 30 seconds each. Errors report status codes without echoing response bodies. A failed write
 names its label; changes written before it remain, and rerunning the command applies the rest.
 
-With `--forgejo <url>`, such as `--forgejo https://codeberg.org`, the command synchronizes the labels of `--repository`
-on that Forgejo instance instead, through `<url>/api/v1/repos/<owner>/<name>/labels`. The address must be HTTPS without
+`--forge` is required and names the forge that hosts `--repository`; no forge is the default. The paragraphs above
+describe `--forge github`. With the address of a Forgejo instance, such as `--forge https://codeberg.org`, the command
+synchronizes the labels of `--repository` on that instance, through `<url>/api/v1/repos/<owner>/<name>/labels`. The address must be HTTPS without
 user information, a query, or a fragment. A preview reads a public repository without a token; `--force` reads the
 token from `FORGEJO_TOKEN` and sends no request without one, and never uses a GitHub token. Forgejo edits a label by
 its ID, so an update goes to the ID that the listing read for the label. Colors are sent as `#rrggbb`, as the Forgejo
 API documents, and compared without the `#`. The limits, redirects, timeouts, and error reporting are those of GitHub.
-The other `github` commands work only with GitHub and have no `--forgejo` option.
+The other `github` commands work only with GitHub and have no `--forge` option.
 
 ## Repository baseline
 
@@ -1227,7 +1228,7 @@ dotnet repo verify-signer-labels --file .config/allowed_signers --pattern 'agent
 request does not leave its issue open. A workflow runs it for each pull request event and requires its status.
 
 ```sh
-dotnet repo verify-closing-issue --forgejo https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567 --linked-label "type: epic"
+dotnet repo verify-closing-issue --forge https://codeberg.org --repository owner/repository --pull-request 12 --head 0123456789abcdef0123456789abcdef01234567 --linked-label "type: epic"
 ```
 
 ```text
@@ -1260,7 +1261,7 @@ The first two lines are closing references, and the last two are links, which co
 - `--allow-no-reference` passes a pull request that names no issue, for a repository where most changes have none.
   A reference that the pull request does write must still be usable: one to a closed issue or to a pull request fails
   as without the option.
-- `--forgejo` names the instance. `FORGEJO_TOKEN` is sent only with requests for `--repository`, compared exactly;
+- `--forge` names the Forgejo instance by its address; `github` is refused, because the command works only on Forgejo. `FORGEJO_TOKEN` is sent only with requests for `--repository`, compared exactly;
   issues of other repositories are read anonymously, because the text of the pull request chooses them. The token is
   optional for a public repository.
 - The title, the description and the branch name may hold 256 KiB together and 32 distinct references. An answer may
@@ -1274,7 +1275,7 @@ The first two lines are closing references, and the last two are links, which co
   there is no reference, that `--pull-request` or `--head` is invalid, that the pull request is closed or has another
   head commit, or that an answer of the forge cannot be verified: a redirect, a timeout, content that is not the
   requested item, or a status other than 200. For an issue, 401, 403, 404 and 410 only mean that it is not readable.
-  A command-line error, such as a missing option or an invalid `--forgejo` or `--repository`, exits 1.
+  A command-line error, such as a missing option or an invalid `--forge` or `--repository`, exits 1.
 
 A Forgejo workflow runs the check from the base branch with `pull_request_target`, so the pull request cannot change
 it. It checks out no code. The event values reach the command through `env`, never through an expression inside `run`:
@@ -1300,7 +1301,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet repo verify-closing-issue --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" --pull-request "$PR_NUMBER" --head "$PR_HEAD_SHA"
+        run: dotnet repo verify-closing-issue --forge "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" --pull-request "$PR_NUMBER" --head "$PR_HEAD_SHA"
 ```
 
 `edited` starts the check again when the description changes, and the concurrency group cancels the run of an older
@@ -1471,7 +1472,7 @@ default-branch commit moved while it was read.
 | Variable | Read by |
 | --- | --- |
 | `GH_TOKEN`, then `GITHUB_TOKEN` | `github` commands and `dependency submit --force`. |
-| `FORGEJO_TOKEN` | `github sync-labels --forgejo <url>`, which requires it with `--force`, and `verify-closing-issue`, which sends it only to `--repository`. |
+| `FORGEJO_TOKEN` | `github sync-labels --forge <url>`, which requires it with `--force`, and `verify-closing-issue`, which sends it only to `--repository`. |
 | `GITHUB_TOKEN` | `automation` steps that call GitHub. |
 | `GITHUB_REPOSITORY` | `automation` steps. |
 | `GITHUB_RUN_ID` | `automation plan-github`. |

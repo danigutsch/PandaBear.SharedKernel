@@ -226,11 +226,26 @@ public sealed class GitHubLabelSyncCommandTests
         using var commandLine = CommandLineScenario.OutsideRepository();
 
         // Act
-        var run = await commandLine.Run("github", "sync-labels", "--repository", "owner/repository", "--root", workspace.RootPath);
+        var run = await commandLine.Run("github", "sync-labels", "--repository", "owner/repository", "--forge", "github", "--root", workspace.RootPath);
 
         // Assert
         run.ExitCode.ShouldBe(1);
         run.Error.ShouldBe("repo: Set GH_TOKEN or GITHUB_TOKEN before running authenticated GitHub label sync.\n");
+    }
+
+    [Fact]
+    public async Task Sync_labels_without_a_forge_fails_and_names_the_option()
+    {
+        // Arrange
+        using var workspace = CreateWorkspace(Configuration);
+        using var commandLine = CommandLineScenario.OutsideRepository();
+
+        // Act
+        var run = await commandLine.Run("github", "sync-labels", "--repository", "owner/repository", "--root", workspace.RootPath);
+
+        // Assert
+        run.ExitCode.ShouldNotBe(0);
+        run.Error.ShouldContain("Option '--forge' is required.", StringComparison.Ordinal);
     }
 
     [Theory]

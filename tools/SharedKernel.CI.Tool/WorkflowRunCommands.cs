@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Globalization;
 using SharedKernel.CI.GitHub;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.GitHub;
 
 namespace SharedKernel.CI.Tool;

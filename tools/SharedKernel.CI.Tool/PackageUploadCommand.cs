@@ -1,6 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CI.Forgejo;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.CI.Tool;
@@ -14,7 +14,7 @@ internal static partial class RepositoryCommandLine
 
         public static Command Create(string workingDirectory, CiToolServices services)
         {
-            var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that receives the file. Its token comes from FORGEJO_TOKEN, never from an argument.")
+            var forgeOption = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that receives the file. Its token comes from FORGEJO_TOKEN, never from an argument.", ForgeKind.Forgejo)
             {
                 Required = true,
             };
@@ -29,7 +29,7 @@ internal static partial class RepositoryCommandLine
                 "upload-generic-package",
                 "Upload one file as a generic package of a Forgejo instance, then download it without credentials, require the same SHA-256, and print the address to pin.")
             {
-                forgejoOption,
+                forgeOption,
                 ownerOption,
                 packageOption,
                 versionOption,
@@ -50,7 +50,7 @@ internal static partial class RepositoryCommandLine
                     };
                     await new ForgejoGenericPackages(services.CreateApiHandler, download, CiToolServices.UserAgent) { TimeProvider = services.DownloadTimeProvider }.Upload(
                         new ForgejoPackageFile(
-                            parseResult.GetRequiredValue(forgejoOption),
+                            parseResult.GetRequiredValue(forgeOption).Server,
                             owner,
                             parseResult.GetRequiredValue(packageOption),
                             parseResult.GetRequiredValue(versionOption),

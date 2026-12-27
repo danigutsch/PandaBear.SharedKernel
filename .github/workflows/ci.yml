@@ -400,7 +400,7 @@ jobs:
         run: |
           $manifest = Join-Path $env:RUNNER_TEMP 'published-candidate/candidate.json'
           $feed = Join-Path $env:RUNNER_TEMP 'published-candidate/feed'
-          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- stage-candidate --pin $manifest --library-root . --output $feed --repository $env:GITHUB_REPOSITORY
+          dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- stage-candidate --pin $manifest --library-root . --output $feed --repository $env:GITHUB_REPOSITORY --forge github
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify package hashes and consume the same candidate including NativeAOT
         shell: pwsh
@@ -475,7 +475,7 @@ jobs:
             source="${GITHUB_WORKSPACE}/comparison-${role}-source"
             dotnet run --project tools/SharedKernel.CI.Tool -c Release --no-build --no-restore -- stage-candidate \
               --root "${source}" --library-root "${source}" --pin "${directory}/candidate.json" \
-              --output "${directory}/feed" --repository "$GITHUB_REPOSITORY"
+              --output "${directory}/feed" --repository "$GITHUB_REPOSITORY" --forge github
           done
       - name: Install the pinned ApiCompat tool
         shell: bash

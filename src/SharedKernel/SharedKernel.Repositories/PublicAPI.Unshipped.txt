@@ -193,7 +193,6 @@ SharedKernel.Repositories.GitHubProjectTarget.Number.get -> int
 SharedKernel.Repositories.GitHubProjectTarget.Number.init -> void
 SharedKernel.Repositories.GitHubProjectTarget.Owner.get -> string!
 SharedKernel.Repositories.GitHubProjectTarget.Owner.init -> void
-SharedKernel.Repositories.GitHubRepositoryName
 SharedKernel.Repositories.GitHubRoadmapItemReference
 SharedKernel.Repositories.IRepositoryLabelStore
 SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -406,7 +405,6 @@ static SharedKernel.Repositories.GitHubIssueLocation.operator !=(SharedKernel.Re
 static SharedKernel.Repositories.GitHubIssueLocation.operator ==(SharedKernel.Repositories.GitHubIssueLocation? left, SharedKernel.Repositories.GitHubIssueLocation? right) -> bool
 static SharedKernel.Repositories.GitHubProjectTarget.operator !=(SharedKernel.Repositories.GitHubProjectTarget? left, SharedKernel.Repositories.GitHubProjectTarget? right) -> bool
 static SharedKernel.Repositories.GitHubProjectTarget.operator ==(SharedKernel.Repositories.GitHubProjectTarget? left, SharedKernel.Repositories.GitHubProjectTarget? right) -> bool
-static SharedKernel.Repositories.GitHubRepositoryName.IsValid(string! value) -> bool
 static SharedKernel.Repositories.GitHubRoadmapItemReference.Read(SharedKernel.Repositories.RoadmapItemSnapshot! item, System.Text.Json.JsonElement root) -> SharedKernel.Repositories.RoadmapItemSnapshot!
 static SharedKernel.Repositories.JsonVerifier.DescribeInvalidJson(System.Text.Json.JsonException! exception) -> string!
 static SharedKernel.Repositories.JsonVerifier.DescribeInvalidUtf8(System.ReadOnlySpan<byte> content) -> string!
@@ -554,9 +552,6 @@ SharedKernel.Repositories.CommitSignatureVerifier
 static SharedKernel.Repositories.CommitSignatureVerifier.Run(string! directory, string! baseRef, string! headRef, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.SignatureVerifier -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.SdkBootstrap -> SharedKernel.Repositories.RepositoryFeature!
-SharedKernel.Repositories.ForgeKind
-SharedKernel.Repositories.ForgeKind.Forgejo = 1 -> SharedKernel.Repositories.ForgeKind
-SharedKernel.Repositories.ForgeKind.GitHub = 0 -> SharedKernel.Repositories.ForgeKind
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.init -> void
 SharedKernel.Repositories.RepositoryPolicySources.ToolManifestSource.get -> string?
@@ -567,7 +562,7 @@ SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.get -> Syst
 SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.init -> void
 static SharedKernel.Repositories.RepositorySeedDrift.RunWithSources(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? sources, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Repositories.ForgeKind?
+SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Forge.ForgeKind?
 SharedKernel.Repositories.RepositoryPolicySources.Forge.init -> void
 SharedKernel.Repositories.GitIndexFile
 SharedKernel.Repositories.GitIndexFile.<Clone>$() -> SharedKernel.Repositories.GitIndexFile!

@@ -33,7 +33,7 @@ public static class GitHubSubissueLinker
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(output);
 
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new InvalidOperationException("--repository must name a GitHub repository as owner/name.");
         }
