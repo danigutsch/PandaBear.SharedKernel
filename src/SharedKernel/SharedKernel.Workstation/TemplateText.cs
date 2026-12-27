@@ -17,14 +17,19 @@ internal static partial class TemplateText
 
     /// <summary>Returns the text with every variable replaced. A value is inserted as it is and not searched for variables.</summary>
     /// <exception cref="InvalidOperationException">The text is not UTF-8, or names a variable that is not declared.</exception>
-    public static byte[] Render(ReadOnlySpan<byte> template, IReadOnlyDictionary<string, string> variables) => Utf8.GetBytes(
-        Reference.Replace(Decode(template), match =>
+    public static byte[] Render(ReadOnlySpan<byte> template, IReadOnlyDictionary<string, string> variables) =>
+        Utf8.GetBytes(Render(Decode(template), variables));
+
+    /// <summary>Returns the text with every variable replaced. A value is inserted as it is and not searched for variables.</summary>
+    /// <exception cref="InvalidOperationException">The text names a variable that is not declared.</exception>
+    public static string Render(string template, IReadOnlyDictionary<string, string> variables) =>
+        Reference.Replace(template, match =>
         {
             var name = match.Groups[1].Value;
             return variables.TryGetValue(name, out var value)
                 ? value
                 : throw new InvalidOperationException($"The template uses the variable {name}, which is not declared.");
-        }));
+        });
 
     /// <summary>Decodes a text file.</summary>
     /// <exception cref="InvalidOperationException">The bytes are not UTF-8.</exception>

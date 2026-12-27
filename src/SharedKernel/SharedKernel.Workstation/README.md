@@ -11,7 +11,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
-| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, single lines, Git configurations, a script that the PowerShell profile runs, and the settings of Windows Terminal |
+| `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, settings of coding agents, single lines, Git configurations, a script that the PowerShell profile runs, and the settings of Windows Terminal |
 | `PrivateFilesStep` | files that only their owner can read, with values of a decrypted document |
 | `GitCredentialsStep` | credentials that the credential helper of Git keeps, with values of a decrypted document |
 | `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |

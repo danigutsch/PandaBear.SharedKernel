@@ -5,8 +5,8 @@ namespace SharedKernel.Workstation;
 /// <param name="target">The file below the home directory, with <c>/</c> separators.</param>
 /// <param name="kind">
 /// How the target follows from the source: <c>managed</c>, <c>private</c>, <c>create</c>, <c>template</c>, <c>merge-json</c>,
-/// <c>terminal-settings</c>, <c>line</c>, <c>powershell-profile</c>, one of the kinds that <see cref="GitDeclaration"/> describes, or a kind
-/// that the host of the step adds.
+/// <c>json-settings</c>, <c>codex-settings</c>, <c>terminal-settings</c>, <c>line</c>, <c>powershell-profile</c>, one of the kinds that
+/// <see cref="GitDeclaration"/> describes, or a kind that the host of the step adds.
 /// </param>
 /// <param name="executable">Whether the owner can run the target. Only <c>managed</c> files can be executable.</param>
 /// <param name="alias">The name of a symbolic link beside the target that leads to it, or <see langword="null"/>.</param>

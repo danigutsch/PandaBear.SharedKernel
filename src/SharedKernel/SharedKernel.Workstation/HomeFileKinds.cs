@@ -42,6 +42,8 @@ internal static class HomeFileKinds
             ["template"] = new(new ComputedFileKind(context => TemplateText.Render(context.Source.Span, variables)), HomeFileAccess.Readable),
             ["merge-json"] = new(new ComputedFileKind(static context => JsonMembers.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
             ["terminal-settings"] = new(new ComputedFileKind(static context => TerminalSettings.Merge(context.Installed, context.Source)), HomeFileAccess.OwnerOnly),
+            ["json-settings"] = new(new JsonSettingsKind(variables), HomeFileAccess.OwnerOnly),
+            ["codex-settings"] = new(new CodexSettingsKind(variables), HomeFileAccess.OwnerOnly),
             ["line"] = new(new ComputedFileKind(static context => LineText.Ensure(context.Installed, context.Source)), HomeFileAccess.Kept),
             [PowerShell] = new(copy, HomeFileAccess.Readable)
             {

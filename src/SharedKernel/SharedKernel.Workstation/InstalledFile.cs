@@ -40,16 +40,27 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
 
         using var handle = Open(path);
         var status = UnixFileStatus.Read(handle);
-        if (!status.IsOwnedByCurrentUser)
+        var leftover = status is { IsOwnedByCurrentUser: true, LinkCount: 2 } ? LeftoverName.Find(path, status) : null;
+        Require(status.IsOwnedByCurrentUser, hasOtherNames: status.LinkCount != 1 && leftover is null);
+        return new InstalledFile(await ReadToEnd(handle, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode) { Leftover = leftover };
+    }
+
+    /// <summary>Requires that a file belongs to the account and has no other name.</summary>
+    /// <param name="isOwned">Whether the account owns the file.</param>
+    /// <param name="hasOtherNames">Whether the file has a name that no interrupted run left.</param>
+    /// <exception cref="InvalidOperationException">The file must not be read or replaced.</exception>
+    internal static void Require(bool isOwned, bool hasOtherNames)
+    {
+        if (!isOwned)
         {
             throw new InvalidOperationException("The file belongs to another account, so it is not read or replaced.");
         }
 
-        var leftover = status.LinkCount == 2 ? LeftoverName.Find(path, status) : null;
-        return status.LinkCount != 1 && leftover is null
-            ? throw new InvalidOperationException(
-                "The file has several names (hard links), and the others were not left by an interrupted run, so it is not read or replaced. Remove the other names first.")
-            : new InstalledFile(await ReadToEnd(handle, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode) { Leftover = leftover };
+        if (hasOtherNames)
+        {
+            throw new InvalidOperationException(
+                "The file has several names (hard links), and the others were not left by an interrupted run, so it is not read or replaced. Remove the other names first.");
+        }
     }
 
     /// <summary>Reads a file like <see cref="Read"/>, and first removes a second name that an interrupted run left. The caller has the lock.</summary>
