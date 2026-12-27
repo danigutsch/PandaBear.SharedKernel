@@ -235,6 +235,42 @@ public sealed class GuestVolumeTests
         host.Leftovers.ShouldBeEmpty();
     }
 
+    [LinuxFact]
+    public async Task A_table_that_only_root_can_read_is_read_through_root()
+    {
+        // Arrange
+        const string Present = "data UUID=x /key luks\n";
+        using GuestScenario host = new();
+        host.Write("etc/crypttab", Present);
+        host.SetMode("etc/crypttab", UnixFileMode.None);
+
+        // Act
+        var apply = await host.Apply();
+        var plan = await host.Plan();
+
+        // Assert
+        apply.IsComplete.ShouldBeTrue(apply.Problems());
+        plan.PlannedCount.ShouldBe(0, plan.Problems());
+        host.Mode("etc/crypttab").ShouldBe(UnixFileMode.None);
+        host.SetMode("etc/crypttab", HomeFileModes.OwnerOnly);
+        host.Read("etc/crypttab").ShouldBe(Present + "sandbox-vm UUID=11111111-2222-3333-4444-555555555555 /etc/sandbox-vm/luks.key luks,nofail\n");
+    }
+
+    [LinuxFact]
+    public async Task A_table_that_only_root_can_read_must_be_text()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Write("etc/crypttab", "data\uFFFD UUID=x /key luks\n");
+        host.SetMode("etc/crypttab", UnixFileMode.None);
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("volume").ShouldBe("/etc/crypttab is not UTF-8 text, so it is not used.");
+    }
+
     [LinuxTheory]
     [InlineData("cryptsetup luksUUID ", "sandbox-vm UUID=x /key luks\n", "/etc/crypttab names sandbox-vm already, so nothing was added to it.")]
     [InlineData("sync -- /etc/crypttab.workstation-new", "data UUID=y /key luks\n", "/etc/crypttab changed while it was replaced, and was kept.")]

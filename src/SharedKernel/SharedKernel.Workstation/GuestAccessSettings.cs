@@ -3,7 +3,7 @@ using SharedKernel.IO;
 namespace SharedKernel.Workstation;
 
 /// <summary>Where the host keeps what it needs to log in to the guest.</summary>
-/// <param name="Directory">The directory below the home directory, such as <c>~/.secrets/sandbox-vm</c>.</param>
+/// <param name="Directory">The directory below the home directory, such as <c>~/.config/sandbox-vm</c>.</param>
 internal sealed record GuestAccessSettings(string Directory)
 {
     private const string Home = "~/";
@@ -11,7 +11,7 @@ internal sealed record GuestAccessSettings(string Directory)
     /// <summary>Gets why the settings are invalid, or <see langword="null"/>.</summary>
     public string? Problem => GuestForm.First(
         (Directory.StartsWith(Home, StringComparison.Ordinal) && DeclarationRules.IsRelativePath(Directory[Home.Length..]),
-            "directory must be a directory below the home directory, such as ~/.secrets/sandbox-vm."));
+            "directory must be a directory below the home directory, such as ~/.config/sandbox-vm."));
 
     /// <summary>Returns the way to a file in the directory.</summary>
     /// <param name="home">The home directory.</param>

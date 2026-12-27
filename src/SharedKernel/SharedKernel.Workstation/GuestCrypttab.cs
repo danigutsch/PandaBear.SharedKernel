@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -50,8 +51,25 @@ internal sealed class GuestCrypttab(GuestPrograms programs, string? runtimeDirec
             .Where(fields => fields is [var name, ..] && name == mapper),
     ];
 
-    private async Task<InstalledFile?> Read(CancellationToken cancellationToken) =>
-        await InstalledFile.ReadSystem(Path.Join(programs.SystemRoot, Table), cancellationToken).ConfigureAwait(false);
+    /// <summary>Reads the table as the account, or through root when only root can read it.</summary>
+    private async Task<InstalledFile?> Read(CancellationToken cancellationToken)
+    {
+        var file = Path.Join(programs.SystemRoot, Table);
+        try
+        {
+            return await InstalledFile.ReadSystem(file, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException) when (InstalledFile.Status(file) is { Type: UnixFileType.RegularFile } entry && !entry.Mode.HasFlag(UnixFileMode.OtherRead))
+        {
+            var status = InstalledFile.Status(file);
+            var text = await programs.Answer("The content of " + Table, ["/usr/bin/cat", "--", Table], cancellationToken).ConfigureAwait(false);
+
+            // WHY: The runner replaces what is not UTF-8, and a table that is written again would lose it.
+            return text.Contains('\uFFFD', StringComparison.Ordinal)
+                ? throw new InvalidOperationException($"{Table} is not UTF-8 text, so it is not used.")
+                : new InstalledFile(TemplateText.Utf8.GetBytes(text), status?.Mode, status?.Inode ?? 0);
+        }
+    }
 
     private async Task Replace(string source, InstalledFile? present, CancellationToken cancellationToken)
     {

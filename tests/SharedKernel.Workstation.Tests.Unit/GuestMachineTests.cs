@@ -246,7 +246,7 @@ public sealed class GuestMachineTests
         var report = await host.Apply();
 
         // Assert
-        report.BlockedReason("key").ShouldStartWith("~/.secrets/sandbox-vm must have both ssh_ed25519 and ssh_ed25519.pub", StringComparison.Ordinal);
+        report.BlockedReason("key").ShouldStartWith("~/.config/sandbox-vm must have both ssh_ed25519 and ssh_ed25519.pub", StringComparison.Ordinal);
     }
 
     private static GuestPatience Short => new(TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(5));
@@ -273,8 +273,56 @@ public sealed class GuestMachineTests
     }
 
     [LinuxTheory]
+    [InlineData("root", "source", "/", "its device root has source '/' and not ''")]
+    [InlineData("root", "path", "/other", "its device root has path '/other' and not '/'")]
+    [InlineData("persist", "source", "/home", "its device persist has source '/home' and not 'sandbox-persist'")]
+    [InlineData("persist", "pool", null, "its device persist has pool '' and not 'sandbox'")]
+    [InlineData("cloud-init", "source", "/etc", "its device cloud-init has source '/etc' and not 'cloud-init:config'")]
+    [InlineData("cloud-init", "type", "unix-block", "its device cloud-init has type 'unix-block' and not 'disk'")]
+    public async Task A_disk_of_a_guest_that_leads_to_the_host_is_not_taken_as_right(string device, string key, string? value, string problem)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(key);
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["devices"]![device]![key] = value;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("machine").ShouldStartWith($"The guest sandbox is not isolated like a new one: {problem}.", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("raw.qemu")]
+    [InlineData("raw.qemu.conf")]
+    [InlineData("raw.qemu.scriptlet")]
+    [InlineData("raw.apparmor")]
+    public async Task A_guest_with_settings_past_the_provider_is_not_taken_as_right(string key)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(key);
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["config"]![key] = "-device example";
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("machine").ShouldStartWith($"The guest sandbox is not isolated like a new one: it has the setting {key}.", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
     [InlineData("nic")]
     [InlineData("proxy")]
+    [InlineData("disk")]
+    [InlineData("unix-char")]
+    [InlineData("unix-block")]
+    [InlineData("unix-hotplug")]
+    [InlineData("usb")]
+    [InlineData("pci")]
+    [InlineData("gpu")]
     public async Task A_guest_with_a_further_way_out_is_not_taken_as_right(string type)
     {
         // Arrange

@@ -227,6 +227,27 @@ public sealed class UfwStepTests
     }
 
     [Theory]
+    [InlineData("sandboxbr0", true)]
+    [InlineData("sandboxbr1", false)]
+    [InlineData(null, false)]
+    public async Task Only_the_rows_of_the_bridge_of_the_declared_guest_are_left_to_the_guest(string? bridge, bool isAccepted)
+    {
+        // Arrange
+        using var host = UfwScenario.Active(ipv6: true, "Anywhere on sandboxbr0 DENY Anywhere", "8443/tcp ALLOW Anywhere", "Anywhere (v6) on sandboxbr0 DENY Anywhere (v6)", "8443/tcp (v6) ALLOW Anywhere (v6)");
+        using var disabled = UfwScenario.Inactive();
+        disabled.Added = "Added user rules (see 'ufw status' for running firewall):\nufw deny in on sandboxbr0\n";
+        (host.GuestBridge, disabled.GuestBridge) = (bridge, bridge);
+
+        // Act
+        var running = await StepRun.Plan(host.Step(Web));
+        var stored = await StepRun.Plan(disabled.Step(Web));
+
+        // Assert
+        running.Kind.ShouldBe(isAccepted ? ObservationKind.Satisfied : ObservationKind.Blocked);
+        stored.Kind.ShouldBe(isAccepted ? ObservationKind.Changes : ObservationKind.Blocked);
+    }
+
+    [Theory]
     [InlineData("8443/udp on eth0 DENY Anywhere")]
     [InlineData("8000:8100/tcp DENY Anywhere")]
     [InlineData("80,443/tcp DENY Anywhere")]

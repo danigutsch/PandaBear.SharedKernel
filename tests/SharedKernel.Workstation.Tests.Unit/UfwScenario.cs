@@ -41,7 +41,10 @@ internal sealed class UfwScenario : IDisposable
     public static UfwScenario Inactive() => new(active: false, ipv6: false);
 
     /// <summary>Creates the step for this host.</summary>
-    public UfwStep Step(params UfwRule[] rules) => new(new UfwDeclaration(rules), Runner) { SystemRoot = _root.Path };
+    public UfwStep Step(params UfwRule[] rules) => new(new UfwDeclaration(rules), Runner) { SystemRoot = _root.Path, GuestBridge = GuestBridge };
+
+    /// <summary>Gets or sets the bridge of the declared guest.</summary>
+    public string? GuestBridge { get; set; }
 
     /// <summary>Writes a file of the system.</summary>
     public void Write(string path, string content)

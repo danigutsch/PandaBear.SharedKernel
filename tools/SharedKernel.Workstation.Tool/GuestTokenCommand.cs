@@ -29,7 +29,7 @@ internal static class GuestTokenCommand
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var directory = FilePaths.ResolveLinks(root.GetExistingDirectory(parseResult));
-            var configuration = await WorkstationCommandLine.Configuration(directory, checksAccessOnWindows: true, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
             var delivery = GuestTokenDelivery.Create(configuration, host.Workstation, [.. host.Self, GuestVmCommand.Name, GuestConnectCommand.Name]);
             try
             {

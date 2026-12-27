@@ -170,7 +170,7 @@ public sealed class WorkstationConfiguration
         ("userUnits", document.UserUnits?.Problem),
         ("acPower", document.AcPower?.Problem),
         ("hyperVFirewall", document.HyperVFirewall?.Problem),
-        ("ufw", document.Ufw?.Problem),
+        ("ufw", document.Ufw?.Problem ?? document.Ufw?.GuestProblem(document.GuestVm?.Network?.Address)),
         ("libvirtNetworks", document.LibvirtNetworks?.Problem),
         ("podmanPrune", document.PodmanPrune?.Problem),
         ("gitHubCliBridge", document.GitHubCliBridge?.Problem),

@@ -15,12 +15,13 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
     private const string Networks = "/1.0/networks";
     private const string AccessLists = "/1.0/network-acls";
     private const string Instances = "/1.0/instances";
+    private const string PersistentSuffix = "-persist";
     private const string AddressKey = IncusIsolation.AddressKey;
     private const string ProtectionKey = "security.protection.delete";
     private const string Device = IncusIsolation.Device;
 
     private readonly IncusClient _client = new(programs);
-    private readonly IncusIsolation _isolation = new(guest.Network.Bridge, settings.Acl);
+    private readonly IncusIsolation _isolation = new(guest.Network.Bridge, settings.Acl, settings.Pool, guest.Name + PersistentSuffix, guest.Storage.PersistentMount);
 
     /// <inheritdoc />
     public string Title => "Incus";
@@ -40,7 +41,7 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
         ? $"guestVm.incus.fingerprint is not declared, so the server of {settings.Image} decides which image the guest gets. Declare the SHA-256 of an image to pin it."
         : null;
 
-    private string PersistentVolume => guest.Name + "-persist";
+    private string PersistentVolume => guest.Name + PersistentSuffix;
 
     /// <inheritdoc />
     public async Task<bool> HasStorage(CancellationToken cancellationToken) =>

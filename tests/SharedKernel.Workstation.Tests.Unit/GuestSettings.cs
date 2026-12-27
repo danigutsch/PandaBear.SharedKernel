@@ -44,7 +44,7 @@ internal static class GuestSettings
             "cloudInit": "files/cloud-init.yaml",
             "includes": [{ "variable": "vendorKey", "source": "files/vendor.asc", "sha256": "SHA256", "indent": 2 }]
           },
-          "access": { "directory": "~/.secrets/sandbox-vm" },
+          "access": { "directory": "~/.config/sandbox-vm" },
           "token": { "repositories": ["example-repo"], "permissions": { "contents": "write", "metadata": "read" }, "guestFile": "/persist/worker/token" },
           "incus": { "image": "images:debian/13/cloud", "pool": "sandbox", "acl": "sandbox" }
         }

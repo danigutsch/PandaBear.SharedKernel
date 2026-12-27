@@ -43,6 +43,16 @@ internal sealed class GuestProxyFiles(string name)
         "http_access deny literal",
         "http_access deny !allowed",
         "http_access deny !tls",
+
+        // WHY: The name server decides where an allowed name leads, and squid can reach what the guest must not. squid takes a failed lookup as no
+        // match, so the last rule asks for a match to refuse a name without an address.
+        $"acl bridge dst {network.Range}",
+        "acl local dst 0.0.0.0/32 0.0.0.1-0.255.255.255 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16",
+        "acl local dst ::/128 ::1/128 fc00::/7 fe80::/10",
+        "acl resolved dst all",
+        "http_access deny bridge",
+        "http_access deny local",
+        "http_access deny !resolved",
         "http_access allow CONNECT",
         "http_access deny all",
         "cache deny all",

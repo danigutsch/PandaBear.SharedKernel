@@ -114,6 +114,7 @@ public sealed class WorkstationSteps
         Required(_configuration.Ufw, "ufw"), Privileged("ufw", accountCanRead: false))
     {
         SystemRoot = _host.SystemRoot,
+        GuestBridge = _configuration.GuestVm?.Network.Bridge,
     };
 
     /// <summary>Creates the step of <c>sshListener</c>.</summary>

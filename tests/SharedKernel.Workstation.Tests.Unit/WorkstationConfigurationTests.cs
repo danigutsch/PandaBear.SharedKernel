@@ -240,6 +240,7 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "userUnits": { "units": [null] } }""", "$.userUnits.units[0]")]
     [InlineData("""{ "version": 1, "ufw": { "rules": [null] } }""", "$.ufw.rules[0]")]
     [InlineData("""{ "version": 1, "ufw": { "rules": [{ "port": "x", "action": "allow" }] } }""", "$.ufw.rules[0].port must be")]
+    [InlineData("""{ "version": 1, "ufw": { "rules": [{ "port": "53/udp", "action": "allow", "interface": "sandboxbr0" }] } }""", "interface")]
     [InlineData("""{ "version": 1, "acPower": { "standbySeconds": 0, "hibernateSeconds": 0 } }""", "is not valid at $.acPower")]
     [InlineData("""{ "version": 1, "homeFiles": { "files": [{ "source": "../a", "target": "a", "kind": "managed" }] } }""", "$.homeFiles.files[0].source must be")]
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]

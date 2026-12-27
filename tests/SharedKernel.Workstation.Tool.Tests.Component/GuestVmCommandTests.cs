@@ -206,14 +206,14 @@ public sealed class GuestVmCommandTests
         // Assert
         run.ShouldFail(
             ToolExitCodes.NoResult,
-            "~/.secrets/sandbox-vm/known_hosts does not exist, so the SSH host key of the guest is unknown. No token was sent. Run workstation guest-vm apply to record it.");
+            "~/.config/sandbox-vm/known_hosts does not exist, so the SSH host key of the guest is unknown. No token was sent. Run workstation guest-vm apply to record it.");
         host.Requests.ShouldBeEmpty();
     }
 
     [LinuxTheory]
     [InlineData("", "The bridge sandboxbr0 does not exist or has no IPv4 address. No token was sent.")]
     [InlineData("172.30.5.1/24 172.30.6.1/24", "The bridge sandboxbr0 has more than one IPv4 address. No token was sent.")]
-    [InlineData("172.30.6.1/24", "~/.secrets/sandbox-vm/known_hosts has no host key for 172.30.6.10. No token was sent. Run workstation guest-vm apply to record it.")]
+    [InlineData("172.30.6.1/24", "~/.config/sandbox-vm/known_hosts has no host key for 172.30.6.10. No token was sent. Run workstation guest-vm apply to record it.")]
     public async Task The_guest_address_comes_only_from_the_one_address_of_the_bridge(string addresses, string message)
     {
         // Arrange
@@ -261,8 +261,8 @@ public sealed class GuestVmCommandTests
     [LinuxTheory]
     [InlineData("two lines", "must have exactly one line, with an ed25519 key for 172.30.5.10. No token was sent.")]
     [InlineData("malformed", "must have exactly one line, with an ed25519 key for 172.30.5.10. No token was sent.")]
-    [InlineData("no identity", "~/.secrets/sandbox-vm/ssh_ed25519 does not exist. No token was sent.")]
-    [InlineData("shared identity", "~/.secrets/sandbox-vm/ssh_ed25519 must be a file of yours that only you can read and write.")]
+    [InlineData("no identity", "~/.config/sandbox-vm/ssh_ed25519 does not exist. No token was sent.")]
+    [InlineData("shared identity", "~/.config/sandbox-vm/ssh_ed25519 must be a file of yours that only you can read and write.")]
     [InlineData("no ssh", "requires an installed OpenSSH client")]
     public async Task No_token_is_created_while_the_way_to_the_guest_has_a_fault(string fault, string message)
     {
@@ -346,13 +346,14 @@ public sealed class GuestVmCommandTests
     }
 
     [LinuxTheory]
-    [InlineData("""{ "token": "ghs_synthetic", "repository_selection": "selected" }""")]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "read" } }""")]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "read" }, "repository_selection": "all" }""")]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "admin", "metadata": "read" }, "repository_selection": "selected" }""")]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "write" }, "repository_selection": "selected" }""")]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "secrets": "read" }, "repository_selection": "selected" }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "repository_selection": "selected", "repositories": [{ "name": "example-repo" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "read" }, "repositories": [{ "name": "example-repo" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "read" }, "repository_selection": "all", "repositories": [{ "name": "example-repo" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "admin", "metadata": "read" }, "repository_selection": "selected", "repositories": [{ "name": "example-repo" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "write" }, "repository_selection": "selected", "repositories": [{ "name": "example-repo" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "secrets": "read" }, "repository_selection": "selected", "repositories": [{ "name": "example-repo" }] }""")]
     [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write" }, "repository_selection": "selected", "repositories": [{ "name": "other" }] }""")]
+    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "read" }, "repository_selection": "selected" }""")]
     public async Task A_token_that_can_do_more_than_requested_is_not_delivered(string answer)
     {
         // Arrange
@@ -367,7 +368,6 @@ public sealed class GuestVmCommandTests
     }
 
     [LinuxTheory]
-    [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "read" }, "repository_selection": "selected" }""")]
     [InlineData("""{ "token": "ghs_synthetic", "permissions": { "contents": "write", "metadata": "read" }, "repository_selection": "selected", "repositories": [{ "name": "Example-Repo" }] }""")]
     public async Task A_token_that_can_do_no_more_than_requested_is_delivered(string answer)
     {

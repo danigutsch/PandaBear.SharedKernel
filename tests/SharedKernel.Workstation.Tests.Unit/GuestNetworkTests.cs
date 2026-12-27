@@ -121,6 +121,13 @@ public sealed class GuestNetworkTests
             http_access deny literal
             http_access deny !allowed
             http_access deny !tls
+            acl bridge dst 172.30.5.0/24
+            acl local dst 0.0.0.0/32 0.0.0.1-0.255.255.255 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16
+            acl local dst ::/128 ::1/128 fc00::/7 fe80::/10
+            acl resolved dst all
+            http_access deny bridge
+            http_access deny local
+            http_access deny !resolved
             http_access allow CONNECT
             http_access deny all
             cache deny all

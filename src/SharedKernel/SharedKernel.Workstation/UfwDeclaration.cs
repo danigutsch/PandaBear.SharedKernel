@@ -10,6 +10,26 @@ public sealed class UfwDeclaration(IReadOnlyList<UfwRule> rules)
     /// <summary>Gets the rules.</summary>
     public IReadOnlyList<UfwRule> Rules { get; } = rules ?? throw new ArgumentNullException(nameof(rules));
 
+    /// <summary>Returns why a rule does not go with a guest, or <see langword="null"/>. Its section alone decides what comes in on its bridge.</summary>
+    /// <param name="address">The declared address of the bridge with its prefix, or <see langword="null"/>.</param>
+    internal string? GuestProblem(string? address)
+    {
+        if (!Ipv4Range.TryParse(address, out var bridge))
+        {
+            return null;
+        }
+
+        for (var index = 0; index < Rules.Count; index++)
+        {
+            if (Ipv4Range.TryParse(Rules[index].From, out var from) && from.Prefix >= bridge.Prefix && from.Overlaps(bridge))
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"rules[{index}].from is in the network of the bridge of guestVm, which only that section opens.");
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem
     {

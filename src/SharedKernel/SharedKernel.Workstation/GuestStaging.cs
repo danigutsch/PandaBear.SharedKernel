@@ -20,7 +20,13 @@ internal static class GuestStaging
         try
         {
             var file = Path.Join(directory, "content");
-            await File.WriteAllBytesAsync(file, content, cancellationToken).ConfigureAwait(false);
+            FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = HomeFileModes.OwnerOnly };
+            FileStream stream = new(file, options);
+            await using (stream.ConfigureAwait(false))
+            {
+                await stream.WriteAsync(content, cancellationToken).ConfigureAwait(false);
+            }
+
             await use(file).ConfigureAwait(false);
         }
         finally

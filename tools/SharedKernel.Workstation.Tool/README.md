@@ -116,7 +116,7 @@ dotnet workstation cpu-packages apply --allow-elevation
 dotnet workstation guest-vm plan --allow-elevation
 dotnet workstation guest-vm apply --allow-elevation
 dotnet workstation guest-vm token
-dotnet workstation guest-vm token --credentials /home/example/.secrets/github-app
+dotnet workstation guest-vm token --credentials /home/example/.config/github-app
 dotnet workstation guest-vm connect sandboxbr0 172.30.5.10 22
 dotnet workstation podman prune
 dotnet workstation podman prune --force
@@ -503,7 +503,7 @@ error. Every section is optional, and a command fails when its section is missin
         }
       ]
     },
-    "access": { "directory": "~/.secrets/sandbox-vm" },
+    "access": { "directory": "~/.config/sandbox-vm" },
     "token": {
       "repositories": ["example-repo"],
       "permissions": { "contents": "write", "metadata": "read" },
@@ -561,9 +561,9 @@ error. Every section is optional, and a command fails when its section is missin
 | `guestVm.provider`, `name`, `cpus`, `memory` | `provider` is `incus`, the only one. Sizes are whole gibibytes, such as `8GiB`. |
 | `guestVm.storage` | `rootSize` is the disk of the system, and `persistentMount` the directory in the guest that survives when the guest is created again. Exactly one of two says where the disks are: `volume` is a logical volume that the command creates in an existing volume group and encrypts, and `source` an existing block device below `/dev` that nothing uses and that has no signature, which the command does not encrypt. `keyFile` is a file in a directory below `/etc`, and not in a place that `systemFiles` refuses. |
 | `guestVm.network` | `bridge` has at most 15 characters. `address` is a private address with `/24` for a new bridge; without it the provider chooses one. `guestHostNumber` (default: 10) is the last number of the address of the guest. |
-| `guestVm.proxy` | The `port` of the proxy, and the only domains that the guest reaches, on port 443. `*.` before a name allows its subdomains too. `domainFiles` takes more from a property of a JSON file below the root. |
+| `guestVm.proxy` | The `port` of the proxy, and the only domains that the guest reaches, on port 443. `*.` before a name allows its subdomains and the name itself. The list cannot stop a guest that speaks another protocol, or names another server in TLS, on port 443 of an allowed host. `domainFiles` takes more from a property of a JSON file below the root. |
 | `guestVm.guest` | `user` is the account that the host logs in to, `cloudInit` a [template](#cloud-init-data) below the root, `sshPort` (default: 22) the port of its SSH server, and `firstBootMinutes` (default: 5) how long an apply waits for the first start. Each of `includes` puts a file below the root in the place of `variable`, only with exactly this `sha256`, with `indent` spaces before each line; with `isTemplate` the built-in variables work in the file too. |
-| `guestVm.access.directory` | A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
+| `guestVm.access.directory` | Required, without a default. A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
 | `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
 | `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
 
@@ -1110,7 +1110,7 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
 | `volume` | `/usr/sbin/lvs`, `/usr/sbin/lvcreate`, `/usr/sbin/cryptsetup`, `/usr/sbin/wipefs` |
 | `storage` | `/usr/bin/incus`, `/usr/sbin/zpool`, `/usr/sbin/wipefs` |
 | `firewall` | `/usr/sbin/ufw`, which the [`ufw`](#usage) command enables |
-| `proxy` | `/usr/sbin/squid` |
+| `proxy` | `/usr/sbin/squid` of version 5 or later, because the [release notes](https://www.squid-cache.org/Versions/v5/RELEASENOTES.html) of version 5 make the rule `CONNECT` a built-in one |
 | `key` | `/usr/bin/ssh-keygen` |
 
 - **Encrypted volume.** Root creates the key of the volume, and the key never leaves root. The command formats only a volume that the same run created
@@ -1122,14 +1122,19 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
   mount uses it, and that it has no signature.
 - **Bridge.** A bridge that exists keeps its address, and everything else follows from that address. A new one needs a range that no route touches. A route of another
   interface inside the range takes traffic away from the bridge and stops the run. A wider route, such as that of a VPN, is only a note. The two
-  halves `0.0.0.0/1` and `128.0.0.0/1` count as the default route. The command reads the routes of every table. The new bridge has no address translation, no routing,
+  halves `0.0.0.0/1` and `128.0.0.0/1` count as the default route. The command reads the routes of every table, but it does not report a default route in another table than `main`. The new bridge has no address translation, no routing,
   no IPv6 address, and no name server.
-- **Present bridge or guest.** The command compares the isolation of a bridge and a guest that exist with that of new ones: the settings of the bridge, the network
-  rules, default actions, and address filters of the guest, a further network device, and a profile. A difference stops the run and is named, and the command does not change it.
-- **Firewall.** ufw must be active, because the network of the host is open without it. The two ufw rules follow from the bridge and the port of the proxy: DHCP and the proxy. They need no entry in `ufw`. The provider refuses
-  everything else between the guest and the network, and the command sets its rules back to exactly two.
+- **Present bridge or guest.** The command compares the isolation of a bridge and a guest that exist with that of new ones: the settings of the bridge with
+  its network rules and tunnels, and of the guest the network rules, the default actions, the address filters, the profiles, and every setting that starts with `raw.`. A guest has only the
+  network device and the three disks that this command gives it. A difference stops the run and is named, and the command does not change it.
+- **Firewall.** ufw must be active, because the network of the host is open without it. Three ufw rules follow from the bridge and the port of the proxy: they allow DHCP and
+  the proxy, and refuse everything else that comes in on the bridge. The command puts them before every rule that could let the guest in, also before one like `ufw allow 53`, and
+  puts them back when such a rule comes first later. They need no entry in `ufw`, and that section leaves the bridge to them.
+- **Network rules.** The provider refuses everything else between the guest and the network, and the command sets its rules back to exactly two. The provider always lets the
+  guest ask the host for DNS and DHCP, whatever the rules say, so only ufw keeps the guest from a name server on the host.
 - **Proxy.** It runs as its own unit, `guest-<name>-proxy.service`. The unit `squid.service` of the package, which would listen on every address, is turned off.
-  It allows only names: a request for an IP address is refused, and squid looks up no name for an address. The unit can write only to the directories of squid.
+  It allows only names: a request for an IP address is refused, and squid looks up no name for an address. It also refuses an
+  allowed name that leads to a loopback, private, shared, or link-local address or into the network of the bridge, and a name that has no address. The unit can write only to the directories of squid.
   The access log in `/var/log/squid` grows with every request of the guest, so set up its rotation. A rotation that comes with squid does not signal this unit.
 - **Guest.** It is protected against deletion only after it started. A guest without that protection is one whose creation stopped, and the
   command says how to delete it. A changed image, size, or cloud-init file does not change a guest that exists.
@@ -1163,7 +1168,8 @@ hour, so run the command from a timer. It needs no `sudo`. `--credentials` names
 
 - No token is created before everything that the delivery needs is checked: exactly one recorded host key, the private key, the program of SSH, one IPv4 address of the
   bridge, and a guest that answers. The two files of the GitHub App must be files of the account, no links, that nobody else can read.
-- A token is not sent when GitHub says that it can reach more repositories or do more than the section declares.
+- A token is not sent when GitHub does not list its repositories, or says that it can reach more repositories or do more than the section declares. The command does not
+  revoke such a token, which expires within an hour.
 - SSH reads no configuration file, uses only the key and the record of `access.directory`, and connects through `guest-vm connect`.
 - The token is never an argument, a message, or a file of the host. SSH passes it on standard input to a program in the guest, which writes a new file with mode `0600` and
   renames it when the whole token arrived, so a reader never sees a part of it.
@@ -1192,6 +1198,7 @@ sudo incus network acl delete sandbox
 sudo systemctl disable --now guest-sandbox-proxy.service
 sudo ufw delete allow in on sandboxbr0 to any port 67 proto udp
 sudo ufw delete allow in on sandboxbr0 to any port 3128 proto tcp
+sudo ufw delete deny in on sandboxbr0
 sudo cryptsetup close sandbox-vm
 sudo wipefs --all /dev/vg0/sandbox
 sudo lvremove vg0/sandbox
@@ -1212,6 +1219,8 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | The network rules have the compared form | `sudo incus query /1.0/network-acls/sandbox` | One rule in `egress` and one in `ingress` |
 | Only allowed domains are reachable | In the guest, `curl` for an allowed and for another domain | Only the first works |
 | A name of an address opens nothing | In the guest, `curl --proxy http://172.30.5.1:3128 https://<address>` for an address whose PTR record is an allowed name | 403 from the proxy, and no query for the PTR record |
+| An allowed name with a local address opens nothing | Point an allowed name to `127.0.0.1` in `/etc/hosts` of the host, restart the unit of the proxy, then use `curl` for it in the guest | 403 from the proxy. Remove the line afterwards |
+| The guest reaches no name server on the host | `sudo ufw allow 53`, an apply, then in the guest a DNS query to `172.30.5.1` | No answer, and `sudo ufw status numbered` lists the three rules of the bridge first. Delete the rule afterwards |
 | The restricted unit of the proxy starts | `systemctl show guest-sandbox-proxy.service -p ActiveState -p ProtectSystem`, and the access log after a request | `active` and `strict`, and a new line in the log |
 | Changed network rules reach a running guest | Add a rule with `sudo incus network acl rule add`, then run an apply | The rule is gone without a restart of the guest |
 | The state of the first start is readable | `sudo incus exec sandbox -- cloud-init status --long` | `status: done`, or `extended_status` beside `status: error` |
@@ -1226,7 +1235,8 @@ The tests use stand-ins for every program of the host. Check these on the first 
 - `power` never selects another power scheme, and stops when another one becomes active.
 - `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
   this again before each write. An existing rule with other settings stops it before the first change.
-- `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule. An earlier rule
+- `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule, and leaves the rules
+  for the bridge of a declared [`guestVm`](#guest-vm) to that section: an entry whose `from` is in the network of the bridge is refused. An earlier rule
   that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule
   for the port from anywhere or from an overlapping network. An earlier rule for a range or list with the port, for one interface, for one
   address of the host, or for one port of the source counts too, and so does a row that names the port in a way that the command does not

@@ -26,8 +26,9 @@ public sealed class GuestVmStepsTests
             "incus storage create sandbox zfs source=/dev/mapper/sandbox-vm",
             "incus storage volume create sandbox sandbox-persist",
             "incus network create sandboxbr0 ipv4.address=172.30.5.1/24 ipv4.nat=false ipv4.routing=false ipv6.address=none dns.mode=none raw.dnsmasq=port=0",
-            "ufw allow in on sandboxbr0 to any port 67 proto udp",
-            "ufw allow in on sandboxbr0 to any port 3128 proto tcp",
+            "ufw prepend deny in on sandboxbr0",
+            "ufw prepend allow in on sandboxbr0 to any port 3128 proto tcp",
+            "ufw prepend allow in on sandboxbr0 to any port 67 proto udp",
             "incus network acl create sandbox",
             "systemctl restart guest-sandbox-proxy.service",
             "incus init images:debian/13/cloud sandbox --vm --no-profiles --storage sandbox",
@@ -72,6 +73,7 @@ public sealed class GuestVmStepsTests
         string.Join('\n', host.Commands).ShouldNotContain("#cloud-config", StringComparison.Ordinal);
         host.Command("sh ").Arguments[1].ShouldBe("exec /usr/bin/incus config set \"$1\" cloud-init.user-data - < \"$2\"");
         host.Command("sh ").Arguments[3].ShouldBe("sandbox");
+        host.CloudInitMode.ShouldBe(HomeFileModes.OwnerOnly);
         host.Leftovers.ShouldBeEmpty();
     }
 
@@ -348,6 +350,8 @@ public sealed class GuestVmStepsTests
     [InlineData("raw.dnsmasq", "port=53\u001b[2J", "has the setting raw.dnsmasq 'port=53\\u001B[2J' and not 'port=0'")]
     [InlineData("ipv4.firewall", "false", "has the setting ipv4.firewall 'false' and not ''")]
     [InlineData("bridge.external_interfaces", "eth0", "has the setting bridge.external_interfaces 'eth0' and not ''")]
+    [InlineData("security.acls", "open", "has the setting security.acls 'open' and not ''")]
+    [InlineData("tunnel.site.protocol", "vxlan", "has the setting tunnel.site.protocol 'vxlan' and not ''")]
     public async Task A_present_bridge_that_does_not_isolate_the_guest_stops_the_run(string key, string? value, string problem)
     {
         // Arrange
@@ -379,6 +383,97 @@ public sealed class GuestVmStepsTests
 
         // Assert
         report.BlockedReason("firewall").ShouldBe(problem);
+    }
+
+    [LinuxTheory]
+    [InlineData("53 ALLOW Anywhere", "53 (v6) ALLOW Anywhere (v6)")]
+    [InlineData("Anywhere on sandboxbr0 DENY Anywhere", "53 ALLOW Anywhere")]
+    [InlineData("67/udp on sandboxbr0 ALLOW Anywhere", "53/udp LIMIT 172.16.0.0/12")]
+    [InlineData("53 on sandbox+ ALLOW Anywhere", "Anywhere on sandboxbr0 DENY Anywhere")]
+    public async Task The_guest_is_refused_before_any_rule_that_would_open_the_host_to_it(string first, string second)
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Firewall.AddRange([first, second]);
+
+        // Act
+        var plan = await host.Plan();
+        var apply = await host.Apply();
+        var again = await host.Plan();
+
+        // Assert
+        plan.Step("firewall").Observed.Descriptions().ShouldBe(
+        [
+            "put these ufw rules before every other one: allow in on sandboxbr0 to any port 67 proto udp; allow in on sandboxbr0 to any port 3128 proto tcp; deny in on sandboxbr0",
+        ]);
+        apply.IsComplete.ShouldBeTrue(apply.Problems());
+        host.Firewall[..3].ShouldBe(["67/udp on sandboxbr0 ALLOW Anywhere", "3128/tcp on sandboxbr0 ALLOW Anywhere", "Anywhere on sandboxbr0 DENY Anywhere"]);
+        again.Step("firewall").Observed.Kind.ShouldBe(ObservationKind.Satisfied);
+    }
+
+    [LinuxTheory]
+    [InlineData("22/tcp on eth0 ALLOW Anywhere")]
+    [InlineData("Anywhere DENY 192.0.2.7")]
+    [InlineData("53 ALLOW OUT Anywhere")]
+    [InlineData("53 on sandboxbr0 ALLOW FWD Anywhere")]
+    public async Task A_rule_that_opens_nothing_to_the_guest_may_come_first(string row)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Insert(0, row);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Step("firewall").Observed.Kind.ShouldBe(ObservationKind.Satisfied);
+    }
+
+    [LinuxFact]
+    public async Task An_earlier_rule_for_ipv6_only_is_found_too()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Firewall.Insert(3, "53 (v6) ALLOW Anywhere (v6)");
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Step("firewall").Observed.Kind.ShouldBe(ObservationKind.Changes);
+    }
+
+    [LinuxTheory]
+    [InlineData("Anywhere on sandboxbr0 ALLOW Anywhere")]
+    [InlineData("67/udp on sandboxbr0 DENY Anywhere")]
+    public async Task A_rule_for_the_same_traffic_that_ufw_keeps_instead_stops_the_run(string row)
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Firewall.Add(row);
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("firewall").ShouldBe(
+            $"ufw has the rule '{row}', and it adds no second rule for the same traffic. Delete that rule, and run this command again.");
+        host.Firewall.ShouldBe([row]);
+    }
+
+    [LinuxFact]
+    public async Task A_rule_that_ufw_did_not_put_first_fails_the_run()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Firewall.Add("53 ALLOW Anywhere");
+        host.Answers = static line => line.StartsWith("ufw prepend deny ", StringComparison.Ordinal) ? new ProcessOutput(0, "Skipping inserting existing rule\n") : null;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.FailureOf("firewall").ShouldContain("ufw did not put the rules of the bridge first, so the guest could reach the host.", StringComparison.Ordinal);
     }
 
     [LinuxFact]

@@ -6,6 +6,9 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [Trait(TestTraitNames.CapabilityName, "GuestVm")]
 public sealed class GuestVmDeclarationTests
 {
+    private const string Refusal =
+        ".config/sharedkernel-workstation.json: $.ufw.rules[1].from is in the network of the bridge of guestVm, which only that section opens.";
+
     [Fact]
     public async Task The_synthetic_section_is_valid()
     {
@@ -59,6 +62,8 @@ public sealed class GuestVmDeclarationTests
     [InlineData("guest.includes.0.sha256", "\"abc\"", "guestVm.guest.includes[0].sha256 must be")]
     [InlineData("guest.includes.0.variable", "\"sshKey\"", "guestVm.guest.includes[0].variable must be")]
     [InlineData("access.directory", "\"/tmp/keys\"", "guestVm.access.directory must be")]
+    [InlineData("access.directory", null, "is not valid at $.guestVm.access")]
+    [InlineData("access", null, "is not valid at $.guestVm")]
     [InlineData("token.repositories", "[]", "guestVm.token.repositories must name")]
     [InlineData("token.repositories.0", "\"example/repo\"", "guestVm.token.repositories")]
     [InlineData("token.permissions", "{}", "guestVm.token.permissions must name")]
@@ -84,6 +89,24 @@ public sealed class GuestVmDeclarationTests
 
         // Assert
         problem.ShouldNotBeNull().ShouldContain(message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("172.30.5.0/24", Refusal)]
+    [InlineData("172.30.5.8/29", Refusal)]
+    [InlineData("172.30.0.0/16", null)]
+    [InlineData("172.30.6.0/24", null)]
+    public async Task A_ufw_rule_for_the_network_of_the_bridge_is_refused_with_its_JSON_path(string from, string? expected)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create(
+            $$"""{ "version": 1, "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow" }, { "port": "53/udp", "action": "allow", "from": "{{from}}" }] }, "guestVm": {{GuestSettings.With(string.Empty, null)}} }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBe(expected);
     }
 
     [LinuxTheory]

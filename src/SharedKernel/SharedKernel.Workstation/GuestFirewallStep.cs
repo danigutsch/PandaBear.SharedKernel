@@ -1,9 +1,11 @@
-using System.Globalization;
 using SharedKernel.Convergence;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>Lets the guest ask for its address and reach the proxy through ufw, which must be active. The rules follow from the bridge and the port of the proxy.</summary>
+/// <summary>
+/// Lets the guest ask for its address and reach the proxy through ufw, which must be active, and refuses everything else that comes in on the bridge
+/// before any other rule can allow it.
+/// </summary>
 /// <param name="run">What the steps share.</param>
 internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", run)
 {
@@ -13,7 +15,7 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
     protected override async Task<StepObservation> Plan(CancellationToken cancellationToken)
     {
         Run.Programs.Require(Program);
-        var status = await Run.Programs.Answer("The status of ufw", [Program, "status"], cancellationToken).ConfigureAwait(false);
+        var status = await Status(cancellationToken).ConfigureAwait(false);
         switch (status.Split('\n')[0].TrimEnd())
         {
             case "Status: active":
@@ -25,17 +27,31 @@ internal sealed class GuestFirewallStep(GuestRun run) : GuestStep("firewall", ru
                 return StepObservation.Blocked("ufw printed a status that is not understood.");
         }
 
-        var added = HostProgram.Lines(await Run.Programs.Answer("The list of the ufw rules", [Program, "show", "added"], cancellationToken).ConfigureAwait(false));
-        return StepGuard.Planned([.. Rules().Where(rule => !added.Contains("ufw " + rule, StringComparer.Ordinal)).Select(Add)]);
+        GuestFirewallRules rules = new(Run.Declaration.Network.Bridge, Run.Declaration.Proxy.Port);
+        if (rules.AreFirst(status))
+        {
+            return StepObservation.Satisfied();
+        }
+
+        return rules.Conflict(status) is { } conflict
+            ? StepObservation.Blocked($"ufw has the rule '{UntrustedText.Shown(conflict)}', and it adds no second rule for the same traffic. Delete that rule, and run this command again.")
+            : StepObservation.Changes([Elevated($"put these ufw rules before every other one: {string.Join("; ", rules.Commands)}", async token => await PutFirst(rules, status, token).ConfigureAwait(false))]);
     }
 
-    private IEnumerable<string> Rules()
+    private async Task PutFirst(GuestFirewallRules rules, string status, CancellationToken cancellationToken)
     {
-        var bridge = Run.Declaration.Network.Bridge;
-        yield return $"allow in on {bridge} to any port 67 proto udp";
-        yield return string.Create(CultureInfo.InvariantCulture, $"allow in on {bridge} to any port {Run.Declaration.Proxy.Port} proto tcp");
+        foreach (var arguments in rules.Changes(status))
+        {
+            await Run.Programs.Run("The change of the ufw rules", [Program, .. arguments], cancellationToken).ConfigureAwait(false);
+        }
+
+        // WHY: ufw also succeeds when it skips a rule.
+        if (!rules.AreFirst(await Status(cancellationToken).ConfigureAwait(false)))
+        {
+            throw new InvalidOperationException("ufw did not put the rules of the bridge first, so the guest could reach the host. Check 'sudo ufw status numbered'.");
+        }
     }
 
-    private PlannedChange Add(string rule) => Elevated(
-        $"add the ufw rule: {rule}", async token => await Run.Programs.Run("The change of the ufw rules", [Program, .. rule.Split(' ')], token).ConfigureAwait(false));
+    private async Task<string> Status(CancellationToken cancellationToken) =>
+        await Run.Programs.Answer("The status of ufw", [Program, "status"], cancellationToken).ConfigureAwait(false);
 }

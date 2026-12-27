@@ -14,7 +14,7 @@ internal sealed class GuestTokenScenario : IDisposable
     /// <summary>The token that GitHub returns.</summary>
     public const string Token = "ghs_synthetic";
 
-    private const string Access = ".secrets/sandbox-vm/";
+    private const string Access = ".config/sandbox-vm/";
 
     /// <summary>Creates the host.</summary>
     /// <param name="setting">The path of a setting of the guest that is replaced, or an empty text.</param>

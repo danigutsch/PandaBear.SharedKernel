@@ -87,10 +87,13 @@ internal sealed class GuestScenario : IDisposable
     /// <summary>Gets the cloud-init data that reached the provider.</summary>
     public string? CloudInit { get; private set; }
 
+    /// <summary>Gets the permissions of the file that held the cloud-init data.</summary>
+    public UnixFileMode? CloudInitMode { get; private set; }
+
     /// <summary>Gets the objects of Incus, by their paths.</summary>
     public Dictionary<string, JsonObject> Objects { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Gets the ufw rules.</summary>
+    /// <summary>Gets the rows of <c>ufw status</c>, first those of IPv4 and then those of IPv6.</summary>
     public List<string> Firewall { get; } = [];
 
     /// <summary>Gets the units that run and start with the system.</summary>
@@ -115,7 +118,7 @@ internal sealed class GuestScenario : IDisposable
     public IReadOnlyList<string> Notes { get; private set; } = [];
 
     /// <summary>Gets the path of the directory for the login.</summary>
-    public string Access => Path.Join(_home.Path, ".secrets/sandbox-vm");
+    public string Access => Path.Join(_home.Path, ".config/sandbox-vm");
 
     /// <summary>Returns an answer of <c>cloud-init status</c>.</summary>
     public static ProcessOutput Status(string status, string? extended = null) =>
@@ -192,7 +195,7 @@ internal sealed class GuestScenario : IDisposable
         || line.StartsWith("stat ", StringComparison.Ordinal)
         || line.StartsWith("cryptsetup luksUUID ", StringComparison.Ordinal)
         || line.StartsWith("incus query /", StringComparison.Ordinal)
-        || line.StartsWith("ufw show ", StringComparison.Ordinal)
+        || line.StartsWith("cat ", StringComparison.Ordinal)
         || line == "ufw status"
         || line.StartsWith("timeout ", StringComparison.Ordinal);
 
@@ -279,14 +282,15 @@ internal sealed class GuestScenario : IDisposable
                 return Incus(arguments);
             case "/usr/bin/sh":
                 CloudInit = await File.ReadAllTextAsync(arguments[^1], cancellationToken);
+                CloudInitMode = File.GetUnixFileMode(arguments[^1]);
                 break;
             case "/usr/sbin/ufw" when arguments[0] == "status":
-                return new ProcessOutput(0, FirewallStatus + "\n");
-            case "/usr/sbin/ufw" when arguments[0] == "show":
-                return new ProcessOutput(0, string.Join('\n', Firewall));
+                return new ProcessOutput(0, FirewallStatus + "\n\nTo                         Action      From\n--                         ------      ----\n" + string.Join('\n', Firewall) + "\n");
             case "/usr/sbin/ufw":
-                Firewall.Add(line);
+                ChangeFirewall(arguments[0], arguments[1..]);
                 break;
+            case "/usr/bin/cat" when arguments is ["--", var source]:
+                return new ProcessOutput(0, AsRoot(source, File.ReadAllText));
             case "/usr/bin/systemctl":
                 Switch(arguments);
                 break;
@@ -295,7 +299,8 @@ internal sealed class GuestScenario : IDisposable
                 SetMode(target, (UnixFileMode)Convert.ToInt32(mode, 8));
                 break;
             case "/usr/bin/cp" when arguments is [.., var source, var target]:
-                File.Copy(Path.Join(_system.Path, source), Path.Join(_system.Path, target), overwrite: true);
+                Write(target, AsRoot(source, File.ReadAllText));
+                SetMode(target, Mode(source));
                 break;
             case "/usr/bin/mv" when arguments is ["--force", .., var source, var target]:
                 File.Move(Path.Join(_system.Path, source), Path.Join(_system.Path, target), overwrite: true);
@@ -308,6 +313,36 @@ internal sealed class GuestScenario : IDisposable
         }
 
         return new ProcessOutput(0, string.Empty);
+    }
+
+    /// <summary>Changes the rows as ufw does: it adds no second rule for the same traffic, and succeeds without a change then.</summary>
+    private void ChangeFirewall(string change, string[] rule)
+    {
+        var (action, bridge) = (rule[0].ToUpperInvariant(), rule[3]);
+        var target = rule is [_, _, _, _, "to", "any", "port", var port, "proto", var protocol] ? $"{port}/{protocol}" : "Anywhere";
+        foreach (var family in new[] { string.Empty, " (v6)" })
+        {
+            var (start, end) = ($"{target}{family} on {bridge} ", $" Anywhere{family}");
+            if (change == "delete")
+            {
+                Firewall.Remove(start + action + end);
+            }
+            else if (!Firewall.Any(row => row.StartsWith(start, StringComparison.Ordinal) && row.EndsWith(end, StringComparison.Ordinal)))
+            {
+                var first = family.Length == 0 ? 0 : Firewall.FindIndex(static row => row.Contains("(v6)", StringComparison.Ordinal));
+                Firewall.Insert(first < 0 ? Firewall.Count : first, start + action + end);
+            }
+        }
+    }
+
+    /// <summary>Uses a file of the system that the account may not read.</summary>
+    private string AsRoot(string path, Func<string, string> read)
+    {
+        var mode = Mode(path);
+        SetMode(path, mode | UnixFileMode.UserRead);
+        var content = read(Path.Join(_system.Path, path));
+        SetMode(path, mode);
+        return content;
     }
 
     private void Switch(string[] arguments)
@@ -386,11 +421,17 @@ internal sealed class GuestScenario : IDisposable
                 break;
             case ["init", _, var name, ..]:
                 var guest = Add("instances/" + name);
-                (guest["status"], guest["config"], guest["devices"]) = ("Stopped", new JsonObject { ["volatile.base_image"] = new string('a', 64) }, new JsonObject());
+                (guest["status"], guest["config"], guest["devices"]) = (
+                    "Stopped",
+                    new JsonObject { ["volatile.base_image"] = new string('a', 64) },
+                    new JsonObject { ["root"] = new JsonObject { ["type"] = "disk", ["path"] = "/", ["pool"] = arguments[^1] } });
                 guest["profiles"] = new JsonArray();
                 break;
             case ["start", var name]:
                 Objects[$"{Lists}instances/{name}"]["status"] = "Running";
+                break;
+            case ["config", "device", "set", var name, var device, var setting]:
+                Objects[$"{Lists}instances/{name}"]["devices"]![device]![setting.Split('=')[0]] = Value(setting);
                 break;
             case ["config", "device", "add", var name, var device, var type, .. var settings]:
                 var added = Settings(settings);

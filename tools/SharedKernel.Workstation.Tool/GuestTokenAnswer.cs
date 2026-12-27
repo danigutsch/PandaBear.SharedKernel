@@ -68,7 +68,7 @@ internal sealed class GuestTokenAnswer(HttpMessageHandler inner, IReadOnlyList<s
             var answer = document.RootElement;
             return Text(answer.GetProperty("repository_selection")) == "selected"
                 && answer.GetProperty("permissions").EnumerateObject().All(IsRequested)
-                && (!answer.TryGetProperty("repositories", out var listed) || listed.EnumerateArray().All(IsRequested));
+                && answer.GetProperty("repositories").EnumerateArray().All(IsRequested);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
         {
