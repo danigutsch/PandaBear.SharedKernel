@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Unicode;
 
 namespace SharedKernel.Workstation;
 
@@ -60,6 +61,12 @@ internal static class JsonMembers
     /// <exception cref="InvalidOperationException">The text is something else. The message does not quote it.</exception>
     public static JsonObject Object(ReadOnlyMemory<byte> json, string name)
     {
+        // WHY: The parser accepts such bytes in a text, and writing the text would replace them.
+        if (!Utf8.IsValid(json.Span))
+        {
+            throw new InvalidOperationException($"{name} is not valid UTF-8. It was not changed.");
+        }
+
         try
         {
             if (JsonNode.Parse(json.Span, documentOptions: Strict) is JsonObject settings)

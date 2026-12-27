@@ -595,7 +595,7 @@ The targets `.ssh`, `.ssh/config`, and `.ssh/authorized_keys*` are refused, beca
 that an interrupted run left on a file is removed; any other hard link stops the command.
 
 A file that is no longer declared stays. `merge-json` and `json-settings` do not keep the formatting of an installed
-JSON file that changes, and refuse one with comments.
+JSON file that changes, and refuse one with comments, trailing commas, a byte order mark, or bytes that are not UTF-8.
 
 A line that starts with `home-files: note:` on the error output says something that you should know and that the command does not
 change. It does not change the exit code.
@@ -700,6 +700,23 @@ A source of `json-settings` has the objects `set` and `add`:
 - `add` puts the entries that a list lacks behind the installed ones. An entry that is no longer declared stays: remove it yourself.
 - The command stops when the installed file has another kind of value where the source has an object, or a list in `add`.
 
+After `apply`, this one file has the declared value for each member in `set`, and at least the declared entries in each list in `add`.
+Nothing else in the file is judged or removed, and a member that stays can cancel a declared one. For the
+[settings](https://code.claude.com/docs/en/settings-reference) and the [sandbox](https://code.claude.com/docs/en/sandbox-reference) of
+Claude Code, declare these members in `set`, also with an empty list:
+
+| Member | What an installed value can do |
+| --- | --- |
+| `sandbox.filesystem.allowRead` | It opens a path again that lies in a `denyRead` directory, and a credential path that is hidden by default. |
+| `sandbox.filesystem.disabled` | `true` turns off the file limits, with every `denyRead`. |
+| `sandbox.excludedCommands` | Its commands run outside the sandbox. |
+| `sandbox.allowUnsandboxedCommands` | `true`, also the default, lets the agent ask to run a command outside the sandbox. |
+| `sandbox.credentials.preset` | `none` shows the credential paths that are hidden by default. |
+| `permissions.allow` | A rule can approve a command outside the sandbox without a question. `Edit(...)` adds a path that commands can write to, and `WebFetch(domain:...)` a host that they can reach. A `deny` rule wins over it. |
+
+The project files `.claude/settings.json` and `.claude/settings.local.json`, the managed settings, and `--settings` are other sources, which
+this kind does not see. Claude Code puts all of them above the user settings and joins their lists with yours.
+
 A source of `codex-settings` is one object with the settings themselves, such as `approval_policy`:
 
 ```json
@@ -713,23 +730,46 @@ A source of `codex-settings` is one object with the settings themselves, such as
 ```
 
 - An object becomes a table that replaces the installed one as a whole. Tables in tables are refused.
-- The same settings are removed from every `[profiles.<name>]`, because one there would win. The source cannot have `profiles` itself.
+- The same settings are removed from every `[profiles.<name>]`, because Codex before 0.134.0 reads them there and lets them win. The source
+  cannot have `profiles` itself.
 - Settings stand at the start of the file and tables at its end. Settings that are right stay where they are. All other lines stay,
   with their comments, but a comment beside a replaced setting goes with it.
 - The command finds where each setting starts and ends, and does not check the values of the others. It stops, and names the line, when it
-  cannot tell that for certain, when `profiles` or a profile is an inline table, and when a key has a character as an escape with its number.
+  cannot tell that for certain, when `profiles` or a profile is an inline table, when a key has a character as an escape with its number,
+  and when the file has a control character.
 
-An entry of a list in both kinds can be an object with one of these members:
+The kind covers this one file, such as `.codex/config.toml`, and only the declared settings in it. These can still decide something else:
+
+- The file of a profile. Codex 0.134.0 and later [reads a profile](https://learn.chatgpt.com/docs/config-file/config-advanced) from
+  `~/.codex/<name>.config.toml`, above the user configuration. Declare each such file as its own `codex-settings` entry.
+- The `.codex/config.toml` of a trusted project, and `--config` or another option on the command line, which are above both.
+- `default_permissions` and `[permissions.*]` in the same file, which stay as they are. Codex documents `default_permissions` as an alternative
+  that is [not combined](https://learn.chatgpt.com/docs/config-file/config-reference) with `sandbox_mode`. Declare `default_permissions`
+  instead of `sandbox_mode` when you use it. The tables of `[permissions.*]` have tables in them, so the source cannot have them.
+
+An entry of a list in both kinds can be an object with only one of these members. Anywhere else these names are refused:
 
 | Member | Entries that it stands for |
 | --- | --- |
-| `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. |
-| `$existing` | The path, when it exists. |
-| `$host` | The host that a file below the home directory names, such as one of [`private-files`](#private-files) with the format `raw`. Nothing when the file is missing or empty. The file must be yours alone, with the permissions `0600`, and hold one exact DNS name. |
+| `$repositories` | The Git repositories in `below`, a path below the home directory, as absolute paths. `depth` is the number of levels, from 1 to 5 (default: 1). `except` has names of directories to leave out with their content. `entries` has paths in each repository to return instead of the repository. With `existing`, a path that does not exist is left out. Hidden directories, links, and worktrees do not count. Without `entries`, a repository in another one is not found. |
+| `$existing` | The path, when it exists. It must be absolute, such as `{{home}}/.ssh`; `~` is refused. |
+| `$host` | The host that a file below the home directory names, such as one of [`private-files`](#private-files) with the format `raw`. Nothing when the file is missing or empty. The file must be yours alone, and hold one exact DNS name. It needs the permissions `0600`, or on Windows an access list with only your account. No other account, except on Windows administrators and the system, may be able to change the directories on the way. |
 
-A repository that is created later needs another `apply`. For the Git settings in the environment of Claude Code, use
-[`dotnet sandbox settings`](../SharedKernel.Sandbox.Tool/README.md#settings) on the same file, without its `allowedDomains` and
-`removeUndeclaredAccess`: it would remove the entry of `$host`.
+`$repositories` stops the command in these cases:
+
+- An entry leads through a symbolic link, or `below` does.
+- The path of a repository has a control character or one of `*`, `?`, `[`, `]`, `{`, and `}`, because the agent reads it as a pattern.
+- Another account can change a directory that is searched, or one between it and the home directory. Its group may not write to it either.
+  On Windows only the searched directories are checked, and administrators and the system may change them.
+- There are more than 500 repositories.
+
+A repository that is created later needs another `apply`.
+
+[`dotnet sandbox settings`](../SharedKernel.Sandbox.Tool/README.md#settings) can write the same file of Claude Code. Give each member one
+owner: declare the `GIT_CONFIG_*` entries of `env` only there, with `gitConfiguration`, and everything in `sandbox` and `permissions` only
+here. Its `settings` then have only `target`, `gitConfiguration`, and `"environment": false`. Its `deniedReadPaths` always go into
+`sandbox.filesystem.denyRead`, so declare that list in `add` here: a list in `set` would remove them. Its `removeUndeclaredAccess` would
+remove the entry of `$host`.
 
 ### Windows Terminal
 

@@ -24,7 +24,10 @@ internal static class AgentHost
             throw new InvalidOperationException("The source must name the file of a host by a path below the home directory.");
         }
 
-        var installed = await HomeWrite.Observe(new HomeDescent(home, RepositoryPath.Parse(file), AllowsGroupWrite: true), cancellationToken).ConfigureAwait(false);
+        HomeDescent descent = new(home, RepositoryPath.Parse(file), AllowsGroupWrite: false);
+        var installed = OperatingSystem.IsWindows()
+            ? await ReadPrivate(descent, cancellationToken).ConfigureAwait(false)
+            : await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
         if (installed is null)
         {
             return null;
@@ -39,6 +42,16 @@ internal static class AgentHost
         return host.Length == 0 ? null
             : IsHost(host) ? host.ToLowerInvariant()
             : throw new InvalidOperationException($"{file} must hold one exact DNS name with a dot, and nothing else.");
+    }
+
+    /// <summary>Reads the file with the checks of a private file, which needs no change when it has its own content.</summary>
+    private static async Task<InstalledFile?> ReadPrivate(HomeDescent descent, CancellationToken cancellationToken)
+    {
+        PrivateWrite file = new(EngineFileAccess.Current(), descent);
+        var installed = await file.Observe(cancellationToken).ConfigureAwait(false);
+        return installed is null || file.Plan(installed, installed.Content) is null
+            ? installed
+            : throw new InvalidOperationException($"{descent.Target} must give no other account access.");
     }
 
     /// <summary>Reports whether a text is one name. A pattern would let the agent reach more than the one host.</summary>

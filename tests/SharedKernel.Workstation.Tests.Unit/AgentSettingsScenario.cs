@@ -5,9 +5,10 @@ namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>A home directory with repositories below <c>repos</c>, and one settings file of an agent.</summary>
 /// <param name="kind">The kind of the settings file.</param>
-internal sealed class AgentSettingsScenario(string kind) : IDisposable
+/// <param name="target">The settings file below the home directory.</param>
+internal sealed class AgentSettingsScenario(string kind, string target = AgentSettingsScenario.Target) : IDisposable
 {
-    /// <summary>The settings file below the home directory.</summary>
+    /// <summary>The usual settings file below the home directory.</summary>
     public const string Target = ".agent/settings";
 
     /// <summary>The file that names a host, below the home directory.</summary>
@@ -26,7 +27,15 @@ internal sealed class AgentSettingsScenario(string kind) : IDisposable
     /// <summary>Writes the installed settings.</summary>
     public AgentSettingsScenario WithInstalled(string content)
     {
-        Home.WithInstalled(Target, content);
+        Home.WithInstalled(target, content);
+        return this;
+    }
+
+    /// <summary>Writes the bytes of the installed settings.</summary>
+    public AgentSettingsScenario WithInstalled(byte[] content)
+    {
+        WithInstalled(string.Empty);
+        File.WriteAllBytes(Home.PathOf(target), content);
         return this;
     }
 
@@ -49,14 +58,14 @@ internal sealed class AgentSettingsScenario(string kind) : IDisposable
 
     /// <summary>Creates the step with the variable <c>repositories</c>.</summary>
     public HomeFilesStep Step() => Home.Step(new HomeFilesDeclaration(
-        [new HomeFile("source", Target, kind)], new Dictionary<string, string> { ["repositories"] = "repos" }));
+        [new HomeFile("source", target, kind)], new Dictionary<string, string> { ["repositories"] = "repos" }));
 
     /// <summary>Applies the step and returns the settings.</summary>
     public async Task<string> Apply()
     {
         var report = await StepRun.Apply(Step());
         report.IsComplete.ShouldBeTrue(report.Steps[0].Observed.Reason ?? report.Failure());
-        return Home.Installed(Target);
+        return Home.Installed(target);
     }
 
     /// <summary>Applies the step and returns the settings as JSON.</summary>

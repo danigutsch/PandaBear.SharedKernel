@@ -28,6 +28,11 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
         JsonObject resolved = [];
         foreach (var (name, value) in declared)
         {
+            if (name is Existing or Host or Repositories)
+            {
+                throw new InvalidOperationException($"The source can have {name} only as the one member of an object in a list.");
+            }
+
             resolved[name] = await Value(value, cancellationToken).ConfigureAwait(false);
         }
 
@@ -60,15 +65,16 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
 
     private async Task<IEnumerable<JsonNode?>> Entry(JsonNode? declared, CancellationToken cancellationToken)
     {
-        var value = await Value(declared, cancellationToken).ConfigureAwait(false);
-        if (value is not JsonObject { Count: 1 } members || members.First() is not { Key: ['$', ..] } entry)
+        if (declared is not JsonObject { Count: 1 } members || members.First() is not { Key: ['$', ..] name } member)
         {
-            return [value];
+            return [await Value(declared, cancellationToken).ConfigureAwait(false)];
         }
+
+        KeyValuePair<string, JsonNode?> entry = new(name, await Value(member.Value, cancellationToken).ConfigureAwait(false));
 
         IEnumerable<string> found = entry.Key switch
         {
-            Existing => Text(entry) is var path && Path.Exists(path) ? [path] : [],
+            Existing => AbsolutePath(entry) is var path && Path.Exists(path) ? [path] : [],
             Host => await AgentHost.Read(home, Text(entry), cancellationToken).ConfigureAwait(false) is { } host ? [host] : [],
             Repositories => Search(entry.Value).Find(home),
             _ => throw new InvalidOperationException($"The source has an entry with an unknown name. The names are {Existing}, {Host}, and {Repositories}."),
@@ -79,6 +85,10 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
     private static string Text(KeyValuePair<string, JsonNode?> entry) => entry.Value is JsonValue value && value.TryGetValue<string>(out var text)
         ? text
         : throw new InvalidOperationException($"The source must have a text for {entry.Key}.");
+
+    private static string AbsolutePath(KeyValuePair<string, JsonNode?> entry) => Text(entry) is var path && Path.IsPathFullyQualified(path)
+        ? path
+        : throw new InvalidOperationException($$$"""The source must have an absolute path for {{{entry.Key}}}, such as {{home}}/.example.""");
 
     private static RepositorySearch Search(JsonNode? declared)
     {

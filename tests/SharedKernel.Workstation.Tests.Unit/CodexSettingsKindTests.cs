@@ -1,3 +1,5 @@
+using System.Runtime.Versioning;
+
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests what the kind <c>codex-settings</c> replaces in a TOML file, and that everything else stays.</summary>
@@ -91,6 +93,9 @@ public sealed class CodexSettingsKindTests
     [InlineData("profiles.a.sandbox_mode = \"danger-full-access\"\n")]
     [InlineData("[profiles]\na.sandbox_mode = \"danger-full-access\"\n")]
     [InlineData("[profiles.a.sandbox_workspace_write.nested]\nx = 1\n")]
+    [InlineData("[[profiles.a.sandbox_workspace_write]]\nnetwork_access = false\n")]
+    [InlineData("sandbox_mode = \"workspace-write\"\nsandbox_mode = \"danger-full-access\"\n")]
+    [InlineData("[sandbox_workspace_write.nested]\nx = 1\n[sandbox_workspace_write]\nnetwork_access = false\n")]
     [InlineData("[profiles.a]\n\"approval_policy\" = '''\nnever\n'''\n")]
     public async Task Every_spelling_of_a_declared_setting_is_removed(string installed)
     {
@@ -211,6 +216,17 @@ public sealed class CodexSettingsKindTests
     [InlineData("[[a]\n", 1)]
     [InlineData("[a] secret-value\n", 1)]
     [InlineData("\n\"sandbox\\u005fmode\" = \"secret-value\"\n", 2)]
+    [InlineData("\"sandbox\\x5fmode\" = \"secret-value\"\n", 1)]
+    [InlineData("\"sandbox\\U0000005fmode\" = \"secret-value\"\n", 1)]
+    [InlineData("[[a] ]\n", 1)]
+    [InlineData("\"\"\"secret-value\"\"\" = 1\n", 1)]
+    [InlineData("a = [1}\n", 1)]
+    [InlineData("a = 1 2\n", 1)]
+    [InlineData("a = 2026-01-02 03:04:05 6\n", 1)]
+    [InlineData("a = 1\u0001\n", 1)]
+    [InlineData("a = 1 # secret-value\u007f\n", 1)]
+    [InlineData("ok = 1\n# mine\rsandbox_mode = \"secret-value\"\n", 2)]
+    [InlineData("a = 1\r", 1)]
     [InlineData("profiles = { a = { sandbox_mode = \"secret-value\" } }\n", 1)]
     [InlineData("[profiles]\na = { sandbox_mode = \"secret-value\" }\n", 2)]
     [InlineData("[[profiles]]\nsandbox_mode = \"secret-value\"\n", 1)]
@@ -250,5 +266,52 @@ public sealed class CodexSettingsKindTests
 
         // Assert
         observation.Reason.ShouldNotBeNull().ShouldContain("The source", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_file_of_a_profile_is_a_target_like_any_other()
+    {
+        // Arrange
+        const string target = ".codex/example.config.toml";
+        using AgentSettingsScenario agent = new(Kind, target);
+        agent.Declaring("""{"approval_policy":"on-request"}""").WithInstalled("model = \"x\"\napproval_policy = \"never\"\n");
+
+        // Act
+        var settings = await agent.Apply();
+
+        // Assert
+        settings.ShouldBe("approval_policy = \"on-request\"\nmodel = \"x\"\n");
+    }
+
+    [Fact]
+    public async Task A_plan_changes_nothing()
+    {
+        // Arrange
+        const string installed = "sandbox_mode = \"read-only\"\n";
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Source).WithInstalled(installed);
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Descriptions().ShouldBe([$"update {AgentSettingsScenario.Target}"]);
+        agent.Home.Installed(AgentSettingsScenario.Target).ShouldBe(installed);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task The_settings_are_for_the_owner_only()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Source);
+        agent.Home.WithInstalled(AgentSettingsScenario.Target, "model = 1\n", HomeFileModes.OwnerOnly | UnixFileMode.GroupRead);
+
+        // Act
+        _ = await agent.Apply();
+
+        // Assert
+        agent.Home.ModeOf(AgentSettingsScenario.Target).ShouldBe(HomeFileModes.OwnerOnly);
     }
 }

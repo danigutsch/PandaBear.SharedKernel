@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 using static SharedKernel.Workstation.Tests.Unit.AgentSettingsScenario;
 
 namespace SharedKernel.Workstation.Tests.Unit;
@@ -247,6 +248,10 @@ public sealed class JsonSettingsKindTests
     [InlineData("""{"set":[]}""")]
     [InlineData("""{"set":{"a":[{"$other":"x"}]}}""")]
     [InlineData("""{"set":{"a":[{"$existing":1}]}}""")]
+    [InlineData("""{"set":{"a":[{"$existing":"~/x"}]}}""")]
+    [InlineData("""{"set":{"a":[{"$existing":"relative"}]}}""")]
+    [InlineData("""{"set":{"a":[{"$host":"example-host","note":1}]}}""")]
+    [InlineData("""{"set":{"a":{"$repositories":{"below":"repos"}}}}""")]
     [InlineData("""{"set":{"a":[{"$host":"../outside"}]}}""")]
     [InlineData("""{"set":{"a":[{"$repositories":{"below":"../outside"}}]}}""")]
     [InlineData("""{"set":{"a":[{"$repositories":{"below":"repos","entries":["../../outside"]}}]}}""")]
@@ -256,6 +261,7 @@ public sealed class JsonSettingsKindTests
     [InlineData("""{"set":{"a":["{{undeclared}}"]}}""")]
     [InlineData("""{"add":{"a":true}}""")]
     [InlineData("""{"set":{"a":1,"a":2}}""")]
+    [InlineData("""{"Set":{"a":1}}""")]
     [InlineData("[]")]
     public async Task A_source_with_another_shape_blocks_the_step(string source)
     {
@@ -277,6 +283,8 @@ public sealed class JsonSettingsKindTests
     [InlineData("""{"a":{"b":"secret-value"}}""")]
     [InlineData("""{"a":{"b":[]},"a":"secret-value"}""")]
     [InlineData("secret-value")]
+    [InlineData("""{"a":{"b":[]} /* secret-value */}""")]
+    [InlineData("""{"a":{"b":[]},"c":"secret-value",}""")]
     public async Task Installed_settings_with_another_shape_stay_and_are_not_quoted(string installed)
     {
         // Arrange
@@ -291,5 +299,304 @@ public sealed class JsonSettingsKindTests
         reason.ShouldContain("The installed file", StringComparison.Ordinal);
         reason.ShouldNotContain("secret-value", StringComparison.Ordinal);
         agent.Home.Installed(Target).ShouldBe(installed);
+    }
+
+    [Theory]
+    [InlineData("\ufeff{\"a\":1}")]
+    [InlineData("""{"a":"secret-value \ud800"}""")]
+    public async Task Installed_settings_that_a_rewrite_would_change_block_the_step(string installed)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"b":1}}""").WithInstalled(installed);
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Blocked);
+        observation.Reason.ShouldNotBeNull().ShouldNotContain("secret-value", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Installed_settings_with_invalid_bytes_stay()
+    {
+        // Arrange
+        byte[] installed = [.. """{"a":" """u8.TrimEnd((byte)' '), 0xFF, .. "\"}"u8];
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"b":1}}""").WithInstalled(installed);
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain("The installed file is not valid UTF-8", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(64, ObservationKind.Changes)]
+    [InlineData(65, ObservationKind.Blocked)]
+    public async Task Installed_settings_can_be_nested_up_to_a_limit(int depth, ObservationKind expected)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"b":1}}""").WithInstalled("{\"a\":" + new string('[', depth - 1) + new string(']', depth - 1) + "}");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Numbers_keep_their_text_and_names_their_case()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"sandbox":{"enabled":true}}}""").WithInstalled("""{"n":[1.0,1e400,12345678901234567890123],"Sandbox":{"enabled":false}}""");
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        settings.ToJsonString().ShouldBe("""{"n":[1.0,1e400,12345678901234567890123],"Sandbox":{"enabled":false},"sandbox":{"enabled":true}}""");
+    }
+
+    [Fact]
+    public async Task A_declared_value_replaces_an_installed_object()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"a":true}}""").WithInstalled("""{"a":{"b":1}}""");
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        settings.ToJsonString().ShouldBe("""{"a":true}""");
+    }
+
+    [Fact]
+    public async Task A_declared_object_does_not_replace_an_installed_value()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"a":{"b":1}}}""").WithInstalled("""{"a":true}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldBe($"{Target}: The installed file has another kind of value for a than the source. It was not changed.");
+    }
+
+    [Fact]
+    public async Task Without_entries_a_repository_is_not_searched()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        var outer = agent.Repository("repos/outer");
+        _ = agent.Repository("repos/outer/inner");
+        agent.Declaring("""{"set":{"allowWrite":[{"$repositories":{"below":"repos","depth":2}}]}}""");
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        Texts(settings["allowWrite"]).ShouldBe([outer]);
+    }
+
+    [SymbolicLinkFact]
+    public async Task A_link_in_a_repository_blocks_with_the_name_of_the_repository()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        var repository = agent.Repository("repos/first");
+        Directory.CreateSymbolicLink(Path.Join(repository, ".git", "linked"), agent.Home.Home);
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos","entries":[".git/linked"]}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldEndWith("first has a symbolic link at .git/linked, which is not followed.", StringComparison.Ordinal);
+    }
+
+    [SymbolicLinkFact]
+    public async Task A_link_to_the_searched_directory_blocks_the_step()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository("elsewhere/first");
+        Directory.CreateSymbolicLink(agent.Home.PathOf("repos"), agent.Home.PathOf("elsewhere"));
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos"}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain("Symbolic links are not followed", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("a*", "a*")]
+    [InlineData("a?", "a?")]
+    [InlineData("a[1", "a[1")]
+    [InlineData("a]", "a]")]
+    [InlineData("a{1", "a{1")]
+    [InlineData("a}", "a}")]
+    [InlineData("a\u001b", "a\\u001B")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_repository_whose_name_would_be_a_pattern_blocks_the_step(string name, string shown)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository($"repos/{name}");
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos"}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain(
+            $"repos/{shown} has a control character or one of * ? [ ] {{ }} in its path", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(500, ObservationKind.Changes)]
+    [InlineData(501, ObservationKind.Blocked)]
+    public async Task The_number_of_repositories_has_a_limit(int count, ObservationKind expected)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        foreach (var number in Enumerable.Range(0, count))
+        {
+            Directory.CreateDirectory(agent.Home.PathOf($"repos/{number}/.git"));
+        }
+
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos"}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(expected);
+    }
+
+    [UnixTheory]
+    [InlineData("repos", UnixFileMode.GroupWrite)]
+    [InlineData("repos/group", UnixFileMode.OtherWrite)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_searched_directory_that_another_account_can_change_blocks_the_step(string directory, UnixFileMode mode)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository("repos/group/first");
+        File.SetUnixFileMode(agent.Home.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | mode);
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos","depth":2}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain(
+            $"{directory} must belong to the running account or root, and neither its group nor others may write to it.", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_host_file_below_a_directory_that_the_group_can_change_is_refused()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Domains).WithHost("forge.example.test");
+        File.SetUnixFileMode(Path.GetDirectoryName(agent.Home.PathOf(HostFile))!, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain("no other account may write to it", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_host_file_with_a_second_name_is_refused()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Domains).WithHost("forge.example.test");
+        File.CreateHardLink(agent.Home.PathOf("second"), agent.Home.PathOf(HostFile));
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain("several names (hard links)", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_of_another_account_is_refused()
+    {
+        // Arrange
+        Action check = static () => InstalledFile.Require(isOwned: false, hasOtherNames: false);
+
+        // Act
+        var exception = check.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("belongs to another account", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData(63, 61, null)]
+    [InlineData(64, 1, "must hold one exact DNS name")]
+    [InlineData(63, 62, "must hold one exact DNS name")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_host_has_labels_and_a_name_of_limited_length(int label, int last, string? problem)
+    {
+        // Arrange
+        var full = new string('a', 63);
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Domains).WithHost($"{new string('a', label)}.{full}.{full}.{new string('b', last)}");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        var reason = observation.Reason ?? string.Empty;
+        reason.ShouldContain(problem ?? string.Empty, StringComparison.Ordinal);
+        observation.Kind.ShouldBe(problem is null ? ObservationKind.Changes : ObservationKind.Blocked);
+    }
+
+    [WindowsFact]
+    public async Task On_windows_a_host_file_with_inherited_access_is_refused()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Domains).Home.WithInstalled(HostFile, "forge.example.test");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldBe($"{Target}: {HostFile} must give no other account access.");
+    }
+
+    [WindowsFact]
+    public async Task On_windows_a_private_host_file_adds_its_host()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring(Domains);
+        PrivateWrite file = new(EngineFileAccess.Current(), new HomeDescent(agent.Home.Home, RepositoryPath.Parse(HostFile), AllowsGroupWrite: false));
+        await file.Apply(null, "forge.example.test"u8.ToArray(), TestContext.Current.CancellationToken);
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        Texts(settings["domains"]).ShouldBe(["public.example.test", "forge.example.test"]);
     }
 }

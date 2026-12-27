@@ -13,9 +13,6 @@ internal sealed record TomlStatement(string[] Path, string Value, int Start, int
     /// <summary>The value of the header of an entry in a list of tables.</summary>
     public const string TableEntry = "[[";
 
-    /// <summary>Gets whether the statement is a header.</summary>
-    public bool IsHeader => Value is Table or TableEntry;
-
     /// <summary>Gets a text that is equal for two statements with the same path and the same value.</summary>
     public string Identity => string.Join('\0', [.. Path, Value]);
 }

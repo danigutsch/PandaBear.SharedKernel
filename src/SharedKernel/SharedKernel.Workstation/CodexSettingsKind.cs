@@ -4,8 +4,10 @@ using System.Text.Json.Nodes;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// The TOML settings of Codex with the declared ones. A declared table is replaced as a whole, and a profile keeps no setting of its own for a
-/// declared one, because it would win. Every other line stays as it is.
+/// One TOML file of Codex with the declared settings: its user configuration, or the file of a profile. A declared table is replaced as a
+/// whole. Codex before 0.134.0 also reads the profiles in <c>[profiles.*]</c> above the other settings, so a declared setting is removed there.
+/// Every other line stays as it is, also <c>default_permissions</c> and <c>[permissions.*]</c>. What other files or the command line set above
+/// this file is not seen.
 /// </summary>
 /// <param name="variables">The variables of the source.</param>
 internal sealed class CodexSettingsKind(IReadOnlyDictionary<string, string> variables) : IHomeFileKind
