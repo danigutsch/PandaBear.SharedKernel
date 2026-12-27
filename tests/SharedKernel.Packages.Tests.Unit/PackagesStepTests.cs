@@ -122,7 +122,7 @@ public sealed class PackagesStepTests
         // Assert
         var remaining = report.Steps[1].Remaining.ShouldNotBeNull();
         remaining.Kind.ShouldBe(ObservationKind.Blocked);
-        remaining.Reason.ShouldNotBeNull().ShouldContain("No program of the account was started, because it could elevate with them.", StringComparison.Ordinal);
+        remaining.Reason.ShouldNotBeNull().ShouldContain("No other program of the account starts, because it could elevate with them.", StringComparison.Ordinal);
         scenario.Host.Commands.SkipWhile(static command => command != "sudo -k").ShouldNotContain(static command => command.Contains("cargo", StringComparison.Ordinal));
     }
 

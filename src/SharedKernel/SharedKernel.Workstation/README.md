@@ -47,6 +47,7 @@ from a configuration that the caller must read with `ReadTrusted`, and `Workstat
 [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#converge) has the order and what does not take part.
 
 ```csharp
+var root = FilePaths.ResolveLinks(repositoryRoot);
 var converge = new WorkstationConverge(root, WorkstationHost.Current()) { AllowElevation = true };
 var report = await converge.Run(apply: true, cancellationToken);
 var isClean = report.Run.IsComplete && report.Verification!.IsComplete && report.CredentialFailure is null;

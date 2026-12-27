@@ -80,7 +80,12 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
         foreach (var (file, document) in files)
         {
             var again = await VerifiedSopsDocument.ReadTrusted(root, document.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
-            if (again.IsFailure || !again.Value.Ciphertext.Span.SequenceEqual(document.Ciphertext.Span))
+            if (again.IsFailure)
+            {
+                throw new InvalidOperationException($"The check after the decryption failed: {again.ErrorDetails.Detail}");
+            }
+
+            if (!again.Value.Ciphertext.Span.SequenceEqual(document.Ciphertext.Span))
             {
                 throw new InvalidOperationException($"{file}: The file changed while the documents were decrypted. Run the command again.");
             }

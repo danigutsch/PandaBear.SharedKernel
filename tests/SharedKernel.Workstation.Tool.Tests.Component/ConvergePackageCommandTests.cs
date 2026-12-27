@@ -16,6 +16,8 @@ public sealed class ConvergePackageCommandTests
 
     private static readonly ProcessOutput Broken = new(1, string.Empty, "sudo: broken");
 
+    private static readonly Predicate<string> IsAptInstall = static command => command.Contains("apt-get", StringComparison.Ordinal) && command.Contains("install", StringComparison.Ordinal);
+
     [LinuxFact]
     public async Task Declared_assets_and_packages_run_between_the_files_and_the_session()
     {
@@ -72,14 +74,15 @@ public sealed class ConvergePackageCommandTests
         // Arrange
         using ConvergeScenario host = new(HomeFiles, Dconf);
         host.WritePackages();
-        host.Forgotten = Broken;
+        host.Changing = _ => host.Forgotten = Broken;
 
         // Act
         var run = await host.Apply("--allow-elevation");
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, Cached);
-        host.Harness.Commands.SkipWhile(static command => command != Forget).ShouldAllSatisfy(
+        host.Harness.Commands.ShouldContain(IsAptInstall);
+        host.Harness.Commands.SkipWhile(static command => !IsAptInstall(command)).ShouldAllSatisfy(
             static command => command.ShouldNotContain("/example/", StringComparison.Ordinal), "A program of the account could elevate with the credentials.");
         Outcomes(run)[^1].ShouldBe("dconf: blocked");
     }
@@ -91,9 +94,9 @@ public sealed class ConvergePackageCommandTests
         using CancellationTokenSource cancellation = new();
         using ConvergeScenario host = new(HomeFiles);
         host.WritePackages();
-        host.Forgotten = Broken;
         host.Changing = _ =>
         {
+            host.Forgotten = Broken;
             cancellation.Cancel();
             cancellation.Token.ThrowIfCancellationRequested();
         };
@@ -103,6 +106,8 @@ public sealed class ConvergePackageCommandTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, Cached);
+        cancellation.IsCancellationRequested.ShouldBeTrue("The packages ended without a change of root.");
+        host.Harness.Commands.ShouldContain(IsAptInstall);
     }
 
     [LinuxFact]
@@ -140,5 +145,62 @@ public sealed class ConvergePackageCommandTests
         run.ShouldFail(ToolExitCodes.NoResult, path);
         host.Harness.Commands.ShouldBeEmpty();
         host.HomeFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxTheory]
+    [InlineData("81ed", 0, "0")]
+    [InlineData("89ed", 0, "1")]
+    [InlineData("81ed", 1, "0")]
+    public async Task A_sudo_that_cannot_elevate_does_not_stop_the_work_of_the_account(string mode, int notInstalled, string noNewPrivileges)
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, Dconf) { Forgotten = Broken };
+        host.Harness.Write("proc/self/status", $"Name:\texample\nNoNewPrivs:\t{noNewPrivileges}\n");
+        host.Harness.Write(PackagesConfiguration.RelativePath, Packages);
+        host.SudoStatus = notInstalled == 0 ? new ProcessOutput(0, mode + "\n") : new ProcessOutput(1, string.Empty, "stat: cannot statx: No such file or directory");
+
+        // Act
+        var run = await host.Apply();
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        Outcomes(run).ShouldBe(["home-files: applied", "packages: matches", "dconf: applied"]);
+        host.Harness.Commands.ShouldNotContain(Forget);
+    }
+
+    [LinuxTheory]
+    [InlineData("89ed", 0)]
+    [InlineData("a1ff", 0)]
+    [InlineData("nothing", 0)]
+    [InlineData("", 1)]
+    public async Task A_sudo_that_can_elevate_and_keeps_its_credentials_stops_the_programs_of_the_account(string mode, int exitCode)
+    {
+        // Arrange
+        using ConvergeScenario host = new(Dconf) { Forgotten = Broken, SudoStatus = new ProcessOutput(exitCode, mode + "\n", "stat: broken") };
+        host.Harness.Write("proc/self/status", "NoNewPrivs:\t0\n");
+        host.Harness.Write(PackagesConfiguration.RelativePath, Packages);
+
+        // Act
+        var run = await host.Apply();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, Cached);
+        Outcomes(run).ShouldBe(["packages: blocked", "dconf: blocked"]);
+    }
+
+    [LinuxFact]
+    public async Task A_sudo_at_another_place_is_named_because_it_keeps_its_credentials()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles) { SudoStatus = new ProcessOutput(1, string.Empty, "stat: cannot statx: No such file or directory") };
+        host.Harness.Write("run/wrappers/bin/sudo", string.Empty);
+        host.Harness.Write(PackagesConfiguration.RelativePath, Packages);
+
+        // Act
+        var run = await host.Apply();
+
+        // Assert
+        run.ExitCode.ShouldBe(0, run.Error);
+        run.Error.ShouldBe("sudo: note: /run/wrappers/bin/sudo is not /usr/bin/sudo, so converge does not make it forget its credentials. Run sudo -k yourself before converge.\n");
     }
 }

@@ -70,30 +70,22 @@ public sealed class WorkstationConvergeTests
     }
 
     [LinuxFact]
-    public async Task A_link_to_the_root_that_changes_after_the_read_does_not_redirect_a_step()
+    public async Task A_root_that_leads_through_a_link_is_refused()
     {
         // Arrange
         using TemporaryDirectory other = new();
-        using ConvergeScenario host = new(
-            Account, """ "systemFiles": { "files": [{ "source": "greeter", "target": "/etc/dconf/db/example.d/50-greeter" }] } """);
-        host.Write("greeter", "[org/example]\n");
+        using ConvergeScenario host = new(HomeFiles);
         var link = Path.Join(other.Path, "link");
         Directory.CreateSymbolicLink(link, host.Root);
         host.Link = link;
-        host.Running = command =>
-        {
-            if (command == "/usr/bin/id -u")
-            {
-                File.Delete(link);
-                Directory.CreateSymbolicLink(link, other.Path);
-            }
-        };
 
         // Act
-        var report = await host.Plan();
+        var exception = await Record.ExceptionAsync(host.Apply);
 
         // Assert
-        Outcomes(report).ShouldBe(["account: Changes", "system-files: Changes"]);
+        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe(
+            "The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
+        host.HomeFile.ShouldNotExistAsFile();
     }
 
     [LinuxFact]

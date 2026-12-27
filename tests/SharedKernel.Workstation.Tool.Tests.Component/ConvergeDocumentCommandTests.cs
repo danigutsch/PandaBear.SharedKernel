@@ -355,4 +355,20 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _host.Dispose();
+
+    [LinuxFact]
+    public async Task A_document_that_becomes_writable_for_others_during_the_decryption_is_refused_for_that_reason()
+    {
+        // Arrange
+        var file = Path.Join(_host.Harness.Root, EncryptedDocuments.Hosts);
+        _documents.Decrypting = () => File.SetUnixFileMode(file, File.GetUnixFileMode(file) | UnixFileMode.GroupWrite);
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, $"so {EncryptedDocuments.Hosts} must belong to the running account or root");
+        run.Error.ShouldStartWith("The check after the decryption failed: ", StringComparison.Ordinal);
+        PrivateFile.ShouldNotExistAsFile();
+    }
 }

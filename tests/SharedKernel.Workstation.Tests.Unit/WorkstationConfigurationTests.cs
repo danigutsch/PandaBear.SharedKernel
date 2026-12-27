@@ -276,4 +276,21 @@ public sealed class WorkstationConfigurationTests
         exception.Message.ShouldContain(".config/sharedkernel-workstation.json", StringComparison.Ordinal);
         exception.Message.ShouldContain(problem, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(1024, "valid")]
+    [InlineData(1025, ".config/sharedkernel-workstation.json: $.documents.sshClient.file must have at most 1024 characters.")]
+    public async Task The_path_of_a_document_has_a_longest_length(int length, string expected)
+    {
+        // Arrange
+        const string end = ".sops.json";
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "documents": { "sshClient": { "file": "{{new string('a', length - end.Length)}}{{end}}" } } }""");
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        var answer = problem ?? "valid";
+        answer.ShouldBe(expected);
+    }
 }

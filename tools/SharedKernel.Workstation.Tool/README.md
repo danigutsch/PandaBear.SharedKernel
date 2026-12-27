@@ -135,7 +135,8 @@ and the opening of the file is not excluded. No test runs the check of macOS on 
 
 On Windows every command has a similar rule: only your account, the administrators, and the system may be able to change the file, `.config`,
 and the root, and none of them may be a link. The directories above the root are not checked there, because Windows lets every account create
-directories on a drive. Keep the checkout below your user profile. The tests of this rule run only on Windows.
+directories on a drive. The directories are checked by path and do not stay open, so an exchange of one between the check and the opening
+of the file is not excluded. Keep the checkout below your user profile. The tests of this rule run only on Windows.
 
 In a terminal that is not elevated, `home-files`, `engine client`, and `power` take `--skip-access-check`, which reads the configuration on
 Windows without this check. Use it only for a checkout whose access control list you cannot narrow. Another account that can change the file
@@ -191,7 +192,11 @@ counts.
   blocks each of these steps and still runs the others.
 - `sudo` forgets its credentials before each step that runs as your account, so that no program there can elevate with them, and at the
   end. An apply also runs `sudo -k` before it starts `sops`, and before and after each step of the packages, because Homebrew can start `sudo` itself.
-  When `sudo` keeps its credentials, the steps of your account are blocked and `converge` exits with 2. An apply can therefore ask for the password again when it reads `ufw` the second time.
+  When `sudo -k` fails, the steps of your account are blocked and `converge` exits with 2. This holds for `/usr/bin/sudo`. `sudo -k` does not run
+  when that file does not exist, is a regular file without the set-user-ID bit, or no program can gain rights (`NoNewPrivs` in `/proc/self/status`),
+  because it has nothing to forget then; a `sudo` that cannot be examined counts as one that can elevate. A `sudo` only in `/run/wrappers/bin`,
+  `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
+  An apply can therefore ask for the password again when it reads `ufw` the second time.
 - `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
 - Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
   refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
@@ -212,7 +217,9 @@ A section of another operating system, or of WSL on another Linux host, is named
 `documents` maps `privateFiles`, `sshClient`, and `authorizedKeys` to an encrypted SOPS file. The rules for its recipients come from
 `.config/sharedkernel-secrets.json` below the same `--secrets-root`, which is the root of the repository without the option. That file, each
 encrypted file, and every directory from the secrets root down to them must fulfil the same rule about owners and permissions as the
-configuration of this tool, because the recipients of a file do not tell who wrote it. The name of an encrypted file must match `*.sops.*`.
+configuration of this tool, because the recipients of a file do not tell who wrote it. On Windows nothing above the secrets root is checked, and
+the directories are checked by path, so an exchange of one between the check and the opening of the file is not excluded. The name of an encrypted file must match `*.sops.*`, and its path must have at most 1024
+characters.
 
 | | `plan` | `apply` |
 | --- | --- | --- |

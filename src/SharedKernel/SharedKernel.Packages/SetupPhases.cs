@@ -23,17 +23,25 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
             new(PackageSetupPhase.Connections, new SnapConnectionSetup(setup.SnapConnections, observer, _privileged).Observe, Uses: PackageManagerKind.Snap),
             new(PackageSetupPhase.Nix, new NixDaemonSetup(setup.Nix, host, _privileged).Observe),
             new(PackageSetupPhase.Tools, new MiseToolSetup(
-                setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
+                setup.MiseTools, programs, programs.Wrap(observer), programs.Wrap(host.Installer, changes: true), host.HomeDirectory).Observe),
             new(PackageSetupPhase.Homebrew, new HomebrewSetup(
-                setup.Homebrew, configuration.Packages.For(PackageManagerKind.Brew), programs, programs.Wrap(observer), programs.Wrap(host.Installer)).Observe,
+                setup.Homebrew, configuration.Packages.For(PackageManagerKind.Brew), programs, programs.Wrap(observer), programs.Wrap(host.Installer, changes: true)).Observe,
                 Prepares: PackageManagerKind.Brew),
             new(PackageSetupPhase.Modules, new PowerShellModuleSetup(
-                setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer), host.HomeDirectory).Observe),
+                setup.PowerShellModules, programs, programs.Wrap(observer), programs.Wrap(host.Installer, changes: true), host.HomeDirectory).Observe),
         ];
     }
 
-    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step or a package used them since the last time.</summary>
-    public async Task<Result> EndElevation(CancellationToken cancellationToken) => await PackageElevation.End(_privileged, host.Observer, cancellationToken).ConfigureAwait(false);
+    /// <summary>Makes <c>sudo</c> forget its cached credentials when a step, a package, or Homebrew used them since the last time.</summary>
+    public async Task<Result> EndElevation(CancellationToken cancellationToken)
+    {
+        var ended = await PackageElevation.End(_privileged, host.Observer, cancellationToken).ConfigureAwait(false);
+        return ended.IsSuccess && host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : ended;
+    }
+
+    /// <summary>Makes <c>sudo</c> forget its cached credentials after work of a Homebrew that may start it. Another one cannot leave any.</summary>
+    public async Task<Result> EndHomebrew(CancellationToken cancellationToken) =>
+        configuration.Setup.Homebrew?.AllowSudo == true ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : Result.Ok();
 
     /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>
     public PackagePrograms SystemPrograms { get; } = PackagePrograms.System(host);
@@ -51,7 +59,7 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
     /// <summary>Creates the installer of single packages.</summary>
     public SystemPackageInstaller Installer(PackagePrograms programs) => new(
         programs,
-        programs.Wrap(host.Installer),
+        programs.Wrap(host.Installer, changes: true),
         configuration.Installation,
         host.HomeDirectory,
         new AptDownloadInstall(configuration.Setup.AptDownloads, host.CreateClient),

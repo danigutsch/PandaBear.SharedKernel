@@ -19,7 +19,10 @@ public sealed class WorkstationConverge
     private readonly WorkstationHost _host;
 
     /// <summary>Creates a run.</summary>
-    /// <param name="root">The absolute root of the repository. The links in its own path are resolved, so that only links below it are refused.</param>
+    /// <param name="root">
+    /// The absolute root of the repository, with the links in its own path resolved by the caller, for example with <see cref="FilePaths.ResolveLinks"/>, so
+    /// that the caller and the run read the same files. A run refuses another path.
+    /// </param>
     /// <param name="host">The host.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public WorkstationConverge(string root, WorkstationHost host)
@@ -69,7 +72,7 @@ public sealed class WorkstationConverge
     /// <returns>What the run saw and did.</returns>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The configuration is missing or invalid, or another account can change it, or a document is missing, not valid, or for another device, and
+    /// The path of the root leads through a link, or the configuration is missing or invalid, or another account can change it, or a document is missing, not valid, or for another device, and
     /// nothing ran but <c>sudo -k</c>. Or the run ended with an exception, and
     /// <c>sudo</c> may still have cached credentials.
     /// </exception>
@@ -77,8 +80,13 @@ public sealed class WorkstationConverge
     /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
     public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken cancellationToken)
     {
-        // WHY: A link to the root that changes after the check of the configuration would lead a later step to other files.
-        var root = FilePaths.ResolveLinks(_root);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_root));
+        if (Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(root)) != root)
+        {
+            // WHY: When each reader resolves the links itself, a link that changes between two reads mixes the files of two repositories.
+            throw new InvalidOperationException("The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
+        }
+
         var configuration = await WorkstationConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         var isWsl = _host.IsLinux && await WslHost.IsWsl(_host.SystemRoot, cancellationToken).ConfigureAwait(false);
 
@@ -116,6 +124,7 @@ public sealed class WorkstationConverge
             .. (homeFiles?.Notes ?? []).Select(note => $"{homeFiles!.Name}: note: {note}"),
             .. declared.Where(section => !IsForHost(section)).Select(static section => NotRun(section.Name, section.Platform!)),
             .. WithoutDocument(configuration).Select(static name => NotRun(name, "a decrypted document")),
+            .. credentials.Elsewhere is { } sudo ? [$"sudo: note: {sudo} is not {SudoReset.Sudo}, so converge does not make it forget its credentials. Run sudo -k yourself before converge."] : Array.Empty<string>(),
         ];
         return new WorkstationConvergeReport(report, verification, notes, failure, apply ? [] : DocumentSteps.NotCompared(report));
 

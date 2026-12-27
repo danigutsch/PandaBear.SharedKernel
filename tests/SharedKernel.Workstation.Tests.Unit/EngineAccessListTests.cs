@@ -74,6 +74,10 @@ public sealed class EngineAccessListTests
     [InlineData(Account, Users, 0x00000002u, false)]
     [InlineData(Account, Users, 0x00040000u, false)]
     [InlineData(Account, Users, 0x40000000u, false)]
+    [InlineData(Account, Users, 0x00010000u, false)]
+    [InlineData(Account, Users, 0x00000040u, false)]
+    [InlineData(Account, Users, 0x00080000u, false)]
+    [InlineData(Account, Users, 0x10000000u, false)]
     public void A_directory_on_the_way_is_trusted_when_no_other_account_can_change_it(string owner, string account, uint rights, bool expected)
     {
         // Arrange
@@ -84,6 +88,21 @@ public sealed class EngineAccessListTests
 
         // Assert
         isTrusted.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void An_entry_that_gives_no_access_to_the_directory_itself_does_not_matter(bool isAllowed, bool isForContentOnly)
+    {
+        // Arrange
+        EngineAccessList list = new(Account, IsProtected: false, IsLink: false, [Own, new EngineAccessRule(Users, FullControl, isAllowed, isForContentOnly)]);
+
+        // Act
+        var isTrusted = list.IsTrustedAncestor(Account);
+
+        // Assert
+        isTrusted.ShouldBeTrue();
     }
 
     [Fact]

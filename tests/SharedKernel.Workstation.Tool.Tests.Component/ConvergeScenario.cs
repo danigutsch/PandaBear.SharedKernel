@@ -42,6 +42,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets or sets what decides that a change fails.</summary>
     public Func<string, bool> Fails { get; set; } = static _ => false;
 
+    /// <summary>Gets or sets what <c>stat</c> prints for <c>sudo</c>: a program that runs as its owner without a value.</summary>
+    public ProcessOutput SudoStatus { get; set; } = new(0, "89ed\n");
+
     /// <summary>Gets or sets the answer of <c>sudo -k</c>.</summary>
     public ProcessOutput Forgotten { get; set; } = new(0, string.Empty);
 
@@ -121,7 +124,7 @@ internal sealed class ConvergeScenario : IDisposable
 
     private ProcessOutput Program(string[] command) => (Path.GetFileName(command[0]), command[1..]) switch
     {
-        ("stat", _) => new ProcessOutput(0, "81ed\n"),
+        ("stat", _) => SudoStatus,
         ("ufw", ["status"]) => new ProcessOutput(0, "Status: active\n" + (_done.Contains("ufw") ? "8443/tcp ALLOW Anywhere\n" : string.Empty)),
         ("dconf", ["read", _]) => new ProcessOutput(0, _done.Contains("dconf") ? "5\n" : "\n"),
         ("dpkg-query", _) => new ProcessOutput(0, _done.Contains("apt-get") ? $"{SystemPackage}\t1.0\tii \n" : string.Empty),

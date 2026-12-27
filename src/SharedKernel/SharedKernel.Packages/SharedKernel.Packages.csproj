@@ -16,6 +16,9 @@
         <Compile Include="..\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
         <Compile Include="..\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
         <Compile Include="..\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
+        <Compile Include="..\SharedKernel.Workstation\HostProgram.cs" Link="HostProgram.cs" />
+        <Compile Include="..\SharedKernel.Workstation\SudoPresence.cs" Link="SudoPresence.cs" />
+        <Compile Include="..\SharedKernel.Workstation\SudoReset.cs" Link="SudoReset.cs" />
     </ItemGroup>
 
     <ItemGroup>

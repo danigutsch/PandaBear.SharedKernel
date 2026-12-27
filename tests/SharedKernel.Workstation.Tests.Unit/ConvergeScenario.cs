@@ -158,6 +158,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets or sets what decides that a change fails.</summary>
     public Func<string, bool> Fails { get; set; } = static _ => false;
 
+    /// <summary>Gets or sets what <c>stat</c> prints for <c>sudo</c>: a program that runs as its owner without a value.</summary>
+    public ProcessOutput SudoStatus { get; set; } = new(0, "89ed\n");
+
     /// <summary>Gets or sets the answer of <c>sudo -k</c>.</summary>
     public ProcessOutput Forgotten { get; set; } = new(0, string.Empty);
 
@@ -255,7 +258,7 @@ internal sealed class ConvergeScenario : IDisposable
         Running(string.Join(' ', command));
         return (Path.GetFileName(command[0]), command[1..]) switch
         {
-            ("stat", _) => new ProcessOutput(0, "81ed\n"),
+            ("stat", _) => SudoStatus,
             ("id", ["-u"]) => new ProcessOutput(0, "1000\n"),
             ("id", _) => new ProcessOutput(0, _done.Contains("usermod") ? "1000 990\n" : "1000\n"),
             ("getent", ["passwd", _]) => new ProcessOutput(0, "example:x:1000:1000::/home/example:/bin/bash\n"),

@@ -6,6 +6,9 @@ namespace SharedKernel.Workstation;
 /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
 public sealed class DocumentDeclaration(string file, string? member = null)
 {
+    /// <summary>The longest path of an encrypted file that SharedKernel.Secrets accepts.</summary>
+    private const int MaxLength = 1024;
+
     /// <summary>Gets the path of the encrypted file.</summary>
     public string File { get; } = file ?? throw new ArgumentNullException(nameof(file));
 
@@ -18,6 +21,7 @@ public sealed class DocumentDeclaration(string file, string? member = null)
         // WHY: Nothing checks the member names of a decrypted document in another format.
         _ when !DeclarationRules.IsRelativePath(File) || !File.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !HasSopsName(File) =>
             "file must be the path of a JSON file whose name matches *.sops.*, relative, with / separators and without empty, . or .. segments.",
+        _ when File.Length > MaxLength => $"file must have at most {MaxLength} characters.",
         _ when Member is not null && !DeclarationRules.IsText(Member) => "member must be the name of a top-level member.",
         _ => null,
     };

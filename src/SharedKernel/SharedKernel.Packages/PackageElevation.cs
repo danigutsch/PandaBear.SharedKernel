@@ -19,6 +19,10 @@ internal static class PackageElevation
     public static async Task<Result> End(SudoProcessRunner privileged, IProcessRunner observer, CancellationToken cancellationToken)
     {
         var failure = await privileged.Forget(observer, cancellationToken).ConfigureAwait(false);
-        return failure is null ? Result.Ok() : Result.Error($"{failure} No program of the account was started, because it could elevate with them.");
+        return failure is null ? Result.Ok() : Result.Error(Refusal(failure));
     }
+
+    /// <summary>Says that the credentials stop the programs of the account.</summary>
+    /// <param name="failure">Why <c>sudo</c> did not forget them.</param>
+    public static string Refusal(string failure) => $"{failure} No other program of the account starts, because it could elevate with them.";
 }

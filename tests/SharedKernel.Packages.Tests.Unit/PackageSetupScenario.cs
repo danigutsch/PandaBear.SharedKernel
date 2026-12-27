@@ -126,7 +126,7 @@ internal sealed class PackageSetupScenario : IDisposable
 
     private async Task<PackageSetup> Setup() => new(
         await PackagesConfiguration.Read(_repository.Path, TestContext.Current.CancellationToken),
-        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path) { IsElevated = false });
+        new PackageSetupHost(new ExecutableMap(Resolve), Host, Host, CreateClient, Home, _repository.Path) { IsElevated = false, SystemRoot = Home });
 
     private string? Resolve(string command) => NotOnPath.Contains(command) ? null : "/fake/" + command;
 

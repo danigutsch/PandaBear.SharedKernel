@@ -68,6 +68,18 @@ internal sealed class FakeDesktop : IProcessRunner
     /// <summary>Gets what <c>Get-Module</c> prints for a module.</summary>
     public Dictionary<string, string> Modules { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets whether <c>sudo</c> has cached credentials: a <c>brew</c> that may start <c>sudo</c> leaves them when it installs, and
+    /// <c>sudo -k</c> removes them.
+    /// </summary>
+    public bool HasCredentials { get; private set; }
+
+    /// <summary>Gets or sets what happens when <c>brew</c> installs a package.</summary>
+    public Action Installing { get; set; } = static () => { };
+
+    /// <summary>Gets the programs besides <c>brew</c> that ran from <c>PATH</c> while <c>sudo</c> had credentials.</summary>
+    public List<string> StartedWithCredentials { get; } = [];
+
     /// <summary>Gets the installed crates.</summary>
     public SortedSet<string> Crates { get; } = new(StringComparer.Ordinal);
 
@@ -79,6 +91,17 @@ internal sealed class FakeDesktop : IProcessRunner
         string[] arguments = [.. startInfo.ArgumentList];
         var command = string.Join(' ', [startInfo.FileName, .. arguments]);
         _commands.Add(command);
+        if (HasCredentials && command.StartsWith("/fake/", StringComparison.Ordinal))
+        {
+            StartedWithCredentials.Add(command);
+        }
+
+        if (startInfo.FileName.EndsWith("/brew", StringComparison.Ordinal) && arguments is ["install", ..])
+        {
+            Installing();
+            HasCredentials |= !startInfo.Environment.ContainsKey("HOMEBREW_NO_SUDO");
+        }
+
         return Task.FromResult(Failing is not null && command.Contains(Failing, StringComparison.Ordinal)
             ? new ProcessOutput(1, string.Empty, "synthetic failure")
             : Answer(Path.GetFileName(startInfo.FileName), arguments));
@@ -96,6 +119,7 @@ internal sealed class FakeDesktop : IProcessRunner
     private ProcessOutput Answer(string program, string[] arguments) => program switch
     {
         "id" => Identity(arguments),
+        "sudo" when arguments is ["-k"] => Forget(),
         "sudo" => Answer(Path.GetFileName(arguments[6]), arguments[7..]),
         "stat" => Stat(arguments),
         "brew" => Brew(arguments),
@@ -109,6 +133,12 @@ internal sealed class FakeDesktop : IProcessRunner
     private static ProcessOutput Added(ICollection<string> installed, string name)
     {
         installed.Add(name);
+        return Lines([]);
+    }
+
+    private ProcessOutput Forget()
+    {
+        HasCredentials = false;
         return Lines([]);
     }
 

@@ -122,4 +122,55 @@ public sealed class ConvergePackageTests
             ["home-files: Applied", "packages: Satisfied", "externals-decoded: Failed", "account: Blocked", "dconf: Blocked", "units: Blocked"]);
         report.Run.Steps[3].Observed.Reason.ShouldBe("Requires 'externals-decoded', which did not end satisfied.");
     }
+
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_unexpected_exception_of_a_package_step_still_makes_sudo_forget_its_credentials(bool keepsCredentials)
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles);
+        host.PackageSteps.Add(new FakePackageStep("packages", null)
+        {
+            Observing = () =>
+            {
+                host.Forgotten = keepsCredentials ? new ProcessOutput(1, string.Empty, "sudo: broken") : host.Forgotten;
+                throw new FormatException("unexpected");
+            },
+        });
+
+        // Act
+        var exception = await Record.ExceptionAsync(host.Apply);
+
+        // Assert
+        host.Commands.Count(static command => command == Forget).ShouldBe(2, "One before the step and one at the end.");
+        exception.ShouldNotBeNull().Message.ShouldBe(
+            keepsCredentials ? "sudo failed with exit code 1. sudo: broken The credentials of sudo can still be cached. Run sudo -k." : "unexpected");
+        var cause = exception.InnerException ?? exception;
+        cause.ShouldBeOfType<FormatException>();
+    }
+
+    [LinuxFact]
+    public async Task A_status_of_sudo_that_cannot_be_read_does_not_count_as_no_sudo()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles) { Forgotten = new ProcessOutput(1, string.Empty, "sudo: broken") };
+        host.Write("usr/bin/sudo", string.Empty);
+        File.SetUnixFileMode(Path.Join(host.Root, "usr/bin/sudo"), UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.SetUser);
+        host.Running = static command =>
+        {
+            if (command.StartsWith("/usr/bin/stat", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("stat does not start");
+            }
+        };
+        host.PackageSteps.Add(new FakePackageStep("packages", null));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        Outcomes(report).ShouldBe(["home-files: Applied", "packages: Blocked"]);
+        report.CredentialFailure.ShouldNotBeNull();
+    }
 }

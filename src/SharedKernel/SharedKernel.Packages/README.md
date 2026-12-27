@@ -164,7 +164,8 @@ var report = await setup.Apply(allowElevation: approved, ct);
 - `Apply` attempts each phase and plans again. `PackageSetupReport.IsComplete` means that every attempt succeeded and the second plan is
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
   declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the
-  `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`.
+  `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`. With
+  `brew.allowSudo` this also holds for the `sudo -k` after the Homebrew phase and after the packages of the account.
   A canceled run also runs `sudo -k` before it throws `OperationCanceledException`; when that fails, it throws `InvalidOperationException` instead.
   Give the process enough time to end after a signal, because the cleanup starts only when the running program stopped.
 - `PackagesConfiguration.Nix` is the declared `NixDaemonDeclaration`, or `null`. The `Nix` phase installs the pinned upstream release in
