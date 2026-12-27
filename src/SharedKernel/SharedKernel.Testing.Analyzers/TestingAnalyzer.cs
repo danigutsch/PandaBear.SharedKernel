@@ -34,7 +34,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules discourage local pragma warning suppressions inside xUnit test methods; prefer analyzer-compliant test code or broader justified suppression scopes when unavoidable.");
+        description: "Repository testing rules discourage local pragma warning suppressions inside xUnit test methods; prefer analyzer-compliant test code or broader justified suppression scopes when unavoidable.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest001");
 
     private static readonly DiagnosticDescriptor XunitTestMethodNamingRule = new(
         TestingDiagnosticIds.XunitTestMethodNaming,
@@ -43,7 +44,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules require xUnit test methods to use descriptive underscore-separated names such as 'Creates_a_tour_when_the_request_is_valid'.");
+        description: "Repository testing rules require xUnit test methods to use descriptive underscore-separated names such as 'Creates_a_tour_when_the_request_is_valid'.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest002");
 
     private static readonly DiagnosticDescriptor InvalidAdditionalAllowedSegmentRule = new(
         TestingDiagnosticIds.InvalidAdditionalAllowedSegment,
@@ -62,7 +64,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules can require xUnit trait metadata through the sharedkernel_testing_required_traits .editorconfig key so MTP trait filters remain reliable.");
+        description: "Repository testing rules can require xUnit trait metadata through the sharedkernel_testing_required_traits .editorconfig key so MTP trait filters remain reliable.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest003");
 
     private static readonly DiagnosticDescriptor XunitTestClassHelperMethodRule = new(
         TestingDiagnosticIds.XunitTestClassHelperMethod,
@@ -71,7 +74,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules keep test behavior visible by requiring helper methods, nested helper types, and local helper functions to live outside xUnit test classes and methods.");
+        description: "Repository testing rules keep test behavior visible by requiring helper methods, nested helper types, and local helper functions to live outside xUnit test classes and methods.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest004");
 
     private static readonly DiagnosticDescriptor XunitSerialCollectionJustificationRule = new(
         TestingDiagnosticIds.XunitSerialCollectionJustification,
@@ -80,7 +84,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules require collection definitions with DisableParallelization = true to explain why serial execution is necessary.");
+        description: "Repository testing rules require collection definitions with DisableParallelization = true to explain why serial execution is necessary.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest005");
 
     private static readonly DiagnosticDescriptor XunitAssertionWrapperRule = new(
         TestingDiagnosticIds.XunitAssertionWrapper,
@@ -89,7 +94,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules require assertion calls to go through SharedKernel.Testing.Assertions so test diagnostics and nullability behavior stay consistent.");
+        description: "Repository testing rules require assertion calls to go through SharedKernel.Testing.Assertions so test diagnostics and nullability behavior stay consistent.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest006");
 
     private static readonly DiagnosticDescriptor XunitArrangeActAssertMarkersRule = new(
         TestingDiagnosticIds.XunitArrangeActAssertMarkers,
@@ -98,7 +104,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules allow tests without Arrange/Act/Assert comments, but a complete explicit marker set should appear as Arrange, Act, and Assert in that order when used.");
+        description: "Repository testing rules allow tests without Arrange/Act/Assert comments, but a complete explicit marker set should appear as Arrange, Act, and Assert in that order when used.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest007");
 
     private static readonly DiagnosticDescriptor XunitActMarkerRule = new(
         TestingDiagnosticIds.XunitActMarker,
@@ -107,7 +114,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "A test names what it exercises with a '// Act' or '// Act, Assert' line. '// Arrange' is omitted when a test needs no setup.");
+        description: "A test names what it exercises with a '// Act' or '// Act, Assert' line. '// Arrange' is omitted when a test needs no setup.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest027");
 
     private static readonly DiagnosticDescriptor XunitTryStatementRule = new(
         TestingDiagnosticIds.XunitTryFinallyCleanup,
@@ -116,7 +124,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules discourage manual try/catch/finally control flow inside xUnit test methods because it can hide Arrange/Act/Assert behavior and cleanup plumbing.");
+        description: "Repository testing rules discourage manual try/catch/finally control flow inside xUnit test methods because it can hide Arrange/Act/Assert behavior and cleanup plumbing.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest008");
 
     private static readonly DiagnosticDescriptor XunitTraitConstantUsageRule = new(
         TestingDiagnosticIds.XunitTraitConstantUsage,
@@ -125,7 +134,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository testing rules keep trait filters stable by requiring canonical constants when they exist for a trait name or value.");
+        description: "Repository testing rules keep trait filters stable by requiring canonical constants when they exist for a trait name or value.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest009");
 
     private static readonly DiagnosticDescriptor AssertionDelegateInliningRule = new(
         TestingDiagnosticIds.AssertionDelegateInlining,
@@ -143,7 +153,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         messageFormat: "Use ShouldHaveSingleItem instead of LINQ Single",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest012");
 
     private static readonly DiagnosticDescriptor ParenthesizedAssertionRule = new(
         TestingDiagnosticIds.ParenthesizedAssertion,
@@ -151,7 +162,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         messageFormat: "Use a semantic assertion or name the parenthesized assertion target",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest013");
 
     private static readonly DiagnosticDescriptor ConditionalAssertionRule = new(
         TestingDiagnosticIds.ConditionalAssertion,
@@ -159,7 +171,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         messageFormat: "Assert the nullable receiver explicitly before calling {0}",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest014");
 
     private static readonly DiagnosticDescriptor PlaywrightAssertionRule = new(
         TestingDiagnosticIds.PlaywrightAssertion,
@@ -167,7 +180,8 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         messageFormat: "Use ShouldHaveTitle instead of direct Playwright title assertions",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest015");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>

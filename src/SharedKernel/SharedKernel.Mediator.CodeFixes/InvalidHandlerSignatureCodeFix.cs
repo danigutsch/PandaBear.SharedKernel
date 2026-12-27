@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using SharedKernel.Mediator.SourceGenerator;
 
@@ -53,7 +54,10 @@ internal static class InvalidHandlerSignatureCodeFix
             return document;
         }
 
-        var methodDeclaration = Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseMemberDeclaration(plan.Render());
+        // The method ends its lines as the handler does; a handler on one line gets line feeds.
+        var endOfLine = handlerDeclaration.DescendantTrivia().FirstOrDefault(static trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        var newLine = endOfLine.IsKind(SyntaxKind.EndOfLineTrivia) ? endOfLine.ToString() : "\n";
+        var methodDeclaration = SyntaxFactory.ParseMemberDeclaration(plan.Render(newLine));
 
         if (methodDeclaration is null)
         {
@@ -183,12 +187,12 @@ internal static class InvalidHandlerSignatureCodeFix
 
         public string InterfaceType { get; } = interfaceType;
 
-        public string Render()
+        public string Render(string newLine)
         {
             return
-                $"public {ReturnType} Handle({RequestType} request, global::System.Threading.CancellationToken ct){Environment.NewLine}" +
-                $"{{{Environment.NewLine}" +
-                $"    return (({InterfaceType})this).Handle(request, ct);{Environment.NewLine}" +
+                $"public {ReturnType} Handle({RequestType} request, global::System.Threading.CancellationToken ct){newLine}" +
+                $"{{{newLine}" +
+                $"    return (({InterfaceType})this).Handle(request, ct);{newLine}" +
                 $"}}";
         }
     }

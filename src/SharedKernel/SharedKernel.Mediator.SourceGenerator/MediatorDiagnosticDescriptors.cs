@@ -16,7 +16,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Request '{0}' does not have an accessible compatible handler",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed001");
 
     public static readonly DiagnosticDescriptor MultipleHandlers = new(
         id: MediatorDiagnosticIds.MultipleHandlers,
@@ -24,7 +25,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Request '{0}' has {1} accessible compatible handlers",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed002");
 
     public static readonly DiagnosticDescriptor InvalidHandlerSignature = new(
         id: MediatorDiagnosticIds.InvalidHandlerSignature,
@@ -32,7 +34,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Handler '{0}' does not expose a compatible public Handle method for request '{1}'",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed003");
 
     public static readonly DiagnosticDescriptor MissingCancellationToken = new(
         id: MediatorDiagnosticIds.MissingCancellationToken,
@@ -40,7 +43,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Handler '{0}' does not expose a public Handle method that accepts CancellationToken ct for request '{1}'",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed004");
 
     public static readonly DiagnosticDescriptor HandlerReturnTypeMismatch = new(
         id: MediatorDiagnosticIds.HandlerReturnTypeMismatch,
@@ -48,7 +52,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Handler '{0}' returns '{1}' but request '{2}' requires '{3}'",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed005");
 
     public static readonly DiagnosticDescriptor MissingCancellationForwarding = new(
         id: MediatorDiagnosticIds.MissingCancellationForwarding,
@@ -56,7 +61,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Call '{0}' should forward available CancellationToken '{1}'",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed006");
 
     public static readonly DiagnosticDescriptor MissingEnumeratorCancellation = new(
         id: MediatorDiagnosticIds.MissingEnumeratorCancellation,
@@ -64,7 +70,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Async stream Handle method '{0}' should annotate CancellationToken '{1}' with [EnumeratorCancellation]",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed007");
 
     public static readonly DiagnosticDescriptor NonIteratorStreamHandlerHasCancellationToken = new(
         id: MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken,
@@ -72,7 +79,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "CancellationToken parameter '{0}' in non-iterator stream handler '{1}' has no effect via WithCancellation(); pass the token explicitly to the inner IAsyncEnumerable<T>",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed008");
 
     public static readonly DiagnosticDescriptor InaccessibleRegistrationType = new(
         id: MediatorDiagnosticIds.InaccessibleRegistrationType,
@@ -80,7 +88,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Type '{0}' is inaccessible to generated mediator registrations",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed010");
 
     public static readonly DiagnosticDescriptor MissingModuleMarker = new(
         id: MediatorDiagnosticIds.MissingModuleMarker,
@@ -88,7 +97,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Assembly '{0}' contains mediator registrations but is not marked with [assembly: MediatorModule]",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed011");
 
     public static readonly DiagnosticDescriptor DuplicateGeneratedRegistration = new(
         id: MediatorDiagnosticIds.DuplicateGeneratedRegistration,
@@ -96,7 +106,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Generated mediator registration '{0}' implemented by '{1}' is duplicated",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed012");
 
     public static readonly DiagnosticDescriptor UnprovenObjectDispatchCoverage = new(
         id: MediatorDiagnosticIds.UnprovenObjectDispatchCoverage,
@@ -104,7 +115,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Generated object dispatch coverage cannot be proven because assembly '{0}' is not marked with [assembly: MediatorModule]",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed013");
 
     public static readonly DiagnosticDescriptor InvalidPipelineGenericArity = new(
         id: MediatorDiagnosticIds.InvalidPipelineGenericArity,
@@ -112,7 +124,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Pipeline behavior '{0}' declares {1} type parameter(s); open generic pipeline behaviors must declare exactly two type parameters",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed020");
 
     public static readonly DiagnosticDescriptor DuplicatePipelineOrder = new(
         id: MediatorDiagnosticIds.DuplicatePipelineOrder,
@@ -120,7 +133,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Request '{0}' has multiple applicable pipeline behaviors with stage {1} and order {2}",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed021");
 
     public static readonly DiagnosticDescriptor NeverAppliesPipeline = new(
         id: MediatorDiagnosticIds.NeverAppliesPipeline,
@@ -128,7 +142,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Pipeline behavior '{0}' is registered but does not apply to any discovered request",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed022");
 
     public static readonly DiagnosticDescriptor UnboundPipelineConstraints = new(
         id: MediatorDiagnosticIds.UnboundPipelineConstraints,
@@ -136,7 +151,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Pipeline behavior '{0}' constraints cannot bind to any discovered request/response pair",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed023");
 
     public static readonly DiagnosticDescriptor NotificationHandlersRequireExplicitOrder = new(
         id: MediatorDiagnosticIds.NotificationHandlersRequireExplicitOrder,
@@ -144,7 +160,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Notification '{0}' has multiple sequential handlers and handler '{1}' does not declare [NotificationOrder]",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed200");
 
     public static readonly DiagnosticDescriptor DuplicateNotificationHandlerOrder = new(
         id: MediatorDiagnosticIds.DuplicateNotificationHandlerOrder,
@@ -152,7 +169,8 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Notification '{0}' has multiple handlers with explicit order {1}",
         category: UsageCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.SourceGenerator/README.md#skmed201");
 
     public static readonly DiagnosticDescriptor HandlerShouldNotCallSender = new(
         id: MediatorDiagnosticIds.HandlerShouldNotCallSender,
@@ -160,5 +178,6 @@ internal static class MediatorDiagnosticDescriptors
         messageFormat: "Handler '{0}' should not call mediator send APIs directly",
         category: ArchitectureCategory,
         defaultSeverity: DiagnosticSeverity.Info,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed500");
 }

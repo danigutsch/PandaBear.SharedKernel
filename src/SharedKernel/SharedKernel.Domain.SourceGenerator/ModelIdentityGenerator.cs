@@ -28,7 +28,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but the type is not partial",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl001");
 
     private static readonly DiagnosticDescriptor MissingIdentifiedInterface = new(
         "SKMDL002",
@@ -36,7 +37,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but the type does not implement IIdentified<TId>",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl002");
 
     private static readonly DiagnosticDescriptor MissingId = new(
         "SKMDL003",
@@ -44,7 +46,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but the type does not expose a readable Id property",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl003");
 
     private static readonly DiagnosticDescriptor MismatchedId = new(
         "SKMDL004",
@@ -52,7 +55,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but Id type '{1}' does not match IIdentified<TId> type '{2}'",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl004");
 
     private static readonly DiagnosticDescriptor UnsupportedInheritance = new(
         "SKMDL005",
@@ -60,7 +64,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but the type inherits from '{1}'",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl005");
 
     private static readonly DiagnosticDescriptor UnsupportedNestedType = new(
         "SKMDL006",
@@ -68,7 +73,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but nested types are not supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl006");
 
     private static readonly DiagnosticDescriptor UnsupportedIdShape = new(
         "SKMDL007",
@@ -76,7 +82,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but Id must be an instance property with no setter or a private setter/init-only setter",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl007");
 
     private static readonly DiagnosticDescriptor UnsupportedDeclaration = new(
         "SKMDL008",
@@ -84,7 +91,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but only class declarations are supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl008");
 
     private static readonly DiagnosticDescriptor UnsupportedGenericType = new(
         "SKMDL009",
@@ -92,7 +100,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Identity generation requested for '{0}', but generic types are not supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl009");
 
     private static readonly DiagnosticDescriptor AuthoredEqualityCollision = new(
         "SKMDL022",
@@ -100,7 +109,8 @@ public sealed class ModelIdentityGenerator : IIncrementalGenerator
         "Type '{0}' already declares '{1}'. Set Identity = false to keep the declared equality implementation.",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl022");
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)

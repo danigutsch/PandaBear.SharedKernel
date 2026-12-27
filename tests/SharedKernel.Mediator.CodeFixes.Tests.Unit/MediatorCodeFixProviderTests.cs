@@ -534,6 +534,37 @@ public sealed class MediatorCodeFixProviderTests
     }
 
     [Fact]
+    public async Task Forwarding_handle_method_ends_its_lines_as_the_document_does()
+    {
+        // Arrange
+        const string source = """
+            using SharedKernel.Mediator;
+
+            namespace Demo;
+
+            public sealed record LookupTour(string Code) : IQuery<string>;
+
+            public sealed class ExplicitLookupTourHandler : IQueryHandler<LookupTour, string>
+            {
+                ValueTask<string> IQueryHandler<LookupTour, string>.Handle(LookupTour request, CancellationToken ct)
+                {
+                    return ValueTask.FromResult(request.Code);
+                }
+            }
+            """;
+        var windowsSource = source.ReplaceLineEndings("\r\n");
+        var scenario = await CodeFixScenario.InvalidHandlerSignature(CodeFixTestWorkspace.Create(windowsSource));
+
+        // Act
+        var fix = await scenario.ApplyOnlyFix();
+
+        // Assert
+        fix.UpdatedText.ShouldContain(
+            "global::System.Threading.CancellationToken ct)\r\n{\r\n",
+            userMessage: "the handler's document ends every line with a carriage return and a line feed");
+    }
+
+    [Fact]
     public async Task Explicit_interface_handler_with_global_usings_adds_public_forwarding_handle_method()
     {
         // Arrange

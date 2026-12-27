@@ -28,7 +28,8 @@ public sealed partial class IOAnalyzer : DiagnosticAnalyzer
         category: "IO",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Content-Length and Stream.Length are hints. Buffer request, form-file, and HTTP content streams through SeekableContent.Create, which counts received bytes, or enforce an explicit maximum while reading.");
+        description: "Content-Length and Stream.Length are hints. Buffer request, form-file, and HTTP content streams through SeekableContent.Create, which counts received bytes, or enforce an explicit maximum while reading.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.IO.Analyzers/README.md#skio001");
 
     private static readonly DiagnosticDescriptor HandRolledCopyLoopRule = new(
         IODiagnosticIds.HandRolledCopyLoop,
@@ -37,7 +38,8 @@ public sealed partial class IOAnalyzer : DiagnosticAnalyzer
         category: "IO",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A read loop that writes every chunk into a MemoryStream retains the complete payload in managed memory. Use SeekableContent.Create, which counts bytes against a maximum and, for non-seekable input, bounds memory and spills to a temporary file, or compare the running total with a maximum inside the loop.");
+        description: "A read loop that writes every chunk into a MemoryStream retains the complete payload in managed memory. Use SeekableContent.Create, which counts bytes against a maximum and, for non-seekable input, bounds memory and spills to a temporary file, or compare the running total with a maximum inside the loop.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.IO.Analyzers/README.md#skio002");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =

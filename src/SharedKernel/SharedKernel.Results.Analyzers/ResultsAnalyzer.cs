@@ -19,7 +19,8 @@ public sealed class ResultsAnalyzer : DiagnosticAnalyzer
         category: "Security",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "The framework serializes a returned Result struct as JSON: error details leak and the status is always 200. Convert it with ToHttpResult from SharedKernel.Results.AspNet.");
+        description: "The framework serializes a returned Result struct as JSON: error details leak and the status is always 200. Convert it with ToHttpResult from SharedKernel.Results.AspNet.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Results.Analyzers/README.md#skres001");
 
     private static readonly DiagnosticDescriptor DiscardedResultRule = new(
         ResultsDiagnosticIds.DiscardedResult,
@@ -28,7 +29,8 @@ public sealed class ResultsAnalyzer : DiagnosticAnalyzer
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A failure Result that nobody inspects looks like success, for example a failed save. Inspect the Result, pass it on, or discard it explicitly with '_ ='.");
+        description: "A failure Result that nobody inspects looks like success, for example a failed save. Inspect the Result, pass it on, or discard it explicitly with '_ ='.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Results.Analyzers/README.md#skres002");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =

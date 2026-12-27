@@ -187,6 +187,27 @@ each property only when the consumer has not. `PandaBear.SharedKernel.OpenApi` d
 
 Every package builds one target framework, so package validation is off. A package with several frameworks would set `EnablePackageValidation`; without `PackageValidationBaselineVersion` it runs only the compatible-framework check (CP0002). The baseline validator stays off: it compares a package with a previously released stable version, and no stable version exists while all packages are preview. Set `PackageValidationBaselineVersion` when the first stable release is authorized.
 
+## Analyzer, code-fix and source-generator projects
+
+A project that sets `IsRoslynComponent` builds under the Roslyn authoring rules. `src/Directory.Build.targets` sets
+`EnforceExtendedAnalyzerRules` and references `Microsoft.CodeAnalysis.Analyzers` for each of them, so a project file names neither.
+
+- No project exempts itself from an `RS` rule. The one reviewed exemption is the check of the testing code fix that a helper file
+  already exists on disk (RS1035): a code fix runs in the editor or the code-fix runner, and without the check it would overwrite a
+  file that the project does not compile.
+- A code fix writes the line ending of the document it changes, never `Environment.NewLine`.
+- Every descriptor has a help link (RS1015 is a warning) of the form
+  `https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/<project>/README.md#<id in lower case>`.
+  `<project>` is the analyzer or generator project whose README documents the rule.
+- That README has a heading that is the rule ID alone, such as `## SKDOM001`, and a table row
+  ``| `SKDOM001` | Warning | ... |`` whose second cell is the default severity of the descriptor: `Error`, `Warning`, `Info` or
+  `Hidden`, optionally followed by a qualifier after a semicolon (`Warning; requires catalog`), or `Disabled; opt-in warning` for a
+  rule that is off by default.
+
+The files in `tests/Shared/RuleDocumentation` check the link, the heading and the table row. `tests/Directory.Build.props` compiles
+them into every `*.Analyzers.Tests.Unit` and `*.SourceGenerator.Tests.Unit` project, where they read the descriptors of the
+assembly under test, so a new rule fails the unit tests of its project until its README documents it.
+
 ## Source generator packages
 
 Source generators follow one contract:
@@ -196,11 +217,11 @@ Source generators follow one contract:
 - Hint names end in `.g.cs`. A generator with one output per run uses a constant; a generator with one output per input type derives the name only from that type's metadata name. The generator emits sources and diagnostics in ordinal order so output is deterministic.
 - Generated code carries no source or input attribution: no timestamps, absolute paths, machine names, or tool versions. The hint name and the generated type names identify the generator and the input type, so the same inputs always produce the same bytes.
 - Each generator owns one diagnostic ID prefix: `AUDIT` (audit trail), `SKMDL` (domain models), `SKMED` (mediator), `SKMSG`
-  (integration events), and `SKPRX` (call proxy). A generator that reports no diagnostics, such as the results error catalog, has no prefix and no
-  `AnalyzerReleases` files. Shipped and unshipped IDs go in `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md`.
-  Every analyzer or generator project that declares diagnostics includes both files as `AdditionalFiles`: the Roslyn release
-  tracking rules (RS2000 to RS2008) check rule IDs only when both files are present. A code-fix project declares no diagnostics
-  and carries neither file. Nothing has shipped, so every `AnalyzerReleases.Shipped.md` is empty and every rule is listed in
+  (integration events), and `SKPRX` (call proxy). A generator that reports no diagnostics, such as the results error catalog, has no prefix.
+  Shipped and unshipped IDs go in `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md`.
+  Every analyzer and generator project includes both files as `AdditionalFiles`, empty when it declares no diagnostics: the Roslyn
+  release tracking rules (RS2000 to RS2008) check rule IDs only when both files are present. A code-fix project declares no
+  diagnostics and carries neither file. Nothing has shipped, so every `AnalyzerReleases.Shipped.md` is empty and every rule is listed in
   `AnalyzerReleases.Unshipped.md`.
 - A generator that ships MSBuild assets adds them under `buildTransitive`. Only the mediator generator does; the others need none.
 - Public generated API is documented or internal.

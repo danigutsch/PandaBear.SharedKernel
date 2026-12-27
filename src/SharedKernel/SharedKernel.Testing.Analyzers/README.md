@@ -24,19 +24,19 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST007` | Warning | Complete explicit Arrange/Act/Assert marker sets in xUnit test methods should stay ordered. |
 | `SKTEST008` | Warning | xUnit test methods should not use manual `try`/`catch`/`finally` control flow. |
 | `SKTEST009` | Warning | xUnit trait metadata should use canonical constants when they exist. |
-| `SKTEST011` | Suggestion | Inline adjacent one-use assertion lambdas when overload binding is unchanged. |
+| `SKTEST011` | Info | Inline adjacent one-use assertion lambdas when overload binding is unchanged. |
 | `SKTEST012` | Warning | Use uniqueness assertions instead of assertion-like LINQ Single calls. |
 | `SKTEST013` | Warning | Use semantic assertions or named values instead of parenthesized assertion receivers. |
 | `SKTEST014` | Warning | Prevent conditional access from silently skipping ShouldBe assertions. |
 | `SKTEST015` | Warning | Use the specialized Playwright wrapper for default string title assertions. |
 | `SKTEST010` | Warning | Compare test activity source instances by identity. |
 | `SKTEST016` | Warning | Construct explicitly named SUTs in Arrange. |
-| `SKTEST018` | Suggestion | Every xUnit test declares exactly one valid test scope. |
+| `SKTEST018` | Info | Every xUnit test declares exactly one valid test scope. |
 | `SKTEST020` | Warning | Wait for a page address with `ExpectPath`, not Playwright's `WaitForURLAsync`. |
 | `SKTEST021` | Warning | Entries of `sharedkernel_testing_additional_allowed_segments` must be new letter-and-digit words. |
 | `SKTEST022` | Warning | Capture test output with `InvariantStringWriter` or an explicit `NewLine`, not a `StringWriter` with the platform line ending. |
 | `SKTEST023` | Disabled; opt-in warning | Move direct dependency injection operations out of xUnit test bodies and into typed fixtures. |
-| `SKTEST024` | Disabled (opt-in warning) | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
+| `SKTEST024` | Disabled; opt-in warning | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
 | `SKTEST017` | Disabled; opt-in warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
 | `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
 | `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
@@ -45,6 +45,84 @@ test assertions. Do not apply it to regular production projects.
 
 See [test assertion conventions](../../../docs/TEST_GUIDELINES.md) for migrations, exception-testing
 exemptions, and the supported code-fix boundaries.
+
+### SKTEST001
+
+Repository testing rules discourage local pragma warning suppressions inside xUnit test methods; prefer analyzer-compliant test code or broader justified suppression scopes when unavoidable.
+
+Message: `Test method '{0}' should not use '#pragma warning {1}' directives`
+
+### SKTEST002
+
+Repository testing rules require xUnit test methods to use descriptive underscore-separated names such as 'Creates_a_tour_when_the_request_is_valid'.
+
+Message: `xUnit test method '{0}' should follow the underscore naming convention{1}`
+
+### SKTEST003
+
+Repository testing rules can require xUnit trait metadata through the sharedkernel_testing_required_traits .editorconfig key so MTP trait filters remain reliable.
+
+Message: `xUnit test method '{0}' should include trait '{1}' with value '{2}' configured by sharedkernel_testing_required_traits`
+
+### SKTEST004
+
+Repository testing rules keep test behavior visible by requiring helper methods, nested helper types, and local helper functions to live outside xUnit test classes and methods.
+
+Message: `xUnit test helper '{0}' should be kept visible in the test body or moved to a dedicated helper type`
+
+### SKTEST005
+
+Repository testing rules require collection definitions with DisableParallelization = true to explain why serial execution is necessary.
+
+Message: `Serial xUnit collection '{0}' should declare a non-empty SerialTestJustification attribute`
+
+### SKTEST006
+
+Repository testing rules require assertion calls to go through SharedKernel.Testing.Assertions so test diagnostics and nullability behavior stay consistent.
+
+Message: `Use SharedKernel.Testing.Assertions instead of direct xUnit assertion '{0}'`
+
+### SKTEST007
+
+Repository testing rules allow tests without Arrange/Act/Assert comments, but a complete explicit marker set should appear as Arrange, Act, and Assert in that order when used.
+
+Message: `xUnit test method '{0}' has out-of-order Arrange/Act/Assert markers`
+
+### SKTEST008
+
+Repository testing rules discourage manual try/catch/finally control flow inside xUnit test methods because it can hide Arrange/Act/Assert behavior and cleanup plumbing.
+
+Message: `xUnit test method '{0}' should move try/catch/finally control flow to a fixture, disposable helper, or dedicated helper type`
+
+### SKTEST009
+
+Repository testing rules keep trait filters stable by requiring canonical constants when they exist for a trait name or value.
+
+Message: `xUnit trait literal '{0}' should use '{1}'`
+
+### SKTEST012
+
+Use uniqueness assertions instead of assertion-like LINQ Single calls.
+
+Message: `Use ShouldHaveSingleItem instead of LINQ Single`
+
+### SKTEST013
+
+Use semantic assertions or named values instead of parenthesized assertion receivers.
+
+Message: `Use a semantic assertion or name the parenthesized assertion target`
+
+### SKTEST014
+
+Prevent conditional access from silently skipping ShouldBe assertions.
+
+Message: `Assert the nullable receiver explicitly before calling {0}`
+
+### SKTEST015
+
+Use the specialized Playwright wrapper for default string title assertions.
+
+Message: `Use ShouldHaveTitle instead of direct Playwright title assertions`
 
 ## Configuration
 

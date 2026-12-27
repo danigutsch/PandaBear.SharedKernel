@@ -11,6 +11,15 @@
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     </PropertyGroup>
 
+    <!-- Every analyzer, code-fix and source-generator project builds under the Roslyn authoring rules. -->
+    <PropertyGroup Condition="'$(IsRoslynComponent)' == 'true'">
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(IsRoslynComponent)' == 'true'">
+        <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+    </ItemGroup>
+
     <PropertyGroup Condition="'$(PackCompilerOutputs)' == 'true'">
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackCompilerOutputs</TargetsForTfmSpecificContentInPackage>
     </PropertyGroup>

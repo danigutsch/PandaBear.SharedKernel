@@ -30,7 +30,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "Integration-event consumer '{0}' must have one concrete IIntegrationEventHandler<T> implementation",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg001");
 
     private static readonly DiagnosticDescriptor DuplicateConsumerHandlers = new(
         "SKMSG002",
@@ -38,7 +39,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "Integration-event consumer '{0}' has {1} concrete IIntegrationEventHandler<T> implementations",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg002");
 
     private static readonly DiagnosticDescriptor DuplicateConsumerEventTypes = new(
         "SKMSG003",
@@ -46,7 +48,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "Integration-event consumers '{0}' declare duplicate event type '{1}'",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg003");
 
     private static readonly DiagnosticDescriptor InvalidIntegrationEventMapping = new(
         "SKMSG004",
@@ -56,7 +59,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "TDomainEvent and TIntegrationEvent must be concrete, closed, accessible classes or structs",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg004");
 
     private static readonly DiagnosticDescriptor DuplicateIntegrationEventMappings = new(
         "SKMSG005",
@@ -64,7 +68,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "Domain event '{0}' has {2} mappings to integration event '{1}': {3}",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg005");
 
     private static readonly DiagnosticDescriptor InvalidIntegrationEventContract = new(
         "SKMSG006",
@@ -73,7 +78,8 @@ public sealed class IntegrationEventMappingGenerator : IIncrementalGenerator
         "a Protobuf consumer must also implement Google.Protobuf.IMessage and have a public parameterless constructor",
         "SharedKernel.Messaging",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Messaging.IntegrationEvents.SourceGenerator/README.md#skmsg006");
 
     private static readonly SymbolDisplayFormat FullyQualifiedFormat = new(
         globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,

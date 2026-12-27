@@ -82,6 +82,13 @@ namespace SharedKernel.Testing
 
 The generator owns the `SKPRX` prefix. Every diagnostic is an error and generates nothing for that interface.
 
+| ID | Default severity | Purpose |
+| --- | --- | --- |
+| `SKPRX001` | Error | CallProxy can only wrap an interface. |
+| `SKPRX002` | Error | CallProxy needs an interface the test assembly can implement. |
+| `SKPRX003` | Error | CallProxy supports interface methods without ref, out or in parameters only. |
+| `SKPRX004` | Error | CallProxy typed hooks need C# 14. |
+
 ### SKPRX001
 
 The wrapped type is not an interface, such as `CallProxy.Create<Clock>(clock)` for a class. Wrap the interface the class implements.

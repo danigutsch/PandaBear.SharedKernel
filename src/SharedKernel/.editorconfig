@@ -9,6 +9,9 @@
 [*.cs]
 dotnet_diagnostic.RS0026.severity = none
 
+# A rule without a help link leaves its reader with the message alone.
+dotnet_diagnostic.RS1015.severity = warning
+
 [SharedKernel.Results/Option?T?.cs]
 dotnet_diagnostic.CA1000.severity = none
 
@@ -67,3 +70,7 @@ dotnet_diagnostic.CA2100.severity = none
 [SharedKernel.Npgsql/*.cs]
 dotnet_diagnostic.CA2007.severity = none
 dotnet_diagnostic.CA2100.severity = none
+
+# The overload exemption above does not cover analyzer, code-fix and source-generator projects.
+[SharedKernel.*.{Analyzers,CodeFixes,SourceGenerator}/**.cs]
+dotnet_diagnostic.RS0026.severity = warning

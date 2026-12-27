@@ -25,7 +25,8 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Domain state should change only through behavior that protects invariants. Use a private setter, an init accessor, or a get-only property, and expose an intent-revealing method for each change.");
+        description: "Domain state should change only through behavior that protects invariants. Use a private setter, an init accessor, or a get-only property, and expose an intent-revealing method for each change.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.Analyzers/README.md#skdom001");
 
     private static readonly DiagnosticDescriptor MutableCollectionExposureRule = new(
         DomainDiagnosticIds.MutableCollectionExposure,
@@ -34,7 +35,8 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Callers outside the assembly must not add, remove, or replace domain-owned items directly. Expose a read-only view and keep changes behind aggregate methods. Arrays and List<T> are left to CA1819 and CA1002.");
+        description: "Callers outside the assembly must not add, remove, or replace domain-owned items directly. Expose a read-only view and keep changes behind aggregate methods. Arrays and List<T> are left to CA1819 and CA1002.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.Analyzers/README.md#skdom002");
 
     private static readonly DiagnosticDescriptor AmbientClockRule = new(
         DomainDiagnosticIds.AmbientClock,
@@ -43,7 +45,8 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "DateTime.Now, UtcNow, Today and DateTimeOffset.Now, UtcNow read the machine clock and local time zone, which makes domain behavior hard to test and hides the business time zone. Pass the date or time in as an argument or use an injected TimeProvider. Guid.CreateVersion7() without a timestamp stamps the identifier with the same clock; pass the time, as in Guid.CreateVersion7(timeProvider.GetUtcNow()).");
+        description: "DateTime.Now, UtcNow, Today and DateTimeOffset.Now, UtcNow read the machine clock and local time zone, which makes domain behavior hard to test and hides the business time zone. Pass the date or time in as an argument or use an injected TimeProvider. Guid.CreateVersion7() without a timestamp stamps the identifier with the same clock; pass the time, as in Guid.CreateVersion7(timeProvider.GetUtcNow()).",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.Analyzers/README.md#skdom003");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =

@@ -10,11 +10,13 @@ internal static class GovernedLiteralAnalysis
 {
     internal static readonly DiagnosticDescriptor LiteralRule = new(
         StyleDiagnosticIds.GovernedLiteral, "Use the governed constant",
-        "Replace literal '{0}' with '{1}'", "Style", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        "Replace literal '{0}' with '{1}'", "Style", DiagnosticSeverity.Warning, isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle012");
     internal static readonly DiagnosticDescriptor CatalogRule = new(
         StyleDiagnosticIds.InvalidGovernedLiteralCatalog, "Invalid governed-literal catalog",
         "Invalid GovernedLiterals.txt: {0}", "Style", DiagnosticSeverity.Warning, isEnabledByDefault: true,
-        customTags: [WellKnownDiagnosticTags.CompilationEnd]);
+        customTags: [WellKnownDiagnosticTags.CompilationEnd],
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle013");
 
     public static void Initialize(CompilationStartAnalysisContext context)
     {

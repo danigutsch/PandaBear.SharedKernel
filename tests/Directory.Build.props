@@ -18,6 +18,11 @@
 			Condition="Exists('$(MSBuildThisFileDirectory)..\src\SharedKernel\SharedKernel.Testing.Analyzers\SharedKernel.Testing.Analyzers.csproj')" />
 	</ItemGroup>
 
+	<!-- The unit tests of every analyzer and source generator check how its rules are documented. -->
+	<ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Analyzers.Tests.Unit')) or $(MSBuildProjectName.EndsWith('.SourceGenerator.Tests.Unit'))">
+		<Compile Include="$(MSBuildThisFileDirectory)Shared/RuleDocumentation/*.cs" LinkBase="Shared/RuleDocumentation" />
+	</ItemGroup>
+
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
 		<Content Include="$(MSBuildThisFileDirectory)testconfig.json"
 			Link="testconfig.json"

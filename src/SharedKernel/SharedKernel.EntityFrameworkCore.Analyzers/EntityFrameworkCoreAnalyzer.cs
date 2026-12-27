@@ -19,7 +19,8 @@ public sealed class EntityFrameworkCoreAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A unique index without a rule still enforces uniqueness in the database, but a violation cannot be reported by rule: it escapes as a raw provider exception and the client gets a server error. Call HasUniqueRule on the index builder so SaveChangesTranslatingUniqueViolations can report the rule.");
+        description: "A unique index without a rule still enforces uniqueness in the database, but a violation cannot be reported by rule: it escapes as a raw provider exception and the client gets a server error. Call HasUniqueRule on the index builder so SaveChangesTranslatingUniqueViolations can report the rule.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.EntityFrameworkCore.Analyzers/README.md#skef001");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(UntaggedUniqueIndexRule);

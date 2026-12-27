@@ -17,6 +17,12 @@ Aspire conventions out of broad repository-wide style analyzer packages.
 | --- | --- | --- |
 | `SKASPIRE001` | Warning | Aspire container image pins should pair `WithImageTag(...)` with `WithImageSHA256(...)` and use bare verified digests. |
 
+### SKASPIRE001
+
+Repository Aspire resources must pin both a human-readable image tag and a verified SHA-256 digest. Do not commit placeholder digests or include the sha256: prefix in WithImageSHA256.
+
+Message: `Aspire container image call '{0}' should pair WithImageTag with WithImageSHA256 using a verified bare 64-character digest without the sha256: prefix`
+
 ## Configuration
 
 Use `.editorconfig` to tune analyzer behavior:

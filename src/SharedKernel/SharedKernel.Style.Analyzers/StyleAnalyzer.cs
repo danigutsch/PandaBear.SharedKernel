@@ -37,7 +37,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository coding rules prohibit the Async suffix on method names unless an inherited contract requires that name.");
+        description: "Repository coding rules prohibit the Async suffix on method names unless an inherited contract requires that name.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle001");
     private static readonly DiagnosticDescriptor CancellationTokenParameterNameRule = new(
         StyleDiagnosticIds.CancellationTokenParameterName,
         title: "CancellationToken parameters should be named ct",
@@ -45,7 +46,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository coding rules standardize CancellationToken parameter names on the short form 'ct'.");
+        description: "Repository coding rules standardize CancellationToken parameter names on the short form 'ct'.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle002");
     private static readonly DiagnosticDescriptor CancellationTokenDefaultValueRule = new(
         StyleDiagnosticIds.CancellationTokenDefaultValue,
         title: "CancellationToken parameters should not declare default values",
@@ -53,7 +55,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository coding rules require callers to pass cancellation tokens explicitly instead of relying on optional default token parameters.");
+        description: "Repository coding rules require callers to pass cancellation tokens explicitly instead of relying on optional default token parameters.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle003");
     private static readonly DiagnosticDescriptor MultipleTopLevelTypesPerFileRule = new(
         StyleDiagnosticIds.MultipleTopLevelTypesPerFile,
         title: "Source files should not declare more than one top-level type",
@@ -61,7 +64,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository coding rules prefer one top-level type per file for new or significantly refactored C# code.");
+        description: "Repository coding rules prefer one top-level type per file for new or significantly refactored C# code.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle004");
     private static readonly DiagnosticDescriptor GenericTypeNameSuffixRule = new(
         StyleDiagnosticIds.GenericTypeNameSuffix,
         title: "Generic type names should not include generic suffixes",
@@ -69,7 +73,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Generic type names should use the same noun phrase as non-generic variants; suffixes such as Generic, Gereric, or OfT repeat information already carried by type parameters.");
+        description: "Generic type names should use the same noun phrase as non-generic variants; suffixes such as Generic, Gereric, or OfT repeat information already carried by type parameters.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle005");
     private static readonly DiagnosticDescriptor BroadOperationCanceledExceptionFilterRule = new(
         StyleDiagnosticIds.BroadOperationCanceledExceptionFilter,
         title: "Catch filters should preserve unexpected OperationCanceledException telemetry",
@@ -77,7 +82,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Catch filters must not exclude every OperationCanceledException from error handling; only cancellation tied to the operation token is cooperative.");
+        description: "Catch filters must not exclude every OperationCanceledException from error handling; only cancellation tied to the operation token is cooperative.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle006");
     private static readonly DiagnosticDescriptor NonSourceGeneratedLoggingRule = new(
         StyleDiagnosticIds.NonSourceGeneratedLogging,
         title: "Production logging should use source-generated LoggerMessage methods",
@@ -85,7 +91,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository observability rules require stable source-generated logging contracts for production logging.");
+        description: "Repository observability rules require stable source-generated logging contracts for production logging.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle007");
     private static readonly DiagnosticDescriptor DomainEventSuffixRule = new(
         StyleDiagnosticIds.DomainEventSuffix,
         title: "Domain event types should end with DomainEvent",
@@ -93,7 +100,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Repository domain rules require IDomainEvent implementations to use the DomainEvent suffix for clear ubiquitous language.");
+        description: "Repository domain rules require IDomainEvent implementations to use the DomainEvent suffix for clear ubiquitous language.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle008");
     private static readonly DiagnosticDescriptor SuccessOnlyResultMethodRule = new(
         StyleDiagnosticIds.SuccessOnlyResultMethod,
         title: "Result-returning methods should be able to return a failure Result",
@@ -101,7 +109,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Methods returning SharedKernel.Results.Result should be able to return a failure Result; use a non-Result return type when every reachable return is successful.");
+        description: "Methods returning SharedKernel.Results.Result should be able to return a failure Result; use a non-Result return type when every reachable return is successful.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle009");
     private static readonly DiagnosticDescriptor OptionalResultMethodRule = new(
         StyleDiagnosticIds.OptionalResultMethod,
         title: "Result-returning methods should use Option for not-found outcomes",
@@ -109,7 +118,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Methods returning Result<T> should use Option<T> when every reachable return is either OK or not found.");
+        description: "Methods returning Result<T> should use Option<T> when every reachable return is either OK or not found.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle010");
     private static readonly DiagnosticDescriptor UnboundedWholeReadRule = new(
         StyleDiagnosticIds.UnboundedWholeRead,
         title: "Review whole-input reads in size-sensitive code",

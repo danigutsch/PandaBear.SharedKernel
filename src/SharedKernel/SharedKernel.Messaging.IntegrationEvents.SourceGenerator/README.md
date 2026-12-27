@@ -41,6 +41,53 @@ public static class ItemMappings
 }
 ```
 
+## Diagnostics
+
+| ID | Default severity | Purpose |
+| --- | --- | --- |
+| `SKMSG001` | Error | Integration-event consumer handler is missing. |
+| `SKMSG002` | Error | Integration-event consumer has multiple handlers. |
+| `SKMSG003` | Error | Integration-event consumers declare the same event type. |
+| `SKMSG004` | Error | Integration-event mapping method is invalid. |
+| `SKMSG005` | Error | Integration-event mapping pair is ambiguous. |
+| `SKMSG006` | Error | Registered integration-event contract is invalid. |
+
+### SKMSG001
+
+Integration-event consumer handler is missing.
+
+Message: `Integration-event consumer '{0}' must have one concrete IIntegrationEventHandler<T> implementation`
+
+### SKMSG002
+
+Integration-event consumer has multiple handlers.
+
+Message: `Integration-event consumer '{0}' has {1} concrete IIntegrationEventHandler<T> implementations`
+
+### SKMSG003
+
+Integration-event consumers declare the same event type.
+
+Message: `Integration-event consumers '{0}' declare duplicate event type '{1}'`
+
+### SKMSG004
+
+Integration-event mapping method is invalid.
+
+Message: `Method '{0}' marked with IntegrationEventMappingAttribute must be a non-generic static accessible method on accessible non-generic containing types with signature TIntegrationEvent Method(TDomainEvent, Guid, DateTimeOffset); TDomainEvent and TIntegrationEvent must be concrete, closed, accessible classes or structs`
+
+### SKMSG005
+
+Integration-event mapping pair is ambiguous.
+
+Message: `Domain event '{0}' has {2} mappings to integration event '{1}': {3}`
+
+### SKMSG006
+
+Registered integration-event contract is invalid.
+
+Message: `Registered integration-event contract '{0}' must be a concrete, closed class or struct accessible to generated code; a Protobuf consumer must also implement Google.Protobuf.IMessage and have a public parameterless constructor`
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Messaging.IntegrationEvents.SourceGenerator`. C# namespace: `SharedKernel.Messaging.IntegrationEvents.SourceGenerator`. Assembly/project identity: `SharedKernel.Messaging.IntegrationEvents.SourceGenerator`.

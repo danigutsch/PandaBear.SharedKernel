@@ -21,7 +21,8 @@ public sealed class AuditTrailMappingGenerator : IIncrementalGenerator
         "Audit trail mapping method '{0}' must be an accessible non-generic static method with exactly two parameters: an IDomainEvent and DateTimeOffset, and return an IAuditTrailEntry",
         "AuditTrail",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.AuditTrail.SourceGenerator/README.md#audit001");
 
     private static readonly DiagnosticDescriptor DuplicateMappingDiagnostic = new(
         "AUDIT002",
@@ -29,7 +30,8 @@ public sealed class AuditTrailMappingGenerator : IIncrementalGenerator
         "Domain event type '{0}' has more than one audit trail mapping",
         "AuditTrail",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.AuditTrail.SourceGenerator/README.md#audit002");
 
     private static readonly SymbolDisplayFormat FullyQualifiedFormat = new(
         globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,

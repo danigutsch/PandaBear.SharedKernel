@@ -14,7 +14,8 @@ public sealed partial class IOAnalyzer
         category: "IO",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: false,
-        description: "Kestrel's default request body limit is 30,000,000 bytes and is rarely the right budget for an upload endpoint. Enable this rule where the host does not already enforce a per-endpoint size policy. A limit set outside the endpoint (Kestrel options, endpoint groups, filters) is not visible; suppress the diagnostic where one applies.");
+        description: "Kestrel's default request body limit is 30,000,000 bytes and is rarely the right budget for an upload endpoint. Enable this rule where the host does not already enforce a per-endpoint size policy. A limit set outside the endpoint (Kestrel options, endpoint groups, filters) is not visible; suppress the diagnostic where one applies.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.IO.Analyzers/README.md#skio003");
 
     /// <summary>Reports a public controller action that takes an upload or reads Request.Body with no size-limit attribute or feature.</summary>
     private static void AnalyzeControllerAction(OperationBlockAnalysisContext context, KnownTypes types)

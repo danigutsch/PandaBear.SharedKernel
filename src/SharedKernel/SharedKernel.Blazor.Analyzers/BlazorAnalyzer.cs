@@ -25,7 +25,8 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A component that disables its UI while it saves must clear the flag even when the save throws. Otherwise the button stays disabled until the page is reloaded.");
+        description: "A component that disables its UI while it saves must clear the flag even when the save throws. Otherwise the button stays disabled until the page is reloaded.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Blazor.Analyzers/README.md#skblz001");
 
     private static readonly DiagnosticDescriptor LongLivedScopeServiceRule = new(
         BlazorDiagnosticIds.LongLivedScopeService,
@@ -34,7 +35,8 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Components on Blazor Server live as long as the connection and share one service scope. A DbContext or a sender resolved from it keeps tracked entities and cached state between unrelated operations. Create one scope or one context per operation.");
+        description: "Components on Blazor Server live as long as the connection and share one service scope. A DbContext or a sender resolved from it keeps tracked entities and cached state between unrelated operations. Create one scope or one context per operation.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Blazor.Analyzers/README.md#skblz002");
 
     private static readonly DiagnosticDescriptor MissingKeyRule = new(
         BlazorDiagnosticIds.MissingKey,
@@ -43,7 +45,8 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Without a key Blazor matches items by position, so after an insert, a removal or a reorder the state of one row (a pending confirmation, a focused input) can attach to a different row. Reported for table rows, list items and components; options and other elements are not reported.");
+        description: "Without a key Blazor matches items by position, so after an insert, a removal or a reorder the state of one row (a pending confirmation, a focused input) can attach to a different row. Reported for table rows, list items and components; options and other elements are not reported.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Blazor.Analyzers/README.md#skblz003");
 
     private static readonly DiagnosticDescriptor StaleParameterRule = new(
         BlazorDiagnosticIds.StaleParameter,
@@ -52,7 +55,8 @@ public sealed class BlazorAnalyzer : DiagnosticAnalyzer
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Blazor keeps one component instance when the route changes between URLs that map to the same component, so OnInitialized does not run again and state loaded from a parameter goes stale. Reported for routable components that have a route parameter, several routes or a query parameter.");
+        description: "Blazor keeps one component instance when the route changes between URLs that map to the same component, so OnInitialized does not run again and state loaded from a parameter goes stale. Reported for routable components that have a route parameter, several routes or a query parameter.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Blazor.Analyzers/README.md#skblz004");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(UnguardedBusyFlagRule, LongLivedScopeServiceRule, MissingKeyRule, StaleParameterRule);

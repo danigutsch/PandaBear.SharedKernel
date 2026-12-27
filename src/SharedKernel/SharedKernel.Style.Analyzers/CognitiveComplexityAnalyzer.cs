@@ -13,7 +13,8 @@ public sealed class CognitiveComplexityAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rule = new("SKSTYLE020", "Review complex control flow",
         "Cognitive complexity is {0}, exceeding the configured threshold of {1}", "Maintainability",
-        DiagnosticSeverity.Info, isEnabledByDefault: false);
+        DiagnosticSeverity.Info, isEnabledByDefault: false,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle020");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
