@@ -53,7 +53,9 @@ public sealed class WorkflowContractTests
             StringComparison.Ordinal,
             "contains() on a JSON string is a substring match, so a list that is not an array must allow no runner.");
         test.ShouldContain("        if: matrix.runner && !(" + Listed + ")\n", StringComparison.Ordinal);
-        test.IndexOf("Refuse a slice runner", StringComparison.Ordinal).ShouldBeLessThan(test.IndexOf("actions/checkout", StringComparison.Ordinal));
+        var refusal = test.IndexOf("Refuse a slice runner", StringComparison.Ordinal);
+        refusal.ShouldBeGreaterThanOrEqualTo(0);
+        refusal.ShouldBeLessThan(test.IndexOf("actions/checkout", StringComparison.Ordinal));
     }
 
     [Fact]

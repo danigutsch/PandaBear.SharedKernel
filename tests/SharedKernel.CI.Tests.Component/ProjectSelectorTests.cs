@@ -634,6 +634,11 @@ public sealed class ProjectSelectorTests : IDisposable
         "$.slices[1].service must not be set on a slice with a runner.")]
     [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Missing/Missing.csproj"] }]""",
         "$.slices[1].projects[0] names tests/Missing/Missing.csproj, which is not a project of SharedKernel.slnx.")]
+    [InlineData("""[{ "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }, { "name": "other-2", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""",
+        "$.slices[2].name must not be other followed by '-<digits>' or '-evidence', because slice other has a runner and its jobs and evidence carry such names.")]
+    [InlineData("""[{ "name": "other-10-evidence", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }, { "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""",
+        "$.slices[0].name must not be other followed by '-<digits>' or '-evidence', because slice other has a runner and its jobs and evidence carry such names.")]
+    [InlineData("""[{ "name": "other-two", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }, { "name": "library", "projects": [] }, { "name": "other", "runner": "windows-latest", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""", null)]
     public async Task Slice_entries_must_be_solution_test_projects_in_exactly_one_slice(string slices, string? error)
     {
         // Arrange
