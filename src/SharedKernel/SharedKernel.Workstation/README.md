@@ -13,6 +13,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
 | `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, single lines, Git configurations, a script that the PowerShell profile runs, and the settings of Windows Terminal |
 | `PrivateFilesStep` | files that only their owner can read, with values of a decrypted document |
+| `GitCredentialsStep` | credentials that the credential helper of Git keeps, with values of a decrypted document |
 | `SshClientStep` | hosts with pinned keys that the SSH client of the account knows |
 | `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
 | `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
@@ -106,6 +107,7 @@ The declaration decides where the secrets go, so read it with `WorkstationConfig
 
 `PrivateFilesStep.IsDelivered` compares the receipt of the last delivery without the document, so a caller can skip the decryption. The
 [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#private-files) has the formats and what the receipt holds.
+`GitCredentialsStep.IsDelivered` does the same for credentials, and also asks Git whether it still has each one.
 Disposal overwrites the bytes of the document, which the garbage collector never copies. The runtime can still keep copies of single values in
 memory until the process ends.
 

@@ -9,8 +9,6 @@ namespace SharedKernel.Workstation;
 /// </summary>
 public sealed class PrivateFilesStep : IConvergenceStep
 {
-    private const int MaxRevisionLength = 128;
-
     private readonly PrivateFilesDeclaration _declaration;
     private readonly PrivateContent _content;
     private readonly string _home;
@@ -117,9 +115,7 @@ public sealed class PrivateFilesStep : IConvergenceStep
     {
         ArgumentNullException.ThrowIfNull(declaration);
         DeclarationRules.ThrowIfInvalid(declaration.Problem, nameof(declaration));
-        DeclarationRules.ThrowIfInvalid(
-            revision is null || (revision.Length <= MaxRevisionLength && DeclarationRules.IsName(revision, "._-")) ? null : "The revision must have 1 to 128 letters, digits, ., _, and -, and not start with -.",
-            nameof(revision));
+        DeclarationRules.ThrowIfInvalid(DeclarationRules.RevisionProblem(revision), nameof(revision));
         return HomeDescent.Normalize(home);
     }
 
@@ -141,15 +137,6 @@ public sealed class PrivateFilesStep : IConvergenceStep
     private async Task Record(string revision, CancellationToken cancellationToken)
     {
         var receipt = PrivateReceipt.Of(_declaration, _home, revision, _content.Keyed(_declaration.Files)) ?? throw new InvalidOperationException("A delivered file is missing or not private. Run the command again.");
-        var descent = Descent(_home, _declaration.Receipt);
-        if (Access is { } access)
-        {
-            PrivateWrite write = new(access, descent);
-            await write.Apply(await write.Observe(cancellationToken).ConfigureAwait(false), receipt.ToBytes(), cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        var installed = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
-        await new HomeWrite(descent, installed, receipt.ToBytes(), HomeFileAccess.OwnerOnly).Apply(cancellationToken).ConfigureAwait(false);
+        await OwnerOnlyWrite.Write(Descent(_home, _declaration.Receipt), Access, receipt.ToBytes(), cancellationToken).ConfigureAwait(false);
     }
 }

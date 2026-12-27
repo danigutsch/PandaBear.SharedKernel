@@ -17,6 +17,7 @@ namespace SharedKernel.Workstation;
 /// <param name="Wsl">The settings of the WSL distribution.</param>
 /// <param name="SystemFiles">The files below <c>/etc</c>.</param>
 /// <param name="PrivateFiles">Which values of a decrypted document go into which files.</param>
+/// <param name="GitCredentials">Which values of a decrypted document Git keeps as credentials.</param>
 /// <param name="Dconf">The dconf keys of the account.</param>
 /// <param name="Account">The login shell and the groups of the account.</param>
 /// <param name="SystemdDropIns">The drop-in files of units of the system manager.</param>
@@ -40,6 +41,7 @@ internal sealed record WorkstationDocument(
     WslDeclaration? Wsl = null,
     SystemFilesDeclaration? SystemFiles = null,
     PrivateFilesDeclaration? PrivateFiles = null,
+    GitCredentialsDeclaration? GitCredentials = null,
     DconfDeclaration? Dconf = null,
     AccountDeclaration? Account = null,
     SystemdDropInsDeclaration? SystemdDropIns = null,

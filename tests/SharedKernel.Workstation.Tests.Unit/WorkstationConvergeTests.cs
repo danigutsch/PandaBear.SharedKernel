@@ -195,6 +195,7 @@ public sealed class WorkstationConvergeTests
         // Arrange
         using ConvergeScenario host = new(
             """ "privateFiles": { "receipt": ".local/state/receipt.json", "files": [{ "target": "token", "format": "raw", "member": "token" }] } """,
+            """ "gitCredentials": { "receipt": ".local/state/credentials.json", "credentials": [{ "address": "https://forge.example.invalid", "userName": "someone", "member": "token" }] } """,
             """ "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" } """,
             """ "authorizedKeys": { "marker": "# Example v1", "recovery": ".example-recovery" } """);
 
@@ -206,6 +207,7 @@ public sealed class WorkstationConvergeTests
         report.Notes.ShouldBe(
         [
             "private-files: not run by converge, because it needs a decrypted document",
+            "git-credentials: not run by converge, because it needs a decrypted document",
             "ssh-client: not run by converge, because it needs a decrypted document",
             "authorized-keys: not run by converge, because it needs a decrypted document",
         ]);
