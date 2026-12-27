@@ -56,7 +56,7 @@ internal static class EncryptOperation
 
         if (encrypted.IsFailure)
         {
-            throw new InvalidOperationException(encrypted.ErrorDetails?.Detail ?? "sops failed.");
+            throw new InvalidOperationException(EncryptionFailure.Describe(encrypted.ErrorDetails?.Detail));
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(target.Value)!);

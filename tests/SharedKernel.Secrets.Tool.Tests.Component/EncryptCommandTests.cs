@@ -115,10 +115,11 @@ public sealed class EncryptCommandTests
         using var repository = SecretsToolScenario.WithTwoRecipients();
 
         // Act
-        var run = await repository.RunWithInput(ScriptedToolRunner.Failing(1, "sops failed"), "x: y", "encrypt", "secrets/app.sops.yaml", "--force");
+        var run = await repository.RunWithInput(ScriptedToolRunner.Failing(1, "yaml: PRIVATE"), "x: y", "encrypt", "secrets/app.sops.yaml", "--force");
 
         // Assert
-        run.ShouldFail(2, "sops exited with code 1: sops failed");
+        run.ShouldFail(2, "sops could not encrypt the content (exit code 1)");
+        run.Error.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
         File.Exists(repository.PathOf("secrets/app.sops.yaml")).ShouldBeFalse();
     }
 

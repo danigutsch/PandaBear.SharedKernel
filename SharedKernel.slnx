@@ -402,4 +402,8 @@
   <Project Path="tests/SharedKernel.Processes.OpenSsh.Tests.Component/SharedKernel.Processes.OpenSsh.Tests.Component.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Installer/SharedKernel.Installer.csproj" />
   <Project Path="tests/SharedKernel.Installer.Tests.Unit/SharedKernel.Installer.Tests.Unit.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Android/SharedKernel.Android.csproj" />
+  <Project Path="tests/SharedKernel.Android.Tests.Unit/SharedKernel.Android.Tests.Unit.csproj" />
+  <Project Path="tools/SharedKernel.Android.Tool/SharedKernel.Android.Tool.csproj" />
+  <Project Path="tests/SharedKernel.Android.Tool.Tests.Component/SharedKernel.Android.Tool.Tests.Component.csproj" />
 </Solution>

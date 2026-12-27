@@ -21,6 +21,7 @@ public sealed class SystemToolRunner : IToolRunner
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(5);
 
     private readonly TimeSpan _timeout;
+    private readonly TimeSpan _attachedGracePeriod;
 
     /// <summary>Creates a runner with a two-minute time limit.</summary>
     public SystemToolRunner()
@@ -32,10 +33,24 @@ public sealed class SystemToolRunner : IToolRunner
     /// <param name="timeout">The longest a process may run; it must be positive.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is not positive.</exception>
     public SystemToolRunner(TimeSpan timeout)
+        : this(timeout, AttachedGracePeriod)
+    {
+    }
+
+    /// <summary>Creates a runner with a grace period for a canceled attached process.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is not positive.</exception>
+    internal SystemToolRunner(TimeSpan timeout, TimeSpan attachedGracePeriod)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
         _timeout = timeout;
+        _attachedGracePeriod = attachedGracePeriod;
     }
+
+    /// <summary>
+    /// Gets how long a canceled attached process may take to end by itself: 10 seconds. A host whose own shutdown has a limit, such as the
+    /// process termination timeout of a command line, needs a longer one.
+    /// </summary>
+    public static TimeSpan AttachedGracePeriod { get; } = TimeSpan.FromSeconds(10);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
@@ -138,7 +153,9 @@ public sealed class SystemToolRunner : IToolRunner
     /// <inheritdoc />
     /// <remarks>
     /// The child gets the variables of the request and nothing else, except a forge token, which never reaches it; unlike
-    /// <see cref="Run"/>, <c>LC_ALL</c> is not set, so an editor shows text in the locale the request gives it.
+    /// <see cref="Run"/>, <c>LC_ALL</c> is not set, so an editor shows text in the locale the request gives it. A cancellation of a request that
+    /// <see cref="ToolRequest.EndsGracefully"/> sends SIGTERM to the child, and so does SIGHUP to this process. After SIGINT or SIGQUIT nothing is sent, because
+    /// the terminal delivers these signals to the child too. A child that is still there after <see cref="AttachedGracePeriod"/> is killed with its process tree.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The request has standard input.</exception>
@@ -169,15 +186,20 @@ public sealed class SystemToolRunner : IToolRunner
         }
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);
+
+        using AttachedSignals signals = new(request.EndsGracefully, cancellationToken);
         using var process = ProcessTree.Start(startInfo);
         try
         {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await process.WaitForExitAsync(signals.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            await ProcessTree.Terminate(process, DrainTimeout).ConfigureAwait(false);
-            throw;
+            if (!request.EndsGracefully || !await AttachedProcess.EndsByItself(process, signals.DeliveredByTerminal, _attachedGracePeriod).ConfigureAwait(false))
+            {
+                await ProcessTree.Terminate(process, DrainTimeout).ConfigureAwait(false);
+                throw;
+            }
         }
 
         return process.ExitCode;

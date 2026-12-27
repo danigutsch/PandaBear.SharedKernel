@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>phone</ToolCommandName>
+        <PackageId>PandaBear.SharedKernel.Android.Tool</PackageId>
+        <Description>Manages an Android phone through adb as .config/sharedkernel-android.json declares: Obtainium app lists, preinstalled packages with undo, encrypted captures of app exports, release pins, and QR codes.</Description>
+        <RootNamespace>SharedKernel.Android.Tool</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>android;adb;obtainium;debloat;qr-code;dotnet-tool</PackageTags>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Android.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Android\SharedKernel.Android.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.IO\SharedKernel.IO.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Results\SharedKernel.Results.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Age\SharedKernel.Secrets.Age.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Sops\SharedKernel.Secrets.Sops.csproj" />
+    </ItemGroup>
+
+    <!-- WHY: The options for paths of both tools refuse the same values, and neither tool may depend on the other. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Secrets.Tool\DirectoryOption.cs" Link="DirectoryOption.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tool\FileOption.cs" Link="FileOption.cs" />
+        <Compile Include="..\SharedKernel.Secrets.Tool\OptionPath.cs" Link="OptionPath.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

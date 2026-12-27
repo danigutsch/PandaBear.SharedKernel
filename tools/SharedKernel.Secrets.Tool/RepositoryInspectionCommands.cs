@@ -7,7 +7,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class RepositoryInspectionCommands
 {
     /// <summary>Creates the terminal browser command.</summary>
-    public static Command Browse(RootOption rootOption, Option<string> identityOption, SecretsEnvironment environment)
+    public static Command Browse(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
     {
         var browse = new Command("browse", "Review encrypted files and their creation rules in a terminal. Redirect output for the metadata report.") { rootOption, identityOption };
         SecretsCommandLine.SetRootAction(browse, rootOption, environment, async (parseResult, repository, cancellationToken) => await SecretsBrowser.Run(

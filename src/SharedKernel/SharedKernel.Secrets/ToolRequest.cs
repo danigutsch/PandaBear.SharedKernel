@@ -2,8 +2,9 @@ namespace SharedKernel.Secrets;
 
 /// <summary>
 /// One child-process run: an absolute executable, its arguments, the only environment variables it receives, and the bytes
-/// for its standard input. Secrets and plaintext belong in <see cref="StandardInput"/>; a request that carries age key
-/// material in an argument or an environment value is refused.
+/// for its standard input. Plaintext belongs in <see cref="StandardInput"/>, never in an argument. <see cref="SecretsRepository.Run"/> is the one
+/// operation that puts a secret in the environment, because its purpose is a program that reads one there. A request that
+/// carries age key material in an argument or an environment value is refused.
 /// </summary>
 public sealed class ToolRequest
 {
@@ -68,6 +69,16 @@ public sealed class ToolRequest
     public string? WorkingDirectory
     {
         get;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a canceled attached run gives the process time to end by itself instead of killing it at once. Leave it
+    /// out for a program that would leave a child of its own behind, such as one that starts an editor.
+    /// </summary>
+    public bool EndsGracefully
+    {
+        get;
+        init;
     }
 
     /// <summary>Gets the bytes for standard input.</summary>

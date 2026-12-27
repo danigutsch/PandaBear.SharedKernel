@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Generates, checks, and restores [age](https://age-encryption.org) identities; encrypts, decrypts, and edits [SOPS](https://getsops.io) files; updates
 their recipients and rotates their data keys; and checks that every encrypted file in a repository is encrypted to exactly the
-recipients of its creation rule. It is a thin command line over `PandaBear.SharedKernel.Secrets` and its age and sops providers. **Secrets are never arguments**: plaintext travels on standard input and output only, and the
+recipients of its creation rule. It is a thin command line over `PandaBear.SharedKernel.Secrets` and its age and sops providers. **Secrets are never arguments**: plaintext travels on standard input and output only, except that `run` puts one value in the environment of a program that you name. The other
 programs it runs get no environment except `LC_ALL=C` and, for `sops`, the path in `SOPS_AGE_KEY_FILE` (and for `edit`, the
 editor and the terminal variables listed below). No program ever gets a forge token such as `GH_TOKEN`. Every `sops` call passes `--config /dev/null` and starts in an empty directory, so a `.sops.yaml` in the repository cannot change how data is encrypted.
 
@@ -31,6 +31,7 @@ A local tool runs as `dotnet tool run secrets -- verify`.
 
 Changes are previewed unless `--force` is given. `--root <path>` is the repository root and defaults to the current directory;
 file arguments are relative to it. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`.
+An empty value is a command-line error for every option that takes a file or a directory.
 
 ```text
 dotnet secrets browse --root .
@@ -55,6 +56,9 @@ dotnet secrets recipients update secrets/app.sops.yaml --identity ~/.config/age/
 dotnet secrets rotate secrets/app.sops.yaml
 dotnet secrets rotate secrets/app.sops.yaml --identity ~/.config/age/work.txt --force
 dotnet secrets edit secrets/app.sops.yaml --identity ~/.config/age/work.txt
+dotnet secrets run --identity ~/.config/age/work.txt --secret secrets/app.sops.yaml#db.password --variable PGPASSWORD -- /usr/bin/psql --host db.example.invalid
+dotnet secrets run --secret secrets/app.sops.yaml#api.key --variable API_KEY --variable CLIENT_API_KEY --pass HTTPS_PROXY -- /usr/local/bin/client
+dotnet secrets run --rules-root /srv/reviewed --secret secrets/app.sops.yaml#api.key --variable API_KEY -- /usr/local/bin/client
 dotnet secrets verify
 dotnet secrets verify --base origin/main
 dotnet secrets verify --base origin/main --allow-changed-recipients
@@ -132,6 +136,25 @@ dotnet secrets --help
   version it displaced is still the one that was read, so another writer's change is never overwritten; the directory is flushed
   afterwards, so the change survives a crash. Elsewhere the file is compared just before a rename. For `edit` a concurrent change
   means the edit is discarded; run it again.
+- `run` decrypts one value and starts the program after `--` with the terminal of the caller. **`--` is required**: without it nothing is decrypted or
+  started, because `-h` or `--root` of the program would count as an option of the tool. An `@file` before `--` is read as a response file; after it, it is a word of the program.
+    - The program is an absolute path without `.` or `..` to a regular file. On Linux and macOS the file, every link to it, and every directory above them must be changeable only by you or root; a sticky directory
+      such as `/tmp` is accepted for your own entries. The check is by path, before the decryption and again directly before the start, so your own account can still exchange the file between that check and the start. The interpreter of a script and the libraries of the
+      program are not checked. Windows checks only that the file exists.
+    - The value goes into every `--variable`; it never becomes an argument or a file. It is text of 1 byte to 64 KiB. The file is read once and must carry exactly the
+      recipients of its creation rule before sops decrypts that copy. The rules come from `--rules-root`, or from the root of the file: **whoever can change that root can change the
+      recipients together with the rules**, so name a reviewed checkout where that matters. An empty `--rules-root` is an error, and a relative one starts at the working directory.
+    - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
+      `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
+      `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A `PATH` without an absolute directory is left out.
+    - `--variable` and `--pass` refuse these names in any letter case: `GH_TOKEN`, `GITHUB_TOKEN`, `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`,
+      `GITEA_TOKEN`, `GITLAB_TOKEN`, `CI_JOB_TOKEN`, `ACTIONS_*`, `SOPS_*`, `LD_*`, `DYLD_*`, `GCONV_PATH`, `BASH_ENV`, `ENV`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONSTARTUP`, `PYTHONPATH`,
+      `PERL5OPT`, `PERL5LIB`, `RUBYOPT`, `RUBYLIB`, `JAVA_TOOL_OPTIONS`, `CORECLR_*`, `DOTNET_PROFILER*`, `DOTNET_ENABLE_PROFILING`, `DOTNET_STARTUP_HOOKS`, `DOTNET_ADDITIONAL_DEPS`,
+      `DOTNET_SHARED_STORE`, `DOTNET_GCNAME`, `DOTNET_GCPATH`, `DOTNET_DIAGNOSTICPORTS`, and `DOTNET_BUNDLE_EXTRACT_BASE_DIR`.
+      The list guards against mistakes and is not a boundary: other variables can change what a program runs too, so pass only what the program needs. Age key material is refused as a value.
+    - The exit code is the program's. After SIGTERM or SIGHUP the tool sends SIGTERM to the program. It leaves SIGINT (Ctrl+C) and SIGQUIT (Ctrl+\) to the terminal, which sends them to the program too. A program that still
+      runs after 10 seconds is killed with its child processes. When the tool itself is killed with SIGKILL, the program keeps running.
+    - Other processes of your account can read the environment of the program. A child process that detaches from the program is not killed and keeps the value.
 - `verify` judges **only files named `*.sops.*`** (any letter case), and it rejects everything else in a rule's scope. This is a structural
   rule with no content inspection: inside the scope of any creation rule (the paths its expression matches), every regular file must be named
   `*.sops.<ext>`, or the run is exit 2 and lists the file as `not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or
@@ -196,9 +219,16 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, or (for `verify`) a file that no rule covers or a label that changed since `--base`; or a command-line parse error. |
 | 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, or `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule. |
 | 3 | `identity restore` only: something already exists at the path. It was not changed. |
+| 125 | `run` only: the program was not started, for example because a name, the file, the recipients, the identity or the program was refused, or the command was canceled. |
+| 126 | `run` only: the program exists but cannot be started. |
+| 127 | `run` only: there is no program at the path. |
+| 137 | `run` only: the program was killed after a signal and the grace period of 10 seconds. |
+
+Any other code of `run` is the program's, and a program can return these codes itself. A missing `--` is a command-line error (1).
 
 ## Limits
 
+- sops keeps the names of all members in clear, and this tool encrypts nothing else, so do not put a secret or a private fact into a name.
 - Only YAML and JSON SOPS files have readable recipients. A reader that does not fully understand a file reports an error; it
   never treats the file as having no recipients. It refuses a YAML file with a second document, a byte order mark, a tab indent,
   a top-level anchor, alias, tag, or flow collection, or a top-level key that reads as `sops` without being spelled `sops:`.

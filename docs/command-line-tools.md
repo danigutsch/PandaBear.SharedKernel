@@ -52,7 +52,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
 - Each action returns an `int` exit code. A command tree is either synchronous or asynchronous, never mixed.
 - Parse errors exit with code 1, write the errors to standard error, and write help to standard output, except in
   `SharedKernel.CodeMetrics.Tool`. The README documents every other exit code.
-- The GitHub App tool and the operator tools (backups, inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
+- The GitHub App tool and the operator tools (Android, backups, inventory, secrets, service recovery, Umami retention, vault and workstation) share `ToolExitCodes` of SharedKernel.Processes:
 
   | Code | Meaning |
   | --- | --- |
@@ -66,9 +66,10 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   repeats from one that may pass.
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
-  still run uses its own bounded token.
+  still run uses its own bounded token. `dotnet secrets run` stands in for the program that it starts, so it answers SIGTERM and SIGHUP with a SIGTERM to it, and
+  kills the tree only after a grace period.
 - A canceled action exits 1, except `dotnet repo security scan`, which exits 3 as the
-  [security baseline](security-baseline.md#failure-handling) describes. When cleanup outlives
+  [security baseline](security-baseline.md#failure-handling) describes, and `dotnet secrets run`, which exits like `env` and `timeout`. When cleanup outlives
   [`InvocationConfiguration.ProcessTerminationTimeout`](https://learn.microsoft.com/dotnet/standard/commandline/how-to-parse-and-invoke#process-termination-timeout),
   the tool exits 130 for SIGINT or 143 for SIGTERM. Raise the two-second default only when cleanup
   needs longer. A signal that arrives before the handler is registered, during start-up, ends the
@@ -181,7 +182,8 @@ non-interactive commands and to how they start a UI.
   recipients, and the least number of recipients. The tool hard-codes no policy, so the minimum is the consumer's. It
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it
   creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext and identities only on standard input.
-  `dotnet secrets identity restore` exits 3 when the identity file already exists.
+  `dotnet secrets identity restore` exits 3 when the identity file already exists, and `dotnet secrets run` exits 125, 126 or 127 when
+  it did not start the program.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
 - `workstation` reads `.config/sharedkernel-workstation.json`: one optional section per command group, for systemd user units,
   the AC power timeouts and the Hyper-V firewall of Windows, ufw, libvirt networks, `podman prune`, the GitHub CLI bridge, files of the home directory, private files with decrypted values, SSH client hosts, authorized
@@ -196,11 +198,14 @@ non-interactive commands and to how they start a UI.
 - `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the fleet with its encrypted
   inventory, and the scheduled task of Windows. Only `task apply` changes the machine. The
   [backups tool README](../tools/SharedKernel.Backups.Tool/README.md#configuration) describes the format.
+- `phone` reads the optional `.config/sharedkernel-android.json`: the adb endpoints, the hardware serial, protected packages, the paths of Obtainium, the encrypted documents, and the
+  exports of other apps. The [Android tool README](../tools/SharedKernel.Android.Tool/README.md#configuration) describes the format.
 - Paths in the file are relative to the root and use `/`. They are never rooted, have no empty, `.`, or `..`
   segments, and resolve under the root without following symbolic links.
   Three groups of settings name places outside the repository, so each entry is absolute or starts with `~/`: `deniedReadPaths` of
   `dotnet sandbox`, which the tool only probes, the programs that `workstation` starts, and the programs, credential files, and roots of `backups`.
-  The targets of the sections `homeFiles` and `privateFiles` of `workstation` are relative to the home directory instead.
+  The targets of the sections `homeFiles` and `privateFiles` of `workstation` and the directories of the section `captures` of `phone` are relative to
+  the home directory instead.
 - Path patterns match with `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`. Regular
   expressions from configuration compile with `RegexOptions.NonBacktracking` and a match timeout.
 
@@ -371,6 +376,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
   `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.
+- `SharedKernel.Android.Tool`: the `SharedKernel.Android` engine. The tool adds the encrypted documents of `SharedKernel.Secrets`.
 - `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
   published with NativeAOT for one machine, so it is neither a package nor a .NET tool.
 
@@ -386,6 +392,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
   `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and
   reads its connection string from a file or from `UMAMI_RETENTION_CONNECTION_STRING`, which container schedulers set from their secrets.
+  `dotnet secrets run` sets one variable for a program that accepts its credential in no other way, and passes on only listed variables.
 - Do not use `SecureString` ([DE0001](https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md)).
   Keep secret bytes in arrays you own and clear them with
   [`CryptographicOperations.ZeroMemory`](https://learn.microsoft.com/dotnet/api/system.security.cryptography.cryptographicoperations.zeromemory).
