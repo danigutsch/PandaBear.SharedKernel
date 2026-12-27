@@ -7,8 +7,8 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Finds the Git repositories below a directory of the home directory. A hidden directory, a symbolic link, and a worktree, whose <c>.git</c> is
-/// a file, do not count. Only the running account or root may be able to change a directory that is searched, because its entries decide what
-/// an agent may do.
+/// a file, do not count. Only the running account or root may be able to change a directory that is searched or could be a repository, because
+/// its entries decide what an agent may do.
 /// </summary>
 /// <param name="Below">The directory below the home directory.</param>
 /// <param name="Depth">How many levels are searched.</param>
@@ -44,7 +44,13 @@ internal sealed record RepositorySearch(string Below, int Depth = 1, string[]? E
 
         // WHY: The place holds only the directories above the first one that is searched.
         using var location = HomeLocation.Find(new HomeDescent(home, below, AllowsGroupWrite: false));
-        string[] repositories = location is null ? [] : [.. Repositories(start, Depth).Select(Path.GetFullPath).Take(MaxRepositories + 1)];
+        if (location is null || !Directory.Exists(start))
+        {
+            return [];
+        }
+
+        RequireTrusted(start);
+        string[] repositories = [.. Repositories(start, Depth).Select(Path.GetFullPath).Take(MaxRepositories + 1)];
         return repositories.Length <= MaxRepositories
             ? [.. repositories.SelectMany(repository => Paths(repository)).Where(path => !Existing || Path.Exists(path))]
             : throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{Below} has more than {MaxRepositories} repositories."));
@@ -90,17 +96,18 @@ internal sealed record RepositorySearch(string Below, int Depth = 1, string[]? E
         }
     }
 
-    private IEnumerable<string> Repositories(string directory, int depth)
-    {
-        if (depth == 0 || !Directory.Exists(directory))
-        {
-            return [];
-        }
+    private IEnumerable<string> Repositories(string directory, int depth) => Directory.EnumerateDirectories(directory)
+        .Where(path => Path.GetFileName(path) is not ['.', ..] and var name && Except?.Contains(name) != true && new DirectoryInfo(path).LinkTarget is null)
+        .Order(StringComparer.Ordinal)
+        .SelectMany(path => Found(path, depth - 1));
 
+    /// <summary>Returns the directory when it is a repository, and the repositories up to a depth in it.</summary>
+    private IEnumerable<string> Found(string directory, int depth)
+    {
+        // WHY: Whoever can write to the directory decides whether it is a repository, so this comes before any look into it.
         RequireTrusted(directory);
-        return Directory.EnumerateDirectories(directory)
-            .Where(path => Path.GetFileName(path) is not ['.', ..] and var name && Except?.Contains(name) != true && new DirectoryInfo(path).LinkTarget is null)
-            .Order(StringComparer.Ordinal)
-            .SelectMany(path => Entries is null && IsRepository(path) ? [path] : Repositories(path, depth - 1).Prepend(path).Where(IsRepository));
+        var isRepository = IsRepository(directory);
+        var inner = depth == 0 || (isRepository && Entries is null) ? [] : Repositories(directory, depth);
+        return isRepository ? inner.Prepend(directory) : inner;
     }
 }

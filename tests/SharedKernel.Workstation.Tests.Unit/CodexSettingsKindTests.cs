@@ -118,6 +118,7 @@ public sealed class CodexSettingsKindTests
     [Theory]
     [InlineData("text = \"\"\"\nsandbox_mode = \"no\"\n[profiles.a]\nquote \\\"\"\"\"\"\n")]
     [InlineData("text = '''\nsandbox_mode = 'no'\n''''\n")]
+    [InlineData("a = -1.5e+3 # mine\nb = 2026-01-02T03:04:05.6+07:00\nc = 2026-01-02\ne = +inf\t\nd = 2026-01-02 # mine\n")]
     [InlineData("list = [ # sandbox_mode = 1\n  { sandbox_mode = 1 },\n  \"]\", ']',\n]\n")]
     [InlineData("[other]\nsandbox_mode = \"no\"\n")]
     [InlineData("[projects.\"C:\\\\users\\\\example\"]\ntrust_level = \"trusted\"\n")]
@@ -204,6 +205,24 @@ public sealed class CodexSettingsKindTests
     }
 
     [Theory]
+    [InlineData("\\u2028", "\\u2028")]
+    [InlineData("\\u2029", "\\u2029")]
+    [InlineData("\\u0085", "\\u0085")]
+    public async Task A_line_separator_in_a_declared_text_stays_in_the_text(string declared, string written)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring($$"""{"a":"x{{declared}}y"}""").WithInstalled("b = 1\r\n");
+
+        // Act
+        var settings = await agent.Apply();
+
+        // Assert
+        settings.ShouldBe($"a = \"x{written}y\"\r\nb = 1\r\n");
+        await StepRun.ShouldBeSatisfied(agent.Step());
+    }
+
+    [Theory]
     [InlineData("a = \n", 1)]
     [InlineData("ok = 1\na = \"secret-value\n", 2)]
     [InlineData("a = \"secret-value\\\nb = \"1\n", 1)]
@@ -222,6 +241,11 @@ public sealed class CodexSettingsKindTests
     [InlineData("\"\"\"secret-value\"\"\" = 1\n", 1)]
     [InlineData("a = [1}\n", 1)]
     [InlineData("a = 1 2\n", 1)]
+    [InlineData("a = \"b\"[\nsandbox_mode = \"secret-value\"\n]\n", 1)]
+    [InlineData("a = 1,[\nsandbox_mode = \"secret-value\"\n]\n", 1)]
+    [InlineData("a = [1]{\nsandbox_mode = \"secret-value\"\n}\n", 1)]
+    [InlineData("sandbox_mode = 1,\n", 1)]
+    [InlineData("sandbox_mode = \"b\"c\n", 1)]
     [InlineData("a = 2026-01-02 03:04:05 6\n", 1)]
     [InlineData("a = 1\u0001\n", 1)]
     [InlineData("a = 1 # secret-value\u007f\n", 1)]

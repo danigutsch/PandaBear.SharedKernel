@@ -37,7 +37,10 @@ internal static class TomlText
             quoted = character switch
             {
                 '"' or '\\' => quoted.Append('\\').Append(character),
-                _ when char.IsControl(character) => quoted.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:X4}"),
+
+                // WHY: The line endings of the text are changed to those of the installed file, and these two characters count as some.
+                _ when character is '\u2028' or '\u2029' || char.IsControl(character) =>
+                    quoted.Append(CultureInfo.InvariantCulture, $"\\u{(int)character:X4}"),
                 _ => quoted.Append(character),
             };
         }

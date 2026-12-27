@@ -1,4 +1,6 @@
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text.Json.Nodes;
 using SharedKernel.IO;
 using static SharedKernel.Workstation.Tests.Unit.AgentSettingsScenario;
@@ -252,6 +254,9 @@ public sealed class JsonSettingsKindTests
     [InlineData("""{"set":{"a":[{"$existing":"relative"}]}}""")]
     [InlineData("""{"set":{"a":[{"$host":"example-host","note":1}]}}""")]
     [InlineData("""{"set":{"a":{"$repositories":{"below":"repos"}}}}""")]
+    [InlineData("""{"set":{"a":{"$Existing":"/x"}}}""")]
+    [InlineData("""{"set":{"a":[{"$HOST":"f","n":1}]}}""")]
+    [InlineData("""{"set":{"a":[{" $host ":"f"}]}}""")]
     [InlineData("""{"set":{"a":[{"$host":"../outside"}]}}""")]
     [InlineData("""{"set":{"a":[{"$repositories":{"below":"../outside"}}]}}""")]
     [InlineData("""{"set":{"a":[{"$repositories":{"below":"repos","entries":["../../outside"]}}]}}""")]
@@ -502,6 +507,94 @@ public sealed class JsonSettingsKindTests
         // Assert
         observation.Reason.ShouldNotBeNull().ShouldContain(
             $"{directory} must belong to the running account or root, and neither its group nor others may write to it.", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("repos/first")]
+    [InlineData("repos/other")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_directory_that_another_account_could_turn_into_a_repository_or_back_blocks_the_step(string directory)
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository("repos/first");
+        Directory.CreateDirectory(agent.Home.PathOf("repos/other"));
+        File.SetUnixFileMode(agent.Home.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos","entries":[".git/hooks"],"existing":true}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain(
+            $"{directory} must belong to the running account or root, and neither its group nor others may write to it.", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_searched_directory_that_cannot_be_listed_blocks_the_step()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository("repos/group/first");
+        File.SetUnixFileMode(agent.Home.PathOf("repos/group"), UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos","depth":2}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+        File.SetUnixFileMode(agent.Home.PathOf("repos/group"), HomeFileModes.OwnerOnlyDirectory);
+
+        // Assert
+        observation.Reason.ShouldBe($"{Target}: Access to the path '{agent.Resolved("repos/group")}' is denied.");
+    }
+
+    [WindowsFact]
+    [SupportedOSPlatform("windows")]
+    public async Task On_windows_a_searched_directory_that_another_account_can_change_blocks_the_step()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        _ = agent.Repository("repos/first");
+        DirectoryInfo directory = new(agent.Resolved("repos"));
+        var security = directory.GetAccessControl();
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.Write, AccessControlType.Allow));
+        directory.SetAccessControl(security);
+        agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos"}}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldNotBeNull().ShouldContain(
+            "repos must be a directory that only the account, administrators, and the system can change.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_path_that_is_not_absolute_is_refused_with_an_example()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"a":[{"$existing":"~/x"}]}}""");
+
+        // Act
+        var observation = await StepRun.Plan(agent.Step());
+
+        // Assert
+        observation.Reason.ShouldBe(Target + ": The source must have an absolute path for $existing, such as {{home}}/.example.");
+    }
+
+    [Fact]
+    public async Task Other_names_with_a_dollar_sign_are_members_like_any_other()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Declaring("""{"set":{"$schema":"https://example.test/schema.json"}}""");
+
+        // Act
+        var settings = await agent.ApplyJson();
+
+        // Assert
+        settings.ToJsonString().ShouldBe("""{"$schema":"https://example.test/schema.json"}""");
     }
 
     [UnixFact]

@@ -5,8 +5,8 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Finds the statements of a TOML text without judging the values, so that a statement can be removed and all other text stays. It refuses
-/// what it cannot delimit for certain. Other errors, such as <c>a = 1,</c>, <c>a = "b"c</c>, or a key that is there twice, are not found:
-/// they rely on Codex, which refuses an invalid file.
+/// what it cannot delimit for certain, and anything but a comment behind a value. An error in a number, a date, or an escape, one between the
+/// brackets of a value, and a key that is there twice are not found: they rely on Codex, which refuses an invalid file.
 /// </summary>
 /// <param name="text">The text.</param>
 internal sealed class TomlScanner(string text)
@@ -15,6 +15,8 @@ internal sealed class TomlScanner(string text)
     private const int DateLength = 10;
 
     private static readonly SearchValues<char> Bare = SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-");
+
+    private static readonly SearchValues<char> Plain = SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-+.:");
 
     private int _position;
 
@@ -105,17 +107,18 @@ internal sealed class TomlScanner(string text)
         {
             _position += parts.Count == 0 ? 0 : 1;
             SkipBlank();
-            parts.Add(Current is '"' or '\'' ? QuotedKey(start) : BareKey(start));
+            parts.Add(Current is '"' or '\'' ? QuotedKey(start) : Word(Bare, start));
             SkipBlank();
         }
         while (Current == '.');
         return [.. parts];
     }
 
-    private string BareKey(int start)
+    /// <summary>Returns the characters of a kind that stand here. There must be at least one.</summary>
+    private string Word(SearchValues<char> characters, int start)
     {
         var rest = text.AsSpan(_position);
-        var length = rest.IndexOfAnyExcept(Bare) is >= 0 and var end ? end : rest.Length;
+        var length = rest.IndexOfAnyExcept(characters) is >= 0 and var end ? end : rest.Length;
         if (length == 0)
         {
             throw Unreadable(start);
@@ -149,12 +152,43 @@ internal sealed class TomlScanner(string text)
 
     private static int NextEscape(string key, int from) => key.AsSpan(from).IndexOf('\\') is >= 0 and var offset ? from + offset : -1;
 
+    /// <summary>Returns one value. What stands behind it is left to the check of the line end, so a bracket there opens nothing.</summary>
     private string Value(int start)
     {
         SkipBlank();
         var from = _position;
+        switch (Current)
+        {
+            case '"' or '\'':
+                SkipText(start);
+                break;
+            case '[' or '{':
+                SkipBrackets(start);
+                break;
+            default:
+                SkipPlain(start);
+                break;
+        }
+
+        return text[from.._position];
+    }
+
+    /// <summary>Skips a number, a truth value, or a date, whose time can stand behind one space.</summary>
+    private void SkipPlain(int start)
+    {
+        var date = Word(Plain, start);
+        if (date.Length == DateLength && date[4] == '-' && Current == ' ' && _position + 1 < text.Length && char.IsAsciiDigit(text[_position + 1]))
+        {
+            _position++;
+            _ = Word(Plain, start);
+        }
+    }
+
+    /// <summary>Skips a list or an inline table, with everything in it.</summary>
+    private void SkipBrackets(int start)
+    {
         Stack<char> closing = [];
-        while (!IsAtEnd && (closing.Count > 0 || !IsBehindStatement))
+        do
         {
             switch (Current)
             {
@@ -164,11 +198,8 @@ internal sealed class TomlScanner(string text)
                 case '#':
                     SkipLine();
                     break;
-                case ' ' or '\t' when closing.Count == 0:
-                    SkipGap(from, start);
-                    break;
                 default:
-                    if (!IsNested(closing))
+                    if (IsAtEnd || !IsNested(closing))
                     {
                         throw Unreadable(start);
                     }
@@ -177,9 +208,7 @@ internal sealed class TomlScanner(string text)
                     break;
             }
         }
-
-        var value = text[from.._position].TrimEnd();
-        return closing.Count == 0 && value.Length != 0 ? value : throw Unreadable(start);
+        while (closing.Count > 0);
     }
 
     /// <summary>Follows the brackets, and reports whether the current character closes only the one that was opened last.</summary>
@@ -197,17 +226,6 @@ internal sealed class TomlScanner(string text)
                 return closing.TryPop(out var expected) && expected == Current;
             default:
                 return true;
-        }
-    }
-
-    /// <summary>Skips the blanks behind a value. Only a date can have another part, its time, behind one.</summary>
-    private void SkipGap(int from, int start)
-    {
-        var isDate = _position - from == DateLength && text[from + 4] == '-';
-        SkipBlank();
-        if (!isDate && !IsBehindStatement)
-        {
-            throw Unreadable(start);
         }
     }
 

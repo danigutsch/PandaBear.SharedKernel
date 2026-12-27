@@ -15,6 +15,8 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
     private const string Host = "$host";
     private const string Repositories = "$repositories";
 
+    private static readonly string[] Reserved = [Existing, Host, Repositories];
+
     /// <summary>Returns the settings with every variable replaced and every such entry resolved.</summary>
     /// <param name="source">The JSON object.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
@@ -28,9 +30,9 @@ internal sealed class SettingsValues(string home, IReadOnlyDictionary<string, st
         JsonObject resolved = [];
         foreach (var (name, value) in declared)
         {
-            if (name is Existing or Host or Repositories)
+            if (Array.Find(Reserved, reserved => name.AsSpan().Trim().Equals(reserved, StringComparison.OrdinalIgnoreCase)) is { } entry)
             {
-                throw new InvalidOperationException($"The source can have {name} only as the one member of an object in a list.");
+                throw new InvalidOperationException($"The source can have {entry} only as the one member of an object in a list.");
             }
 
             resolved[name] = await Value(value, cancellationToken).ConfigureAwait(false);

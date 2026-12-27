@@ -707,6 +707,8 @@ Claude Code, declare these members in `set`, also with an empty list:
 
 | Member | What an installed value can do |
 | --- | --- |
+| `sandbox.enabled` | `false`, also the default, runs every command outside the sandbox. |
+| `sandbox.filesystem.allowWrite` | Commands can write to its paths. They can also read them, even in a `denyRead` directory (on Linux) or in a credential path that is hidden by default. |
 | `sandbox.filesystem.allowRead` | It opens a path again that lies in a `denyRead` directory, and a credential path that is hidden by default. |
 | `sandbox.filesystem.disabled` | `true` turns off the file limits, with every `denyRead`. |
 | `sandbox.excludedCommands` | Its commands run outside the sandbox. |
@@ -743,9 +745,10 @@ The kind covers this one file, such as `.codex/config.toml`, and only the declar
 - The file of a profile. Codex 0.134.0 and later [reads a profile](https://learn.chatgpt.com/docs/config-file/config-advanced) from
   `~/.codex/<name>.config.toml`, above the user configuration. Declare each such file as its own `codex-settings` entry.
 - The `.codex/config.toml` of a trusted project, and `--config` or another option on the command line, which are above both.
-- `default_permissions` and `[permissions.*]` in the same file, which stay as they are. Codex documents `default_permissions` as an alternative
-  that is [not combined](https://learn.chatgpt.com/docs/config-file/config-reference) with `sandbox_mode`. Declare `default_permissions`
-  instead of `sandbox_mode` when you use it. The tables of `[permissions.*]` have tables in them, so the source cannot have them.
+- `default_permissions` and `[permissions.*]` in the same file, which stay as they are. Codex says
+  [not to combine](https://learn.chatgpt.com/docs/config-file/config-reference) `default_permissions` with `sandbox_mode` or
+  `[sandbox_workspace_write]`. Declare either `default_permissions` or these two, and remove the other from the file yourself. The tables of
+  `[permissions.*]` have tables in them, so the source cannot have them.
 
 An entry of a list in both kinds can be an object with only one of these members. Anywhere else these names are refused:
 
@@ -759,8 +762,10 @@ An entry of a list in both kinds can be an object with only one of these members
 
 - An entry leads through a symbolic link, or `below` does.
 - The path of a repository has a control character or one of `*`, `?`, `[`, `]`, `{`, and `}`, because the agent reads it as a pattern.
-- Another account can change a directory that is searched, or one between it and the home directory. Its group may not write to it either.
-  On Windows only the searched directories are checked, and administrators and the system may change them.
+- Another account can change a directory that is searched, one between it and the home directory, or one that could be a repository, also
+  when it is none. Its group may not write to it either: a directory that was made with a umask of 002 needs `chmod g-w`, or a name in
+  `except`. What is in a repository is not checked.
+  On Windows the directories between the searched one and the home directory are not checked, and administrators and the system may change them.
 - There are more than 500 repositories.
 
 A repository that is created later needs another `apply`.
