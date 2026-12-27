@@ -128,6 +128,41 @@ public sealed class GuestConnectionTests
         scenario.IsReached.ShouldBeFalse();
     }
 
+    [LinuxFact]
+    public async Task A_relay_through_a_device_that_the_host_does_not_have_reaches_nothing()
+    {
+        // Arrange
+        using MemoryStream input = new([1]);
+        using MemoryStream output = new();
+        var connection = GuestConnection.Parse("no-such-device", "172.30.5.10", "22").ShouldNotBeNull();
+        Func<Task> relay = async () => await connection.Relay(input, output, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await relay.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The address 172.30.5.10 is not in the one IPv4 network that the device no-such-device must have.");
+        input.Position.ShouldBe(0);
+        output.Length.ShouldBe(0);
+    }
+
+    [LinuxFact]
+    public async Task A_canceled_connection_is_not_reported_as_a_guest_that_does_not_answer()
+    {
+        // Arrange
+        using RelayScenario scenario = new();
+        using CancellationTokenSource canceled = new();
+        await canceled.CancelAsync();
+        Func<Task> open = async () => await scenario.Open("lo", ["127.0.0.1/8"], canceled.Token);
+
+        // Act
+        var exception = await open.ShouldThrowAssignableTo<OperationCanceledException>();
+
+        // Assert
+        exception.ShouldNotBeNull();
+        scenario.IsReached.ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData(SocketError.TimedOut)]
     [InlineData(SocketError.ConnectionRefused)]
