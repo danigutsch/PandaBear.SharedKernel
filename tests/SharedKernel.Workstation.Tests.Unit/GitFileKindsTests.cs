@@ -160,6 +160,46 @@ public sealed class GitFileKindsTests
     }
 
     [UnixTheory]
+    [InlineData("linked", "/bin/sh")]
+    [InlineData("linked", "installed")]
+    [InlineData("linked", "~/bin/installed")]
+    [InlineData("second", "installed")]
+    [InlineData("alias", "installed")]
+    public async Task A_helper_whose_program_is_a_declared_link_is_installed_together_with_the_link(string helper, string target)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(target);
+        using GitScenario git = new();
+
+        // Act
+        var report = await StepRun.Apply(LinkedCredentialStep(git, helper, target));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        git.Home.PathOf($"bin/{helper}").ShouldExistAsFile();
+    }
+
+    [UnixTheory]
+    [InlineData("linked", "missing", "that is missing")]
+    [InlineData("linked", "/nonexistent/helper", "that is missing")]
+    [InlineData("second", "/nonexistent/helper", "that is missing")]
+    [InlineData("linked", "second", "that is missing")]
+    [InlineData("linked", "/etc/passwd", "that is not executable")]
+    public async Task A_helper_whose_declared_link_leads_to_no_program_is_refused(string helper, string target, string expected)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(target);
+        using GitScenario git = new();
+
+        // Act
+        var observation = await StepRun.Plan(LinkedCredentialStep(git, helper, target));
+
+        // Assert
+        observation.Reason!.ShouldStartWith("helper: The source credential names a helper ", StringComparison.Ordinal);
+        observation.Reason!.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
     [InlineData("!~/bin/missing get", "that is missing")]
     [InlineData("/nonexistent/helper get", "that is missing")]
     [InlineData("!~/bin/plain get", "that is not executable")]

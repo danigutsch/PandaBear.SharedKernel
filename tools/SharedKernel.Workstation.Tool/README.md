@@ -65,6 +65,7 @@ A local tool runs as `dotnet tool run workstation -- units plan`.
 dotnet workstation converge plan
 dotnet workstation converge apply --allow-elevation
 dotnet workstation converge plan --distribution Example
+dotnet workstation converge plan --assets ../machine-config/files
 dotnet workstation converge plan --device example-desk --secrets-root ../secrets
 dotnet workstation converge apply --device example-desk --identity /home/example/age-identity.txt
 dotnet workstation units plan
@@ -157,7 +158,7 @@ profile, and which engine and identity file `engine client` gives to Podman. The
 because a file must not switch off its own check. No other command takes it, and in an elevated terminal none does: there it is an unknown
 option. Outside Windows the three commands refuse it with exit code 2, because there the check always runs.
 
-The rule covers only the configuration. The files below `--assets` are your own files, and `home-files` does not check who can change them. The
+The rule covers only the configuration. The files below `--assets` are your own files, and neither `home-files` nor `converge` checks who can change them. The
 configuration decides which of them goes where.
 
 ## Converge
@@ -214,7 +215,9 @@ counts.
 - Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
   refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
-- `home-files` takes its sources from the root. They are your own files, and nothing checks who can change them. What
+- `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
+  The option changes no other step: `system-files` and `ssh-listener` take their sources from the root.
+- The sources of `home-files` are your own files, and nothing checks who can change them. What
   `homeFiles`, `privateFiles`, `sshClient`, or `authorizedKeys` writes must therefore not be a source of `systemFiles` or the `hardening` file of
   `sshListener` in the same configuration, also not through a link or another spelling: `system-files` or `ssh-listener` is blocked then, also as its own command.
 - `--secrets-root` names the root of the encrypted files, `--identity` the age identity file of an apply, and `--device` this device; see
@@ -614,7 +617,8 @@ around it:
   included for an address that a helper of yours already serves. A note names each address where the order leaves a helper unused.
 - A file of `git-credential` must name an executable by its plain absolute path, or by one that starts with `~/`. A space of the path
   has a backslash before it, as in `/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe`, which the file itself writes
-  with two backslashes; no other backslash is allowed.
+  with two backslashes; no other backslash is allowed. The program can be a file, an alias, or a link of the same `homeFiles` that is not
+  installed yet. A link or an alias counts as what it leads to, which must be such a file or an executable that exists.
 
 `git-template` replaces a configuration that has a name or an address of its own only when `git.identity` has both, or when the source has
 them itself. Otherwise it stops, so an identity is not lost.

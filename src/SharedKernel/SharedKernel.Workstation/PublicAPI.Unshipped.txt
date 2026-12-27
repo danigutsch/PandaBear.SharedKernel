@@ -379,6 +379,8 @@ SharedKernel.Workstation.SystemdDropInsStep.SystemdDropInsStep(SharedKernel.Work
 SharedKernel.Workstation.WorkstationConverge
 SharedKernel.Workstation.WorkstationConverge.AllowElevation.get -> bool
 SharedKernel.Workstation.WorkstationConverge.AllowElevation.init -> void
+SharedKernel.Workstation.WorkstationConverge.Assets.get -> string?
+SharedKernel.Workstation.WorkstationConverge.Assets.init -> void
 SharedKernel.Workstation.WorkstationConverge.Distribution.get -> string?
 SharedKernel.Workstation.WorkstationConverge.Distribution.init -> void
 SharedKernel.Workstation.WorkstationConverge.Run(bool apply, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.WorkstationConvergeReport!>!

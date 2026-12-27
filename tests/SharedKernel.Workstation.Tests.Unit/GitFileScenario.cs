@@ -43,4 +43,21 @@ internal static class GitFileScenario
             [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "installed", "managed", executable: true)],
             git: new GitDeclaration(GitScenario.Recovery, credentials: [new GitCredentialDeclaration(GitScenario.Address, "helper", "reset")])));
     }
+
+    /// <summary>
+    /// Creates a step for a <c>git-credential</c> beside an executable with the target <c>bin/installed</c>, which has the alias <c>alias</c>. The links
+    /// <c>linked</c> and <c>second</c> stand beside it, and <c>second</c> leads to <c>linked</c>.
+    /// </summary>
+    /// <param name="git">The home directory.</param>
+    /// <param name="helper">The name of the helper below <c>bin</c>.</param>
+    /// <param name="target">What <c>linked</c> holds. A <c>~</c> in it becomes the path of the home directory.</param>
+    public static HomeFilesStep LinkedCredentialStep(GitScenario git, string helper, string target)
+    {
+        git.Home.WithSource("credential", $"[credential \"{GitScenario.Address}\"]\n\thelper = !~/bin/{helper} get\n").WithSource("tool", "#!/bin/sh\n");
+        return git.Home.Step(new HomeFilesDeclaration(
+            [new HomeFile("credential", "helper", "git-credential"), new HomeFile("tool", "bin/installed", "managed", executable: true, alias: "alias")],
+            linkDirectory: "bin",
+            links: [new HomeLink("linked", target.Replace("~", git.Home.Home, StringComparison.Ordinal)), new HomeLink("second", "linked")],
+            git: new GitDeclaration(GitScenario.Recovery, credentials: [new GitCredentialDeclaration(GitScenario.Address, "helper", "reset")])));
+    }
 }

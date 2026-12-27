@@ -69,8 +69,14 @@ public sealed class HomeFilesDeclaration(
     internal string[] Targets =>
     [
         .. Files.Select(static file => file.Target),
-        .. Files.Select(static file => file.AliasTarget).OfType<string>(),
-        .. Links.Select(link => $"{LinkDirectory}/{link.Name}"),
+        .. InstalledLinks.Select(static link => link.Target),
+    ];
+
+    /// <summary>Gets every link and alias as a path below the home directory, with what it holds.</summary>
+    internal IEnumerable<(string Target, string Text)> InstalledLinks =>
+    [
+        .. Files.Where(static file => file.AliasTarget is not null).Select(static file => (file.AliasTarget!, Path.GetFileName(file.Target))),
+        .. Links.Select(link => ($"{LinkDirectory}/{link.Name}", link.Target)),
     ];
 
     /// <summary>Returns why the entries cannot all exist together, or belong to another step, or <see langword="null"/>.</summary>

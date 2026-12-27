@@ -53,7 +53,7 @@ internal static class HomeFileKinds
         };
         if (declaration.Git is { } git)
         {
-            AddGit(rules, git, declaration.Files, variables, note);
+            AddGit(rules, git, declaration, variables, note);
         }
 
         foreach (var (name, kind) in added)
@@ -68,7 +68,7 @@ internal static class HomeFileKinds
     }
 
     private static void AddGit(
-        Dictionary<string, HomeFileRule> rules, GitDeclaration git, IReadOnlyList<HomeFile> files, IReadOnlyDictionary<string, string> variables, Action<string> note)
+        Dictionary<string, HomeFileRule> rules, GitDeclaration git, HomeFilesDeclaration declaration, IReadOnlyDictionary<string, string> variables, Action<string> note)
     {
         GitProgram program = new(variables[TemplateText.Home]);
         rules[GitHome] = new(new GitHomeKind(program, git, note), HomeFileAccess.OwnerOnly, UsesGitLock: true);
@@ -76,8 +76,7 @@ internal static class HomeFileKinds
         rules[GitInclude] = new(new GitIncludeKind(program), HomeFileAccess.OwnerOnly, UsesGitLock: true);
         if (git.Credentials.Count != 0)
         {
-            var targets = files.Select(static file => file.Target).ToHashSet(StringComparer.Ordinal);
-            rules[GitCredential] = new(new GitCredentialKind(program, git.Credentials, targets), HomeFileAccess.Readable);
+            rules[GitCredential] = new(new GitCredentialKind(program, git.Credentials, declaration), HomeFileAccess.Readable);
         }
     }
 }

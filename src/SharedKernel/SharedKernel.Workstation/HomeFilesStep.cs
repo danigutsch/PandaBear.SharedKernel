@@ -62,7 +62,7 @@ public sealed class HomeFilesStep : IConvergenceStep
             changes.AddRange(await About(file.Target, async () => await Plan(file, rule, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
         }
 
-        foreach (var (target, text) in Links())
+        foreach (var (target, text) in _declaration.InstalledLinks)
         {
             changes.AddRange(await About(target, () => Task.FromResult<IReadOnlyList<PlannedChange?>>([new HomeLinkWrite(Descent(target), text).Plan()])).ConfigureAwait(false));
         }
@@ -81,12 +81,6 @@ public sealed class HomeFilesStep : IConvergenceStep
             throw new InvalidOperationException($"{target}: {exception.Message}", exception);
         }
     }
-
-    private IEnumerable<(string Target, string Text)> Links() =>
-    [
-        .. _declaration.Files.Where(static file => file.AliasTarget is not null).Select(static file => (file.AliasTarget!, Path.GetFileName(file.Target))),
-        .. _declaration.Links.Select(link => ($"{_declaration.LinkDirectory}/{link.Name}", link.Target)),
-    ];
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);
 
