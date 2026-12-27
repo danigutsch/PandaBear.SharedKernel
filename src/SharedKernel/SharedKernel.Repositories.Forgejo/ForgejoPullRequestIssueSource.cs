@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.Repositories.Forgejo;
@@ -38,7 +39,7 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
-        ForgejoRepositoryName.Parse(repository, nameof(repository));
+        RepositoryName.Parse(repository, nameof(repository));
         if (token is not null)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(token);
@@ -80,7 +81,7 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
     public async Task<ReferencedIssue?> ReadIssue(string repository, long number, CancellationToken cancellationToken)
     {
-        ForgejoRepositoryName.Parse(repository, nameof(repository));
+        RepositoryName.Parse(repository, nameof(repository));
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
         var request = Request(repository, "issues", number) with
         {
@@ -105,7 +106,7 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
 
     private ForgeRequest Request(string repository, string resource, long number)
     {
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
         var path = string.Create(CultureInfo.InvariantCulture, $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}/{resource}/{number}");
         return new ForgeRequest(HttpMethod.Get, new Uri(_client.BaseAddress!, path), HttpStatusCode.OK);
     }

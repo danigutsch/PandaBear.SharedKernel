@@ -343,7 +343,6 @@
           "src/SharedKernel/SharedKernel.Repositories/GherkinVerifier.cs",
           "src/SharedKernel/SharedKernel.Repositories/GitHubIssueLocation.cs",
           "src/SharedKernel/SharedKernel.Repositories/GitHubProjectTarget.cs",
-          "src/SharedKernel/SharedKernel.Repositories/GitHubRepositoryName.cs",
           "src/SharedKernel/SharedKernel.Repositories/GitHubRoadmapItemReference.cs",
           "src/SharedKernel/SharedKernel.Repositories/GitTrackedFiles.cs",
           "src/SharedKernel/SharedKernel.Repositories/JsonVerifier.cs",

@@ -64,8 +64,8 @@ public sealed class RepositoryToolCallerTests
                 "run --slice library",
                 "openapi refresh --target library",
                 "install-playwright --project <test-project> --browser chromium --with-dependencies",
-                "stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel",
-                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3",
+                "stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel --forge github",
+                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3",
                 "verify-commit-message --event <event.json>",
                 "run-mutation-tests",
                 "run --slice library --coverage --install-playwright --playwright-dependencies --github-summary $GITHUB_STEP_SUMMARY",
@@ -83,22 +83,22 @@ public sealed class RepositoryToolCallerTests
                 "coverage verify --whole-repository --report TestResults/whole --symbols TestResults/symbol-evidence.json"
                     + " --output TestResults/whole-gate.json --details-output TestResults/whole-details.json",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
-                    + " --repository danigutsch/PandaBear.SharedKernel",
+                    + " --repository danigutsch/PandaBear.SharedKernel --forge github",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed"
                     + " --feed <packages>",
-                "stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel",
+                "stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github",
                 "stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --feed <packages>",
-                "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed",
-                "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed --force",
+                "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed",
+                "adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed --force",
                 "pack-candidate-archive --candidate <candidate-directory>",
                 "pack-tool-assets --input <directory> --output <directory> --version <package-version> --revision <sha> --platform linux-x64",
                 "verify-tool-assets --manifest tool-assets.json --archive tool-assets-linux-x64.tar --sha256 <hash>",
-                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1",
-                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force",
+                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3 --protect 0.1.0-alpha.530.1",
+                "prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3 --protect 0.1.0-alpha.530.1 --force",
                 "rerun-cancelled-run --repository danigutsch/PandaBear.SharedKernel --run 12345678901",
                 "rerun-pull-request-runs --repository danigutsch/PandaBear.SharedKernel --sha 0123456789abcdef0123456789abcdef01234567"
                     + " --workflow PR Metadata --workflow SharedKernel validation",
-                "find-green-tree --forgejo https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567"
+                "find-green-tree --forge https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567"
                     + " --context-prefix check / test ( --github-output $GITHUB_OUTPUT",
                 "verify-restore-warnings --log restore.log --report restore-warnings.json",
                 "warning-summary --report restore-warnings.json --report lint-warnings.json --summary $GITHUB_STEP_SUMMARY",

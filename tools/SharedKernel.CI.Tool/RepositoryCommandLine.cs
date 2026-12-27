@@ -7,6 +7,7 @@ using System.Xml;
 using SharedKernel.CI.Forgejo;
 using SharedKernel.CI.GitHub;
 using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 using SharedKernel.GitHub;
 using SharedKernel.InputNormalization;
@@ -735,16 +736,16 @@ internal static partial class RepositoryCommandLine
         {
             Description = "Delete the releases that the preview lists. Their tags stay. Without it the command only previews.",
         };
-        var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository instead of GitHub. Its token comes from FORGEJO_TOKEN.");
+        var forgeOption = new ForgeOption("Forge that hosts --repository: github, whose token comes from GH_TOKEN or GITHUB_TOKEN, or the address of a Forgejo instance, such as https://codeberg.org, whose token comes from FORGEJO_TOKEN.") { Required = true };
         var command = new Command(
             "prune-prereleases",
-            "Keep the newest prereleases of a GitHub repository and the protected versions, and delete the other prereleases but not their tags. Previews unless --force.")
+            "Keep the newest prereleases of a repository and the protected versions, and delete the other prereleases but not their tags. Previews unless --force.")
         {
             repositoryOption,
             keepOption,
             protectOption,
             forceOption,
-            forgejoOption,
+            forgeOption,
         };
         command.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
@@ -753,7 +754,7 @@ internal static partial class RepositoryCommandLine
                 var repository = parseResult.GetRequiredValue(repositoryOption);
                 var force = parseResult.GetValue(forceOption);
 
-                var releases = CreateReleaseStore(repository, parseResult.GetValue(forgejoOption), force, services);
+                var releases = CreateReleaseStore(repository, parseResult.GetRequiredValue(forgeOption), force, services);
                 using var disposable = releases as IDisposable;
                 await PrereleasePruner.Prune(
                     new PrereleasePruningRequest(
@@ -771,14 +772,14 @@ internal static partial class RepositoryCommandLine
     }
 
     // A preview of a public repository works without a token; --force sends no request without one.
-    private static IReleaseStore CreateReleaseStore(string repository, Uri? forgejo, bool force, CiToolServices services)
+    private static IReleaseStore CreateReleaseStore(string repository, ForgeAddress forge, bool force, CiToolServices services)
     {
-        if (forgejo is not null)
+        if (forge.Kind == ForgeKind.Forgejo)
         {
             var forgejoToken = ForgejoToken.Find(services.GetEnvironmentVariable);
             return force && forgejoToken is null
                 ? throw new InvalidOperationException($"Set FORGEJO_TOKEN to a token that may delete the releases of {repository}; --force sent no request.")
-                : new ForgejoReleaseStore(services.CreateApiHandler(), forgejo, repository, CiToolServices.UserAgent, forgejoToken);
+                : new ForgejoReleaseStore(services.CreateApiHandler(), forge.Server, repository, CiToolServices.UserAgent, forgejoToken);
         }
 
         // WHY: gh reads GH_TOKEN before GITHUB_TOKEN.

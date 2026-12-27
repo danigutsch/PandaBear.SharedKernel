@@ -1,3 +1,4 @@
+
 namespace SharedKernel.Repositories.GitHub;
 
 /// <summary>Runs the roadmap maintenance workflow steps: plan, validate, apply, seal, verify, and publish.</summary>
@@ -397,7 +398,7 @@ public sealed class RoadmapAutomationService
 
     private static void ValidateExpectedRepository(string repository)
     {
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new InvalidOperationException("Roadmap automation requires GITHUB_REPOSITORY as owner/repository.");
         }

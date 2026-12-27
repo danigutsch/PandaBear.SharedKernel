@@ -360,7 +360,7 @@ public sealed class GitHubRoadmapReconciler
     {
         foreach (var endpoint in new[] { edge.Blocker, edge.Blocked })
         {
-            if (!GitHubRepositoryName.IsValid(endpoint.Repository) || endpoint.Number < 1 || endpoint.State is not ("OPEN" or "CLOSED"))
+            if (!GitHubRepository.IsValid(endpoint.Repository) || endpoint.Number < 1 || endpoint.State is not ("OPEN" or "CLOSED"))
             {
                 throw new InvalidOperationException("GitHub reconciliation external blocker endpoint is invalid.");
             }

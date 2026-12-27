@@ -530,7 +530,6 @@
       "PandaBear.SharedKernel.CommandLine": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "System.CommandLine": "[3.0.1, )"
         }
@@ -565,6 +564,14 @@
       "PandaBear.SharedKernel.Encodings": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Forge": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
+        }
+      },
       "PandaBear.SharedKernel.Forgejo": {
         "type": "Project",
         "dependencies": {
@@ -575,7 +582,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.Encodings": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Forge": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.PostgreSql": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )",
@@ -609,6 +616,7 @@
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Cryptography": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Custody": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Sops": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InfrastructureInventory.Yaml": "[0.1.0-alpha.0, )",

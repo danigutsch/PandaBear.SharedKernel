@@ -786,7 +786,7 @@ public sealed class WorkflowContractTests
         consumption.ShouldContain("project: tools/SharedKernel.CI.Tool\n", StringComparison.Ordinal);
         consumption.ShouldContain("project: tools/SharedKernel.Versioning.Tool\n", StringComparison.Ordinal);
         consumption.ShouldContain(
-            "-- stage-candidate --pin $manifest --library-root . --output $feed --repository $env:GITHUB_REPOSITORY\n", StringComparison.Ordinal);
+            "-- stage-candidate --pin $manifest --library-root . --output $feed --repository $env:GITHUB_REPOSITORY --forge github\n", StringComparison.Ordinal);
         consumption.ShouldContain("-- consume-candidate --candidate $staged --output $evidence --aot\n", StringComparison.Ordinal);
         consumption.ShouldNotContain("Verify exact clean source revision", StringComparison.Ordinal);
         consumption.ShouldNotContain("-- create-candidate", StringComparison.Ordinal);

@@ -6,21 +6,17 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 The [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/) options that the SharedKernel
 command-line tools share, so that each one validates its value the same way and reports the same messages in every tool.
-References `System.CommandLine`, `PandaBear.SharedKernel.Forgejo`, and
-`PandaBear.SharedKernel.InputNormalization`, and is trimming- and NativeAOT-compatible.
+References `System.CommandLine` and `PandaBear.SharedKernel.InputNormalization`, and is trimming- and NativeAOT-compatible.
 
 ```csharp
 using System.CommandLine;
 using SharedKernel.CommandLine;
 
 var root = new RootOption(Environment.CurrentDirectory);
-var repository = new RepositoryOption("GitHub repository whose labels are synchronized.") { Required = true };
-var forgejo = new ForgejoOption("Forgejo instance that hosts --repository instead of GitHub.");
-var command = new Command("sync-labels") { root, repository, forgejo };
+var command = new Command("verify") { root };
 command.SetAction(parseResult =>
 {
     var directory = root.GetExistingDirectory(parseResult);
-    var server = parseResult.GetValue(forgejo);
     return 0;
 });
 ```
@@ -34,12 +30,8 @@ command.SetAction(parseResult =>
   `DirectoryNotFoundException` whose message is `--root is not an existing directory: <path>`, with control characters
   escaped. The check runs when the command runs, not when it parses, so a documented command line with a placeholder
   root still parses.
-- `RepositoryOption` is `--repository <owner/name>`. The value becomes part of a request address, so it must be two parts
-  of ASCII letters, digits, `-`, `.`, and `_`, neither `.` nor `..`, the form that `ForgejoRepositoryName` accepts and
-  that includes every GitHub repository. Anything else is the parse error `--repository requires owner/name: ...`. The
-  forge client still applies its own, narrower rule; GitHub, for example, allows no `_` in an owner.
-- `ForgejoOption` is `--forgejo <url>`, a Forgejo instance that replaces GitHub. Only an address that
-  `ForgejoApiClient.ApiBase` accepts parses: absolute HTTPS without user information, a query, or a fragment.
+- The `--repository` and `--forge` options are in
+  [`PandaBear.SharedKernel.Forge`](../SharedKernel.Forge/README.md), with the other forge contracts.
 - `NumberOption<TNumber>` is a number option, such as `new NumberOption<double>("--timeout", "Deadline in seconds.")`,
   that reads its value the same way on every machine: an optional sign, digits, an optional `.` decimal point and an
   optional exponent, with the invariant culture. System.CommandLine's own parser follows the machine's culture and

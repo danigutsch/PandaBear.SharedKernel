@@ -11,7 +11,7 @@ internal static class GitHubLabelSyncTestOperations
         return workspace;
     }
 
-    /// <summary>Runs <c>github sync-labels</c> against the workspace with the given handler, and returns its exit code, output, and error.</summary>
+    /// <summary>Runs <c>github sync-labels --forge github</c> against the workspace with the given handler, and returns its exit code, output, and error.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> Run(
         TemporaryRepoConfigWorkspace workspace,
         TestHttpMessageHandler handler,
@@ -21,7 +21,7 @@ internal static class GitHubLabelSyncTestOperations
         using var client = new HttpClient(handler, disposeHandler: false);
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        List<string> arguments = ["github", "sync-labels", "--repository", repository, "--root", workspace.RootPath];
+        List<string> arguments = ["github", "sync-labels", "--repository", repository, "--forge", "github", "--root", workspace.RootPath];
         if (force)
         {
             arguments.Add("--force");

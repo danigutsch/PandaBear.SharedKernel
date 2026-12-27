@@ -105,7 +105,7 @@ source_dir="$(cd "${source_dir}" && pwd)"
 if [[ -n "${feed}" ]]; then
     stage_source=(--feed "${feed}")
 else
-    stage_source=(--repository "${repository}")
+    stage_source=(--repository "${repository}" --forge github)
 fi
 dotnet run --project "${source_dir}/tools/SharedKernel.CI.Tool" -c Release --no-build -- \
     stage-candidate --pin "${pin}" --library-root "${source_dir}" --output "${output}" "${stage_source[@]}"

@@ -288,7 +288,7 @@ public sealed class PrereleasePruningTests
 
         // Act
         var result = await RepositoryToolInvocation.RunPruning(
-            ["prune-prereleases", "--repository", repository, "--keep", "1"], PrereleasePruningRuns.Services(api, PrereleasePruningRuns.Token), TestContext.Current.CancellationToken);
+            ["prune-prereleases", "--repository", repository, "--forge", "github", "--keep", "1"], PrereleasePruningRuns.Services(api, PrereleasePruningRuns.Token), TestContext.Current.CancellationToken);
 
         // Assert
         result.ShouldFail(1, "--repository requires owner/name");

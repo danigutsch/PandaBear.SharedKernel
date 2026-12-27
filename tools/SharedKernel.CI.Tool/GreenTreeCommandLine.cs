@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Text.RegularExpressions;
 using SharedKernel.CI.Forgejo;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.CI.Tool;
@@ -12,7 +12,7 @@ internal static partial class GreenTreeCommandLine
     /// <summary>Creates the <c>find-green-tree</c> command.</summary>
     public static Command Create(string workingDirectory, CiToolServices services)
     {
-        var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN; without one the statuses are read anonymously.") { Required = true };
+        var forgeOption = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN; without one the statuses are read anonymously.", ForgeKind.Forgejo) { Required = true };
         var repositoryOption = new RepositoryOption("Forgejo repository that holds the commit statuses.") { Required = true };
         var eventOption = new Option<string>("--event") { Description = "Event name that started the run. Only push can skip.", HelpName = "name", Required = true };
         var shaOption = new Option<string>("--sha") { Description = "Full Git object ID of the pushed commit, which the checkout must be at.", HelpName = "object-id", Required = true };
@@ -31,7 +31,7 @@ internal static partial class GreenTreeCommandLine
             "find-green-tree",
             "Decide whether the job of a push can be skipped because a parent with the same Git tree has a green status for the same check on Forgejo. Every doubt runs the job and exits 0.")
         {
-            forgejoOption,
+            forgeOption,
             repositoryOption,
             eventOption,
             shaOption,
@@ -55,7 +55,7 @@ internal static partial class GreenTreeCommandLine
                 var prefix = parseResult.GetValue(contextPrefixOption);
                 using var statuses = new ForgejoCommitStatuses(
                     services.CreateApiHandler(),
-                    parseResult.GetRequiredValue(forgejoOption),
+                    parseResult.GetRequiredValue(forgeOption).Server,
                     parseResult.GetRequiredValue(repositoryOption),
                     CiToolServices.UserAgent,
                     ForgejoToken.Find(services.GetEnvironmentVariable));

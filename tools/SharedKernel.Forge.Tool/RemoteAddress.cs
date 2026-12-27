@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
-using SharedKernel.Forgejo;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Forge.Tool;
@@ -9,7 +8,7 @@ namespace SharedKernel.Forge.Tool;
 /// <summary>Reads the forge and the repository of a clone from the URL of one of its Git remotes.</summary>
 internal static partial class RemoteAddress
 {
-    private const string Advice = "so the forge cannot be read from it. Pass --forgejo and --repository.";
+    private const string Advice = "so the forge cannot be read from it. Pass --forge and --repository.";
 
     /// <summary>Reads the one URL of <paramref name="remote"/> in the clone at <paramref name="root"/>.</summary>
     /// <exception cref="InvalidDataException">
@@ -55,7 +54,7 @@ internal static partial class RemoteAddress
         var path = match.Groups["path"].Value.TrimEnd('/');
         path = path.EndsWith(".git", StringComparison.Ordinal) ? path[..^4] : path;
         if (!match.Success
-            || !ForgejoRepositoryName.TryParse(path, out _, out _)
+            || !RepositoryName.TryParse(path, out _, out _)
             || !Uri.TryCreate($"https://{match.Groups["host"].Value}{port}", UriKind.Absolute, out forgejo))
         {
             forgejo = null;

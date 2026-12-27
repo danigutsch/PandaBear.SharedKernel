@@ -7,9 +7,6 @@ static SharedKernel.Forgejo.ForgejoToken.Find(System.Func<string!, string?>! get
 static SharedKernel.Forgejo.ForgejoToken.IsTokenVariable(string! name) -> bool
 static SharedKernel.Forgejo.ForgejoToken.RemoveFrom(System.Diagnostics.ProcessStartInfo! startInfo) -> void
 static SharedKernel.Forgejo.ForgejoToken.VariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
-SharedKernel.Forgejo.ForgejoRepositoryName
-static SharedKernel.Forgejo.ForgejoRepositoryName.Parse(string! repository, string! paramName) -> (string! Owner, string! Name)
-static SharedKernel.Forgejo.ForgejoRepositoryName.TryParse(string! repository, out string! owner, out string! name) -> bool
 SharedKernel.Forgejo.ForgejoPage<T>
 SharedKernel.Forgejo.ForgejoPage<T>.ForgejoPage(System.Collections.Generic.IReadOnlyList<T>! Items, string? Link, long? TotalCount) -> void
 SharedKernel.Forgejo.ForgejoPage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!

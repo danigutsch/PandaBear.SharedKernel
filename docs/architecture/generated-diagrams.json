@@ -181,15 +181,9 @@
           "target": "SharedKernel.Secrets.Sops"
         },
         {
-          "name": "command-line-forgejo-repository-name",
-          "reason": "The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address.",
-          "source": "SharedKernel.CommandLine",
-          "target": "SharedKernel.Forgejo"
-        },
-        {
-          "name": "inventory-forgejo-repository-name",
-          "reason": "Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name.",
-          "source": "SharedKernel.InfrastructureInventory",
+          "name": "inventory-tool-forgejo-pager",
+          "reason": "The inventory tool reads the lists of a Forgejo instance with the Forgejo pager until the forge clients offer paging behind a forge-neutral surface.",
+          "source": "SharedKernel.Inventory.Tool",
           "target": "SharedKernel.Forgejo"
         },
         {

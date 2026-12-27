@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using SharedKernel.CommandLine;
 using SharedKernel.DevContainers;
+using SharedKernel.Forge;
 using SharedKernel.Processes;
 using SharedKernel.Repositories;
 using SharedKernel.Repositories.GitHub;
@@ -444,7 +445,7 @@ internal static class RepoConfigCommandLine
 
     private static Command CreateSyncLabelsCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
-        RepositoryOption repository = new("GitHub repository whose labels are synchronized, as owner/name; with --forgejo, a repository of that Forgejo instance.")
+        RepositoryOption repository = new("Repository on --forge whose labels are synchronized, as owner/name.")
         {
             Required = true,
         };
@@ -452,16 +453,16 @@ internal static class RepoConfigCommandLine
         {
             Description = "Create and update the labels instead of previewing them. Never deletes a label."
         };
-        var forgejo = new ForgejoOption("Forgejo instance, such as https://codeberg.org, that hosts --repository instead of GitHub. Its token comes from FORGEJO_TOKEN.");
-        Command command = new("sync-labels", "Create missing and update changed GitHub labels from the consumer configuration. Previews unless --force is given.")
+        var forge = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org, whose token comes from FORGEJO_TOKEN.") { Required = true };
+        Command command = new("sync-labels", "Create missing and update changed labels of a forge repository from the consumer configuration. Previews unless --force is given.")
         {
-            repository, force, forgejo, root
+            repository, force, forge, root
         };
-        SetGuardedAction(command, async (parseResult, output, _, ct) => await (parseResult.GetValue(forgejo) is { } server
+        SetGuardedAction(command, async (parseResult, output, _, ct) => await (parseResult.GetRequiredValue(forge) is { Kind: ForgeKind.Forgejo } instance
             ? RepoConfigToolApplication.SyncForgejoLabels(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(repository),
-                server,
+                instance.Server,
                 parseResult.GetValue(force),
                 environment.ForgejoHandler,
                 output,

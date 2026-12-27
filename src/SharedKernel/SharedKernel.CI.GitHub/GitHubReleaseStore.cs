@@ -35,7 +35,7 @@ public sealed class GitHubReleaseStore : IReleaseStore, IDisposable
         ArgumentNullException.ThrowIfNull(handler);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
-        var (owner, name) = GitHubRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = GitHubRepository.Parse(repository, nameof(repository));
         _releasesUri = "https://api.github.com/repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name) + "/releases";
         _client = GitHubApiClient.Create(handler, userAgent, token);
         _client.Timeout = Timeout.InfiniteTimeSpan;

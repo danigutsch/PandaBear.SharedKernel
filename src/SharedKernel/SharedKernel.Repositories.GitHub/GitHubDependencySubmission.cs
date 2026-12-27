@@ -49,7 +49,7 @@ public static class GitHubDependencySubmission
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(output);
 
-        if (!GitHubRepositoryName.IsValid(options.Repository))
+        if (!GitHubRepository.IsValid(options.Repository))
         {
             throw new InvalidOperationException("--repository must name a GitHub repository as owner/name.");
         }

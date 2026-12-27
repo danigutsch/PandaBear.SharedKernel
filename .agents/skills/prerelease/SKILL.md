@@ -70,7 +70,7 @@ gh release create v<version> --prerelease --target <libraryRevision> --title "<v
 
 In the consuming repository, on its own branch, when the candidate it pins has `adopt-candidate`:
 
-1. Preview with `ci adopt-candidate --version <version> --repository <owner/name> --output <feed>`, then repeat it
+1. Preview with `ci adopt-candidate --version <version> --repository <owner/name> --forge github --output <feed>`, then repeat it
    with `--force`. It takes the pin from the release, stages the verified packages, moves the version in
    `Directory.Packages.props` and `.config/dotnet-tools.json`, and regenerates the lock files of the solution and of
    every publish profile. Never edit the pin by hand.
@@ -94,7 +94,7 @@ A consumer whose pinned candidate lacks the command does its steps by hand:
    - download `tool-assets-linux-x64.tar` from the release;
    - run `sha256sum --check` on it against that pin before extracting it or running anything from it. This is the
      only check of the first download: `verify-tool-assets` is inside the archive;
-   - extract it and run `ci stage-candidate --pin <pin> --output <feed> --repository <owner/name>`, without
+   - extract it and run `ci stage-candidate --pin <pin> --output <feed> --repository <owner/name> --forge github`, without
      `--library-root`. It checks the pin, the release's `candidate.json` and every package SHA-256 again.
 
    [Command-line tool guidance](../../../docs/command-line-tools.md#staging-with-the-prebuilt-tool) has the commands.

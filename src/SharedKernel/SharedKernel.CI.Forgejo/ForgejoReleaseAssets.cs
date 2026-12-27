@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.CI.Forgejo;
@@ -27,7 +28,7 @@ public sealed class ForgejoReleaseAssets : IReleaseAssets, IDisposable
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
 
         _tagsPath = "repos/" + Uri.EscapeDataString(owner) + "/" + Uri.EscapeDataString(name) + "/releases/tags/";
         _client = ForgejoApiClient.Create(handler, server, userAgent, token: null);

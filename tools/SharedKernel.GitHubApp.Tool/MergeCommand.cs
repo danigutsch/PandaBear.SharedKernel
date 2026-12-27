@@ -1,5 +1,5 @@
 using System.CommandLine;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 
 namespace SharedKernel.GitHubApp.Tool;
 

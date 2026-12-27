@@ -1,5 +1,4 @@
 using SharedKernel.ConfigurationFiles.Yaml;
-using SharedKernel.Forgejo;
 using static SharedKernel.Custody.SiteDeclarationFields;
 
 namespace SharedKernel.Inventory.Tool;
@@ -116,7 +115,7 @@ internal sealed record ForgejoSite(Uri Server, AccountCredential Operator, Accou
     /// <summary>Reads an <c>owner/name</c> repository name.</summary>
     /// <exception cref="FormatException">The value is not a repository name.</exception>
     public static string RepositoryName(YamlValue value)
-        => ForgejoRepositoryName.TryParse(Text(value), out _, out _) && Text(value).Length <= MaxLength ? Text(value) : throw Invalid("A repository must be owner/name.");
+        => Forge.RepositoryName.TryParse(Text(value), out _, out _) && Text(value).Length <= MaxLength ? Text(value) : throw Invalid("A repository must be owner/name.");
 
     private static string Branch(YamlValue value)
         => Text(value) is { Length: <= MaxLength } name && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_' or '/') && !name.StartsWith('/', StringComparison.Ordinal)

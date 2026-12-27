@@ -390,7 +390,7 @@ internal sealed class GitHubRoadmapReconciliation
     private static GitHubRoadmapReconcileRelation ReadExternalEndpoint(JsonElement endpoint)
     {
         var repository = GetRequiredString(endpoint, "repository");
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new InvalidOperationException("GitHub reconciliation manifest external blocker repository is invalid.");
         }

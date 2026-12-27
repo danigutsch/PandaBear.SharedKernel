@@ -114,8 +114,12 @@ internal sealed class CandidateAdoptionScenario : IDisposable
     /// <summary>Returns the text of every file of the consumer outside the feed, by relative path.</summary>
     public Dictionary<string, string> Files() => TrackedFiles().ToDictionary(static file => file, Read, StringComparer.Ordinal);
 
-    /// <summary>Runs <c>adopt-candidate</c> for the released version in the consumer, with <paramref name="extra"/> arguments.</summary>
+    /// <summary>Runs <c>adopt-candidate --forge github</c> for the released version in the consumer, with <paramref name="extra"/> arguments.</summary>
     public async Task<CommandRun> Adopt(CancellationToken ct, params string[] extra) =>
+        await AdoptWithoutForge(ct, ["--forge", "github", .. extra]);
+
+    /// <summary>Runs <c>adopt-candidate</c> for the released version in the consumer, with <paramref name="extra"/> arguments, which name the forge or leave it out.</summary>
+    public async Task<CommandRun> AdoptWithoutForge(CancellationToken ct, params string[] extra) =>
         await RepositoryToolInvocation.Run(
             Scope.Base,
             [

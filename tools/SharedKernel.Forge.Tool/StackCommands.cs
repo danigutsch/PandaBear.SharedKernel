@@ -34,7 +34,7 @@ internal static partial class StackCommands
         var target = new ForgeTarget(workingDirectory);
         var top = Top();
         var command = new Command("view", "Show the stack that ends at a pull request, bottom first, with the checks, the distance to its base and whether it merges.") { top };
-        command.Options.Add(target.Forgejo);
+        command.Options.Add(target.Forge);
         command.Options.Add(target.Repository);
         command.Options.Add(target.Root);
         command.SetAction(async (parseResult, cancellationToken) => await Run(parseResult, target, services, async (stack, say) =>

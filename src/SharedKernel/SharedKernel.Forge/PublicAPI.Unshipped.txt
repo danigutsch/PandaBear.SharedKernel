@@ -243,3 +243,32 @@ override SharedKernel.Forge.OpenPullRequest.GetHashCode() -> int
 override SharedKernel.Forge.OpenPullRequest.ToString() -> string!
 static SharedKernel.Forge.OpenPullRequest.operator !=(SharedKernel.Forge.OpenPullRequest? left, SharedKernel.Forge.OpenPullRequest? right) -> bool
 static SharedKernel.Forge.OpenPullRequest.operator ==(SharedKernel.Forge.OpenPullRequest? left, SharedKernel.Forge.OpenPullRequest? right) -> bool
+SharedKernel.Forge.ForgeAddress
+SharedKernel.Forge.ForgeAddress.<Clone>$() -> SharedKernel.Forge.ForgeAddress!
+SharedKernel.Forge.ForgeAddress.Equals(SharedKernel.Forge.ForgeAddress? other) -> bool
+SharedKernel.Forge.ForgeAddress.Kind.get -> SharedKernel.Forge.ForgeKind
+SharedKernel.Forge.ForgeAddress.Server.get -> System.Uri!
+SharedKernel.Forge.ForgeKind
+SharedKernel.Forge.ForgeKind.Forgejo = 1 -> SharedKernel.Forge.ForgeKind
+SharedKernel.Forge.ForgeKind.GitHub = 0 -> SharedKernel.Forge.ForgeKind
+SharedKernel.Forge.ForgeOption
+SharedKernel.Forge.ForgeOption.ForgeOption(string! description, params SharedKernel.Forge.ForgeKind[]! supported) -> void
+SharedKernel.Forge.RepositoryName
+SharedKernel.Forge.RepositoryOption
+SharedKernel.Forge.RepositoryOption.RepositoryOption(string! description) -> void
+const SharedKernel.Forge.ForgeOption.InvalidMessage = "--forge requires github or the absolute HTTPS address of a Forgejo instance without user information, a query, or a fragment, such as https://codeberg.org." -> string!
+const SharedKernel.Forge.RepositoryOption.InvalidMessage = "--repository requires owner/name: ASCII letters, digits, '-', '.', and '_' in each part, and neither part '.' nor '..'." -> string!
+override SharedKernel.Forge.ForgeAddress.GetHashCode() -> int
+override SharedKernel.Forge.ForgeAddress.ToString() -> string!
+static SharedKernel.Forge.ForgeAddress.FromServer(System.Uri! server) -> SharedKernel.Forge.ForgeAddress?
+static SharedKernel.Forge.ForgeAddress.GitHub.get -> SharedKernel.Forge.ForgeAddress!
+static SharedKernel.Forge.ForgeAddress.TryParse(string! value, out SharedKernel.Forge.ForgeAddress? address) -> bool
+static SharedKernel.Forge.ForgeAddress.operator !=(SharedKernel.Forge.ForgeAddress? left, SharedKernel.Forge.ForgeAddress? right) -> bool
+static SharedKernel.Forge.ForgeAddress.operator ==(SharedKernel.Forge.ForgeAddress? left, SharedKernel.Forge.ForgeAddress? right) -> bool
+static SharedKernel.Forge.ForgeOption.UnsupportedMessage(SharedKernel.Forge.ForgeKind given, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Forge.ForgeKind>! supported) -> string!
+static SharedKernel.Forge.RepositoryName.IsValid(string! repository, SharedKernel.Forge.ForgeKind forge) -> bool
+static SharedKernel.Forge.RepositoryName.IsValidOwner(string! owner, SharedKernel.Forge.ForgeKind forge) -> bool
+static SharedKernel.Forge.RepositoryName.Parse(string! repository, string! paramName) -> (string! Owner, string! Name)
+static SharedKernel.Forge.RepositoryName.TryParse(string! repository, out string! owner, out string! name) -> bool
+static SharedKernel.Forge.RepositoryName.Parse(string! repository, SharedKernel.Forge.ForgeKind forge, string! paramName) -> (string! Owner, string! Name)
+override SharedKernel.Forge.ForgeAddress.Equals(object? obj) -> bool

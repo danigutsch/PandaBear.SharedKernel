@@ -70,4 +70,4 @@ jobs:
         shell: bash
         run: |
           dotnet run --project tool-source/tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- \
-            github sync-labels --repository "$GITHUB_REPOSITORY" --force --root .
+            github sync-labels --repository "$GITHUB_REPOSITORY" --forge github --force --root .

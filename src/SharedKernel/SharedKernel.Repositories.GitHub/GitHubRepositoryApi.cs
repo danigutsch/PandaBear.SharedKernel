@@ -18,7 +18,7 @@ internal sealed class GitHubRepositoryApi
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new InvalidOperationException("--repository must name a GitHub repository as owner/name.");
         }

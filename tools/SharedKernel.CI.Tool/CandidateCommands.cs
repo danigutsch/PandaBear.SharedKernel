@@ -1,7 +1,7 @@
 using System.CommandLine;
 using SharedKernel.CI.Forgejo;
 using SharedKernel.CI.GitHub;
-using SharedKernel.CommandLine;
+using SharedKernel.Forge;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI.Tool;
@@ -23,9 +23,9 @@ internal static class CandidateCommands
             "path");
         var outputOption = RepositoryCommandLine.PathOption("--output", "Local feed that receives the packages and candidate.json. Relative to the root.", "directory");
         outputOption.Required = true;
-        var repositoryOption = new RepositoryOption("GitHub repository whose v<version> release supplies the packages.");
+        var repositoryOption = new RepositoryOption("Repository on --forge whose v<version> release supplies the packages.");
         var feedOption = RepositoryCommandLine.PathOption("--feed", "Directory that holds the packages. Relative to the root.", "directory");
-        var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, whose --repository release supplies the packages instead of GitHub's.");
+        var forgeOption = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org. Required with --repository.");
         var rootOption = RepositoryCommandLine.CreateRootOption(workingDirectory);
         var command = new Command(
             "stage-candidate",
@@ -36,7 +36,7 @@ internal static class CandidateCommands
             outputOption,
             repositoryOption,
             feedOption,
-            forgejoOption,
+            forgeOption,
             rootOption,
         };
         command.Validators.Add(result =>
@@ -49,9 +49,11 @@ internal static class CandidateCommands
                     : $"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
             }
 
-            if (result.GetResult(forgejoOption) is not null && !hasRepository)
+            if (result.GetResult(forgeOption) is not null != hasRepository)
             {
-                result.AddError($"Option '{forgejoOption.Name}' requires '{repositoryOption.Name}'.");
+                result.AddError(hasRepository
+                    ? $"Option '{repositoryOption.Name}' requires '{forgeOption.Name}'."
+                    : $"Option '{forgeOption.Name}' requires '{repositoryOption.Name}'.");
             }
         });
         command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
@@ -66,7 +68,7 @@ internal static class CandidateCommands
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,
                 };
-                var release = ReleaseAssets(parseResult.GetValue(repositoryOption), parseResult.GetValue(forgejoOption), services);
+                var release = ReleaseAssets(parseResult.GetValue(repositoryOption), parseResult.GetValue(forgeOption), services);
                 using var disposable = release as IDisposable;
                 await stager.Stage(
                     new CandidateStagingRequest(
@@ -113,7 +115,7 @@ internal static class CandidateCommands
         {
             Description = "Stage the packages and write the files that the preview lists. Without it the command only previews.",
         };
-        var forgejoOption = new ForgejoOption("Forgejo instance, such as https://codeberg.org, whose --repository release supplies the candidate instead of GitHub's.");
+        var forgeOption = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org.") { Required = true };
         var rootOption = RepositoryCommandLine.CreateRootOption(workingDirectory);
         var command = new Command(
             "adopt-candidate",
@@ -125,7 +127,7 @@ internal static class CandidateCommands
             pinOption,
             solutionOption,
             forceOption,
-            forgejoOption,
+            forgeOption,
             rootOption,
         };
         command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
@@ -134,14 +136,14 @@ internal static class CandidateCommands
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var repository = parseResult.GetRequiredValue(repositoryOption);
-                var forgejo = parseResult.GetValue(forgejoOption);
+                var forge = parseResult.GetRequiredValue(forgeOption);
                 var solution = parseResult.GetValue(solutionOption);
                 var adopter = new CandidateAdopter(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
                 {
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,
                 };
-                var release = ReleaseAssets(repository, forgejo, services)!;
+                var release = ReleaseAssets(repository, forge, services)!;
                 using var disposable = release as IDisposable;
                 await adopter.Adopt(
                     new CandidateAdoptionRequest(
@@ -150,7 +152,7 @@ internal static class CandidateCommands
                         Path.GetFullPath(parseResult.GetValue(pinOption) ?? DefaultPin, root),
                         Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
                         solution is null ? null : Path.GetFullPath(solution, root),
-                        RevisionFiles(repository, forgejo),
+                        RevisionFiles(repository, forge),
                         parseResult.GetValue(forceOption)),
                     release,
                     output,
@@ -206,14 +208,18 @@ internal static class CandidateCommands
     /// <c>https://raw.githubusercontent.com/&lt;owner&gt;/&lt;name&gt;/</c> on GitHub and
     /// <c>&lt;instance&gt;/&lt;owner&gt;/&lt;name&gt;/raw/commit/</c> on Forgejo.
     /// </summary>
-    private static Uri RevisionFiles(string repository, Uri? forgejo) =>
-        forgejo is null
+    private static Uri RevisionFiles(string repository, ForgeAddress forge) =>
+        forge.Kind == ForgeKind.GitHub
             ? new Uri($"https://raw.githubusercontent.com/{repository}/")
-            : new Uri($"{forgejo.AbsoluteUri.TrimEnd('/')}/{repository}/raw/commit/");
+            : new Uri($"{forge.Server.AbsoluteUri.TrimEnd('/')}/{repository}/raw/commit/");
 
     // Release lookups on Forgejo are anonymous, like the downloads.
-    private static IReleaseAssets? ReleaseAssets(string? repository, Uri? forgejo, CiToolServices services) =>
+    private static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiToolServices services) =>
         repository is null ? null
-        : forgejo is null ? new GitHubReleaseAssets(repository)
-        : new ForgejoReleaseAssets(services.CreateApiHandler(), forgejo, repository, CiToolServices.UserAgent);
+        : forge switch
+        {
+            { Kind: ForgeKind.GitHub } => new GitHubReleaseAssets(repository),
+            { Kind: ForgeKind.Forgejo } => new ForgejoReleaseAssets(services.CreateApiHandler(), forge.Server, repository, CiToolServices.UserAgent),
+            _ => throw new InvalidOperationException("--repository requires --forge."),
+        };
 }

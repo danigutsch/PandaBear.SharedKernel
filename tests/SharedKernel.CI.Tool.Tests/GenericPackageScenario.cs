@@ -53,7 +53,7 @@ internal sealed class GenericPackageScenario : IDisposable
     /// <summary>Runs <c>upload-generic-package</c> with the given values.</summary>
     public async Task<CommandRun> Upload(string owner, string package, string version, string file, string sha256) => await Run(
     [
-        "upload-generic-package", "--forgejo", Instance, "--owner", owner, "--package", package, "--package-version", version,
+        "upload-generic-package", "--forge", Instance, "--owner", owner, "--package", package, "--package-version", version,
         "--file", file, "--sha256", sha256,
     ]);
 

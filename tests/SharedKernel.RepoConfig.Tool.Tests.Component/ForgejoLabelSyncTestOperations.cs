@@ -5,7 +5,7 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 /// <summary>Test helpers for the Forgejo label sync command.</summary>
 internal static class ForgejoLabelSyncTestOperations
 {
-    /// <summary>Runs <c>github sync-labels --forgejo</c> for <paramref name="repository"/> against the workspace with the given handler, and returns its exit code, output, and error.</summary>
+    /// <summary>Runs <c>github sync-labels --forge</c> for <paramref name="repository"/> against the workspace with the given handler, and returns its exit code, output, and error.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> RunForgejo(
         TemporaryRepoConfigWorkspace workspace,
         TestHttpMessageHandler handler,
@@ -15,7 +15,7 @@ internal static class ForgejoLabelSyncTestOperations
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        List<string> arguments = ["github", "sync-labels", "--repository", repository, "--forgejo", server, "--root", workspace.RootPath];
+        List<string> arguments = ["github", "sync-labels", "--repository", repository, "--forge", server, "--root", workspace.RootPath];
         if (force)
         {
             arguments.Add("--force");

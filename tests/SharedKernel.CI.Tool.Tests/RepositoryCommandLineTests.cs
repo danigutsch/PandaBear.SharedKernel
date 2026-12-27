@@ -139,9 +139,10 @@ public sealed class RepositoryCommandLineTests
     [InlineData("[diagram] verify-commit-message --file COMMIT_EDITMSG", 0)]
     [InlineData("[diagram] verify-commit-message --event event.json --file COMMIT_EDITMSG", 1)]
     [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed --feed packages", 0)]
-    [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed --repository danigutsch/PandaBear.SharedKernel", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed --repository danigutsch/PandaBear.SharedKernel --forge github", 0)]
     [InlineData("[diagram] stage-candidate --pin pin.json --output feed --feed packages", 0)]
-    [InlineData("[diagram] stage-candidate --pin pin.json --output feed --repository danigutsch/PandaBear.SharedKernel", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --output feed --repository danigutsch/PandaBear.SharedKernel --forge github", 0)]
+    [InlineData("[diagram] stage-candidate --pin pin.json --output feed --repository danigutsch/PandaBear.SharedKernel", 1)]
     [InlineData("[diagram] stage-candidate --pin pin.json --output feed", 1)]
     [InlineData("[diagram] select --bsae main", 1)]
     [InlineData("[diagram] stage-candidate --pin pin.json --library-root sk --output feed", 1)]
@@ -293,7 +294,7 @@ public sealed class RepositoryCommandLineTests
     {
         // Arrange
         using var scope = new RepositoryTestScope();
-        string[] arguments = ["stage-candidate", "--pin", "pin.json", "--library-root", "sk", "--output", "feed", "--repository", repository];
+        string[] arguments = ["stage-candidate", "--pin", "pin.json", "--library-root", "sk", "--output", "feed", "--repository", repository, "--forge", "github"];
 
         // Act
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
@@ -307,13 +308,13 @@ public sealed class RepositoryCommandLineTests
     {
         // Arrange
         using var scope = new RepositoryTestScope();
-        string[] arguments = ["stage-candidate", "--pin", "pin.json", "--library-root", "sk", "--output", "feed", "--repository", "dani_gutsch/PandaBear.SharedKernel"];
+        string[] arguments = ["stage-candidate", "--pin", "pin.json", "--library-root", "sk", "--output", "feed", "--repository", "dani_gutsch/PandaBear.SharedKernel", "--forge", "github"];
 
         // Act
         var result = await RepositoryToolInvocation.Run(scope.Root, arguments, new ProcessLog().Run, TestContext.Current.CancellationToken);
 
         // Assert
-        result.ShouldFail(2, "The repository must be owner/name.");
+        result.ShouldFail(2, "The repository must be an owner/name that GitHub can hold.");
         Directory.Exists(Path.Combine(scope.Root, "feed")).ShouldBeFalse();
     }
 

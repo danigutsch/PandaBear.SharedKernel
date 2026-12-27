@@ -50,7 +50,25 @@ public sealed class DerivedTargetTests
         var run = await scenario.RunInClone("train");
 
         // Assert
-        run.ShouldFail(2, "The URL of the Git remote 'origin' is not https://host/owner/name, ssh://host/owner/name or host:owner/name, so the forge cannot be read from it. Pass --forgejo and --repository.\n");
+        run.ShouldFail(2, "The URL of the Git remote 'origin' is not https://host/owner/name, ssh://host/owner/name or host:owner/name, so the forge cannot be read from it. Pass --forge and --repository.\n");
+        scenario.Forgejo.Requests.ShouldBeEmpty();
+        scenario.CredentialQueries.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("https://github.com/team/project.git")]
+    [InlineData("git@github.com:team/project.git")]
+    public async Task A_remote_on_github_is_refused_because_the_command_works_only_on_forgejo(string remote)
+    {
+        // Arrange
+        using var scenario = await ForgeToolScenario.Configured(TestContext.Current.CancellationToken);
+        await scenario.CloneOf(remote);
+
+        // Act
+        var run = await scenario.RunInClone("train");
+
+        // Assert
+        run.ShouldFail(2, "The Git remote 'origin' is not on a Forgejo instance, and this command works only on Forgejo.\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
         scenario.CredentialQueries.ShouldBeEmpty();
     }
@@ -65,13 +83,13 @@ public sealed class DerivedTargetTests
         var run = await scenario.RunInClone("stack", "view", "5");
 
         // Assert
-        run.ShouldFail(2, "The Git remote 'origin' has no single URL, so the forge cannot be read from it. Pass --forgejo and --repository.\n");
+        run.ShouldFail(2, "The Git remote 'origin' has no single URL, so the forge cannot be read from it. Pass --forge and --repository.\n");
         scenario.Forgejo.Requests.ShouldBeEmpty();
     }
 
     [Theory]
     [InlineData(new[] { "--repository", "other/place" }, "other/place at https://forge.example/: no token\n")]
-    [InlineData(new[] { "--forgejo", "https://web.example" }, "team/project at https://web.example/: no token\n")]
+    [InlineData(new[] { "--forge", "https://web.example" }, "team/project at https://web.example/: no token\n")]
     public async Task An_option_wins_over_the_remote_and_the_other_value_is_still_read_from_it(string[] options, string expected)
     {
         // Arrange

@@ -94,8 +94,11 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   other tools, and consuming repositories. Consuming repositories adopt it with the tool package version that
   contains it.
 - Secrets are never arguments.
-- `--root`, `--repository`, and `--forgejo` are the `SharedKernel.CommandLine` options, so every tool validates them
-  the same way and prints the same messages. `--root` defaults to the current directory, resolves a relative path from
+- `--root` is the `SharedKernel.CommandLine` option, and `--repository` and `--forge` are the `SharedKernel.Forge`
+  options, so every tool validates them the same way and prints the same messages. `--forge` names the forge that hosts
+  `--repository`: `github`, or the HTTPS address of a Forgejo instance. No forge is the default: a command that works
+  on more than one forge requires `--forge`, a command that works on one refuses the other, and only `dotnet forge`
+  reads the forge from a Git remote. The [forge model](adr/20261227-forge-model.md) records the rule. `--root` defaults to the current directory, resolves a relative path from
   it, and refuses an empty value; a command that reads the root calls `GetExistingDirectory`, which fails with
   `--root is not an existing directory: <path>`, and only a command that creates the root reads it with
   `GetDirectory`.
@@ -150,7 +153,7 @@ non-interactive commands and to how they start a UI.
 - `dotnet forge train` and `stack` read `.config/sharedkernel-forge.json`: the Git remote and the trunk, the prefix of
   candidate branches, the batch size and wait, the Conventional Commits types that go first, the merge styles, whether a
   pull request must be up to date with its base, and whether pull requests without a branch are landed. The forge and
-  the repository are read from the URL of that remote unless `--forgejo` and `--repository` are given. The
+  the repository are read from the URL of that remote unless `--forge` and `--repository` are given. The
   [forge tool README](../tools/SharedKernel.Forge.Tool/README.md#configuration) describes the format.
 - `dotnet sandbox doctor` optionally reads `.config/sharedkernel-sandbox.json`: the paths that the sandbox must
   not let a command read. Without the file it skips that check. The
@@ -232,7 +235,7 @@ and exits 0 with either answer; whatever it cannot prove runs the job. A step se
   env:
     FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   run: |
-    dotnet ci find-green-tree --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
+    dotnet ci find-green-tree --forge "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
       --event "$GITHUB_EVENT_NAME" --sha "$GITHUB_SHA" \
       --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT" \
       || echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -293,7 +296,7 @@ together unless a release lacks the archive. Delete an archive whose hash does n
 
 ### Moving to another candidate
 
-`ci adopt-candidate --version <version> --repository <owner/name> --output <feed>` moves a consuming repository to a
+`ci adopt-candidate --version <version> --repository <owner/name> --forge github --output <feed>` moves a consuming repository to a
 published candidate in one step: it takes the pin from the release's `candidate.json`, stages the verified packages,
 sets the version in `Directory.Packages.props` and in the SharedKernel entries of `.config/dotnet-tools.json`, and
 regenerates the lock files of the solution and of every publish profile. It previews unless `--force` is given, never
@@ -347,8 +350,9 @@ Helpers that two or more tools call live in the library that owns the concept: `
 `SharedKernel.IO`, `ControlCharacters` (with `EscapeLines` for multi-line messages) in `SharedKernel.InputNormalization`,
 `CandidateManifest` in `SharedKernel.Versioning`, process execution, executable resolution, `ProcessTree`, and
 `ProcessEnvironment` in `SharedKernel.Processes`, `JsonConfigurationFile` in `SharedKernel.ConfigurationFiles`,
-`GitHubToken` and `GitHubApiClient` in `SharedKernel.GitHub`, and the shared `--root`, `--repository`, and `--forgejo`
-options (`RootOption`, `RepositoryOption`, `ForgejoOption`) in `SharedKernel.CommandLine`. Tools reference those
+`GitHubToken` and `GitHubApiClient` in `SharedKernel.GitHub`, the shared `--root` option (`RootOption`) in
+`SharedKernel.CommandLine`, and the forge contracts that need no network (`ForgeKind`, `ForgeAddress`, `RepositoryName`,
+and the `--repository` and `--forge` options, `RepositoryOption` and `ForgeOption`) in `SharedKernel.Forge`. Tools reference those
 projects; they do not link source files from other directories.
 
 A provider library depends on its feature core and on its platform base, such as `SharedKernel.GitHub` or `SharedKernel.Forgejo`, which
@@ -386,7 +390,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
   standard input. Never from arguments or environment variables, which leak through process listings, shell
   history, and child processes. A GitHub token is the exception: commands that call the GitHub API read it from
   `GH_TOKEN` or `GITHUB_TOKEN`, as [`gh`](https://cli.github.com/manual/gh_help_environment) does, and a Forgejo token
-  from `FORGEJO_TOKEN`. `dotnet forge` uses that variable only with `--forgejo`, which names the instance it is for, and otherwise
+  from `FORGEJO_TOKEN`. `dotnet forge` uses that variable only with `--forge`, which names the instance it is for, and otherwise
   the credential that git holds for the instance, read with
   [`git credential fill`](https://git-scm.com/docs/git-credential), so a workstation needs no variable. Every child process that needs no forge access starts without any of them, nor gh's GitHub
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through

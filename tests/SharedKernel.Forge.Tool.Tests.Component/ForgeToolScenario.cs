@@ -15,7 +15,7 @@ namespace SharedKernel.Forge.Tool.Tests.Component;
 internal sealed class ForgeToolScenario : IDisposable
 {
     /// <summary>The arguments that name the forge and the repository.</summary>
-    public static readonly string[] Target = ["--forgejo", "https://forge.example", "--repository", "owner/name"];
+    public static readonly string[] Target = ["--forge", "https://forge.example", "--repository", "owner/name"];
 
     private const string Policy = """
         {

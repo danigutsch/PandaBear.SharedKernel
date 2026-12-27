@@ -428,7 +428,7 @@ public sealed class RoadmapAutomationPlan
 
     private static string ValidateRepository(string repository)
     {
-        if (!GitHubRepositoryName.IsValid(repository))
+        if (!GitHubRepository.IsValid(repository))
         {
             throw new InvalidOperationException("Roadmap automation plan repository is invalid.");
         }

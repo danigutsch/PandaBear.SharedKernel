@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SharedKernel.Forge;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
@@ -646,7 +647,7 @@ public sealed class RepoConfigToolApplicationTests
     public void GitHub_repository_name_accepts_single_hyphenated_owner()
     {
         // Act
-        var isValid = GitHubRepositoryName.IsValid("owner-name/repository");
+        var isValid = RepositoryName.IsValid("owner-name/repository", ForgeKind.GitHub);
 
         // Assert
         isValid.ShouldBeTrue();

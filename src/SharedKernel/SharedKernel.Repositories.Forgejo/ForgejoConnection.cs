@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using SharedKernel.Forge;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.Repositories.Forgejo;
@@ -34,7 +35,7 @@ public sealed class ForgejoConnection : IDisposable
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(userAgent);
         ArgumentNullException.ThrowIfNull(timeProvider);
-        var (owner, name) = ForgejoRepositoryName.Parse(repository, nameof(repository));
+        var (owner, name) = RepositoryName.Parse(repository, nameof(repository));
 
         Repository = repository;
         _path = $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}/";

@@ -139,7 +139,6 @@
       "PandaBear.SharedKernel.CommandLine": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "System.CommandLine": "[3.0.1, )"
         }
@@ -156,6 +155,14 @@
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.Forge": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
         }
       },
       "PandaBear.SharedKernel.Forgejo": {
@@ -185,6 +192,7 @@
           "PandaBear.SharedKernel.CI": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.DevContainers": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Forge": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.GitHub": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
@@ -200,6 +208,7 @@
         "dependencies": {
           "PandaBear.SharedKernel.ConfigurationFiles": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.DevContainers": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Forge": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
@@ -208,6 +217,7 @@
       "PandaBear.SharedKernel.Repositories.Forgejo": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.Forge": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Repositories": "[0.1.0-alpha.0, )"
@@ -216,6 +226,7 @@
       "PandaBear.SharedKernel.Repositories.GitHub": {
         "type": "Project",
         "dependencies": {
+          "PandaBear.SharedKernel.Forge": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.GitHub": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",

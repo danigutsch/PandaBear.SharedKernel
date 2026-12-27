@@ -336,7 +336,7 @@ public sealed class VerifyClosingIssueCommandTests
 
         // Act
         var run = await pullRequest.Run(
-            ["verify-closing-issue", "--forgejo", "https://forge.example", "--repository", Own, "--pull-request", number, "--head", ClosingIssueScenario.HeadCommit]);
+            ["verify-closing-issue", "--forge", "https://forge.example", "--repository", Own, "--pull-request", number, "--head", ClosingIssueScenario.HeadCommit]);
 
         // Assert
         run.ShouldFail(2, "The pull request number must be a positive whole number.");
@@ -493,7 +493,7 @@ public sealed class VerifyClosingIssueCommandTests
         var run = await pullRequest.Run(["verify-closing-issue"]);
 
         // Assert
-        run.ShouldFail(1, "Option '--forgejo' is required.");
+        run.ShouldFail(1, "Option '--forge' is required.");
         run.Error.ShouldContain("Option '--repository' is required.", StringComparison.Ordinal);
         run.Error.ShouldContain("Option '--pull-request' is required.", StringComparison.Ordinal);
         run.Error.ShouldContain("Option '--head' is required.", StringComparison.Ordinal);

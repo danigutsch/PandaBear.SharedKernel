@@ -586,7 +586,7 @@
       "path": "tests/SharedKernel.CommandLine.Tests.Unit/SharedKernel.CommandLine.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj","type":"Unit","dependency":"in-process","capabilities":["RootOption","RepositoryOption","ForgejoOption"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.CommandLine/SharedKernel.CommandLine.csproj","type":"Unit","dependency":"in-process","capabilities":["RootOption"],"lane":"library"}
       ]
     },
     {

@@ -31,15 +31,15 @@ Git checkout, and `run` reads the configuration and the plan that `select` wrote
 `run` for a slice with a `service` starts the service's project with `dotnet run`, so it needs whatever that project
 needs, such as a container runtime;
 `stage-candidate` needs no SDK or Git when the prebuilt tool runs it; with `--library-root` it reads a clean SharedKernel
-checkout; with `--repository` it needs HTTPS access to `github.com` and
-`release-assets.githubusercontent.com`, or with `--forgejo`, to that Forgejo instance; `adopt-candidate` needs Git, the
+checkout; with `--repository` and `--forge github` it needs HTTPS access to `github.com` and
+`release-assets.githubusercontent.com`, or with the address of a Forgejo instance as `--forge`, to that instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
 `update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
 whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given;
 `upload-generic-package` needs HTTPS access to the Forgejo instance and a token in `FORGEJO_TOKEN` that may write the
-packages of the owner; `prune-prereleases` needs HTTPS
+packages of the owner; `prune-prereleases` needs, with `--forge github`, HTTPS
 access to `api.github.com` and, to delete, a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write the repository's
-contents, or with `--forgejo`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
+contents, or with the address of a Forgejo instance as `--forge`, access to that instance and, to delete, a token in `FORGEJO_TOKEN`;
 `rerun-cancelled-run` needs HTTPS access to `api.github.com` and a token in `GH_TOKEN` or `GITHUB_TOKEN` that may write
 the repository's actions and read its pull requests; `rerun-pull-request-runs` needs the same access and a token that may
 write the repository's actions; `find-green-tree` needs Git, a checkout that holds the parents of its
@@ -76,8 +76,8 @@ dotnet run --project tools/SharedKernel.CI.Tool -c Release -- verify-format
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run --slice <name>
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- openapi refresh --target <name>
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- install-playwright --project <test-project> --browser chromium --with-dependencies
-dotnet run --project tools/SharedKernel.CI.Tool -c Release -- stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel
-dotnet run --project tools/SharedKernel.CI.Tool -c Release -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3
+dotnet run --project tools/SharedKernel.CI.Tool -c Release -- stage-candidate --pin <candidate.json> --library-root . --output <feed> --repository danigutsch/PandaBear.SharedKernel --forge github
+dotnet run --project tools/SharedKernel.CI.Tool -c Release -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- verify-commit-message --event <event.json>
 dotnet run --project tools/SharedKernel.CI.Tool -c Release -- run-mutation-tests
 ```
@@ -223,7 +223,7 @@ inputs to an address that the repository pins, and a third uploads the archive t
 ci pack-image-inputs --checksums ci/image/SHA256SUMS --inputs ~/image-inputs --output image-inputs.tar
 ci fetch-image-inputs --url https://packages.example/team/image-inputs/1/image-inputs.tar --sha256 <64 hex> \
   --checksums ci/image/SHA256SUMS --output ~/image-inputs
-FORGEJO_TOKEN=<token> ci upload-generic-package --forgejo https://codeberg.org --owner team --package image-inputs \
+FORGEJO_TOKEN=<token> ci upload-generic-package --forge https://codeberg.org --owner team --package image-inputs \
   --package-version 1 --file image-inputs.tar --sha256 <64 hex>
 ```
 
@@ -233,7 +233,7 @@ FORGEJO_TOKEN=<token> ci upload-generic-package --forgejo https://codeberg.org -
   The one line on standard output ends with the SHA-256 of the archive. Upload the archive where the repository can
   pin it, such as a generic package of a registry or a release, and record the address and that hash beside the recipe.
 - `upload-generic-package` uploads `--file` under its own name as a
-  [generic package](https://forgejo.org/docs/latest/user/packages/generic/) of the Forgejo instance `--forgejo`, to
+  [generic package](https://forgejo.org/docs/latest/user/packages/generic/) of the Forgejo instance `--forge`, to
   `<instance>/api/packages/<owner>/generic/<package>/<version>/<file name>`. It first requires the file to have
   `--sha256` and sends the file only then. After the upload it downloads that address without credentials, as
   `fetch-image-inputs` does, and requires the same SHA-256, so a package that only its owner can read fails the
@@ -321,10 +321,10 @@ assets: on Linux x64 the [prebuilt tool](#stage-with-the-prebuilt-tool), elsewhe
 SharedKernel revision the pin names, with the same SDK, which is passed as `--library-root`:
 
 ```sh
-dotnet ci stage-candidate --pin .config/sharedkernel-candidate.json --library-root "$SHAREDKERNEL_CHECKOUT" --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
+dotnet ci stage-candidate --pin .config/sharedkernel-candidate.json --library-root "$SHAREDKERNEL_CHECKOUT" --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github
 ```
 
-To stage assets from Forgejo, pass its URL with `--forgejo` and the corresponding owner and repository with
+To stage assets from Forgejo, pass its URL with `--forge` and the corresponding owner and repository with
 `--repository`. The staging command verifies the release manifest identity and every pinned SHA-256 digest.
 Install `PandaBear.SharedKernel.CI.Tool` and `PandaBear.SharedKernel.RepoConfig.Tool` at the manifest version
 from the staged feed, using the package source mapping above. Run the same `ci select`, `ci verify-format`,
@@ -814,18 +814,19 @@ The repository check uses the same ownership mapping, Release symbol hashes and 
 ### stage-candidate
 
 ```text
-dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
+dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github
 dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --library-root <sharedkernel-checkout> --output .local/sharedkernel-feed --feed <packages>
-dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel
+dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github
 dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json --output .local/sharedkernel-feed --feed <packages>
 ```
 
 Stages the packages of a pinned candidate in a local feed. `--pin` names the candidate manifest that the consumer
 pins and `--output` the local feed. `--library-root` names the SharedKernel checkout that the running tool was built
 from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is required:
-`--repository`, the GitHub `owner/name` whose `v<packageVersion>` release holds the packages, or `--feed`, a directory
-that holds them. `--root` names the consumer repository. With `--forgejo <url>`, such as `https://codeberg.org`, the
-`--repository` release is on that Forgejo instance instead of GitHub; `--forgejo` requires `--repository`.
+`--repository`, the `owner/name` whose `v<packageVersion>` release holds the packages, or `--feed`, a directory
+that holds them. `--root` names the consumer repository. `--forge` names the forge that hosts `--repository`: `github`, or
+the address of a Forgejo instance, such as `https://codeberg.org`. No forge is the default: `--repository` requires
+`--forge`, and `--forge` requires `--repository`.
 `--repository` takes two parts of ASCII letters, digits, `-`, `.`, and `_`, neither of which is `.` or `..`; anything else is a
 command-line error. The GitHub client then also applies GitHub's narrower rule, which allows no `.` or `_` in an owner.
 
@@ -906,12 +907,12 @@ The first check of a download is `sha256sum` against the pinned hash, because
 ### adopt-candidate
 
 ```text
-dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed
-dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --output .local/sharedkernel-feed --force
+dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed
+dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository danigutsch/PandaBear.SharedKernel --forge github --output .local/sharedkernel-feed --force
 ```
 
 Moves the repository at `--root`, a Git work tree, to the published candidate `--version`. Without `--force` it lists
-what would change and writes nothing; with `--force` it writes, and it never commits. `--repository` and `--forgejo`
+what would change and writes nothing; with `--force` it writes, and it never commits. `--repository` and `--forge`, both required,
 name the release as for [`stage-candidate`](#stage-candidate), and `--output` is the local feed that the repository's
 `NuGet.Config` maps `PandaBear.SharedKernel.*` to. The prebuilt `ci` of a release runs the command as well as the
 installed tool does, so no SharedKernel checkout is needed; `git` and `dotnet` must be on `PATH`.
@@ -1027,12 +1028,12 @@ release's manifest and each file to its recorded hash.
 ### prune-prereleases
 
 ```text
-dotnet tool run ci -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1
-dotnet tool run ci -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --keep 3 --protect 0.1.0-alpha.530.1 --force
+dotnet tool run ci -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3 --protect 0.1.0-alpha.530.1
+dotnet tool run ci -- prune-prereleases --repository danigutsch/PandaBear.SharedKernel --forge github --keep 3 --protect 0.1.0-alpha.530.1 --force
 ```
 
-Keeps the newest prereleases of a GitHub repository, or with `--forgejo <url>` of a repository on that Forgejo
-instance, and deletes the older ones. `--repository` names the repository as `owner/name`, and `--keep`, from 1 to 10000, how many of the newest prereleases stay. `--protect`, repeated as needed,
+Keeps the newest prereleases of a repository and deletes the older ones. `--forge` is required and names the forge:
+`github`, or the address of a Forgejo instance. `--repository` names the repository as `owner/name`, and `--keep`, from 1 to 10000, how many of the newest prereleases stay. `--protect`, repeated as needed,
 names a package version without the `v` of its tag, such as `0.1.0-alpha.530.1` for the release `v0.1.0-alpha.530.1`,
 whose prerelease always stays; protected prereleases do not count toward `--keep`. A protected version is a SemVer 2.0
 version without build metadata, as consumers pin it. A protected version without a release writes a warning to standard
@@ -1114,7 +1115,7 @@ label.
 ### find-green-tree
 
 ```text
-dotnet tool run ci -- find-green-tree --forgejo https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567 --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT"
+dotnet tool run ci -- find-green-tree --forge https://codeberg.org --repository owner/name --event push --sha 0123456789abcdef0123456789abcdef01234567 --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT"
 ```
 
 Decides whether the job of a push to a Forgejo repository can be skipped because a parent commit with the same Git tree
@@ -1123,7 +1124,7 @@ its base, so the job would read the same files again.
 
 | Option | Meaning |
 | --- | --- |
-| `--forgejo` | Required. The HTTPS address of the instance, such as `$GITHUB_SERVER_URL`. |
+| `--forge` | Required. The HTTPS address of the Forgejo instance, such as `$GITHUB_SERVER_URL`. `github` is refused: the command works only on Forgejo. |
 | `--repository` | Required. The repository as `owner/name`, such as `$GITHUB_REPOSITORY`. |
 | `--event` | Required. The event of the run, such as `$GITHUB_EVENT_NAME`. Any event but `push` runs the job. |
 | `--sha` | Required. The full object ID of the pushed commit, such as `$GITHUB_SHA`. |
@@ -1170,7 +1171,7 @@ jobs:
           FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           dotnet ci find-green-tree \
-            --forgejo "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
+            --forge "$GITHUB_SERVER_URL" --repository "$GITHUB_REPOSITORY" \
             --event "$GITHUB_EVENT_NAME" --sha "$GITHUB_SHA" \
             --context-prefix "check / test (" --github-output "$GITHUB_OUTPUT" \
             || echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -1451,7 +1452,7 @@ command starts no process.
 
 `adopt-candidate` sends the requests of `stage-candidate --repository` and one more, also without credentials and
 under the same HTTPS, redirect, retry, and timeout rules: the library's `global.json` of at most 1 MiB, from
-`https://raw.githubusercontent.com/<owner>/<name>/<libraryRevision>/global.json`, or with `--forgejo <url>` from
+`https://raw.githubusercontent.com/<owner>/<name>/<libraryRevision>/global.json`, or with `--forge <url>` from
 `<url>/<owner>/<name>/raw/commit/<libraryRevision>/global.json`. That file is only compared, and only when the repository has a `global.json`; a
 failed request is reported without stopping the command, while a `global.json` of the repository that is not valid
 stops it before a file changes. `dotnet restore` then reaches the NuGet sources of the repository. The command
@@ -1474,13 +1475,13 @@ and the output holds run numbers but no text of the pull request.
 before any request without one. The token needs `actions: write`. `--sha` is 40 lowercase hexadecimal digits, and the
 output holds run numbers and the workflow names of the arguments, but no text of the pull request.
 
-With `--forgejo <url>`, which must be an absolute HTTPS address without user information, a query, or a fragment,
+With `--forge <url>`, the address of a Forgejo instance, which must be an absolute HTTPS address without user information, a query, or a fragment,
 `prune-prereleases` sends requests only to `<url>/api/v1/repos/<owner>/<name>/releases`, 50 releases a page and following
 the `Link` header's `next` relation, at most 200 pages, with the token of `FORGEJO_TOKEN` as an `Authorization: token`
 header; `--force` fails before any request without one. `find-green-tree` sends `GET` requests only to
 `<url>/api/v1/repos/<owner>/<name>/commits/<parent>/status`, under the same address, paging, and redirect rules and with the same
 token header, or anonymously without a token; it never writes the token, starts only `git`, and escapes the contexts that its
-reasons repeat, so none can add a step output. `stage-candidate --repository --forgejo <url>` reads
+reasons repeat, so none can add a step output. `stage-candidate --repository --forge <url>` reads
 `<url>/api/v1/repos/<owner>/<name>/releases/tags/v<version>` once, without credentials, and downloads each asset from the
 `browser_download_url` that the release lists, under the same HTTPS, redirect, retry, and size rules as from GitHub.
 The outputs and summaries of `select`, `run`, `verify-restore-warnings`, and `warning-summary` keep the GitHub Actions
