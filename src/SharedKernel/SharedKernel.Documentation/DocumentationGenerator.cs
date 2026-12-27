@@ -118,6 +118,7 @@ public static class DocumentationGenerator
     {
         "mermaid-flowchart" => MermaidDiagram.Build(block.Flowchart, block.Lines),
         "project-references" => ProjectReferenceMermaidDiagram.Build(rootPath, block.SourcePath, ProjectFilter(block.ProjectFilter)),
+        "project-clusters" => ProjectClusterDiagram.Build(rootPath, block),
         "apphost-resources" => AppHostMermaidDiagram.Build(Path.Combine(rootPath, block.SourcePath), block.Labels),
         "endpoint-routes" => EndpointRouteMarkdownTable.Build(Path.Combine(rootPath, block.SourcePath), block,
             OpenApiRouteAuthorization.Load(rootPath, block.OpenApiAuthorizationDocuments)),

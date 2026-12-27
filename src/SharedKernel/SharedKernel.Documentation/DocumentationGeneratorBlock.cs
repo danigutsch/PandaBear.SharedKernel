@@ -21,6 +21,18 @@ internal sealed class DocumentationGeneratorBlock
     /// <summary>Repository-relative file or directory the block reads its facts from.</summary>
     public string SourcePath { get; set; } = string.Empty;
 
+    /// <summary>Repository-relative directories a project-clusters block reads its projects from.</summary>
+    public List<string> SourcePaths { get; set; } = [];
+
+    /// <summary>Clusters of a project-clusters block, in the order the diagram shows them.</summary>
+    public List<ProjectCluster> Clusters { get; set; } = [];
+
+    /// <summary>Temporary placements of projects in a cluster whose patterns do not cover them, in project-clusters blocks.</summary>
+    public List<ProjectClusterPlacementException> PlacementExceptions { get; set; } = [];
+
+    /// <summary>Temporary allowances for single references in a direction that is not allowed, in project-clusters blocks.</summary>
+    public List<ProjectClusterReferenceException> ReferenceExceptions { get; set; } = [];
+
     /// <summary>Name of the project filter that selects which projects a project-references block includes.</summary>
     public string ProjectFilter { get; set; } = string.Empty;
 

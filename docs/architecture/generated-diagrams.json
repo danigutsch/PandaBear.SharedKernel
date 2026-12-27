@@ -3,6 +3,197 @@
   "generatorName": "tools/SharedKernel.Documentation.Tool",
   "blocks": [
     {
+      "name": "repository-clusters",
+      "targetPath": "README.md",
+      "kind": "project-clusters",
+      "sourcePaths": [
+        "src",
+        "tools"
+      ],
+      "clusters": [
+        {
+          "name": "Main",
+          "scope": "Libraries any .NET application or tool can use, their analyzers and test support",
+          "projects": [
+            "SharedKernel.AI",
+            "SharedKernel.AI.Models",
+            "SharedKernel.ApiVersioning*",
+            "SharedKernel.AspNetCore*",
+            "SharedKernel.Aspire.*",
+            "SharedKernel.AuditTrail*",
+            "SharedKernel.Blazor*",
+            "SharedKernel.Branding*",
+            "SharedKernel.BuildingBlocks",
+            "SharedKernel.Caching",
+            "SharedKernel.CodeAnalysis",
+            "SharedKernel.CommandLine*",
+            "SharedKernel.ConfigurationFiles",
+            "SharedKernel.ContentRights",
+            "SharedKernel.Convergence",
+            "SharedKernel.DispositionHold.*",
+            "SharedKernel.DocumentRendering*",
+            "SharedKernel.DocumentWorkflow*",
+            "SharedKernel.Domain*",
+            "SharedKernel.Encodings",
+            "SharedKernel.EntityFrameworkCore*",
+            "SharedKernel.EventSourcing*",
+            "SharedKernel.Forge",
+            "SharedKernel.Galleries",
+            "SharedKernel.GovernedLiterals.Build",
+            "SharedKernel.HttpCaching.AspNetCore",
+            "SharedKernel.HttpClients",
+            "SharedKernel.IO*",
+            "SharedKernel.Idempotency.*",
+            "SharedKernel.ImageIntake",
+            "SharedKernel.ImageProcessing",
+            "SharedKernel.InputNormalization",
+            "SharedKernel.IntegrationTesting",
+            "SharedKernel.Integrity",
+            "SharedKernel.MalwareScanning*",
+            "SharedKernel.Mediator*",
+            "SharedKernel.Messaging*",
+            "SharedKernel.Npgsql",
+            "SharedKernel.ObjectStorage*",
+            "SharedKernel.Observability*",
+            "SharedKernel.Offerings",
+            "SharedKernel.OpenApi",
+            "SharedKernel.PageSections*",
+            "SharedKernel.PostgreSql",
+            "SharedKernel.Privacy",
+            "SharedKernel.Processes",
+            "SharedKernel.Results*",
+            "SharedKernel.Review",
+            "SharedKernel.Scheduling*",
+            "SharedKernel.ServiceDefaults",
+            "SharedKernel.Style.*",
+            "SharedKernel.Tabular",
+            "SharedKernel.Terminal.Gui",
+            "SharedKernel.Testing*",
+            "SharedKernel.UmamiRetention*",
+            "SharedKernel.UploadSanitizing"
+          ],
+          "dependsOn": []
+        },
+        {
+          "name": "Secrets",
+          "scope": "Encrypting, storing, scanning for and moving secrets and vault items",
+          "projects": [
+            "SharedKernel.SecretScanning",
+            "SharedKernel.Secrets*",
+            "SharedKernel.Vault*"
+          ],
+          "dependsOn": [
+            "Main"
+          ]
+        },
+        {
+          "name": "Engineering",
+          "scope": "Building, checking, versioning and publishing a repository on any supported forge, and running agents on it",
+          "projects": [
+            "SharedKernel.AI.Agents",
+            "SharedKernel.CI",
+            "SharedKernel.CI.*",
+            "SharedKernel.CodeFixes.MSBuild",
+            "SharedKernel.CodeMetrics.Tool",
+            "SharedKernel.DevContainers",
+            "SharedKernel.Documentation*",
+            "SharedKernel.Forge.*",
+            "SharedKernel.Forgejo",
+            "SharedKernel.GitHub",
+            "SharedKernel.GitHubApp*",
+            "SharedKernel.K6.Tool",
+            "SharedKernel.LoadTesting*",
+            "SharedKernel.PlaywrightMcp*",
+            "SharedKernel.RepoConfig.Tool",
+            "SharedKernel.Repositories*",
+            "SharedKernel.Sandbox*",
+            "SharedKernel.Testing.CodeFixRunner",
+            "SharedKernel.Versioning*"
+          ],
+          "dependsOn": [
+            "Main",
+            "Secrets"
+          ]
+        },
+        {
+          "name": "Machines",
+          "scope": "Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests",
+          "projects": [
+            "SharedKernel.Installer",
+            "SharedKernel.Packages*"
+          ],
+          "dependsOn": [
+            "Main"
+          ]
+        },
+        {
+          "name": "UserEnvironment",
+          "scope": "Bringing one user's environment on a machine to a declared state: home files, shell, agent settings, signing",
+          "projects": [],
+          "dependsOn": [
+            "Main"
+          ]
+        },
+        {
+          "name": "Infrastructure",
+          "scope": "Declaring, setting up, backing up and recovering self-hosted servers and their services",
+          "projects": [
+            "SharedKernel.Backups.*",
+            "SharedKernel.Cryptography",
+            "SharedKernel.Custody",
+            "SharedKernel.InfrastructureInventory*",
+            "SharedKernel.Inventory.Tool",
+            "SharedKernel.Processes.OpenSsh",
+            "SharedKernel.ServiceRecovery*",
+            "SharedKernel.SiteAppHost",
+            "SharedKernel.VictoriaMetrics"
+          ],
+          "dependsOn": [
+            "Main",
+            "Secrets",
+            "Machines"
+          ]
+        }
+      ],
+      "placementExceptions": [
+        {
+          "name": "workstation-before-split",
+          "reason": "Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment.",
+          "cluster": "Machines",
+          "projects": [
+            "SharedKernel.Workstation",
+            "SharedKernel.Workstation.Tool"
+          ]
+        }
+      ],
+      "referenceExceptions": [
+        {
+          "name": "command-line-forgejo-repository-name",
+          "reason": "The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address.",
+          "source": "SharedKernel.CommandLine",
+          "target": "SharedKernel.Forgejo"
+        },
+        {
+          "name": "inventory-forgejo-repository-name",
+          "reason": "Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name.",
+          "source": "SharedKernel.InfrastructureInventory",
+          "target": "SharedKernel.Forgejo"
+        },
+        {
+          "name": "workstation-tool-secrets",
+          "reason": "The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.Secrets"
+        },
+        {
+          "name": "workstation-tool-secrets-sops",
+          "reason": "The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.Secrets.Sops"
+        }
+      ]
+    },
+    {
       "name": "library-dependencies",
       "targetPath": "README.md",
       "kind": "project-references",

@@ -22,37 +22,30 @@ internal static class ProjectReferenceMermaidDiagram
         return MermaidDiagram.Build(MermaidDiagram.TopBottom, MermaidDiagram.FormatEdges(edges));
     }
 
-    private static List<(string Source, string Target)> ProjectReferenceEdges(string rootPath, string sourceRelativePath, Func<string[], bool> includeProject)
+    /// <summary>
+    /// Reads every project file below a directory with the names of the projects it references.
+    /// </summary>
+    /// <returns>Each project's path segments relative to <paramref name="rootPath"/>, its name, and the names of its referenced projects.</returns>
+    public static IEnumerable<(string[] PathParts, string Name, IReadOnlyList<string> References)> Projects(string rootPath, string sourceRelativePath)
     {
-        var edges = new List<(string Source, string Target)>();
         foreach (var project in new DirectoryInfo(Path.Combine(rootPath, sourceRelativePath)).EnumerateFiles("*.csproj", SearchOption.AllDirectories))
         {
             var relativePath = Path.GetRelativePath(rootPath, project.FullName).Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar);
-            var relativeParts = relativePath.Split(Path.DirectorySeparatorChar);
-            if (!includeProject(relativeParts))
-            {
-                continue;
-            }
-
-            var xmlRoot = XDocument.Load(project.FullName).Root;
-            if (xmlRoot is null)
-            {
-                continue;
-            }
-
-            foreach (var reference in xmlRoot.Descendants("ProjectReference"))
-            {
-                var include = reference.Attribute("Include")?.Value;
-                if (string.IsNullOrWhiteSpace(include))
-                {
-                    continue;
-                }
-
-                var targetPath = Path.GetFullPath(include.Replace('\\', Path.DirectorySeparatorChar), project.DirectoryName ?? rootPath);
-                edges.Add((Path.GetFileNameWithoutExtension(project.Name), Path.GetFileNameWithoutExtension(targetPath)));
-            }
+            var references = XDocument.Load(project.FullName).Root?.Descendants("ProjectReference")
+                .Select(reference => reference.Attribute("Include")?.Value)
+                .Where(include => !string.IsNullOrWhiteSpace(include))
+                .Select(include => Path.GetFileNameWithoutExtension(include!.Replace('\\', Path.DirectorySeparatorChar)))
+                .ToList() ?? [];
+            yield return (relativePath.Split(Path.DirectorySeparatorChar), Path.GetFileNameWithoutExtension(project.Name), references);
         }
-
-        return edges.Distinct().OrderBy(edge => edge.Source, StringComparer.Ordinal).ThenBy(edge => edge.Target, StringComparer.Ordinal).ToList();
     }
+
+    private static List<(string Source, string Target)> ProjectReferenceEdges(string rootPath, string sourceRelativePath, Func<string[], bool> includeProject) =>
+        Projects(rootPath, sourceRelativePath)
+            .Where(project => includeProject(project.PathParts))
+            .SelectMany(project => project.References.Select(reference => (Source: project.Name, Target: reference)))
+            .Distinct()
+            .OrderBy(edge => edge.Source, StringComparer.Ordinal)
+            .ThenBy(edge => edge.Target, StringComparer.Ordinal)
+            .ToList();
 }

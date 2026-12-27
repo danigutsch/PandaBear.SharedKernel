@@ -52,3 +52,4 @@ An architecture decision record names a choice between real alternatives, the al
 - [Redis rate-limiting package](adr/20261129-redis-rate-limiting-package.md)
 - [YAML input for infrastructure inventory](adr/20261208-infrastructure-inventory-yaml.md)
 - [Document workflow lifecycle](adr/20261212-document-workflow-lifecycle.md)
+- [Repository split by logic and usage](adr/20261227-repository-split.md)

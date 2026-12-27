@@ -48,6 +48,7 @@ file supplies repository-specific inputs and generated block definitions. The ge
 | --- | --- | --- |
 | `mermaid-flowchart` | configured lines | Curated diagrams, trust boundaries, external dependencies. |
 | `project-references` | project tree plus project filter | Project and package dependency diagrams. |
+| `project-clusters` | project trees plus declared clusters | Cluster diagram and boundary rule for project references. |
 | `apphost-resources` | AppHost source path plus labels | Local Aspire runtime wiring diagrams. |
 | `endpoint-routes` | Minimal API source tree plus configured route prefixes | Endpoint inventory tables. |
 | `integration-events` | Integration-event source tree | Contract, mapping, registration, and handler tables. |
@@ -55,6 +56,22 @@ file supplies repository-specific inputs and generated block definitions. The ge
 | `mediator-topology` | Generated `SharedKernel.Mediator.Generated.CallGraph.g.cs` | Request and stream pipeline chains and notification fan-out. |
 | `github-actions-jobs` | one workflow file | Job dependency diagrams. |
 | `github-actions-workflows` | workflow directory | Workflow inventory diagrams. |
+
+A `project-clusters` block reads every project file below its `sourcePaths` and declares:
+
+- `clusters`: each with a `name`, a `scope` sentence, `projects` and `dependsOn`. A `projects` entry is a project name or a name prefix
+  followed by one `*`; the longest matching entry places a project, and a full name beats a prefix. `dependsOn` names the clusters
+  whose projects the cluster's projects may reference; a direction that is not listed is not allowed, also not through a third cluster.
+- `placementExceptions`: each with a `name`, a `reason`, a `cluster` and exact `projects` names, for projects counted in a cluster
+  whose entries do not cover them.
+- `referenceExceptions`: each with a `name`, a `reason`, and the exact `source` and `target` project names of one reference in a
+  direction that is not allowed.
+
+Generation and the drift check both fail, listing every problem, on a project that no cluster places, on a reference in a direction
+that is not allowed (the message names both projects and their clusters), on two projects with one name, and on an exception that no
+longer applies. A reference to a project outside `sourcePaths` is not judged. The block renders one node per cluster with its scope and
+project count, a solid arrow per allowed direction, a dashed arrow per cluster pair that a reference exception crosses, and a table of
+the exceptions.
 
 For `mediator-topology`, build the owning project with call graph emission and compiler-generated
 files enabled, then configure `sourcePath` to the generated call graph file. The renderer reads
