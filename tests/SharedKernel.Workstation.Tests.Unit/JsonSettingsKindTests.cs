@@ -237,7 +237,6 @@ public sealed class JsonSettingsKindTests
     [InlineData("{home}/missing", "must name a directory that can be read")]
     [InlineData("{home}/file", "must name a directory")]
     [InlineData("{home}/wide", "must name a directory that has the permissions 0700.")]
-    [InlineData("/usr", "must belong to the account.")]
     [UnsupportedOSPlatform("windows")]
     public async Task A_runtime_directory_that_is_not_the_private_one_of_the_account_refuses_every_file(string directory, string reason)
     {
@@ -257,6 +256,26 @@ public sealed class JsonSettingsKindTests
         // Assert
         plan.Reason.ShouldNotBeNull().ShouldStartWith($"XDG_RUNTIME_DIR {reason}", StringComparison.Ordinal);
         apply.Steps[0].Observed.Reason.ShouldBe(plan.Reason);
+        agent.Home.PathOf(Target).ShouldNotExistAsFile();
+    }
+
+    /// <summary>Gets whether a directory of another account is not one of this process.</summary>
+    public static bool IsNotPrivileged => !OperatingSystem.IsWindows() && !Environment.IsPrivilegedProcess;
+
+    [Fact(Skip = "The test needs an account that does not own the directories of the system, so not root or Windows.", SkipUnless = nameof(IsNotPrivileged))]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_runtime_directory_of_another_account_refuses_every_file()
+    {
+        // Arrange
+        using AgentSettingsScenario agent = new(Kind);
+        agent.Home.RuntimeDirectory = "/usr";
+        agent.Declaring("""{"set":{"model":"example"}}""");
+
+        // Act
+        var plan = await StepRun.Plan(agent.Step());
+
+        // Assert
+        plan.Reason.ShouldBe("XDG_RUNTIME_DIR must belong to the account.");
         agent.Home.PathOf(Target).ShouldNotExistAsFile();
     }
 
