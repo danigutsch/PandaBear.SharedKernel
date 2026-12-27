@@ -7,7 +7,7 @@ namespace SharedKernel.Processes.Tests.Component;
 public sealed class ProcessTreeTests
 {
     [Fact]
-    public void A_process_that_cannot_start_is_reported_as_an_invalid_operation()
+    public void A_process_that_cannot_start_is_reported_as_a_start_failure()
     {
         // Arrange
         using var directory = new TemporaryDirectory();
@@ -17,7 +17,7 @@ public sealed class ProcessTreeTests
         Action start = () => ProcessTree.Start(new ProcessStartInfo(missing) { UseShellExecute = false });
 
         // Assert
-        var exception = start.ShouldThrow<InvalidOperationException>();
+        var exception = start.ShouldThrow<ProcessStartException>();
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
     }
 

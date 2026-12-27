@@ -108,4 +108,7 @@ public static class TestingDiagnosticIds
 
     /// <summary>Diagnostic emitted when an xUnit test method has no <c>// Act</c> marker.</summary>
     public const string XunitActMarker = "SKTEST027";
+
+    /// <summary>Diagnostic for test code that sets an environment variable where nothing restores it.</summary>
+    public const string UnrestoredEnvironmentVariable = "SKTEST028";
 }

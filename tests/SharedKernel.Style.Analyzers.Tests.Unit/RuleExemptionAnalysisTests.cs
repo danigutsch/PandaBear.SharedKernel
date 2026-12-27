@@ -55,7 +55,7 @@ public sealed class RuleExemptionAnalysisTests
 
         // Assert
         diagnostics.ShouldHaveSingleItem().GetMessage(CultureInfo.InvariantCulture).ShouldBe(
-            $"Exemption from '{ruleId}': no rule reads an exemption from it; only SKSTYLE021, SKMED001 and SKMED020 do");
+            $"Exemption from '{ruleId}': no rule reads an exemption from it; only SKSTYLE021, SKSTYLE036, SKMED001 and SKMED020 do");
     }
 
     [Fact]

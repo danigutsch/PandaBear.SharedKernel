@@ -1317,7 +1317,7 @@ public static class RuleIds
     /// <summary>Domain-model properties should not expose mutable collections outside their assembly.</summary>
     public const string SKDOM002 = "SKDOM002";
 
-    /// <summary>Domain code should not read the ambient clock (DateTime.Now, UtcNow, Today, DateTimeOffset.Now, UtcNow).</summary>
+    /// <summary>Domain code should not read the ambient clock (DateTime.Now, UtcNow, Today, DateTimeOffset.Now, UtcNow, Guid.CreateVersion7()).</summary>
     public const string SKDOM003 = "SKDOM003";
 
     /// <summary>Top-level static classes whose public methods all return Result or Result&lt;T&gt; should end with Errors.</summary>
@@ -1599,6 +1599,12 @@ public static class RuleIds
     /// <summary>Member access on a parenthesized await should use a named variable.</summary>
     public const string SKSTYLE035 = "SKSTYLE035";
 
+    /// <summary>Production code should await a task instead of blocking on Wait, Result or GetAwaiter().GetResult().</summary>
+    public const string SKSTYLE036 = "SKSTYLE036";
+
+    /// <summary>Production code should not decide on the text of an exception message.</summary>
+    public const string SKSTYLE037 = "SKSTYLE037";
+
     /// <summary>xUnit test methods should not use pragma warning suppressions.</summary>
     public const string SKTEST001 = "SKTEST001";
 
@@ -1676,4 +1682,7 @@ public static class RuleIds
 
     /// <summary>xUnit test methods should mark their Act phase.</summary>
     public const string SKTEST027 = "SKTEST027";
+
+    /// <summary>Test code should set an environment variable only where it is restored: in a disposable type or before a finally block that sets it again.</summary>
+    public const string SKTEST028 = "SKTEST028";
 }

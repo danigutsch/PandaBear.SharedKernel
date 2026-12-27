@@ -144,6 +144,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             GovernedLiteralAnalysis.LiteralRule,
             GovernedLiteralAnalysis.CatalogRule,
             DelayAnalysis.Rule,
+            BlockingWaitAnalysis.Rule,
+            ExceptionMessageMatchAnalysis.Rule,
             InternalsVisibleToAnalysis.Rule, InternalMemberAnalysis.Rule, AwaitMemberAccessAnalysis.Rule).AddRange(JustificationRules.Descriptors);
 
     /// <inheritdoc />
@@ -159,6 +161,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(AnalyzeCurrentTime, OperationKind.PropertyReference);
         context.RegisterCompilationStartAction(InitializeCompilation);
         context.RegisterCompilationStartAction(DelayAnalysis.Initialize);
+        context.RegisterCompilationStartAction(BlockingWaitAnalysis.Initialize);
+        context.RegisterCompilationStartAction(ExceptionMessageMatchAnalysis.Initialize);
         context.RegisterCompilationAction(InternalsVisibleToAnalysis.Analyze);
         context.RegisterSyntaxNodeAction(
             AwaitMemberAccessAnalysis.Analyze,
@@ -226,9 +230,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
 
         JustificationRules.Initialize(context);
 
-        context.RegisterSyntaxNodeAction(
-            AnalyzeLoggerInvocation,
-            SyntaxKind.InvocationExpression);
+        var testCode = new Lazy<bool>(() => DelayAnalysis.DeclaresTests(context.Compilation));
+        context.RegisterSyntaxNodeAction(syntaxContext => AnalyzeLoggerInvocation(syntaxContext, testCode), SyntaxKind.InvocationExpression);
 
         context.RegisterSyntaxNodeAction(
             syntaxContext => AnalyzeUnboundedIoInvocation(syntaxContext, fileType, textReaderType, stringReaderType),
@@ -783,11 +786,13 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void AnalyzeLoggerInvocation(SyntaxNodeAnalysisContext context)
+    private static void AnalyzeLoggerInvocation(SyntaxNodeAnalysisContext context, Lazy<bool> testCode)
     {
+        // WHY: a test logs directly to drive the logging pipeline it checks, and its messages are not production logging.
         if (context.Node is not InvocationExpressionSyntax invocation
             || GetInvocationName(invocation) is not { Length: > 0 } invocationName
-            || !IsDirectLoggerCall(context, invocation, invocationName))
+            || !IsDirectLoggerCall(context, invocation, invocationName)
+            || testCode.Value)
         {
             return;
         }

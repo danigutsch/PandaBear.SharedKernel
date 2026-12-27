@@ -74,13 +74,13 @@ public sealed class PackageToolProcessTests
     }
 
     [Fact]
-    public async Task A_program_that_does_not_exist_is_an_invalid_operation()
+    public async Task A_program_that_does_not_exist_is_a_start_failure()
     {
         // Act
         Func<Task> act = async () => await PackageToolProcess.Run("/nonexistent/definitely-not-a-tool", [], TestContext.Current.CancellationToken);
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
+        await act.ShouldThrow<ProcessStartException>();
     }
 
     [UnixToolsFact]

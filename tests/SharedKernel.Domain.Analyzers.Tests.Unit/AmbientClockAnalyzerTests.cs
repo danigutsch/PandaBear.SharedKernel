@@ -103,6 +103,35 @@ public sealed class AmbientClockAnalyzerTests
     }
 
     [Theory]
+    [InlineData("Guid.CreateVersion7()")]
+    [InlineData("System.Guid.CreateVersion7()")]
+    public async Task A_time_ordered_identifier_without_a_timestamp_reports_skdom003(string expression)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public sealed class Tour
+            {
+                public Guid Id { get; } = {{expression}};
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        var diagnostic = diagnostics.ShouldReportOnly(DomainDiagnosticIds.AmbientClock);
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'Guid.CreateVersion7()'", StringComparison.Ordinal);
+        var sourceText = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(TestContext.Current.CancellationToken);
+        sourceText.ToString(diagnostic.Location.SourceSpan).ShouldBe(expression);
+    }
+
+    [Theory]
+    [InlineData("public Guid Value(TimeProvider clock) => Guid.CreateVersion7(clock.GetUtcNow());")]
+    [InlineData("public Guid Value(DateTimeOffset created) => Guid.CreateVersion7(created);")]
+    [InlineData("public Guid Value() => Guid.NewGuid();")]
+    [InlineData("public Guid Value() => Clock.CreateVersion7();")]
     [InlineData("public DateTime Value() => DateTime.MinValue;")]
     [InlineData("public DateTime Value() => DateTime.MaxValue;")]
     [InlineData("public DateTimeKind Kind() => DateTimeKind.Utc;")]
@@ -123,6 +152,8 @@ public sealed class AmbientClockAnalyzerTests
                 public DateTime UtcNow => DateTime.MinValue;
 
                 public static DateTime Today => DateTime.MinValue;
+
+                public static Guid CreateVersion7() => Guid.Empty;
             }
 
             public sealed class Tour

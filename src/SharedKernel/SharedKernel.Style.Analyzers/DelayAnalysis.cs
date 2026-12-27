@@ -48,7 +48,9 @@ internal static class DelayAnalysis
             OperationKind.MethodReference);
     }
 
-    private static bool DeclaresTests(Compilation compilation) =>
+    /// <summary>Returns whether the compilation declares or references a test attribute, which makes it test code.</summary>
+    /// <param name="compilation">The compilation to search, with every assembly it references.</param>
+    internal static bool DeclaresTests(Compilation compilation) =>
         TestAttributes.Any(name => !compilation.GetTypesByMetadataName(name).IsEmpty);
 
     private static void AnalyzeInvocation(

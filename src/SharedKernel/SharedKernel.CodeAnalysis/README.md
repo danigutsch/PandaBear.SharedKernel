@@ -53,6 +53,7 @@ cannot be applied to an assembly or a module.
 | Rule | Package | Exempted declaration |
 | --- | --- | --- |
 | `SKSTYLE021` | `PandaBear.SharedKernel.Style.Analyzers` | A method, or a type, whose functions return another call's task on purpose, for example to throw synchronously. |
+| `SKSTYLE036` | `PandaBear.SharedKernel.Style.Analyzers` | A synchronous member that has to block on a task and has no shape the rule recognizes, for example a callback that a terminal toolkit raises on its own loop. |
 | `SKMED001` | `PandaBear.SharedKernel.Mediator.SourceGenerator` | A request or stream request type that no handler serves, for example a fixture that a test passes to a behavior directly. |
 | `SKMED020` | `PandaBear.SharedKernel.Mediator.SourceGenerator`, `PandaBear.SharedKernel.Mediator.Analyzers` | A pipeline behavior type whose generic arity the generated mediator cannot use. |
 

@@ -31,6 +31,7 @@ public sealed class InputFailureTests
     [InlineData("format", "Invalid thing: a stated reason")]
     [InlineData("stated", "Invalid thing: The file is a symbolic link.")]
     [InlineData("framework", "Invalid thing: The file cannot be read.")]
+    [InlineData("framework that names a path", "Invalid thing: The file cannot be read.")]
     [InlineData("missing", "Invalid thing: The file cannot be read.")]
     public async Task Only_a_stated_reason_is_shown_and_a_framework_message_that_may_name_a_path_is_not(string kind, string expected)
     {
@@ -39,8 +40,9 @@ public sealed class InputFailureTests
         Exception exception = kind switch
         {
             "format" => new FormatException("a stated reason"),
-            "stated" => new IOException("The file is a symbolic link."),
+            "stated" => new InputFileException("The file is a symbolic link."),
             "framework" => new IOException("Could not find file '/private/place'."),
+            "framework that names a path" => new IOException("The file '/private/place' already exists."),
             _ => new FileNotFoundException("/private/place")
         };
         using var output = new InvariantStringWriter();

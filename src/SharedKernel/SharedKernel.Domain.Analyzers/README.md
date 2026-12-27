@@ -23,7 +23,7 @@ read-model, persistence, API, or test projects.
 | --- | --- | --- |
 | `SKDOM001` | Warning | Properties should not expose a non-private, non-`init` setter. |
 | `SKDOM002` | Warning | Properties visible outside the assembly should not expose mutable collection types. |
-| `SKDOM003` | Warning | Domain code should not read the ambient clock (`DateTime.Now`, `UtcNow`, `Today`, `DateTimeOffset.Now`, `UtcNow`). |
+| `SKDOM003` | Warning | Domain code should not read the ambient clock (`DateTime.Now`, `UtcNow`, `Today`, `DateTimeOffset.Now`, `UtcNow`, `Guid.CreateVersion7()`). |
 | `SKDOM004` | Warning | Top-level static classes whose public methods all return `Result` or `Result<T>` should end with `Errors`. |
 
 ## Configuration
@@ -85,20 +85,25 @@ because changing the exposed type changes callers.
 Reports reads of `System.DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `System.DateTimeOffset.Now`,
 and `DateTimeOffset.UtcNow`, however they are spelled (`DateTime.UtcNow`, `System.DateTime.UtcNow`, or
 `UtcNow` through `using static System.DateTime`), in any member of the compilation. The diagnostic
-points at the whole member access.
+points at the whole member access. A call of `Guid.CreateVersion7()` without a timestamp is reported too,
+because it stamps the identifier with the same clock.
 
 ```csharp
 public sealed class Tour
 {
     public bool HasStarted(DateTime start) => start <= DateTime.UtcNow; // SKDOM003
+
+    public Guid Id { get; } = Guid.CreateVersion7(); // SKDOM003
 }
 ```
 
 Not reported: `DateTime.MinValue`/`MaxValue`, `DateTimeKind`, `Stopwatch`, `TimeProvider.GetUtcNow()`,
-parameters such as `DateTime today`, same-named members on your own types, and accesses inside `nameof`.
+parameters such as `DateTime today`, same-named members on your own types, accesses inside `nameof`,
+`Guid.CreateVersion7(DateTimeOffset)`, and `Guid.NewGuid()`.
 
 Fix: receive the date or time as an argument (for example `Customer.Create(..., today)`) or use an
-injected `TimeProvider`. There is no attribute opt-out; use `#pragma warning disable SKDOM003` or an
+injected `TimeProvider`; create a time-ordered identifier with
+`Guid.CreateVersion7(timeProvider.GetUtcNow())` or from a time the caller passes. There is no attribute opt-out; use `#pragma warning disable SKDOM003` or an
 `.editorconfig` severity. Method groups or other indirect clock reads (for example `DateTime.Now.Date`
 is reported once at `DateTime.Now`) are the only forms detected; `TimeZoneInfo.Local` is not.
 

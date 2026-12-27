@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.CodeAnalysis;
 using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.App;
@@ -71,6 +72,7 @@ internal static class AgeBrowserEditor
             session?.Dispose();
         }
 
+        [RuleExemption(RuleIds.SKSTYLE036, "The terminal calls this when the operator asks to reveal the text, on its own loop, which takes a synchronous function.")]
         string Reveal()
         {
             if (session is null)

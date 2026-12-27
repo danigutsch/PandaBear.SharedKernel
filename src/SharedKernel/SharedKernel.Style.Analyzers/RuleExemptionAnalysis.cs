@@ -17,7 +17,7 @@ internal static class RuleExemptionAnalysis
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A SharedKernel.CodeAnalysis.RuleExemption attribute must name a rule that reads exemptions (SKSTYLE021, SKMED001 or SKMED020) and give a reason that explains why the rule does not apply. An empty or white-space rule identifier, a rule that would ignore the exemption, and a missing, empty, or white-space reason or a configured placeholder such as TODO, are reported. A constant is read through its value.",
+        description: "A SharedKernel.CodeAnalysis.RuleExemption attribute must name a rule that reads exemptions (SKSTYLE021, SKSTYLE036, SKMED001 or SKMED020) and give a reason that explains why the rule does not apply. An empty or white-space rule identifier, a rule that would ignore the exemption, and a missing, empty, or white-space reason or a configured placeholder such as TODO, are reported. A constant is read through its value.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle029");
 
     /// <summary>Registers the analysis for the compilation.</summary>

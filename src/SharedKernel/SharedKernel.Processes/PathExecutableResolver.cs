@@ -44,12 +44,12 @@ public sealed class PathExecutableResolver : IExecutableResolver
     /// <param name="fileName">A command name or a fully qualified executable path.</param>
     /// <returns>The absolute executable path to start.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="fileName"/> is <see langword="null"/>, empty, or white-space.</exception>
-    /// <exception cref="InvalidOperationException">No absolute <c>PATH</c> directory contains the command.</exception>
+    /// <exception cref="ProcessStartException">No absolute <c>PATH</c> directory contains the command.</exception>
     public string Resolve(string fileName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         return Path.IsPathFullyQualified(fileName)
             ? fileName
-            : Find(fileName) ?? throw new InvalidOperationException($"Failed to start {fileName}: no absolute PATH directory contains it.");
+            : Find(fileName) ?? throw new ProcessStartException($"Failed to start {fileName}: no absolute PATH directory contains it.");
     }
 }

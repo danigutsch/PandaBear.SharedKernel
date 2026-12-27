@@ -38,4 +38,6 @@ const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InlineComment = "SKSTYLE03
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.InternalMemberOfInternalType = "SKSTYLE032" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.RepeatedJustification = "SKSTYLE034" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.AwaitMemberAccess = "SKSTYLE035" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.BlockingWait = "SKSTYLE036" -> string!
+const SharedKernel.Style.Analyzers.StyleDiagnosticIds.ExceptionMessageMatch = "SKSTYLE037" -> string!
 const SharedKernel.Style.Analyzers.StyleDiagnosticIds.SuppressionLiteral = "SKSTYLE033" -> string!

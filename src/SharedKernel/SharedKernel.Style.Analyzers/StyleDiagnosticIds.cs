@@ -129,4 +129,10 @@ public static class StyleDiagnosticIds
 
     /// <summary>Diagnostic emitted for a member or element read directly from a parenthesized <c>await</c>.</summary>
     public const string AwaitMemberAccess = "SKSTYLE035";
+
+    /// <summary>Diagnostic emitted for production code that blocks a thread on a task.</summary>
+    public const string BlockingWait = "SKSTYLE036";
+
+    /// <summary>Diagnostic emitted for production code that decides on the text of an exception message.</summary>
+    public const string ExceptionMessageMatch = "SKSTYLE037";
 }

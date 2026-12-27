@@ -162,6 +162,6 @@ internal sealed class ExternalCommands
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         return Path.IsPathFullyQualified(fileName)
             ? fileName
-            : _executableResolver.Find(fileName) ?? throw new InvalidOperationException($"Failed to start {fileName}: no absolute PATH directory contains it.");
+            : _executableResolver.Find(fileName) ?? throw new ProcessStartException($"Failed to start {fileName}: no absolute PATH directory contains it.");
     }
 }

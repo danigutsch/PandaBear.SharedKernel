@@ -20,20 +20,20 @@ internal static class PolicyInputFile
             if (standardInput && path == "-")
             {
                 using var input = (openStandardInput ?? Console.OpenStandardInput)();
-                return await BoundedReader.ReadToEnd(input, Limit, ct).ConfigureAwait(false) ?? throw new IOException("The file is larger than 8 MiB.");
+                return await BoundedReader.ReadToEnd(input, Limit, ct).ConfigureAwait(false) ?? throw new InputFileException("The file is larger than 8 MiB.");
             }
 
             var full = Path.GetFullPath(path);
             if (new FileInfo(full).LinkTarget is not null)
             {
-                throw new IOException("The file is a symbolic link, which is not followed.");
+                throw new InputFileException("The file is a symbolic link, which is not followed.");
             }
 
-            return await BoundedReader.ReadFile(full, Limit, ct).ConfigureAwait(false) ?? throw new IOException("The file is larger than 8 MiB.");
+            return await BoundedReader.ReadFile(full, Limit, ct).ConfigureAwait(false) ?? throw new InputFileException("The file is larger than 8 MiB.");
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            throw new IOException("The file cannot be read.", exception);
+            throw new InputFileException("The file cannot be read.", exception);
         }
     }
 }

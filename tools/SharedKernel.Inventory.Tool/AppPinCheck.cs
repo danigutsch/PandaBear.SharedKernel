@@ -115,7 +115,7 @@ internal sealed class AppPinCheck(string directory)
         }
         catch (IOException exception)
         {
-            return (null, exception.Message == "The file does not exist." ? $"{app}: pinnedBy names {file}, which does not exist" : $"{app}: {file} could not be read: {exception.Message}");
+            return (null, exception.InnerException is FileNotFoundException or DirectoryNotFoundException ? $"{app}: pinnedBy names {file}, which does not exist" : $"{app}: {file} could not be read: {exception.Message}");
         }
         catch (FormatException)
         {

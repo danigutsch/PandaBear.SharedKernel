@@ -43,7 +43,7 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "DateTime.Now, UtcNow, Today and DateTimeOffset.Now, UtcNow read the machine clock and local time zone, which makes domain behavior hard to test and hides the business time zone. Pass the date or time in as an argument or use an injected TimeProvider.");
+        description: "DateTime.Now, UtcNow, Today and DateTimeOffset.Now, UtcNow read the machine clock and local time zone, which makes domain behavior hard to test and hides the business time zone. Pass the date or time in as an argument or use an injected TimeProvider. Guid.CreateVersion7() without a timestamp stamps the identifier with the same clock; pass the time, as in Guid.CreateVersion7(timeProvider.GetUtcNow()).");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -73,6 +73,13 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
                 compilationContext.RegisterSymbolAction(
                     symbolContext => AnalyzeErrorClass(symbolContext, result, genericResult),
                     SymbolKind.NamedType);
+            }
+
+            if (compilationContext.Compilation.GetTypeByMetadataName("System.Guid") is { } guid)
+            {
+                compilationContext.RegisterOperationAction(
+                    operationContext => AnalyzeIdentifierCreation(operationContext, guid),
+                    OperationKind.Invocation);
             }
 
             var dateTime = compilationContext.Compilation.GetTypeByMetadataName("System.DateTime");
@@ -130,6 +137,17 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
 
         context.ReportDiagnostic(
             Diagnostic.Create(AmbientClockRule, reference.Syntax.GetLocation(), containingType.Name + "." + property.Name));
+    }
+
+    // The overload without a timestamp stamps the identifier with the machine clock.
+    private static void AnalyzeIdentifierCreation(OperationAnalysisContext context, INamedTypeSymbol guid)
+    {
+        var invocation = (IInvocationOperation)context.Operation;
+        var method = invocation.TargetMethod;
+        if (method.Name == "CreateVersion7" && method.Parameters.IsEmpty && SymbolEqualityComparer.Default.Equals(method.ContainingType, guid))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(AmbientClockRule, invocation.Syntax.GetLocation(), "Guid.CreateVersion7()"));
+        }
     }
 
     private static void ReportNonPrivateSetter(SymbolAnalysisContext context, IPropertySymbol property)

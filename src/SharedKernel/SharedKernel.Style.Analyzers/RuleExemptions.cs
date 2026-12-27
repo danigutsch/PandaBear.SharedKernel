@@ -8,8 +8,8 @@ namespace SharedKernel.Analyzers;
 /// </summary>
 internal static class RuleExemptions
 {
-    /// <summary>The rules that read an exemption: SKSTYLE021, SKMED001 and SKMED020.</summary>
-    internal static readonly string[] HonoringRules = ["SKSTYLE021", "SKMED001", "SKMED020"];
+    /// <summary>The rules that read an exemption: SKSTYLE021, SKSTYLE036, SKMED001 and SKMED020.</summary>
+    internal static readonly string[] HonoringRules = ["SKSTYLE021", "SKSTYLE036", "SKMED001", "SKMED020"];
 
     /// <summary>Returns whether a rule reads an exemption, comparing the trimmed identifier without regard to case.</summary>
     /// <param name="ruleId">The identifier that an exemption names.</param>

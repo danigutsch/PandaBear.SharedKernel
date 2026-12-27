@@ -125,7 +125,7 @@ internal sealed partial class StandbyAccessCheck(StandbyAccessDeclaration declar
         }
         catch (IOException exception)
         {
-            return (file, null, exception.Message == "The file does not exist." ? $"no file at {file}" : $"{file} could not be read: {exception.Message}");
+            return (file, null, exception.InnerException is FileNotFoundException or DirectoryNotFoundException ? $"no file at {file}" : $"{file} could not be read: {exception.Message}");
         }
     }
 

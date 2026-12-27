@@ -27,7 +27,8 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
 - `SystemProcessRunner` runs the process as described, without a time or output limit, so it suits a long-running server
   whose standard streams stay attached to the host. Cancellation kills the whole process tree and still throws the
   cancellation. A process that cannot start, such as a missing executable, is reported as `ProcessTree.Start` reports
-  it: `InvalidOperationException` (`Failed to start <file>: <reason>`) with the operating system's error inside.
+  it: `ProcessStartException`, an `InvalidOperationException` (`Failed to start <file>: <reason>`) with the operating
+  system's error inside.
 - `BoundedProcessRunner` is for quick queries, such as a package manager listing: it redirects and captures both output
   streams, closes a redirected standard input, ends the process after its time limit (two minutes by default, or the
   `TimeSpan` it is created with) or above 8 Mi characters on either stream, and reports a process that leaves its output
@@ -55,7 +56,7 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   qualified file name unchanged or throws when no directory contains the command.
 
 - `ProcessTree` serves hosts that keep a child running, such as a service started for the length of a test run:
-  `Start` reports a start failure as `InvalidOperationException` (`Failed to start <file>: <reason>`), and `Terminate(process,
+  `Start` reports a start failure as `ProcessStartException` (`Failed to start <file>: <reason>`), and `Terminate(process,
   exitTimeout)` kills the whole tree unless it has exited and waits a bounded time, ignoring cleanup failures so the
   failure or cancellation that started the cleanup is what the caller sees.
 - `ProcessEnvironment` keeps inherited values away from a child: `RemoveForgeTokens` drops every forge token variable

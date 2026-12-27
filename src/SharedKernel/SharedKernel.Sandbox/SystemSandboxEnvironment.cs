@@ -6,6 +6,9 @@ namespace SharedKernel.Sandbox;
 /// <summary>The real environment: every operation is tried and undone, and no detail carries a path.</summary>
 public sealed class SystemSandboxEnvironment : ISandboxEnvironment
 {
+    // WHY: on Linux and macOS the runtime gives an I/O failure it has no exception type for the error number of the system call, and EROFS is 30 on both.
+    private const int ReadOnlyFileSystem = 30;
+
     private const int FolderEntriesChecked = 20;
     private const int ExchangeTimeoutMilliseconds = 2000;
     private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(2);
@@ -184,7 +187,7 @@ public sealed class SystemSandboxEnvironment : ISandboxEnvironment
         {
             return (ProbeOutcome.Denied, "Writing there was refused (permission denied).");
         }
-        catch (IOException exception) when (exception.Message.Contains("Read-only file system", StringComparison.OrdinalIgnoreCase))
+        catch (IOException exception) when (exception.HResult == ReadOnlyFileSystem)
         {
             return (ProbeOutcome.Denied, "Writing there was refused (read-only file system).");
         }

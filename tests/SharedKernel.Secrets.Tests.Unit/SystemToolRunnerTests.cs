@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tests.Unit;
 
@@ -198,13 +199,13 @@ public sealed class SystemToolRunnerTests
     }
 
     [UnixToolsFact]
-    public async Task A_program_that_does_not_exist_is_an_invalid_operation()
+    public async Task A_program_that_does_not_exist_is_a_start_failure()
     {
         // Act
         Func<Task> act = async () => await new SystemToolRunner().Run(new ToolRequest("/nonexistent/program", []), TestContext.Current.CancellationToken);
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
+        await act.ShouldThrow<ProcessStartException>();
     }
 
     [Fact]

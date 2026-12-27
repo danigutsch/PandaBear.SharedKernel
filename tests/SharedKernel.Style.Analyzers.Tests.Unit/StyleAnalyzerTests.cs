@@ -49,6 +49,8 @@ public sealed class StyleAnalyzerTests
             StyleDiagnosticIds.SuppressionLiteral,
             StyleDiagnosticIds.RepeatedJustification,
             StyleDiagnosticIds.AwaitMemberAccess,
+            StyleDiagnosticIds.BlockingWait,
+            StyleDiagnosticIds.ExceptionMessageMatch,
         ];
 
         // Act
@@ -1121,7 +1123,7 @@ public sealed class StyleAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+        var diagnostics = await DelayScenario.Analyze(source, [], diagnosticId: StyleDiagnosticIds.NonSourceGeneratedLogging);
 
         // Assert
         var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.NonSourceGeneratedLogging);
@@ -1173,11 +1175,62 @@ public sealed class StyleAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+        var diagnostics = await DelayScenario.Analyze(source, [], diagnosticId: StyleDiagnosticIds.NonSourceGeneratedLogging);
 
         // Assert
         var diagnostic = diagnostics.ShouldReportOnce(StyleDiagnosticIds.NonSourceGeneratedLogging);
         diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Log", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Direct_logger_call_in_a_compilation_that_references_xUnit_does_not_report_skstyle007()
+    {
+        // Arrange
+        const string source = """
+            namespace Microsoft.Extensions.Logging
+            {
+                public enum LogLevel
+                {
+                    Information
+                }
+
+                public readonly struct EventId
+                {
+                }
+
+                public interface ILogger
+                {
+                    void Log<TState>(
+                        LogLevel logLevel,
+                        EventId eventId,
+                        TState state,
+                        Exception? exception,
+                        Func<TState, Exception?, string> formatter);
+                }
+            }
+
+            namespace Demo
+            {
+                public sealed class Consumer(Microsoft.Extensions.Logging.ILogger logger)
+                {
+                    public void Handle()
+                    {
+                        logger.Log(
+                            Microsoft.Extensions.Logging.LogLevel.Information,
+                            default,
+                            "Handled item",
+                            null,
+                            static (state, _) => state);
+                    }
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await DelayScenario.Analyze(source, [typeof(FactAttribute).Assembly], diagnosticId: StyleDiagnosticIds.NonSourceGeneratedLogging);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
     }
 
     [Fact]

@@ -840,7 +840,7 @@ public static class VersioningToolTests
         Func<Task> action = async () => await SystemCommands.Instance.Run(executableName, [], null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await action.ShouldThrow<ProcessStartException>();
         exception.Message.ShouldContain("Failed to start " + executableName, StringComparison.Ordinal);
     }
 
@@ -876,7 +876,7 @@ public static class VersioningToolTests
         Func<Task> action = async () => await SystemCommands.Instance.RunOrDefault("missing-sharedkernel-versioning-tool-command", arguments, null, cancellation.Token);
 
         // Assert
-        await action.ShouldThrow<InvalidOperationException>();
+        await action.ShouldThrow<ProcessStartException>();
     }
 
     [UnixFact]

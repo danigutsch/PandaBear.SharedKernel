@@ -35,9 +35,8 @@ internal sealed class PrivacyLogHost : IDisposable
     /// <param name="exception">The exception of the record.</param>
     public void LogWithoutAttributes(Exception exception)
     {
-#pragma warning disable SKSTYLE007 // Only a state that is an empty list of values gives a record without attributes.
+        // WHY: only a state that is an empty list of values gives a record without attributes.
         Logger.Log(LogLevel.Error, new EventId(1), Array.Empty<KeyValuePair<string, object?>>(), exception, static (_, _) => "private");
-#pragma warning restore SKSTYLE007
     }
 
     /// <summary>Disposes the underlying host.</summary>

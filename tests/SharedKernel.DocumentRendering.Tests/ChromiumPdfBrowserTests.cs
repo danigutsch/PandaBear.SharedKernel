@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using SharedKernel.Processes;
 using SharedKernel.Testing;
 using SharedKernel.Testing.Playwright;
 
@@ -83,7 +84,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
 
         // Act
         Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, includePageNumbers, ct);
-        var failure = await render.ShouldThrow<InvalidOperationException>();
+        var failure = await render.ShouldThrow<ProcessStartException>();
 
         // Assert
         failure.InnerException.ShouldBeOfType<Win32Exception>();

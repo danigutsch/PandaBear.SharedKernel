@@ -55,14 +55,14 @@ public sealed class CiMachineTests
     }
 
     [Fact]
-    public async Task Missing_executable_fails_as_an_invalid_operation()
+    public async Task Missing_executable_fails_as_a_start_failure()
     {
         // Arrange
         using var directory = new TemporaryDirectory();
         var action = async () => await Machine.Run("sharedkernel-missing-executable", [], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await action.ShouldThrow<ProcessStartException>();
 
         // Assert
         exception.Message.ShouldContain("sharedkernel-missing-executable", StringComparison.Ordinal);

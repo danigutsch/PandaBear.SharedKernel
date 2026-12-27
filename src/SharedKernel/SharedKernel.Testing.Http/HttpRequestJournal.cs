@@ -1,3 +1,5 @@
+using SharedKernel.CodeAnalysis;
+
 namespace SharedKernel.Testing.Http;
 
 /// <summary>Thread-safe record of the requests a test handler received, with waits for a request count.</summary>
@@ -47,6 +49,7 @@ internal sealed class HttpRequestJournal
 
     /// <summary>Buffers the request body synchronously, records the request and returns its capture.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="request"/> is <see langword="null"/>.</exception>
+    [RuleExemption(RuleIds.SKSTYLE036, "The synchronous HttpMessageHandler.Send calls this, and HttpContent reads its text with the declared character set only through a task.")]
     public CapturedHttpRequest RecordFromSend(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

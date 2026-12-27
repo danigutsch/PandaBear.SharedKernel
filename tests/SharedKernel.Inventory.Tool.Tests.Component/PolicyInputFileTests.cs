@@ -14,7 +14,7 @@ public sealed class PolicyInputFileTests
         // Assert
         Encoding.UTF8.GetString(bytes).ShouldBe("{}");
         Func<Task> oversized = async () => await PolicyInputFile.Read("-", true, TestContext.Current.CancellationToken, () => new MemoryStream(new byte[8 * 1024 * 1024 + 1]));
-        var exception = await oversized.ShouldThrow<IOException>();
+        var exception = await oversized.ShouldThrow<InputFileException>();
         exception.Message.ShouldBe("The file is larger than 8 MiB.");
         Func<Task> refused = async () => await PolicyInputFile.Read("-", false, TestContext.Current.CancellationToken, () => new MemoryStream());
         await refused.ShouldThrowAssignableTo<IOException>();
@@ -32,7 +32,7 @@ public sealed class PolicyInputFileTests
 
         // Act
         Func<Task> unreadable = async () => await PolicyInputFile.Read(path, false, TestContext.Current.CancellationToken);
-        var exception = await unreadable.ShouldThrow<IOException>();
+        var exception = await unreadable.ShouldThrow<InputFileException>();
 
         // Assert
         exception.Message.ShouldBe("The file cannot be read.");
