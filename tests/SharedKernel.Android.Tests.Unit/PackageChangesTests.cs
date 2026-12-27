@@ -231,7 +231,8 @@ public sealed class PackageChangesTests : IDisposable
     {
         // Arrange
         var device = await _scenario.Phone.Open();
-        const string guarded = "set -eu;IFS= read -r expected;IFS= read -r package;[ \"$(getprop ro.serialno)\" = \"$expected\" ] || exit 75;echo \"$package\"";
+        // WHY: The colon is a command that does nothing. It keeps the fake package manager from answering in place of the shell.
+        const string guarded = ":\n" + UserPackages.Guard + "\necho \"$package\"";
 
         // Act
         var same = await device.Run(guarded, "fixture-hardware\ncom.example.first\n"u8.ToArray(), 100, TestContext.Current.CancellationToken);
@@ -241,6 +242,24 @@ public sealed class PackageChangesTests : IDisposable
         same.ShouldBe(new AdbShellOutput(0, "com.example.first\n", string.Empty));
         other.ExitCode.ShouldBe(75);
         other.Output.ShouldBe(string.Empty);
+    }
+
+    [LinuxFact]
+    public async Task The_guard_of_a_required_phone_stops_a_real_shell_before_the_script()
+    {
+        // Arrange
+        var device = await _scenario.Phone.Open();
+        const string script = "IFS= read -r data; echo \"$data\"";
+        var same = device.Require(AdbSerial.Create(FakePhone.Hardware).ShouldBeSuccess());
+        var other = device.Require(AdbSerial.Create("fixture-other").ShouldBeSuccess());
+
+        // Act
+        var output = await same.Run(script, "content\n"u8.ToArray(), 100, TestContext.Current.CancellationToken);
+        Func<Task> act = async () => _ = await other.Run(script, "content\n"u8.ToArray(), 100, TestContext.Current.CancellationToken);
+
+        // Assert
+        output.ShouldBe(new AdbShellOutput(0, "content\n", string.Empty));
+        await act.ShouldThrow<InvalidOperationException>();
     }
 
     /// <inheritdoc />

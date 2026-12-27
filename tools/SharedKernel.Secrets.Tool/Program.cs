@@ -15,7 +15,7 @@ internal static class Program
                 !Console.IsInputRedirected && !Console.IsOutputRedirected, BrowserEdit.ReviewText);
         }
 
-        return await SecretsCommandLine
+        var parseResult = SecretsCommandLine
             .Create(new SecretsEnvironment(
                 Environment.CurrentDirectory,
                 PathExecutableResolver.Default,
@@ -24,12 +24,20 @@ internal static class Program
                 Console.OpenStandardOutput,
                 Environment.GetEnvironmentVariable,
                 static () => !Console.IsInputRedirected && !Console.IsOutputRedirected))
-            .Parse(args)
-            .InvokeAsync(new InvocationConfiguration
-            {
-                // WHY: A signal ends run only after its program had the grace period and its process tree was killed.
-                ProcessTerminationTimeout = SystemToolRunner.AttachedGracePeriod + TimeSpan.FromSeconds(10),
-            })
-            .ConfigureAwait(false);
+            .Parse(args);
+        return await parseResult.InvokeAsync(Configuration(parseResult)).ConfigureAwait(false);
+    }
+
+    /// <summary>Gives <c>run</c> the time that its program may take to end after a signal. Every other command keeps the default.</summary>
+    internal static InvocationConfiguration Configuration(ParseResult parseResult)
+    {
+        InvocationConfiguration configuration = new();
+        if (parseResult.CommandResult.Command.Name == RunCommand.Name)
+        {
+            // WHY: A signal ends run only after its program had the grace period and its process tree was killed.
+            configuration.ProcessTerminationTimeout = SystemToolRunner.AttachedGracePeriod + TimeSpan.FromSeconds(10);
+        }
+
+        return configuration;
     }
 }

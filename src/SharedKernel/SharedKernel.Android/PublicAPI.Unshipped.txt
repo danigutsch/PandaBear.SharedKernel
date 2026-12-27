@@ -35,6 +35,7 @@ SharedKernel.Android.AdbDevice.ReadHardwareSerial(System.Threading.CancellationT
 SharedKernel.Android.AdbDevice.Require(SharedKernel.Android.AdbSerial! hardwareSerial) -> SharedKernel.Android.AdbDevice!
 SharedKernel.Android.AdbDevice.Serial.get -> SharedKernel.Android.AdbSerial!
 SharedKernel.Android.AdbSerial
+SharedKernel.Android.AdbSerial.IsNetwork.get -> bool
 SharedKernel.Android.AdbSerial.Value.get -> string!
 SharedKernel.Android.AdbSettings
 SharedKernel.Android.AdbSettings.<Clone>$() -> SharedKernel.Android.AdbSettings!
@@ -42,6 +43,7 @@ SharedKernel.Android.AdbSettings.Endpoints.get -> System.Collections.Generic.IRe
 SharedKernel.Android.AdbSettings.Equals(SharedKernel.Android.AdbSettings? other) -> bool
 SharedKernel.Android.AdbSettings.HardwareSerial.get -> string?
 SharedKernel.Android.AdbSettings.MdnsHost.get -> string?
+SharedKernel.Android.AdbSettings.WithHardwareSerial(SharedKernel.Android.AdbSerial! hardwareSerial) -> SharedKernel.Android.AdbSettings!
 SharedKernel.Android.AppExport
 SharedKernel.Android.CapturedExport
 SharedKernel.Android.CapturedExport.Content.get -> System.ReadOnlyMemory<byte>
@@ -138,6 +140,7 @@ SharedKernel.Android.ReleaseCheckResult.Equals(SharedKernel.Android.ReleaseCheck
 SharedKernel.Android.ReleaseCheckResult.FailureCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.PinnedCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.ProvedAnything.get -> bool
+SharedKernel.Android.ReleaseCheckResult.UnacknowledgedCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.UnprovenCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.UnsupportedCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.UsedNetwork.get -> bool

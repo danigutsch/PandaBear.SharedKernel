@@ -39,12 +39,17 @@ internal sealed class ReplaceReceipt
         }
 
         var directory = Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(settings.StateDirectory));
-        if (IsWithin(directory, root) || IsWithin(directory, settings.RulesRoot ?? root))
+        if (IsWithin(directory, root) || IsWithin(directory, RulesLocation.Resolve(root, settings.RulesRoot)))
         {
             throw new InvalidOperationException("The state directory must lie outside the root of the encrypted files and the root of the rules.");
         }
 
         RequirePrivate(directory);
+        if (settings.Apply)
+        {
+            LeftoverKeys.Remove(directory, KeyName);
+        }
+
         return new ReplaceReceipt(
             directory,
             RepositoryPath.Parse(settings.ReceiptName).ResolveUnder(directory),

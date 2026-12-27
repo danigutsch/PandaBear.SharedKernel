@@ -16,14 +16,23 @@ internal static class RunOperation
     public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
     {
         RunEnvironment.CheckNames(settings);
+        var rulesRoot = RulesLocation.Resolve(root, settings.RulesRoot);
         if (RunProgram.Problem(settings.Program) is { } problem)
         {
             _ = await EscapedOutput.Failure(error, problem.Message, cancellationToken).ConfigureAwait(false);
             return problem.ExitCode;
         }
 
-        var request = Request(settings, await Value(root, programs, settings, cancellationToken).ConfigureAwait(false));
+        var request = Request(settings, await Value(root, rulesRoot, programs, settings, cancellationToken).ConfigureAwait(false));
         cancellationToken.ThrowIfCancellationRequested();
+
+        // WHY: The decryption takes time, and the program can change meanwhile.
+        if (RunProgram.Problem(settings.Program) is { } change)
+        {
+            _ = await EscapedOutput.Failure(error, change.Message, cancellationToken).ConfigureAwait(false);
+            return change.ExitCode;
+        }
+
         try
         {
             return await programs.Runner.RunAttached(request, cancellationToken).ConfigureAwait(false);
@@ -39,7 +48,7 @@ internal static class RunOperation
         }
     }
 
-    private static async Task<string> Value(string root, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
+    private static async Task<string> Value(string root, string rulesRoot, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
     {
         var identity = AgeIdentityRef.Create(settings.IdentityPath);
         var reference = SecretRef.Create(settings.Secret);
@@ -48,7 +57,7 @@ internal static class RunOperation
             throw new InvalidOperationException((identity.ErrorDetails ?? reference.ErrorDetails)!.Detail);
         }
 
-        var rules = await SecretsConfigurationFile.Read(settings.RulesRoot ?? root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(rulesRoot, cancellationToken).ConfigureAwait(false);
         var document = await VerifiedSopsDocument.Read(root, reference.Value.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
         if (document.IsFailure)
         {

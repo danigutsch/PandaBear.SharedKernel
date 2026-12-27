@@ -137,18 +137,22 @@ dotnet secrets --help
   means the edit is discarded; run it again.
 - `run` decrypts one value and starts the program after `--` with the terminal of the caller. **`--` is required**: without it nothing is decrypted or
   started, because `-h` or `--root` of the program would count as an option of the tool. An `@file` before `--` is read as a response file; after it, it is a word of the program.
-    - The program is an absolute path to a regular file, after links are resolved, that neither its group nor others can change (Linux and macOS).
+    - The program is an absolute path without `.` or `..` to a regular file. On Linux and macOS the file, every link to it, and every directory above them must be changeable only by you or root; a sticky directory
+      such as `/tmp` is accepted for your own entries. The check is by path, before the decryption and again directly before the start, so your own account can still exchange the file between that check and the start. The interpreter of a script and the libraries of the
+      program are not checked. Windows checks only that the file exists.
     - The value goes into every `--variable`; it never becomes an argument or a file. It is text of 1 byte to 64 KiB. The file is read once and must carry exactly the
       recipients of its creation rule before sops decrypts that copy. The rules come from `--rules-root`, or from the root of the file: **whoever can change that root can change the
-      recipients together with the rules**, so name a reviewed checkout where that matters.
+      recipients together with the rules**, so name a reviewed checkout where that matters. An empty `--rules-root` is an error, and a relative one starts at the working directory.
     - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
       `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
       `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A `PATH` without an absolute directory is left out.
     - `--variable` and `--pass` refuse these names in any letter case: `GH_TOKEN`, `GITHUB_TOKEN`, `FORGEJO_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`,
-      `GITEA_TOKEN`, `GITLAB_TOKEN`, `CI_JOB_TOKEN`, `ACTIONS_*`, `SOPS_*`, `LD_PRELOAD`, `LD_LIBRARY_PATH`, `LD_AUDIT`, `DYLD_*`, `DOTNET_STARTUP_HOOKS`, `BASH_ENV`, `ENV`,
-      `NODE_OPTIONS`, `PYTHONSTARTUP`, `PERL5OPT`, and `RUBYOPT`. Age key material is refused as a value.
-    - The exit code is the program's. The tool forwards a termination signal, and leaves Ctrl+C to the terminal, which sends it to the program too. A program that still runs after 10 seconds is killed
-      with its child processes.
+      `GITEA_TOKEN`, `GITLAB_TOKEN`, `CI_JOB_TOKEN`, `ACTIONS_*`, `SOPS_*`, `LD_*`, `DYLD_*`, `GCONV_PATH`, `BASH_ENV`, `ENV`, `NODE_OPTIONS`, `NODE_PATH`, `PYTHONSTARTUP`, `PYTHONPATH`,
+      `PERL5OPT`, `PERL5LIB`, `RUBYOPT`, `RUBYLIB`, `JAVA_TOOL_OPTIONS`, `CORECLR_*`, `DOTNET_PROFILER*`, `DOTNET_ENABLE_PROFILING`, `DOTNET_STARTUP_HOOKS`, `DOTNET_ADDITIONAL_DEPS`,
+      `DOTNET_SHARED_STORE`, `DOTNET_GCNAME`, `DOTNET_GCPATH`, `DOTNET_DIAGNOSTICPORTS`, and `DOTNET_BUNDLE_EXTRACT_BASE_DIR`.
+      The list guards against mistakes and is not a boundary: other variables can change what a program runs too, so pass only what the program needs. Age key material is refused as a value.
+    - The exit code is the program's. After SIGTERM or SIGHUP the tool sends SIGTERM to the program. It leaves SIGINT (Ctrl+C) and SIGQUIT (Ctrl+\) to the terminal, which sends them to the program too. A program that still
+      runs after 10 seconds is killed with its child processes. When the tool itself is killed with SIGKILL, the program keeps running.
     - Other processes of your account can read the environment of the program. A child process that detaches from the program is not killed and keeps the value.
 - `verify` judges **only files named `*.sops.*`** (any letter case), and it rejects everything else in a rule's scope. This is a structural
   rule with no content inspection: inside the scope of any creation rule (the paths its expression matches), every regular file must be named
@@ -223,6 +227,7 @@ Any other code of `run` is the program's, and a program can return these codes i
 
 ## Limits
 
+- sops keeps the names of all members in clear, and this tool encrypts nothing else, so do not put a secret or a private fact into a name.
 - Only YAML and JSON SOPS files have readable recipients. A reader that does not fully understand a file reports an error; it
   never treats the file as having no recipients. It refuses a YAML file with a second document, a byte order mark, a tab indent,
   a top-level anchor, alias, tag, or flow collection, or a top-level key that reads as `sops` without being spelled `sops:`.

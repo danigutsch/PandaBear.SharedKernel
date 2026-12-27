@@ -17,8 +17,8 @@ public sealed record ReplaceSettings
 
     /// <summary>
     /// Gets the absolute directory of the receipt that proves an unchanged file without decrypting it, and of the random key that every receipt
-    /// in it is made with. It is created with mode 0700. A directory below the root or <see cref="RulesRoot"/>, of another account, or with
-    /// access for others is refused.
+    /// in it is made with. A directory below the root or <see cref="RulesRoot"/> is refused. On Unix it is created with mode 0700, and one of
+    /// another account or with access for others is refused. On Windows it keeps the access rules of its parent and is not checked: use one below the user profile.
     /// </summary>
     public required string StateDirectory { get; init; }
 
@@ -26,7 +26,7 @@ public sealed record ReplaceSettings
     public required string ReceiptName { get; init; }
 
     /// <summary>
-    /// Gets the absolute root whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
+    /// Gets the absolute root, neither empty nor relative, whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
     /// root of the encrypted files. Use a checkout that whoever changes the encrypted files cannot change.
     /// </summary>
     public string? RulesRoot { get; init; }

@@ -27,4 +27,19 @@ public sealed class RunEnvironmentTests
         environment["PATH"].ShouldBe(directory);
         environment["CLIENT_KEY"].ShouldBe("value");
     }
+
+    [Fact]
+    public void The_readme_of_the_tool_lists_the_refused_names()
+    {
+        // Arrange
+        var readme = File.ReadAllText(Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "tools", "SharedKernel.Secrets.Tool", "README.md"));
+        var start = readme.IndexOf("refuse these names in any letter case:", StringComparison.Ordinal);
+        var sentence = readme[start..readme.IndexOf("`.", start, StringComparison.Ordinal)];
+
+        // Act
+        var documented = sentence.Split('`').Where(static (_, index) => index % 2 == 1);
+
+        // Assert
+        documented.Order(StringComparer.Ordinal).ShouldBe(RunEnvironment.Refused.Order(StringComparer.Ordinal));
+    }
 }

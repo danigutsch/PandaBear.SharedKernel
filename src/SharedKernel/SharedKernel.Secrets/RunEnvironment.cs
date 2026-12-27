@@ -7,14 +7,20 @@ internal static class RunEnvironment
 {
     private const string SearchPath = "PATH";
 
-    // WHY: These variables make a loader, a runtime or a shell run other code, or they hold a credential of a forge or a key source of sops.
+    // WHY: These variables make a loader, a runtime or a shell run other code, or they hold a credential of a forge or a key source of sops. The list
+    // guards against mistakes and is no boundary, because no list can hold every variable of every program. DOTNET_ is not refused as a whole: it
+    // also starts names such as DOTNET_ENVIRONMENT, which an application needs.
     private static readonly string[] RefusedNames =
     [
-        "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_AUDIT", "DOTNET_STARTUP_HOOKS", "BASH_ENV", "ENV", "NODE_OPTIONS", "PYTHONSTARTUP", "PERL5OPT", "RUBYOPT",
-        "GITEA_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN",
+        "BASH_ENV", "ENV", "GCONV_PATH", "PYTHONPATH", "PYTHONSTARTUP", "PERL5LIB", "PERL5OPT", "RUBYLIB", "RUBYOPT", "NODE_PATH", "NODE_OPTIONS",
+        "JAVA_TOOL_OPTIONS", "DOTNET_STARTUP_HOOKS", "DOTNET_ADDITIONAL_DEPS", "DOTNET_SHARED_STORE", "DOTNET_GCNAME", "DOTNET_GCPATH",
+        "DOTNET_ENABLE_PROFILING", "DOTNET_DIAGNOSTICPORTS", "DOTNET_BUNDLE_EXTRACT_BASE_DIR", "GITEA_TOKEN", "GITLAB_TOKEN", "CI_JOB_TOKEN",
     ];
 
-    private static readonly string[] RefusedPrefixes = ["DYLD_", "SOPS_", "ACTIONS_"];
+    private static readonly string[] RefusedPrefixes = ["LD_", "DYLD_", "CORECLR_", "DOTNET_PROFILER", "SOPS_", "ACTIONS_"];
+
+    /// <summary>Gets the refused names, with <c>*</c> after a refused prefix.</summary>
+    internal static IEnumerable<string> Refused => [.. ProcessEnvironment.ForgeTokenVariableNames, .. RefusedNames, .. RefusedPrefixes.Select(static prefix => prefix + "*")];
 
     /// <summary>Checks the names of the variables that hold the value and of those that the host passes on.</summary>
     /// <exception cref="InvalidOperationException">A name is invalid, used twice or refused.</exception>

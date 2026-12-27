@@ -432,6 +432,66 @@ public sealed class ReplaceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_encrypted_document_with_a_name_that_sops_leaves_in_clear_is_not_written()
+    {
+        // Arrange
+        _scenario.Sops.Output = "a:\n    x_unencrypted: PRIVATE\n";
+
+        // Act
+        var outcome = await _scenario.Replace("a: b\n", "secrets/export.sops.yaml");
+
+        // Assert
+        outcome.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("_unencrypted", StringComparison.Ordinal);
+        outcome.ErrorDetails.ShouldNotBeNull().Detail.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+        _scenario.Files.PathOf("secrets/export.sops.yaml").ShouldNotExistAsFile();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("rel")]
+    public async Task A_rules_root_that_is_not_absolute_is_refused(string rulesRoot)
+    {
+        // Act
+        var outcome = await _scenario.Replace(Content, change: settings => settings with { RulesRoot = rulesRoot });
+
+        // Assert
+        outcome.ErrorDetails.ShouldNotBeNull().Detail.ShouldContain("absolute path", StringComparison.Ordinal);
+        _scenario.Sops.Plaintexts.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_key_that_a_crashed_run_left_with_two_names_is_usable_again()
+    {
+        // Arrange
+        _ = await _scenario.Replace(Content);
+        var leftover = LeftoverKey.Link(_scenario.State, TimeSpan.FromMinutes(2));
+
+        // Act
+        var outcome = await _scenario.Replace(Content);
+
+        // Assert
+        outcome.ShouldBeSuccess().ShouldBe(ReplaceOutcome.Unchanged);
+        leftover.ShouldNotExistAsFile();
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_temporary_key_of_a_run_that_can_still_be_going_on_stays()
+    {
+        // Arrange
+        _ = await _scenario.Replace(Content);
+        var leftover = LeftoverKey.Link(_scenario.State, TimeSpan.Zero);
+
+        // Act
+        var outcome = await _scenario.Replace(Content);
+
+        // Assert
+        outcome.IsFailure.ShouldBeTrue();
+        leftover.ShouldExistAsFile();
+    }
+
+    [Fact]
     public async Task A_name_that_only_contains_the_suffix_is_encrypted()
     {
         // Act

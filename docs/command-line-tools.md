@@ -66,7 +66,7 @@ the consuming repository supplies them, as [Consumer configuration](#consumer-co
   repeats from one that may pass.
 - Ctrl+C and SIGTERM cancel the `CancellationToken` of an asynchronous action. Actions pass it to child
   processes, kill the child process tree when it is canceled, and wait for the tree to exit. Cleanup that must
-  still run uses its own bounded token. `dotnet secrets run` stands in for the program that it starts, so it forwards SIGTERM and
+  still run uses its own bounded token. `dotnet secrets run` stands in for the program that it starts, so it answers SIGTERM and SIGHUP with a SIGTERM to it, and
   kills the tree only after a grace period.
 - A canceled action exits 1, except `dotnet repo security scan`, which exits 3 as the
   [security baseline](security-baseline.md#failure-handling) describes, and `dotnet secrets run`, which exits like `env` and `timeout`. When cleanup outlives

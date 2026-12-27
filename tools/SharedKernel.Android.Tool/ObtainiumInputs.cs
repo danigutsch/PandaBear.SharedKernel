@@ -16,9 +16,9 @@ internal sealed class ObtainiumInputs
     private readonly Option<string> _kind = new("--kind") { Description = "import: a file that Obtainium imports. links: links that Obtainium opens, also for apps that the phone does not know yet.", Required = true };
     private readonly Option<string?> _declaration = new("--declaration") { Description = "The app declaration as plain JSON.", HelpName = "file" };
     private readonly Option<string?> _export = new("--export") { Description = "The export of the phone as plain JSON, or - for standard input.", HelpName = "file" };
-    private readonly Option<string?> _secretsRoot = PhoneOptions.SecretsRoot(isRequired: false);
+    private readonly Option<string?> _secretsRoot;
     private readonly Option<string?> _identity = new("--identity") { Description = "The age identity file that decrypts the documents of --secrets-root.", HelpName = "path" };
-    private readonly Option<string?> _rulesRoot = PhoneOptions.RulesRoot();
+    private readonly Option<string?> _rulesRoot;
 
     /// <summary>Adds the options to a command.</summary>
     public ObtainiumInputs(Command command, string workingDirectory, PhoneHost host)
@@ -26,6 +26,8 @@ internal sealed class ObtainiumInputs
         _workingDirectory = workingDirectory;
         _host = host;
         _root = new RootOption(workingDirectory);
+        _secretsRoot = PhoneOptions.SecretsRoot(workingDirectory, isRequired: false);
+        _rulesRoot = PhoneOptions.RulesRoot(workingDirectory);
         _kind.AcceptOnlyFromAmong("import", "links");
         foreach (var option in (Option[])[_root, _kind, _declaration, _export, _secretsRoot, _identity, _rulesRoot])
         {
@@ -35,9 +37,9 @@ internal sealed class ObtainiumInputs
         command.Validators.Add(result =>
         {
             var hasFiles = result.GetValue(_declaration) is not null && result.GetValue(_export) is not null;
-            var hasDocuments = result.GetValue(_secretsRoot) is not null && result.GetValue(_identity) is not null;
+            var hasDocuments = result.GetResult(_secretsRoot) is not null && result.GetValue(_identity) is not null;
             var hasOther = hasFiles
-                ? result.GetValue(_secretsRoot) is not null || result.GetValue(_identity) is not null || result.GetValue(_rulesRoot) is not null
+                ? result.GetResult(_secretsRoot) is not null || result.GetValue(_identity) is not null || result.GetResult(_rulesRoot) is not null
                 : result.GetValue(_declaration) is not null || result.GetValue(_export) is not null;
             if (hasFiles == hasDocuments || hasOther)
             {
@@ -87,7 +89,7 @@ internal sealed class ObtainiumInputs
         var target = FilePaths.ResolveLinks(output);
         if (parseResult.GetValue(_secretsRoot) is { } root)
         {
-            var parent = Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(Path.GetFullPath(root, _workingDirectory))) + Path.DirectorySeparatorChar;
+            var parent = Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(root)) + Path.DirectorySeparatorChar;
             if (target.StartsWith(parent, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("The output holds plain text, so it must not be inside --secrets-root.");
@@ -118,8 +120,8 @@ internal sealed class ObtainiumInputs
             throw new InvalidOperationException((file.ErrorDetails ?? identity.ErrorDetails)!.Detail);
         }
 
-        var root = FilePaths.ResolveLinks(Path.GetFullPath(parseResult.GetValue(_secretsRoot)!, _workingDirectory));
-        var rules = await SecretsConfigurationFile.Read(PhoneOptions.FullPath(parseResult.GetValue(_rulesRoot), _workingDirectory) ?? root, cancellationToken).ConfigureAwait(false);
+        var root = FilePaths.ResolveLinks(parseResult.GetValue(_secretsRoot)!);
+        var rules = await SecretsConfigurationFile.Read(parseResult.GetValue(_rulesRoot) ?? root, cancellationToken).ConfigureAwait(false);
         if (settings.ExactRecipients is { } count && rules.FirstMatch(file.Value)?.Recipients.Count != count)
         {
             throw new InvalidOperationException($"The creation rule of $.obtainium.{name} does not have the required number of recipients.");

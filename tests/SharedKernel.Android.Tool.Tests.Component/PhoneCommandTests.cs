@@ -200,6 +200,11 @@ public sealed class PhoneCommandTests : IDisposable
     [InlineData("com.android.packageinstaller")]
     [InlineData("com.google.android.packageinstaller")]
     [InlineData("com.android.permissioncontroller")]
+    [InlineData("com.android.settings")]
+    [InlineData("com.android.phone")]
+    [InlineData("com.android.providers.telephony")]
+    [InlineData("com.android.providers.media")]
+    [InlineData("com.android.providers.media.module")]
     [InlineData("com.example.kept")]
     public async Task A_protected_package_is_refused_before_any_change(string name)
     {
@@ -384,6 +389,53 @@ public sealed class PhoneCommandTests : IDisposable
         handler.AllowAutoRedirect.ShouldBeFalse();
         handler.UseCookies.ShouldBeFalse();
         handler.Credentials.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("[]", ToolExitCodes.NoResult)]
+    [InlineData("[\"b\"]", ToolExitCodes.Success)]
+    public async Task An_unsupported_source_needs_an_acknowledgement(string acknowledged, int exitCode)
+    {
+        // Arrange
+        const string release = """{"tag_name":"v2","name":"App","draft":false,"prerelease":false,"assets":[{"name":"app.apk"}]}""";
+        _harness.Input = $$"""{ "version": 1, "acknowledgedUnsupported": {{acknowledged}}, "apps": [{ "name": "a", "source": "https://github.com/example/app" }, { "name": "b", "source": "https://example.invalid/b" }], "pins": { "a": { "tag": "^v2$", "asset": "app\\.apk", "want": ["v2"], "reject": [], "releases": [{{release}}] } } }""";
+
+        // Act
+        var run = await _harness.Run("releases", "check");
+
+        // Assert
+        run.ExitCode.ShouldBe(exitCode);
+        run.Output.ShouldContain("failures: 0", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Permission_for_unproven_sources_needs_the_network()
+    {
+        // Act
+        var run = await _harness.Run("releases", "check", "--allow-unproven");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.Failed, "--allow-unproven needs --network.");
+    }
+
+    [Theory]
+    [InlineData("--rules-root")]
+    [InlineData("--secrets-root")]
+    [InlineData("--state")]
+    [InlineData("--home")]
+    public async Task An_empty_directory_does_not_parse(string option)
+    {
+        // Arrange
+        _harness.Write("sync/feeds-1.json", """{"feeds":[1]}""");
+        string[] valid = ["--rules-root", "secrets", "--home", ".", .. Inbox];
+        var index = Array.IndexOf(valid, option);
+
+        // Act
+        var run = await _harness.Run(["inbox", "capture", "apply", .. valid[..(index + 1)], string.Empty, .. valid[(index + 2)..]]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.Failed, option + " requires a directory path.");
+        _harness.Sops.Plaintexts.ShouldBeEmpty();
     }
 
     /// <inheritdoc />

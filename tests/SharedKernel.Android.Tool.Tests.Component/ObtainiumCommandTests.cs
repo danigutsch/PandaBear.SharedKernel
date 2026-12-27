@@ -403,6 +403,62 @@ public sealed class ObtainiumCommandTests : IDisposable
         _harness.Sops.Plaintexts.Count.ShouldBe(2);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_phone_on_the_network_is_not_read_without_its_hardware_serial(bool isAttached)
+    {
+        // Arrange
+        const string endpoint = "phone.example.invalid:5555";
+        _harness.Phone.Attached.Clear();
+        _harness.Phone.Reachable.Add(endpoint);
+        if (isAttached)
+        {
+            _harness.Phone.Attached.Add(endpoint + "\tdevice");
+        }
+
+        _harness.Configure(static configuration => configuration["adb"] = new JsonObject { ["endpoints"] = new JsonArray(endpoint) });
+
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", "apply", .. CaptureApply]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "--device-id");
+        _harness.Phone.Calls.ShouldNotContain(static call => call.Contains("shell"));
+    }
+
+    [Fact]
+    public async Task A_delivery_over_the_network_needs_the_hardware_serial()
+    {
+        // Arrange
+        const string endpoint = "phone.example.invalid:5555";
+        _harness.Phone.Attached.Add(endpoint + "\tdevice");
+        _ = await _harness.Run(["obtainium", "render", "apply", "--kind", "import", "--output", "import.json", .. Files]);
+
+        // Act
+        var run = await _harness.Run(["obtainium", "deliver", "apply", "--kind", "import", "--reviewed", "import.json", "--serial", endpoint, .. Files]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "--device-id");
+        _harness.Phone.Calls.ShouldNotContain(static call => call.Contains("shell"));
+    }
+
+    [LinuxFact]
+    public async Task A_phone_on_the_network_is_captured_with_its_hardware_serial()
+    {
+        // Arrange
+        const string endpoint = "phone.example.invalid:5555";
+        _harness.Phone.Attached.Clear();
+        _harness.Phone.Attached.Add(endpoint + "\tdevice");
+        _harness.Phone.Track("a", """{"id":"org.example.first"}""");
+
+        // Act
+        var run = await _harness.Run(["obtainium", "capture", "apply", "--device-id", FakePhone.Hardware, .. CaptureApply]);
+
+        // Assert
+        run.ShouldSucceed();
+    }
+
     /// <inheritdoc />
     public void Dispose() => _harness.Dispose();
 }

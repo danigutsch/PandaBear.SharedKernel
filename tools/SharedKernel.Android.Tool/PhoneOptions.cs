@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -12,32 +13,41 @@ internal static class PhoneOptions
     public static Option<string> Serial() => new("--serial") { Description = "The phone, as adb devices lists it. No other phone is used.", HelpName = "serial", Required = true };
 
     /// <summary>Creates <c>--secrets-root</c>.</summary>
-    public static Option<string?> SecretsRoot(bool isRequired) => new("--secrets-root")
+    public static Option<string?> SecretsRoot(string workingDirectory, bool isRequired) => new DirectoryOption("--secrets-root", workingDirectory)
     {
         Description = "The repository with the encrypted documents that the configuration names.",
-        HelpName = "path",
         Required = isRequired,
     };
 
     /// <summary>Creates <c>--rules-root</c>.</summary>
-    public static Option<string?> RulesRoot() => new("--rules-root")
+    public static Option<string?> RulesRoot(string workingDirectory) => new DirectoryOption("--rules-root", workingDirectory)
     {
         Description = "A reviewed checkout whose .config/sharedkernel-secrets.json decides about recipients. Without it the rules come from --secrets-root, so whoever can change that repository can also change the recipients.",
-        HelpName = "path",
     };
 
     /// <summary>Creates <c>--device-id</c>.</summary>
     public static Option<string?> DeviceId() => new("--device-id")
     {
-        Description = "The serial that the phone must report for its hardware (getprop ro.serialno). Replaces adb.hardwareSerial of the configuration.",
+        Description = "The serial that the phone must report for its hardware (getprop ro.serialno). Replaces adb.hardwareSerial of the configuration. A phone on the network needs one of them.",
         HelpName = "serial",
     };
 
-    /// <summary>Returns the phone with a check of its hardware when the command line or the configuration names one.</summary>
-    /// <exception cref="InvalidOperationException">The text is not a serial.</exception>
-    /// <exception cref="ArgumentException">The serial is a placeholder.</exception>
-    public static AdbDevice WithHardware(AdbDevice device, string? deviceId, AdbSettings settings) =>
-        (deviceId ?? settings.HardwareSerial) is { } serial ? device.Require(ToSerial(serial, "--device-id")) : device;
+    /// <summary>Returns the settings with the phone that the command line names, before any phone is called.</summary>
+    /// <exception cref="InvalidOperationException">The text is not a serial, or it is a placeholder.</exception>
+    public static AdbSettings Expecting(AdbSettings settings, string? deviceId)
+    {
+        CheckHardware(deviceId);
+        return deviceId is null ? settings : settings.WithHardwareSerial(ToSerial(deviceId, "--device-id"));
+    }
+
+    /// <summary>Returns the phone with a check of its hardware when the settings name one. A phone on the network needs that.</summary>
+    /// <exception cref="InvalidOperationException">adb reaches the phone over the network, and no hardware serial is expected.</exception>
+    public static AdbDevice WithHardware(AdbDevice device, AdbSettings settings) => settings.HardwareSerial switch
+    {
+        { } serial => device.Require(ToSerial(serial, "--device-id")),
+        null when device.Serial.IsNetwork => throw new InvalidOperationException("A phone on the network needs --device-id, or adb.hardwareSerial in the configuration."),
+        _ => device,
+    };
 
     /// <summary>Refuses a <c>--device-id</c> that names no phone, before any phone is called.</summary>
     /// <exception cref="InvalidOperationException">The text is not a serial, or it is a placeholder.</exception>
@@ -50,7 +60,11 @@ internal static class PhoneOptions
     }
 
     /// <summary>Creates <c>--state</c>.</summary>
-    public static Option<string> State(string content) => new("--state") { Description = $"The owner-only directory with {content}. Keep it outside the repositories.", HelpName = "path", Required = true };
+    public static Option<string?> State(string workingDirectory, string content) => new DirectoryOption("--state", workingDirectory)
+    {
+        Description = $"The owner-only directory with {content}. Keep it outside the repositories.",
+        Required = true,
+    };
 
     /// <summary>Returns the serial of an option.</summary>
     /// <exception cref="InvalidOperationException">The text is not a serial.</exception>

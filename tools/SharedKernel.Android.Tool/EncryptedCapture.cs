@@ -8,17 +8,18 @@ namespace SharedKernel.Android.Tool;
 /// <summary>Stores a capture in the encrypted document of a repository.</summary>
 internal sealed class EncryptedCapture
 {
-    private readonly string _workingDirectory;
     private readonly PhoneHost _host;
-    private readonly Option<string?> _secretsRoot = PhoneOptions.SecretsRoot(isRequired: true);
-    private readonly Option<string?> _rulesRoot = PhoneOptions.RulesRoot();
+    private readonly Option<string?> _secretsRoot;
+    private readonly Option<string?> _rulesRoot;
     private readonly Option<bool> _rulesFromSecretsRoot = new("--rules-from-secrets-root") { Description = "Take the creation rules from --secrets-root. Whoever can change that repository can then add a recipient of the next capture." };
-    private readonly Option<string> _state = PhoneOptions.State("the receipts of the captures");
+    private readonly Option<string?> _state;
 
     /// <summary>Adds the options to a command.</summary>
     public EncryptedCapture(Command command, bool isApply, string workingDirectory, PhoneHost host)
     {
-        _workingDirectory = workingDirectory;
+        _secretsRoot = PhoneOptions.SecretsRoot(workingDirectory, isRequired: true);
+        _rulesRoot = PhoneOptions.RulesRoot(workingDirectory);
+        _state = PhoneOptions.State(workingDirectory, "the receipts of the captures");
         _host = host;
         command.Options.Add(_secretsRoot);
         command.Options.Add(_rulesRoot);
@@ -32,7 +33,7 @@ internal sealed class EncryptedCapture
         command.Options.Add(_rulesFromSecretsRoot);
         command.Validators.Add(result =>
         {
-            if (result.GetValue(_rulesRoot) is not null == result.GetValue(_rulesFromSecretsRoot))
+            if (result.GetResult(_rulesRoot) is not null == result.GetValue(_rulesFromSecretsRoot))
             {
                 result.AddError("Pass either --rules-root with a reviewed checkout, or --rules-from-secrets-root.");
             }
@@ -63,7 +64,7 @@ internal sealed class EncryptedCapture
         Path.Exists(Path.Join(Root(parseResult), capture.File))
         && await Replace(parseResult, capture with { Apply = false }, cancellationToken).ConfigureAwait(false) == ReplaceOutcome.Pending;
 
-    private string Root(ParseResult parseResult) => FilePaths.ResolveLinks(Path.GetFullPath(parseResult.GetValue(_secretsRoot)!, _workingDirectory));
+    private string Root(ParseResult parseResult) => FilePaths.ResolveLinks(parseResult.GetRequiredValue(_secretsRoot)!);
 
     private async Task<ReplaceOutcome> Replace(ParseResult parseResult, ReplaceSettings capture, CancellationToken cancellationToken)
     {
@@ -72,8 +73,8 @@ internal sealed class EncryptedCapture
             _host.Secrets,
             capture with
             {
-                StateDirectory = Path.GetFullPath(parseResult.GetRequiredValue(_state), _workingDirectory),
-                RulesRoot = PhoneOptions.FullPath(parseResult.GetValue(_rulesRoot), _workingDirectory),
+                StateDirectory = parseResult.GetRequiredValue(_state)!,
+                RulesRoot = parseResult.GetValue(_rulesRoot),
             },
             cancellationToken).ConfigureAwait(false);
         return outcome.IsSuccess ? outcome.Value : throw new InvalidOperationException(outcome.ErrorDetails.Detail);

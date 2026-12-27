@@ -57,7 +57,7 @@ dotnet phone --help
 | --- | --- |
 | 0 | Everything is current, was changed, or passed. Also `inbox capture` when no export has arrived. |
 | 1 | A `plan` found a difference or did not compare encrypted inputs, a release failed its check, or a package change lacks `--force`. Also a canceled command, and a command line that does not parse. |
-| 2 | The command was refused or failed, or it has no result: no phone is attached (0 with `--allow-absent`), or a release check left a source unproven (unless `--allow-unproven`) or proved nothing. |
+| 2 | The command was refused or failed, or it has no result: no phone is attached (0 with `--allow-absent`), or a release check left a source unproven (unless `--allow-unproven`), found an unsupported source that the policy does not acknowledge, or proved nothing. |
 
 ## Configuration
 
@@ -109,9 +109,13 @@ the defaults.
   rule. `exactRecipients` and `sameAudienceDocuments` make a wrong rule fail.
 - `capture apply` encrypts new content, so it needs `--rules-root` with a reviewed checkout, or `--rules-from-secrets-root`. With the latter, **whoever can change the repository
   of the documents can add a recipient, and the next capture is encrypted to it.** The commands that only compare or decrypt use the rules of `--secrets-root` by default.
-- `--state` must be private, belong to you, and lie outside both roots. The [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#repository-operations) says what its receipts reveal.
+- **sops keeps every member name in clear.** The names in a captured export, such as the keys of a map, therefore reach the repository unencrypted. Leave out with `omitMembers` what must not be seen.
+- `--secrets-root`, `--rules-root`, `--state` and `--home` refuse an empty value, and a relative path starts at the working directory.
+- `--state` must lie outside both roots and be private. Linux and macOS check that it belongs to you with mode 0700; on Windows use a directory below your user profile. The [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#repository-operations) says what its receipts reveal.
 - `endpoints` and `mdnsHost` count only when no phone is attached, and only `capture apply` connects. Of the services that adb discovers, only the port is used, on
-  the configured host. adb proves this machine to the phone, not the phone to this machine, so name only addresses that you trust.
+  the configured host.
+- A phone on the network needs `hardwareSerial` or `--device-id`; without one the command ends with 2 before it connects to the phone or runs a command on it. **The check tells phones apart and is not authentication**: adb proves this machine to the
+  phone, not the phone to this machine, and the expected serial is sent to whatever answers, which can simply repeat it. Name only addresses that you trust.
 - `hardwareSerial` is what the phone reports with `getprop ro.serialno`; `--device-id` replaces it. Every script of a capture or a delivery then checks it first, in the same shell, and another
   phone is neither read nor changed. A placeholder that many phones report, such as `unknown` or `0123456789ABCDEF`, is refused. One phone on USB and on the network is used through USB.
 
@@ -135,17 +139,21 @@ An app that the phone does not know has no package name yet: it is left out of a
 4. `capture apply` stores the tracked apps without the settings of Obtainium, which can hold access tokens. When Obtainium tracks no app, as after a new installation, an existing
    document stays unless you pass `--allow-empty`.
 
+Decrypted documents, renderings and captures are overwritten with zeros after use as a best effort. Not overwritten are the text and JSON objects that are made from them, what a plain-text input or a pipe left in the memory of
+the system, and what sops, adb and the runtime copied. Swap and hibernation can write all of it to the disk.
+
 A `plan` decrypts nothing. With `--secrets-root`, `render plan` and `deliver plan` report `Not compared` and exit with 1; with plain files they compare.
 
 ## Preinstalled packages
 
 A list has one package per line. `remove apply` and `disable apply` need `--force`; without it they report what they would do and exit with 1. `remove` uninstalls for one user, and disables a package that Android protects. **Android can delete the data of a removed app, and an
 undo restores the app, not its data**; `disable` keeps it. A package that the user installed is refused. Every command compares the hardware serial in the same shell on the phone.
-The receipt in `--state` records the original state before each change, so an interrupted run can be repeated or undone. Keep it until the undo.
+The receipt in `--state` records the original state before each change, so an interrupted run can be repeated or undone. Keep it until the undo. Its content is flushed to the disk before the phone changes; on Linux its name is too, while on macOS and
+Windows a crash of the machine at that moment can bring the previous receipt back.
 
 A list that names a protected package for `remove` or `disable` is refused by its line before anything changes. `packages.protected` of the configuration adds names to the built-in ones: `android`,
-`com.android.packageinstaller`, `com.android.permissioncontroller`, `com.android.providers.settings`, `com.android.shell`, `com.android.systemui`,
-`com.google.android.packageinstaller`, and `com.google.android.permissioncontroller`.
+`com.android.packageinstaller`, `com.android.permissioncontroller`, `com.android.phone`, `com.android.providers.media`, `com.android.providers.media.module`, `com.android.providers.settings`,
+`com.android.providers.telephony`, `com.android.settings`, `com.android.shell`, `com.android.systemui`, `com.google.android.packageinstaller`, and `com.google.android.permissioncontroller`.
 
 ## Inbox
 
@@ -163,10 +171,17 @@ The policy has `version` 1, `apps` as in the declaration, and `pins` by app name
 
 `tag` and `title` are regular expressions, and `asset` must match a whole file name. `releases` is a recorded answer of the GitHub API, `want` the tags that it must select, and
 `reject` the ones that it must not. `--network` applies the same pins to the published releases, and asks F-Droid for a build of each of its apps. A rate limit or an outage is reported as
-not proven and gives exit code 2, also when another source failed. `--allow-unproven` accepts it when at least one other source passed. The report counts both. A source that is neither GitHub nor
-F-Droid is counted as unsupported and does not change the exit code. No app is downloaded, and no digest or signature is checked.
+not proven and gives exit code 2, also when another source failed. `--allow-unproven`, which needs `--network`, accepts it when at least one other source passed. The report counts both. No app is downloaded, and no digest or signature is checked.
 
-An expression has at most 4096 characters and is matched without backtracking, so lookarounds, backreferences and atomic groups are refused with the JSON path. A check reads at most 100 releases of
+A source that is neither GitHub nor F-Droid is unsupported: nothing is known about its releases, so the exit code is 2. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
+
+```text
+{ "version": 1, "acknowledgedUnsupported": ["Example"], "apps": [{ "name": "Example", "source": "https://example.invalid/app" }], "pins": {} }
+```
+
+An expression has at most 4096 characters and is matched without backtracking. A pin with a lookaround, a backreference or an atomic group is refused with its JSON path. An app whose own filter (`apkFilterRegEx` or `filterReleaseTitlesByRegEx`)
+needs one counts as unsupported, and the report names the path. The check matches with .NET, and Obtainium with Dart, where two things differ: `\d` matches every Unicode digit in .NET and only `0` to `9` in Dart, and `$` also matches before
+a final line feed in .NET. Write `[0-9]` where that matters. A check reads at most 100 releases of
 an app and 256 APK files of a release; a release with more fails.
 
 ## QR codes

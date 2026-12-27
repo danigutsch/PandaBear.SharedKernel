@@ -5,7 +5,7 @@ namespace SharedKernel.Android.Tests.Unit;
 public sealed class AdbClientTests : IDisposable
 {
     private const string Endpoint = "phone.example.invalid:5555";
-    private static readonly AdbSettings Endpoints = new([Endpoint]);
+    private static readonly AdbSettings Endpoints = new([Endpoint], hardwareSerial: FakePhone.Hardware);
 
     private readonly FakePhone _phone = new();
 
@@ -147,7 +147,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.Reachable.Add(Endpoint);
 
         // Act
-        var selection = await _phone.Select(new AdbSettings(["first.example.invalid:5555", Endpoint, "last.example.invalid:5555"]));
+        var selection = await _phone.Select(new AdbSettings(["first.example.invalid:5555", Endpoint, "last.example.invalid:5555"], hardwareSerial: FakePhone.Hardware));
 
         // Assert
         selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(Endpoint);
@@ -176,7 +176,7 @@ public sealed class AdbClientTests : IDisposable
         _phone.Reachable.Add("phone.example.invalid:4001");
 
         // Act
-        var selection = await _phone.Select(new AdbSettings(mdnsHost: "phone.example.invalid"));
+        var selection = await _phone.Select(new AdbSettings(mdnsHost: "phone.example.invalid", hardwareSerial: FakePhone.Hardware));
 
         // Assert
         selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe("phone.example.invalid:4001");
@@ -231,6 +231,48 @@ public sealed class AdbClientTests : IDisposable
 
         // Assert
         exception.Message.ShouldContain("not UTF-8", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, Endpoint)]
+    [InlineData(true, null)]
+    [InlineData(true, null, "adb-fixture._adb-tls-connect._tcp")]
+    public async Task A_phone_on_the_network_needs_its_hardware_serial(bool isAttached, string? serial, params string[] others)
+    {
+        // Arrange
+        _phone.Attached.Clear();
+        _phone.Reachable.Add(Endpoint);
+        _phone.Attached.AddRange((isAttached ? [Endpoint, .. others] : others).Select(static transport => transport + "\tdevice"));
+
+        // Act
+        Func<Task> act = async () => await _phone.Select(new AdbSettings([Endpoint]), serial);
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("adb.hardwareSerial", StringComparison.Ordinal);
+        _phone.Calls.ShouldNotContain(static call => call.Contains("shell") || call.Contains("connect"));
+    }
+
+    [Theory]
+    [InlineData("fixture-usb", false)]
+    [InlineData("phone.example.invalid:5555", true)]
+    [InlineData("adb-fixture._adb-tls-connect._tcp", true)]
+    public void A_serial_tells_whether_adb_uses_the_network(string value, bool expected)
+    {
+        // Act
+        var serial = AdbSerial.Create(value).ShouldBeSuccess();
+
+        // Assert
+        serial.IsNetwork.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void Settings_do_not_expect_a_placeholder()
+    {
+        // Act, Assert
+        Func<object?> act = static () => new AdbSettings().WithHardwareSerial(AdbSerial.Create("unknown").ShouldBeSuccess());
+        act.ShouldThrow<ArgumentException>();
     }
 
     /// <inheritdoc />

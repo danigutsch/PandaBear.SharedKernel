@@ -12,11 +12,11 @@ public sealed record RunSettings
     /// <summary>Gets the names of the variables that receive the value.</summary>
     public required IReadOnlyList<string> VariableNames { get; init; }
 
-    /// <summary>Gets the absolute path of the program.</summary>
+    /// <summary>Gets the absolute path of the program, without <c>.</c> or <c>..</c>. On Unix no other account than root may be able to change it or a directory above it.</summary>
     public required string Program { get; init; }
 
     /// <summary>
-    /// Gets the absolute root whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
+    /// Gets the absolute root, neither empty nor relative, whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
     /// root of the encrypted files. With one root, whoever can change the encrypted file can also change the rule that it is checked against.
     /// </summary>
     public string? RulesRoot { get; init; }

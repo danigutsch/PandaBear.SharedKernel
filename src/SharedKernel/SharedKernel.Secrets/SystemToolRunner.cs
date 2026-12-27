@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text;
 using SharedKernel.Processes;
 
@@ -155,8 +154,8 @@ public sealed class SystemToolRunner : IToolRunner
     /// <remarks>
     /// The child gets the variables of the request and nothing else, except a forge token, which never reaches it; unlike
     /// <see cref="Run"/>, <c>LC_ALL</c> is not set, so an editor shows text in the locale the request gives it. A cancellation of a request that
-    /// <see cref="ToolRequest.EndsGracefully"/> sends SIGTERM to the child. After SIGINT nothing is sent, because the terminal delivers that signal to
-    /// the child too. A child that is still there after <see cref="AttachedGracePeriod"/> is killed with its process tree.
+    /// <see cref="ToolRequest.EndsGracefully"/> sends SIGTERM to the child, and so does SIGHUP to this process. After SIGINT or SIGQUIT nothing is sent, because
+    /// the terminal delivers these signals to the child too. A child that is still there after <see cref="AttachedGracePeriod"/> is killed with its process tree.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The request has standard input.</exception>
@@ -188,17 +187,15 @@ public sealed class SystemToolRunner : IToolRunner
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);
 
-        // WHY: The token does not tell which signal canceled it, and a handler that runs after the one that cancels still has to be heard.
-        TaskCompletionSource interrupted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => interrupted.TrySetResult());
+        using AttachedSignals signals = new(request.EndsGracefully, cancellationToken);
         using var process = ProcessTree.Start(startInfo);
         try
         {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await process.WaitForExitAsync(signals.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            if (!request.EndsGracefully || !await AttachedProcess.EndsByItself(process, interrupted.Task, _attachedGracePeriod).ConfigureAwait(false))
+            if (!request.EndsGracefully || !await AttachedProcess.EndsByItself(process, signals.DeliveredByTerminal, _attachedGracePeriod).ConfigureAwait(false))
             {
                 await ProcessTree.Terminate(process, DrainTimeout).ConfigureAwait(false);
                 throw;

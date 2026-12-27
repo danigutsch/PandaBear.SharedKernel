@@ -1,11 +1,10 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets;
 
 /// <summary>Encrypts new content into a file unless a receipt proves that the file already holds it. Nothing is decrypted, so no identity is needed.</summary>
-internal static partial class ReplaceOperation
+internal static class ReplaceOperation
 {
     private const string OtherAudience = "The rules of the files that must have the same recipients differ.";
 
@@ -73,9 +72,7 @@ internal static partial class ReplaceOperation
         var document = await sops.Encrypt(format, rule.Recipients, settings.Plaintext, cancellationToken).ConfigureAwait(false);
         if (document.IsFailure)
         {
-            // WHY: A parse error of sops can quote its input, so only the exit code is reported.
-            var exitCode = ExitCode().Match(document.ErrorDetails.Detail).Groups["code"].Value;
-            throw new InvalidOperationException($"sops could not encrypt the content{(exitCode.Length > 0 ? $" (exit code {exitCode})" : string.Empty)}; nothing was written.");
+            throw new InvalidOperationException(EncryptionFailure.Describe(document.ErrorDetails.Detail));
         }
 
         Refuse(UnencryptedNames.EncryptedProblem(format, document.Value));
@@ -90,9 +87,6 @@ internal static partial class ReplaceOperation
         }
     }
 
-    [GeneratedRegex("^sops exited with code (?<code>-?[0-9]{1,10}):", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex ExitCode();
-
     private static T Valid<T>(Result<T> result)
         where T : notnull =>
         result.IsSuccess ? result.Value : throw new InvalidOperationException(result.ErrorDetails.Detail);
@@ -100,7 +94,7 @@ internal static partial class ReplaceOperation
     /// <summary>Returns the rule of the file after the related files proved to have the same recipients.</summary>
     private static async Task<SopsCreationRule> Audience(string root, ReplaceSettings settings, EncryptedFilePath file, CancellationToken cancellationToken)
     {
-        var rules = await SecretsConfigurationFile.Read(settings.RulesRoot ?? root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(RulesLocation.Resolve(root, settings.RulesRoot), cancellationToken).ConfigureAwait(false);
         var rule = rules.FirstMatch(file) ?? throw new InvalidOperationException("No creation rule matches this file.");
         if (settings.ExactRecipients is { } count && rule.Recipients.Count != count)
         {
@@ -126,7 +120,7 @@ internal static partial class ReplaceOperation
     /// <summary>Reads the file that will be replaced. One with other recipients is refused: a person decides about recipients, not a capture.</summary>
     private static async Task<VerifiedSopsDocument> Read(string root, ReplaceSettings settings, EncryptedFilePath file, CancellationToken cancellationToken)
     {
-        var rules = await SecretsConfigurationFile.Read(settings.RulesRoot ?? root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(RulesLocation.Resolve(root, settings.RulesRoot), cancellationToken).ConfigureAwait(false);
         var document = await VerifiedSopsDocument.Read(root, file, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
         return document.IsSuccess
             ? document.Value

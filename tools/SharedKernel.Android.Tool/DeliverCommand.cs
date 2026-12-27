@@ -66,7 +66,7 @@ internal static class DeliverCommand
                     var configuration = await inputs.Configuration(parseResult, cancellationToken).ConfigureAwait(false);
                     var device = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
                         .Open(PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"), cancellationToken).ConfigureAwait(false);
-                    ObtainiumDelivery delivery = new(PhoneOptions.WithHardware(device, parseResult.GetValue(deviceId), configuration.Adb), configuration.Obtainium, host.Time);
+                    ObtainiumDelivery delivery = new(PhoneOptions.WithHardware(device, PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId))), configuration.Obtainium, host.Time);
                     return isLinks
                         ? await DeliverLinks(delivery, content, isApply ? TimeSpan.FromSeconds(parseResult.GetValue(timeout)) : null, output, cancellationToken).ConfigureAwait(false)
                         : await DeliverImport(delivery, content, isApply, output, cancellationToken).ConfigureAwait(false);

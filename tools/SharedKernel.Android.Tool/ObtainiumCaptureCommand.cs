@@ -35,15 +35,15 @@ internal static class ObtainiumCaptureCommand
                 var settings = configuration.Obtainium;
                 var document = settings.ExportDocument ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.exportDocument is required.");
                 var selected = parseResult.GetValue(serial) is { } value ? PhoneOptions.ToSerial(value, "--serial") : null;
-                PhoneOptions.CheckHardware(parseResult.GetValue(deviceId));
+                var expected = PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId));
                 var phone = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
-                    .Select(configuration.Adb, selected, connect: isApply, cancellationToken).ConfigureAwait(false);
+                    .Select(expected, selected, connect: isApply, cancellationToken).ConfigureAwait(false);
                 if (phone.Device is not { } attached)
                 {
                     return await ReportMissing(phone.Status, parseResult.GetValue(allowAbsent), output).ConfigureAwait(false);
                 }
 
-                var device = PhoneOptions.WithHardware(attached, parseResult.GetValue(deviceId), configuration.Adb);
+                var device = PhoneOptions.WithHardware(attached, expected);
                 var mirror = await ObtainiumMirror.Read(device, settings, cancellationToken).ConfigureAwait(false);
                 var stable = mirror.ToSnapshot(settings.SnapshotSchemaVersion, observed: null);
                 var snapshot = mirror.ToSnapshot(settings.SnapshotSchemaVersion, host.Time.GetUtcNow());

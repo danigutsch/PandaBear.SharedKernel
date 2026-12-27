@@ -24,7 +24,7 @@ internal sealed class PackageReceipt
     private readonly int _user;
 
     /// <summary>Opens the receipt of a phone.</summary>
-    /// <exception cref="InvalidOperationException">The directory is not absolute, is a symbolic link or a file, or other accounts can use it.</exception>
+    /// <exception cref="InvalidOperationException">The directory is not absolute, is itself a symbolic link or a file, or other accounts can use it.</exception>
     public PackageReceipt(string directory, string hardwareSerial, int user)
     {
         _directory = OwnerOnly.Resolve(directory);
@@ -90,7 +90,7 @@ internal sealed class PackageReceipt
 
     /// <summary>Records or forgets the change of a package on disk.</summary>
     /// <exception cref="InvalidOperationException">The receipt would hold too many packages.</exception>
-    public void Record(string package, PackageChange? change, CancellationToken cancellationToken)
+    public async Task Record(string package, PackageChange? change, CancellationToken cancellationToken)
     {
         if (change is null)
         {
@@ -114,14 +114,8 @@ internal sealed class PackageReceipt
             throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{Description} holds more than {MaxChanges} packages."));
         }
 
-        if (OperatingSystem.IsWindows())
-        {
-            SecureFile.WriteAllBytes(PathOf(FileName), content, overwrite: true, cancellationToken);
-            return;
-        }
-
         // WHY: The phone changes after this call, so the receipt must be on the disk before, even when this machine then crashes.
-        AtomicFile.Replace(PathOf(FileName), content, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        await OwnerOnly.Replace(PathOf(FileName), content, cancellationToken).ConfigureAwait(false);
     }
 
     private static PackageChange Change(string package, JsonNode? entry) =>

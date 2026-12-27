@@ -25,7 +25,7 @@ public sealed class ReleaseCheck
     }
 
     /// <summary>Reads a policy.</summary>
-    /// <param name="policy">JSON with <c>version</c> 1, <c>apps</c> as in an app declaration, and <c>pins</c> by app name. Each GitHub app needs a pin, and each pin an app.</param>
+    /// <param name="policy">JSON with <c>version</c> 1, <c>apps</c> as in an app declaration, and <c>pins</c> by app name. Each GitHub app needs a pin, and each pin an app. The optional <c>acknowledgedUnsupported</c> names the apps whose source may stay unsupported.</param>
     /// <param name="settings">How far the check looks back.</param>
     /// <param name="hasDetails">Whether the report names the apps and their tags. Without it the report holds only positions and counts.</param>
     /// <exception cref="ArgumentNullException"><paramref name="settings"/> is <see langword="null"/>.</exception>
@@ -65,11 +65,12 @@ public sealed class ReleaseCheck
 
         var pinned = _policy.Sources.Count(static source => source.Selection is not null);
         var unsupported = _policy.Sources.Count(static source => source.Endpoint is null);
-        await Line(output, $"Recorded release lists: {pinned}, failures: {failures}. Unsupported sources, not proven: {unsupported}.", cancellationToken).ConfigureAwait(false);
+        var unacknowledged = _policy.Sources.Count(static source => source.Endpoint is null && !source.IsAcknowledged);
+        await Line(output, $"Recorded release lists: {pinned}, failures: {failures}. Unsupported sources, not proven: {unsupported}. Not acknowledged in the policy: {unacknowledged}.", cancellationToken).ConfigureAwait(false);
         if (client is null || failures > 0)
         {
             await Line(output, $"Published releases not proven: no network request was made.", cancellationToken).ConfigureAwait(false);
-            return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, usedNetwork: false);
+            return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, unacknowledged, usedNetwork: false);
         }
 
         var verified = 0;
@@ -83,7 +84,7 @@ public sealed class ReleaseCheck
         }
 
         await Line(output, $"Published releases verified: {verified}, failures: {failures}, not reachable and not proven: {unproven}.", cancellationToken).ConfigureAwait(false);
-        return new ReleaseCheckResult(pinned, failures, verified, unproven, unsupported, usedNetwork: true);
+        return new ReleaseCheckResult(pinned, failures, verified, unproven, unsupported, unacknowledged, usedNetwork: true);
     }
 
     private static async Task Line(TextWriter output, FormattableString text, CancellationToken cancellationToken) =>
@@ -94,7 +95,11 @@ public sealed class ReleaseCheck
         var label = Label(source);
         if (source is not { Selection: { } selection, Recorded: { } recorded })
         {
-            if (source.Endpoint is null && _hasDetails)
+            if (source.Problem is { } reason)
+            {
+                await Line(output, $"{label}: unsupported source, not proven: {reason}.", cancellationToken).ConfigureAwait(false);
+            }
+            else if (source.Endpoint is null && _hasDetails)
             {
                 await Line(output, $"{label}: unsupported source, not proven.", cancellationToken).ConfigureAwait(false);
             }

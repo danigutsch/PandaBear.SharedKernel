@@ -4,13 +4,14 @@ namespace SharedKernel.Android;
 public sealed record ReleaseCheckResult
 {
     /// <summary>Creates the result of a check.</summary>
-    internal ReleaseCheckResult(int pinnedCount, int failureCount, int verifiedCount, int unprovenCount, int unsupportedCount, bool usedNetwork)
+    internal ReleaseCheckResult(int pinnedCount, int failureCount, int verifiedCount, int unprovenCount, int unsupportedCount, int unacknowledgedCount, bool usedNetwork)
     {
         PinnedCount = pinnedCount;
         FailureCount = failureCount;
         VerifiedCount = verifiedCount;
         UnprovenCount = unprovenCount;
         UnsupportedCount = unsupportedCount;
+        UnacknowledgedCount = unacknowledgedCount;
         UsedNetwork = usedNetwork;
     }
 
@@ -26,15 +27,18 @@ public sealed record ReleaseCheckResult
     /// <summary>Gets the number of sources that could not be reached, for example because of a rate limit.</summary>
     public int UnprovenCount { get; }
 
-    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid.</summary>
+    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid, or whose filter needs backtracking.</summary>
     public int UnsupportedCount { get; }
+
+    /// <summary>Gets the number of unsupported sources that the policy does not name in <c>acknowledgedUnsupported</c>. Nothing is known about them.</summary>
+    public int UnacknowledgedCount { get; }
 
     /// <summary>Gets a value indicating whether published releases were requested.</summary>
     public bool UsedNetwork { get; }
 
     /// <summary>
     /// Gets a value indicating whether at least one source passed: on the network when it was used, else in the recorded lists. Other sources can still be
-    /// unproven; check <see cref="UnprovenCount"/> too.
+    /// unproven; check <see cref="UnprovenCount"/> and <see cref="UnacknowledgedCount"/> too.
     /// </summary>
     public bool ProvedAnything => UsedNetwork ? VerifiedCount > 0 : PinnedCount > 0 && FailureCount == 0;
 }

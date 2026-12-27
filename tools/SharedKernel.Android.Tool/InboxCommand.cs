@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
+using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -24,7 +25,7 @@ internal static class InboxCommand
         RootOption root = new(workingDirectory);
         EncryptedCapture capture = new(command, isApply, workingDirectory, host);
         Option<string> name = new("--name") { Description = "The capture in the configuration.", HelpName = "name", Required = true };
-        Option<string?> home = new("--home") { Description = "The directory that the directory of the capture is relative to. Defaults to the home directory.", HelpName = "path" };
+        DirectoryOption home = new("--home", workingDirectory) { Description = "The directory that the directory of the capture is relative to. Defaults to the home directory." };
         foreach (var option in (Option[])[root, name, home])
         {
             command.Options.Add(option);
@@ -40,7 +41,7 @@ internal static class InboxCommand
         {
             var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
             var settings = configuration.GetCapture(parseResult.GetRequiredValue(name));
-            using var export = await AppExport.ReadLatest(PhoneOptions.FullPath(parseResult.GetValue(home), workingDirectory) ?? host.Home, settings, cancellationToken).ConfigureAwait(false);
+            using var export = await AppExport.ReadLatest(parseResult.GetValue(home) ?? host.Home, settings, cancellationToken).ConfigureAwait(false);
             if (export is null)
             {
                 await PhoneCommandLine.WriteLines(output, "No export has arrived.").ConfigureAwait(false);

@@ -8,6 +8,9 @@ namespace SharedKernel.Secrets.Tool;
 /// <summary>Builds <c>secrets run</c>.</summary>
 internal static class RunCommand
 {
+    /// <summary>The name of the command.</summary>
+    public const string Name = "run";
+
     /// <summary>Creates the command.</summary>
     public static Command Create(RootOption rootOption, Option<string> identityOption, SecretsEnvironment environment)
     {
@@ -30,17 +33,16 @@ internal static class RunCommand
             HelpName = "name",
             AllowMultipleArgumentsPerToken = false,
         };
-        Option<string> rulesRoot = new("--rules-root")
+        DirectoryOption rulesRoot = new("--rules-root", environment.WorkingDirectory)
         {
-            Description = "The absolute root with the creation rules, such as a checkout that writers of the encrypted files cannot change. Defaults to the root.",
-            HelpName = "path",
+            Description = "The root with the creation rules, such as a checkout that writers of the encrypted files cannot change. Defaults to the root.",
         };
         Argument<string[]> program = new("program")
         {
             Description = "The absolute path of the program, then its arguments. They must come after --.",
             Arity = ArgumentArity.OneOrMore,
         };
-        Command command = new("run", "Run a program with one decrypted value in its environment. The program gets the terminal and only listed variables. The exit code is the program's.")
+        Command command = new(Name, "Run a program with one decrypted value in its environment. The program gets the terminal and only listed variables. The exit code is the program's.")
         {
             program,
             rootOption,

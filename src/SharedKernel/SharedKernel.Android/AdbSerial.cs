@@ -16,6 +16,9 @@ public sealed class AdbSerial
     /// <summary>Gets the text.</summary>
     public string Value { get; }
 
+    /// <summary>Gets a value indicating whether adb reaches this transport over the network: by address, or by the name of a discovered service.</summary>
+    public bool IsNetwork => IsNetworkTransport(Value);
+
     /// <summary>Creates a serial from <paramref name="value"/>.</summary>
     /// <param name="value">The candidate text.</param>
     /// <param name="field">The field name used in validation errors.</param>
@@ -30,6 +33,10 @@ public sealed class AdbSerial
         const string message = "A serial needs 1 to 255 characters without white space or control characters, and does not start with '-'.";
         return Result.Invalid<AdbSerial>(message, field, message);
     }
+
+    /// <summary>Reports whether adb reaches a listed transport over the network.</summary>
+    internal static bool IsNetworkTransport(string serial) =>
+        serial.Contains(':', StringComparison.Ordinal) || serial.Contains("._adb", StringComparison.Ordinal);
 
     /// <summary>Returns the text.</summary>
     public override string ToString() => Value;

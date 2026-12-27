@@ -5,7 +5,7 @@ namespace SharedKernel.Android.Tests.Unit;
 /// <summary>The package manager of a phone, which answers in the words of Android.</summary>
 internal sealed class FakePackages
 {
-    private const string GuardStart = "set -eu\nIFS= read -r expected\nIFS= read -r package\n[ \"$(getprop ro.serialno)\" = \"$expected\" ] || exit 75\n";
+    private const string GuardStart = UserPackages.Guard + "\n";
 
     /// <summary>Gets the preinstalled packages with whether they are installed for the user and their mode.</summary>
     public Dictionary<string, (bool IsInstalled, int Mode)> System { get; } = [];

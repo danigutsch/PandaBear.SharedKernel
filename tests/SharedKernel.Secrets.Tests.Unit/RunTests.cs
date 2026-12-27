@@ -75,6 +75,17 @@ public sealed class RunTests : IDisposable
     [InlineData("LD_PRELOAD")]
     [InlineData("ld_library_path")]
     [InlineData("LD_AUDIT")]
+    [InlineData("LD_DEBUG_OUTPUT")]
+    [InlineData("GCONV_PATH")]
+    [InlineData("PYTHONPATH")]
+    [InlineData("PERL5LIB")]
+    [InlineData("RUBYLIB")]
+    [InlineData("NODE_PATH")]
+    [InlineData("java_tool_options")]
+    [InlineData("CORECLR_PROFILER")]
+    [InlineData("DOTNET_ADDITIONAL_DEPS")]
+    [InlineData("DOTNET_PROFILER_PATH_64")]
+    [InlineData("DOTNET_GCName")]
     [InlineData("DYLD_INSERT_LIBRARIES")]
     [InlineData("DOTNET_STARTUP_HOOKS")]
     [InlineData("BASH_ENV")]
@@ -251,6 +262,97 @@ public sealed class RunTests : IDisposable
         exitCode.ShouldBe(125);
         _scenario.Error.ShouldContain(TestRecipients.Third, StringComparison.Ordinal);
         _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("rel")]
+    public async Task A_rules_root_that_is_not_absolute_is_refused(string rulesRoot)
+    {
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { RulesRoot = rulesRoot });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.ShouldContain("absolute path", StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_program_path_with_parent_components_is_refused()
+    {
+        // Arrange
+        var name = Path.GetFileName(Path.GetDirectoryName(_scenario.Program)!);
+
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { Program = Path.Join(Path.GetDirectoryName(settings.Program), "..", name, "client") });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.ShouldContain("'..'", StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_that_becomes_changeable_during_the_decryption_is_not_started()
+    {
+        // Arrange
+        _scenario.Sops.Decrypting = () => File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+
+        // Act
+        var exitCode = await _scenario.Run();
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Sops.Values.Count.ShouldBe(1);
+        _scenario.Runner.Requests.ShouldBeEmpty();
+    }
+
+    [UnixTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_program_below_a_directory_that_others_can_change_is_refused(bool isLinked)
+    {
+        // Arrange
+        var open = Directory.CreateDirectory(_scenario.Files.PathOf("open")).FullName;
+        var program = Path.Combine(open, "client");
+        if (isLinked)
+        {
+            File.CreateSymbolicLink(program, _scenario.Program);
+        }
+        else
+        {
+            File.Copy(_scenario.Program, program);
+        }
+
+        File.SetUnixFileMode(open, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
+
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { Program = program });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.ShouldContain("directory above the program", StringComparison.Ordinal);
+        _scenario.Sops.Values.ShouldBeEmpty();
+    }
+
+    [SymbolicLinkFact]
+    public async Task A_program_behind_links_is_started_by_the_name_that_was_given()
+    {
+        // Arrange
+        var directory = _scenario.Files.PathOf("linked");
+        Directory.CreateSymbolicLink(directory, Path.GetDirectoryName(_scenario.Program)!);
+        var link = _scenario.Files.PathOf("tool");
+        File.CreateSymbolicLink(link, Path.Combine("linked", "client"));
+
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with { Program = link });
+
+        // Assert
+        exitCode.ShouldBe(7);
+        _scenario.Runner.Requests.ShouldHaveSingleItem().Executable.ShouldBe(link);
     }
 
     [Fact]

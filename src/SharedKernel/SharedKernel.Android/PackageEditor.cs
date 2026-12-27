@@ -60,7 +60,7 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
         PackageChange intent = new(owned?.OriginalMode ?? state.Mode, operation);
         if (owned != intent)
         {
-            receipt.Record(package, intent, cancellationToken);
+            await receipt.Record(package, intent, cancellationToken).ConfigureAwait(false);
         }
 
         try
@@ -75,7 +75,7 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
             // WHY: A refusal that changed nothing must leave no undo entry, but a lost answer must keep it.
             if (owned is null && await packages.Observe(package, cancellationToken).ConfigureAwait(false) == state)
             {
-                receipt.Record(package, change: null, cancellationToken);
+                await receipt.Record(package, change: null, cancellationToken).ConfigureAwait(false);
             }
 
             throw;
@@ -94,7 +94,7 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
                 throw new IOException("The package changed although Android refused to remove it.");
             }
 
-            receipt.Record(package, intent with { Operation = PackageChange.Disable }, cancellationToken);
+            await receipt.Record(package, intent with { Operation = PackageChange.Disable }, cancellationToken).ConfigureAwait(false);
             return true;
         }
 
@@ -106,7 +106,7 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
         if (removal == PackageRemoval.AlreadyAbsent && isNew)
         {
             // WHY: Someone else removed it at the same time, so an undo must not bring it back.
-            receipt.Record(package, change: null, cancellationToken);
+            await receipt.Record(package, change: null, cancellationToken).ConfigureAwait(false);
         }
 
         return false;
@@ -127,7 +127,7 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
         {
             if (change.Operation != PackageChange.Restoring)
             {
-                receipt.Record(package, change with { Operation = PackageChange.Restoring }, cancellationToken);
+                await receipt.Record(package, change with { Operation = PackageChange.Restoring }, cancellationToken).ConfigureAwait(false);
             }
 
             await packages.Install(package, cancellationToken).ConfigureAwait(false);
@@ -149,6 +149,6 @@ internal sealed class PackageEditor(UserPackages packages, PackageReceipt receip
             throw new IOException("The package did not return to its original state.");
         }
 
-        receipt.Record(package, change: null, cancellationToken);
+        await receipt.Record(package, change: null, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -65,7 +65,7 @@ public sealed class QrCodeImages
     /// <param name="cancellationToken">Cancels the run.</param>
     /// <returns>The names of the files that differed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="directory"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">A file or a part of the path is a symbolic link.</exception>
+    /// <exception cref="InvalidOperationException">A file or the directory itself is a symbolic link.</exception>
     /// <exception cref="IOException">A file cannot be read or written.</exception>
     public async Task<IReadOnlyList<string>> Write(string directory, bool apply, CancellationToken cancellationToken)
     {

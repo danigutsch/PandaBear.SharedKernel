@@ -184,7 +184,40 @@ public sealed class RunCommandTests
         runner.Requests.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task An_empty_rules_root_is_a_command_line_error(string rulesRoot)
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        var runner = ScriptedToolRunner.Unused();
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--rules-root", rulesRoot, "--", RunCommandLine.Program(repository));
+
+        // Assert
+        run.ShouldFail(1, "--rules-root requires a directory path.");
+        runner.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_relative_rules_root_starts_at_the_working_directory()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        var runner = ScriptedToolRunner.Succeeding("hunter2");
+        runner.Attached = static _ => 0;
+
+        // Act
+        var run = await RunCommandLine.Run(repository, runner, "--rules-root", "../" + Path.GetFileName(repository.Root), "--", RunCommandLine.Program(repository));
+
+        // Assert
+        run.ShouldSucceed();
+    }
+
     [LinuxTheory]
+    [InlineData("HUP", "trap 'exit 42' TERM; echo ready > ready; while :; do sleep 0.05; done", 42)]
     [InlineData("TERM", "trap 'exit 42' TERM; echo ready > ready; while :; do sleep 0.05; done", 42)]
     [InlineData("INT", "trap 'exit 42' TERM; echo ready > ready; while [ ! -e signaled ]; do sleep 0.05; done; sleep 1; exit 9", 9)]
     [UnsupportedOSPlatform("windows")]
@@ -205,6 +238,8 @@ public sealed class RunCommandTests
         {
             await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
         }
+
+        CaughtSignals.Of(tool.Id).ShouldContain(signal);
 
         // Act
         using var kill = Process.Start("/bin/kill", ["-s", signal, tool.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)]);

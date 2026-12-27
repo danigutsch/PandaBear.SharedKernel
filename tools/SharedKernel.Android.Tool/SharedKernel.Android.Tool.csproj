@@ -31,6 +31,11 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Sops\SharedKernel.Secrets.Sops.csproj" />
     </ItemGroup>
 
+    <!-- WHY: The options for directories of both tools refuse the same values, and neither tool may depend on the other. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Secrets.Tool\DirectoryOption.cs" Link="DirectoryOption.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

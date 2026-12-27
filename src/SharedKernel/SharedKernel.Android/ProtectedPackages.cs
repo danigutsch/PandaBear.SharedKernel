@@ -7,7 +7,12 @@ internal static class ProtectedPackages
     [
         "com.android.packageinstaller",
         "com.android.permissioncontroller",
+        "com.android.phone",
+        "com.android.providers.media",
+        "com.android.providers.media.module",
         "com.android.providers.settings",
+        "com.android.providers.telephony",
+        "com.android.settings",
         "com.android.shell",
         "com.android.systemui",
         "com.google.android.packageinstaller",

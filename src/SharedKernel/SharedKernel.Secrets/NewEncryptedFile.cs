@@ -3,8 +3,9 @@ using SharedKernel.IO;
 namespace SharedKernel.Secrets;
 
 /// <summary>
-/// Creates an encrypted file with mode 0600 under a name that nothing has yet. The content is on the disk before the name appears, so a crash leaves
-/// the whole file or none, and no directory on the way is reached through a symbolic link.
+/// Creates an encrypted file under a name that nothing has yet, on Unix with mode 0600. The content is on the disk before the name appears, so a crash leaves
+/// the whole file or none. On Linux the directories below the root are held open, so none of them is reached through a symbolic link, and the names are flushed too.
+/// Elsewhere they are checked by path, one after another, so an exchange during the call is not noticed.
 /// </summary>
 internal static class NewEncryptedFile
 {

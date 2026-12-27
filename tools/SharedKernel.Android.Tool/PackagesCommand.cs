@@ -25,7 +25,7 @@ internal static class PackagesCommand
         {
             RootOption root = new(workingDirectory);
             Option<string> list = new("--list") { Description = "The reviewed list with one package per line. # starts a comment.", HelpName = "file", Required = true };
-            var state = PhoneOptions.State("the undo receipt of this phone and user");
+            var state = PhoneOptions.State(workingDirectory, "the undo receipt of this phone and user");
             var serial = PhoneOptions.Serial();
             Option<string> deviceId = new("--device-id") { Description = "The serial that the phone reports for its hardware (getprop ro.serialno). A phone with another one is not changed.", HelpName = "serial", Required = true };
             Option<int> user = new("--user") { Description = "The Android user whose packages change.", HelpName = "number", DefaultValueFactory = static _ => 0 };
@@ -55,7 +55,7 @@ internal static class PackagesCommand
                         List = PackageList.Parse(content),
                         Serial = PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"),
                         HardwareSerial = PhoneOptions.ToSerial(parseResult.GetRequiredValue(deviceId), "--device-id"),
-                        StateDirectory = Path.GetFullPath(parseResult.GetRequiredValue(state), workingDirectory),
+                        StateDirectory = parseResult.GetRequiredValue(state)!,
                         User = parseResult.GetValue(user),
                         ProtectedPackages = configuration.Packages.Protected,
                         Apply = makesChange,

@@ -23,7 +23,7 @@ public sealed class ReleaseCheckTests : IDisposable
         var result = await _scenario.Check(ReleaseScenario.Policy($"{Draft},{Beta},{Empty},{Good},{Older}"));
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, usedNetwork: false));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, 0, usedNetwork: false));
         result.ProvedAnything.ShouldBeTrue();
         _scenario.Output.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
     }
@@ -107,7 +107,7 @@ public sealed class ReleaseCheckTests : IDisposable
         var result = await _scenario.Check(ReleaseScenario.Policy(Good), new ReleaseSettings(window: 7), server);
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 1, 0, 0, usedNetwork: true));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 1, 0, 0, 0, usedNetwork: true));
         result.ProvedAnything.ShouldBeTrue();
         var request = server.Requests.ShouldHaveSingleItem();
         request.RequestUri!.AbsoluteUri.ShouldBe("https://api.github.com/repos/example/app/releases?per_page=7");
@@ -175,7 +175,7 @@ public sealed class ReleaseCheckTests : IDisposable
         var result = await _scenario.Check(ReleaseScenario.Policy(Good), handler: server);
 
         // Assert
-        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 1, 0, usedNetwork: true));
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 1, 0, 0, usedNetwork: true));
         result.ProvedAnything.ShouldBeFalse();
     }
 
@@ -242,9 +242,8 @@ public sealed class ReleaseCheckTests : IDisposable
     [Theory]
     [InlineData("^(?=v)v\\\\d$", "\"includePrereleases\": false", ".tag")]
     [InlineData("^(v)\\\\1$", "\"includePrereleases\": false", ".tag")]
-    [InlineData("^v", "\"apkFilterRegEx\": \"(?<!x)a\"", "$.apps[0].obtainium.apkFilterRegEx")]
-    [InlineData("^v", "\"filterReleaseTitlesByRegEx\": \"(?>a)\"", "$.apps[0].obtainium.filterReleaseTitlesByRegEx")]
-    public async Task An_expression_that_needs_backtracking_is_refused_with_its_path(string tag, string settings, string path)
+    [InlineData("^v", "\"apkFilterRegEx\": \"(a\"", "$.apps[0].obtainium.apkFilterRegEx")]
+    public async Task An_expression_that_cannot_be_used_is_refused_with_its_path(string tag, string settings, string path)
     {
         // Act
         Func<Task> act = async () => await _scenario.Check(ReleaseScenario.Policy(Good, tag: tag, settings: settings));
@@ -253,6 +252,52 @@ public sealed class ReleaseCheckTests : IDisposable
         // Assert
         exception.Message.ShouldContain("is not valid", StringComparison.Ordinal);
         exception.Message.ShouldContain(path, StringComparison.Ordinal);
+        exception.Message.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\"apkFilterRegEx\": \"(?<!x)a\"", "$.apps[0].obtainium.apkFilterRegEx")]
+    [InlineData("\"filterReleaseTitlesByRegEx\": \"(?>a)\"", "$.apps[0].obtainium.filterReleaseTitlesByRegEx")]
+    public async Task An_app_whose_filter_needs_backtracking_is_unsupported(string settings, string path)
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good, settings: settings));
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(1);
+        result.UnacknowledgedCount.ShouldBe(1);
+        result.PinnedCount.ShouldBe(0);
+        _scenario.Output.ShouldContain(path, StringComparison.Ordinal);
+        _scenario.Output.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[\"a\"]", 0)]
+    [InlineData("[]", 1)]
+    public async Task An_unsupported_source_is_acknowledged_by_its_name(string names, int expected)
+    {
+        // Act
+        var result = await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }], "pins": {}, "acknowledgedUnsupported": {{names}} }""");
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(1);
+        result.UnacknowledgedCount.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("[\"PRIVATE\"]")]
+    [InlineData("[\"b\"]")]
+    [InlineData("[\"a\", \"a\"]")]
+    [InlineData("[1]")]
+    [InlineData("\"a\"")]
+    public async Task An_acknowledgement_that_names_no_unsupported_app_is_refused(string names)
+    {
+        // Act
+        Func<Task> act = async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }, { "name": "b", "source": "https://f-droid.org/packages/org.example.app" }], "pins": {}, "acknowledgedUnsupported": {{names}} }""");
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("$.acknowledgedUnsupported", StringComparison.Ordinal);
         exception.Message.ShouldNotContain("PRIVATE", StringComparison.Ordinal);
     }
 

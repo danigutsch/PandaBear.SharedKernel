@@ -141,6 +141,42 @@ public sealed class PackageReceiptTests : IDisposable
         exception.ShouldBeAssignableTo<ArgumentException>();
     }
 
+    [SymbolicLinkTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Only_the_state_directory_itself_must_not_be_a_link(bool isFinal)
+    {
+        // Arrange
+        var parent = Path.GetDirectoryName(_scenario.State)!;
+        var home = Directory.CreateDirectory(Path.Combine(parent, "home")).FullName;
+        var link = Path.Combine(parent, "linked");
+        Directory.CreateSymbolicLink(link, home);
+
+        // Act
+        var exception = Record.Exception(() => new PackageReceipt(isFinal ? link : Path.Combine(link, "state"), FakePhone.Hardware, 0));
+
+        // Assert
+        var refusal = exception?.GetType();
+        refusal.ShouldBe(isFinal ? typeof(InvalidOperationException) : null);
+    }
+
+    [Fact]
+    public async Task A_replaced_file_leaves_no_temporary_file()
+    {
+        // Arrange
+        OwnerOnly.CreateDirectory(_scenario.State);
+        var path = Path.Combine(_scenario.State, "file");
+
+        // Act
+        await OwnerOnly.Replace(path, "first"u8.ToArray(), TestContext.Current.CancellationToken);
+        await OwnerOnly.Replace(path, "second"u8.ToArray(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Directory.GetFileSystemEntries(_scenario.State).ShouldHaveSingleItem().ShouldBe(path);
+        var content = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        content.ShouldBe("second");
+    }
+
     /// <inheritdoc />
     public void Dispose() => _scenario.Dispose();
 }

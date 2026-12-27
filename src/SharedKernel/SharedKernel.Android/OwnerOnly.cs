@@ -8,8 +8,9 @@ internal static class OwnerOnly
     private const UnixFileMode FileOwner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const UnixFileMode DirectoryOwner = FileOwner | UnixFileMode.UserExecute;
 
-    /// <summary>Returns the path after no part of it proved to be a symbolic link.</summary>
-    /// <exception cref="InvalidOperationException">The path is not absolute, or a part of it is a symbolic link.</exception>
+    /// <summary>Returns the path with the links of the directories above it resolved, so that a linked home directory works.</summary>
+    /// <exception cref="InvalidOperationException">The path is not absolute, or its last name is a symbolic link.</exception>
+    /// <exception cref="IOException">A link cannot be resolved.</exception>
     public static string Resolve(string path)
     {
         if (!Path.IsPathFullyQualified(path))
@@ -18,8 +19,15 @@ internal static class OwnerOnly
         }
 
         var absolute = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        var root = Path.GetPathRoot(absolute)!;
-        return RepositoryPath.Parse(Path.GetRelativePath(root, absolute).Replace(Path.DirectorySeparatorChar, '/')).ResolveUnder(root);
+        if (Path.GetDirectoryName(absolute) is not { } parent)
+        {
+            throw new InvalidOperationException("The root of the file system cannot be used as a directory.");
+        }
+
+        var resolved = Path.Join(FilePaths.ResolveLinks(parent), Path.GetFileName(absolute));
+        return new FileInfo(resolved).LinkTarget is null
+            ? resolved
+            : throw new InvalidOperationException("The directory itself must not be a symbolic link.");
     }
 
     /// <summary>Checks that a directory is missing or has mode 0700.</summary>
@@ -52,6 +60,32 @@ internal static class OwnerOnly
         else
         {
             Directory.CreateDirectory(directory, DirectoryOwner);
+        }
+    }
+
+    /// <summary>
+    /// Replaces a file of the owner in one step. The content is on the disk before the name changes. On Linux the new name is on the disk too when the call
+    /// returns; elsewhere a crash directly afterwards can bring the previous file back.
+    /// </summary>
+    /// <exception cref="IOException">The file cannot be written.</exception>
+    public static async Task Replace(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            await AtomicFile.Replace(path, async (stream, token) =>
+            {
+                await stream.WriteAsync(content, token).ConfigureAwait(false);
+                await stream.FlushAsync(token).ConfigureAwait(false);
+                RandomAccess.FlushToDisk(((FileStream)stream).SafeFileHandle);
+            }, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        AtomicFile.Replace(path, content.Span, FileOwner);
+        if (OperatingSystem.IsLinux())
+        {
+            using var directory = LinuxHeldDirectory.Open(Path.GetDirectoryName(path)!);
+            directory.Flush();
         }
     }
 

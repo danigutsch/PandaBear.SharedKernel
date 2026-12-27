@@ -72,14 +72,15 @@ public sealed class AdbClient
     /// <summary>
     /// Selects the phone to read: the one with <paramref name="serial"/>, else the only attached one. Several attached transports count as one
     /// phone when they report the same hardware serial, which must not be a placeholder; the USB transport is then used. When nothing is attached, the endpoints of
-    /// <paramref name="settings"/> are tried in order.
+    /// <paramref name="settings"/> are tried in order. A phone on the network is neither connected nor asked for anything unless <paramref name="settings"/> name
+    /// its hardware serial.
     /// </summary>
-    /// <param name="settings">The endpoints.</param>
+    /// <param name="settings">The endpoints and the expected phone.</param>
     /// <param name="serial">The transport or endpoint to use, or <see langword="null"/>.</param>
     /// <param name="connect">Whether <c>adb connect</c> may run. Without it a configured endpoint is only reported.</param>
     /// <param name="cancellationToken">Cancels the calls.</param>
     /// <exception cref="ArgumentNullException"><paramref name="settings"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">The attached phones differ and no serial selects one, or adb failed.</exception>
+    /// <exception cref="InvalidOperationException">The attached phones differ and no serial selects one, a phone on the network has no expected hardware serial, or adb failed.</exception>
     /// <exception cref="TimeoutException">adb did not answer in time.</exception>
     public async Task<PhoneSelection> Select(AdbSettings settings, AdbSerial? serial, bool connect, CancellationToken cancellationToken)
     {
@@ -93,6 +94,7 @@ public sealed class AdbClient
                 return PhoneSelection.Waiting;
             }
 
+            RequireHardware(settings, candidates);
             foreach (var candidate in candidates)
             {
                 _ = await Invoke(["connect", candidate], default, MaxListBytes, cancellationToken).ConfigureAwait(false);
@@ -106,6 +108,7 @@ public sealed class AdbClient
             return PhoneSelection.Missing;
         }
 
+        RequireHardware(settings, serial is null ? attached : attached.Where(transport => transport == serial.Value));
         if (serial is not null)
         {
             return attached.Contains(serial.Value, StringComparer.Ordinal)
@@ -115,7 +118,7 @@ public sealed class AdbClient
 
         await RequireOnePhone(attached, cancellationToken).ConfigureAwait(false);
         return await Selected(
-            attached.OrderBy(IsNetwork).ThenBy(static name => name, StringComparer.Ordinal).First(),
+            attached.OrderBy(AdbSerial.IsNetworkTransport).ThenBy(static name => name, StringComparer.Ordinal).First(),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -147,9 +150,14 @@ public sealed class AdbClient
     private async Task<PhoneSelection> Selected(string serial, CancellationToken cancellationToken) =>
         new(PhoneSelectionStatus.Attached, await Open(Parse(serial), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Reports whether adb reaches a transport over the network: by address, or by the name of a discovered service.</summary>
-    private static bool IsNetwork(string serial) =>
-        serial.Contains(':', StringComparison.Ordinal) || serial.Contains("._adb", StringComparison.Ordinal);
+    /// <summary>Requires an expected phone when only the network leads to one. Whoever answers at an address could otherwise be read or changed.</summary>
+    private static void RequireHardware(AdbSettings settings, IEnumerable<string> transports)
+    {
+        if (settings.HardwareSerial is null && transports.ToArray() is { Length: > 0 } names && names.All(AdbSerial.IsNetworkTransport))
+        {
+            throw new InvalidOperationException("adb reaches the phone over the network, so its hardware serial is required: adb.hardwareSerial of the configuration, or --device-id.");
+        }
+    }
 
     private static AdbSerial Parse(string serial)
     {

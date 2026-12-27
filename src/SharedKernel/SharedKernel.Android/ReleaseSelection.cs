@@ -26,13 +26,14 @@ internal sealed class ReleaseSelection
 
     /// <summary>Reads the settings and the pin of an app.</summary>
     /// <exception cref="InvalidOperationException">The pin or an expression is invalid.</exception>
+    /// <exception cref="NotSupportedException">A filter of the app needs backtracking. The message names its path and no value.</exception>
     public ReleaseSelection(JsonObject managed, JsonObject pin, ReleaseSettings settings, int position)
     {
         var label = ReleasePolicy.Label(position);
         var app = string.Create(CultureInfo.InvariantCulture, $"$.apps[{position - 1}]");
         var pinned = $"$.pins[name of {app}]";
-        _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label, app + ".obtainium.filterReleaseTitlesByRegEx");
-        _asset = Expression(StrictJson.Text(managed, "apkFilterRegEx"), label, app + ".obtainium.apkFilterRegEx");
+        _title = Expression(StrictJson.Text(managed, "filterReleaseTitlesByRegEx"), label, app + ".obtainium.filterReleaseTitlesByRegEx", isFilter: true);
+        _asset = Expression(StrictJson.Text(managed, "apkFilterRegEx"), label, app + ".obtainium.apkFilterRegEx", isFilter: true);
         _isAssetInverted = StrictJson.Switch(managed, "invertAPKFilter") == true;
         _hasPrereleases = StrictJson.Switch(managed, "includePrereleases") == true;
         _canUseOlder = StrictJson.Switch(managed, "fallbackToOlderReleases") == true;
@@ -174,7 +175,7 @@ internal sealed class ReleaseSelection
             ? [.. tags.Select(static tag => tag!.GetValue<string>())]
             : throw new InvalidOperationException($"{label}: a pin needs a list of tags in {name}.");
 
-    private static Regex? Expression(string? pattern, string label, string path)
+    private static Regex? Expression(string? pattern, string label, string path, bool isFilter = false)
     {
         if (string.IsNullOrEmpty(pattern))
         {
@@ -189,6 +190,10 @@ internal sealed class ReleaseSelection
         try
         {
             return new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, MatchTimeout);
+        }
+        catch (NotSupportedException) when (isFilter)
+        {
+            throw new NotSupportedException($"the expression at {path} needs backtracking");
         }
         catch (Exception exception) when (exception is RegexParseException or NotSupportedException)
         {

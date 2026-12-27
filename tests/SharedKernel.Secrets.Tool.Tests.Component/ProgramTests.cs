@@ -25,4 +25,19 @@ public sealed class ProgramTests
         // Assert
         status.ShouldNotBe(0);
     }
+
+    [Theory]
+    [InlineData("run", 20)]
+    [InlineData("verify", 2)]
+    public void Only_a_run_gets_time_to_end_its_program(string command, int seconds)
+    {
+        // Arrange
+        SecretsEnvironment environment = new(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false);
+
+        // Act
+        var configuration = Program.Configuration(SecretsCommandLine.Create(environment).Parse([command]));
+
+        // Assert
+        configuration.ProcessTerminationTimeout.ShouldBe(TimeSpan.FromSeconds(seconds));
+    }
 }

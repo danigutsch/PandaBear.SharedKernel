@@ -21,6 +21,12 @@ internal sealed class EncryptingSopsTool : ISopsTool
     /// <summary>Gets or sets what happens while an encryption runs.</summary>
     public Action Meanwhile { get; set; } = static () => { };
 
+    /// <summary>Gets or sets what happens while a value is decrypted.</summary>
+    public Action Decrypting { get; set; } = static () => { };
+
+    /// <summary>Gets or sets the document that an encryption returns instead of one for the requested recipients.</summary>
+    public string? Output { get; set; }
+
     /// <summary>Gets or sets the value that a decryption returns.</summary>
     public byte[] Value { get; set; } = "fixture value"u8.ToArray();
 
@@ -44,7 +50,7 @@ internal sealed class EncryptingSopsTool : ISopsTool
         Meanwhile();
         return IsFailing
             ? Result.Error<string>(Failure)
-            : Result.Ok(SopsSamples.Json(OtherRecipients ?? [.. recipients.Recipients.Select(static recipient => recipient.Value)]) + new string('\n', Plaintexts.Count));
+            : Result.Ok(Output ?? SopsSamples.Json(OtherRecipients ?? [.. recipients.Recipients.Select(static recipient => recipient.Value)]) + new string('\n', Plaintexts.Count));
     }
 
     /// <inheritdoc />
@@ -56,6 +62,7 @@ internal sealed class EncryptingSopsTool : ISopsTool
             return Result.Error<SecretBytes>("sops failed.");
         }
 
+        Decrypting();
         var value = SecretBytes.CopyOf(Value);
         Returned.Add(value);
         return Result.Ok(value);
