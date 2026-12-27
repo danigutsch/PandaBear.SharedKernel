@@ -178,6 +178,18 @@
           "reason": "Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name.",
           "source": "SharedKernel.InfrastructureInventory",
           "target": "SharedKernel.Forgejo"
+        },
+        {
+          "name": "workstation-tool-secrets",
+          "reason": "The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.Secrets"
+        },
+        {
+          "name": "workstation-tool-secrets-sops",
+          "reason": "The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Workstation.Tool",
+          "target": "SharedKernel.Secrets.Sops"
         }
       ]
     },

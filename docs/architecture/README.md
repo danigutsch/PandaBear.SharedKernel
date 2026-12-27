@@ -35,6 +35,7 @@ flowchart TB
     Infrastructure --> Machines
     Main -.->|temporary exception| Engineering
     Infrastructure -.->|temporary exception| Engineering
+    Machines -.->|temporary exception| Secrets
 ```
 
 | Temporary exception | Applies to | Reason |
@@ -42,6 +43,8 @@ flowchart TB
 | `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
 | `command-line-forgejo-repository-name` | `SharedKernel.CommandLine` (Main) references `SharedKernel.Forgejo` (Engineering) | The repository and forge address options check their values with the Forgejo repository name type and API client until SharedKernel.Forge holds the forge-neutral repository name and forge address. |
 | `inventory-forgejo-repository-name` | `SharedKernel.InfrastructureInventory` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | Inventory validation checks repository names with the Forgejo repository name type until SharedKernel.Forge holds one forge-neutral repository name. |
+| `workstation-tool-secrets` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
+| `workstation-tool-secrets-sops` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 <!-- generated:repository-clusters:end -->
 
 ## Library project dependencies
