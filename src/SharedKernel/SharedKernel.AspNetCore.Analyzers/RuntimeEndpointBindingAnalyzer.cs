@@ -19,7 +19,8 @@ public sealed class RuntimeEndpointBindingAnalyzer : DiagnosticAnalyzer
         "AOT",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Prefer source-generated request delegates and annotate reviewed runtime binding fallbacks.");
+        description: "Prefer source-generated request delegates and annotate reviewed runtime binding fallbacks.",
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.AspNetCore.Analyzers/README.md#skaspnet001");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];

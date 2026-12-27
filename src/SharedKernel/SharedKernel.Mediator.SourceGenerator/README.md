@@ -92,6 +92,88 @@ dotnet build samples/Mediator/Mediator.Sample/Mediator.Sample.csproj /t:Rebuild 
 Treat this as a local reference point rather than a CI budget. Hardware, warm caches, and concurrent analyzer load
 can shift absolute timings, so compare trends more than raw milliseconds.
 
+## Diagnostics
+
+| ID | Default severity | Purpose |
+| --- | --- | --- |
+| `SKMED001` | Warning | Request has no handler. |
+| `SKMED002` | Warning | Request has multiple handlers. |
+| `SKMED010` | Warning | Mediator registration type is inaccessible. |
+| `SKMED011` | Warning | Handler module is not marked with [assembly: MediatorModule]. |
+| `SKMED012` | Warning | Generated mediator registration is duplicated. |
+| `SKMED013` | Warning | Generated object dispatch coverage cannot be proven. |
+| `SKMED021` | Warning | Duplicate pipeline order. |
+| `SKMED022` | Warning | Pipeline behavior is registered but never applies. |
+| `SKMED023` | Warning | Pipeline behavior constraints cannot bind to any request. |
+| `SKMED200` | Warning | Notification handlers require explicit order. |
+| `SKMED201` | Warning | Duplicate notification handler order. |
+
+### SKMED001
+
+Request has no handler.
+
+Message: `Request '{0}' does not have an accessible compatible handler`
+
+### SKMED002
+
+Request has multiple handlers.
+
+Message: `Request '{0}' has {1} accessible compatible handlers`
+
+### SKMED010
+
+Mediator registration type is inaccessible.
+
+Message: `Type '{0}' is inaccessible to generated mediator registrations`
+
+### SKMED011
+
+Handler module is not marked with [assembly: MediatorModule].
+
+Message: `Assembly '{0}' contains mediator registrations but is not marked with [assembly: MediatorModule]`
+
+### SKMED012
+
+Generated mediator registration is duplicated.
+
+Message: `Generated mediator registration '{0}' implemented by '{1}' is duplicated`
+
+### SKMED013
+
+Generated object dispatch coverage cannot be proven.
+
+Message: `Generated object dispatch coverage cannot be proven because assembly '{0}' is not marked with [assembly: MediatorModule]`
+
+### SKMED021
+
+Duplicate pipeline order.
+
+Message: `Request '{0}' has multiple applicable pipeline behaviors with stage {1} and order {2}`
+
+### SKMED022
+
+Pipeline behavior is registered but never applies.
+
+Message: `Pipeline behavior '{0}' is registered but does not apply to any discovered request`
+
+### SKMED023
+
+Pipeline behavior constraints cannot bind to any request.
+
+Message: `Pipeline behavior '{0}' constraints cannot bind to any discovered request/response pair`
+
+### SKMED200
+
+Notification handlers require explicit order.
+
+Message: `Notification '{0}' has multiple sequential handlers and handler '{1}' does not declare [NotificationOrder]`
+
+### SKMED201
+
+Duplicate notification handler order.
+
+Message: `Notification '{0}' has multiple handlers with explicit order {1}`
+
 ## See Also
 
 - [SharedKernel.Mediator.Abstractions](https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Abstractions/README.md)

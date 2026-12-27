@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
@@ -206,6 +207,10 @@ public sealed partial class TestingCodeFixProvider : CodeFixProvider
             diagnostic);
     }
 
+    [SuppressMessage(
+        "MicrosoftCodeAnalysisCorrectness",
+        "RS1035:Do not use APIs banned for analyzers",
+        Justification = "A code fix runs in the editor or the code-fix runner, never in the compiler. Only the disk shows a file that the project does not compile, and the fix would overwrite it.")]
     private static bool HelperFilePathConflicts(Document document, string helperClassName)
     {
         return GetHelperFilePath(document, helperClassName) is { } helperFilePath

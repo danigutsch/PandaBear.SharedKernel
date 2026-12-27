@@ -24,6 +24,54 @@ already implemented in the base packages.
 | `SKMED020` | Warning | Open generic pipeline behavior declares an invalid type-parameter count. |
 | `SKMED500` | Info | Handler calls mediator send APIs directly while CQRS strict rules are enabled. |
 
+### SKMED003
+
+Handler does not expose a compatible public `Handle` method.
+
+Message: `Handler '{0}' does not expose a compatible public Handle method for request '{1}'`
+
+### SKMED004
+
+Handler public `Handle` method omits `CancellationToken ct`.
+
+Message: `Handler '{0}' does not expose a public Handle method that accepts CancellationToken ct for request '{1}'`
+
+### SKMED005
+
+Handler public `Handle` method returns the wrong `ValueTask<TResponse>` shape.
+
+Message: `Handler '{0}' returns '{1}' but request '{2}' requires '{3}'`
+
+### SKMED006
+
+Mediator `Send` or `Publish` call does not forward the available `CancellationToken`.
+
+Message: `Call '{0}' should forward available CancellationToken '{1}'`
+
+### SKMED007
+
+Async stream `Handle` iterators must annotate `CancellationToken ct` with `[EnumeratorCancellation]`.
+
+Message: `Async stream Handle method '{0}' should annotate CancellationToken '{1}' with [EnumeratorCancellation]`
+
+### SKMED008
+
+Non-iterator async stream `Handle` methods should not declare an ineffective `CancellationToken ct`.
+
+Message: `CancellationToken parameter '{0}' in non-iterator stream handler '{1}' has no effect via WithCancellation(); pass the token explicitly to the inner IAsyncEnumerable<T>`
+
+### SKMED020
+
+Open generic pipeline behavior declares an invalid type-parameter count.
+
+Message: `Pipeline behavior '{0}' declares {1} type parameter(s); open generic pipeline behaviors must declare exactly two type parameters`
+
+### SKMED500
+
+Handler calls mediator send APIs directly while CQRS strict rules are enabled.
+
+Message: `Handler '{0}' should not call mediator send APIs directly`
+
 ## Configuration
 
 Use `.editorconfig` to tune analyzer behavior:

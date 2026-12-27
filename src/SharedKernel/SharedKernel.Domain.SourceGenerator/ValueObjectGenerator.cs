@@ -50,7 +50,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but UnderlyingType was not set",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl010");
 
     private static readonly DiagnosticDescriptor UnsupportedDeclaration = new(
         "SKMDL011",
@@ -58,7 +59,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but only readonly record structs are supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl011");
 
     private static readonly DiagnosticDescriptor MissingPartial = new(
         "SKMDL012",
@@ -66,7 +68,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but the type is not partial",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl012");
 
     private static readonly DiagnosticDescriptor UnsupportedNestedType = new(
         "SKMDL013",
@@ -74,7 +77,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but nested types are not supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl013");
 
     private static readonly DiagnosticDescriptor UnsupportedGenericType = new(
         "SKMDL014",
@@ -82,7 +86,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but generic types are not supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl014");
 
     private static readonly DiagnosticDescriptor UnsupportedUnderlyingType = new(
         "SKMDL015",
@@ -90,7 +95,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but underlying type '{1}' is not supported",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl015");
 
     private static readonly DiagnosticDescriptor MissingJsonReference = new(
         "SKMDL016",
@@ -98,7 +104,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "JSON value-object generation requested for '{0}', but System.Text.Json is not referenced",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl016");
 
     private static readonly DiagnosticDescriptor MissingEfCoreReference = new(
         "SKMDL017",
@@ -106,7 +113,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "EF Core value-object generation requested for '{0}', but Microsoft.EntityFrameworkCore is not referenced",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl017");
 
     private static readonly DiagnosticDescriptor UnsupportedTemplate = new(
         "SKMDL018",
@@ -114,7 +122,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but template '{1}' does not support underlying type '{2}'",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl018");
 
     private static readonly DiagnosticDescriptor UnsupportedConstructor = new(
         "SKMDL019",
@@ -122,7 +131,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but explicit constructors can bypass generated validation",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl019");
 
     private static readonly DiagnosticDescriptor ReservedMemberName = new(
         "SKMDL020",
@@ -130,7 +140,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}', but member '{1}' is generated by the value-object generator",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl020");
 
     private static readonly DiagnosticDescriptor ConflictingValueObjectConfiguration = new(
         "SKMDL021",
@@ -138,7 +149,8 @@ public sealed class ValueObjectGenerator : IIncrementalGenerator
         "Value-object generation requested for '{0}' with conflicting attribute configuration",
         DiagnosticCategory,
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Domain.SourceGenerator/README.md#skmdl021");
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)

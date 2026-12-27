@@ -35,11 +35,11 @@ for the files it matches.
 | `SKSTYLE012` | Warning; requires catalog | Replace exact registered C# string literals with the named canonical field. |
 | `SKSTYLE013` | Warning; requires catalog | Correct malformed or ambiguous governed-literal metadata. |
 | `SKSTYLE014` | Warning | Use TimeProvider for wall-clock reads. |
-| `SKSTYLE015` | Disabled | Require `PropertyNameCaseInsensitive = true` on API JSON serializer contexts. |
+| `SKSTYLE015` | Disabled; opt-in warning | Require `PropertyNameCaseInsensitive = true` on API JSON serializer contexts. |
 | `SKSTYLE016` | Warning | Name a file after its single top-level type; a generic type may use `Name{T}.cs`. |
 | `SKSTYLE017` | Warning | Document internal types and members, which `CS1591` does not cover. |
 | `SKSTYLE018` | Warning | List every exception a documented, non-private method, constructor, or operator throws in an `<exception>` tag. |
-| `SKSTYLE019` | Disabled by default | Use `Result.Map` for a proven guarded success projection. |
+| `SKSTYLE019` | Disabled; opt-in warning | Use `Result.Map` for a proven guarded success projection. |
 | `SKSTYLE021` | Warning | A method, local function, or block-bodied lambda that returns a task from another call must be `async` and await it. |
 | `SKSTYLE022` | Disabled; opt-in warning | Concrete types implementing `IIntegrationEvent` should end with `IntegrationEvent`. |
 | `SKSTYLE023` | Warning | Explain an empty `catch` block in a comment inside it. |
@@ -57,6 +57,79 @@ for the files it matches.
 | `SKSTYLE035` | Disabled; opt-in warning | Name an awaited result before using its members, instead of `(await Call()).Member`. |
 | `SKSTYLE036` | Warning | Await a task in production code instead of blocking on `Wait`, `Result` or `GetAwaiter().GetResult()`. |
 | `SKSTYLE037` | Warning | Decide on the type or data of an exception in production code, not on the text of its message. |
+| `SKSTYLE020` | Disabled; opt-in info | Review complex control flow. |
+
+### SKSTYLE001
+
+Repository coding rules prohibit the Async suffix on method names unless an inherited contract requires that name.
+
+Message: `Method '{0}' should be named '{1}' to follow repository async naming conventions`
+
+### SKSTYLE002
+
+Repository coding rules standardize CancellationToken parameter names on the short form 'ct'.
+
+Message: `CancellationToken parameter '{0}' should be named 'ct'`
+
+### SKSTYLE003
+
+Repository coding rules require callers to pass cancellation tokens explicitly instead of relying on optional default token parameters.
+
+Message: `CancellationToken parameter '{0}' should not declare a default value`
+
+### SKSTYLE004
+
+Repository coding rules prefer one top-level type per file for new or significantly refactored C# code.
+
+Message: `Source file '{0}' declares multiple top-level types; move '{1}' into its own file`
+
+### SKSTYLE005
+
+Generic type names should use the same noun phrase as non-generic variants; suffixes such as Generic, Gereric, or OfT repeat information already carried by type parameters.
+
+Message: `Generic type '{0}' should be named '{1}' because generic arity is already part of the type identity`
+
+### SKSTYLE006
+
+Catch filters must not exclude every OperationCanceledException from error handling; only cancellation tied to the operation token is cooperative.
+
+Message: `Catch filter for '{0}' should use ShouldHandleAsFailure(ct) so only cooperative cancellation is excluded`
+
+### SKSTYLE007
+
+Repository observability rules require stable source-generated logging contracts for production logging.
+
+Message: `Logger call '{0}' should be replaced with a source-generated LoggerMessage method or documented exception`
+
+### SKSTYLE008
+
+Repository domain rules require IDomainEvent implementations to use the DomainEvent suffix for clear ubiquitous language.
+
+Message: `Domain event type '{0}' should end with 'DomainEvent'`
+
+### SKSTYLE009
+
+Methods returning SharedKernel.Results.Result should be able to return a failure Result; use a non-Result return type when every reachable return is successful.
+
+Message: `Method '{0}' cannot return a failure Result and should not return Result`
+
+### SKSTYLE010
+
+Methods returning `Result<T>` should use `Option<T>` when every reachable return is either OK or not found.
+
+Message: `Method '{0}' returns only OK or not-found Results and should return Option<T>`
+
+### SKSTYLE012
+
+Replace exact registered C# string literals with the named canonical field.
+
+Message: `Replace literal '{0}' with '{1}'`
+
+### SKSTYLE013
+
+Correct malformed or ambiguous governed-literal metadata.
+
+Message: `Invalid GovernedLiterals.txt: {0}`
 
 ## Configuration
 

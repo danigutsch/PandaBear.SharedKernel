@@ -35,6 +35,25 @@ public static class ItemMappings
 }
 ```
 
+## Diagnostics
+
+| ID | Default severity | Purpose |
+| --- | --- | --- |
+| `AUDIT001` | Error | Invalid audit trail mapping. |
+| `AUDIT002` | Error | Duplicate audit trail mapping. |
+
+### AUDIT001
+
+Invalid audit trail mapping.
+
+Message: `Audit trail mapping method '{0}' must be an accessible non-generic static method with exactly two parameters: an IDomainEvent and DateTimeOffset, and return an IAuditTrailEntry`
+
+### AUDIT002
+
+Duplicate audit trail mapping.
+
+Message: `Domain event type '{0}' has more than one audit trail mapping`
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.AuditTrail.SourceGenerator`. C# namespace: `SharedKernel.AuditTrail.SourceGenerator`. Assembly/project identity: `SharedKernel.AuditTrail.SourceGenerator`.
