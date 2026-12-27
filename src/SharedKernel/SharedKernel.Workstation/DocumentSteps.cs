@@ -4,7 +4,7 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// The steps of a run that need a decrypted document. They exist before the first observation, so that a document that is not valid leaves the
-/// host as it is. Disposal overwrites the decrypted text.
+/// host as it is. Disposal overwrites the decrypted text of <c>privateFiles</c>, the only one that a step keeps.
 /// </summary>
 internal sealed class DocumentSteps : IDisposable
 {
@@ -17,10 +17,14 @@ internal sealed class DocumentSteps : IDisposable
     /// <summary>The name of the step of <c>authorizedKeys</c>.</summary>
     public const string AuthorizedKeysName = "authorized-keys";
 
-    private readonly ConvergeDocuments _documents;
     private PrivateDocument? _privateDocument;
 
-    private DocumentSteps(ConvergeDocuments documents) => _documents = documents;
+    private DocumentSteps(IConvergenceStep? privateFiles = null, IConvergenceStep? sshClient = null, IConvergenceStep? authorizedKeys = null)
+    {
+        PrivateFiles = privateFiles;
+        SshClient = sshClient;
+        AuthorizedKeys = authorizedKeys;
+    }
 
     /// <summary>Gets the step of <c>privateFiles</c>, or <see langword="null"/> when it does not take part.</summary>
     public IConvergenceStep? PrivateFiles { get; private set; }
@@ -36,15 +40,22 @@ internal sealed class DocumentSteps : IDisposable
     /// <param name="configuration">The configuration.</param>
     /// <param name="host">The host.</param>
     /// <param name="apply">Whether the run changes the host and therefore needs the decrypted text.</param>
+    /// <param name="credentials">The credentials of <c>sudo</c>, which it forgets before the program that decrypts starts.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <exception cref="InvalidOperationException">The device is not named, or a document is missing, not valid, or for another device. No message quotes a document.</exception>
+    /// <exception cref="InvalidOperationException">The device is not named, or a document is missing, not valid, or for another device. No message quotes a document. Or <c>sudo</c> does not forget its credentials.</exception>
     public static async Task<DocumentSteps> Read(
-        WorkstationConverge converge, WorkstationConfiguration configuration, WorkstationHost host, bool apply, CancellationToken cancellationToken)
+        WorkstationConverge converge, WorkstationConfiguration configuration, WorkstationHost host, bool apply, SudoCredentials credentials, CancellationToken cancellationToken)
     {
         var declared = ForHost(configuration, host);
         if (converge.ReadDocuments is not { } read || declared is { PrivateFiles: null, SshClient: null, AuthorizedKeys: null })
         {
-            return new DocumentSteps(new ConvergeDocuments());
+            return new DocumentSteps();
+        }
+
+        // WHY: The program that decrypts comes from PATH, and what an elevated process writes would belong to root.
+        if (host.IsElevated)
+        {
+            return new DocumentSteps(Refused(PrivateFilesName), Refused(SshClientName), Refused(AuthorizedKeysName));
         }
 
         if (declared.AuthorizedKeys is not null && converge.Device is null)
@@ -52,25 +63,16 @@ internal sealed class DocumentSteps : IDisposable
             throw new InvalidOperationException("The document of authorizedKeys is for one device. Name this one with --device.");
         }
 
-        DocumentSteps steps = new(await read(declared, apply, cancellationToken).ConfigureAwait(false));
-        try
+        if (apply)
         {
-            if (apply)
-            {
-                steps.Parse(declared, configuration, host.RequireHome(), converge.Device);
-            }
-            else
-            {
-                steps.Leave(declared, configuration, host.RequireHome());
-            }
+            // WHY: The credentials can be from before this run, and the account can replace the program that decrypts.
+            credentials.ExpectOthers();
+            await credentials.Require(cancellationToken).ConfigureAwait(false);
+        }
 
-            return steps;
-        }
-        catch
-        {
-            steps.Dispose();
-            throw;
-        }
+        // WHY: The parsed steps need no bytes, so the decrypted text ends here and not after the last section.
+        using var documents = await read(declared, apply, cancellationToken).ConfigureAwait(false);
+        return Create(documents, declared, configuration, host.RequireHome(), apply, converge.Device);
     }
 
     /// <summary>Returns the steps of a plan that found a difference or could not look for one.</summary>
@@ -83,11 +85,7 @@ internal sealed class DocumentSteps : IDisposable
     ];
 
     /// <inheritdoc />
-    public void Dispose()
-    {
-        _privateDocument?.Dispose();
-        _documents.Dispose();
-    }
+    public void Dispose() => _privateDocument?.Dispose();
 
     /// <summary>Returns the documents of the declared sections that this host has.</summary>
     private static DocumentsDeclaration ForHost(WorkstationConfiguration configuration, WorkstationHost host) => new(
@@ -95,23 +93,50 @@ internal sealed class DocumentSteps : IDisposable
         configuration.SshClient is not null && !host.IsWindows ? configuration.Documents?.SshClient : null,
         configuration.AuthorizedKeys is not null && host.IsLinux ? configuration.Documents?.AuthorizedKeys : null);
 
+    private static DocumentSteps Create(
+        ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply, string? device)
+    {
+        DocumentSteps steps = new();
+        try
+        {
+            if (apply)
+            {
+                steps.Parse(documents, declared, configuration, home, device);
+            }
+            else
+            {
+                steps.Leave(documents, declared, configuration, home);
+            }
+
+            return steps;
+        }
+        catch
+        {
+            steps.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Creates the steps of an apply from the decrypted text.</summary>
-    private void Parse(DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, string? device)
+    private void Parse(ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, string? device)
     {
         if (declared.PrivateFiles is not null)
         {
-            _privateDocument = Parsed("privateFiles", _documents.PrivateFiles, PrivateDocument.Parse);
-            PrivateFiles = new PrivateFilesStep(configuration.PrivateFiles!, _privateDocument, home, _documents.PrivateFiles!.Revision);
+            const string section = "privateFiles";
+            _privateDocument = Parsed(section, documents.PrivateFiles, PrivateDocument.Parse);
+            PrivateFilesStep step = new(configuration.PrivateFiles!, _privateDocument, home, documents.PrivateFiles!.Revision);
+            Require(section, step.RequireValues);
+            PrivateFiles = step;
         }
 
         if (declared.SshClient is not null)
         {
-            SshClient = new SshClientStep(configuration.SshClient!, Parsed("sshClient", _documents.SshClient, SshHost.ParseDocument), home);
+            SshClient = new SshClientStep(configuration.SshClient!, Parsed("sshClient", documents.SshClient, SshHost.ParseDocument), home);
         }
 
         if (declared.AuthorizedKeys is not null)
         {
-            var keys = Parsed("authorizedKeys", _documents.AuthorizedKeys, InboundKeys.ParseDocument);
+            var keys = Parsed("authorizedKeys", documents.AuthorizedKeys, InboundKeys.ParseDocument);
             AuthorizedKeys = keys.Device == device
                 ? new AuthorizedKeysStep(configuration.AuthorizedKeys!, keys, device, home)
                 : throw new InvalidOperationException("The document of authorizedKeys is for another device than --device names.");
@@ -119,11 +144,11 @@ internal sealed class DocumentSteps : IDisposable
     }
 
     /// <summary>Creates the steps of a plan, which has no decrypted text.</summary>
-    private void Leave(DocumentsDeclaration declared, WorkstationConfiguration configuration, string home)
+    private void Leave(ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home)
     {
         if (declared.PrivateFiles is not null)
         {
-            var revision = _documents.PrivateFiles?.Revision ?? throw new InvalidOperationException("The document of privateFiles was not read.");
+            var revision = documents.PrivateFiles?.Revision ?? throw new InvalidOperationException("The document of privateFiles was not read.");
             PrivateFiles = ConvergenceStep.From(PrivateFilesName, async cancellationToken =>
                 await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, cancellationToken).ConfigureAwait(false)
                     ? StepObservation.Satisfied()
@@ -134,6 +159,9 @@ internal sealed class DocumentSteps : IDisposable
         AuthorizedKeys = declared.AuthorizedKeys is null ? null : ConvergenceStep.From(AuthorizedKeysName, static _ => Task.FromResult(Uncompared()));
     }
 
+    private static IConvergenceStep Refused(string name) => ConvergenceStep.From(name, static _ => Task.FromResult(
+        StepObservation.Blocked("The section decrypts a document and writes files of your account. Run it without administrator rights.")));
+
     private static StepObservation Uncompared() => StepObservation.Changes([new PlannedChange(
         "compare the host with the document, which a plan does not decrypt",
         ChangePrivilege.Unprivileged,
@@ -142,10 +170,19 @@ internal sealed class DocumentSteps : IDisposable
     private static T Parsed<T>(string section, ConvergeDocument? document, Func<ReadOnlySpan<byte>, T> parse)
     {
         var content = document?.Content ?? throw new InvalidOperationException($"The document of {section} was not decrypted.");
+        T? parsed = default;
+        Require(section, () => parsed = parse(content));
+        return parsed!;
+    }
+
+    /// <summary>Checks a document, and names its section when it is refused.</summary>
+    private static void Require(string section, Action check)
+    {
         string problem;
         try
         {
-            return parse(content);
+            check();
+            return;
         }
         catch (InvalidOperationException exception)
         {

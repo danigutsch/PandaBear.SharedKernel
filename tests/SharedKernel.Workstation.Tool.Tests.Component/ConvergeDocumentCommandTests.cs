@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using SharedKernel.Secrets;
+using SharedKernel.Secrets.Sops;
 using static SharedKernel.Workstation.Tool.Tests.Component.ConvergeScenario;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
@@ -81,6 +82,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     [InlineData("changed", "hosts/example.sops.json: The file changed while the documents were decrypted.")]
     [InlineData("missing", "hosts/example.sops.json: The file does not exist in this spelling.")]
     [InlineData("member", "hosts/example.sops.json: The decrypted document has no member sshHosts.")]
+    [InlineData("no-value", "The document of privateFiles is not valid: new/token: The decrypted document has no member token.")]
     [InlineData("invalid", "The document of sshClient is not valid:")]
     public async Task A_document_that_is_refused_changes_nothing_and_exits_2(string problem, string message)
     {
@@ -96,7 +98,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
         run.Error.ShouldNotContain(EncryptedDocuments.Secret, StringComparison.Ordinal);
         PrivateFile.ShouldNotExistAsFile();
         _host.HomeFile.ShouldNotExistAsFile();
-        _host.Harness.Commands.ShouldBeEmpty();
+        _host.Harness.Started.ShouldBeEmpty();
         _documents.Decrypted.ShouldAllSatisfy(static decrypted => decrypted.IsDisposed.ShouldBeTrue());
     }
 
@@ -130,9 +132,158 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, ".config/sharedkernel-secrets.json decides who can read a secret");
         run.Output.ShouldBe(string.Empty);
-        _host.Harness.Commands.ShouldBeEmpty();
+        _host.Harness.Started.ShouldBeEmpty();
         _documents.Sops.Files.ShouldBeEmpty();
         _host.HomeFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxTheory]
+    [InlineData("plan", EncryptedDocuments.Hosts, EncryptedDocuments.Hosts)]
+    [InlineData("plan", "hosts", "hosts")]
+    [InlineData("apply", EncryptedDocuments.Keys, EncryptedDocuments.Keys)]
+    [InlineData("apply", "hosts", "hosts")]
+    public async Task A_document_that_another_account_can_exchange_stops_the_run_before_the_program_that_decrypts(string mode, string path, string name)
+    {
+        // Arrange
+        var changed = Path.Join(_host.Harness.Root, path);
+        File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.GroupWrite);
+        string[] identity = mode == "apply" ? _documents.Identity : [];
+
+        // Act
+        var run = await _host.Harness.Run(["converge", mode, Device, Desk, .. identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, $"so {name} must belong to the running account or root, and neither its group nor others may write to it.");
+        run.Output.ShouldBe(string.Empty);
+        _documents.Sops.Files.ShouldBeEmpty();
+        _host.Harness.Started.ShouldBeEmpty();
+        PrivateFile.ShouldNotExistAsFile();
+        _host.HomeFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxTheory]
+    [InlineData("shared", "lets others use it")]
+    [InlineData("link", "is a symbolic link")]
+    [InlineData("missing", "does not exist")]
+    [InlineData("directory", "is not a regular file")]
+    public async Task An_identity_file_that_is_not_private_stops_the_run_before_the_program_that_decrypts(string kind, string message)
+    {
+        // Arrange
+        _documents.BreakIdentity(kind);
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, message);
+        run.Error.ShouldStartWith($"--identity: {_documents.IdentityFile}: ", StringComparison.Ordinal);
+        run.Error.ShouldNotContain(EncryptedDocuments.IdentityText, StringComparison.Ordinal);
+        _documents.Sops.Files.ShouldBeEmpty();
+        PrivateFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxFact]
+    public async Task Sudo_forgets_its_credentials_before_the_program_that_decrypts_starts()
+    {
+        // Arrange
+        List<string> before = [];
+        _documents.Decrypting = () => before.Add(_host.Harness.Commands.LastOrDefault() ?? "no program");
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        before.ShouldBe(["/usr/bin/sudo -k", "/usr/bin/sudo -k"]);
+    }
+
+    [LinuxFact]
+    public async Task Credentials_that_stay_cached_stop_the_run_before_the_program_that_decrypts()
+    {
+        // Arrange
+        _host.Forgotten = new ProcessOutput(1, string.Empty, "broken");
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The credentials of sudo can still be cached. Run sudo -k.");
+        _documents.Sops.Files.ShouldBeEmpty();
+        _host.HomeFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxTheory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task An_elevated_process_refuses_the_documents_and_never_decrypts(string mode)
+    {
+        // Arrange
+        _host.Harness.IsElevated = true;
+        string[] identity = mode == "apply" ? _documents.Identity : [];
+
+        // Act
+        var run = await _host.Harness.Run(["converge", mode, Device, Desk, .. identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "private-files: The section decrypts a document and writes files of your account. Run it without administrator rights.");
+        Outcomes(run)[..3].ShouldBe(["private-files: blocked", "ssh-client: blocked", "authorized-keys: blocked"]);
+        _documents.Sops.Files.ShouldBeEmpty();
+        PrivateFile.ShouldNotExistAsFile();
+    }
+
+    [LinuxFact]
+    public async Task Another_member_of_the_same_file_is_another_delivery()
+    {
+        // Arrange
+        _documents.HostsText = _documents.HostsText.Replace("\"applications\"", "\"others\": { \"token\": \"other\" }, \"applications\"", StringComparison.Ordinal);
+        var apply = await _host.Apply([Device, Desk, .. _documents.Identity]);
+        _host.Harness.Configure(EncryptedDocuments.Sections, EncryptedDocuments.Declaration.Replace("applications", "others", StringComparison.Ordinal));
+
+        // Act
+        var plan = await _host.Plan(Device, Desk);
+
+        // Assert
+        apply.ShouldSucceedQuietly();
+        Outcomes(plan)[0].ShouldBe("private-files: not compared, needs the document");
+    }
+
+    [LinuxFact]
+    public async Task The_errors_of_the_program_that_decrypts_are_one_short_escaped_line()
+    {
+        // Arrange
+        _host.Harness.WriteScript("sops", $"printf 'bad\\033[31m\\tkey {new string('x', 500)}\\nsecond line\\n' >&2; exit 1");
+        ExecutableMap programs = new([KeyValuePair.Create("sops", Path.Join(_host.Harness.Root, "sops"))]);
+        _host.Harness.FindSops = () => ProcessSopsTool.Find(new SystemToolRunner(), programs);
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "hosts/example.sops.json: sops exited with code 1: bad?[31m?key xxx");
+        var line = run.Error.TrimEnd('\n');
+        line.Any(char.IsControl).ShouldBeFalse(run.Error);
+        line.Length.ShouldBeLessThan(300);
+    }
+
+    [LinuxFact]
+    public async Task A_link_to_the_root_is_resolved_once_for_the_whole_run()
+    {
+        // Arrange
+        using TemporaryDirectory other = new();
+        var link = Path.Join(other.Path, "link");
+        _ = Directory.CreateSymbolicLink(link, _host.Harness.Root);
+        _host.Forgetting = () =>
+        {
+            Directory.Delete(link);
+            _ = Directory.CreateSymbolicLink(link, other.Path);
+            _host.Forgetting = static () => { };
+        };
+
+        // Act
+        var run = await _host.Apply([Device, Desk, "--root", link, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldSucceedQuietly("The link led to another directory after the settings were read.");
     }
 
     [LinuxFact]

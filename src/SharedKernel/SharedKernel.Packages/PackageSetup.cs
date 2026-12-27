@@ -1,3 +1,5 @@
+using SharedKernel.Results;
+
 namespace SharedKernel.Packages;
 
 /// <summary>
@@ -112,6 +114,9 @@ public sealed class PackageSetup
         packages.AddRange(await ApplyForAccount(run, cancellationToken).ConfigureAwait(false));
         return new PackageSetupReport(run.Executions, packages.AsReadOnly(), await PlanAll(cancellationToken).ConfigureAwait(false));
     }
+
+    /// <summary>Makes <c>sudo</c> forget the credentials that an earlier <see cref="Apply"/> could not make it forget.</summary>
+    internal async Task<Result> EndElevation(CancellationToken cancellationToken) => await _phases.EndElevation(cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Requires before the first program that no other account can change a file that an elevated step installs. The step reads the file under the

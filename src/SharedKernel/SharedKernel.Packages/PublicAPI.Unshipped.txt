@@ -393,3 +393,4 @@ SharedKernel.Packages.PackagesStep.PackagesStep(SharedKernel.Packages.PackageSet
 SharedKernel.Packages.PackagesStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static SharedKernel.Packages.ExternalsConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalsConfiguration!>!
 static SharedKernel.Packages.PackageHttp.CreateDownloadClient() -> System.Net.Http.HttpClient!
+static SharedKernel.Packages.PackagesConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!

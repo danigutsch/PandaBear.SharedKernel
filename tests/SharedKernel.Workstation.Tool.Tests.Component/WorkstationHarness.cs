@@ -19,7 +19,7 @@ internal sealed class WorkstationHarness : IDisposable
     public WorkstationHarness(string sections, Func<RecordedProcessRun, ProcessOutput>? answer = null)
     {
         Runner = ScriptedProcessRunner.Answering(answer ?? (static run => throw new InvalidOperationException($"The host got {run.FileName}.")));
-        Write(WorkstationConfiguration.RelativePath, $$"""{ "version": 1{{(sections.Length == 0 ? string.Empty : ", " + sections)}} }""");
+        Configure(sections);
     }
 
     /// <summary>Gets the runner of every program.</summary>
@@ -52,6 +52,9 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
     public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
 
+    /// <summary>Gets the programs of the declared packages. None is installed without a value.</summary>
+    public ExecutableMap Executables { get; } = new();
+
     /// <summary>Gets the programs that took the place of the process, with the count of their arguments.</summary>
     public List<(GitHubCliLaunch Launch, int ArgumentCount)> Replacements { get; } = [];
 
@@ -60,6 +63,9 @@ internal sealed class WorkstationHarness : IDisposable
 
     /// <summary>Gets the programs that ran, with their arguments.</summary>
     public string[] Commands => [.. Runner.Runs.Select(static run => $"{run.FileName} {string.Join(' ', run.Arguments)}")];
+
+    /// <summary>Gets the programs that ran, with their arguments, without <c>sudo -k</c> and the look for <c>sudo</c> before it.</summary>
+    public string[] Started => [.. Commands.Where(static command => command is not ("/usr/bin/sudo -k" or "/usr/bin/stat --format=%f -- /usr/bin/sudo"))];
 
     /// <summary>Creates a host with an enabled ufw and the <c>ufw</c> section.</summary>
     public static WorkstationHarness WithUfw(Func<RecordedProcessRun, ProcessOutput> answer)
@@ -81,6 +87,11 @@ internal sealed class WorkstationHarness : IDisposable
         harness.Write("gh", string.Empty);
         return harness;
     }
+
+    /// <summary>Writes the configuration.</summary>
+    /// <param name="sections">The sections, as JSON properties.</param>
+    public void Configure(params string[] sections) =>
+        Write(WorkstationConfiguration.RelativePath, $$"""{ {{string.Join(',', sections.Where(static section => section.Length > 0).Prepend("\"version\": 1"))}} }""");
 
     /// <summary>Writes a shell script below the root that its owner can run.</summary>
     public void WriteScript(string name, string body)
@@ -168,7 +179,7 @@ internal sealed class WorkstationHarness : IDisposable
         Replace = (launch, argumentCount) => Replacements.Add((launch, argumentCount)),
         NotificationHandler = NotificationHandler,
         FindSops = () => FindSops(),
-        Executables = new ExecutableMap(),
+        Executables = Executables,
         PackageObserver = Runner,
     };
 }

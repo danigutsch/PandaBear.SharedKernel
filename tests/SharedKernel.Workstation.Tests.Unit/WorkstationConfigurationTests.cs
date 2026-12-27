@@ -255,6 +255,8 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "cpuPackages": { "vendors": { "A": null } } }""", "$.cpuPackages.vendors.A must be")]
     [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "../a.sops.json" } } }""", "$.documents.sshClient.file must be")]
     [InlineData("""{ "version": 1, "documents": { "privateFiles": { "file": "a.sops.yaml" } } }""", "$.documents.privateFiles.file must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "hosts/a.json" } } }""", "$.documents.sshClient.file must be the path of a JSON file whose name matches *.sops.*,")]
+    [InlineData("""{ "version": 1, "documents": { "privateFiles": { "file": "a.sops.x/.sops.json" } } }""", "$.documents.privateFiles.file must be")]
     [InlineData("""{ "version": 1, "documents": { "authorizedKeys": { "file": "a.sops.json", "member": " " } } }""", "$.documents.authorizedKeys.member must be")]
     [InlineData("""{ "version": 1, "documents": { "sshClient": { "member": "a" } } }""", "is not valid at $.documents.sshClient")]
     [InlineData("""{ "version": 1, "documents": { "homeFiles": { "file": "a.sops.json" } } }""", "homeFiles")]

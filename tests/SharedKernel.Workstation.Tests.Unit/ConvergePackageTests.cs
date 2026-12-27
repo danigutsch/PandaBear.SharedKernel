@@ -8,6 +8,8 @@ namespace SharedKernel.Workstation.Tests.Unit;
 [SupportedOSPlatform("linux")]
 public sealed class ConvergePackageTests
 {
+    private const string Forget = "/usr/bin/sudo -k";
+
     [LinuxFact]
     public async Task Package_steps_run_after_the_files_and_before_the_sections_that_use_their_programs()
     {
@@ -78,6 +80,46 @@ public sealed class ConvergePackageTests
 
         // Assert
         report.Verification.ShouldNotBeNull().IsComplete.ShouldBeTrue();
-        before.ShouldBe([null, "/usr/bin/sudo -k"], "ufw used sudo before the check after the apply observed the step again.");
+        before.ShouldBe([Forget, Forget], "The credentials can be from before the run, and ufw used sudo before the check after the apply.");
+    }
+
+    [LinuxFact]
+    public async Task Credentials_that_a_program_of_the_packages_cached_itself_are_forgotten_before_the_next_step_and_at_the_end()
+    {
+        // Arrange
+        using ConvergeScenario host = new(EngineClient);
+        host.Write(".ssh/known_hosts", $"server.example.invalid ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        List<string?> before = [];
+        host.PackageSteps.AddRange(
+        [
+            new FakePackageStep("packages", null, "package"),
+            new FakePackageStep("externals-decoded", ["packages"], "tool") { Observing = () => before.Add(host.Commands.LastOrDefault()) },
+        ]);
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        Outcomes(report).ShouldBe(["packages: Applied", "externals-decoded: Applied", "engine-client: Satisfied"]);
+        before.ShouldAllSatisfy(static command => command.ShouldBe(Forget));
+        var beforePodman = host.Commands.TakeWhile(static command => !command.StartsWith("/example/podman", StringComparison.Ordinal));
+        beforePodman.Last(static command => !command.StartsWith("/usr/bin/test", StringComparison.Ordinal)).ShouldBe(Forget);
+        host.Commands[^1].ShouldBe(Forget);
+    }
+
+    [LinuxFact]
+    public async Task A_failed_last_package_step_blocks_the_sections_that_use_its_programs()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, Account, Dconf, UserUnits);
+        host.PackageSteps.AddRange([new FakePackageStep("packages", null), new FakePackageStep("externals-decoded", ["packages"], "broken tool")]);
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        Outcomes(report).ShouldBe(
+            ["home-files: Applied", "packages: Satisfied", "externals-decoded: Failed", "account: Blocked", "dconf: Blocked", "units: Blocked"]);
+        report.Run.Steps[3].Observed.Reason.ShouldBe("Requires 'externals-decoded', which did not end satisfied.");
     }
 }

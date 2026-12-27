@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.Convergence;
+using SharedKernel.IO;
 using SharedKernel.Packages;
 using SharedKernel.Processes;
 
@@ -28,18 +29,22 @@ internal static class ConvergeCommand
             async (request, cancellationToken) =>
             {
                 var elevate = request.ParseResult.GetValue(allowElevation);
+
+                // WHY: A link that changes during the run must not lead a later read to another directory than the one that was checked.
+                var root = FilePaths.ResolveLinks(request.Root);
+                var documentRoot = request.ParseResult.GetValue(secretsRoot) is { } other ? FilePaths.ResolveLinks(other) : root;
                 DocumentReader documents = new(
-                    request.ParseResult.GetValue(secretsRoot) ?? request.Root, request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops);
+                    documentRoot, request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops);
                 using var client = PackageHttp.CreateDownloadClient();
 
                 // WHY: The run reads the configuration itself and checks on every system who can change it.
-                WorkstationConverge converge = new(request.Root, host.Workstation)
+                WorkstationConverge converge = new(root, host.Workstation)
                 {
                     AllowElevation = elevate,
                     Distribution = request.ParseResult.GetValue(distribution),
                     Device = request.ParseResult.GetValue(device),
                     ReadDocuments = documents.Read,
-                    PackageSteps = await PackageSteps.Read(request.Root, host, client, elevate, cancellationToken).ConfigureAwait(false),
+                    PackageSteps = await PackageSteps.Read(root, host, client, elevate, cancellationToken).ConfigureAwait(false),
                 };
                 return await Write(await converge.Run(request.Apply, cancellationToken).ConfigureAwait(false), request).ConfigureAwait(false);
             });

@@ -46,8 +46,8 @@ public sealed class ExternalsConfiguration
     }
 
     /// <summary>
-    /// Reads and validates the configuration for a run that starts installed programs later. Except on Windows, only the running account or root
-    /// may be able to change the file or a directory above it, as <see cref="PackagesConfiguration.Read"/> describes.
+    /// Reads and validates the configuration for a run that starts installed programs later. Only the running account or root may be able to
+    /// change the file or a directory above it, as <see cref="PackagesConfiguration.ReadTrusted"/> describes, also on Windows.
     /// </summary>
     /// <param name="root">The absolute repository root directory. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -62,7 +62,7 @@ public sealed class ExternalsConfiguration
     public static async Task<ExternalsConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var content = await RepositoryFile.ReadConfiguration(root, RelativePath, Use, cancellationToken).ConfigureAwait(false);
+        var content = await RepositoryFile.ReadConfiguration(root, RelativePath, Use, checksWindows: true, cancellationToken).ConfigureAwait(false);
         return Validate(JsonConfigurationFile.Parse(content, RelativePath, ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument), PathComparer());
     }
 

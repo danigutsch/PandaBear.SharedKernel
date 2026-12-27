@@ -41,6 +41,13 @@ public sealed class AgeIdentityRef : ValueObject
         return problem is null ? Result.Ok(new AgeIdentityRef(value!)) : Result.Invalid<AgeIdentityRef>(problem, field, problem);
     }
 
+    /// <summary>
+    /// Looks at the identity file without reading it, and returns why it is not private: it does not exist, is a link or not a regular file, has
+    /// a second name, belongs to another account, or gives another account access. On Windows the administrators and the system may have access too.
+    /// </summary>
+    /// <returns>The problem with the path of the file, or <see langword="null"/> for a private file.</returns>
+    public string? AccessProblem() => IdentityLocation.PrivacyProblem(Path);
+
     /// <inheritdoc />
     public override string ToString() => Path;
 

@@ -89,6 +89,40 @@ public sealed class ExternalAssetsStepTests : IDisposable
     }
 
     [Fact]
+    public async Task Other_content_than_the_pinned_one_fails_although_it_looks_like_a_format_without_its_decoder()
+    {
+        // Arrange
+        await _scenario.DecodedArchive(format: null);
+        _scenario.Downloads.Serve("tool", [.. ExternalSamples.Xz, 1]);
+        _scenario.Programs.Set("xz", null);
+        ExternalAssetsStep step = new(_scenario.Engine(), await _scenario.Configuration());
+
+        // Act
+        var report = await StepRuns.Apply(allowElevation: false, step, StepRuns.Idle("packages", static () => { }), step.AfterPackages());
+
+        // Assert
+        report.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.Failed);
+        report.Steps[0].Outcomes().ShouldHaveSingleItem().ShouldContain("does not match its pinned digest", StringComparison.Ordinal);
+        report.Steps[2].Observed.Kind.ShouldBe(ObservationKind.Blocked);
+    }
+
+    [Fact]
+    public async Task Failed_packages_block_the_assets_that_waited_for_them()
+    {
+        // Arrange
+        await _scenario.DecodedArchive("tar.xz");
+        _scenario.Programs.Set("xz", null);
+        ExternalAssetsStep step = new(_scenario.Engine(), await _scenario.Configuration());
+        var packages = ConvergenceStep.From("packages", static _ => Task.FromResult(StepObservation.Blocked("refused")));
+
+        // Act
+        var report = await StepRuns.Apply(allowElevation: false, step, packages, step.AfterPackages());
+
+        // Assert
+        report.Steps[2].Observed.Reason.ShouldBe("Requires 'packages', which did not end satisfied.");
+    }
+
+    [Fact]
     public async Task Without_a_later_step_a_missing_decoder_fails_the_step()
     {
         // Arrange

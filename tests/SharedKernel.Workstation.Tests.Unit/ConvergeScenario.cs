@@ -86,6 +86,11 @@ internal sealed class ConvergeScenario : IDisposable
         Write("etc/ufw/ufw.conf", "ENABLED=yes\n");
     }
 
+    /// <summary>Returns a section that installs a file as root.</summary>
+    /// <param name="source">The path of the file below the root.</param>
+    public static string InstalledFrom(string source) =>
+        $$""" "systemFiles": { "files": [{ "source": "{{source}}", "target": "/etc/dconf/db/example.d/50-example" }] } """;
+
     /// <summary>Gets every section that has a step.</summary>
     public static string[] EverySection =>
     [

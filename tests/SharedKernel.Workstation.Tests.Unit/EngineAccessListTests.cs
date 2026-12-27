@@ -95,4 +95,29 @@ public sealed class EngineAccessListTests
         // Assert
         isTrusted.ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData("own", true)]
+    [InlineData("inherited-administrators", true)]
+    [InlineData("other-reader", false)]
+    [InlineData("other-owner", false)]
+    [InlineData("link", false)]
+    public void Only_a_file_without_access_for_another_account_is_closed(string kind, bool expected)
+    {
+        // Arrange
+        var list = kind switch
+        {
+            "own" => Private,
+            "inherited-administrators" => Private with { IsProtected = false, Rules = [Own, Own with { Account = Administrators }] },
+            "other-reader" => Private with { Rules = [Own, Own with { Account = Users, Rights = Read }] },
+            "other-owner" => Private with { Owner = Users },
+            _ => Private with { IsLink = true },
+        };
+
+        // Act
+        var isClosed = list.IsClosedToOthers(Account);
+
+        // Assert
+        isClosed.ShouldBe(expected);
+    }
 }

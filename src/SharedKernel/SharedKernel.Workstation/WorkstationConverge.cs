@@ -1,6 +1,5 @@
 using SharedKernel.Convergence;
 using SharedKernel.IO;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
 
@@ -15,7 +14,6 @@ public sealed class WorkstationConverge
     private const string Windows = "Windows";
     private const string LinuxOrWindows = "Linux or Windows";
     private const string LinuxOrMacOS = "Linux or macOS";
-    private const string Packages = "packages";
 
     private readonly string _root;
     private readonly WorkstationHost _host;
@@ -47,16 +45,17 @@ public sealed class WorkstationConverge
     /// <summary>
     /// Gets what reads the declared documents of the sections that take part, or <see langword="null"/> when nobody can decrypt; those sections
     /// do not run then. It gets the declaration and whether the run is an apply, and runs once, before the first observation, so that a document
-    /// that cannot be read or decrypted leaves the host as it is. For a plan it returns documents without content and decrypts nothing. The run
-    /// disposes the result after the check that follows an apply, also after a failure or a cancellation.
+    /// that cannot be read or decrypted leaves the host as it is. For an apply, <c>sudo</c> forgets its credentials first. For a plan it returns
+    /// documents without content and decrypts nothing. The run disposes the result as soon as the steps are created, before the first observation.
+    /// It is not called in a process with administrator rights, where those sections are blocked.
     /// </summary>
     public Func<DocumentsDeclaration, bool, CancellationToken, Task<ConvergeDocuments>>? ReadDocuments { get; init; }
 
     /// <summary>
     /// Gets the steps of the caller that install programs. They run in this order after the home directory and the settings of WSL and before
     /// the sections that change the system, and <c>sudo</c> has no credentials when one is observed. <see langword="null"/> as the requirements
-    /// of such a step means that it needs none. When a step is named <c>packages</c>, the sections of root after it, <c>dconf</c> and
-    /// <c>userUnits</c> need it.
+    /// of such a step means that it needs none. The sections of root after them, <c>dconf</c>, and <c>userUnits</c> need the last one.
+    /// An apply assumes that such a step, or a program that it starts, elevates by itself.
     /// </summary>
     public IReadOnlyList<IConvergenceStep> PackageSteps { get; init; } = [];
 
@@ -71,7 +70,7 @@ public sealed class WorkstationConverge
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     /// <exception cref="InvalidOperationException">
     /// The configuration is missing or invalid, or another account can change it, or a document is missing, not valid, or for another device, and
-    /// nothing ran. Or the run ended with an exception, and
+    /// nothing ran but <c>sudo -k</c>. Or the run ended with an exception, and
     /// <c>sudo</c> may still have cached credentials.
     /// </exception>
     /// <exception cref="IOException">The configuration or a directory of it is a link or cannot be read. Nothing ran.</exception>
@@ -83,15 +82,11 @@ public sealed class WorkstationConverge
         var configuration = await WorkstationConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         var isWsl = _host.IsLinux && await WslHost.IsWsl(_host.SystemRoot, cancellationToken).ConfigureAwait(false);
 
-        // WHY: One runner for every step of root lets sudo forget the credentials of all of them. The variable matters only to the program that installs packages.
-        SudoProcessRunner sudo = new(apply ? _host.Changer : _host.Observer, new Dictionary<string, string> { ["DEBIAN_FRONTEND"] = "noninteractive" })
-        {
-            NonInteractive = !apply,
-        };
-        WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? sudo : null);
+        SudoCredentials credentials = new(_host, apply);
+        WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? credentials.Runner : null);
         HomeFilesStep? homeFiles = null;
-        using var documents = await DocumentSteps.Read(this, configuration, _host, apply, cancellationToken).ConfigureAwait(false);
-        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(), sudo)];
+        using var documents = await DocumentSteps.Read(this, configuration, _host, apply, credentials, cancellationToken).ConfigureAwait(false);
+        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(), credentials)];
         ConvergeSection[] present = [.. declared.Where(IsForHost)];
         string[] names = [.. present.Select(static section => section.Name)];
         ConvergenceRun converge = new([.. present.Select(section => section.Among(names))]);
@@ -107,7 +102,7 @@ public sealed class WorkstationConverge
         }
         catch (Exception exception)
         {
-            if (await Forget(sudo, CancellationToken.None).ConfigureAwait(false) is { } remaining)
+            if (await End(credentials).ConfigureAwait(false) is { } remaining)
             {
                 throw new InvalidOperationException(remaining, exception);
             }
@@ -115,8 +110,7 @@ public sealed class WorkstationConverge
             throw;
         }
 
-        // WHY: The canceled token of an interrupted run would leave the credentials in place.
-        var failure = await Forget(sudo, CancellationToken.None).ConfigureAwait(false);
+        var failure = await End(credentials).ConfigureAwait(false);
         string[] notes =
         [
             .. (homeFiles?.Notes ?? []).Select(note => $"{homeFiles!.Name}: note: {note}"),
@@ -136,18 +130,26 @@ public sealed class WorkstationConverge
         };
     }
 
-    private static string NotRun(string name, string need) => $"{name}: not run by converge, because it needs {need}";
+    /// <summary>Makes <c>sudo</c> forget its credentials at the end of a run, or returns why they can still be cached.</summary>
+    private async Task<string?> End(SudoCredentials credentials)
+    {
+        if (PackageSteps.Count > 0)
+        {
+            credentials.ExpectOthers();
+        }
 
-    private async Task<string?> Forget(SudoProcessRunner sudo, CancellationToken cancellationToken) =>
-        await sudo.Forget(_host.Observer, cancellationToken).ConfigureAwait(false) is { } failure
-            ? $"{failure} The credentials of sudo can still be cached. Run sudo -k."
-            : null;
+        // WHY: The canceled token of an interrupted run would leave the credentials in place.
+        return await credentials.Forget(CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static string NotRun(string name, string need) => $"{name}: not run by converge, because it needs {need}";
 
     /// <summary>Returns the declared sections in the order in which they run.</summary>
     private IEnumerable<ConvergeSection> Sections(
-        WorkstationConfiguration configuration, WorkstationSteps steps, DocumentSteps documents, Func<IConvergenceStep> homeFiles, SudoProcessRunner sudo)
+        WorkstationConfiguration configuration, WorkstationSteps steps, DocumentSteps documents, Func<IConvergenceStep> homeFiles, SudoCredentials credentials)
     {
         var (privateFiles, sshClient, authorizedKeys) = Documented(configuration);
+        string[] programs = PackageSteps is [.., var last] ? [last.Name] : [];
         (bool IsDeclared, ConvergeSection Section)[] sections =
         [
             (privateFiles, OfAccount(DocumentSteps.PrivateFilesName, () => documents.PrivateFiles!, LinuxOrWindows)),
@@ -157,16 +159,16 @@ public sealed class WorkstationConverge
             (configuration.Wsl is { Conf.Count: > 0 }, OfRoot("wsl-conf", steps.WslConf, Wsl)),
             (configuration.Wsl is { Journal.Count: > 0 }, OfRoot("wsl-journal", steps.WslJournal, Wsl)),
             .. PackageSteps.Select(step => (true, OfPackages(step))),
-            (configuration.Account is not null, OfRoot("account", steps.Account, Linux, Packages)),
-            (configuration.SystemFiles is not null, OfRoot("system-files", steps.SystemFiles, Linux, Packages)),
-            (configuration.SystemdDropIns is not null, OfRoot("systemd-dropins", steps.SystemdDropIns, Linux, Packages)),
-            (configuration.MarkerFiles is not null, OfRoot("marker-files", steps.MarkerFiles, Linux, Packages)),
-            (configuration.CpuPackages is not null, OfRoot("cpu-packages", steps.CpuPackages, Linux, Packages)),
-            (configuration.Ufw is not null, OfRoot("ufw", steps.Ufw, Linux, Packages)),
-            (configuration.SshListener is not null, OfRoot("ssh-listener", steps.SshListener, Linux, "wsl-conf", Packages)),
-            (configuration.LibvirtNetworks is not null, OfRoot("libvirt-network", steps.LibvirtNetworks, Linux, Packages)),
-            (configuration.Dconf is not null, OfAccount("dconf", steps.Dconf, Linux, Packages)),
-            (configuration.UserUnits is not null, OfAccount("units", steps.UserUnits, Linux, "home-files", Packages)),
+            (configuration.Account is not null, OfRoot("account", steps.Account, Linux, programs)),
+            (configuration.SystemFiles is not null, OfRoot("system-files", steps.SystemFiles, Linux, programs)),
+            (configuration.SystemdDropIns is not null, OfRoot("systemd-dropins", steps.SystemdDropIns, Linux, programs)),
+            (configuration.MarkerFiles is not null, OfRoot("marker-files", steps.MarkerFiles, Linux, programs)),
+            (configuration.CpuPackages is not null, OfRoot("cpu-packages", steps.CpuPackages, Linux, programs)),
+            (configuration.Ufw is not null, OfRoot("ufw", steps.Ufw, Linux, programs)),
+            (configuration.SshListener is not null, OfRoot("ssh-listener", steps.SshListener, Linux, ["wsl-conf", .. programs])),
+            (configuration.LibvirtNetworks is not null, OfRoot("libvirt-network", steps.LibvirtNetworks, Linux, programs)),
+            (configuration.Dconf is not null, OfAccount("dconf", steps.Dconf, Linux, programs)),
+            (configuration.UserUnits is not null, OfAccount("units", steps.UserUnits, Linux, ["home-files", .. programs])),
             (configuration.Engine?.Server is not null, OfAccount("engine-server", steps.EngineServer, Linux)),
             (configuration.Engine?.Client is not null, OfAccount("engine-client", steps.EngineClient, null)),
             (configuration.AcPower is not null, OfWindows("power", steps.AcPower)),
@@ -179,25 +181,26 @@ public sealed class WorkstationConverge
 
         ConvergeSection OfWindows(string name, Func<IConvergenceStep> create) => new(name, create) { Platform = Windows, MayElevate = _host.IsElevated };
 
-        // WHY: The steps start programs of the account, and authorize sudo themselves.
-        ConvergeSection OfPackages(IConvergenceStep step) =>
-            new(step.Name, () => step) { Requires = step.Requires ?? [], MayElevate = AllowElevation, Prepare = ForgetFirst };
+        // WHY: The steps start programs of the account, which can start sudo themselves, as Homebrew does.
+        ConvergeSection OfPackages(IConvergenceStep step) => new(step.Name, () => step)
+        {
+            Requires = step.Requires ?? [],
+            MayElevate = AllowElevation,
+            Prepare = async cancellationToken =>
+            {
+                // WHY: The first call covers credentials from before this run, the second one those that the step leaves behind.
+                credentials.ExpectOthers();
+                await credentials.Require(cancellationToken).ConfigureAwait(false);
+                credentials.ExpectOthers();
+            },
+        };
 
         ConvergeSection OfAccount(string name, Func<IConvergenceStep> create, string? platform, params string[] requires) => new(name, create)
         {
             Platform = platform,
             Requires = requires,
-            Prepare = ForgetFirst,
+            Prepare = credentials.Require,
         };
-
-        // WHY: A program that the account can replace, such as podman on PATH, could elevate with the credentials that sudo still has.
-        async Task ForgetFirst(CancellationToken cancellationToken)
-        {
-            if (await Forget(sudo, cancellationToken).ConfigureAwait(false) is { } failure)
-            {
-                throw new InvalidOperationException(failure);
-            }
-        }
     }
 
     private IConvergenceStep HyperVFirewall(WorkstationSteps steps) => Distribution is { } distribution

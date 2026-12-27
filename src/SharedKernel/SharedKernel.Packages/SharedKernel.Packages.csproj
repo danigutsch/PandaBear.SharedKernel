@@ -12,6 +12,10 @@
     <ItemGroup>
         <Compile Include="..\SharedKernel.Workstation\TrustedSource.cs" Link="TrustedSource.cs" />
         <Compile Include="..\SharedKernel.Workstation\TrustedStatus.cs" Link="TrustedStatus.cs" />
+        <Compile Include="..\SharedKernel.Workstation\WindowsTrustedSource.cs" Link="WindowsTrustedSource.cs" />
+        <Compile Include="..\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
     </ItemGroup>
 
     <ItemGroup>

@@ -95,6 +95,37 @@ public sealed class PackagesStepTests
         report.Steps[1].Remaining.ShouldNotBeNull().Reason.ShouldBe(problem);
     }
 
+    [Fact]
+    public async Task A_run_that_denies_elevation_starts_no_sudo_although_the_step_allows_it()
+    {
+        // Arrange
+        using PackageSetupScenario scenario = new("""{"cargo":["example=1.2.3"]}""", """ "prerequisites":{"apt":["snapd"]}""");
+
+        // Act
+        var report = await StepRuns.Apply(allowElevation: false, StepRuns.Idle("externals", static () => { }), await scenario.Step(allowElevation: true));
+
+        // Assert
+        report.Steps[1].Executions.Select(static change => change.Outcome).ShouldBe([ChangeOutcome.ElevationDenied, ChangeOutcome.Applied]);
+        scenario.Host.Commands.ShouldNotContain(static command => command.StartsWith("sudo", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Credentials_that_stay_cached_block_the_next_observation_before_a_program_of_the_account()
+    {
+        // Arrange
+        using PackageSetupScenario scenario = new("""{"cargo":["example=1.2.3"]}""", """ "prerequisites":{"apt":["snapd"]}""");
+        scenario.Host.Failing = "sudo -k";
+
+        // Act
+        var report = await StepRuns.Apply(allowElevation: true, StepRuns.Idle("externals", static () => { }), await scenario.Step());
+
+        // Assert
+        var remaining = report.Steps[1].Remaining.ShouldNotBeNull();
+        remaining.Kind.ShouldBe(ObservationKind.Blocked);
+        remaining.Reason.ShouldNotBeNull().ShouldContain("No program of the account was started, because it could elevate with them.", StringComparison.Ordinal);
+        scenario.Host.Commands.SkipWhile(static command => command != "sudo -k").ShouldNotContain(static command => command.Contains("cargo", StringComparison.Ordinal));
+    }
+
     [LinuxFact]
     [SupportedOSPlatform("linux")]
     public async Task A_file_of_the_repository_that_another_account_can_change_blocks_the_step_before_a_program_runs()

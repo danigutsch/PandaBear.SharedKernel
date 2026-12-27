@@ -27,12 +27,12 @@ internal sealed class VerifiedDocumentScenario : IDisposable
     /// <summary>A rule for two recipients and a document encrypted to exactly them.</summary>
     public static VerifiedDocumentScenario Exact() => Holding(TestRecipients.First, TestRecipients.Second);
 
-    /// <summary>The state of <see cref="Exact"/> with rules that only their owner can change, whatever the umask is.</summary>
+    /// <summary>The state of <see cref="Exact"/> with rules and a document that only their owner can change, whatever the umask is.</summary>
     [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public static VerifiedDocumentScenario OnlyForOwner()
     {
         var scenario = Exact();
-        foreach (var path in new[] { string.Empty, ".config", SecretsConfigurationFile.RelativePath })
+        foreach (var path in new[] { string.Empty, ".config", SecretsConfigurationFile.RelativePath, "secrets", Document })
         {
             File.SetUnixFileMode(scenario.PathOf(path), OwnerOnly);
         }
@@ -83,6 +83,33 @@ internal sealed class VerifiedDocumentScenario : IDisposable
         var token = TestContext.Current.CancellationToken;
         var rules = await SecretsConfigurationFile.Read(trusted.Root, token);
         return await VerifiedSopsDocument.Read(Root, TestRecipients.File(Document), rules, VerifiedSopsDocument.MaxBytes, token);
+    }
+
+    /// <summary>Exchanges the document for a link to it, removes it, empties it, or leaves it.</summary>
+    public void Break(string kind)
+    {
+        var path = PathOf(Document);
+        switch (kind)
+        {
+            case "link":
+                File.Move(path, path + ".moved");
+                File.CreateSymbolicLink(path, path + ".moved");
+                break;
+            case "missing":
+                File.Delete(path);
+                break;
+            case "empty":
+                File.WriteAllText(path, string.Empty);
+                break;
+        }
+    }
+
+    /// <summary>Reads a document that no other account may be able to change.</summary>
+    public async Task<Results.Result<VerifiedSopsDocument>> ReadTrusted(string relativePath = Document, int maxBytes = VerifiedSopsDocument.MaxBytes)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var rules = await SecretsConfigurationFile.Read(Root, token);
+        return await VerifiedSopsDocument.ReadTrusted(Root, TestRecipients.File(relativePath), rules, maxBytes, token);
     }
 
     /// <inheritdoc />

@@ -34,7 +34,8 @@ public static class SecretsConfigurationFile
     /// <summary>
     /// Reads the configuration like <see cref="Read"/> from a file whose rules decide who can read a secret. Only the running account or root may
     /// be able to change the file or a directory above it, up to the root of the file system. Above <paramref name="root"/> a sticky directory,
-    /// such as <c>/tmp</c>, is accepted when the running account owns <paramref name="root"/>. On Windows nothing checks who can change them.
+    /// such as <c>/tmp</c>, is accepted when the running account owns <paramref name="root"/>. On Windows the
+    /// administrators and the system count as root, and the directories above <paramref name="root"/> are not checked.
     /// </summary>
     /// <param name="root">The absolute repository root. Except on Windows, its path must not lead through a symbolic link.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -49,7 +50,7 @@ public static class SecretsConfigurationFile
     public static async Task<SopsCreationRuleSet> ReadTrusted(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Parse(await RepositoryFile.ReadConfiguration(root, RelativePath, $"{RelativePath} decides who can read a secret", cancellationToken).ConfigureAwait(false));
+        return Parse(await RepositoryFile.ReadConfiguration(root, RelativePath, $"{RelativePath} decides who can read a secret", checksWindows: true, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Returns null for an age-only repository without a policy; a present policy must be valid.</summary>

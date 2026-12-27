@@ -248,7 +248,8 @@ every read of a run sees the same repository. `PackageConfigurationEdit.Save` re
 
 On Linux the directories stay open during the read. On macOS they are checked by path, so an exchange between the check and the opening of the
 file is not excluded, and only the file is checked again after it is opened. Access control lists are not read. On Windows only links are
-refused, because nothing there uses `sudo`. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
+refused, because nothing there uses `sudo`. `PackagesConfiguration.ReadTrusted` and `ExternalsConfiguration.ReadTrusted` also require on Windows
+that only the running account, administrators, and the system can change the file, its directory, and the root. The [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#who-may-change-the-repository) has the details.
 
 ## Limits to know
 

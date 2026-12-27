@@ -5,7 +5,8 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Reads a file that decides what an elevated process does. Only the running account, the administrators, and the system may be able to change
-/// it, its directories, and the root of the repository. The directories above the root are not checked.
+/// it, its directories, and the root of the repository. The directories above the root are not checked. SharedKernel.Packages and
+/// SharedKernel.Secrets compile this file too.
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal static class WindowsTrustedSource
@@ -20,19 +21,37 @@ internal static class WindowsTrustedSource
     /// <exception cref="IOException">The file or a directory does not exist or cannot be read.</exception>
     public static async Task<byte[]?> Read(string root, string file, int limit, CancellationToken cancellationToken)
     {
-        WindowsEngineFileAccess access = new();
-        _ = access.CheckAncestor(root, isEnclosed: false);
+        var account = WindowsAccess.CurrentAccount().Value;
+        WindowsAccess.RequireTrustedDirectory(root, account);
         var path = root;
         foreach (var name in file.Split('/')[..^1])
         {
             path = Path.Join(path, name);
-            _ = access.CheckAncestor(path, isEnclosed: false);
+            WindowsAccess.RequireTrustedDirectory(path, account);
         }
 
-        var stream = access.OpenTrusted(Path.Join(root, file));
+        var stream = OpenTrusted(Path.Join(root, file), account);
         await using (stream.ConfigureAwait(false))
         {
             return await BoundedReader.ReadToEnd(stream, limit, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Opens a file that others may read, but only the account, the administrators, and the system can change.</summary>
+    /// <exception cref="InvalidOperationException">Another account can change the file, or it is a link.</exception>
+    private static FileStream OpenTrusted(string path, string account)
+    {
+        FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0);
+        try
+        {
+            return WindowsAccess.Describe(stream.GetAccessControl(), File.GetAttributes(path)).IsTrustedAncestor(account)
+                ? stream
+                : throw new InvalidOperationException($"{path} must be a file that only the account, administrators, and the system can change.");
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
         }
     }
 }

@@ -5,8 +5,9 @@ using SharedKernel.Workstation;
 namespace SharedKernel.Packages;
 
 /// <summary>
-/// Reads the files of a repository that decide what runs through <c>sudo</c>, or who can read a secret. Except on Windows, where nothing checks
-/// it, only the running account or root may be able to change such a file, or a directory from the root of the file system down to it.
+/// Reads the files of a repository that decide what runs through <c>sudo</c>, or who can read a secret. Only the running account or root may be
+/// able to change such a file, or a directory from the root of the file system down to it. On Windows a caller can ask for the rule of
+/// <see cref="WindowsTrustedSource"/>, and nothing checks it otherwise.
 /// SharedKernel.Secrets compiles this file too, so both libraries have the same rule.
 /// </summary>
 internal static class RepositoryFile
@@ -25,21 +26,22 @@ internal static class RepositoryFile
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
     public static async Task<byte[]?> Read(string root, RepositoryPath file, int maxBytes, CancellationToken cancellationToken) =>
-        await Read(root, file, Elevated, maxBytes, cancellationToken).ConfigureAwait(false);
+        await Read(root, file, Elevated, checksWindows: false, maxBytes, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Reads a strict JSON configuration of at most 1 MiB.</summary>
     /// <param name="root">The root of the repository. Except on Windows, its path must not lead through a link.</param>
     /// <param name="path">The path of the file below the root.</param>
     /// <param name="use">What happens with the file, for the message.</param>
+    /// <param name="checksWindows">Whether Windows checks too that no other account can change the file.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">A link is on the path, another account can change the file or a directory, or the file is missing or larger.</exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<byte[]> ReadConfiguration(string root, string path, string use, CancellationToken cancellationToken)
+    public static async Task<byte[]> ReadConfiguration(string root, string path, string use, bool checksWindows, CancellationToken cancellationToken)
     {
         try
         {
-            return await Read(root, RepositoryPath.Parse(path), use, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+            return await Read(root, RepositoryPath.Parse(path), use, checksWindows, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"{path} is larger than 1 MiB.");
         }
         catch (FileNotFoundException exception)
@@ -48,7 +50,19 @@ internal static class RepositoryFile
         }
     }
 
-    private static async Task<byte[]?> Read(string root, RepositoryPath file, string use, int maxBytes, CancellationToken cancellationToken)
+    /// <summary>Reads a file.</summary>
+    /// <param name="root">The root of the repository. Except on Windows, its path must not lead through a link.</param>
+    /// <param name="file">The file below the root.</param>
+    /// <param name="use">What happens with the file, for the message.</param>
+    /// <param name="checksWindows">Whether Windows checks too that no other account can change the file.</param>
+    /// <param name="maxBytes">The largest size in bytes.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The content, or <see langword="null"/> when the file is larger.</returns>
+    /// <exception cref="InvalidOperationException">A link is on the path, or another account can change the file or a directory.</exception>
+    /// <exception cref="FileNotFoundException">The file does not exist.</exception>
+    /// <exception cref="IOException">The file or a directory cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    public static async Task<byte[]?> Read(string root, RepositoryPath file, string use, bool checksWindows, int maxBytes, CancellationToken cancellationToken)
     {
         try
         {
@@ -59,7 +73,9 @@ internal static class RepositoryFile
             }
 
             return OperatingSystem.IsWindows()
-                ? await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false)
+                ? checksWindows
+                    ? await WindowsTrustedSource.Read(root, file.Value, maxBytes, cancellationToken).ConfigureAwait(false)
+                    : await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false)
                 : OperatingSystem.IsLinux()
                     ? await TrustedSource.Read(WithoutLinks(root), file, use, maxBytes, cancellationToken).ConfigureAwait(false)
                     : await UnixTrustedFile.Read(WithoutLinks(root), file, use, maxBytes, cancellationToken).ConfigureAwait(false);

@@ -72,7 +72,7 @@ public sealed class PrivateFilesStep : IConvergenceStep
         {
             try
             {
-                if (await Plan(target, installed => _content.Render([.. _declaration.Files.Where(file => file.Target == target)], installed), cancellationToken).ConfigureAwait(false) is { } change)
+                if (await Plan(target, installed => Render(target, installed), cancellationToken).ConfigureAwait(false) is { } change)
                 {
                     changes.Add(change);
                 }
@@ -90,6 +90,26 @@ public sealed class PrivateFilesStep : IConvergenceStep
 
         return StepGuard.Planned(changes);
     }).ConfigureAwait(false);
+
+    /// <summary>Requires a usable value of the document for every target, without looking at a target or changing one.</summary>
+    /// <exception cref="InvalidOperationException">The document has no usable value for a target. The message names the target and never quotes a value.</exception>
+    internal void RequireValues()
+    {
+        foreach (var target in _declaration.Targets)
+        {
+            try
+            {
+                _ = Render(target, installed: null);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new InvalidOperationException($"{target}: {exception.Message}", exception);
+            }
+        }
+    }
+
+    private ReadOnlyMemory<byte> Render(string target, ReadOnlyMemory<byte>? installed) =>
+        _content.Render([.. _declaration.Files.Where(file => file.Target == target)], installed);
 
     private static HomeDescent Descent(string home, string target) => new(home, RepositoryPath.Parse(target), AllowsGroupWrite: false);
 

@@ -14,7 +14,7 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
+The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
 `hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
@@ -163,16 +163,16 @@ root declare, in this order:
 | 7 | `externals` | `.config/sharedkernel-externals.json` | | Every system |
 | 8 | `packages` | `.config/sharedkernel-packages.json` | `externals` | Every system |
 | 9 | `externals-decoded` | `.config/sharedkernel-externals.json` | `packages` | Every system |
-| 10 | `account` | `account` | `packages` | Linux, as root |
-| 11 | `system-files` | `systemFiles` | `packages` | Linux, as root |
-| 12 | `systemd-dropins` | `systemdDropIns` | `packages` | Linux, as root |
-| 13 | `marker-files` | `markerFiles` | `packages` | Linux, as root |
-| 14 | `cpu-packages` | `cpuPackages` | `packages` | Linux, as root |
-| 15 | `ufw` | `ufw` | `packages` | Linux, as root |
-| 16 | `ssh-listener` | `sshListener` | `wsl-conf`, `packages` | Linux, as root |
-| 17 | `libvirt-network` | `libvirtNetworks` | `packages` | Linux, as root |
-| 18 | `dconf` | `dconf` | `packages` | Linux |
-| 19 | `units` | `userUnits` | `home-files`, `packages` | Linux |
+| 10 | `account` | `account` | `externals-decoded` | Linux, as root |
+| 11 | `system-files` | `systemFiles` | `externals-decoded` | Linux, as root |
+| 12 | `systemd-dropins` | `systemdDropIns` | `externals-decoded` | Linux, as root |
+| 13 | `marker-files` | `markerFiles` | `externals-decoded` | Linux, as root |
+| 14 | `cpu-packages` | `cpuPackages` | `externals-decoded` | Linux, as root |
+| 15 | `ufw` | `ufw` | `externals-decoded` | Linux, as root |
+| 16 | `ssh-listener` | `sshListener` | `wsl-conf`, `externals-decoded` | Linux, as root |
+| 17 | `libvirt-network` | `libvirtNetworks` | `externals-decoded` | Linux, as root |
+| 18 | `dconf` | `dconf` | `externals-decoded` | Linux |
+| 19 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
 | 20 | `engine-server` | `engine.server` | | Linux |
 | 21 | `engine-client` | `engine.client` | | Every system |
 | 22 | `power` | `acPower` | | Windows, elevated |
@@ -186,17 +186,19 @@ After an apply without a failure, `converge` reads every section again. When a l
 it names those sections and exits with 1. The output ends with the outcome of each section, and the highest [exit code](#exit-codes)
 counts.
 
-- `--allow-elevation` allows `sudo` for the steps that run as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
+- `--allow-elevation` allows `sudo` for the steps that run as root, and lets `packages` install apt sources, apt keys, and packages of apt, flatpak,
+  snap, and Nix as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
   blocks each of these steps and still runs the others.
 - `sudo` forgets its credentials before each step that runs as your account, so that no program there can elevate with them, and at the
-  end. An apply can therefore ask for the password again when it reads `ufw` the second time.
+  end. An apply also runs `sudo -k` before it starts `sops`, and before and after each step of the packages, because Homebrew can start `sudo` itself.
+  When `sudo` keeps its credentials, the steps of your account are blocked and `converge` exits with 2. An apply can therefore ask for the password again when it reads `ufw` the second time.
 - `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
 - Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
   refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `home-files` takes its sources from the root. They are your own files, and nothing checks who can change them. What
-  `homeFiles` or `privateFiles` writes must therefore not be a source of `systemFiles` or the `hardening` file of `sshListener` in the same
-  configuration: `system-files` or `ssh-listener` is blocked then, also as its own command.
+  `homeFiles`, `privateFiles`, `sshClient`, or `authorizedKeys` writes must therefore not be a source of `systemFiles` or the `hardening` file of
+  `sshListener` in the same configuration, also not through a link or another spelling: `system-files` or `ssh-listener` is blocked then, also as its own command.
 - `--secrets-root` names the root of the encrypted files, `--identity` the age identity file of an apply, and `--device` this device; see
   [Documents](#documents).
 - Every program that runs as root gets `DEBIAN_FRONTEND=noninteractive`, which `cpu-packages` needs.
@@ -208,23 +210,27 @@ A section of another operating system, or of WSL on another Linux host, is named
 ### Documents
 
 `documents` maps `privateFiles`, `sshClient`, and `authorizedKeys` to an encrypted SOPS file. The rules for its recipients come from
-`.config/sharedkernel-secrets.json` below the same `--secrets-root`, which is the root of the repository without the option. Except on Windows,
-that file must fulfil the same rule about owners and permissions as the configuration of this tool, and its root too.
+`.config/sharedkernel-secrets.json` below the same `--secrets-root`, which is the root of the repository without the option. That file, each
+encrypted file, and every directory from the secrets root down to them must fulfil the same rule about owners and permissions as the
+configuration of this tool, because the recipients of a file do not tell who wrote it. The name of an encrypted file must match `*.sops.*`.
 
 | | `plan` | `apply` |
 | --- | --- | --- |
 | Checks the recipients of each file against its rule | yes | yes |
 | Starts `sops`, and needs `--identity` | never | once for each file |
-| `private-files` | Compares the SHA-256 of the encrypted file and the delivered files with the last delivery | Compares every value |
+| `private-files` | Compares the SHA-256 of the encrypted file, its `member`, and the delivered files with the last delivery | Compares every value |
 | `ssh-client`, `authorized-keys` | `not compared, needs the document` | Compares every value |
 
-- A step that a plan does not compare counts as a difference, so the plan exits with 1. Another `member` in `documents` does not change the
-  SHA-256; run an apply after such a change.
+- A step that a plan does not compare counts as a difference, so the plan exits with 1.
 - An apply checks and decrypts every file, and reads every document, before the first step. When a file has other recipients, the identity does
-  not match, the file changes meanwhile, or a document is not valid, `converge` changes nothing and exits with 2.
+  not match, the file changes meanwhile, or a document is not valid or lacks a value that `privateFiles` declares, `converge` changes nothing and exits with 2.
+- The file of `--identity` must be a regular file of your account that no other account can use, and not a link. On Windows the administrators
+  and the system may have access.
+- `converge` blocks the three steps in an elevated process and starts no `sops` there. Run it without administrator rights.
 - `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device.
-- The decrypted text goes only to the steps, never to an argument, an environment variable, or a temporary file. `converge` overwrites its bytes
-  after the check that follows the apply, also after a failure or a cancellation. No message quotes a value of a document. The .NET runtime can still hold
+- The decrypted text goes only to the steps, never to an argument, an environment variable, or a temporary file. `converge` overwrites
+  the decrypted bytes before the first step, except the document of `privateFiles`, whose bytes it overwrites when the run ends, also after a
+  failure or a cancellation. The parsed hosts and public keys stay in memory until the process ends. No message quotes a value of a document. The .NET runtime can still hold
   copies of single values, as [the library](../../src/SharedKernel/SharedKernel.Secrets/README.md#what-net-cannot-guarantee) describes.
 
 `documents` has no entry for a private key of `engine.client` or for the secret of `wsl health`. Deliver either as a file of `privateFiles`, which
@@ -233,8 +239,8 @@ runs before the engine steps.
 ### Packages
 
 The [release assets](../SharedKernel.Packages.Tool/README.md) and packages take part when their file exists below the root, and both files
-must fulfil the rule about owners and permissions. A failed asset holds back the packages, and with them the later sections that name `packages`
-above. An asset whose content needs `xz` or `bzip2` waits when that program is missing: `externals-decoded` installs it after the
+must fulfil the rule about owners and permissions, also on Windows. A failed asset holds back the packages, and with them the later sections that name `externals-decoded`
+above. These need the last step of the packages that takes part: `externals-decoded` when both files exist, and else `packages` or `externals`. An asset whose content needs `xz` or `bzip2` waits when that program is missing: `externals-decoded` installs it after the
 packages. Without a declared format only the download tells, so `externals` names such an asset too. Changes inside these steps do not depend on each other, so one failure does not stop the others.
 
 ## GitHub CLI bridge

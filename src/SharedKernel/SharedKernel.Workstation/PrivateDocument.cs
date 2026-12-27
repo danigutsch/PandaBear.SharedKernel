@@ -5,7 +5,7 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// A decrypted JSON document whose values a <see cref="PrivateFilesStep"/> delivers. No message of this library quotes it. Disposal clears
-/// its bytes. The runtime can still have copies of single values in memory until the process ends.
+/// its bytes, which the garbage collector never copies. The runtime can still have copies of single values in memory until the process ends.
 /// </summary>
 public sealed class PrivateDocument : IDisposable
 {
@@ -26,7 +26,9 @@ public sealed class PrivateDocument : IDisposable
     /// <exception cref="InvalidOperationException">The text is not such an object. The message never quotes it.</exception>
     public static PrivateDocument Parse(ReadOnlySpan<byte> json)
     {
-        var bytes = json.ToArray();
+        // WHY: The garbage collector does not move a pinned array, so no copy of it stays behind.
+        var bytes = GC.AllocateUninitializedArray<byte>(json.Length, pinned: true);
+        json.CopyTo(bytes);
         try
         {
             var document = JsonDocument.Parse(bytes, Strict);

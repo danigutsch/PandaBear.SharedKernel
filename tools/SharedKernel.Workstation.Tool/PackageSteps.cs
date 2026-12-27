@@ -1,5 +1,4 @@
 using SharedKernel.Convergence;
-using SharedKernel.IO;
 using SharedKernel.Packages;
 
 namespace SharedKernel.Workstation.Tool;
@@ -8,7 +7,7 @@ namespace SharedKernel.Workstation.Tool;
 internal static class PackageSteps
 {
     /// <summary>Reads each package file that the repository has, and returns its steps in their order.</summary>
-    /// <param name="root">The absolute root of the repository.</param>
+    /// <param name="root">The absolute root of the repository, with its links resolved by the caller.</param>
     /// <param name="host">The host.</param>
     /// <param name="client">Downloads the release assets.</param>
     /// <param name="allowElevation">Whether packages may use <c>sudo</c>.</param>
@@ -17,15 +16,14 @@ internal static class PackageSteps
     public static async Task<IReadOnlyList<IConvergenceStep>> Read(
         string root, ToolHost host, HttpClient client, bool allowElevation, CancellationToken cancellationToken)
     {
-        var directory = FilePaths.ResolveLinks(root);
-        var externals = Declares(directory, ExternalsConfiguration.RelativePath)
+        var externals = Declares(root, ExternalsConfiguration.RelativePath)
             ? new ExternalAssetsStep(
-                new ExternalAssetInstaller(client, host.Executables, host.Workstation.RequireHome(), directory),
-                await ExternalsConfiguration.ReadTrusted(directory, cancellationToken).ConfigureAwait(false))
+                new ExternalAssetInstaller(client, host.Executables, host.Workstation.RequireHome(), root),
+                await ExternalsConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false))
             : null;
-        var packages = Declares(directory, PackagesConfiguration.RelativePath)
+        var packages = Declares(root, PackagesConfiguration.RelativePath)
             ? new PackagesStep(
-                new PackageSetup(await PackagesConfiguration.Read(directory, cancellationToken).ConfigureAwait(false), SetupHost(directory, host)),
+                new PackageSetup(await PackagesConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false), SetupHost(root, host)),
                 allowElevation)
             : null;
         return (externals, packages) switch

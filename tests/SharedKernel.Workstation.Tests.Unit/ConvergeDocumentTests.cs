@@ -83,6 +83,25 @@ public sealed class ConvergeDocumentTests
         _documents.Contents.ShouldAllSatisfy(static content => content.ShouldAllSatisfy(static value => value.ShouldBe((byte)0)));
     }
 
+    [LinuxTheory]
+    [InlineData("{}", "The decrypted document has no member token.")]
+    [InlineData("""{ "token": null }""", "The member token of the decrypted document is null.")]
+    [InlineData("""{ "token": 5 }""", "The member token of the decrypted document must be a text that is not empty.")]
+    public async Task A_document_without_a_usable_value_changes_nothing(string document, string problem)
+    {
+        // Arrange
+        using var host = _documents.Host(PrivateFiles, SshClient, HomeFiles);
+        _documents.PrivateFiles = document;
+
+        // Act
+        var exception = await Record.ExceptionAsync(host.Apply);
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe($"The document of privateFiles is not valid: new/token: {problem}");
+        Path.Join(host.Root, ".ssh/config").ShouldNotExistAsFile();
+        host.HomeFile.ShouldNotExistAsFile();
+    }
+
     [LinuxFact]
     public async Task Authorized_keys_of_another_device_are_refused_and_change_nothing()
     {
@@ -136,7 +155,7 @@ public sealed class ConvergeDocumentTests
     [InlineData("failure")]
     [InlineData("cancellation")]
     [InlineData("exception")]
-    public async Task Decrypted_bytes_are_zeroed_after_the_run(string end)
+    public async Task Decrypted_bytes_are_zeroed_before_a_section_without_a_document_runs(string end)
     {
         // Arrange
         using CancellationTokenSource cancellation = new();
@@ -145,7 +164,13 @@ public sealed class ConvergeDocumentTests
         host.Fails = _ => end == "failure";
         host.Running = _ =>
         {
-            cleared.Add(_documents.Contents.Any(static content => content.All(static value => value == 0)));
+            // WHY: sudo -k runs before the documents are read.
+            if (!_documents.Contents.Any())
+            {
+                return;
+            }
+
+            cleared.Add(_documents.Contents.All(static content => content.All(static value => value == 0)));
             if (end == "exception")
             {
                 throw new FormatException(end);
@@ -167,7 +192,7 @@ public sealed class ConvergeDocumentTests
         var type = exception?.GetType();
         type.ShouldBe(end switch { "exception" => typeof(FormatException), "cancellation" => typeof(OperationCanceledException), _ => null });
         cleared.ShouldNotBeEmpty();
-        cleared.ShouldNotContain(true, userMessage: "The sections after the documents ran while the bytes were still needed.");
+        cleared.ShouldNotContain(false, userMessage: "The steps need no bytes once their document is parsed.");
         _documents.Contents.Count().ShouldBe(3);
         _documents.Contents.ShouldAllSatisfy(static content => content.ShouldAllSatisfy(static value => value.ShouldBe((byte)0)));
     }

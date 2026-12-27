@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using SharedKernel.IO;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
@@ -10,7 +10,7 @@ namespace SharedKernel.Workstation.Tool;
 /// Reads the declared SOPS files for a run of <see cref="WorkstationConverge"/>. It checks the recipients of every file, and decrypts only for an
 /// apply.
 /// </summary>
-/// <param name="root">The absolute root of the encrypted files and of the rules for their recipients.</param>
+/// <param name="root">The absolute root of the encrypted files and of the rules for their recipients, with its links resolved by the caller.</param>
 /// <param name="identity">The path of the age identity file, or <see langword="null"/>.</param>
 /// <param name="findSops">Finds the program that decrypts.</param>
 internal sealed class DocumentReader(string root, string? identity, Func<ISopsTool> findSops)
@@ -22,14 +22,12 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     /// <exception cref="InvalidOperationException">A file, its rule, or the identity is refused, or a file changed. No message quotes a decrypted value.</exception>
     public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken cancellationToken)
     {
-        // WHY: The checks below refuse a link, and the user may name the root through one.
-        var directory = FilePaths.ResolveLinks(root);
         var key = apply ? Identity() : null;
-        var rules = await SecretsConfigurationFile.ReadTrusted(directory, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         Dictionary<string, VerifiedSopsDocument> files = new(StringComparer.Ordinal);
         foreach (var file in new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct())
         {
-            files.Add(file, await Verified(directory, file, rules, cancellationToken).ConfigureAwait(false));
+            files.Add(file, await Verified(file, rules, cancellationToken).ConfigureAwait(false));
         }
 
         Dictionary<string, SecretBytes> decrypted = new(StringComparer.Ordinal);
@@ -38,7 +36,7 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
             if (key is not null)
             {
                 await Decrypt(files, decrypted, key, cancellationToken).ConfigureAwait(false);
-                await RequireUnchanged(directory, files, rules, cancellationToken).ConfigureAwait(false);
+                await RequireUnchanged(files, rules, cancellationToken).ConfigureAwait(false);
             }
 
             return Documents(declared, files, decrypted);
@@ -60,7 +58,8 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
         }
 
         var key = AgeIdentityRef.Create(identity);
-        return key.IsSuccess ? key.Value : throw new InvalidOperationException($"--identity: {key.ErrorDetails.Detail}");
+        var problem = key.IsSuccess ? key.Value.AccessProblem() : key.ErrorDetails.Detail;
+        return problem is null ? key.Value! : throw new InvalidOperationException($"--identity: {problem}");
     }
 
     private async Task Decrypt(
@@ -75,12 +74,12 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     }
 
     /// <summary>Refuses a file that no longer has the bytes that were decrypted, because the revision of the delivery names those.</summary>
-    private static async Task RequireUnchanged(
-        string directory, Dictionary<string, VerifiedSopsDocument> files, SopsCreationRuleSet rules, CancellationToken cancellationToken)
+    private async Task RequireUnchanged(
+        Dictionary<string, VerifiedSopsDocument> files, SopsCreationRuleSet rules, CancellationToken cancellationToken)
     {
         foreach (var (file, document) in files)
         {
-            var again = await VerifiedSopsDocument.Read(directory, document.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var again = await VerifiedSopsDocument.ReadTrusted(root, document.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
             if (again.IsFailure || !again.Value.Ciphertext.Span.SequenceEqual(document.Ciphertext.Span))
             {
                 throw new InvalidOperationException($"{file}: The file changed while the documents were decrypted. Run the command again.");
@@ -88,9 +87,9 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
         }
     }
 
-    private static async Task<VerifiedSopsDocument> Verified(string directory, string file, SopsCreationRuleSet rules, CancellationToken cancellationToken) =>
-        Require(await VerifiedSopsDocument.Read(
-            directory, Require(EncryptedFilePath.Create(file)), rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false));
+    private async Task<VerifiedSopsDocument> Verified(string file, SopsCreationRuleSet rules, CancellationToken cancellationToken) =>
+        Require(await VerifiedSopsDocument.ReadTrusted(
+            root, Require(EncryptedFilePath.Create(file)), rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false));
 
     private static ConvergeDocuments Documents(
         DocumentsDeclaration declared, Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> decrypted)
@@ -118,11 +117,18 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
                 return null;
             }
 
-            var revision = Convert.ToHexStringLower(SHA256.HashData(files[entry.File].Ciphertext.Span));
+            var revision = Revision(files[entry.File].Ciphertext.Span, entry.Member);
             var document = decrypted.TryGetValue(entry.File, out var text) ? new ConvergeDocument(revision, Content(entry, text)) : new ConvergeDocument(revision);
             created.Add(document);
             return document;
         }
+    }
+
+    /// <summary>Names a delivery by the SHA-256 of the encrypted file, and by the member too when only that is delivered.</summary>
+    private static string Revision(ReadOnlySpan<byte> ciphertext, string? member)
+    {
+        var file = SHA256.HashData(ciphertext);
+        return Convert.ToHexStringLower(member is null ? file : SHA256.HashData([.. file, .. Encoding.UTF8.GetBytes(member)]));
     }
 
     private static ReadOnlySpan<byte> Content(DocumentDeclaration entry, SecretBytes text) => entry.Member is not { } member

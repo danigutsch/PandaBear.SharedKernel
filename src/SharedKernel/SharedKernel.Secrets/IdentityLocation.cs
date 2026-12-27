@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using SharedKernel.IO;
+using SharedKernel.Workstation;
 
 namespace SharedKernel.Secrets;
 
@@ -69,6 +70,38 @@ internal static class IdentityLocation
             { Type: not UnixFileType.Directory } => $"{directory}: is not a directory",
             var status => AccessProblem(directory, status),
         };
+    }
+
+    /// <summary>Returns why the file at <paramref name="path"/> is missing or not private on this platform, or <see langword="null"/>. It does not read the file.</summary>
+    public static string? PrivacyProblem(string path)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return WindowsProblem(path);
+            }
+
+            return Status(path) is { } status ? FileProblem(path, status) : $"{path}: does not exist";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return $"{path}: cannot be examined";
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string? WindowsProblem(string path)
+    {
+        FileInfo file = new(path);
+        if (!file.Exists)
+        {
+            return Directory.Exists(path) ? $"{path}: is not a regular file" : $"{path}: does not exist";
+        }
+
+        return WindowsAccess.Describe(file.GetAccessControl(), file.Attributes).IsClosedToOthers(WindowsAccess.CurrentAccount().Value)
+            ? null
+            : $"{path}: must belong to your account, must not be a link, and must give only your account, administrators, and the system access";
     }
 
     /// <summary>Returns why the entry at <paramref name="path"/> is not a private regular file, or <see langword="null"/> when it is one.</summary>

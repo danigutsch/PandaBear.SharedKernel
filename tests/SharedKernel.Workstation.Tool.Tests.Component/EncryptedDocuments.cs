@@ -33,6 +33,9 @@ internal sealed class EncryptedDocuments
     /// <summary>The file with the authorized keys.</summary>
     public const string Keys = "hosts/example-keys.sops.json";
 
+    /// <summary>The content of the identity file.</summary>
+    public const string IdentityText = "a synthetic identity";
+
     private const string KeysMember = "keys";
 
     private readonly WorkstationHarness _harness;
@@ -47,6 +50,11 @@ internal sealed class EncryptedDocuments
         _directory = directory;
         Sops = new FakeSopsTool(Decrypt);
         harness.FindSops = () => Sops;
+        harness.Write("identity.txt", IdentityText);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(IdentityFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
         Write(
             SecretsConfigurationFile.RelativePath,
             $$"""{ "version": 1, "creationRules": [{ "pathRegex": "^hosts/", "recipients": ["{{TestRecipients.First}}", "{{TestRecipients.Second}}"], "minimumRecipients": 2 }] }""");
@@ -72,7 +80,10 @@ internal sealed class EncryptedDocuments
     public Action Decrypting { get; set; } = static () => { };
 
     /// <summary>Gets the option that names the identity file.</summary>
-    public string[] Identity => ["--identity", Path.Join(_harness.Root, "identity.txt")];
+    public string[] Identity => ["--identity", IdentityFile];
+
+    /// <summary>Gets the identity file, which only its owner can use.</summary>
+    public string IdentityFile => Path.Join(_harness.Root, "identity.txt");
 
     /// <summary>Writes a file below the root of the encrypted files.</summary>
     public void Write(string path, string content) => _harness.Write(Path.Join(_directory, path), content);
@@ -100,9 +111,34 @@ internal sealed class EncryptedDocuments
             case "member":
                 HostsText = $$"""{ "applications": { "sshHosts": "{{Secret}}" } }""";
                 break;
-            default:
-                HostsText = $$"""{ "applications": {}, "sshHosts": { "version": 1, "hosts": "{{Secret}}" } }""";
+            case "no-value":
+                HostsText = HostsText.Replace("\"token\"", "\"other\"", StringComparison.Ordinal);
                 break;
+            default:
+                HostsText = $$"""{ "applications": { "token": "{{Secret}}" }, "sshHosts": { "version": 1, "hosts": "{{Secret}}" } }""";
+                break;
+        }
+    }
+
+    /// <summary>Makes the identity file one that is not a private file.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public void BreakIdentity(string kind)
+    {
+        if (kind == "shared")
+        {
+            File.SetUnixFileMode(IdentityFile, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+            return;
+        }
+
+        var moved = IdentityFile + ".moved";
+        File.Move(IdentityFile, moved);
+        if (kind == "link")
+        {
+            _ = File.CreateSymbolicLink(IdentityFile, moved);
+        }
+        else if (kind == "directory")
+        {
+            _ = Directory.CreateDirectory(IdentityFile);
         }
     }
 
