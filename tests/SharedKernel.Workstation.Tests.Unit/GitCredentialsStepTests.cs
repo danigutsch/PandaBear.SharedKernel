@@ -84,7 +84,7 @@ public sealed class GitCredentialsStepTests
         var plan = await StepRun.Plan(scenario.Step());
 
         // Assert
-        plan.Reason.ShouldBe("Git has no credential helper for https://forge.example.invalid, so it would keep nothing. Give the account one first, such as with homeFiles.git.credential.");
+        plan.Reason.ShouldBe("Git has no credential helper for https://forge.example.invalid, so it would keep nothing. Give the account one first, such as with homeFiles.git.credentials.");
     }
 
     [UnixTheory]

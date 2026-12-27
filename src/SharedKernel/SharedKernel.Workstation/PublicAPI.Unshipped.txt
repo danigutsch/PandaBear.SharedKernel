@@ -138,9 +138,9 @@ SharedKernel.Workstation.GitCredentialDeclaration.GitCredentialDeclaration(strin
 SharedKernel.Workstation.GitCredentialDeclaration.Helper.get -> string!
 SharedKernel.Workstation.GitCredentialDeclaration.Reset.get -> string!
 SharedKernel.Workstation.GitDeclaration
-SharedKernel.Workstation.GitDeclaration.Credential.get -> SharedKernel.Workstation.GitCredentialDeclaration?
+SharedKernel.Workstation.GitDeclaration.Credentials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.GitCredentialDeclaration!>!
 SharedKernel.Workstation.GitDeclaration.Defaults.get -> string?
-SharedKernel.Workstation.GitDeclaration.GitDeclaration(string! recovery, string? defaults = null, string? identity = null, SharedKernel.Workstation.GitCredentialDeclaration? credential = null, System.Collections.Generic.IReadOnlyList<string!>? signingKeys = null, int keptVersions = 10) -> void
+SharedKernel.Workstation.GitDeclaration.GitDeclaration(string! recovery, string? defaults = null, string? identity = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.GitCredentialDeclaration!>? credentials = null, System.Collections.Generic.IReadOnlyList<string!>? signingKeys = null, int keptVersions = 10) -> void
 SharedKernel.Workstation.GitDeclaration.KeptVersions.get -> int
 SharedKernel.Workstation.GitDeclaration.Identity.get -> string?
 SharedKernel.Workstation.GitDeclaration.Recovery.get -> string!

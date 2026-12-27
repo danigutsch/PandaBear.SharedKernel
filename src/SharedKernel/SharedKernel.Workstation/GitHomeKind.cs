@@ -54,12 +54,13 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
         var body = original[mark..];
         body = await _includes.Without(body, declaration.Defaults!, cancellationToken).ConfigureAwait(false);
         var global = RepositoryPath.Parse(context.File.Target).ResolveUnder(context.Home);
-        var placement = GitHelperPlacement.None;
-        if (declaration.Credential is { } credential)
+        List<(GitCredentialDeclaration Credential, GitHelperPlacement Placement)> helpers = [];
+        foreach (var credential in declaration.Credentials)
         {
             body = await _includes.Without(body, credential.Helper, cancellationToken).ConfigureAwait(false);
             body = await _includes.Without(body, credential.Reset, cancellationToken).ConfigureAwait(false);
-            placement = await new GitHelperOrder(git, credential, note).Decide(global, cancellationToken).ConfigureAwait(false);
+            var order = new GitHelperOrder(git, credential, declaration.CredentialFiles, note);
+            helpers.Add((credential, await order.Decide(global, cancellationToken).ConfigureAwait(false)));
         }
 
         if (!await IncludesIdentity(body, global, cancellationToken).ConfigureAwait(false))
@@ -67,18 +68,24 @@ internal sealed class GitHomeKind(GitProgram git, GitDeclaration declaration, Ac
             body = GitText.IncludeIdentity(body, GitIncludes.Directive(declaration.Identity!), declaration.SigningKeys);
         }
 
-        if (placement == GitHelperPlacement.AfterUser)
+        foreach (var (credential, placement) in helpers)
         {
-            body = await _includes.Append(body, declaration.Credential!.Reset, cancellationToken).ConfigureAwait(false);
+            if (placement == GitHelperPlacement.AfterUser)
+            {
+                body = await _includes.Append(body, credential.Reset, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (placement != GitHelperPlacement.None)
+            {
+                body = await _includes.Append(body, credential.Helper, cancellationToken).ConfigureAwait(false);
+            }
         }
 
-        if (placement != GitHelperPlacement.None)
-        {
-            body = await _includes.Append(body, declaration.Credential!.Helper, cancellationToken).ConfigureAwait(false);
-        }
-
-        byte[] reset = placement == GitHelperPlacement.BeforeUser ? GitIncludes.Directive(declaration.Credential!.Reset) : [];
-        byte[] result = [.. original.AsSpan(0, mark), .. GitIncludes.Directive(declaration.Defaults!), .. reset, .. body];
+        byte[] resets =
+        [
+            .. helpers.Where(static helper => helper.Placement == GitHelperPlacement.BeforeUser).SelectMany(static helper => GitIncludes.Directive(helper.Credential.Reset)),
+        ];
+        byte[] result = [.. original.AsSpan(0, mark), .. GitIncludes.Directive(declaration.Defaults!), .. resets, .. body];
         await RequireReadable(result.AsMemory(mark), cancellationToken).ConfigureAwait(false);
         return result;
     }

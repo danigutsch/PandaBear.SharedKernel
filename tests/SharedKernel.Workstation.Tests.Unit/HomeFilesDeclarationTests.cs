@@ -59,19 +59,19 @@ public sealed class HomeFilesDeclarationTests
     [InlineData(".recovery", "a b", null, null, null, null, "git.defaults must be a path below the home directory")]
     [InlineData(".recovery", "../a", null, null, null, null, "git.defaults must be a path below the home directory")]
     [InlineData(".recovery", "a", "a", null, null, null, "git.identity must be a path below the home directory")]
-    [InlineData(".recovery", "a", "b", "http://git.example.invalid", "c", null, "git.credential.address must be https://")]
-    [InlineData(".recovery", "a", "b", "https://git.example.invalid/", "c", null, "git.credential.address must be https://")]
-    [InlineData(".recovery", "a", "b", "https://one@git.example.invalid", "c", null, "git.credential.address must be https://")]
-    [InlineData(".recovery", "a", "b", "https://Git.example.invalid", "c", null, "git.credential.address must be https://")]
-    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "c\"", null, "git.credential.helper must be a path below the home directory")]
-    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "reset", null, "git.credential.reset must be a path below the home directory")]
+    [InlineData(".recovery", "a", "b", "http://git.example.invalid", "c", null, "git.credentials[0].address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid/", "c", null, "git.credentials[0].address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://one@git.example.invalid", "c", null, "git.credentials[0].address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://Git.example.invalid", "c", null, "git.credentials[0].address must be https://")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "c\"", null, "git.credentials[0].helper must be a path below the home directory")]
+    [InlineData(".recovery", "a", "b", "https://git.example.invalid", "reset", null, "git.credentials[0].reset must be a path below the home directory")]
     [InlineData(".recovery", "a", "b", null, null, "/etc/key.pub", "git.signingKeys[0] must be a path that starts with ~/")]
     [InlineData(".recovery", "a", "b", null, null, "~/../key.pub", "git.signingKeys[0] must be a path that starts with ~/")]
     public void Git_settings_that_are_not_usable_are_refused(
         string recovery, string? defaults, string? identity, string? address, string? helper, string? key, string expected)
     {
         // Arrange
-        var credential = address is null ? null : new GitCredentialDeclaration(address, helper!, "reset");
+        GitCredentialDeclaration[]? credential = address is null ? null : [new GitCredentialDeclaration(address, helper!, "reset")];
         HomeFilesDeclaration declaration = new([], git: new GitDeclaration(recovery, defaults, identity, credential, key is null ? null : [key]));
 
         // Act
@@ -87,7 +87,7 @@ public sealed class HomeFilesDeclarationTests
     [InlineData("git-home", ".config/git/config", null, "identity", "files[0] of the kind git-home needs git.defaults and git.identity.")]
     [InlineData("git-home", ".config/git/config", "defaults", null, "files[0] of the kind git-home needs git.defaults and git.identity.")]
     [InlineData("git-home", ".config/git/config", "defaults", "identity", "files[0] of the kind git-home includes defaults, which no file installs.")]
-    [InlineData("git-credential", "helper", "defaults", "identity", "files[0] of the kind git-credential must have the target of git.credential.helper.")]
+    [InlineData("git-credential", "helper", "defaults", "identity", "files[0] of the kind git-credential must have the target of the helper of an entry of git.credentials.")]
     public void A_git_file_without_what_its_kind_needs_is_refused(string kind, string target, string? defaults, string? identity, string expected)
     {
         // Arrange
@@ -181,5 +181,24 @@ public sealed class HomeFilesDeclarationTests
 
         // Assert
         problem.ShouldBe("files names a/b as a target and as the directory of a/b/c/d.");
+    }
+
+    [Theory]
+    [InlineData("https://git.example.invalid", "c", "d", "git.credentials names https://git.example.invalid more than once.")]
+    [InlineData("https://forge.example.invalid", "a", "d", "git.credentials[1] must have a helper and a reset that no other entry has.")]
+    [InlineData("https://forge.example.invalid", "c", "b", "git.credentials[1] must have a helper and a reset that no other entry has.")]
+    [InlineData("https://forge.example.invalid", "b", "c", "git.credentials[1] must have a helper and a reset that no other entry has.")]
+    public void Two_credential_helpers_need_addresses_and_files_of_their_own(string address, string helper, string reset, string expected)
+    {
+        // Arrange
+        HomeFilesDeclaration declaration = new(
+            [],
+            git: new GitDeclaration(".recovery", credentials: [new GitCredentialDeclaration("https://git.example.invalid", "a", "b"), new GitCredentialDeclaration(address, helper, reset)]));
+
+        // Act
+        var problem = declaration.Problem;
+
+        // Assert
+        problem.ShouldBe(expected);
     }
 }

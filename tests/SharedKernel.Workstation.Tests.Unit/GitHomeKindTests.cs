@@ -25,6 +25,23 @@ public sealed class GitHomeKindTests
     }
 
     [UnixFact]
+    public async Task Each_of_two_addresses_gets_its_own_managed_helper_and_a_second_run_changes_nothing()
+    {
+        // Arrange
+        using GitScenario git = new();
+
+        // Act
+        var step = await git.ApplyTwoHelpers();
+
+        // Assert
+        git.Installed().ShouldBe(DefaultsInclude + IdentityInclude + ResetInclude + HelperInclude + OtherIncludes);
+        await git.ShouldAskFirst(Address, "managed");
+        await git.ShouldAskFirst(OtherAddress, "other");
+        await StepRun.ShouldBeSatisfied(step);
+        step.Notes.ShouldBeEmpty();
+    }
+
+    [UnixFact]
     public async Task Without_a_declared_credential_no_helper_is_included()
     {
         // Arrange

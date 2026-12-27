@@ -35,7 +35,7 @@ public sealed class WorkstationConfigurationTests
                   "recovery": ".example-recovery",
                   "defaults": "defaults",
                   "identity": "identity",
-                  "credential": { "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" },
+                  "credentials": [{ "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" }],
                   "signingKeys": ["~/.ssh/id_example.pub"]
                 }
               },
@@ -104,7 +104,7 @@ public sealed class WorkstationConfigurationTests
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
         configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
         configuration.SystemFiles!.UpdateDconf.ShouldBeTrue();
-        configuration.HomeFiles.Git!.Credential!.Reset.ShouldBe("reset");
+        configuration.HomeFiles.Git!.Credentials.ShouldHaveSingleItem().Reset.ShouldBe("reset");
         configuration.HomeFiles.Git.SigningKeys.ShouldBe(["~/.ssh/id_example.pub"]);
         configuration.PrivateFiles!.Files[1].Name.ShouldBe("token");
         configuration.GitCredentials!.Credentials[0].Address.ShouldBe("https://forge.example.invalid:8443");

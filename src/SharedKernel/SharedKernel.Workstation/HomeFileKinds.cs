@@ -72,10 +72,10 @@ internal static class HomeFileKinds
         rules[GitHome] = new(new GitHomeKind(program, git, note), HomeFileAccess.OwnerOnly, UsesGitLock: true);
         rules[GitTemplate] = new(new GitTemplateKind(program, git, variables), HomeFileAccess.OwnerOnly, UsesGitLock: true);
         rules[GitInclude] = new(new GitIncludeKind(program), HomeFileAccess.OwnerOnly, UsesGitLock: true);
-        if (git.Credential is { } credential)
+        if (git.Credentials.Count != 0)
         {
             var targets = files.Select(static file => file.Target).ToHashSet(StringComparer.Ordinal);
-            rules[GitCredential] = new(new GitCredentialKind(program, credential, targets), HomeFileAccess.Readable);
+            rules[GitCredential] = new(new GitCredentialKind(program, git.Credentials, targets), HomeFileAccess.Readable);
         }
     }
 }

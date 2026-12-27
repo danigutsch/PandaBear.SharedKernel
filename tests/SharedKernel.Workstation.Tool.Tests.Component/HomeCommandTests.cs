@@ -80,7 +80,7 @@ public sealed class HomeCommandTests
                 "recovery": ".example-recovery",
                 "defaults": "defaults",
                 "identity": "identity",
-                "credential": { "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" }
+                "credentials": [{ "address": "https://git.example.invalid", "helper": "helper", "reset": "reset" }]
               }
             }
             """);
