@@ -62,8 +62,18 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets what checks that a guest accepts a connection.</summary>
     public Func<Task> ProbeGuest { get; set; } = static () => Task.CompletedTask;
 
+    /// <summary>Gets or sets what runs a program with content on its standard input. A run that starts one fails the test without a value.</summary>
+    public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; set; } =
+        static (_, _, _) => throw new InvalidOperationException("The host sends nothing.");
+
+    /// <summary>Gets or sets what runs the programs that change the host without a limit, which is <see cref="Runner"/> without a value.</summary>
+    public IProcessRunner? UnlimitedRunner { get; set; }
+
     /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
     public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
+
+    /// <summary>Gets or sets the command line that starts the tool again.</summary>
+    public IReadOnlyList<string> Self { get; set; } = ["/example/workstation"];
 
     /// <summary>Gets the programs of the declared packages. None is installed without a value.</summary>
     public ExecutableMap Executables { get; } = new();
@@ -198,7 +208,7 @@ internal sealed class WorkstationHarness : IDisposable
         Workstation = new WorkstationHost
         {
             Observer = Runner,
-            Changer = Runner,
+            Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows,
             IsWindows = IsWindows,
             IsElevated = IsElevated,
@@ -211,6 +221,7 @@ internal sealed class WorkstationHarness : IDisposable
             SystemRoot = _root.Path,
             InterfaceAddresses = name => InterfaceAddresses(name),
             ProbeGuest = async (_, _, _, _) => await ProbeGuest(),
+            SendInput = async (startInfo, input, cancellationToken) => await SendInput(startInfo, input, cancellationToken),
         },
         OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
         InputLimit = InputLimit,
@@ -219,8 +230,9 @@ internal sealed class WorkstationHarness : IDisposable
         FindSops = () => FindSops(),
         Executables = Executables,
         PackageObserver = Runner,
+        GuestChanger = Runner,
         OpenOutput = () => OutputStream,
-        Self = ["/example/workstation"],
+        Self = Self,
         GitHubHandler = GitHubHandler,
     };
 }

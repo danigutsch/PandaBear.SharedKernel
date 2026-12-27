@@ -5,7 +5,7 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Runs commands in the guest with a time limit. The guest decides how long its commands take and what they answer, so a command without an answer
-/// must not hold a run, and what it answers is not trusted.
+/// must not hold a run, an answer that is too long counts as none, and what it answers is not trusted.
 /// </summary>
 /// <param name="run">What the steps share.</param>
 internal sealed class GuestShell(GuestRun run)
@@ -44,9 +44,8 @@ internal sealed class GuestShell(GuestRun run)
         {
             return null;
         }
-        catch (Exception exception) when (exception is AggregateException or TimeoutException)
+        catch (TimeoutException)
         {
-            // WHY: The runner reports a program of root that it cannot end as an AggregateException.
             cancellationToken.ThrowIfCancellationRequested();
             return null;
         }

@@ -14,7 +14,29 @@ internal sealed class IncusClient(GuestPrograms programs)
     /// <param name="arguments">The arguments.</param>
     /// <param name="cancellationToken">Cancels the run before it starts.</param>
     public async Task Run(string action, string[] arguments, CancellationToken cancellationToken) =>
-        _ = await programs.Run(action, [Program, .. arguments], cancellationToken).ConfigureAwait(false);
+        await programs.Run(action, [Program, .. arguments], cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Sets the cloud-init data of a guest on standard input, because every account of the host can read the arguments of a program.</summary>
+    /// <param name="guest">The name of the guest.</param>
+    /// <param name="content">The data.</param>
+    /// <param name="runtimeDirectory">The private runtime directory of the account.</param>
+    /// <param name="cancellationToken">Cancels the run before it starts.</param>
+    /// <exception cref="InvalidOperationException">The program failed, or the directory is not for the account only.</exception>
+    /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
+    public async Task SetCloudInit(string guest, string content, string? runtimeDirectory, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            throw new PlatformNotSupportedException("This change needs Linux.");
+        }
+
+        const string Script = $"exec {Program} config set \"$1\" cloud-init.user-data - < \"$2\"";
+        await GuestStaging.Use(
+            runtimeDirectory,
+            TemplateText.Utf8.GetBytes(content),
+            async file => await programs.Run("incus config", ["/usr/bin/sh", "-c", Script, "sh", guest, file], cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>Reports whether a list of the REST API, which answers with the paths of its objects, names an object.</summary>
     /// <param name="endpoint">The list, such as <c>/1.0/networks</c>.</param>

@@ -35,14 +35,20 @@ internal interface IGuestProvider
     /// <summary>Returns the address of the bridge with its prefix, or <see langword="null"/> when there is no bridge.</summary>
     Task<string?> BridgeAddress(CancellationToken cancellationToken);
 
+    /// <summary>Returns how a present bridge differs from a new one in what isolates the guest, or <see langword="null"/>.</summary>
+    Task<string?> BridgeProblem(CancellationToken cancellationToken);
+
     /// <summary>Returns why the provider cannot choose a range for a new bridge, or <see langword="null"/>.</summary>
     string? RangeProblem(HostRoutes routes);
 
-    /// <summary>Creates the bridge without address translation, IPv6, or a name server, at the declared address or at one that the provider chooses.</summary>
+    /// <summary>Creates the bridge without address translation, routing, IPv6, or a name server, at the declared address or at one that the provider chooses.</summary>
     Task CreateBridge(CancellationToken cancellationToken);
 
     /// <summary>Returns the changes after which the guest reaches only the proxy, and only the host reaches the SSH server of the guest.</summary>
     Task<IReadOnlyList<PlannedChange>> PlanRules(GuestNetwork network, CancellationToken cancellationToken);
+
+    /// <summary>Gets what the user should know about the image before the guest is created, or <see langword="null"/>.</summary>
+    string? ImageNote { get; }
 
     /// <summary>Returns the guest.</summary>
     Task<GuestMachine> Machine(CancellationToken cancellationToken);

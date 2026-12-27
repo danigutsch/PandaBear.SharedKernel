@@ -8,17 +8,19 @@ namespace SharedKernel.Workstation;
 /// <param name="guest">The guest.</param>
 /// <param name="settings">What only Incus needs.</param>
 /// <param name="programs">Runs the programs.</param>
-internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings settings, GuestPrograms programs) : IGuestProvider
+/// <param name="runtimeDirectory">The private runtime directory of the account.</param>
+internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings settings, GuestPrograms programs, string? runtimeDirectory) : IGuestProvider
 {
     private const string Pools = "/1.0/storage-pools";
     private const string Networks = "/1.0/networks";
     private const string AccessLists = "/1.0/network-acls";
     private const string Instances = "/1.0/instances";
-    private const string AddressKey = "ipv4.address";
+    private const string AddressKey = IncusIsolation.AddressKey;
     private const string ProtectionKey = "security.protection.delete";
-    private const string Device = "eth0";
+    private const string Device = IncusIsolation.Device;
 
     private readonly IncusClient _client = new(programs);
+    private readonly IncusIsolation _isolation = new(guest.Network.Bridge, settings.Acl);
 
     /// <inheritdoc />
     public string Title => "Incus";
@@ -32,6 +34,11 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
     /// <inheritdoc />
     public string DeleteAdvice =>
         $"Run 'sudo incus config set {guest.Name} {ProtectionKey}=false' and 'sudo incus delete --force {guest.Name}', which keep the persistent volume.";
+
+    /// <inheritdoc />
+    public string? ImageNote => settings.Fingerprint is null
+        ? $"guestVm.incus.fingerprint is not declared, so the server of {settings.Image} decides which image the guest gets. Declare the SHA-256 of an image to pin it."
+        : null;
 
     private string PersistentVolume => guest.Name + "-persist";
 
@@ -54,15 +61,19 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
     /// <inheritdoc />
     public async Task<string?> BridgeAddress(CancellationToken cancellationToken) =>
         await _client.Lists(Networks, guest.Network.Bridge, cancellationToken).ConfigureAwait(false)
-            ? await _client.Query($"{Networks}/{guest.Network.Bridge}", static network => Text(network.GetProperty("config"), AddressKey), cancellationToken).ConfigureAwait(false)
+            ? await _client.Query($"{Networks}/{guest.Network.Bridge}", static network => IncusIsolation.Text(network.GetProperty("config"), AddressKey), cancellationToken).ConfigureAwait(false)
             : null;
+
+    /// <inheritdoc />
+    public async Task<string?> BridgeProblem(CancellationToken cancellationToken) =>
+        await _client.Query($"{Networks}/{guest.Network.Bridge}", network => _isolation.BridgeProblem(network.GetProperty("config")), cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Names a route that contains every range that Incus chooses from, <c>10.x.y.0/24</c>. Incus takes a range inside any route as used, except for
-    /// a route whose network is <c>0.0.0.0</c>.
+    /// a route whose network is <c>0.0.0.0</c>, and reads only the main table.
     /// </summary>
     public string? RangeProblem(HostRoutes routes) => routes.Routes
-        .Where(static route => route.Range is { Prefix: > 0 and <= 8, Address: not 0 } && route.Range.Overlaps(new Ipv4Range(10u << 24, 8)))
+        .Where(static route => route.IsInMainTable && route.Range is { Prefix: > 0 and <= 8, Address: not 0 } && route.Range.Overlaps(new Ipv4Range(10u << 24, 8)))
         .Select(route => NoRange($"the route {route.Destination} on {route.Device}"))
         .FirstOrDefault();
 
@@ -71,7 +82,8 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
     {
         string[] command =
         [
-            "network", "create", guest.Network.Bridge, $"{AddressKey}={guest.Network.Address ?? "auto"}", "ipv4.nat=false", "ipv6.address=none", "raw.dnsmasq=port=0",
+            "network", "create", guest.Network.Bridge, $"{AddressKey}={guest.Network.Address ?? "auto"}",
+            .. IncusIsolation.BridgeSettings,
         ];
         try
         {
@@ -129,15 +141,13 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
             "config", "set", guest.Name, string.Create(CultureInfo.InvariantCulture, $"limits.cpu={guest.Cpus}"), "limits.memory=" + guest.Memory,
             "security.secureboot=true", "security.guestapi=false",
         ]).ConfigureAwait(false);
-        await Step(["config", "set", guest.Name, "cloud-init.user-data=" + cloudInit]).ConfigureAwait(false);
+        await _client.SetCloudInit(guest.Name, cloudInit, runtimeDirectory, cancellationToken).ConfigureAwait(false);
 
         // WHY: Without the interface for guests, cloud-init can read its data only from a disk.
         await Step(["config", "device", "add", guest.Name, "cloud-init", "disk", "source=cloud-init:config"]).ConfigureAwait(false);
         await Step(
         [
-            "config", "device", "add", guest.Name, Device, "nic", "network=" + guest.Network.Bridge, "name=" + Device, $"{AddressKey}={network.GuestAddress}",
-            "security.mac_filtering=true", "security.ipv4_filtering=true", "security.ipv6_filtering=true", "security.acls=" + settings.Acl,
-            "security.acls.default.egress.action=reject", "security.acls.default.ingress.action=reject",
+            "config", "device", "add", guest.Name, Device, "nic", .. _isolation.DeviceSettings(network.GuestAddress),
         ]).ConfigureAwait(false);
         await Step(["config", "device", "add", guest.Name, "persist", "disk", "pool=" + settings.Pool, "source=" + PersistentVolume, "path=" + guest.Storage.PersistentMount])
             .ConfigureAwait(false);
@@ -156,19 +166,16 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
     /// <inheritdoc />
     public string[] InGuest(params string[] command) => [IncusClient.Program, "exec", guest.Name, "--", .. command];
 
-    private static string Text(JsonElement values, string key) =>
-        values.TryGetProperty(key, out var value) ? value.GetString() ?? string.Empty : string.Empty;
-
-    private static GuestMachine Read(JsonElement instance)
+    private GuestMachine Read(JsonElement instance)
     {
         var state = instance.GetProperty("status").GetString() switch
         {
-            _ when Text(instance.GetProperty("config"), ProtectionKey) != "true" => GuestState.Incomplete,
+            _ when IncusIsolation.Text(instance.GetProperty("config"), ProtectionKey) != "true" => GuestState.Incomplete,
             "Running" or "Ready" => GuestState.Running,
             _ => GuestState.Stopped,
         };
-        var address = instance.GetProperty("devices").TryGetProperty(Device, out var device) ? Text(device, AddressKey) : string.Empty;
-        return new GuestMachine(state, address);
+        var address = instance.GetProperty("devices").TryGetProperty(Device, out var device) ? IncusIsolation.Text(device, AddressKey) : string.Empty;
+        return new GuestMachine(state, address, _isolation.GuestProblem(instance));
     }
 
     private string NoRange(string cause) =>
@@ -182,7 +189,7 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
             return;
         }
 
-        var used = await _client.Query($"{Instances}/{guest.Name}", static instance => Text(instance.GetProperty("config"), "volatile.base_image"), cancellationToken)
+        var used = await _client.Query($"{Instances}/{guest.Name}", static instance => IncusIsolation.Text(instance.GetProperty("config"), "volatile.base_image"), cancellationToken)
             .ConfigureAwait(false);
         if (used != settings.Fingerprint)
         {

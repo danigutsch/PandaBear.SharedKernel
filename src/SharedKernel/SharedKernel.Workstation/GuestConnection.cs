@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
-using System.Text;
 
 namespace SharedKernel.Workstation;
 
@@ -35,8 +34,8 @@ public sealed class GuestConnection
         IsDevice(device)
         && Ipv4Range.TryParse(address, out _)
         && IPAddress.TryParse(address, out var target)
+        && port is not ['0', ..]
         && ushort.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-        && number > 0
             ? new GuestConnection(device!, target, number)
             : null;
 
@@ -45,26 +44,35 @@ public sealed class GuestConnection
     /// <param name="output">Receives what the guest sends.</param>
     /// <param name="cancellationToken">Cancels the connection attempt and the relay.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="IOException">The guest cannot be reached through the device.</exception>
+    /// <exception cref="IOException">The guest does not answer through the device. A later attempt may pass.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The device does not have exactly one IPv4 network, the address is not in it, or the host does not allow the connection.
+    /// </exception>
     /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
     public async Task Relay(Stream input, Stream output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
-        using var socket = await Open(cancellationToken).ConfigureAwait(false);
+        using var socket = await Open(GuestInterfaces.Addresses, cancellationToken).ConfigureAwait(false);
         await Copy(input, output, socket, Grace, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Connects a socket that the kernel keeps on the device.</summary>
-    /// <exception cref="IOException">The guest cannot be reached through the device.</exception>
+    /// <param name="addresses">Returns the IPv4 addresses of a device with their prefixes.</param>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <exception cref="IOException">The guest does not answer through the device. A later attempt may pass.</exception>
+    /// <exception cref="InvalidOperationException">The address is not in the one network of the device, or the host does not allow the connection.</exception>
     /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
-    internal async Task<Socket> Open(CancellationToken cancellationToken)
+    internal async Task<Socket> Open(Func<string, IReadOnlyList<string>> addresses, CancellationToken cancellationToken)
     {
-        const int SocketLevel = 1;
-        const int BindToDevice = 25;
         if (!OperatingSystem.IsLinux())
         {
             throw new PlatformNotSupportedException("A connection that is bound to a device needs Linux.");
+        }
+
+        if (addresses(_device) is not [var only] || !Ipv4Range.Parse(only).Overlaps(Ipv4Range.Parse(_address.ToString())))
+        {
+            throw new InvalidOperationException($"The address {_address} is not in the one IPv4 network that the device {_device} must have.");
         }
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -72,8 +80,7 @@ public sealed class GuestConnection
         Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         try
         {
-            // WHY: The BindInterface setting of OpenSSH chooses only the source address, and a route could still lead elsewhere.
-            socket.SetRawSocketOption(SocketLevel, BindToDevice, Encoding.ASCII.GetBytes(_device));
+            GuestSocket.Bind(socket, _device);
             await socket.ConnectAsync(_address, _port, limit.Token).ConfigureAwait(false);
             return socket;
         }
@@ -82,8 +89,7 @@ public sealed class GuestConnection
             socket.Dispose();
             if (exception is SocketException || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
             {
-                var cause = exception is SocketException ? exception.Message : "it did not answer in time";
-                throw new IOException(string.Create(CultureInfo.InvariantCulture, $"Cannot reach {_address}:{_port} through {_device}: {cause}"), exception);
+                throw GuestSocket.Failure(string.Create(CultureInfo.InvariantCulture, $"{_address}:{_port} through {_device}"), exception);
             }
 
             throw;

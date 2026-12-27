@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>The files of the proxy of a guest: a configuration of squid that allows only tunnels to the allowed domains, and the unit that runs it.</summary>
+/// <summary>The files of the proxy of a guest: a configuration of squid that allows only tunnels to the names of the allowed domains, and the unit that runs it.</summary>
 /// <param name="name">The name of the guest.</param>
 internal sealed class GuestProxyFiles(string name)
 {
@@ -34,9 +34,13 @@ internal sealed class GuestProxyFiles(string name)
         string.Create(CultureInfo.InvariantCulture, $"http_port {network.HostAddress}:{port}"),
         $"pid_filename /run/squid/{_id}.pid",
         $"acl guest src {network.GuestAddress}",
-        "acl allowed dstdomain " + string.Join(' ', Closed(domains)),
+        // WHY: Without -n squid asks for the name of an address, and whoever holds the address chooses that name.
+        "acl literal dstdom_regex -n ^[0-9.]+$",
+        "acl literal dstdom_regex -n :",
+        string.Join('\n', Closed(domains).Select(static domain => "acl allowed dstdomain -n " + domain)),
         "acl tls port 443",
         "http_access deny !guest",
+        "http_access deny literal",
         "http_access deny !allowed",
         "http_access deny !tls",
         "http_access allow CONNECT",
@@ -62,6 +66,11 @@ internal sealed class GuestProxyFiles(string name)
         ExecStart={Program} --foreground -f {ConfigurationPath} -n {ServiceName()}
         Restart=on-failure
         RestartSec=5
+        NoNewPrivileges=yes
+        ProtectSystem=strict
+        ReadWritePaths=-/run/squid -/var/log/squid -/var/spool/squid
+        ProtectHome=yes
+        PrivateTmp=yes
 
         [Install]
         WantedBy=multi-user.target

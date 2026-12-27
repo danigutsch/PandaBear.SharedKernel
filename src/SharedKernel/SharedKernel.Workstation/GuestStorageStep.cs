@@ -2,7 +2,7 @@ using SharedKernel.Convergence;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>Creates the storage of the guest on its block device, only while the device carries no signature, and the volume that outlives the guest.</summary>
+/// <summary>Creates the storage of the guest on its block device, only while nothing uses the device and it carries no signature, and the volume that outlives the guest.</summary>
 /// <param name="run">What the steps share.</param>
 internal sealed class GuestStorageStep(GuestRun run) : GuestStep("storage", run)
 {
@@ -16,9 +16,16 @@ internal sealed class GuestStorageStep(GuestRun run) : GuestStep("storage", run)
         if (!hasStorage)
         {
             var device = Run.Declaration.Storage.Device;
+            GuestDevices devices = new(Run.Programs);
+            if (Run.Declaration.Storage.Source is not null)
+            {
+                // WHY: The device of a volume may not exist before an earlier change of this run.
+                await devices.RequireFree(device, cancellationToken).ConfigureAwait(false);
+            }
+
             changes.Add(Elevated($"create the storage of {provider.Title} on {device}", async token =>
             {
-                await Run.Programs.RequireBlank(device, token).ConfigureAwait(false);
+                await devices.RequireFree(device, token).ConfigureAwait(false);
                 await provider.CreateStorage(device, token).ConfigureAwait(false);
             }));
         }

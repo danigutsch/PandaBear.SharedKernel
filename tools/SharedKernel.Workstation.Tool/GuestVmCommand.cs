@@ -19,7 +19,8 @@ internal static class GuestVmCommand
             new Command(Name, "Create and check the declared virtual machine, whose network leaves the host only through an allowlist proxy."),
             workingDirectory,
             host.Workstation,
-            Run);
+            Run,
+            changer: host.GuestChanger);
         command.Subcommands.Add(GuestTokenCommand.Create(workingDirectory, host));
         command.Subcommands.Add(GuestConnectCommand.Create(host));
         return command;

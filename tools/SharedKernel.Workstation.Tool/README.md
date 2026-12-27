@@ -43,8 +43,8 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `marker-files` | Linux with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
 | `cpu-packages` | Debian or Ubuntu with systemd and `/usr/bin/sudo` |
 | `guest-vm plan`, `guest-vm apply` | Linux with systemd, ZFS, `/usr/bin/sudo`, and a private `XDG_RUNTIME_DIR`, and the programs that [Guest VM](#guest-vm) lists |
-| `guest-vm token` | Linux with `/usr/bin/ssh` and `/usr/bin/scp`, a private `XDG_RUNTIME_DIR`, a GitHub App, and a guest that `guest-vm apply` created |
-| `guest-vm connect` | Linux 5.7 or later |
+| `guest-vm token` | Linux 5.7 or later with `/usr/bin/ssh` from OpenSSH 8.5 or later, a GitHub App, and a guest that `guest-vm apply` created |
+| `guest-vm connect` | Linux 5.7 or later, the first version that lets an account without rights bind a connection to a network device |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -559,13 +559,13 @@ error. Every section is optional, and a command fails when its section is missin
 | `documents` | Only for `converge`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` the top-level member whose value is the document. Without `member` the whole file is. |
 | `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 | `guestVm.provider`, `name`, `cpus`, `memory` | `provider` is `incus`, the only one. Sizes are whole gibibytes, such as `8GiB`. |
-| `guestVm.storage` | `rootSize` is the disk of the system, and `persistentMount` the directory in the guest that survives when the guest is created again. Exactly one of two says where the disks are: `volume` is a logical volume that the command creates in an existing volume group and encrypts, and `source` an existing block device below `/dev` without a signature, which the command does not encrypt. |
+| `guestVm.storage` | `rootSize` is the disk of the system, and `persistentMount` the directory in the guest that survives when the guest is created again. Exactly one of two says where the disks are: `volume` is a logical volume that the command creates in an existing volume group and encrypts, and `source` an existing block device below `/dev` that nothing uses and that has no signature, which the command does not encrypt. `keyFile` is a file in a directory below `/etc`, and not in a place that `systemFiles` refuses. |
 | `guestVm.network` | `bridge` has at most 15 characters. `address` is a private address with `/24` for a new bridge; without it the provider chooses one. `guestHostNumber` (default: 10) is the last number of the address of the guest. |
 | `guestVm.proxy` | The `port` of the proxy, and the only domains that the guest reaches, on port 443. `*.` before a name allows its subdomains too. `domainFiles` takes more from a property of a JSON file below the root. |
 | `guestVm.guest` | `user` is the account that the host logs in to, `cloudInit` a [template](#cloud-init-data) below the root, `sshPort` (default: 22) the port of its SSH server, and `firstBootMinutes` (default: 5) how long an apply waits for the first start. Each of `includes` puts a file below the root in the place of `variable`, only with exactly this `sha256`, with `indent` spaces before each line; with `isTemplate` the built-in variables work in the file too. |
 | `guestVm.access.directory` | A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
-| `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read`, `write`, or `admin`, and the absolute path in the guest. |
-| `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. |
+| `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
+| `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
 
 ## Home files
 
@@ -1115,14 +1115,22 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
 
 - **Encrypted volume.** Root creates the key of the volume, and the key never leaves root. The command formats only a volume that the same run created
   and that has no signature, and checks both again right before the format. A volume that exists without its line in `/etc/crypttab` is never touched.
-  When a run stopped between the creation and that line, check that the volume is empty, remove it, and run the command again. An existing key file
-  is used and never replaced.
+  When a run stopped between the creation and that line, check that the volume is empty, remove it, and run the command again. The line must have the UUID
+  of the encryption of the volume, and an unlocked device must lie on that volume. The table is replaced by a rename, and `/etc/crypttab.before-workstation`
+  keeps the previous one. An existing key file is used and never replaced, and it must be a file of root with the permissions `0400`.
+- **Named device.** Root checks before the first change and again right before the use that `source` is a block device, that no other device and no
+  mount uses it, and that it has no signature.
 - **Bridge.** A bridge that exists keeps its address, and everything else follows from that address. A new one needs a range that no route touches. A route of another
   interface inside the range takes traffic away from the bridge and stops the run. A wider route, such as that of a VPN, is only a note. The two
-  halves `0.0.0.0/1` and `128.0.0.0/1` count as the default route.
-- **Firewall.** The two ufw rules follow from the bridge and the port of the proxy: DHCP and the proxy. They need no entry in `ufw`. The provider refuses
+  halves `0.0.0.0/1` and `128.0.0.0/1` count as the default route. The command reads the routes of every table. The new bridge has no address translation, no routing,
+  no IPv6 address, and no name server.
+- **Present bridge or guest.** The command compares the isolation of a bridge and a guest that exist with that of new ones: the settings of the bridge, the network
+  rules, default actions, and address filters of the guest, a further network device, and a profile. A difference stops the run and is named, and the command does not change it.
+- **Firewall.** ufw must be active, because the network of the host is open without it. The two ufw rules follow from the bridge and the port of the proxy: DHCP and the proxy. They need no entry in `ufw`. The provider refuses
   everything else between the guest and the network, and the command sets its rules back to exactly two.
 - **Proxy.** It runs as its own unit, `guest-<name>-proxy.service`. The unit `squid.service` of the package, which would listen on every address, is turned off.
+  It allows only names: a request for an IP address is refused, and squid looks up no name for an address. The unit can write only to the directories of squid.
+  The access log in `/var/log/squid` grows with every request of the guest, so set up its rotation. A rotation that comes with squid does not signal this unit.
 - **Guest.** It is protected against deletion only after it started. A guest without that protection is one whose creation stopped, and the
   command says how to delete it. A changed image, size, or cloud-init file does not change a guest that exists.
 - **Host key.** The provider reads it from the guest without the network, after the first start ended, and `known_hosts` in `access.directory` records it. An apply
@@ -1130,7 +1138,7 @@ the packages for the `syspackages` command of the [packages tool](../SharedKerne
   provider.
 
 Text from the guest, from the provider, and from a failed program is cut to 200 characters, and every unusual character in it is printed as `\uXXXX`.
-Every command in the guest has a time limit of 15 seconds. An apply waits at most `firstBootMinutes` and two answers for the first start.
+Every command in the guest has a time limit of 15 seconds, and an answer of more than 1 MiB counts as no answer. An apply waits at most `firstBootMinutes` and two answers for the first start.
 
 ### Cloud-init data
 
@@ -1144,8 +1152,8 @@ before the first change:
 | `allowedDomainsJson` | The allowed domains as a JSON list. |
 | `guestUser`, `persistentMount` | The values of `guest.user` and `storage.persistentMount`. |
 
-The data must never hold a secret. The provider keeps it as text, it is an argument of a program while the guest is created, so other accounts of the
-host can read it, and the guest keeps it too. It is limited to 64 KiB. An image without cloud-init works, but then nothing sets the guest up.
+The data must never hold a secret. The provider and the guest keep it as text. While the guest is created, a file in `XDG_RUNTIME_DIR` with mode `0600`
+passes it to the provider on standard input. It is limited to 64 KiB. An image without cloud-init works, but then nothing sets the guest up.
 
 ### Token
 
@@ -1153,10 +1161,12 @@ host can read it, and the guest keeps it too. It is limited to 64 KiB. An image 
 hour, so run the command from a timer. It needs no `sudo`. `--credentials` names the directory with `github-app.pem` and `github-app.json`, as the
 [github-app tool](../SharedKernel.GitHubApp.Tool/README.md) writes them; without it, they are in `access.directory`.
 
-- No token is created while the host key of the guest is not recorded, or while the bridge has no single IPv4 address, or while the guest does not answer.
+- No token is created before everything that the delivery needs is checked: exactly one recorded host key, the private key, the program of SSH, one IPv4 address of the
+  bridge, and a guest that answers. The two files of the GitHub App must be files of the account, no links, that nobody else can read.
+- A token is not sent when GitHub says that it can reach more repositories or do more than the section declares.
 - SSH reads no configuration file, uses only the key and the record of `access.directory`, and connects through `guest-vm connect`.
-- The token is never an argument or a message. On the host it is a file with mode `0600` in `XDG_RUNTIME_DIR` during the copy. The guest gets it under another
-  name and renames it, so a reader never sees a part of it.
+- The token is never an argument, a message, or a file of the host. SSH passes it on standard input to a program in the guest, which writes a new file with mode `0600` and
+  renames it when the whole token arrived, so a reader never sees a part of it.
 
 ```ini
 [Service]
@@ -1166,7 +1176,7 @@ ExecStart=/usr/bin/dotnet tool run workstation -- guest-vm token
 ```
 
 `guest-vm connect <device> <IPv4 address> <port>` relays standard input and output. The kernel lets its connection leave only through that device, whatever the
-routes say. It takes no name, because a name server would decide where it leads. For your own login, use it as `ProxyCommand` of SSH.
+routes say, and only to an address in the one IPv4 network of the device. It takes no name, because a name server would decide where it leads. For your own login, use it as `ProxyCommand` of SSH.
 
 ### Remove a guest
 
@@ -1201,6 +1211,8 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | A second run changes nothing | `dotnet workstation guest-vm apply --allow-elevation` | Only `nothing to change`, exit code 0 |
 | The network rules have the compared form | `sudo incus query /1.0/network-acls/sandbox` | One rule in `egress` and one in `ingress` |
 | Only allowed domains are reachable | In the guest, `curl` for an allowed and for another domain | Only the first works |
+| A name of an address opens nothing | In the guest, `curl --proxy http://172.30.5.1:3128 https://<address>` for an address whose PTR record is an allowed name | 403 from the proxy, and no query for the PTR record |
+| The restricted unit of the proxy starts | `systemctl show guest-sandbox-proxy.service -p ActiveState -p ProtectSystem`, and the access log after a request | `active` and `strict`, and a new line in the log |
 | Changed network rules reach a running guest | Add a rule with `sudo incus network acl rule add`, then run an apply | The rule is gone without a restart of the guest |
 | The state of the first start is readable | `sudo incus exec sandbox -- cloud-init status --long` | `status: done`, or `extended_status` beside `status: error` |
 | A command that does not end is stopped | `sudo timeout --signal=TERM --kill-after=2 15 incus exec sandbox -- sleep 600` | Ends after at most 17 seconds with 124 or 137 |
@@ -1230,9 +1242,9 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` or `git-credentials status` found the delivery, or the command did its work. |
 | 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` or `git-credentials status` found no such delivery, or `wsl health` found a problem. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document that is not valid or cannot be verified or decrypted, or credentials of `sudo` that may still be cached. |
-| 75 | Only `guest-vm token`: GitHub or the guest did not answer. A later run may pass. |
+| 75 | Only `guest-vm token`: GitHub or the guest did not answer. A later run may pass. A connection that the host does not allow, a failure of TLS, and a refused host key exit with 2. |
 
-`guest-vm connect` exits with 0 when the connection ended, with 1 when the guest cannot be reached, and with 2 for an invalid target. An apply of
+`guest-vm connect` exits with 0 when the connection ended, with 1 when the guest does not answer, and with 2 for an invalid target or a connection that the host does not allow. An apply of
 `guest-vm` exits with the code of the first step that did not succeed.
 
 A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.

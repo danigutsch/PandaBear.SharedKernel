@@ -45,7 +45,7 @@ public sealed class SystemFileEntry(string source, string target)
     private static bool IsDatabase(string directory) => directory.Length > ".d".Length && directory.EndsWith(".d", StringComparison.Ordinal);
 
     /// <summary>Reports whether a path below <c>/etc</c> can give root access by itself, or another step of this library checks its content.</summary>
-    private static bool IsGuarded(string path) =>
+    internal static bool IsGuarded(string path) =>
         path == "default/ufw"
         || GuardedNames.Contains(path.Split('/')[0], StringComparer.Ordinal)
         || GuardedPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.Ordinal));

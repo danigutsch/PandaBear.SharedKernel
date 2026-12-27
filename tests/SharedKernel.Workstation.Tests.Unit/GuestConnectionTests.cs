@@ -4,7 +4,7 @@ using System.Runtime.Versioning;
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests which guests a connection accepts, and how its relay ends.</summary>
-[Trait(TestTraitNames.CapabilityName, "Engine")]
+[Trait(TestTraitNames.CapabilityName, "GuestVm")]
 [SupportedOSPlatform("linux")]
 public sealed class GuestConnectionTests
 {
@@ -18,6 +18,8 @@ public sealed class GuestConnectionTests
     [InlineData("sandboxbr0", "172.30.5.10", "65536")]
     [InlineData("sandboxbr0", "172.30.5.10", "ssh")]
     [InlineData("sandboxbr0", "172.30.5.10", "+22")]
+    [InlineData("sandboxbr0", "172.30.5.10", "022")]
+    [InlineData("sandboxbr0", "172.30.5.10", "00")]
     [InlineData("a-name-that-is-too-long", "172.30.5.10", "22")]
     [InlineData("-x", "172.30.5.10", "22")]
     [InlineData("", "172.30.5.10", "22")]
@@ -94,13 +96,61 @@ public sealed class GuestConnectionTests
     {
         // Arrange
         using RelayScenario scenario = new();
-        Func<Task> relay = async () => await scenario.Relay("sandboxbr0", TestContext.Current.CancellationToken);
+        Func<Task> open = async () => await scenario.Open("no-such-device", ["127.0.0.1/8"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await relay.ShouldThrow<IOException>();
+        var exception = await open.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        exception.Message.ShouldStartWith("Cannot reach 127.0.0.1:", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("Cannot bind a connection to the device no-such-device: ", StringComparison.Ordinal);
+        exception.Message.ShouldEndWith(" An account without rights needs Linux 5.7 or later for it.", StringComparison.Ordinal);
         scenario.IsReached.ShouldBeFalse();
+    }
+
+    [LinuxTheory]
+    [InlineData("")]
+    [InlineData("172.30.6.1/24")]
+    [InlineData("127.0.0.1/8 172.30.6.1/24")]
+    [InlineData("127.0.0.2/32")]
+    public async Task An_address_outside_the_one_network_of_the_device_is_refused(string addresses)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(addresses);
+        using RelayScenario scenario = new();
+        Func<Task> open = async () => await scenario.Open(
+            "lo", addresses.Split(' ', StringSplitOptions.RemoveEmptyEntries), TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await open.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("The address 127.0.0.1 is not in the one IPv4 network that the device lo must have.");
+        scenario.IsReached.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(SocketError.TimedOut)]
+    [InlineData(SocketError.ConnectionRefused)]
+    [InlineData(SocketError.HostUnreachable)]
+    public void A_guest_that_does_not_answer_can_answer_later(SocketError error)
+    {
+        // Act
+        var failure = RelayScenario.Failure(new SocketException((int)error));
+
+        // Assert
+        failure.ShouldBeOfType<IOException>().Message.ShouldStartWith("Cannot reach 172.30.5.10:22 through sandboxbr0: ", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SocketError.AccessDenied)]
+    [InlineData(SocketError.NetworkUnreachable)]
+    [InlineData(SocketError.AddressNotAvailable)]
+    public void Any_other_failure_of_a_connection_is_permanent(SocketError error)
+    {
+        // Act
+        var failure = RelayScenario.Failure(new SocketException((int)error));
+
+        // Assert
+        failure.ShouldBeOfType<InvalidOperationException>().Message.ShouldStartWith("Cannot reach 172.30.5.10:22 through sandboxbr0: ", StringComparison.Ordinal);
     }
 }

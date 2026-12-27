@@ -25,6 +25,9 @@ internal sealed class ToolHost
     /// <summary>Gets what runs the programs that list packages, which can take longer than the other programs that only read.</summary>
     public required IProcessRunner PackageObserver { get; init; }
 
+    /// <summary>Gets what runs the programs of root for a guest, whose answers can come from the guest. It limits their time and their output.</summary>
+    public required IProcessRunner GuestChanger { get; init; }
+
     /// <summary>Gets what replaces this process: the program, the count of its arguments, and the variables. It returns only by throwing.</summary>
     public required Action<GitHubCliLaunch, int> Replace { get; init; }
 
@@ -59,6 +62,7 @@ internal sealed class ToolHost
         FindSops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
         Executables = PathExecutableResolver.Default,
         PackageObserver = new BoundedProcessRunner(),
+        GuestChanger = new BoundedProcessRunner(TimeSpan.FromMinutes(31)),
         OpenOutput = static () => Console.OpenStandardOutput(),
         Self = SelfCommand(Environment.ProcessPath, AppContext.BaseDirectory),
         Replace = static (launch, argumentCount) =>

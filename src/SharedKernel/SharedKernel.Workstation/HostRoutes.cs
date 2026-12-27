@@ -2,14 +2,14 @@ using System.Text.Json;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>The routes of the host without the default route, and what they mean for the range of a bridge.</summary>
+/// <summary>The routes of every table of the host without the default routes, and what they mean for the range of a bridge.</summary>
 /// <param name="routes">The routes.</param>
 internal sealed class HostRoutes(IReadOnlyList<HostRoute> routes)
 {
     /// <summary>Gets the routes.</summary>
     public IReadOnlyList<HostRoute> Routes { get; } = routes;
 
-    /// <summary>Reads what <c>ip -4 -json route</c> prints.</summary>
+    /// <summary>Reads what <c>ip -4 -json route show table all</c> prints.</summary>
     /// <exception cref="InvalidOperationException">The text is something else.</exception>
     public static HostRoutes Parse(string json)
     {
@@ -19,9 +19,9 @@ internal sealed class HostRoutes(IReadOnlyList<HostRoute> routes)
             return new HostRoutes(
             [
                 .. document.RootElement.EnumerateArray()
-                    .Select(static route => (Destination: route.GetProperty("dst").GetString() ?? string.Empty, Device: Device(route)))
-                    .Where(static route => route.Destination != "default")
-                    .Select(static route => new HostRoute(route.Destination, route.Device, Ipv4Range.Parse(route.Destination))),
+                    .Select(static route => (Destination: route.GetProperty("dst").GetString() ?? string.Empty, Route: route))
+                    .Where(static item => item.Destination != "default")
+                    .Select(static item => new HostRoute(item.Destination, Device(item.Route), Ipv4Range.Parse(item.Destination), Table(item.Route), IsOwnAddress(item.Route))),
             ]);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
@@ -41,11 +41,16 @@ internal sealed class HostRoutes(IReadOnlyList<HostRoute> routes)
             ? $"The route {route.Destination} on {route.Device} takes traffic of the range {own} of the bridge {bridge}."
             : null;
 
-    /// <summary>Names the first wider route of another interface that contains the range of the bridge. The bridge keeps its traffic.</summary>
+    /// <summary>
+    /// Names the first wider route of another interface that contains the range of the bridge. In the main table the bridge keeps its traffic. A
+    /// rule of the host can prefer another table, whatever the prefixes are.
+    /// </summary>
     public string? Covering(string bridge, string range) =>
-        Overlap(bridge, range, isInside: false) is var (route, own)
+        Overlap(bridge, range, isInside: false) is not var (route, own)
+            ? null
+            : route.IsInMainTable
             ? $"The route {route.Destination} on {route.Device} contains the range {own} of the bridge {bridge}, whose own route is more specific and keeps its traffic."
-            : null;
+            : $"The route {route.Destination} on {route.Device} in the table {route.Table} contains the range {own} of the bridge {bridge}. The routing rules of the host decide whether it takes that traffic.";
 
     /// <summary>
     /// Names the first route that overlaps a range in either direction, because a range for a new bridge must be free. A route with a prefix of 0 or
@@ -61,11 +66,18 @@ internal sealed class HostRoutes(IReadOnlyList<HostRoute> routes)
     private static string Device(JsonElement route) =>
         route.TryGetProperty("dev", out var device) && device.GetString() is { } name ? UntrustedText.Shown(name) : "no interface";
 
+    private static string Table(JsonElement route) => route.TryGetProperty("table", out var table) ? UntrustedText.Shown(table.ToString()) : HostRoute.MainTable;
+
+    private static bool IsOwnAddress(JsonElement route) => route.TryGetProperty("type", out var type) && type.GetString() is "local" or "broadcast";
+
     private (HostRoute Route, string Own)? Overlap(string bridge, string? range, bool isInside)
     {
-        string[] ranges = range is not null ? [range] : [.. Routes.Where(route => route.Device == bridge).Select(static route => route.Destination)];
+        string[] ranges = range is not null ? [range] : [.. Routes.Where(route => route.Device == bridge && !route.IsOwnAddress).Select(static route => route.Destination)];
         return ranges
             .SelectMany(own => Routes
+
+                // WHY: Only a route of another table can take the traffic of a more specific one, so it must not hide behind a harmless route.
+                .OrderBy(static route => route.IsInMainTable)
                 .Where(route => route.Device != bridge && Ipv4Range.Parse(own) is var held && route.Range.Overlaps(held) && route.Range.Prefix >= held.Prefix == isInside)
                 .Select(route => ((HostRoute, string)?)(route, own)))
             .FirstOrDefault();

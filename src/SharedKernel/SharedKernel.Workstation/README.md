@@ -74,7 +74,8 @@ Print `Notes` and `CredentialFailure` too. The messages name the options of the 
 `GuestVmSteps.Create` returns the steps of the `guestVm` section, which share one run and need the order that they have. `WorkstationConverge` does not run
 them and says so in `Notes`. `GuestTokenDelivery` delivers a short-lived token into the guest: the caller creates the token, for
 example with `SharedKernel.GitHubApp`, after `Check` passed, and this library sends no request to a service. The caller also names the program that relays through
-`GuestConnection`, whose socket the kernel keeps on one network device.
+`GuestConnection`, whose socket the kernel keeps on one network device. That needs Linux 5.7 or later for an account without rights, and the delivery needs OpenSSH 8.5 or later.
+The token goes to the guest on standard input, so the host keeps no file with it.
 
 ```csharp
 var guest = GuestVmSteps.Create(steps);

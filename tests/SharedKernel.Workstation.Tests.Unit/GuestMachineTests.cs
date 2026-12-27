@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests how a run creates and starts the guest and records its host key, whatever the guest answers.</summary>
-[Trait(TestTraitNames.CapabilityName, "Converge")]
+[Trait(TestTraitNames.CapabilityName, "GuestVm")]
 [SupportedOSPlatform("linux")]
 public sealed class GuestMachineTests
 {
@@ -250,4 +250,124 @@ public sealed class GuestMachineTests
     }
 
     private static GuestPatience Short => new(TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(40), TimeSpan.FromMilliseconds(5));
+
+    [LinuxTheory]
+    [InlineData("security.acls", null, "its network device has security.acls '' and not 'sandbox'")]
+    [InlineData("security.acls.default.egress.action", "allow", "its network device has security.acls.default.egress.action 'allow' and not 'reject'")]
+    [InlineData("security.acls.default.ingress.action", null, "its network device has security.acls.default.ingress.action '' and not 'reject'")]
+    [InlineData("security.mac_filtering", "false", "its network device has security.mac_filtering 'false' and not 'true'")]
+    [InlineData("network", "incusbr0", "its network device has network 'incusbr0' and not 'sandboxbr0'")]
+    [InlineData("ipv4.routes", "0.0.0.0/0", "its network device has ipv4.routes '0.0.0.0/0' and not ''")]
+    public async Task A_guest_whose_network_device_lost_its_isolation_is_not_taken_as_right(string key, string? value, string problem)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(key);
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["devices"]!["eth0"]![key] = value;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("machine").ShouldStartWith($"The guest sandbox is not isolated like a new one: {problem}.", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("nic")]
+    [InlineData("proxy")]
+    public async Task A_guest_with_a_further_way_out_is_not_taken_as_right(string type)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["devices"]!["eth1"] = new JsonObject { ["type"] = type };
+        host.Objects["/1.0/instances/sandbox"]["status"] = "Stopped";
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("machine").ShouldStartWith(
+            $"The guest sandbox is not isolated like a new one: it has the further device eth1 of the type {type}.", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_guest_with_a_profile_is_not_taken_as_right()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/instances/sandbox"]["profiles"] = new JsonArray("default");
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("machine").ShouldStartWith("The guest sandbox is not isolated like a new one: it uses the profile default.", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task An_answer_of_the_guest_above_the_limit_counts_as_no_answer()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.HostKey += new string('\n', 1024 * 1024);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.Step("host-key").Observed.Descriptions().ShouldHaveSingleItem().ShouldEndWith("once the guest answers", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task An_answer_of_the_provider_above_the_limit_stops_the_run()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Answers = static line => line == "incus query /1.0/storage-pools" ? new ProcessOutput(0, "[]" + new string(' ', 1024 * 1024)) : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("storage").ShouldBe("/usr/bin/incus gave no answer that can be used: more than 1 MiB.");
+    }
+
+    [LinuxFact]
+    public async Task A_replaced_host_key_is_named_also_when_the_plan_could_not_see_it()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.HostKey = $"ssh-ed25519 {SshKeys.Ed25519(2)}\n";
+        var asked = 0;
+        host.Answers = line => line.StartsWith("timeout ", StringComparison.Ordinal) && asked++ == 0 ? new ProcessOutput(124, string.Empty) : null;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Problems());
+        var note = host.Notes.First(static text => text.Contains("replaced", StringComparison.Ordinal));
+        note.ShouldStartWith("The recorded SSH host key of the guest sandbox (SHA256:", StringComparison.Ordinal);
+        note.Split("SHA256:").Length.ShouldBe(3);
+    }
+
+    [LinuxFact]
+    public async Task An_image_without_a_declared_fingerprint_is_noted_while_the_guest_is_new()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        await host.Plan();
+        var planned = host.Notes;
+        await host.Apply();
+        var applied = host.Notes;
+        await host.Apply();
+
+        // Assert
+        const string Note = "guestVm.incus.fingerprint is not declared, so the server of images:debian/13/cloud decides which image the guest gets. Declare the SHA-256 of an image to pin it.";
+        planned.ShouldContain(Note);
+        applied.ShouldContain(Note);
+        host.Notes.ShouldNotContain(Note);
+    }
 }

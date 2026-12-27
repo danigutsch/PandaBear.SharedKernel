@@ -17,7 +17,9 @@ internal sealed record GuestVolumeSettings(string VolumeGroup, string LogicalVol
         (GuestForm.IsSize(Size), "size must be a whole number of gibibytes, such as 100GiB."),
         (GuestForm.IsIdentifier(Mapper), "mapper " + Name),
         (GuestForm.IsPath(KeyFile) && KeyFile.StartsWith("/etc/", StringComparison.Ordinal) && KeyFile.Count(static character => character == '/') > 2,
-            "keyFile must be a file in a directory below /etc."));
+            "keyFile must be a file in a directory below /etc."),
+        (!KeyFile.StartsWith("/etc/", StringComparison.Ordinal) || !SystemFileEntry.IsGuarded(KeyFile["/etc/".Length..]),
+            "keyFile must not be in a place that can give root access or belongs to another command."));
 
     /// <summary>Gets the volume as LVM names it.</summary>
     public string Volume => $"{VolumeGroup}/{LogicalVolume}";

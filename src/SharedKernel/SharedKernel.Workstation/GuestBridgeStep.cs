@@ -2,7 +2,7 @@ using SharedKernel.Convergence;
 
 namespace SharedKernel.Workstation;
 
-/// <summary>Creates the bridge in a free range. A present bridge keeps its address.</summary>
+/// <summary>Creates the bridge in a free range. A present bridge keeps its address, and must isolate the guest like a new one.</summary>
 /// <param name="run">What the steps share.</param>
 internal sealed class GuestBridgeStep(GuestRun run) : GuestStep("bridge", run)
 {
@@ -11,7 +11,7 @@ internal sealed class GuestBridgeStep(GuestRun run) : GuestStep("bridge", run)
     {
         if (await Run.Provider.BridgeAddress(cancellationToken).ConfigureAwait(false) is not null)
         {
-            return StepObservation.Satisfied();
+            return await Run.Provider.BridgeProblem(cancellationToken).ConfigureAwait(false) is { } difference ? StepObservation.Blocked(difference) : StepObservation.Satisfied();
         }
 
         var settings = Run.Declaration.Network;
@@ -25,7 +25,7 @@ internal sealed class GuestBridgeStep(GuestRun run) : GuestStep("bridge", run)
         return StepObservation.Changes(
         [
             Elevated(
-                $"create the bridge {settings.Bridge} {place}, without address translation, IPv6, or a name server",
+                $"create the bridge {settings.Bridge} {place}, without address translation, routing, IPv6, or a name server",
                 async token => await Run.Provider.CreateBridge(token).ConfigureAwait(false)),
         ]);
     }

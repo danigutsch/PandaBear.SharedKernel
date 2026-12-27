@@ -16,6 +16,8 @@ internal sealed class GuestScenario : IDisposable
     private static readonly string[] Programs =
         ["usr/sbin/ip", "usr/sbin/lvs", "usr/sbin/lvcreate", "usr/sbin/cryptsetup", "usr/sbin/wipefs", "usr/sbin/zpool", "usr/sbin/ufw", "usr/sbin/squid", "usr/bin/incus", "usr/bin/ssh-keygen", "usr/bin/timeout"];
 
+    private const string MappedDevice = "/dev/mapper/sandbox-vm";
+
     private readonly TemporaryDirectory _root;
     private readonly TemporaryDirectory _system = new();
     private readonly TemporaryDirectory _home = new();
@@ -35,6 +37,11 @@ internal sealed class GuestScenario : IDisposable
         {
             Write(program, string.Empty);
         }
+
+        Write("proc/self/mountinfo", "22 1 8:1 / / rw - ext4 /dev/sda1 rw\n");
+        Directory.CreateDirectory(Path.Join(_system.Path, "sys/dev/block/252:0/holders"), Directories);
+        Directory.CreateDirectory(Path.Join(_system.Path, "sys/dev/block/252:1/holders"), Directories);
+        Write("sys/dev/block/252:1/slaves/dm-0/dev", "252:0\n");
 
         Observer = ScriptedProcessRunner.Answering(Observe);
         Privileged = new ScriptedProcessRunner(async (startInfo, _, cancellationToken) =>
@@ -66,7 +73,19 @@ internal sealed class GuestScenario : IDisposable
     public string Signature { get; set; } = string.Empty;
 
     /// <summary>Gets or sets what <c>stat</c> prints for the key of the volume.</summary>
-    public string KeyStatus { get; set; } = "0:400:64\n";
+    public string KeyStatus { get; set; } = "regular file:0:400:64\n";
+
+    /// <summary>Gets or sets what <c>stat</c> prints for the type of every device.</summary>
+    public string DeviceType { get; set; } = "block special file";
+
+    /// <summary>Gets or sets the UUID in the header of the encrypted volume.</summary>
+    public string EncryptionId { get; set; } = "11111111-2222-3333-4444-555555555555";
+
+    /// <summary>Gets or sets the first line of <c>ufw status</c>.</summary>
+    public string FirewallStatus { get; set; } = "Status: active";
+
+    /// <summary>Gets the cloud-init data that reached the provider.</summary>
+    public string? CloudInit { get; private set; }
 
     /// <summary>Gets the objects of Incus, by their paths.</summary>
     public Dictionary<string, JsonObject> Objects { get; } = new(StringComparer.Ordinal);
@@ -125,6 +144,15 @@ internal sealed class GuestScenario : IDisposable
         File.SetUnixFileMode(file, SystemFile.Mode);
     }
 
+    /// <summary>Changes the permissions of a file of the system.</summary>
+    public void SetMode(string path, UnixFileMode mode) => File.SetUnixFileMode(Path.Join(_system.Path, path), mode);
+
+    /// <summary>Returns the permissions of a file of the system.</summary>
+    public UnixFileMode Mode(string path) => File.GetUnixFileMode(Path.Join(_system.Path, path));
+
+    /// <summary>Gets the directories of files that wait for root.</summary>
+    public string[] Leftovers => Directory.GetFileSystemEntries(_runtime);
+
     /// <summary>Returns the content of a file of the system, or <see langword="null"/>.</summary>
     public string? Read(string path) => Path.Join(_system.Path, path) is var file && File.Exists(file) ? File.ReadAllText(file) : null;
 
@@ -165,6 +193,7 @@ internal sealed class GuestScenario : IDisposable
         || line.StartsWith("cryptsetup luksUUID ", StringComparison.Ordinal)
         || line.StartsWith("incus query /", StringComparison.Ordinal)
         || line.StartsWith("ufw show ", StringComparison.Ordinal)
+        || line == "ufw status"
         || line.StartsWith("timeout ", StringComparison.Ordinal);
 
     private async Task<ConvergenceReport> Run(bool apply)
@@ -248,6 +277,11 @@ internal sealed class GuestScenario : IDisposable
                 return InGuest(string.Join(' ', arguments[4..]));
             case "/usr/bin/incus":
                 return Incus(arguments);
+            case "/usr/bin/sh":
+                CloudInit = await File.ReadAllTextAsync(arguments[^1], cancellationToken);
+                break;
+            case "/usr/sbin/ufw" when arguments[0] == "status":
+                return new ProcessOutput(0, FirewallStatus + "\n");
             case "/usr/sbin/ufw" when arguments[0] == "show":
                 return new ProcessOutput(0, string.Join('\n', Firewall));
             case "/usr/sbin/ufw":
@@ -256,8 +290,18 @@ internal sealed class GuestScenario : IDisposable
             case "/usr/bin/systemctl":
                 Switch(arguments);
                 break;
-            case "/usr/bin/install" when arguments is ["-D", "-m", _, "--", var source, var target]:
+            case "/usr/bin/install" when arguments is ["-D", "-m", var mode, "--", var source, var target]:
                 Write(target, await File.ReadAllTextAsync(source, cancellationToken));
+                SetMode(target, (UnixFileMode)Convert.ToInt32(mode, 8));
+                break;
+            case "/usr/bin/cp" when arguments is [.., var source, var target]:
+                File.Copy(Path.Join(_system.Path, source), Path.Join(_system.Path, target), overwrite: true);
+                break;
+            case "/usr/bin/mv" when arguments is ["--force", .., var source, var target]:
+                File.Move(Path.Join(_system.Path, source), Path.Join(_system.Path, target), overwrite: true);
+                break;
+            case "/usr/bin/rm" when arguments is [.., var target]:
+                Remove(target);
                 break;
             default:
                 return Volume(line);
@@ -287,11 +331,15 @@ internal sealed class GuestScenario : IDisposable
             case "lvs --noheadings -o lv_uuid vg0/sandbox":
                 return new ProcessOutput(0, $"  {VolumeId}\n");
             case "cryptsetup luksUUID /dev/vg0/sandbox":
-                return new ProcessOutput(0, "11111111-2222-3333-4444-555555555555\n");
+                return new ProcessOutput(0, EncryptionId + "\n");
             case "test -e /etc/sandbox-vm/luks.key":
                 return new ProcessOutput(Read("etc/sandbox-vm/luks.key") is null ? 1 : 0, string.Empty);
-            case "stat --format=%u:%a:%s -- /etc/sandbox-vm/luks.key":
+            case "stat --format=%F:%u:%a:%s -- /etc/sandbox-vm/luks.key":
                 return new ProcessOutput(0, KeyStatus);
+            case var _ when line.StartsWith("stat --dereference --format=%F:%t:%T -- ", StringComparison.Ordinal):
+                return new ProcessOutput(0, $"{DeviceType}:fc:{(line.EndsWith(MappedDevice, StringComparison.Ordinal) ? 1 : 0)}\n");
+            case "stat --format=%u:%a:%s -- /etc/sandbox-vm/luks.key":
+                return new ProcessOutput(0, KeyStatus.Split(':', 2)[1]);
             case "mv --no-clobber --no-target-directory -- /etc/sandbox-vm/luks.key.new /etc/sandbox-vm/luks.key":
                 Write("etc/sandbox-vm/luks.key", "a synthetic key");
                 break;
@@ -323,8 +371,14 @@ internal sealed class GuestScenario : IDisposable
             case ["storage", "volume", "create", var pool, var volume]:
                 Add($"storage-pools/{pool}/volumes/custom/{volume}");
                 break;
-            case ["network", "create", var bridge, var address, ..]:
-                Add("networks/" + bridge)["config"] = new JsonObject { ["ipv4.address"] = address == "ipv4.address=auto" ? "10.20.30.1/24" : Value(address) };
+            case ["network", "create", var bridge, .. var settings]:
+                var network = Settings(settings);
+                if (network["ipv4.address"]!.GetValue<string>() == "auto")
+                {
+                    network["ipv4.address"] = "10.20.30.1/24";
+                }
+
+                Add("networks/" + bridge)["config"] = network;
                 break;
             case ["network", "acl", "create", var list]:
                 var created = Add("network-acls/" + list);
@@ -333,12 +387,15 @@ internal sealed class GuestScenario : IDisposable
             case ["init", _, var name, ..]:
                 var guest = Add("instances/" + name);
                 (guest["status"], guest["config"], guest["devices"]) = ("Stopped", new JsonObject { ["volatile.base_image"] = new string('a', 64) }, new JsonObject());
+                guest["profiles"] = new JsonArray();
                 break;
             case ["start", var name]:
                 Objects[$"{Lists}instances/{name}"]["status"] = "Running";
                 break;
-            case ["config", "device", "add", var name, "eth0", ..]:
-                Objects[$"{Lists}instances/{name}"]["devices"]!["eth0"] = new JsonObject { ["ipv4.address"] = Value(arguments.Single(static argument => argument.StartsWith("ipv4.address=", StringComparison.Ordinal))) };
+            case ["config", "device", "add", var name, var device, var type, .. var settings]:
+                var added = Settings(settings);
+                added["type"] = type;
+                Objects[$"{Lists}instances/{name}"]["devices"]![device] = added;
                 break;
             case ["config", "set", var name, var setting]:
                 Objects[$"{Lists}instances/{name}"]["config"]![setting.Split('=')[0]] = Value(setting);
@@ -349,6 +406,9 @@ internal sealed class GuestScenario : IDisposable
     }
 
     private static string Value(string setting) => setting.Split('=', 2)[1];
+
+    private static JsonObject Settings(IEnumerable<string> settings) =>
+        [.. settings.Select(static setting => KeyValuePair.Create(setting.Split('=', 2)[0], (JsonNode?)Value(setting)))];
 
     private JsonObject Add(string path) => Objects[Lists + path] = [];
 

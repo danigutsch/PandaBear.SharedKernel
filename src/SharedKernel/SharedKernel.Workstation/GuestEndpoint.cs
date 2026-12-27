@@ -16,31 +16,46 @@ internal sealed class GuestEndpoint(GuestVmDeclaration guest, WorkstationHost ho
     /// <summary>Gets the absolute directory in which the host keeps what it needs for the guest.</summary>
     public string AccessDirectory => Path.GetDirectoryName(_files.KeyPath)!;
 
-    /// <summary>Returns the target. The address comes only from the bridge interface, the host key must be recorded for it, and the guest must accept a connection.</summary>
-    /// <exception cref="InvalidOperationException">The host key is not recorded, or the bridge does not have exactly one IPv4 address.</exception>
+    /// <summary>Returns the target. The address comes only from the bridge interface, and exactly one host key must be recorded for it.</summary>
+    /// <exception cref="InvalidOperationException">
+    /// The host key is not recorded, the host has no private key of its own, or the bridge does not have exactly one IPv4 address.
+    /// </exception>
     /// <exception cref="IOException">The record cannot be read.</exception>
-    /// <exception cref="TimeoutException">The guest does not answer.</exception>
     public async Task<SshTarget> Target(CancellationToken cancellationToken)
     {
         var record = await HomeWrite.Observe(_files.Record, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{_files.DisplayName} does not exist, so the SSH host key of the guest is unknown. {Unsent} {Record}");
         var address = Address();
         var port = guest.Guest.SshPort;
-        if (!TemplateText.Decode(record.Content.Span).StartsWith(GuestHostKey.Host(address, port) + " ", StringComparison.Ordinal))
+        var recorded = TemplateText.Decode(record.Content.Span);
+        if (!recorded.StartsWith(GuestHostKey.Host(address, port) + " ", StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"{_files.DisplayName} has no host key for {address}. {Unsent} {Record}");
         }
 
+        if (!GuestHostKey.IsRecord(recorded, address, port))
+        {
+            throw new InvalidOperationException($"{_files.DisplayName} must have exactly one line, with an ed25519 key for {address}. {Unsent} {Record}");
+        }
+
+        return _files.HasPrivateKey()
+            ? new SshTarget(IPAddress.Parse(address), port, guest.Guest.User, _files.RecordPath, _files.KeyPath)
+            : throw new InvalidOperationException($"{_files.KeyDisplayName} does not exist. {Unsent}");
+    }
+
+    /// <summary>Checks that the guest accepts a connection.</summary>
+    /// <exception cref="InvalidOperationException">The host does not allow the connection.</exception>
+    /// <exception cref="TimeoutException">The guest does not answer.</exception>
+    public async Task Probe(SshTarget target, CancellationToken cancellationToken)
+    {
         try
         {
-            await host.ProbeGuest(guest.Network.Bridge, address, port, cancellationToken).ConfigureAwait(false);
+            await host.ProbeGuest(guest.Network.Bridge, target.Address.ToString(), target.Port, cancellationToken).ConfigureAwait(false);
         }
         catch (IOException exception)
         {
             throw new TimeoutException($"{exception.Message} {Unsent}", exception);
         }
-
-        return new SshTarget(IPAddress.Parse(address), port, guest.Guest.User, _files.RecordPath, _files.KeyPath);
     }
 
     private string Address()

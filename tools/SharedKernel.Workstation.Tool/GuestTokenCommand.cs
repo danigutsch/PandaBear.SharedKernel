@@ -11,7 +11,7 @@ namespace SharedKernel.Workstation.Tool;
 /// <summary>The <c>workstation guest-vm token</c> command.</summary>
 internal static class GuestTokenCommand
 {
-    /// <summary>The exit code when GitHub or the guest did not answer (<c>EX_TEMPFAIL</c>). A later run may pass.</summary>
+    /// <summary>The exit code only when GitHub or the guest did not answer (<c>EX_TEMPFAIL</c>). A later run may pass.</summary>
     private const int NoAnswer = 75;
 
     /// <summary>Creates the command.</summary>
@@ -51,11 +51,42 @@ internal static class GuestTokenCommand
 
     private static async Task<string> Mint(GuestTokenDelivery delivery, string credentials, ToolHost host, CancellationToken cancellationToken)
     {
-        using var identity = new CredentialFiles(credentials).Load();
+        CredentialFiles files = new(credentials);
+        RequirePrivate(files.KeyPath);
+        RequirePrivate(files.SettingsPath);
+        using var identity = files.Load();
 
         // WHY: A redirect could take the signed request to another host.
-        using var client = GitHubApiClient.Create(
-            host.GitHubHandler ?? new SocketsHttpHandler { AllowAutoRedirect = false }, new ProductInfoHeaderValue("sharedkernel-workstation", "1.0"), token: null);
-        return await InstallationToken.Mint(client, identity, delivery.Permissions, TimeProvider.System, delivery.Repositories, cancellationToken).ConfigureAwait(false);
+        using var transport = host.GitHubHandler ?? new SocketsHttpHandler { AllowAutoRedirect = false };
+        using GuestTokenAnswer answer = new(transport, delivery.Repositories, delivery.Permissions);
+        using var client = GitHubApiClient.Create(answer, new ProductInfoHeaderValue("sharedkernel-workstation", "1.0"), token: null);
+        string token;
+        try
+        {
+            token = await InstallationToken.Mint(client, identity, delivery.Permissions, TimeProvider.System, delivery.Repositories, cancellationToken).ConfigureAwait(false);
+        }
+        catch (GitHubAppException) when (answer.Problem is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
+
+        return answer.Problem is { } refusal ? throw new InvalidOperationException(refusal) : token;
+    }
+
+    /// <summary>Checks a file of the credentials before it is read. A missing one is reported by the read.</summary>
+    /// <exception cref="InvalidOperationException">Another account can reach the file, or it is something else than a file.</exception>
+    private static void RequirePrivate(string path)
+    {
+        // WHY: The command needs Linux, which it checked before.
+        if (OperatingSystem.IsWindows() || !Path.Exists(path))
+        {
+            return;
+        }
+
+        if (UnixFileStatus.ReadPath(path) is not { Type: UnixFileType.RegularFile, IsOwnedByCurrentUser: true, IsOwnerOnly: true })
+        {
+            throw new InvalidOperationException(
+                $"{Path.GetFileName(path)} in the directory of the credentials must be a file of yours, no link, that only you can read. No token was created.");
+        }
     }
 }

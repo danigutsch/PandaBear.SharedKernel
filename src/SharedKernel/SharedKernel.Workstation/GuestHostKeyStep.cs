@@ -44,6 +44,12 @@ internal sealed class GuestHostKeyStep(GuestRun run) : GuestStep("host-key", run
             ?? throw new InvalidOperationException($"The guest {Run.Declaration.Name} did not return its SSH host key.");
         await Write(installed, line).Apply(cancellationToken).ConfigureAwait(false);
 
+        if (Text(installed) is { } recorded && recorded != line)
+        {
+            // WHY: The plan names no key when the guest did not answer it.
+            Run.Note($"The recorded SSH host key of the guest {Run.Declaration.Name} ({GuestHostKey.Fingerprint(recorded)}) was replaced with its present one ({GuestHostKey.Fingerprint(line)}).");
+        }
+
         // WHY: The key can be another one than the plan saw, because the first start replaces it.
         Run.Note($"The host key of the guest {Run.Declaration.Name} that {Run.Files.DisplayName} records is {GuestHostKey.Fingerprint(line)}.");
     }

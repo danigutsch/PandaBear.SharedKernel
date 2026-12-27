@@ -10,7 +10,7 @@ namespace SharedKernel.Workstation;
 /// <param name="Includes">The files that the template includes, in the order of the declaration.</param>
 internal sealed record GuestContent(IReadOnlyList<string> Domains, ReadOnlyMemory<byte> CloudInit, IReadOnlyList<ReadOnlyMemory<byte>> Includes)
 {
-    /// <summary>The largest cloud-init data in bytes. It is one argument of a program, and Linux allows 128 KiB for one.</summary>
+    /// <summary>The largest cloud-init data in bytes.</summary>
     public const int MaxCloudInit = 64 * 1024;
 
     private static readonly GuestNetwork SampleNetwork = new("192.0.2.1", "192.0.2.10", "192.0.2.0/24");

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using SharedKernel.Processes;
@@ -51,7 +52,15 @@ public sealed class WorkstationHost
     {
         var connection = GuestConnection.Parse(device, address, port.ToString(CultureInfo.InvariantCulture))
             ?? throw new InvalidOperationException("The address of the guest is not valid.");
-        using var socket = await connection.Open(cancellationToken).ConfigureAwait(false);
+        using var socket = await connection.Open(GuestInterfaces.Addresses, cancellationToken).ConfigureAwait(false);
+    };
+
+    /// <summary>Gets what runs a program with content on its standard input. What the program may take and print is limited.</summary>
+    internal Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; init; } = static async (startInfo, input, cancellationToken) =>
+    {
+        const int MaxOutput = 64 * 1024;
+        var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
+        return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
     };
 
     /// <summary>Returns the host that runs this process.</summary>

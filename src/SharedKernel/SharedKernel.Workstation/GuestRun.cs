@@ -20,7 +20,7 @@ internal sealed class GuestRun
         Programs = new GuestPrograms(host.Observer, privileged, host.SystemRoot);
         RuntimeDirectory = host.RuntimeDirectory;
         Files = new GuestAccessFiles(declaration.Access, host.RequireHome());
-        Provider = new IncusGuestProvider(declaration, declaration.Incus!, Programs);
+        Provider = new IncusGuestProvider(declaration, declaration.Incus!, Programs, host.RuntimeDirectory);
         Patience = GuestPatience.For(declaration.Guest.FirstBootMinutes);
     }
 
@@ -72,7 +72,7 @@ internal sealed class GuestRun
     {
         const string Program = "/usr/sbin/ip";
         Programs.Require(Program);
-        return HostRoutes.Parse(await Programs.Read("The list of the routes", [Program, "-4", "-json", "route"], cancellationToken).ConfigureAwait(false));
+        return HostRoutes.Parse(await Programs.Read("The list of the routes", [Program, "-4", "-json", "route", "show", "table", "all"], cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Returns the plan of a step that needs the address of a bridge that does not exist yet.</summary>

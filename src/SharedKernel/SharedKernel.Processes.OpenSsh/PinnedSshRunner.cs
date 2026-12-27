@@ -46,7 +46,7 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
     /// <param name="useSudo">Whether to execute guest commands through noninteractive sudo.</param>
     /// <param name="proxyCommand">
     /// The absolute path of the program and its first arguments. The address and the port of the target follow them. Each word reaches the program
-    /// as it is: OpenSSH hands the command to the login shell, so every word is quoted, and its percent signs are escaped. Empty for a direct connection.
+    /// as it is: OpenSSH hands the command to <c>/bin/sh</c>, so every word is quoted, and its percent signs are escaped. Empty for a direct connection.
     /// </param>
     /// <param name="cancellationToken">Cancels creating the session.</param>
     /// <returns>The transport, or a diagnostic that omits paths, addresses and keys.</returns>
@@ -155,7 +155,7 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
             "BatchMode=yes", "PreferredAuthentications=publickey", "IdentitiesOnly=yes", "IdentityAgent=none",
             "StrictHostKeyChecking=yes", "UpdateHostKeys=no", "VerifyHostKeyDNS=no", "HostKeyAlgorithms=ssh-ed25519",
             "GlobalKnownHostsFile=none", "UserKnownHostsFile=known_hosts", "KnownHostsCommand=none",
-            "ControlMaster=no", "ControlPath=none", "ClearAllForwardings=yes",
+            "ControlMaster=no", "ControlPath=none", "ClearAllForwardings=yes", "ForwardAgent=no", "ForwardX11=no",
             "ConnectTimeout=15", "User=" + target.User, "Port=" + target.Port.ToString(CultureInfo.InvariantCulture),
         })
         {
@@ -167,6 +167,9 @@ public sealed class PinnedSshRunner : IProcessRunner, IDisposable
         {
             info.ArgumentList.Add("-o");
             info.ArgumentList.Add("ProxyCommand=" + proxyCommand);
+
+            // WHY: OpenSSH starts the proxy with the shell that this names, and the shell of the account can read start files or quote differently.
+            info.Environment["SHELL"] = "/bin/sh";
         }
 
         return info;

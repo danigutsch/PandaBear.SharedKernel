@@ -21,12 +21,15 @@ internal sealed class RelayScenario : IDisposable
     /// <summary>Gets whether a connection waits at the far side.</summary>
     public bool IsReached => _listener.Pending();
 
-    /// <summary>Relays to the far side through a device.</summary>
-    public async Task Relay(string device, CancellationToken cancellationToken)
+    /// <summary>Returns how a connection to a guest reports a failure.</summary>
+    public static Exception Failure(Exception exception) => GuestSocket.Failure("172.30.5.10:22 through sandboxbr0", exception);
+
+    /// <summary>Connects to the far side through a device that has some addresses, and ends the connection.</summary>
+    public async Task Open(string device, IReadOnlyList<string> addresses, CancellationToken cancellationToken)
     {
         var port = ((IPEndPoint)_listener.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture);
         var connection = GuestConnection.Parse(device, "127.0.0.1", port) ?? throw new InvalidOperationException("The target is not valid.");
-        await connection.Relay(_input.Reader.AsStream(), _output, cancellationToken);
+        using var socket = await connection.Open(_ => addresses, cancellationToken);
     }
 
     /// <summary>

@@ -35,12 +35,14 @@ internal static class SudoStepCommand
     /// <param name="host">The host.</param>
     /// <param name="run">Runs the steps, with whether an elevated change may run, and returns the exit code.</param>
     /// <param name="environment">Further variables of the elevated programs, never a secret.</param>
+    /// <param name="changer">What runs the programs of an apply, or <see langword="null"/> for the runner of the host, which has no limits.</param>
     public static Command CreateRun(
         Command command,
         string workingDirectory,
         WorkstationHost host,
         Func<WorkstationSteps, StepRequest, bool, CancellationToken, Task<int>> run,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null,
+        IProcessRunner? changer = null)
     {
         var allowElevation = AllowElevation();
         return StepCommand.Create(command, workingDirectory, [allowElevation], async (request, cancellationToken) =>
@@ -56,7 +58,7 @@ internal static class SudoStepCommand
                 return await run(request.Steps(host), request, false, cancellationToken).ConfigureAwait(false);
             }
 
-            SudoProcessRunner sudo = new(request.Apply ? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
+            SudoProcessRunner sudo = new(request.Apply ? changer ?? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
             {
                 NonInteractive = !request.Apply,
             };

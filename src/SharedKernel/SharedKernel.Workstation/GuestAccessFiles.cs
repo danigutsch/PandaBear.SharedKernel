@@ -23,6 +23,9 @@ internal sealed class GuestAccessFiles(GuestAccessSettings settings, string home
     /// <summary>Gets the absolute path of the record of the host key.</summary>
     public string RecordPath => Record.Target.ResolveUnder(Record.Home);
 
+    /// <summary>Gets the private key for a message.</summary>
+    public string KeyDisplayName => $"{settings.Directory}/{KeyName}";
+
     /// <summary>Gets the record of the host key for a message.</summary>
     public string DisplayName => $"{settings.Directory}/{RecordName}";
 
@@ -44,7 +47,7 @@ internal sealed class GuestAccessFiles(GuestAccessSettings settings, string home
 
     /// <summary>Reports whether the host has its private key, which is never read here.</summary>
     /// <exception cref="InvalidOperationException">Another account can read the key.</exception>
-    private bool HasPrivateKey()
+    public bool HasPrivateKey()
     {
         using var location = HomeLocation.Find(Key);
         if (OperatingSystem.IsWindows() || location is null || InstalledFile.Status(location.Path) is not { } status)
@@ -54,6 +57,6 @@ internal sealed class GuestAccessFiles(GuestAccessSettings settings, string home
 
         return status is { Type: UnixFileType.RegularFile, IsOwnedByCurrentUser: true, Mode: HomeFileModes.OwnerOnly }
             ? true
-            : throw new InvalidOperationException($"{settings.Directory}/{KeyName} must be a file of yours that only you can read and write.");
+            : throw new InvalidOperationException($"{KeyDisplayName} must be a file of yours that only you can read and write.");
     }
 }

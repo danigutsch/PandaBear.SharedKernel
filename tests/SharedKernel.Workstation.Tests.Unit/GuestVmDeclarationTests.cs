@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests which <c>guestVm</c> sections are accepted and what the files that they name must be.</summary>
-[Trait(TestTraitNames.CapabilityName, "WorkstationConfiguration")]
+[Trait(TestTraitNames.CapabilityName, "GuestVm")]
 public sealed class GuestVmDeclarationTests
 {
     [Fact]
@@ -36,6 +36,9 @@ public sealed class GuestVmDeclarationTests
     [InlineData("storage.volume.mapper", "\"a b\"", "guestVm.storage.volume.mapper must be")]
     [InlineData("storage.volume.keyFile", "\"/home/example/key\"", "guestVm.storage.volume.keyFile must be")]
     [InlineData("storage.volume.keyFile", "\"/etc/luks.key\"", "guestVm.storage.volume.keyFile must be")]
+    [InlineData("storage.volume.keyFile", "\"/etc/ssh/luks.key\"", "guestVm.storage.volume.keyFile must not be")]
+    [InlineData("storage.volume.keyFile", "\"/etc/sudoers.d/luks\"", "guestVm.storage.volume.keyFile must not be")]
+    [InlineData("storage.volume.keyFile", "\"/etc/systemd/system/luks.service\"", "guestVm.storage.volume.keyFile must not be")]
     [InlineData("network.bridge", "\"a-name-that-is-too-long\"", "guestVm.network.bridge must be")]
     [InlineData("network.address", "\"172.30.5.0/24\"", "guestVm.network.address must be")]
     [InlineData("network.address", "\"172.30.5.10/24\"", "guestVm.network.address must be")]
@@ -60,6 +63,11 @@ public sealed class GuestVmDeclarationTests
     [InlineData("token.repositories.0", "\"example/repo\"", "guestVm.token.repositories")]
     [InlineData("token.permissions", "{}", "guestVm.token.permissions must name")]
     [InlineData("token.permissions.contents", "\"owner\"", "guestVm.token.permissions must be")]
+    [InlineData("token.permissions.contents", "\"admin\"", "guestVm.token.permissions must be")]
+    [InlineData("token.permissions.administration", "\"read\"", "guestVm.token.permissions must be")]
+    [InlineData("token.permissions.secrets", "\"read\"", "guestVm.token.permissions must be")]
+    [InlineData("token.permissions.workflows", "\"write\"", "guestVm.token.permissions must be")]
+    [InlineData("token.permissions.organization_plan", "\"read\"", "guestVm.token.permissions must be")]
     [InlineData("token.guestFile", "\"token; id\"", "guestVm.token.guestFile must be")]
     [InlineData("incus.image", "\"debian\"", "guestVm.incus.image must")]
     [InlineData("incus.pool", "\"a b\"", "guestVm.incus.pool must be")]
@@ -113,5 +121,39 @@ public sealed class GuestVmDeclarationTests
 
         // Assert
         report.Steps[0].Observed.Reason.ShouldBe("The cloud-init data of the guest is larger than 64 KiB.");
+    }
+
+    [Theory]
+    [InlineData("/dev/shm/disk")]
+    [InlineData("/dev/mqueue/disk")]
+    [InlineData("/dev/fd/3")]
+    [InlineData("/dev/pts/3")]
+    [InlineData("/dev/shm")]
+    public async Task A_storage_device_that_any_account_can_create_is_refused(string source)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create(GuestSettings.Configuration(
+            GuestSettings.With("storage", $$"""{ "rootSize": "40GiB", "persistentMount": "/persist", "source": "{{source}}" }""")));
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldNotBeNull().ShouldContain("guestVm.storage.source must be a block device below /dev, and not in /dev/shm", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Every_permission_of_the_closed_set_is_accepted()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create(GuestSettings.Configuration(GuestSettings.With(
+            "token.permissions",
+            """{ "contents": "write", "pull_requests": "write", "issues": "read", "metadata": "read", "statuses": "read", "checks": "read", "actions": "read" }""")));
+
+        // Act
+        var problem = await ConfiguredRoot.Problem(root.Path);
+
+        // Assert
+        problem.ShouldBeNull();
     }
 }

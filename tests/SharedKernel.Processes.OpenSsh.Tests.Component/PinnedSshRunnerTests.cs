@@ -277,4 +277,52 @@ public sealed class PinnedSshRunnerTests
         // Assert
         scenario.Controller.ShouldNotHaveStartedAnyProcess();
     }
+
+    [Theory]
+    [InlineData("BatchMode=yes")]
+    [InlineData("HostKeyAlgorithms=ssh-ed25519")]
+    [InlineData("UserKnownHostsFile=known_hosts")]
+    [InlineData("GlobalKnownHostsFile=none")]
+    [InlineData("ForwardAgent=no")]
+    [InlineData("ForwardX11=no")]
+    [InlineData("ClearAllForwardings=yes")]
+    public async Task Every_client_ignores_the_configuration_files_and_forwards_nothing(string option)
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        using var ssh = await scenario.Opened(target, useSudo: false, token);
+
+        // Act
+        var command = ssh.CreateCommand(new ProcessStartInfo("/bin/true"));
+        await ssh.Upload(target.IdentityFile, "/home/tester/file", token);
+
+        // Assert
+        string[][] clients = [[.. command.ArgumentList], [.. scenario.Controller.Runs.ShouldHaveSingleItem().Arguments]];
+        clients.ShouldAllSatisfy(arguments =>
+        {
+            arguments[..2].ShouldBe(["-F", "none"]);
+            arguments.ShouldContain(option);
+        });
+    }
+
+    [Fact]
+    public async Task A_proxy_command_runs_in_the_shell_of_the_system_and_not_of_the_account()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using var scenario = new PinnedSshScenario();
+        var target = await SyntheticSsh.Target(scenario.Root, token);
+        var opened = await PinnedSshRunner.Open(target, scenario.Tools, scenario.Controller, useSudo: false, ["/opt/relay"], token);
+        using var ssh = opened.ShouldBeSuccess();
+
+        // Act
+        var command = ssh.CreateCommand(new ProcessStartInfo("/bin/true"));
+        await ssh.Upload(target.IdentityFile, "/home/tester/file", token);
+
+        // Assert
+        command.Environment["SHELL"].ShouldBe("/bin/sh");
+        scenario.Controller.Runs.ShouldHaveSingleItem().StartInfo.Environment["SHELL"].ShouldBe("/bin/sh");
+    }
 }

@@ -25,6 +25,10 @@ internal static class GuestHostKey
         return fields is [Type, var key, ..] && fields.Length <= 3 && SshText.IsEd25519Key(key) && fields.Skip(2).All(IsComment) ? $"{Type} {key}" : null;
     }
 
+    /// <summary>Reports whether a record is one line with an ed25519 key for the guest.</summary>
+    public static bool IsRecord(string text, string address, int port) =>
+        Host(address, port) + " " is var host && text.StartsWith(host, StringComparison.Ordinal) && PublicKey(text[host.Length..]) is not null;
+
     /// <summary>Returns the name by which <c>known_hosts</c> finds the guest.</summary>
     public static string Host(string address, int port) => port == 22 ? address : string.Create(CultureInfo.InvariantCulture, $"[{address}]:{port}");
 

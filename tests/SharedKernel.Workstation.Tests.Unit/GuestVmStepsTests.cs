@@ -3,7 +3,7 @@ using System.Runtime.Versioning;
 namespace SharedKernel.Workstation.Tests.Unit;
 
 /// <summary>Tests a whole run of <see cref="GuestVmSteps"/>: what it changes, in which order, and what stops it.</summary>
-[Trait(TestTraitNames.CapabilityName, "Converge")]
+[Trait(TestTraitNames.CapabilityName, "GuestVm")]
 [SupportedOSPlatform("linux")]
 public sealed class GuestVmStepsTests
 {
@@ -25,7 +25,7 @@ public sealed class GuestVmStepsTests
             "cryptsetup open --key-file /etc/sandbox-vm/luks.key /dev/vg0/sandbox sandbox-vm",
             "incus storage create sandbox zfs source=/dev/mapper/sandbox-vm",
             "incus storage volume create sandbox sandbox-persist",
-            "incus network create sandboxbr0 ipv4.address=172.30.5.1/24 ipv4.nat=false ipv6.address=none raw.dnsmasq=port=0",
+            "incus network create sandboxbr0 ipv4.address=172.30.5.1/24 ipv4.nat=false ipv4.routing=false ipv6.address=none dns.mode=none raw.dnsmasq=port=0",
             "ufw allow in on sandboxbr0 to any port 67 proto udp",
             "ufw allow in on sandboxbr0 to any port 3128 proto tcp",
             "incus network acl create sandbox",
@@ -55,9 +55,9 @@ public sealed class GuestVmStepsTests
         await host.Apply();
 
         // Assert
-        host.Command("incus config set sandbox cloud-init.user-data=").Arguments[^1].ShouldBe(
+        host.CloudInit.ShouldBe(
             $"""
-            cloud-init.user-data=#cloud-config
+            #cloud-config
             users: [worker]
             key: ssh-ed25519 {SshKeys.Ed25519(9)}
             proxy: http://172.30.5.1:3128
@@ -69,6 +69,10 @@ public sealed class GuestVmStepsTests
               last line
 
             """);
+        string.Join('\n', host.Commands).ShouldNotContain("#cloud-config", StringComparison.Ordinal);
+        host.Command("sh ").Arguments[1].ShouldBe("exec /usr/bin/incus config set \"$1\" cloud-init.user-data - < \"$2\"");
+        host.Command("sh ").Arguments[3].ShouldBe("sandbox");
+        host.Leftovers.ShouldBeEmpty();
     }
 
     [LinuxFact]
@@ -334,5 +338,59 @@ public sealed class GuestVmStepsTests
         // Assert
         report.BlockedReason("storage").ShouldBe(
             "'incus query /1.0/storage-pools' failed with exit code 1, so nothing was changed. bad\\u001B]0;title\\u0007\\u000Anext \\u202E");
+    }
+
+    [LinuxTheory]
+    [InlineData("ipv4.nat", "true", "has the setting ipv4.nat 'true' and not 'false'")]
+    [InlineData("ipv4.routing", null, "has the setting ipv4.routing '' and not 'false'")]
+    [InlineData("ipv6.address", "fd42::1/64", "has the setting ipv6.address 'fd42::1/64' and not 'none'")]
+    [InlineData("dns.mode", "managed", "has the setting dns.mode 'managed' and not 'none'")]
+    [InlineData("raw.dnsmasq", "port=53\u001b[2J", "has the setting raw.dnsmasq 'port=53\\u001B[2J' and not 'port=0'")]
+    [InlineData("ipv4.firewall", "false", "has the setting ipv4.firewall 'false' and not ''")]
+    [InlineData("bridge.external_interfaces", "eth0", "has the setting bridge.external_interfaces 'eth0' and not ''")]
+    public async Task A_present_bridge_that_does_not_isolate_the_guest_stops_the_run(string key, string? value, string problem)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(key);
+        using var host = await GuestScenario.Converged();
+        host.Objects["/1.0/networks/sandboxbr0"]["config"]![key] = value;
+        var before = host.Changes.Length;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("bridge").ShouldStartWith($"The bridge sandboxbr0 {problem}", StringComparison.Ordinal);
+        report.BlockedReason("bridge").ShouldContain($"sudo incus network set sandboxbr0 {key}=", StringComparison.Ordinal);
+        host.Changes.Length.ShouldBe(before);
+    }
+
+    [LinuxTheory]
+    [InlineData("Status: inactive", "ufw is not active, so nothing on the host refuses the other traffic of the guest. Enable it first, for example with the ufw command of this tool.")]
+    [InlineData("Status: \u001b[2J", "ufw printed a status that is not understood.")]
+    public async Task A_firewall_that_is_not_active_stops_the_run(string status, string problem)
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.FirewallStatus = status;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.BlockedReason("firewall").ShouldBe(problem);
+    }
+
+    [LinuxFact]
+    public async Task The_routes_of_every_table_are_read()
+    {
+        // Arrange
+        using GuestScenario host = new();
+
+        // Act
+        await host.Plan();
+
+        // Assert
+        host.Observer.Runs.First(static run => run.FileName == "/usr/sbin/ip").Arguments.ShouldBe(["-4", "-json", "route", "show", "table", "all"]);
     }
 }

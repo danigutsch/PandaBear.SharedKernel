@@ -1,6 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
-using SharedKernel.IO;
 using SharedKernel.Processes;
 using SharedKernel.Processes.OpenSsh;
 
@@ -8,7 +9,7 @@ namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Delivers a short-lived token into the guest, from <see cref="Create"/>. The token goes only to the recorded host key, over a
-/// connection that is bound to the bridge. It is never in an argument or a message, and it leaves no file on the host.
+/// connection that is bound to the bridge. It is never in an argument, a message, or a file of the host.
 /// </summary>
 public sealed class GuestTokenDelivery
 {
@@ -53,89 +54,115 @@ public sealed class GuestTokenDelivery
         return new GuestTokenDelivery(token, host, [.. connect, guest.Network.Bridge], new GuestEndpoint(guest, host));
     }
 
-    /// <summary>Checks that the guest can get a token, so that none is created in vain.</summary>
+    /// <summary>
+    /// Checks everything that a delivery needs, so that no token is created in vain: the recorded host key, the private key, the programs, and
+    /// that the guest accepts a connection.
+    /// </summary>
     /// <param name="cancellationToken">Cancels the check.</param>
-    /// <exception cref="InvalidOperationException">The host key of the guest is not recorded, or the bridge does not have exactly one IPv4 address.</exception>
+    /// <exception cref="InvalidOperationException">The host cannot send a token to the guest.</exception>
     /// <exception cref="IOException">The record cannot be read.</exception>
     /// <exception cref="TimeoutException">The guest does not answer.</exception>
-    public async Task Check(CancellationToken cancellationToken) => _ = await _endpoint.Target(cancellationToken).ConfigureAwait(false);
+    public async Task Check(CancellationToken cancellationToken)
+    {
+        using var ssh = await Open(cancellationToken).ConfigureAwait(false);
+    }
 
-    /// <summary>Delivers the token. A program in the guest that reads the file sees the previous token or the new one, never a part of one.</summary>
+    /// <summary>
+    /// Delivers the token on the standard input of a program in the guest, so the host keeps no file with it. A program in the guest that reads the
+    /// file sees the previous token or the new one, never a part of one.
+    /// </summary>
     /// <param name="token">The token.</param>
     /// <param name="cancellationToken">Cancels the delivery.</param>
     /// <exception cref="ArgumentException"><paramref name="token"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="InvalidOperationException">The guest refused the token, or <see cref="Check"/> fails.</exception>
-    /// <exception cref="IOException">The token cannot be staged, or the record cannot be read.</exception>
-    /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
+    /// <exception cref="IOException">The record cannot be read.</exception>
     /// <exception cref="TimeoutException">The guest does not answer.</exception>
     public async Task Deliver(string token, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
-        if (!OperatingSystem.IsLinux())
-        {
-            throw new PlatformNotSupportedException("The delivery of a token needs Linux.");
-        }
-
-        var target = await _endpoint.Target(cancellationToken).ConfigureAwait(false);
-        GuestPrograms programs = new(_host.Observer, new ElevationRequiredRunner("guest-vm"), _host.SystemRoot);
-        var opened = await PinnedSshRunner.Open(
-            target, new GuestProgramResolver(programs), _host.Observer, useSudo: false, _connect, cancellationToken).ConfigureAwait(false);
-        if (opened.TryGetError(out var error))
-        {
-            throw new InvalidOperationException($"The token was not sent. {error.Detail}");
-        }
-
-        using var ssh = opened.Value;
-        var staging = Path.Join(StagingDirectory.Require(_host.RuntimeDirectory), $"workstation-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(staging, HomeFileModes.OwnerOnlyDirectory);
+        var content = Encoding.UTF8.GetBytes(token);
         try
         {
-            var file = Path.Join(staging, "token");
-            SecureFile.TryCreate(file, Encoding.UTF8.GetBytes(token), cancellationToken);
-            await Send(ssh, file, cancellationToken).ConfigureAwait(false);
+            using var ssh = await Open(cancellationToken).ConfigureAwait(false);
+            await Send(ssh.CreateCommand(Receive(content.Length)), content, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            Directory.Delete(staging, recursive: true);
+            CryptographicOperations.ZeroMemory(content);
         }
     }
 
-    private async Task Send(PinnedSshRunner ssh, string file, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns the program that takes the token in the guest. It writes a new file that only the account of the guest can read, and renames it over the
+    /// old one when the whole token arrived. Standard input also ends when the connection breaks.
+    /// </summary>
+    private ProcessStartInfo Receive(int length)
     {
-        // WHY: scp writes into the file that it is given, so another name keeps a reader from a part of the token until the rename.
-        var draft = $"{_token.GuestFile}.{Guid.NewGuid():N}";
+        const string Script = """set -eu; umask 077; set -C; draft=$1.$2; : > "$draft"; trap 'rm -f -- "$draft"' EXIT; trap 'exit 1' HUP INT TERM; cat >> "$draft"; [ "$(wc -c < "$draft")" -eq "$3" ] || { echo 'only a part of the token arrived' >&2; exit 1; }; mv -f -T -- "$draft" "$1" """;
+        return new ProcessStartInfo("/bin/sh", ["-c", Script.TrimEnd(), "sh", _token.GuestFile, $"{Guid.NewGuid():N}", length.ToString(CultureInfo.InvariantCulture)]);
+    }
+
+    /// <summary>Opens the transport after every check that needs no guest, and checks that the guest accepts a connection.</summary>
+    private async Task<PinnedSshRunner> Open(CancellationToken cancellationToken)
+    {
+        var target = await _endpoint.Target(cancellationToken).ConfigureAwait(false);
+        var ssh = await Transport(target, cancellationToken).ConfigureAwait(false);
         try
         {
-            Require("copy the token into the guest", await ssh.Upload(file, draft, cancellationToken).ConfigureAwait(false));
-            Require("replace the token in the guest", await InGuest("/usr/bin/mv", "--force", "--no-target-directory", "--", draft, _token.GuestFile).ConfigureAwait(false));
+            // WHY: This finds the program of SSH, and an argument that cannot reach the guest.
+            _ = ssh.CreateCommand(Receive(0));
+            await _endpoint.Probe(target, cancellationToken).ConfigureAwait(false);
+            return ssh;
         }
         catch
         {
-            await Remove().ConfigureAwait(false);
+            ssh.Dispose();
             throw;
         }
+    }
 
-        async Task<ProcessOutput> InGuest(params string[] command) =>
-            await ssh.Run(new ProcessStartInfo(command[0], command[1..]), null, cancellationToken).ConfigureAwait(false);
-
-        async Task Remove()
+    private async Task<PinnedSshRunner> Transport(SshTarget target, CancellationToken cancellationToken)
+    {
+        GuestPrograms programs = new(_host.Observer, new ElevationRequiredRunner("guest-vm"), _host.SystemRoot);
+        try
         {
-            try
-            {
-                await ssh.Run(new ProcessStartInfo("/usr/bin/rm", ["-f", "--", draft]), null, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (StepGuard.IsHostFailure(exception))
-            {
-                // WHY: The caller needs to know why the delivery failed, and the file stays readable only for the account in the guest.
-            }
+            var opened = await PinnedSshRunner.Open(target, new GuestProgramResolver(programs), _host.Observer, useSudo: false, _connect, cancellationToken).ConfigureAwait(false);
+            return opened.TryGetError(out var error) ? throw new InvalidOperationException($"No token was sent. {error.Detail}") : opened.Value;
+        }
+        catch (ArgumentException exception)
+        {
+            throw new InvalidOperationException(
+                "The command line of this tool cannot be the proxy command of SSH. No token was sent. Install the tool at a path without control characters and backslashes.", exception);
         }
     }
 
-    private static void Require(string action, ProcessOutput output)
+    private async Task Send(ProcessStartInfo client, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
     {
+        // WHY: OpenSSH ends with this code for its own failures, and the program in the guest never does.
+        const int NoSession = 255;
+        ProcessOutput output;
+        try
+        {
+            output = await _host.SendInput(client, content, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException exception)
+        {
+            throw new TimeoutException("The connection to the guest ended before the token was sent.", exception);
+        }
+
+        var cause = UntrustedText.Shown(output.StandardError);
+        if (output.ExitCode == NoSession && !IsRefused(output.StandardError))
+        {
+            throw new TimeoutException($"The guest did not answer over SSH: {cause}");
+        }
+
         if (output.ExitCode != 0)
         {
-            throw new InvalidOperationException($"Cannot {action}: {UntrustedText.Shown(output.StandardError)}");
+            throw new InvalidOperationException($"The guest did not take the token: {cause}");
         }
     }
+
+    /// <summary>Reports whether the two sides did not accept each other, which a later attempt meets again.</summary>
+    private static bool IsRefused(string error) =>
+        error.Contains("Host key verification failed", StringComparison.Ordinal) || error.Contains("Permission denied", StringComparison.Ordinal);
 }
