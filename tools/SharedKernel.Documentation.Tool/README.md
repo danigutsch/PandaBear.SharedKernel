@@ -48,7 +48,7 @@ dotnet docs grafana verify --url <address>
 | Command | Behavior |
 | --- | --- |
 | `generate` | Writes the generated Markdown blocks declared by a generator configuration and lists the changed files. |
-| `verify` | Writes nothing. Lists stale files on standard error when any block differs from its generated content. |
+| `verify` | Writes nothing. Lists stale files on standard error when any block differs from its generated content. Fails when a `project-clusters` block finds a project that belongs to no cluster or a project reference in a direction its clusters do not allow, and names both projects. |
 | `check` | Writes nothing. Validates marked documentation facts against the sources a conformance configuration names. |
 | `grafana check` | Writes nothing. Checks the static contract of the dashboard JSON files in each `--dashboards` folder (see `GrafanaDashboardContract`) and lists every violation on standard error. |
 | `grafana verify` | Reads a running Grafana. Runs every panel query of the file-provisioned dashboards (or one `--dashboard` UID) through the datasource proxy and fails when a `data` panel returns no series or a query errors; `idle-ok` panels only need a valid query. Each `--dashboards` folder names checked-in files whose targets the provisioned dashboards must equal. `GRAFANA_USER` and `GRAFANA_PASSWORD` supply Basic credentials, sent only over https or to a loopback address. |
