@@ -23,6 +23,9 @@ internal sealed class FakeDocuments
     public string AuthorizedKeys { get; set; } =
         $$"""{ "version": 1, "device": "example-desk", "authorizedKeys": ["ssh-ed25519 {{SshKeys.Ed25519(2)}} example"] }""";
 
+    /// <summary>Gets or sets the document of <c>gitCredentials</c>.</summary>
+    public string GitCredentials { get; set; } = $$"""{ "token": "{{ConvergeScenario.Secret}}" }""";
+
     /// <summary>Gets or sets whether even an apply gets no content.</summary>
     public bool IsLocked { get; set; }
 
@@ -39,13 +42,19 @@ internal sealed class FakeDocuments
     public Task<ConvergeDocuments> Read(DocumentsDeclaration declaration, bool apply, CancellationToken cancellationToken)
     {
         (string Name, DocumentDeclaration? Declared)[] sections =
-            [("privateFiles", declaration.PrivateFiles), ("sshClient", declaration.SshClient), ("authorizedKeys", declaration.AuthorizedKeys)];
+        [
+            ("privateFiles", declaration.PrivateFiles),
+            ("sshClient", declaration.SshClient),
+            ("authorizedKeys", declaration.AuthorizedKeys),
+            ("gitCredentials", declaration.GitCredentials),
+        ];
         Reads.Add([.. sections.Where(static section => section.Declared is not null).Select(static section => section.Name)]);
         return Task.FromResult(new ConvergeDocuments
         {
             PrivateFiles = Document(declaration.PrivateFiles, PrivateFiles, apply),
             SshClient = Document(declaration.SshClient, SshClient, apply),
             AuthorizedKeys = Document(declaration.AuthorizedKeys, AuthorizedKeys, apply),
+            GitCredentials = Document(declaration.GitCredentials, GitCredentials, apply),
         });
     }
 

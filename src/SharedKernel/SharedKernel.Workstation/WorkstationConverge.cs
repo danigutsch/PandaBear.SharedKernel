@@ -157,7 +157,7 @@ public sealed class WorkstationConverge
     private IEnumerable<ConvergeSection> Sections(
         WorkstationConfiguration configuration, WorkstationSteps steps, DocumentSteps documents, Func<IConvergenceStep> homeFiles, SudoCredentials credentials)
     {
-        var (privateFiles, sshClient, authorizedKeys) = Documented(configuration);
+        var (privateFiles, sshClient, authorizedKeys, gitCredentials) = Documented(configuration);
         string[] programs = PackageSteps is [.., var last] ? [last.Name] : [];
         (bool IsDeclared, ConvergeSection Section)[] sections =
         [
@@ -165,6 +165,9 @@ public sealed class WorkstationConverge
             (sshClient, OfAccount(DocumentSteps.SshClientName, () => documents.SshClient!, LinuxOrMacOS)),
             (authorizedKeys, OfAccount(DocumentSteps.AuthorizedKeysName, () => documents.AuthorizedKeys!, Linux)),
             (configuration.HomeFiles is not null, OfAccount("home-files", homeFiles, null)),
+
+            // WHY: home-files can install the credential helper that keeps what this step gives to Git.
+            (gitCredentials, OfAccount(DocumentSteps.GitCredentialsName, () => documents.GitCredentials!, Linux, "home-files")),
             (configuration.Wsl is { Conf.Count: > 0 }, OfRoot("wsl-conf", steps.WslConf, Wsl)),
             (configuration.Wsl is { Journal.Count: > 0 }, OfRoot("wsl-journal", steps.WslJournal, Wsl)),
             .. PackageSteps.Select(step => (true, OfPackages(step))),
@@ -217,20 +220,21 @@ public sealed class WorkstationConverge
         : throw new InvalidOperationException("The rules are for one WSL distribution. Name it with --distribution.");
 
     /// <summary>Returns which sections are declared together with their document and can be read.</summary>
-    private (bool PrivateFiles, bool SshClient, bool AuthorizedKeys) Documented(WorkstationConfiguration configuration) => (
+    private (bool PrivateFiles, bool SshClient, bool AuthorizedKeys, bool GitCredentials) Documented(WorkstationConfiguration configuration) => (
         configuration.PrivateFiles is not null && IsReadable(configuration.Documents?.PrivateFiles),
         configuration.SshClient is not null && IsReadable(configuration.Documents?.SshClient),
-        configuration.AuthorizedKeys is not null && IsReadable(configuration.Documents?.AuthorizedKeys));
+        configuration.AuthorizedKeys is not null && IsReadable(configuration.Documents?.AuthorizedKeys),
+        configuration.GitCredentials is not null && IsReadable(configuration.Documents?.GitCredentials));
 
     private bool IsReadable(DocumentDeclaration? document) => document is not null && ReadDocuments is not null;
 
     private IEnumerable<string> WithoutDocument(WorkstationConfiguration configuration)
     {
-        var (privateFiles, sshClient, authorizedKeys) = Documented(configuration);
+        var (privateFiles, sshClient, authorizedKeys, gitCredentials) = Documented(configuration);
         (bool IsMissing, string Name)[] sections =
         [
             (configuration.PrivateFiles is not null && !privateFiles, DocumentSteps.PrivateFilesName),
-            (configuration.GitCredentials is not null, "git-credentials"),
+            (configuration.GitCredentials is not null && !gitCredentials, DocumentSteps.GitCredentialsName),
             (configuration.SshClient is not null && !sshClient, DocumentSteps.SshClientName),
             (configuration.AuthorizedKeys is not null && !authorizedKeys, DocumentSteps.AuthorizedKeysName),
         ];

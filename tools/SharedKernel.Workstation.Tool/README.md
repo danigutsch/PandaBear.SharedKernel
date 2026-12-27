@@ -163,27 +163,28 @@ root declare, in this order:
 | 2 | `ssh-client` | `sshClient` | | Linux and macOS |
 | 3 | `authorized-keys` | `authorizedKeys` | | Linux |
 | 4 | `home-files` | `homeFiles` | | Every system |
-| 5 | `wsl-conf` | `wsl.conf` | | WSL, as root |
-| 6 | `wsl-journal` | `wsl.journal` | | WSL, as root |
-| 7 | `externals` | `.config/sharedkernel-externals.json` | | Every system |
-| 8 | `packages` | `.config/sharedkernel-packages.json` | `externals` | Every system |
-| 9 | `externals-decoded` | `.config/sharedkernel-externals.json` | `packages` | Every system |
-| 10 | `account` | `account` | `externals-decoded` | Linux, as root |
-| 11 | `system-files` | `systemFiles` | `externals-decoded` | Linux, as root |
-| 12 | `systemd-dropins` | `systemdDropIns` | `externals-decoded` | Linux, as root |
-| 13 | `marker-files` | `markerFiles` | `externals-decoded` | Linux, as root |
-| 14 | `cpu-packages` | `cpuPackages` | `externals-decoded` | Linux, as root |
-| 15 | `ufw` | `ufw` | `externals-decoded` | Linux, as root |
-| 16 | `ssh-listener` | `sshListener` | `wsl-conf`, `externals-decoded` | Linux, as root |
-| 17 | `libvirt-network` | `libvirtNetworks` | `externals-decoded` | Linux, as root |
-| 18 | `dconf` | `dconf` | `externals-decoded` | Linux |
-| 19 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
-| 20 | `engine-server` | `engine.server` | | Linux |
-| 21 | `engine-client` | `engine.client` | | Every system |
-| 22 | `power` | `acPower` | | Windows, elevated |
-| 23 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+| 5 | `git-credentials` | `gitCredentials` | `home-files` | Linux |
+| 6 | `wsl-conf` | `wsl.conf` | | WSL, as root |
+| 7 | `wsl-journal` | `wsl.journal` | | WSL, as root |
+| 8 | `externals` | `.config/sharedkernel-externals.json` | | Every system |
+| 9 | `packages` | `.config/sharedkernel-packages.json` | `externals` | Every system |
+| 10 | `externals-decoded` | `.config/sharedkernel-externals.json` | `packages` | Every system |
+| 11 | `account` | `account` | `externals-decoded` | Linux, as root |
+| 12 | `system-files` | `systemFiles` | `externals-decoded` | Linux, as root |
+| 13 | `systemd-dropins` | `systemdDropIns` | `externals-decoded` | Linux, as root |
+| 14 | `marker-files` | `markerFiles` | `externals-decoded` | Linux, as root |
+| 15 | `cpu-packages` | `cpuPackages` | `externals-decoded` | Linux, as root |
+| 16 | `ufw` | `ufw` | `externals-decoded` | Linux, as root |
+| 17 | `ssh-listener` | `sshListener` | `wsl-conf`, `externals-decoded` | Linux, as root |
+| 18 | `libvirt-network` | `libvirtNetworks` | `externals-decoded` | Linux, as root |
+| 19 | `dconf` | `dconf` | `externals-decoded` | Linux |
+| 20 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
+| 21 | `engine-server` | `engine.server` | | Linux |
+| 22 | `engine-client` | `engine.client` | | Every system |
+| 23 | `power` | `acPower` | | Windows, elevated |
+| 24 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
 
-The first three steps run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
+The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
 
 A step that fails or is blocked holds back only the declared steps that need it. A change that a plan only lists holds back nothing.
@@ -214,12 +215,11 @@ counts.
 - A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
-`gitCredentials` has no entry in `documents`, so `converge` names it there too and does not run it: run its commands yourself.
 `podman prune`, `gh-bridge`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
 
-`documents` maps `privateFiles`, `sshClient`, and `authorizedKeys` to an encrypted SOPS file. The rules for its recipients come from
+`documents` maps `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials` to an encrypted SOPS file. The rules for its recipients come from
 `.config/sharedkernel-secrets.json` below the same `--secrets-root`, which is the root of the repository without the option. That file, each
 encrypted file, and every directory from the secrets root down to them must fulfil the same rule about owners and permissions as the
 configuration of this tool, because the recipients of a file do not tell who wrote it. On Windows nothing above the secrets root is checked, and
@@ -231,17 +231,18 @@ characters.
 | Checks the recipients of each file against its rule | yes | yes |
 | Starts `sops`, and needs `--identity` | never | once for each file |
 | `private-files` | Compares the SHA-256 of the encrypted file, its `member`, and the delivered files with the last delivery | Compares every value |
+| `git-credentials` | Compares the SHA-256 of the encrypted file and its `member` with the last delivery, and asks Git whether it still has each credential | Compares every value |
 | `ssh-client`, `authorized-keys` | `not compared, needs the document` | Compares every value |
 
 - A step that a plan does not compare counts as a difference, so the plan exits with 1.
 - An apply checks and decrypts every file, and reads every document, before the first step. When a file has other recipients, the identity does
-  not match, the file changes meanwhile, or a document is not valid or lacks a value that `privateFiles` declares, `converge` changes nothing and exits with 2.
+  not match, the file changes meanwhile, or a document is not valid or lacks a value that `privateFiles` or `gitCredentials` declares, `converge` changes nothing and exits with 2.
 - The file of `--identity` must be a regular file of your account that no other account can use, and not a link. On Windows the administrators
   and the system may have access.
-- `converge` blocks the three steps in an elevated process and starts no `sops` there. Run it without administrator rights.
+- `converge` blocks the four steps in an elevated process and starts no `sops` there. Run it without administrator rights.
 - `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device.
 - The decrypted text goes only to the steps, never to an argument, an environment variable, or a temporary file. `converge` overwrites
-  the decrypted bytes before the first step, except the document of `privateFiles`, whose bytes it overwrites when the run ends, also after a
+  the decrypted bytes before the first step, except the documents of `privateFiles` and `gitCredentials`, whose bytes it overwrites when the run ends, also after a
   failure or a cancellation. The parsed hosts and public keys stay in memory until the process ends. No message quotes a value of a document. The .NET runtime can still hold
   copies of single values, as [the library](../../src/SharedKernel/SharedKernel.Secrets/README.md#what-net-cannot-guarantee) describes.
 
@@ -464,7 +465,8 @@ error. Every section is optional, and a command fails when its section is missin
   "documents": {
     "privateFiles": { "file": "hosts/example.sops.json", "member": "applications" },
     "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" },
-    "authorizedKeys": { "file": "hosts/example-keys.sops.json" }
+    "authorizedKeys": { "file": "hosts/example-keys.sops.json" },
+    "gitCredentials": { "file": "hosts/example.sops.json", "member": "applications" }
   }
 }
 ```
@@ -505,7 +507,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
 | `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
 | `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
-| `documents` | Only for `converge`. For `privateFiles`, `sshClient`, and `authorizedKeys`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` the top-level member whose value is the document. Without `member` the whole file is. |
+| `documents` | Only for `converge`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` the top-level member whose value is the document. Without `member` the whole file is. |
 | `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 
 ## Home files

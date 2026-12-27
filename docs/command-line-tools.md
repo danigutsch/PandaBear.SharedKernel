@@ -189,7 +189,7 @@ non-interactive commands and to how they start a UI.
   dconf keys, the login shell and the groups of the account, systemd drop-in files with limits, marker files, and the microcode package for the processor.
   `private-files`, `git-credentials`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
   `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
-  the documents of `private-files`, `ssh-client`, and `authorized-keys` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
+  the documents of `private-files`, `ssh-client`, `authorized-keys`, and `git-credentials` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.

@@ -52,12 +52,16 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>The marker of the authorized keys.</summary>
     public const string AuthorizedKeys = """ "authorizedKeys": { "marker": "# Example v1", "recovery": ".example-recovery" } """;
 
+    /// <summary>One credential of Git with a value of the document.</summary>
+    public const string GitCredentials = """ "gitCredentials": { "receipt": "credentials-receipt", "credentials": [{ "address": "https://forge.example.invalid", "userName": "someone", "member": "token" }] } """;
+
     /// <summary>The encrypted file of each section that needs a document.</summary>
     public const string Documents = """
         "documents": {
           "privateFiles": { "file": "hosts/example.sops.json", "member": "applications" },
           "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" },
-          "authorizedKeys": { "file": "hosts/example-keys.sops.json" }
+          "authorizedKeys": { "file": "hosts/example-keys.sops.json" },
+          "gitCredentials": { "file": "hosts/example.sops.json", "member": "credentials" }
         }
         """;
 
@@ -143,6 +147,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets the delivered private file.</summary>
     public string PrivateFile => Path.Join(Root, "new/token");
 
+    /// <summary>Gets the file in which the credential helper of <see cref="WithCredentialStore"/> keeps credentials.</summary>
+    public string KeptCredentials => Path.Join(Root, "kept-credentials");
+
     /// <summary>Gets the file with the authorized keys.</summary>
     public string KeyFile => Path.Join(Root, ".ssh/authorized_keys");
 
@@ -189,6 +196,16 @@ internal sealed class ConvergeScenario : IDisposable
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = Root,
     };
+
+    /// <summary>
+    /// Gives the account one Git credential helper, which keeps credentials in a file below the root. The empty value before it drops the
+    /// helpers of the machine that runs the test.
+    /// </summary>
+    public ConvergeScenario WithCredentialStore()
+    {
+        Write(".gitconfig", $"[credential]\n\thelper =\n\thelper = store --file {KeptCredentials}\n");
+        return this;
+    }
 
     /// <summary>Makes the host a WSL distribution.</summary>
     public ConvergeScenario OnWsl()
