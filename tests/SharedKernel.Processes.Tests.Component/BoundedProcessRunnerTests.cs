@@ -47,7 +47,7 @@ public sealed class BoundedProcessRunnerTests
         Func<Task> run = async () => await new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
     }
 

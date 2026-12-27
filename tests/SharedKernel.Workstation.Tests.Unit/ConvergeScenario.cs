@@ -168,6 +168,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets or sets what <c>stat</c> prints for <c>sudo</c>: a program that runs as its owner without a value.</summary>
     public ProcessOutput SudoStatus { get; set; } = new(0, "89ed\n");
 
+    /// <summary>Gets or sets the first row of <c>ufw status</c>.</summary>
+    public string FirstRow { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the answer of <c>sudo -k</c>.</summary>
     public ProcessOutput Forgotten { get; set; } = new(0, string.Empty);
 
@@ -280,7 +283,7 @@ internal sealed class ConvergeScenario : IDisposable
             ("id", _) => new ProcessOutput(0, _done.Contains("usermod") ? "1000 990\n" : "1000\n"),
             ("getent", ["passwd", _]) => new ProcessOutput(0, "example:x:1000:1000::/home/example:/bin/bash\n"),
             ("getent", _) => new ProcessOutput(0, "render:x:990:\n"),
-            ("ufw", ["status"]) => new ProcessOutput(0, "Status: active\n" + (_done.Contains("ufw") ? "8443/tcp ALLOW Anywhere\n" : string.Empty)),
+            ("ufw", ["status"]) => new ProcessOutput(0, "Status: active\n" + FirstRow + "\n" + (_done.Contains("ufw") ? "8443/tcp ALLOW Anywhere\n" : string.Empty)),
             ("dconf", ["read", _]) => new ProcessOutput(0, _done.Contains("dconf") ? "5\n" : "\n"),
             ("systemctl", ["--user", "show", ..]) => new ProcessOutput(
                 0, $"LoadState=loaded\nUnitFileState={(_done.Contains("systemctl") ? "enabled" : "disabled")}\nActiveState=active\nNeedDaemonReload=no\n"),

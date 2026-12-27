@@ -22,7 +22,27 @@ internal static class SudoStepCommand
         string workingDirectory,
         WorkstationHost host,
         Func<WorkstationSteps, IConvergenceStep> createStep,
-        IReadOnlyDictionary<string, string>? environment = null)
+        IReadOnlyDictionary<string, string>? environment = null) => CreateRun(
+            command,
+            workingDirectory,
+            host,
+            async (steps, request, mayElevate, cancellationToken) => await StepCommand.Run(createStep(steps), request, mayElevate, cancellationToken).ConfigureAwait(false),
+            environment);
+
+    /// <summary>Creates a command like <see cref="Create"/> that runs its steps itself.</summary>
+    /// <param name="command">The command without subcommands.</param>
+    /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
+    /// <param name="host">The host.</param>
+    /// <param name="run">Runs the steps, with whether an elevated change may run, and returns the exit code.</param>
+    /// <param name="environment">Further variables of the elevated programs, never a secret.</param>
+    /// <param name="changer">What runs the programs of an apply, or <see langword="null"/> for the runner of the host, which has no limits.</param>
+    public static Command CreateRun(
+        Command command,
+        string workingDirectory,
+        WorkstationHost host,
+        Func<WorkstationSteps, StepRequest, bool, CancellationToken, Task<int>> run,
+        IReadOnlyDictionary<string, string>? environment = null,
+        IProcessRunner? changer = null)
     {
         var allowElevation = AllowElevation();
         return StepCommand.Create(command, workingDirectory, [allowElevation], async (request, cancellationToken) =>
@@ -35,26 +55,27 @@ internal static class SudoStepCommand
                     throw new InvalidOperationException($"{command.Name} changes the host as root. Add --allow-elevation to allow sudo.");
                 }
 
-                return await StepCommand.Run(createStep(request.Steps(host)), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await run(request.Steps(host), request, false, cancellationToken).ConfigureAwait(false);
             }
 
-            SudoProcessRunner sudo = new(request.Apply ? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
+            SudoProcessRunner sudo = new(request.Apply ? changer ?? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
             {
                 NonInteractive = !request.Apply,
             };
-            return await RunElevated(createStep(request.Steps(host, sudo)), request, sudo, host, cancellationToken).ConfigureAwait(false);
+            return await RunElevated(
+                async () => await run(request.Steps(host, sudo), request, request.Apply, cancellationToken).ConfigureAwait(false), request, sudo, host).ConfigureAwait(false);
         });
     }
 
-    /// <summary>Runs the step and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>
+    /// <summary>Runs the steps and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>
     private static async Task<int> RunElevated(
-        IConvergenceStep step, StepRequest request, SudoProcessRunner privileged, WorkstationHost host, CancellationToken cancellationToken)
+        Func<Task<int>> run, StepRequest request, SudoProcessRunner privileged, WorkstationHost host)
     {
         string? failure;
         int exitCode;
         try
         {
-            exitCode = await StepCommand.Run(step, request, mayElevate: request.Apply, cancellationToken).ConfigureAwait(false);
+            exitCode = await run().ConfigureAwait(false);
         }
         finally
         {

@@ -34,6 +34,9 @@ public sealed class UfwStep : IConvergenceStep
     /// <summary>Gets the directory that holds the files of the system, which only a test changes.</summary>
     public string SystemRoot { get; init; } = "/";
 
+    /// <summary>Gets the bridge of the declared guest, whose rules only the <c>guestVm</c> section decides, or <see langword="null"/>.</summary>
+    internal string? GuestBridge { get; init; }
+
     /// <inheritdoc />
     public string Name => "ufw";
 
@@ -47,7 +50,7 @@ public sealed class UfwStep : IConvergenceStep
 
         var ipv6 = await Setting("etc/default/ufw", "IPV6", cancellationToken).ConfigureAwait(false);
         var startup = await Setting("etc/ufw/ufw.conf", "ENABLED", cancellationToken).ConfigureAwait(false);
-        var rows = new UfwRows(await Ufw(["status"], cancellationToken).ConfigureAwait(false));
+        var rows = new UfwRows(await Ufw(["status"], cancellationToken).ConfigureAwait(false), GuestBridge);
         var active = rows.Header switch
         {
             "Status: active" => true,
@@ -76,7 +79,7 @@ public sealed class UfwStep : IConvergenceStep
 
     private async Task RequireNoStoredConflict(CancellationToken cancellationToken)
     {
-        var stored = new UfwRows(await Ufw(["show", "added"], cancellationToken).ConfigureAwait(false));
+        var stored = new UfwRows(await Ufw(["show", "added"], cancellationToken).ConfigureAwait(false), GuestBridge);
         if (!stored.Header.StartsWith("Added user rules", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("ufw printed stored rules that are not understood.");

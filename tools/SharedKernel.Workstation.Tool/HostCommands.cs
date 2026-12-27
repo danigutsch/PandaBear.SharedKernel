@@ -2,13 +2,16 @@ using System.CommandLine;
 
 namespace SharedKernel.Workstation.Tool;
 
-/// <summary>The commands for the desktop settings and the login of the account, and for settings of the system.</summary>
+/// <summary>The commands for the desktop settings and the login of the account, for settings of the system, and for its guest.</summary>
 internal static class HostCommands
 {
     /// <summary>Creates the commands.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
-    /// <param name="host">The host.</param>
-    public static Command[] Create(string workingDirectory, WorkstationHost host) =>
+    /// <param name="toolHost">The host.</param>
+    public static Command[] Create(string workingDirectory, ToolHost toolHost) =>
+        [.. Steps(workingDirectory, toolHost.Workstation), GuestVmCommand.Create(workingDirectory, toolHost)];
+
+    private static Command[] Steps(string workingDirectory, WorkstationHost host) =>
     [
         Dconf(workingDirectory, host),
         SudoStepCommand.Create(

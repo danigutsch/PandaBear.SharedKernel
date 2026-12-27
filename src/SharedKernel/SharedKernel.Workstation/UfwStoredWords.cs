@@ -9,6 +9,7 @@ internal sealed class UfwStoredWords(string text, string action, string[] words)
     private readonly List<string> _name = [];
     private string? _ports;
     private string? _protocol;
+    private string? _interface;
     private string _source = UfwRow.Anywhere;
     private bool _isAfterSource;
     private bool _isLimited;
@@ -23,7 +24,10 @@ internal sealed class UfwStoredWords(string text, string action, string[] words)
         }
 
         var target = _ports ?? (_name.Count > 0 ? string.Join(' ', _name).Trim('\'') : UfwRow.Anywhere);
-        return new UfwRow(text, action, _protocol is null ? target : $"{target}/{_protocol}", _source, _isLimited, IsIpv6: false, _isIncoming);
+        return new UfwRow(text, action, _protocol is null ? target : $"{target}/{_protocol}", _source, _isLimited, IsIpv6: false, _isIncoming)
+        {
+            Interface = _interface,
+        };
     }
 
     /// <summary>Reads a word that a value follows, and reports whether it was one.</summary>
@@ -33,6 +37,7 @@ internal sealed class UfwStoredWords(string text, string action, string[] words)
         {
             case "on":
                 _isLimited = true;
+                _interface = value;
                 return true;
             case "from":
                 _isAfterSource = true;

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using SharedKernel.Processes;
 
@@ -41,6 +43,25 @@ public sealed class WorkstationHost
 
     /// <summary>Gets the directory that holds the files of the system.</summary>
     public string SystemRoot { get; init; } = "/";
+
+    /// <summary>Gets what returns the IPv4 addresses of a network interface with their prefixes.</summary>
+    internal Func<string, IReadOnlyList<string>> InterfaceAddresses { get; init; } = GuestInterfaces.Addresses;
+
+    /// <summary>Gets what checks that a guest accepts a connection through a network interface, or throws an <see cref="IOException"/>.</summary>
+    internal Func<string, string, int, CancellationToken, Task> ProbeGuest { get; init; } = static async (device, address, port, cancellationToken) =>
+    {
+        var connection = GuestConnection.Parse(device, address, port.ToString(CultureInfo.InvariantCulture))
+            ?? throw new InvalidOperationException("The address of the guest is not valid.");
+        using var socket = await connection.Open(GuestInterfaces.Addresses, cancellationToken).ConfigureAwait(false);
+    };
+
+    /// <summary>Gets what runs a program with content on its standard input. What the program may take and print is limited.</summary>
+    internal Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; init; } = static async (startInfo, input, cancellationToken) =>
+    {
+        const int MaxOutput = 64 * 1024;
+        var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
+        return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
+    };
 
     /// <summary>Returns the host that runs this process.</summary>
     public static WorkstationHost Current() => new()

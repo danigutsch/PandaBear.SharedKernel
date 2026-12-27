@@ -31,6 +31,23 @@ public sealed class WorkstationStepsTests
         ]);
     }
 
+    [LinuxTheory]
+    [InlineData("sandboxbr0", true)]
+    [InlineData("eth0", false)]
+    public async Task The_ufw_step_leaves_only_the_bridge_of_the_declared_guest_to_the_guest(string device, bool isComplete)
+    {
+        // Arrange
+        using ConvergeScenario host = new(Ufw, $"\"guestVm\": {GuestSettings.With(string.Empty, null)}") { FirstRow = $"Anywhere on {device} DENY Anywhere" };
+        var steps = await host.Steps();
+
+        // Act
+        var report = await StepRun.Apply(steps.Ufw());
+
+        // Assert
+        report.IsComplete.ShouldBe(isComplete);
+        report.IsBlocked.ShouldBe(!isComplete);
+    }
+
     [LinuxFact]
     public async Task A_section_that_is_not_declared_has_no_step()
     {
@@ -192,6 +209,21 @@ public sealed class WorkstationStepsTests
 
         // Assert
         exception.Message.ShouldBe($"homeFiles writes {source}, which is a source of systemFiles. Root installs only what the repository itself holds.");
+    }
+
+    [LinuxFact]
+    public async Task A_guest_is_never_made_from_a_file_that_home_files_writes()
+    {
+        // Arrange
+        using ConvergeScenario host = new(HomeFiles, $""" "guestVm": {GuestSettings.With("guest.cloudInit", "\"new/tool.conf\"")} """);
+        var steps = await host.Steps();
+        Action create = () => _ = GuestVmSteps.Create(steps);
+
+        // Act
+        var exception = create.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("homeFiles writes new/tool.conf, which is a source of guestVm. Root installs only what the repository itself holds.");
     }
 
     [LinuxFact]

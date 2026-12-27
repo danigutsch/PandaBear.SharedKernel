@@ -370,7 +370,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
   providers, which run the local `age`, `age-keygen`, and `sops` programs.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
-  `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`.
+  `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.
 - `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
   published with NativeAOT for one machine, so it is neither a package nor a .NET tool.
 

@@ -24,6 +24,7 @@ namespace SharedKernel.Workstation;
 /// <param name="MarkerFiles">The empty files whose presence is a setting.</param>
 /// <param name="CpuPackages">The microcode package for the processor.</param>
 /// <param name="Documents">The encrypted files that have the documents of other sections.</param>
+/// <param name="GuestVm">The virtual machine whose network leaves the host only through a proxy.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -47,4 +48,34 @@ internal sealed record WorkstationDocument(
     SystemdDropInsDeclaration? SystemdDropIns = null,
     MarkerFilesDeclaration? MarkerFiles = null,
     CpuPackagesDeclaration? CpuPackages = null,
-    DocumentsDeclaration? Documents = null);
+    DocumentsDeclaration? Documents = null,
+    GuestVmDeclaration? GuestVm = null)
+{
+    /// <summary>Returns each section with the first problem of its declaration, or <see langword="null"/> for a section without one.</summary>
+    internal (string Section, string? Problem)[] Problems() =>
+    [
+        ("userUnits", UserUnits?.Problem),
+        ("acPower", AcPower?.Problem),
+        ("hyperVFirewall", HyperVFirewall?.Problem),
+        ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
+        ("libvirtNetworks", LibvirtNetworks?.Problem),
+        ("podmanPrune", PodmanPrune?.Problem),
+        ("gitHubCliBridge", GitHubCliBridge?.Problem),
+        ("homeFiles", HomeFiles?.Problem),
+        ("sshClient", SshClient?.Problem),
+        ("authorizedKeys", AuthorizedKeys?.Problem),
+        ("sshListener", SshListener?.Problem),
+        ("engine", Engine?.Problem),
+        ("wsl", Wsl?.Problem),
+        ("systemFiles", SystemFiles?.Problem),
+        ("privateFiles", PrivateFiles?.Problem),
+        ("gitCredentials", GitCredentials?.Problem),
+        ("dconf", Dconf?.Problem),
+        ("account", Account?.Problem),
+        ("systemdDropIns", SystemdDropIns?.Problem),
+        ("markerFiles", MarkerFiles?.Problem),
+        ("cpuPackages", CpuPackages?.Problem),
+        ("documents", Documents?.Problem),
+        ("guestVm", GuestVm?.Problem),
+    ];
+}

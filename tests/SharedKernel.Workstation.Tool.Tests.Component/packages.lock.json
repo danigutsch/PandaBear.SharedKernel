@@ -196,6 +196,20 @@
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.GitHub": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
+      "PandaBear.SharedKernel.GitHubApp": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.GitHub": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
@@ -215,6 +229,14 @@
       },
       "PandaBear.SharedKernel.Processes": {
         "type": "Project"
+      },
+      "PandaBear.SharedKernel.Processes.OpenSsh": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Secrets": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"
@@ -266,6 +288,7 @@
           "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes.OpenSsh": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
       },
@@ -274,6 +297,8 @@
         "dependencies": {
           "PandaBear.SharedKernel.CommandLine": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Convergence": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.GitHub": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.GitHubApp": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Packages": "[0.1.0-alpha.0, )",

@@ -17,6 +17,9 @@ internal sealed record UfwRow(string Text, string Action, string Target, string 
     /// <summary>What ufw prints for every address or every port.</summary>
     public const string Anywhere = "Anywhere";
 
+    /// <summary>Gets the interface of the host that the traffic comes in on, or <see langword="null"/> when the rule names none.</summary>
+    public string? Interface { get; init; }
+
     /// <summary>Reads a row of <c>ufw status</c>, or returns <see langword="null"/> when it is not a rule of a known shape.</summary>
     public static UfwRow? FromStatus(string text)
     {
@@ -29,9 +32,9 @@ internal sealed record UfwRow(string Text, string Action, string Target, string 
 
         var isIncoming = words[at + 1] is not ("OUT" or "FWD");
         var from = words[(at + (words[at + 1] is "IN" or "OUT" or "FWD" ? 2 : 1))..];
-        var (target, hasTargetInterface) = WithoutInterface(words[..at]);
-        var (source, hasSourceInterface) = WithoutInterface(from);
-        var isLimited = hasTargetInterface || hasSourceInterface || source.Length != 1;
+        var (target, device) = WithoutInterface(words[..at]);
+        var (source, sourceDevice) = WithoutInterface(from);
+        var isLimited = device is not null || sourceDevice is not null || source.Length != 1;
         var isIpv6 = text.Contains("(v6)", StringComparison.Ordinal) || IsIpv6Address(target) || IsIpv6Address(source);
         if (target.Length > 0 && Address(target[0]) is not null)
         {
@@ -39,7 +42,10 @@ internal sealed record UfwRow(string Text, string Action, string Target, string 
             target = target.Length > 1 ? target[1..] : [Anywhere];
         }
 
-        return new UfwRow(text, words[at].ToLowerInvariant(), string.Join(' ', target), source.FirstOrDefault() ?? Anywhere, isLimited, isIpv6, isIncoming);
+        return new UfwRow(text, words[at].ToLowerInvariant(), string.Join(' ', target), source.FirstOrDefault() ?? Anywhere, isLimited, isIpv6, isIncoming)
+        {
+            Interface = device,
+        };
     }
 
     /// <summary>Reads a row of <c>ufw show added</c>, or returns <see langword="null"/> when it is not a rule of a known shape.</summary>
@@ -93,7 +99,7 @@ internal sealed record UfwRow(string Text, string Action, string Target, string 
 
     private static bool IsIpv6Address(string[] words) => words.Length > 0 && Address(words[0]) is { BaseAddress.AddressFamily: AddressFamily.InterNetworkV6 };
 
-    private static (string[] Words, bool HasInterface) WithoutInterface(string[] words) => words is [.. var rest, "on", _] ? (rest, true) : (words, false);
+    private static (string[] Words, string? Interface) WithoutInterface(string[] words) => words is [.. var rest, "on", var device] ? (rest, device) : (words, null);
 
     private static (int First, int Last)? Range(string text) => text.Split(':') switch
     {

@@ -28,7 +28,7 @@ public sealed class PackageToolProcessTests
         Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Yes, [], TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
         stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(60), "The limit must end the process well before the two-minute timeout.");
     }
@@ -43,7 +43,7 @@ public sealed class PackageToolProcessTests
         Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", script], TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
     }
 
@@ -54,7 +54,7 @@ public sealed class PackageToolProcessTests
         Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "yes >&2"], TestContext.Current.CancellationToken);
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
+        await act.ShouldThrow<ProcessLimitException>();
     }
 
     [UnixToolsFact]
@@ -150,7 +150,7 @@ public sealed class PackageToolProcessTests
         Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "sleep 9 & exit 0"], TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("output open", StringComparison.Ordinal);
     }
 }

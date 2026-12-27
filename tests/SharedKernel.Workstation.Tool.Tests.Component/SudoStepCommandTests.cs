@@ -25,6 +25,7 @@ public sealed class SudoStepCommandTests
     [InlineData("systemd-dropins", ".config")]
     [InlineData("marker-files", ".config")]
     [InlineData("cpu-packages", ".config")]
+    [InlineData("guest-vm", ".config")]
     [SupportedOSPlatform("linux")]
     public async Task A_configuration_that_another_account_can_change_never_reaches_sudo(string command, string path)
     {
@@ -67,6 +68,7 @@ public sealed class SudoStepCommandTests
     [InlineData("wsl journal", "journal")]
     [InlineData("account", "account")]
     [InlineData("ssh-listener", "ssh-listener")]
+    [InlineData("guest-vm", "guest-vm")]
     public async Task An_apply_without_allow_elevation_names_the_command_before_a_missing_section(string command, string name)
     {
         // Arrange

@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
 using SharedKernel.Secrets;
+using SharedKernel.Workstation.Tests.Unit;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
@@ -49,8 +50,30 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets what sends a notification.</summary>
     public HttpMessageHandler? NotificationHandler { get; set; }
 
+    /// <summary>Gets or sets what answers the requests to GitHub. A run that sends one fails the test without a value.</summary>
+    public HttpMessageHandler GitHubHandler { get; set; } = new RefusingHttpMessageHandler();
+
+    /// <summary>Gets the standard output of a command that writes bytes.</summary>
+    public MemoryStream OutputStream { get; } = new();
+
+    /// <summary>Gets or sets the IPv4 addresses of each network interface, with their prefixes.</summary>
+    public Func<string, IReadOnlyList<string>> InterfaceAddresses { get; set; } = static _ => [];
+
+    /// <summary>Gets or sets what checks that a guest accepts a connection.</summary>
+    public Func<Task> ProbeGuest { get; set; } = static () => Task.CompletedTask;
+
+    /// <summary>Gets or sets what runs a program with content on its standard input. A run that starts one fails the test without a value.</summary>
+    public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; set; } =
+        static (_, _, _) => throw new InvalidOperationException("The host sends nothing.");
+
+    /// <summary>Gets or sets what runs the programs that change the host without a limit, which is <see cref="Runner"/> without a value.</summary>
+    public IProcessRunner? UnlimitedRunner { get; set; }
+
     /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
     public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
+
+    /// <summary>Gets or sets the command line that starts the tool again.</summary>
+    public IReadOnlyList<string> Self { get; set; } = ["/example/workstation"];
 
     /// <summary>Gets the programs of the declared packages. None is installed without a value.</summary>
     public ExecutableMap Executables { get; } = new();
@@ -149,6 +172,18 @@ internal sealed class WorkstationHarness : IDisposable
         }
     }
 
+    /// <summary>Writes the files that a guest is made from, and the programs of its first steps.</summary>
+    public void WriteGuestHost()
+    {
+        Write("files/policy.json", """{ "allowedDomains": [] }""");
+        Write("files/cloud-init.yaml", GuestSettings.CloudInit);
+        Write("files/vendor.asc", GuestSettings.Vendor);
+        foreach (var program in new[] { "ip", "lvs", "lvcreate", "cryptsetup", "wipefs" })
+        {
+            Write("usr/sbin/" + program, string.Empty);
+        }
+    }
+
     /// <summary>Runs a command line.</summary>
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 
@@ -173,7 +208,7 @@ internal sealed class WorkstationHarness : IDisposable
         Workstation = new WorkstationHost
         {
             Observer = Runner,
-            Changer = Runner,
+            Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows,
             IsWindows = IsWindows,
             IsElevated = IsElevated,
@@ -184,6 +219,9 @@ internal sealed class WorkstationHarness : IDisposable
             FindPodman = static () => "/example/podman",
             AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
             SystemRoot = _root.Path,
+            InterfaceAddresses = name => InterfaceAddresses(name),
+            ProbeGuest = async (_, _, _, _) => await ProbeGuest(),
+            SendInput = async (startInfo, input, cancellationToken) => await SendInput(startInfo, input, cancellationToken),
         },
         OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
         InputLimit = InputLimit,
@@ -192,5 +230,9 @@ internal sealed class WorkstationHarness : IDisposable
         FindSops = () => FindSops(),
         Executables = Executables,
         PackageObserver = Runner,
+        GuestChanger = Runner,
+        OpenOutput = () => OutputStream,
+        Self = Self,
+        GitHubHandler = GitHubHandler,
     };
 }

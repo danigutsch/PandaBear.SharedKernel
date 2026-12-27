@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Processes.Tests.Component;
 
 namespace SharedKernel.Versioning.Tests.Component;
@@ -38,7 +39,7 @@ public sealed class ExternalCommandsGitTests
         Func<Task> run = async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromSeconds(10)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessLimitException>();
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");

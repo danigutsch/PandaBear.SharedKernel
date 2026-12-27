@@ -86,7 +86,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
             }
             catch (TimeoutException)
             {
-                throw new InvalidOperationException("The process left its output open after it exited.");
+                throw new ProcessLimitException("The process left its output open after it exited.");
             }
 
             finished = true;
@@ -101,7 +101,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
 
             if (overflow.IsCancellationRequested)
             {
-                throw new InvalidOperationException("The process wrote more output than the limit allows.");
+                throw new ProcessLimitException("The process wrote more output than the limit allows.");
             }
 
             throw new TimeoutException(_timeoutMessage);
@@ -267,7 +267,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
             }
             catch (TimeoutException)
             {
-                throw new InvalidOperationException("The process left its output open after it exited.");
+                throw new ProcessLimitException("The process left its output open after it exited.");
             }
 
             streams.ThrowIfFailed();

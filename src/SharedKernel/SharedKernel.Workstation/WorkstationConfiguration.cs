@@ -89,6 +89,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>documents</c> section, or <see langword="null"/> when the file has none.</summary>
     public DocumentsDeclaration? Documents => _document.Documents;
 
+    /// <summary>Gets the <c>guestVm</c> section, or <see langword="null"/> when the file has none.</summary>
+    internal GuestVmDeclaration? GuestVm => _document.GuestVm;
+
     /// <summary>
     /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
@@ -151,7 +154,7 @@ public sealed class WorkstationConfiguration
             throw new InvalidOperationException($"{RelativePath}: $.version must be 1.");
         }
 
-        foreach (var (section, problem) in Problems(document))
+        foreach (var (section, problem) in document.Problems())
         {
             if (problem is not null)
             {
@@ -161,30 +164,4 @@ public sealed class WorkstationConfiguration
 
         return new WorkstationConfiguration(document);
     }
-
-    private static (string Section, string? Problem)[] Problems(WorkstationDocument document) =>
-    [
-        ("userUnits", document.UserUnits?.Problem),
-        ("acPower", document.AcPower?.Problem),
-        ("hyperVFirewall", document.HyperVFirewall?.Problem),
-        ("ufw", document.Ufw?.Problem),
-        ("libvirtNetworks", document.LibvirtNetworks?.Problem),
-        ("podmanPrune", document.PodmanPrune?.Problem),
-        ("gitHubCliBridge", document.GitHubCliBridge?.Problem),
-        ("homeFiles", document.HomeFiles?.Problem),
-        ("sshClient", document.SshClient?.Problem),
-        ("authorizedKeys", document.AuthorizedKeys?.Problem),
-        ("sshListener", document.SshListener?.Problem),
-        ("engine", document.Engine?.Problem),
-        ("wsl", document.Wsl?.Problem),
-        ("systemFiles", document.SystemFiles?.Problem),
-        ("privateFiles", document.PrivateFiles?.Problem),
-        ("gitCredentials", document.GitCredentials?.Problem),
-        ("dconf", document.Dconf?.Problem),
-        ("account", document.Account?.Problem),
-        ("systemdDropIns", document.SystemdDropIns?.Problem),
-        ("markerFiles", document.MarkerFiles?.Problem),
-        ("cpuPackages", document.CpuPackages?.Problem),
-        ("documents", document.Documents?.Problem),
-    ];
 }

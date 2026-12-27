@@ -40,7 +40,7 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
 
         // WHY: Reads that already finished ignore the cancelled token above, and a read over the limit ends with an empty text.
         return _overflow.IsCancellationRequested
-            ? throw new InvalidOperationException("The process wrote more output than the limit allows.")
+            ? throw new ProcessLimitException("The process wrote more output than the limit allows.")
             : (await _output.ConfigureAwait(false), await _error.ConfigureAwait(false));
     }
 
