@@ -64,7 +64,7 @@ public sealed class BoundedProcessRunnerCaptureTests
         Func<Task> run = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 4096, 4096, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(processIdPath), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();

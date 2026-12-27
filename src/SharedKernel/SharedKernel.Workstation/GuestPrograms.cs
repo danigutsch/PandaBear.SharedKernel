@@ -127,11 +127,12 @@ internal sealed class GuestPrograms(IProcessRunner observer, IProcessRunner priv
         }
     }
 
-    // WHY: A runner with limits reports an answer that is too long, or that never ends, with a message about the process.
-    private static bool IsNoAnswer(Exception exception) => exception is OperationCanceledException or AggregateException or TimeoutException
-        || (exception is InvalidOperationException && exception.Message.StartsWith("The process ", StringComparison.Ordinal));
+    // WHY: A runner with limits reports an answer that is too long, or whose output never closes, with a type of its own.
+    private static bool IsNoAnswer(Exception exception) =>
+        exception is OperationCanceledException or AggregateException or TimeoutException or ProcessLimitException;
 
     private static string Output(string action, ProcessOutput output) => output.ExitCode == 0
         ? output.StandardOutput
-        : throw new InvalidOperationException($"{action} failed with exit code {output.ExitCode}. {UntrustedText.Shown(output.StandardError)}".TrimEnd());
+        : throw new GuestProgramException(
+            $"{action} failed with exit code {output.ExitCode}. {UntrustedText.Shown(output.StandardError)}".TrimEnd(), output.StandardError);
 }

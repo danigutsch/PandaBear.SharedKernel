@@ -32,7 +32,9 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
 - `BoundedProcessRunner` is for quick queries, such as a package manager listing: it redirects and captures both output
   streams, closes a redirected standard input, ends the process after its time limit (two minutes by default, or the
   `TimeSpan` it is created with) or above 8 Mi characters on either stream, and reports a process that leaves its output
-  open after it exits. It reports a start failure as `SystemProcessRunner` does. `Capture` returns a
+  open after it exits. Output above a limit and output left open are a `ProcessLimitException`, an
+  `InvalidOperationException`; a process past its time limit is a `TimeoutException`. It reports a start failure as
+  `SystemProcessRunner` does. `Capture` returns a
   `CapturedProcessOutput` with the exact standard output bytes, such as NUL-separated paths or invalid UTF-8, and the
   standard error text. It writes the given bytes to standard input and closes it, takes a byte limit for each output
   stream, and ends the process tree above a limit, after the time limit, or on cancellation, which it rethrows with the

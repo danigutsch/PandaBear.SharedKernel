@@ -45,7 +45,7 @@ public sealed class ProcessStreamReadersTests
         var kept = output.Length + error.Length;
         kept.ShouldBe(Limit, "Exactly the limit is kept whole.");
         atLimitSource.IsCancellationRequested.ShouldBeFalse();
-        await overAct.ShouldThrow<InvalidOperationException>();
+        await overAct.ShouldThrow<ProcessLimitException>();
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public sealed class ProcessStreamReadersTests
         Func<Task> act = async () => await readers.Completed(Drain, TestContext.Current.CancellationToken);
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
         overflow.IsCancellationRequested.ShouldBeTrue("Going over the limit ends the whole run.");
     }

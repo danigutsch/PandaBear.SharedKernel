@@ -36,7 +36,7 @@ internal sealed class GuestShell(GuestRun run)
         {
             answer = await run.Programs.Ask([Limiter, "--signal=TERM", "--kill-after=2", seconds, .. target], either.Token).ConfigureAwait(false);
         }
-        catch (InvalidOperationException exception) when (exception.Message.StartsWith("Failed to start ", StringComparison.Ordinal))
+        catch (ProcessStartException exception)
         {
             throw NotRun(UntrustedText.Shown(exception.Message));
         }

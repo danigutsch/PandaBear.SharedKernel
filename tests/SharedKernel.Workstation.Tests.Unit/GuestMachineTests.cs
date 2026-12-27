@@ -381,6 +381,36 @@ public sealed class GuestMachineTests
     }
 
     [LinuxFact]
+    public async Task An_answer_that_the_runner_cut_off_stops_the_run_as_no_answer()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Answers = static line => line == "incus query /1.0/storage-pools"
+            ? throw new ProcessLimitException("The process wrote more output than the limit allows.")
+            : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("storage").ShouldStartWith("/usr/bin/incus gave no answer that can be used within ", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_provider_that_cannot_start_is_reported_as_that_and_not_as_no_answer()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Answers = static line => line == "incus query /1.0/storage-pools" ? throw new ProcessStartException("Failed to start /usr/bin/incus.") : null;
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        report.BlockedReason("storage").ShouldBe("Failed to start /usr/bin/incus.");
+    }
+
+    [LinuxFact]
     public async Task A_replaced_host_key_is_named_also_when_the_plan_could_not_see_it()
     {
         // Arrange

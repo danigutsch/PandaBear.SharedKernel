@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Processes.Tests.Component;
 
 namespace SharedKernel.Testing.Tests;
@@ -44,7 +45,7 @@ public sealed class TestGitTests
         Func<Task> run = async () => await TestGit.TryRun(directory.Path, ["status"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessLimitException>();
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");

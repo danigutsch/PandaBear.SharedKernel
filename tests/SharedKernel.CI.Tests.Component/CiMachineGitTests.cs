@@ -1,3 +1,4 @@
+using SharedKernel.Processes;
 using SharedKernel.Processes.Tests.Component;
 
 namespace SharedKernel.CI.Tests.Component;
@@ -44,7 +45,7 @@ public sealed class CiMachineGitTests
         Func<Task> run = async () => await FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromSeconds(10)), entry, directory.Path);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await run.ShouldThrow<ProcessLimitException>();
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");

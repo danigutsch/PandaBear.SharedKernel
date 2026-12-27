@@ -83,7 +83,7 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
                 }
                 if (read > count)
                 {
-                    throw new InvalidOperationException("The process wrote more output than the limit allows.");
+                    throw new ProcessLimitException("The process wrote more output than the limit allows.");
                 }
             }
         }

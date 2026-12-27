@@ -58,6 +58,10 @@ SharedKernel.Processes.SudoProcessRunner.Run(System.Diagnostics.ProcessStartInfo
 SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner) -> void
 SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! environment) -> void
 static SharedKernel.Processes.ProcessReplacement.ForwardArguments(string! program, int argumentCount, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! environment, bool ownerOnlyFiles = false) -> void
+SharedKernel.Processes.ProcessLimitException
+SharedKernel.Processes.ProcessLimitException.ProcessLimitException() -> void
+SharedKernel.Processes.ProcessLimitException.ProcessLimitException(string! message) -> void
+SharedKernel.Processes.ProcessLimitException.ProcessLimitException(string! message, System.Exception! innerException) -> void
 SharedKernel.Processes.ProcessStartException
 SharedKernel.Processes.ProcessStartException.ProcessStartException() -> void
 SharedKernel.Processes.ProcessStartException.ProcessStartException(string! message) -> void

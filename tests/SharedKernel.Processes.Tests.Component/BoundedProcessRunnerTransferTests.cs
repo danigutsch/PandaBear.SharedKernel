@@ -59,8 +59,8 @@ public sealed class BoundedProcessRunnerTransferTests
         result.ShouldBe(7);
         Func<Task> excessOutput = async () => await runner.RunToStreams(command, Stream.Null, 2, Stream.Null, 4, ct);
         Func<Task> excessError = async () => await runner.RunToStreams(command, Stream.Null, 3, Stream.Null, 3, ct);
-        await excessOutput.ShouldThrow<InvalidOperationException>();
-        await excessError.ShouldThrow<InvalidOperationException>();
+        await excessOutput.ShouldThrow<ProcessLimitException>();
+        await excessError.ShouldThrow<ProcessLimitException>();
     }
 
     [LinuxFact]

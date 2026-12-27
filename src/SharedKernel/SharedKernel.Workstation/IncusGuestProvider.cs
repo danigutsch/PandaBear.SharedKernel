@@ -90,7 +90,7 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
         {
             await _client.Run("The creation of the bridge", command, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException exception) when (exception.Message.Contains("Failed to automatically find an unused IPv4 subnet", StringComparison.Ordinal))
+        catch (GuestProgramException exception) when (exception.StandardError.Contains("Failed to automatically find an unused IPv4 subnet", StringComparison.Ordinal))
         {
             throw new InvalidOperationException(NoRange("a route that Incus reads"), exception);
         }
