@@ -70,22 +70,33 @@ public sealed class PrivateReceiptTests
         // Arrange
         using PrivateScenario scenario = new();
         _ = await StepRun.Apply(scenario.Step(Raw));
-        var path = scenario.Home.PathOf(Raw.Target);
-        var written = File.GetLastWriteTimeUtc(path);
-        var before = IO.UnixFileStatus.ReadPath(path).ChangeTime;
 
         // Act
-        // WHY: The clock of the file system can stand still for a few milliseconds.
-        for (var start = Environment.TickCount64; IO.UnixFileStatus.ReadPath(path).ChangeTime == before && Environment.TickCount64 - start < 2000;)
-        {
-            await File.WriteAllTextAsync(path, "disposable-value-0000", TestContext.Current.CancellationToken);
-            File.SetLastWriteTimeUtc(path, written);
-        }
-
+        await RewriteWithOldTime(scenario.Home.PathOf(Raw.Target), "disposable-value-0000");
         var isDelivered = await scenario.IsDelivered(Revision, Raw);
 
         // Assert
         isDelivered.ShouldBeFalse();
+    }
+
+    [UnixFact]
+    public async Task Content_that_was_read_from_another_file_is_not_delivered_when_the_right_file_is_back()
+    {
+        // Arrange
+        using PrivateScenario scenario = new();
+        _ = await StepRun.Apply(scenario.Step(Raw));
+        var directory = Path.GetDirectoryName(scenario.Home.PathOf(Raw.Target))!;
+        Directory.Move(directory, directory + ".delivered");
+        scenario.Home.WithInstalled(Raw.Target, "other.example.test", HomeFileModes.OwnerOnly);
+        var other = await AgentHost.Read(scenario.Home.Home, Raw.Target, TestContext.Current.CancellationToken);
+        Directory.Move(directory, directory + ".other");
+        Directory.Move(directory + ".delivered", directory);
+
+        // Act
+        var isUnchanged = await PrivateFilesStep.IsUnchanged(Declaration(Raw), scenario.Home.Home, Raw.Target, other.ShouldNotBeNull(), TestContext.Current.CancellationToken);
+
+        // Assert
+        isUnchanged.ShouldBeFalse();
     }
 
     [UnixFact]

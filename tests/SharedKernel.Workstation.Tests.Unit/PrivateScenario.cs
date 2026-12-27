@@ -53,6 +53,21 @@ internal sealed class PrivateScenario : IDisposable
     public async Task<bool> IsDelivered(string revision, params PrivateFile[] files) =>
         await PrivateFilesStep.IsDelivered(Declaration(files), Home.Home, revision, TestContext.Current.CancellationToken);
 
+    /// <summary>Writes other content into a file, keeps the time of its last write, and ends when the kernel shows the change.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public static async Task RewriteWithOldTime(string path, string content)
+    {
+        var written = File.GetLastWriteTimeUtc(path);
+        var before = IO.UnixFileStatus.ReadPath(path).ChangeTime;
+
+        // WHY: The clock of the file system can stand still for a few milliseconds.
+        for (var start = Environment.TickCount64; IO.UnixFileStatus.ReadPath(path).ChangeTime == before && Environment.TickCount64 - start < 2000;)
+        {
+            await File.WriteAllTextAsync(path, content, TestContext.Current.CancellationToken);
+            File.SetLastWriteTimeUtc(path, written);
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

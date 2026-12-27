@@ -333,7 +333,7 @@ public sealed class GuestVmStepsTests
     [InlineData("0.0.0.0:3128", "0.0.0.0:3128")]
     [InlineData("[::]:3128", "[::]:3128")]
     [InlineData("[::ffff:172.30.5.1]:3128", "172.30.5.1:3128")]
-    public async Task Another_listener_at_the_address_of_the_proxy_blocks_the_step_before_a_file_is_written(string listener, string shown)
+    public async Task Another_listener_at_the_address_of_the_proxy_blocks_the_firewall_before_a_rule_opens_it(string listener, string shown)
     {
         // Arrange
         using GuestScenario host = new();
@@ -345,10 +345,10 @@ public sealed class GuestVmStepsTests
 
         // Assert
         var expected = $"Another program listens on {shown}, and the proxy of the guest needs 172.30.5.1:3128. Stop that listener, and run the command again.";
-        apply.BlockedReason("proxy").ShouldBe(expected);
-        plan.BlockedReason("proxy").ShouldBe(expected);
+        apply.BlockedReason("firewall").ShouldBe(expected);
+        plan.BlockedReason("firewall").ShouldBe(expected);
+        host.Changes.ShouldNotContain(static line => line.StartsWith("ufw ", StringComparison.Ordinal) || line.StartsWith("incus network acl ", StringComparison.Ordinal));
         host.Read("etc/squid/guest-sandbox.conf").ShouldBeNull();
-        host.Changes.ShouldNotContain("systemctl enable guest-sandbox-proxy.service");
     }
 
     [LinuxFact]
@@ -362,7 +362,7 @@ public sealed class GuestVmStepsTests
         var plan = await host.Plan();
 
         // Assert
-        plan.BlockedReason("proxy").ShouldBe(
+        plan.BlockedReason("firewall").ShouldBe(
             "Another program listens on 0.0.0.0:3128, and the proxy of the guest needs port 3128 of the bridge. Stop that listener, and run the command again.");
         host.Changes.ShouldBeEmpty();
     }
@@ -412,7 +412,7 @@ public sealed class GuestVmStepsTests
         var plan = await host.Plan();
 
         // Assert
-        plan.BlockedReason("proxy").ShouldStartWith("Another program listens on 172.30.5.1:3128", StringComparison.Ordinal);
+        plan.BlockedReason("firewall").ShouldStartWith("Another program listens on 172.30.5.1:3128", StringComparison.Ordinal);
     }
 
     [LinuxFact]
@@ -427,7 +427,7 @@ public sealed class GuestVmStepsTests
         var plan = await host.Plan();
 
         // Assert
-        plan.BlockedReason("proxy").ShouldStartWith("Another program listens on 172.30.5.1:3128", StringComparison.Ordinal);
+        plan.BlockedReason("firewall").ShouldStartWith("Another program listens on 172.30.5.1:3128", StringComparison.Ordinal);
     }
 
     [LinuxTheory]
@@ -456,6 +456,47 @@ public sealed class GuestVmStepsTests
         isWritten.ShouldBe(isOfService);
         report.Step("proxy").Executions[^1].Detail.ShouldBe(
             isOfService ? null : "error: Another program listens on [::]:3128, and the proxy of the guest needs 172.30.5.1:3128. Stop that listener, and run the command again.");
+    }
+
+    [LinuxFact]
+    public async Task A_listener_that_appears_before_a_stopped_proxy_is_enabled_again_stops_the_start()
+    {
+        // Arrange
+        using var host = await GuestScenario.Converged();
+        host.Units.Clear();
+        host.Units.Add("squid.service");
+        host.Disabled = _ => host.Listeners.Add(IPEndPoint.Parse("172.30.5.1:3128"));
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.FailureOf("proxy").ShouldBe(
+            "error: Another program listens on 172.30.5.1:3128, and the proxy of the guest needs 172.30.5.1:3128. Stop that listener, and run the command again.");
+        host.Units.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_listener_that_appears_before_the_rules_of_the_firewall_change_stops_the_change()
+    {
+        // Arrange
+        using GuestScenario host = new();
+        host.Answers = line =>
+        {
+            if (line == "ufw status" && host.Listeners.Count == 0)
+            {
+                host.Listeners.Add(IPEndPoint.Parse("172.30.5.1:3128"));
+            }
+
+            return null;
+        };
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        report.FailureOf("firewall").ShouldStartWith("error: Another program listens on 172.30.5.1:3128", StringComparison.Ordinal);
+        host.Changes.ShouldNotContain(static line => line.StartsWith("ufw ", StringComparison.Ordinal));
     }
 
     [LinuxFact]

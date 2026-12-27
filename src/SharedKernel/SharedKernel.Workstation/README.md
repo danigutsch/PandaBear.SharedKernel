@@ -99,8 +99,8 @@ var kinds = new Dictionary<string, IHomeFileKind> { ["example-settings"] = new E
 var step = new HomeFilesStep(configuration.HomeFiles!, assets, home, kinds, runtimeDirectory, configuration.PrivateFiles);
 ```
 
-The step reads no environment for its variables: the caller passes the runtime directory, or `null`. With `privateFiles`, the settings of an agent take a host
-only from a private file that the receipt lists unchanged. Without it, they take it from any file that only the account can read.
+The step reads no environment for its variables: the caller passes the runtime directory, or `null`. On Linux and macOS a directory that
+is not private to the account blocks the step. With `privateFiles`, the settings of an agent take a host only from a private file that the receipt lists unchanged. Without it, they take it from any file that only the account can read.
 
 `SshHost.ParseDocument` and `InboundKeys.ParseDocument` read the protected documents of `SshClientStep` and `AuthorizedKeysStep`. Their
 messages name a line or a property, and never a value. A parsed document stays in managed memory, which cannot be cleared.

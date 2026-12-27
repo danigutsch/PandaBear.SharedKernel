@@ -129,7 +129,7 @@ public sealed class GitProgramTests
     [UnixTheory]
     [InlineData("exit 0", null)]
     [InlineData("exit 3", "Git exited with 3")]
-    [InlineData("echo 'fatal: no https://one:example-password@host' >&2; exit 128", "no https://one:***@host")]
+    [InlineData("echo 'fatal: no https://one:example-password@host' >&2; exit 128", "no https://***@host")]
     public async Task A_refusal_has_the_reason_of_git_without_a_password(string script, string? expected)
     {
         // Arrange

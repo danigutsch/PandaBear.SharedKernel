@@ -160,9 +160,47 @@ public sealed class GitHelperOrderTests
 
         // Assert
         var notes = string.Join('\n', step.Notes);
-        notes.ShouldContain("https://one:***@git.example.invalid", StringComparison.Ordinal);
+        notes.ShouldContain("https://***@git.example.invalid", StringComparison.Ordinal);
         notes.ShouldNotContain("example-password", StringComparison.Ordinal);
         notes.ShouldNotContain("example-command", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData("credential.https://example-token@git.example.invalid.helper", "credential.https://***@git.example.invalid.helper")]
+    [InlineData("credential.https://one:example-token@git.example.invalid/a@b.helper", "credential.https://***@git.example.invalid/a@b.helper")]
+    [InlineData("credential.https://one:a@example-token@git.example.invalid.helper", "credential.https://***@git.example.invalid.helper")]
+    [InlineData("credential.example-token@git.example.invalid.helper", "credential.***@git.example.invalid.helper")]
+    [InlineData("includeif.hasconfig:remote.*.url:https://example-token@git.example.invalid/**.path", "includeif.hasconfig:remote.*.url:https://***@git.example.invalid/**.path")]
+    [InlineData("includeif.hasconfig:remote.*.url:example-token@git.example.invalid:a/**.path", "includeif.hasconfig:remote.*.url:***@git.example.invalid:a/**.path")]
+    [InlineData("includeif.gitdir:~/work@home/.path", "includeif.gitdir:~/work@home/.path")]
+    public void A_shown_key_has_no_user_information(string key, string expected)
+    {
+        // Arrange
+        GitSetting setting = new(IsLocal: true, "file", key, null);
+
+        // Act
+        var shown = setting.ShownKey;
+
+        // Assert
+        shown.ShouldBe(expected);
+    }
+
+    [UnixFact]
+    public async Task A_note_about_a_conditional_include_has_no_token_of_its_address()
+    {
+        // Arrange
+        using GitScenario git = new();
+        git.With(".gitconfig", "[includeIf \"hasconfig:remote.*.url:https://example-token@git.example.invalid/**\"]\n path = ~/.config/git/work\n")
+            .With(".config/git/work", "[credential]\n helper = other\n");
+
+        // Act
+        var step = git.Step();
+        _ = await StepRun.Plan(step);
+
+        // Assert
+        var notes = string.Join('\n', step.Notes);
+        notes.ShouldContain("(includeif.hasconfig:remote.*.url:https://***@git.example.invalid/**.path)", StringComparison.Ordinal);
+        notes.ShouldNotContain("example-token", StringComparison.Ordinal);
     }
 
     [UnixTheory]

@@ -66,17 +66,18 @@ internal sealed record PrivateReceipt(
         }
     }
 
-    /// <summary>Reports whether an installed receipt lists a file as it is now.</summary>
+    /// <summary>Reports whether an installed receipt lists a file as it was read.</summary>
     /// <param name="installed">The content of the installed receipt.</param>
-    /// <param name="home">The home directory.</param>
     /// <param name="target">The path of the file.</param>
-    public static bool Lists(ReadOnlySpan<byte> installed, string home, string target)
+    /// <param name="file">The file as it was read.</param>
+    public static bool Lists(ReadOnlySpan<byte> installed, string target, InstalledFile file)
     {
         try
         {
             return JsonSerializer.Deserialize(installed, WorkstationJsonContext.Default.PrivateReceipt) is { Files: { } files }
                 && files.TryGetValue(target, out var identity)
-                && identity == Identity(new HomeDescent(home, RepositoryPath.Parse(target), AllowsGroupWrite: false));
+                && identity is not null
+                && identity == file.Identity;
         }
         catch (JsonException)
         {
@@ -101,17 +102,13 @@ internal sealed record PrivateReceipt(
             return null;
         }
 
-        var written = FormattableString.Invariant($"{file.LastWriteTimeUtc.Ticks:x}");
         if (OperatingSystem.IsWindows())
         {
-            return written;
+            return InstalledFile.IdentityOf(file.LastWriteTimeUtc);
         }
 
-        // WHY: A program can set the time of the last write, but not the time of the last change.
         var status = UnixFileStatus.ReadPath(location.Path);
-        return status is { IsOwnedByCurrentUser: true, Mode: HomeFileModes.OwnerOnly }
-            ? FormattableString.Invariant($"{status.Inode:x}.{written}.{status.ChangeTime.UtcTicks:x}")
-            : null;
+        return status is { IsOwnedByCurrentUser: true, Mode: HomeFileModes.OwnerOnly } ? InstalledFile.IdentityOf(file.LastWriteTimeUtc, status) : null;
     }
 
     private static Dictionary<string, string> Keys(PrivateFilesDeclaration declaration, string home, HashSet<string> keyed)

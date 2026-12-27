@@ -33,12 +33,13 @@ internal sealed partial record GitSetting(bool IsLocal, string File, string Key,
     /// <summary>Gets the address or pattern that limits a helper, or an empty text.</summary>
     public string Scope => Key.Length > "credential..helper".Length ? Key["credential.".Length..^".helper".Length] : string.Empty;
 
-    /// <summary>Gets the key for a message, without a password that an address in it can have.</summary>
-    public string ShownKey => Password.Replace(Key, ":***@");
+    /// <summary>Gets the key for a message, without the user, the password, or the token that an address in it can have.</summary>
+    public string ShownKey => Shown(Key);
 
-    /// <summary>Returns an address for a message, without a password.</summary>
-    public static string Shown(string address) => Password.Replace(address, ":***@");
+    /// <summary>Returns a text with addresses for a message, without the user, the password, or the token of any of them.</summary>
+    public static string Shown(string address) => UserInformation.Replace(address, "***@");
 
-    [GeneratedRegex(@"(?<=//[^/@]*):[^/]*@", RegexOptions.CultureInvariant, 1000)]
-    private static partial Regex Password { get; }
+    // WHY: A token can stand in the place of the user. An address in a key can also have no scheme.
+    [GeneratedRegex(@"(?<=//|^credential\.|^includeif\.hasconfig:remote\.\*\.url:)[^/]*@", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex UserInformation { get; }
 }

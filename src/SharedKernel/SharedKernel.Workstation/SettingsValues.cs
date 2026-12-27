@@ -52,7 +52,7 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
                 {
                     if (NeedsMissingDirectory(entry))
                     {
-                        host.Note($"{context.File.Target}: entries of lists that use the variable {TemplateText.RuntimeDirectory} were left out, because XDG_RUNTIME_DIR is not set.");
+                        host.Note($"{context.File.Target}: entries of lists that use the variable {TemplateText.RuntimeDirectory} were left out, because Windows has no runtime directory.");
                         continue;
                     }
 
@@ -93,25 +93,32 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
     /// <summary>Returns the host that a file names. When private files are declared, only one of them as the last delivery left it can name a host.</summary>
     private async Task<string?> AgentName(string file, CancellationToken cancellationToken)
     {
+        var isDelivery = host.PrivateFiles is null || host.PrivateFiles.Files.Any(delivered => delivered.Target == file && delivered.Format == PrivateFile.Raw);
+        var installed = isDelivery ? await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false) : null;
         if (host.PrivateFiles is not { } files)
         {
-            return await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false);
+            return AgentHost.TryName(installed, out var name) ? name : throw new InvalidOperationException($"{file} must hold {AgentHost.Form}.");
         }
 
-        // WHY: The receipt is compared after the read, so a file that changed before or during the read does not count as delivered.
-        var isDeclared = files.Targets.Contains(file, StringComparer.Ordinal);
-        var name = isDeclared ? await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false) : null;
-        if (isDeclared && await PrivateFilesStep.IsUnchanged(files, context.Home, file, cancellationToken).ConfigureAwait(false))
+        if (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, cancellationToken).ConfigureAwait(false))
         {
-            return name;
+            host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because it is no raw file of privateFiles that the receipt lists as delivered and unchanged.");
+            return null;
         }
 
-        host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because it is no file of privateFiles that the receipt lists as delivered and unchanged.");
+        if (AgentHost.TryName(installed, out var delivered))
+        {
+            return delivered;
+        }
+
+        host.Note($"{context.File.Target}: the entry of {Host} for {file} was left out, because the file does not hold {AgentHost.Form}.");
         return null;
     }
 
-    private bool NeedsMissingDirectory(JsonNode? entry) =>
-        !host.Variables.ContainsKey(TemplateText.RuntimeDirectory)
+    // WHY: An entry that is left out also leaves the installed list, which can be a denial. Only Windows never has the directory, so only there
+    // no earlier run can have written the entry.
+    private static bool NeedsMissingDirectory(JsonNode? entry) =>
+        OperatingSystem.IsWindows()
         && entry?.ToJsonString().Contains("{{" + TemplateText.RuntimeDirectory + "}}", StringComparison.Ordinal) == true;
 
     private static string Text(KeyValuePair<string, JsonNode?> entry) => entry.Value is JsonValue value && value.TryGetValue<string>(out var text)

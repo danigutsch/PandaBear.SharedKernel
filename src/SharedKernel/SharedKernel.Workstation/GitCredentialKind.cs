@@ -57,8 +57,8 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
         }
 
         // WHY: A link that the step creates starts only what it leads to, so that is what must exist.
-        var file = BehindLinks(relative is null ? program : Path.Join(home, relative), home);
-        if (declaration.Files.FirstOrDefault(installed => Path.Join(home, installed.Target) == file) is { } declared)
+        var file = BehindLinks(Path.GetFullPath(relative is null ? program : Path.Join(home, relative)), home);
+        if (declaration.Files.FirstOrDefault(installed => Path.GetFullPath(Path.Join(home, installed.Target)) == file) is { } declared)
         {
             // WHY: The step installs the file without the right to run it then. Windows has no such right.
             return declared.Executable || OperatingSystem.IsWindows() ? null : NotExecutable;
@@ -83,10 +83,10 @@ internal sealed class GitCredentialKind(GitProgram git, IReadOnlyList<GitCredent
             return path;
         }
 
-        var links = declaration.InstalledLinks.ToDictionary(link => Path.Join(home, link.Target), static link => link.Text, StringComparer.Ordinal);
+        var links = declaration.InstalledLinks.ToDictionary(link => Path.GetFullPath(Path.Join(home, link.Target)), static link => link.Text, StringComparer.Ordinal);
         for (var followed = 0; followed < links.Count && links.TryGetValue(path, out var text); followed++)
         {
-            path = Path.Combine(Path.GetDirectoryName(path) ?? home, text);
+            path = Path.GetFullPath(text, Path.GetDirectoryName(path)!);
         }
 
         return path;

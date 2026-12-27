@@ -172,6 +172,7 @@ public sealed class GitFileKindsTests
     [InlineData("alias", "installed")]
     [InlineData("{home}/bin/linked", "installed")]
     [InlineData("{home}/bin/installed", "/bin/sh")]
+    [InlineData("{home}//bin/installed", "/bin/sh")]
     public async Task A_helper_whose_program_is_a_declared_link_is_installed_together_with_the_link(string helper, string target)
     {
         // Arrange
@@ -217,6 +218,10 @@ public sealed class GitFileKindsTests
     [InlineData("alias")]
     [InlineData("linked")]
     [InlineData("second")]
+    [InlineData("{home}//bin/installed")]
+    [InlineData("{home}/./bin/installed")]
+    [InlineData("{home}/bin/../bin/installed")]
+    [InlineData("{home}/bin//linked")]
     public async Task A_helper_whose_declared_program_is_not_executable_is_refused(string helper)
     {
         // Arrange

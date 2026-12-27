@@ -349,7 +349,7 @@ public sealed class HomeFilesStepTests
         var observation = await StepRun.Plan(home.Step(declaration));
 
         // Assert
-        observation.Kind.ShouldBe(ObservationKind.Blocked);
+        observation.Reason.ShouldBe("helper: The source credential names a helper whose program is a file that is missing.");
         home.PathOf("helper").ShouldNotExistAsFile();
     }
 }

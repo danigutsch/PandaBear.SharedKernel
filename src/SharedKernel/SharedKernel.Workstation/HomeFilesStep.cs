@@ -24,7 +24,8 @@ public sealed class HomeFilesStep : IConvergenceStep
     /// <param name="kinds">Further kinds by their names, or <see langword="null"/>.</param>
     /// <param name="runtimeDirectory">
     /// The runtime directory of the account, such as the value of <c>XDG_RUNTIME_DIR</c>, or <see langword="null"/> when it has none. It is the value of the
-    /// variable <c>runtimeDirectory</c>.
+    /// variable <c>runtimeDirectory</c>. On Linux and macOS it must be a directory of the account with the permissions 0700, or the step is blocked.
+    /// On Windows it is not used.
     /// </param>
     /// <param name="privateFiles">
     /// The declared private files, or <see langword="null"/>. With them, the settings of an agent get a host only from one of these files as it was delivered.
@@ -46,7 +47,7 @@ public sealed class HomeFilesStep : IConvergenceStep
         _assets = assets;
         _home = HomeDescent.Normalize(home);
         Dictionary<string, string> variables = new(declaration.Variables, StringComparer.Ordinal) { [TemplateText.Home] = _home };
-        _runtimeDirectory = string.IsNullOrEmpty(runtimeDirectory) ? null : runtimeDirectory;
+        _runtimeDirectory = OperatingSystem.IsWindows() || string.IsNullOrEmpty(runtimeDirectory) ? null : runtimeDirectory;
         if (_runtimeDirectory is not null)
         {
             variables[TemplateText.RuntimeDirectory] = _runtimeDirectory;
@@ -68,9 +69,9 @@ public sealed class HomeFilesStep : IConvergenceStep
     public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
     {
         _notes.Clear();
-        if (_runtimeDirectory is not null && !Path.IsPathFullyQualified(_runtimeDirectory))
+        if (_runtimeDirectory is not null && !OperatingSystem.IsWindows())
         {
-            throw new InvalidOperationException($"XDG_RUNTIME_DIR must be an absolute path, because it is the value of the variable {TemplateText.RuntimeDirectory}.");
+            _ = StagingDirectory.RequireExact(_runtimeDirectory);
         }
 
         List<PlannedChange?> changes = [];

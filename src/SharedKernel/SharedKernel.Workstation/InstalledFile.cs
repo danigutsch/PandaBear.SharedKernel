@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 using SharedKernel.IO;
@@ -16,6 +17,9 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <summary>Gets the path of a second name that an interrupted run left, or <see langword="null"/>.</summary>
     public string? Leftover { get; private init; }
 
+    /// <summary>Gets what tells the file that was read from another one and from a later state of it, or <see langword="null"/> when it was not read as a file of the account.</summary>
+    public string? Identity { get; private init; }
+
     /// <summary>
     /// Reads a file that the account owns, without following a symbolic link in its name. A link, a directory, a device, a file of another
     /// account, and a file with several names are refused, because replacing or merging one would change something else. A second name that
@@ -29,7 +33,7 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         if (OperatingSystem.IsWindows())
         {
             return Path.Exists(path) || new FileInfo(path).LinkTarget is not null
-                ? new InstalledFile(await ReadContent(path, cancellationToken).ConfigureAwait(false), null)
+                ? await ReadToEnd(Open(path), cancellationToken).ConfigureAwait(false)
                 : null;
         }
 
@@ -42,8 +46,24 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         var status = UnixFileStatus.Read(handle);
         var leftover = status is { IsOwnedByCurrentUser: true, LinkCount: 2 } ? LeftoverName.Find(path, status) : null;
         Require(status.IsOwnedByCurrentUser, hasOtherNames: status.LinkCount != 1 && leftover is null);
-        return new InstalledFile(await ReadToEnd(handle, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode) { Leftover = leftover };
+        var file = await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
+        return file with { Mode = status.Mode, Inode = status.Inode, Leftover = leftover };
     }
+
+    /// <summary>
+    /// Returns what tells a file from another one and from a later state of it: the inode, the time of the last write, and the time of the last
+    /// change.
+    /// </summary>
+    /// <param name="written">The time of the last write in UTC.</param>
+    /// <param name="status">The status.</param>
+    // WHY: A program can set the time of the last write, but not the time of the last change.
+    [UnsupportedOSPlatform("windows")]
+    public static string IdentityOf(DateTime written, UnixFileStatus status) =>
+        string.Create(CultureInfo.InvariantCulture, $"{status.Inode:x}.{IdentityOf(written)}.{status.ChangeTime.UtcTicks:x}");
+
+    /// <summary>Returns the time of the last write, which is all that tells a file from another one on Windows.</summary>
+    /// <param name="written">The time of the last write in UTC.</param>
+    public static string IdentityOf(DateTime written) => string.Create(CultureInfo.InvariantCulture, $"{written.Ticks:x}");
 
     /// <summary>Requires that a file belongs to the account and has no other name.</summary>
     /// <param name="isOwned">Whether the account owns the file.</param>
@@ -100,7 +120,8 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     public static async Task<ReadOnlyMemory<byte>> ReadContent(string path, CancellationToken cancellationToken)
     {
         using var handle = Open(path);
-        return await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
+        var file = await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
+        return file.Content;
     }
 
     /// <summary>Returns the status of the entry at a path, or <see langword="null"/> when nothing has the name.</summary>
@@ -143,13 +164,17 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         throw new IOException("The file was replaced while it was opened.");
     }
 
-    private static async Task<ReadOnlyMemory<byte>> ReadToEnd(SafeFileHandle handle, CancellationToken cancellationToken)
+    private static async Task<InstalledFile> ReadToEnd(SafeFileHandle handle, CancellationToken cancellationToken)
     {
         FileStream stream = new(handle, FileAccess.Read, bufferSize: 0);
         await using (stream.ConfigureAwait(false))
         {
-            return await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false)
+            var content = await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The file is larger than 16 MiB.");
+
+            // WHY: The identity comes from the open file after the read, so a change during the read does not count as the state before it.
+            var written = File.GetLastWriteTimeUtc(handle);
+            return new InstalledFile(content, null) { Identity = OperatingSystem.IsWindows() ? IdentityOf(written) : IdentityOf(written, UnixFileStatus.Read(handle)) };
         }
     }
 
