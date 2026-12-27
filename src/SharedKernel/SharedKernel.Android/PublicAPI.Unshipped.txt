@@ -138,6 +138,7 @@ SharedKernel.Android.ReleaseCheckResult
 SharedKernel.Android.ReleaseCheckResult.<Clone>$() -> SharedKernel.Android.ReleaseCheckResult!
 SharedKernel.Android.ReleaseCheckResult.Equals(SharedKernel.Android.ReleaseCheckResult? other) -> bool
 SharedKernel.Android.ReleaseCheckResult.FailureCount.get -> int
+SharedKernel.Android.ReleaseCheckResult.NotJudgedCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.PinnedCount.get -> int
 SharedKernel.Android.ReleaseCheckResult.ProvedAnything.get -> bool
 SharedKernel.Android.ReleaseCheckResult.UnacknowledgedCount.get -> int

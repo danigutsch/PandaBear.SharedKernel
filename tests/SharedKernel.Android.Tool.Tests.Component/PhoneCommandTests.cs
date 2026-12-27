@@ -200,6 +200,7 @@ public sealed class PhoneCommandTests : IDisposable
     [InlineData("com.android.packageinstaller")]
     [InlineData("com.google.android.packageinstaller")]
     [InlineData("com.android.permissioncontroller")]
+    [InlineData("com.google.android.permissioncontroller")]
     [InlineData("com.android.settings")]
     [InlineData("com.android.phone")]
     [InlineData("com.android.providers.telephony")]
@@ -409,6 +410,49 @@ public sealed class PhoneCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task An_overridden_source_type_needs_an_acknowledgement()
+    {
+        // Arrange
+        _harness.Input = """{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app", "obtainium": { "overrideSource": "HTML" } }], "pins": {} }""";
+
+        // Act
+        var run = await _harness.Run("releases", "check");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Output.ShouldContain("Unsupported sources, not proven: 1. Not acknowledged in the policy: 1.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_unacknowledged_source_counts_more_than_a_failure()
+    {
+        // Arrange
+        _harness.Input = """{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }, { "name": "b", "source": "https://example.invalid/b" }], "pins": { "a": { "tag": "^v2$", "asset": "app\\.apk", "want": ["v2"], "reject": [], "releases": [] } } }""";
+
+        // Act
+        var run = await _harness.Run("releases", "check");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Output.ShouldContain("failures: 1. Unsupported sources, not proven: 1. Not acknowledged in the policy: 1.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_store_app_without_the_network_is_reported_and_does_not_change_the_exit_code()
+    {
+        // Arrange
+        const string release = """{"tag_name":"v2","name":"App","draft":false,"prerelease":false,"assets":[{"name":"app.apk"}]}""";
+        _harness.Input = $$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://github.com/example/app" }, { "name": "b", "source": "https://f-droid.org/packages/org.example.app" }], "pins": { "a": { "tag": "^v2$", "asset": "app\\.apk", "want": ["v2"], "reject": [], "releases": [{{release}}] } } }""";
+
+        // Act
+        var run = await _harness.Run("releases", "check");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldContain("not judged: 1 (Source 2).", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Permission_for_unproven_sources_needs_the_network()
     {
         // Act
@@ -419,23 +463,42 @@ public sealed class PhoneCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("--rules-root")]
-    [InlineData("--secrets-root")]
-    [InlineData("--state")]
-    [InlineData("--home")]
-    public async Task An_empty_directory_does_not_parse(string option)
+    [InlineData("--rules-root", "", "inbox capture apply --name feeds --secrets-root secrets --state state --rules-root ?")]
+    [InlineData("--secrets-root", "", "inbox capture apply --name feeds --secrets-root ? --state state --rules-root secrets")]
+    [InlineData("--state", "", "inbox capture apply --name feeds --secrets-root secrets --state ? --rules-root secrets")]
+    [InlineData("--home", "", "inbox capture apply --name feeds --secrets-root secrets --state state --rules-root secrets --home ?")]
+    [InlineData("--output", "", "qr plan --output ?")]
+    [InlineData("--output", " ", "qr apply -o ?")]
+    public async Task An_empty_directory_does_not_parse(string option, string value, string command)
     {
-        // Arrange
-        _harness.Write("sync/feeds-1.json", """{"feeds":[1]}""");
-        string[] valid = ["--rules-root", "secrets", "--home", ".", .. Inbox];
-        var index = Array.IndexOf(valid, option);
-
         // Act
-        var run = await _harness.Run(["inbox", "capture", "apply", .. valid[..(index + 1)], string.Empty, .. valid[(index + 2)..]]);
+        var run = await _harness.RunWith(value, command);
 
         // Assert
         run.ShouldFail(ToolExitCodes.Failed, option + " requires a directory path.");
         _harness.Sops.Plaintexts.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("--adb", "", "packages disable plan --list packages.list --state state --serial fixture-usb --device-id fixture-hardware --adb ?")]
+    [InlineData("--adb", "", "obtainium deliver plan --reviewed import.json --serial fixture-usb --kind import --declaration apps.json --export export.json --adb ?")]
+    [InlineData("--adb", " ", "obtainium capture plan --secrets-root secrets --state state --adb ?")]
+    [InlineData("--list", "", "packages remove apply --state state --serial fixture-usb --device-id fixture-hardware --list ?")]
+    [InlineData("--reviewed", "", "obtainium deliver apply --serial fixture-usb --kind import --declaration apps.json --export export.json --reviewed ?")]
+    [InlineData("--declaration", "", "obtainium render plan --kind import --output import.json --export export.json --declaration ?")]
+    [InlineData("--export", "", "obtainium render apply --kind import --output import.json --declaration apps.json --export ?")]
+    [InlineData("--export", " ", "obtainium deliver plan --reviewed import.json --serial fixture-usb --kind import --declaration apps.json --export ?")]
+    [InlineData("--identity", "", "obtainium render apply --kind import --output import.json --secrets-root secrets --identity ?")]
+    [InlineData("--output", "", "obtainium render apply --kind import --declaration apps.json --export export.json --output ?")]
+    [InlineData("--output", " ", "obtainium render plan --kind import --declaration apps.json --export export.json -o ?")]
+    public async Task An_empty_file_does_not_parse(string option, string value, string command)
+    {
+        // Act
+        var run = await _harness.RunWith(value, command);
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.Failed, option + " requires a file path.");
+        _harness.Phone.Calls.ShouldBeEmpty();
     }
 
     /// <inheritdoc />

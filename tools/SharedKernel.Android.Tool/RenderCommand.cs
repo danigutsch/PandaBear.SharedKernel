@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using SharedKernel.IO;
 using SharedKernel.Processes;
+using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -20,11 +21,11 @@ internal static class RenderCommand
         (command, isApply) =>
         {
             ObtainiumInputs inputs = new(command, workingDirectory, host);
-            Option<string> outputFile = new("--output", "-o") { Description = "The file to write. An existing file is replaced.", HelpName = "file", Required = true };
+            FileOption outputFile = new("--output", workingDirectory) { Aliases = { "-o" }, Description = "The file to write. An existing file is replaced.", HelpName = "file", Required = true };
             command.Options.Add(outputFile);
             PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
             {
-                var target = Path.GetFullPath(parseResult.GetRequiredValue(outputFile), workingDirectory);
+                var target = parseResult.GetRequiredValue(outputFile)!;
                 inputs.CheckOutput(parseResult, target);
                 if (!isApply && inputs.IsEncrypted(parseResult))
                 {

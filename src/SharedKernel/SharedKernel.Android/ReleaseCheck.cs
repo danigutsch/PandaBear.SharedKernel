@@ -25,7 +25,7 @@ public sealed class ReleaseCheck
     }
 
     /// <summary>Reads a policy.</summary>
-    /// <param name="policy">JSON with <c>version</c> 1, <c>apps</c> as in an app declaration, and <c>pins</c> by app name. Each GitHub app needs a pin, and each pin an app. The optional <c>acknowledgedUnsupported</c> names the apps whose source may stay unsupported.</param>
+    /// <param name="policy">JSON with <c>version</c> 1, <c>apps</c> as in an app declaration, and <c>pins</c> by app name. Each GitHub app needs a pin, unless its <c>overrideSource</c> selects another type, and each pin a GitHub app. The optional <c>acknowledgedUnsupported</c> names the apps whose source may stay unsupported.</param>
     /// <param name="settings">How far the check looks back.</param>
     /// <param name="hasDetails">Whether the report names the apps and their tags. Without it the report holds only positions and counts.</param>
     /// <exception cref="ArgumentNullException"><paramref name="settings"/> is <see langword="null"/>.</exception>
@@ -69,8 +69,10 @@ public sealed class ReleaseCheck
         await Line(output, $"Recorded release lists: {pinned}, failures: {failures}. Unsupported sources, not proven: {unsupported}. Not acknowledged in the policy: {unacknowledged}.", cancellationToken).ConfigureAwait(false);
         if (client is null || failures > 0)
         {
-            await Line(output, $"Published releases not proven: no network request was made.", cancellationToken).ConfigureAwait(false);
-            return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, unacknowledged, usedNetwork: false);
+            string[] notJudged = [.. _policy.Sources.Where(static source => source is { Endpoint: not null, Selection: null }).Select(Label)];
+            var names = notJudged.Length == 0 ? string.Empty : $" ({string.Join(", ", notJudged)})";
+            await Line(output, $"Published releases not proven: no network request was made. Sources that only the network can judge, not judged: {notJudged.Length}{names}.", cancellationToken).ConfigureAwait(false);
+            return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, unacknowledged, usedNetwork: false) { NotJudgedCount = notJudged.Length };
         }
 
         var verified = 0;

@@ -27,11 +27,16 @@ public sealed record ReleaseCheckResult
     /// <summary>Gets the number of sources that could not be reached, for example because of a rate limit.</summary>
     public int UnprovenCount { get; }
 
-    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid, or whose filter needs backtracking.</summary>
+    /// <summary>Gets the number of sources that are neither GitHub nor F-Droid, whose <c>overrideSource</c> selects another type, or whose filter needs backtracking.</summary>
     public int UnsupportedCount { get; }
 
     /// <summary>Gets the number of unsupported sources that the policy does not name in <c>acknowledgedUnsupported</c>. Nothing is known about them.</summary>
     public int UnacknowledgedCount { get; }
+
+    /// <summary>
+    /// Gets the number of F-Droid apps when no published release was requested. An F-Droid app has no recorded list, so only the network can judge it.
+    /// </summary>
+    public int NotJudgedCount { get; internal init; }
 
     /// <summary>Gets a value indicating whether published releases were requested.</summary>
     public bool UsedNetwork { get; }

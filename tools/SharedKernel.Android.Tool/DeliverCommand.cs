@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Security.Cryptography;
 using SharedKernel.Processes;
+using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -20,10 +21,10 @@ internal static class DeliverCommand
         (command, isApply) =>
         {
             ObtainiumInputs inputs = new(command, workingDirectory, host);
-            Option<string> reviewed = new("--reviewed") { Description = "The reviewed file.", HelpName = "file", Required = true };
+            FileOption reviewed = new("--reviewed", workingDirectory) { AcceptsStandardInput = true, Description = "The reviewed file.", HelpName = "file", Required = true };
             var serial = PhoneOptions.Serial();
             var deviceId = PhoneOptions.DeviceId();
-            var adb = PhoneOptions.Adb();
+            var adb = PhoneOptions.Adb(workingDirectory);
             Option<bool> offline = new("--offline") { Description = "Only count the links of the reviewed file, without the phone. Needs --kind links." };
             Option<int> timeout = new("--ack-timeout") { Description = "The seconds to wait for the confirmation of one link, from 1 to 600. Needs --kind links.", HelpName = "seconds", DefaultValueFactory = static _ => DefaultTimeout };
             foreach (var option in (Option[])[reviewed, serial, deviceId, adb, isApply ? timeout : offline])
@@ -53,7 +54,7 @@ internal static class DeliverCommand
                     return await ObtainiumInputs.ReportNotCompared(output).ConfigureAwait(false);
                 }
 
-                var content = await ReadReviewed(inputs, parseResult, parseResult.GetRequiredValue(reviewed), workingDirectory, host, cancellationToken).ConfigureAwait(false);
+                var content = await ReadReviewed(inputs, parseResult, parseResult.GetRequiredValue(reviewed)!, workingDirectory, host, cancellationToken).ConfigureAwait(false);
                 try
                 {
                     var count = isLinks ? ObtainiumDelivery.CountLinks(content) : 0;
@@ -64,7 +65,7 @@ internal static class DeliverCommand
                     }
 
                     var configuration = await inputs.Configuration(parseResult, cancellationToken).ConfigureAwait(false);
-                    var device = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
+                    var device = await host.Adb(parseResult.GetValue(adb))
                         .Open(PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"), cancellationToken).ConfigureAwait(false);
                     ObtainiumDelivery delivery = new(PhoneOptions.WithHardware(device, PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId))), configuration.Obtainium, host.Time);
                     return isLinks

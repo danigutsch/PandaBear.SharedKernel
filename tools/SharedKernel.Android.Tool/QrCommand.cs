@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.Processes;
+using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -14,12 +15,12 @@ internal static class QrCommand
         "Write the images with mode 0600.",
         (command, isApply) =>
         {
-            Option<string> directory = new("--output", "-o") { Description = "The directory of the SVG images.", HelpName = "path", Required = true };
+            DirectoryOption directory = new("--output", workingDirectory) { Aliases = { "-o" }, Description = "The directory of the SVG images.", Required = true };
             command.Options.Add(directory);
             PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
             {
                 var list = await PhoneCommandLine.ReadInput("-", workingDirectory, host, QrCodeImages.MaxBytes, cancellationToken).ConfigureAwait(false);
-                var pending = await QrCodeImages.Parse(list).Write(Path.GetFullPath(parseResult.GetRequiredValue(directory), workingDirectory), isApply, cancellationToken).ConfigureAwait(false);
+                var pending = await QrCodeImages.Parse(list).Write(parseResult.GetRequiredValue(directory)!, isApply, cancellationToken).ConfigureAwait(false);
                 foreach (var name in pending)
                 {
                     await PhoneCommandLine.WriteLines(output, (isApply ? "Wrote " : "Missing or different: ") + name).ConfigureAwait(false);

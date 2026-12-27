@@ -31,6 +31,7 @@ A local tool runs as `dotnet tool run secrets -- verify`.
 
 Changes are previewed unless `--force` is given. `--root <path>` is the repository root and defaults to the current directory;
 file arguments are relative to it. A relative root resolves from the current directory, an empty value is a command-line error, and a root that is not an existing directory fails with `--root is not an existing directory: <path>`.
+An empty value is a command-line error for every option that takes a file or a directory.
 
 ```text
 dotnet secrets browse --root .

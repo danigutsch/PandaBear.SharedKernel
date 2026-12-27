@@ -87,6 +87,13 @@ internal sealed class PhoneHarness : IDisposable
     /// <summary>Runs a command line.</summary>
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 
+    /// <summary>Runs a command line whose words are separated by spaces, with <paramref name="value"/> in place of the word <c>?</c>.</summary>
+    public async Task<CommandRun> RunWith(string value, string command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return await Run([.. command.Split(' ').Select(word => word == "?" ? value : word)]);
+    }
+
     /// <summary>Runs a command line that can be canceled.</summary>
     public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
     {

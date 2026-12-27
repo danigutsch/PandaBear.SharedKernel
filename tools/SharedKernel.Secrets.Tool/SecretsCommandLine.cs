@@ -24,10 +24,10 @@ internal static class SecretsCommandLine
             Description = "Make the change. Without it the command only previews.",
         };
 
-        var keygenOutput = new Option<string>("--output", "-o")
+        var keygenOutput = new FileOption("--output", environment.WorkingDirectory)
         {
+            Aliases = { "-o" },
             Description = "The identity file to create. It must not exist; age-keygen writes it with mode 0600.",
-            HelpName = "path",
             Required = true,
         };
         var keygen = new Command("keygen", "Create an age identity file and print the public recipient. Previews unless --force is given.")
@@ -38,7 +38,7 @@ internal static class SecretsCommandLine
         keygen.SetAction(async (parseResult, cancellationToken) => await Repository(environment, environment.WorkingDirectory).CreateIdentity(
             new CreateIdentitySettings
             {
-                IdentityPath = Path.GetFullPath(parseResult.GetValue(keygenOutput)!, environment.WorkingDirectory),
+                IdentityPath = parseResult.GetValue(keygenOutput)!,
                 Force = parseResult.GetValue(forceOption),
             },
             parseResult.InvocationConfiguration.Output,
@@ -64,15 +64,14 @@ internal static class SecretsCommandLine
             cancellationToken).ConfigureAwait(false));
 
         var decryptTarget = new Argument<string>("target") { Description = "An encrypted file, or file#key.path for one value, relative to the root." };
-        var identityOption = new Option<string>("--identity")
+        var identityOption = new FileOption("--identity", environment.WorkingDirectory)
         {
             Description = "The age identity file. Defaults to the path in SOPS_AGE_KEY_FILE.",
-            HelpName = "path",
         };
-        var decryptOutput = new Option<string>("--output", "-o")
+        var decryptOutput = new FileOption("--output", workingDirectory: null)
         {
+            Aliases = { "-o" },
             Description = "Write the plaintext to this new file inside the root (mode 0600, written through a temporary file) instead of standard output. Relative to the root, no symbolic links. Needs --force.",
-            HelpName = "path",
         };
         var decrypt = new Command("decrypt", "Decrypt a file or one value to standard output. Writes to a file only with --output and --force.")
         {
@@ -99,77 +98,6 @@ internal static class SecretsCommandLine
                     parseResult.InvocationConfiguration.Error,
                     cancellationToken).ConfigureAwait(false);
         });
-
-        var listFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
-        var list = new Command("list", "Print the recipients that a file is encrypted to. Reads the file's metadata; decrypts nothing.")
-        {
-            listFile,
-            rootOption,
-        };
-        SetRootAction(list, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.ListRecipients(
-            parseResult.GetValue(listFile)!,
-            parseResult.InvocationConfiguration.Output,
-            parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
-
-        var checkFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
-        var proveWith = new Option<string[]>("--prove-with-identity")
-        {
-            Description = "An identity file that must be able to decrypt the file. A trial decryption, run by sops in an empty directory with no configuration; the plaintext is discarded. Repeatable.",
-            HelpName = "path",
-            AllowMultipleArgumentsPerToken = false,
-        };
-        var proveAbsent = new Option<string[]>("--prove-absent-identity")
-        {
-            Description = "An identity file that must NOT be able to decrypt the file, such as a revoked key. Only meaningful next to a --prove-with-identity that decrypts. Repeatable.",
-            HelpName = "path",
-            AllowMultipleArgumentsPerToken = false,
-        };
-        var check = new Command("check", "Check that a file's labels are consistent with the recipients of its creation rule. Labels are not proof of who can decrypt; add --prove-with-identity for that.")
-        {
-            checkFile,
-            rootOption,
-            proveWith,
-            proveAbsent,
-        };
-        SetRootAction(check, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.CheckRecipients(
-            new CheckRecipientsSettings
-            {
-                File = parseResult.GetValue(checkFile)!,
-                ProveWithIdentities = FullPaths(parseResult.GetValue(proveWith), environment),
-                ProveAbsentIdentities = FullPaths(parseResult.GetValue(proveAbsent), environment),
-            },
-            parseResult.InvocationConfiguration.Output,
-            parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
-
-        var updateFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
-        var update = new Command("update", "Make a file's recipients exactly those of its creation rule, keeping the data key (sops updatekeys). Change who can read a file by changing its rule, then run this. Previews unless --force is given.")
-        {
-            updateFile,
-            rootOption,
-            identityOption,
-            forceOption,
-        };
-        SetRootAction(update, rootOption, environment, async (parseResult, repository, cancellationToken) =>
-        {
-            var force = parseResult.GetValue(forceOption);
-            var identity = force ? await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) : OptionalIdentity(parseResult, identityOption, environment);
-            return force && identity is null
-                ? ToolExitCodes.NoResult
-                : await repository.UpdateRecipients(
-                    new UpdateRecipientsSettings { File = parseResult.GetValue(updateFile)!, IdentityPath = identity, Force = force },
-                    parseResult.InvocationConfiguration.Output,
-                    parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
-        });
-
-        var recipients = new Command("recipients", "Inspect, check, and update the recipients of encrypted files.")
-        {
-            list,
-            check,
-            update,
-        };
 
         var rotateFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var rotate = new Command("rotate", "Encrypt a file again with a new data key for exactly the recipients of its creation rule (sops rotate), so a removed recipient's copy of the old key reads nothing new. Previews unless --force is given.")
@@ -238,7 +166,7 @@ internal static class SecretsCommandLine
         root.Subcommands.Add(encrypt);
         root.Subcommands.Add(decrypt);
         root.Subcommands.Add(edit);
-        root.Subcommands.Add(recipients);
+        root.Subcommands.Add(RecipientsCommands.Create(rootOption, identityOption, forceOption, environment));
         root.Subcommands.Add(rotate);
         var run = RunCommand.Create(rootOption, identityOption, environment);
         root.Subcommands.Add(run);
@@ -286,22 +214,18 @@ internal static class SecretsCommandLine
             FileReadTimeout = environment.FileReadTimeout ?? TimeSpan.FromSeconds(5),
         });
 
-    // An empty path stays empty so that the engine refuses it, instead of resolving it to the working directory.
-    private static string[] FullPaths(string[]? paths, SecretsEnvironment environment) =>
-        [.. (paths ?? []).Select(path => path.Length > 0 ? Path.GetFullPath(path, environment.WorkingDirectory) : path)];
-
     private static string? NonEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or <see langword="null"/> when neither is given.</summary>
     /// <summary>Reads an explicit identity argument or the configured SOPS age identity path.</summary>
-    public static string? OptionalIdentity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment)
+    public static string? OptionalIdentity(ParseResult parseResult, FileOption identityOption, SecretsEnvironment environment)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         return string.IsNullOrEmpty(identity) ? null : Path.GetFullPath(identity, environment.WorkingDirectory);
     }
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or writes why there is none and returns <see langword="null"/>.</summary>
-    public static async Task<string?> Identity(ParseResult parseResult, Option<string> identityOption, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<string?> Identity(ParseResult parseResult, FileOption identityOption, SecretsEnvironment environment, CancellationToken cancellationToken)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         if (!string.IsNullOrEmpty(identity))

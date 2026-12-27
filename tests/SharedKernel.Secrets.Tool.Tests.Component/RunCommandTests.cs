@@ -217,9 +217,10 @@ public sealed class RunCommandTests
     }
 
     [LinuxTheory]
-    [InlineData("HUP", "trap 'exit 42' TERM; echo ready > ready; while :; do sleep 0.05; done", 42)]
-    [InlineData("TERM", "trap 'exit 42' TERM; echo ready > ready; while :; do sleep 0.05; done", 42)]
-    [InlineData("INT", "trap 'exit 42' TERM; echo ready > ready; while [ ! -e signaled ]; do sleep 0.05; done; sleep 1; exit 9", 9)]
+    [InlineData("HUP", "trap 'exit 42' TERM; echo ready > ready; for i in $(seq 1200); do sleep 0.05; done", 42)]
+    [InlineData("TERM", "trap 'exit 42' TERM; echo ready > ready; for i in $(seq 1200); do sleep 0.05; done", 42)]
+    [InlineData("INT", "trap 'exit 42' TERM; echo ready > ready; for i in $(seq 1200); do [ -e signaled ] && break; sleep 0.05; done; sleep 1; exit 9", 9)]
+    [InlineData("QUIT", "trap 'exit 42' TERM; echo ready > ready; for i in $(seq 1200); do [ -e signaled ] && break; sleep 0.05; done; sleep 1; exit 9", 9)]
     [UnsupportedOSPlatform("windows")]
     public async Task A_signal_to_the_tool_lets_the_program_end_by_itself(string signal, string script, int expected)
     {

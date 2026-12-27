@@ -5,6 +5,7 @@ namespace SharedKernel.Android.Tests.Unit;
 public sealed class AdbClientTests : IDisposable
 {
     private const string Endpoint = "phone.example.invalid:5555";
+    private const string SecondUsb = "fixture-second-usb";
     private static readonly AdbSettings Endpoints = new([Endpoint], hardwareSerial: FakePhone.Hardware);
 
     private readonly FakePhone _phone = new();
@@ -61,17 +62,49 @@ public sealed class AdbClientTests : IDisposable
         exception.Message.ShouldNotContain("fixture-other", StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Two_transports_of_one_phone_select_the_usb_one()
+    [Theory]
+    [InlineData(FakePhone.Hardware)]
+    [InlineData("fixture-other-hardware")]
+    public async Task Without_an_expected_phone_the_usb_transport_is_selected_and_the_network_one_is_not_asked(string hardware)
     {
         // Arrange
         _phone.Attached.Add($"{Endpoint}\tdevice");
+        _phone.OtherHardware[Endpoint] = hardware;
 
         // Act
         var selection = await _phone.Select(new AdbSettings());
 
         // Assert
         selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(FakePhone.Transport);
+        _phone.Calls.ShouldNotContain(static call => call.Contains(Endpoint));
+    }
+
+    [Fact]
+    public async Task Two_transports_of_the_expected_phone_select_the_usb_one()
+    {
+        // Arrange
+        _phone.Attached.Insert(0, $"{Endpoint}\tdevice");
+
+        // Act
+        var selection = await _phone.Select(new AdbSettings(hardwareSerial: FakePhone.Hardware));
+
+        // Assert
+        selection.Device.ShouldNotBeNull().Serial.Value.ShouldBe(FakePhone.Transport);
+    }
+
+    [Fact]
+    public async Task A_usb_and_a_network_phone_that_differ_need_a_serial_when_one_is_expected()
+    {
+        // Arrange
+        _phone.Attached.Add($"{Endpoint}\tdevice");
+        _phone.OtherHardware[Endpoint] = "fixture-other-hardware";
+
+        // Act
+        Func<Task> act = async () => await _phone.Select(new AdbSettings(hardwareSerial: FakePhone.Hardware));
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("Select one with its serial", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,8 +128,8 @@ public sealed class AdbClientTests : IDisposable
     public async Task Two_transports_with_a_placeholder_serial_are_not_one_phone(string hardware)
     {
         // Arrange
-        _phone.Attached.Add($"{Endpoint}\tdevice");
-        _phone.OtherHardware[Endpoint] = hardware;
+        _phone.Attached.Add($"{SecondUsb}\tdevice");
+        _phone.OtherHardware[SecondUsb] = hardware;
         _phone.OtherHardware[FakePhone.Transport] = hardware;
 
         // Act
@@ -113,8 +146,8 @@ public sealed class AdbClientTests : IDisposable
     public async Task Two_phones_need_a_serial(string hardware)
     {
         // Arrange
-        _phone.Attached.Add($"{Endpoint}\tdevice");
-        _phone.OtherHardware[Endpoint] = hardware;
+        _phone.Attached.Add($"{SecondUsb}\tdevice");
+        _phone.OtherHardware[SecondUsb] = hardware;
         _phone.OtherHardware[FakePhone.Transport] = string.IsNullOrEmpty(hardware) ? string.Empty : FakePhone.Hardware;
 
         // Act

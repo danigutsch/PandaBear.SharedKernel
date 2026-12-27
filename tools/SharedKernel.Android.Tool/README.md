@@ -110,7 +110,7 @@ the defaults.
 - `capture apply` encrypts new content, so it needs `--rules-root` with a reviewed checkout, or `--rules-from-secrets-root`. With the latter, **whoever can change the repository
   of the documents can add a recipient, and the next capture is encrypted to it.** The commands that only compare or decrypt use the rules of `--secrets-root` by default.
 - **sops keeps every member name in clear.** The names in a captured export, such as the keys of a map, therefore reach the repository unencrypted. Leave out with `omitMembers` what must not be seen.
-- `--secrets-root`, `--rules-root`, `--state` and `--home` refuse an empty value, and a relative path starts at the working directory.
+- Every option that takes a file or a directory refuses an empty value, and a relative path starts at the working directory.
 - `--state` must lie outside both roots and be private. Linux and macOS check that it belongs to you with mode 0700; on Windows use a directory below your user profile. The [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#repository-operations) says what its receipts reveal.
 - `endpoints` and `mdnsHost` count only when no phone is attached, and only `capture apply` connects. Of the services that adb discovers, only the port is used, on
   the configured host.
@@ -118,6 +118,7 @@ the defaults.
   phone, not the phone to this machine, and the expected serial is sent to whatever answers, which can simply repeat it. Name only addresses that you trust.
 - `hardwareSerial` is what the phone reports with `getprop ro.serialno`; `--device-id` replaces it. Every script of a capture or a delivery then checks it first, in the same shell, and another
   phone is neither read nor changed. A placeholder that many phones report, such as `unknown` or `0123456789ABCDEF`, is refused. One phone on USB and on the network is used through USB.
+  Without an expected serial a phone on USB is used, and nothing runs on a phone on the network that is attached too.
 
 ## Obtainium
 
@@ -173,7 +174,11 @@ The policy has `version` 1, `apps` as in the declaration, and `pins` by app name
 `reject` the ones that it must not. `--network` applies the same pins to the published releases, and asks F-Droid for a build of each of its apps. A rate limit or an outage is reported as
 not proven and gives exit code 2, also when another source failed. `--allow-unproven`, which needs `--network`, accepts it when at least one other source passed. The report counts both. No app is downloaded, and no digest or signature is checked.
 
-A source that is neither GitHub nor F-Droid is unsupported: nothing is known about its releases, so the exit code is 2. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
+Without `--network` an F-Droid app is not judged, because it has no recorded list. The report counts such apps and names them by their position, with `--details` also by name. They do not change the exit code when a recorded list passes; a policy that
+proves nothing gives 2.
+
+A source that is neither GitHub nor F-Droid is unsupported, and so is an app whose `overrideSource` differs from the type of its address, `GitHub` or `FDroid`: Obtainium then reads the address as another
+source type. Nothing is known about its releases, so the exit code is 2. Name the app in the policy to accept that. An entry that names a supported or unknown app is an error:
 
 ```text
 { "version": 1, "acknowledgedUnsupported": ["Example"], "apps": [{ "name": "Example", "source": "https://example.invalid/app" }], "pins": {} }

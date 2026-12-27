@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets.Tests.Unit;
 
@@ -473,6 +474,34 @@ public sealed class ReplaceTests : IDisposable
         // Assert
         outcome.ShouldBeSuccess().ShouldBe(ReplaceOutcome.Unchanged);
         leftover.ShouldNotExistAsFile();
+    }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public async Task A_preview_leaves_a_temporary_key_in_place()
+    {
+        // Arrange
+        _ = await _scenario.Replace(Content);
+        var leftover = LeftoverKey.Link(_scenario.State, TimeSpan.FromMinutes(2));
+
+        // Act
+        _ = await _scenario.Replace(Content, apply: false);
+
+        // Assert
+        leftover.ShouldExistAsFile();
+    }
+
+    [Theory]
+    [InlineData(UnixFileType.RegularFile, true, true)]
+    [InlineData(UnixFileType.RegularFile, false, false)]
+    [InlineData(UnixFileType.SymbolicLink, true, false)]
+    public void Only_a_temporary_key_of_the_account_is_removed(UnixFileType type, bool isOwned, bool expected)
+    {
+        // Act
+        var isRemovable = LeftoverKeys.IsRemovable(type, isOwned);
+
+        // Assert
+        isRemovable.ShouldBe(expected);
     }
 
     [UnixFact]

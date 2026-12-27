@@ -50,6 +50,17 @@ internal static class RunProgram
         }
     }
 
+    /// <summary>Decides whether only the running account or root can change the file.</summary>
+    /// <param name="isOwned">Whether it belongs to the running account.</param>
+    /// <param name="owner">The number of the account that owns it.</param>
+    /// <param name="mode">Its permissions.</param>
+    [UnsupportedOSPlatform("windows")]
+    internal static bool IsTrusted(bool isOwned, uint owner, UnixFileMode mode)
+    {
+        const uint root = 0;
+        return TrustedStatus.IsTrustedAncestor(isOwned || owner == root, mode, ownsRoot: false);
+    }
+
     [UnsupportedOSPlatform("windows")]
     private static (int ExitCode, string Message)? FileProblem(string file)
     {
@@ -60,11 +71,7 @@ internal static class RunProgram
             return (RunExitCodes.CannotStart, NotRegular);
         }
 
-        try
-        {
-            TrustedStatus.Require(status, "it", Use);
-        }
-        catch (InvalidOperationException)
+        if (!IsTrusted(status.IsOwnedByCurrentUser, status.Owner, status.Mode))
         {
             return (RunExitCodes.NotStarted, "The program is a file that others can change: it must belong to you or root, and neither its group nor others may write to it.");
         }

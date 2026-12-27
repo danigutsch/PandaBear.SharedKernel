@@ -116,9 +116,11 @@ public sealed class AdbClient
                 : PhoneSelection.Missing;
         }
 
-        await RequireOnePhone(attached, cancellationToken).ConfigureAwait(false);
+        // WHY: Without an expected phone nothing may run on the network, not even the question for its serial. RequireHardware left a USB one.
+        string[] usable = settings.HardwareSerial is null ? [.. attached.Where(static transport => !AdbSerial.IsNetworkTransport(transport))] : attached;
+        await RequireOnePhone(usable, cancellationToken).ConfigureAwait(false);
         return await Selected(
-            attached.OrderBy(AdbSerial.IsNetworkTransport).ThenBy(static name => name, StringComparer.Ordinal).First(),
+            usable.OrderBy(AdbSerial.IsNetworkTransport).ThenBy(static name => name, StringComparer.Ordinal).First(),
             cancellationToken).ConfigureAwait(false);
     }
 

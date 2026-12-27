@@ -382,6 +382,20 @@ public sealed class RunTests : IDisposable
     }
 
     [UnixTheory]
+    [InlineData(true, 1000u, true)]
+    [InlineData(false, 0u, true)]
+    [InlineData(false, 1000u, false)]
+    [UnsupportedOSPlatform("windows")]
+    public void A_program_of_another_account_is_not_trusted(bool isOwned, uint owner, bool expected)
+    {
+        // Act
+        var isTrusted = RunProgram.IsTrusted(isOwned, owner, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.OtherExecute);
+
+        // Assert
+        isTrusted.ShouldBe(expected);
+    }
+
+    [UnixTheory]
     [InlineData(UnixFileMode.GroupWrite)]
     [InlineData(UnixFileMode.OtherWrite)]
     [UnsupportedOSPlatform("windows")]

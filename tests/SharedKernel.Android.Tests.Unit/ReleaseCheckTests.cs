@@ -272,6 +272,72 @@ public sealed class ReleaseCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("HTML")]
+    [InlineData("FDroid")]
+    [InlineData("github")]
+    [InlineData("")]
+    public async Task An_app_with_another_source_type_is_unsupported(string source)
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good, settings: $"\"overrideSource\": \"{source}\""));
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(1);
+        result.UnacknowledgedCount.ShouldBe(1);
+        result.PinnedCount.ShouldBe(0);
+        _scenario.Output.ShouldContain("$.apps[0].obtainium.overrideSource selects another source type", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"GitHub\"")]
+    public async Task An_app_with_the_source_type_of_its_address_is_checked(string source)
+    {
+        // Act
+        var result = await _scenario.Check(ReleaseScenario.Policy(Good, settings: "\"overrideSource\": " + source));
+
+        // Assert
+        result.ShouldBe(new ReleaseCheckResult(1, 0, 0, 0, 0, 0, usedNetwork: false));
+    }
+
+    [Theory]
+    [InlineData("https://f-droid.org/packages/org.example.app", "FDroid", 0)]
+    [InlineData("https://f-droid.org/packages/org.example.app", "HTML", 1)]
+    [InlineData("https://github.com/example/app", "HTML", 1)]
+    public async Task A_pin_is_optional_for_another_source_type(string address, string source, int unsupported)
+    {
+        // Act
+        var result = await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "{{address}}", "obtainium": { "overrideSource": "{{source}}" } }], "pins": {} }""");
+
+        // Assert
+        result.UnsupportedCount.ShouldBe(unsupported);
+    }
+
+    [Fact]
+    public async Task A_pin_of_a_store_app_is_refused_also_with_another_source_type()
+    {
+        // Act
+        Func<Task> act = async () => await _scenario.Check("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/packages/org.example.app", "obtainium": { "overrideSource": "HTML" } }], "pins": { "a": {} } }""");
+        var exception = await act.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("a pin without a GitHub app", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, "Sources that only the network can judge, not judged: 2 (Source 1, Source 3).")]
+    [InlineData(true, "Sources that only the network can judge, not judged: 2 (Source 1 \"PRIVATE store\", Source 3 \"b\").")]
+    public async Task Without_a_network_the_store_apps_are_named_as_not_judged(bool hasDetails, string expected)
+    {
+        // Act
+        var result = await _scenario.Check($$"""{ "version": 1, "apps": [{{FDroid}}, { "name": "a", "source": "https://example.invalid/a" }, { "name": "b", "source": "https://f-droid.org/packages/org.example.b" }], "pins": {} }""", hasDetails: hasDetails);
+
+        // Assert
+        result.NotJudgedCount.ShouldBe(2);
+        _scenario.Output.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("[\"a\"]", 0)]
     [InlineData("[]", 1)]
     public async Task An_unsupported_source_is_acknowledged_by_its_name(string names, int expected)

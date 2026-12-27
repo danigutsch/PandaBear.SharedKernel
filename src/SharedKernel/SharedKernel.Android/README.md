@@ -34,7 +34,7 @@ if (phone.Device is { } device)
 ```
 
 `Select` refuses a phone on the network without an expected hardware serial, which the configuration or `AdbSettings.WithHardwareSerial` supplies. `AdbDevice.Require` then makes every script check it. This tells phones
-apart and does not authenticate one.
+apart and does not authenticate one. Without an expected serial `Select` runs nothing on a phone on the network, also when it uses a phone on USB.
 
 `PhoneConfiguration` validates every setting; the settings types have no public constructor.
 

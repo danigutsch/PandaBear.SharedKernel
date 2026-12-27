@@ -20,7 +20,7 @@ internal static class ObtainiumCaptureCommand
             RootOption root = new(workingDirectory);
             EncryptedCapture capture = new(command, isApply, workingDirectory, host);
             Option<string?> serial = new("--serial") { Description = "The phone, as adb devices lists it, or one configured endpoint. Needed when several phones are attached.", HelpName = "serial" };
-            var adb = PhoneOptions.Adb();
+            var adb = PhoneOptions.Adb(workingDirectory);
             Option<bool> allowAbsent = new("--allow-absent") { Description = "Succeed when no phone is attached, for a timer." };
             var deviceId = PhoneOptions.DeviceId();
             Option<bool> allowEmpty = new("--allow-empty") { Description = "Replace an existing document although Obtainium tracks no app, as after a new installation." };
@@ -36,7 +36,7 @@ internal static class ObtainiumCaptureCommand
                 var document = settings.ExportDocument ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.exportDocument is required.");
                 var selected = parseResult.GetValue(serial) is { } value ? PhoneOptions.ToSerial(value, "--serial") : null;
                 var expected = PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId));
-                var phone = await host.Adb(PhoneOptions.FullPath(parseResult.GetValue(adb), workingDirectory))
+                var phone = await host.Adb(parseResult.GetValue(adb))
                     .Select(expected, selected, connect: isApply, cancellationToken).ConfigureAwait(false);
                 if (phone.Device is not { } attached)
                 {

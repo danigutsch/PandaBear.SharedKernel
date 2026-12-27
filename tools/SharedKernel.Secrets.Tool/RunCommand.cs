@@ -12,7 +12,7 @@ internal static class RunCommand
     public const string Name = "run";
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(RootOption rootOption, Option<string> identityOption, SecretsEnvironment environment)
+    public static Command Create(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
     {
         Option<string> secret = new("--secret")
         {

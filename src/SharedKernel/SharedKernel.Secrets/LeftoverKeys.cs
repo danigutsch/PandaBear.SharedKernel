@@ -24,7 +24,7 @@ internal static class LeftoverKeys
         var limit = TimeProvider.System.GetUtcNow() - Age;
         foreach (var path in Directory.EnumerateFiles(directory, $".{keyName}.*.tmp").Where(path => IsTemporary(Path.GetFileName(path), keyName)))
         {
-            if (File.GetLastWriteTimeUtc(path) < limit && (OperatingSystem.IsWindows() || IsOwned(path)))
+            if (File.GetLastWriteTimeUtc(path) < limit && (OperatingSystem.IsWindows() || IsRemovable(path)))
             {
                 File.Delete(path);
             }
@@ -35,6 +35,15 @@ internal static class LeftoverKeys
     private static bool IsTemporary(string name, string keyName) =>
         Guid.TryParseExact(name.AsSpan((keyName.Length + 2)..^4), "N", out _);
 
+    /// <summary>Decides from the status of a temporary file whether it is one that this account left. In a private directory only root can add another one.</summary>
+    /// <param name="type">What the entry is.</param>
+    /// <param name="isOwned">Whether it belongs to the running account.</param>
+    internal static bool IsRemovable(UnixFileType type, bool isOwned) => type == UnixFileType.RegularFile && isOwned;
+
     [UnsupportedOSPlatform("windows")]
-    private static bool IsOwned(string path) => UnixFileStatus.ReadPath(path) is { Type: UnixFileType.RegularFile, IsOwnedByCurrentUser: true };
+    private static bool IsRemovable(string path)
+    {
+        var status = UnixFileStatus.ReadPath(path);
+        return IsRemovable(status.Type, status.IsOwnedByCurrentUser);
+    }
 }

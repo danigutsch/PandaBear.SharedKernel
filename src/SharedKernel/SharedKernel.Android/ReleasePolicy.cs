@@ -8,6 +8,10 @@ internal sealed class ReleasePolicy
 {
     private const int MaxApps = 1024;
 
+    // WHY: Obtainium stores the type of a source under these names.
+    private const string GitHub = "GitHub";
+    private const string FDroid = "FDroid";
+
     private ReleasePolicy(IReadOnlyList<ReleaseSource> sources) => Sources = sources;
 
     /// <summary>Gets the apps in the order of the policy.</summary>
@@ -26,6 +30,7 @@ internal sealed class ReleasePolicy
 
         HashSet<string> names = new(StringComparer.Ordinal);
         HashSet<string> addresses = new(StringComparer.Ordinal);
+        HashSet<string> pinnable = new(StringComparer.Ordinal);
         List<ReleaseSource> sources = [];
         for (var index = 0; index < apps.Count; index++)
         {
@@ -38,11 +43,16 @@ internal sealed class ReleasePolicy
                 throw new InvalidOperationException($"{label}: the name or the source is used twice.");
             }
 
-            sources.Add(Source(index + 1, name, new Uri(address, UriKind.Absolute), app, pins[name] as JsonObject, settings, label));
+            Uri source = new(address, UriKind.Absolute);
+            sources.Add(Source(index + 1, name, source, app, pins[name] as JsonObject, settings, label));
+            if (SourceType(source) == GitHub)
+            {
+                pinnable.Add(name);
+            }
         }
 
         var acknowledged = Acknowledged(policy, sources);
-        return sources.Where(static source => source.Selection is not null || source.Problem is not null).Select(static source => source.Name).ToHashSet(StringComparer.Ordinal).SetEquals(pins.Select(static pin => pin.Key))
+        return pins.All(pin => pinnable.Contains(pin.Key))
             ? new ReleasePolicy([.. sources.Select(source => source with { IsAcknowledged = acknowledged.Contains(source.Name) })])
             : throw new InvalidOperationException($"{description} holds a pin without a GitHub app.");
     }
@@ -82,9 +92,16 @@ internal sealed class ReleasePolicy
 
         var managed = ManagedAppSettings.Read(app, label);
         var segments = address.AbsolutePath.Trim('/').Split('/');
-        switch (address.IdnHost)
+        var type = SourceType(address);
+        if (type is not null && managed["overrideSource"] is not null && StrictJson.Text(managed, "overrideSource") != type)
         {
-            case "github.com" or "www.github.com":
+            // WHY: Obtainium then reads the same address with the other type, which selects its files by other rules than this check.
+            return new ReleaseSource(position, name, Endpoint: null, Problem: string.Create(CultureInfo.InvariantCulture, $"$.apps[{position - 1}].obtainium.overrideSource selects another source type"));
+        }
+
+        switch (type)
+        {
+            case GitHub:
                 if (segments is not [var owner, var repository, ..] || !IsSegment(owner) || !IsSegment(repository) || pin?["releases"] is not JsonArray recorded)
                 {
                     throw new InvalidOperationException($"{label}: a GitHub source needs an owner, a repository, and a pin with releases.");
@@ -104,7 +121,7 @@ internal sealed class ReleasePolicy
                     return new ReleaseSource(position, name, Endpoint: null, Problem: exception.Message);
                 }
 
-            case "f-droid.org" or "www.f-droid.org":
+            case FDroid:
                 return IsSegment(segments[^1])
                     ? new ReleaseSource(position, name, new Uri("https://f-droid.org/api/v1/packages/" + segments[^1]), Package: segments[^1])
                     : throw new InvalidOperationException($"{label}: an F-Droid source needs a package.");
@@ -112,6 +129,14 @@ internal sealed class ReleasePolicy
                 return new ReleaseSource(position, name, Endpoint: null);
         }
     }
+
+    /// <summary>Returns the type that Obtainium gives an address by its host, or <see langword="null"/> when this check does not know it.</summary>
+    private static string? SourceType(Uri address) => address.IdnHost switch
+    {
+        "github.com" or "www.github.com" => GitHub,
+        "f-droid.org" or "www.f-droid.org" => FDroid,
+        _ => null,
+    };
 
     private static bool IsSegment(string value) =>
         value.Length is > 0 and <= 255 && value is not ("." or "..") && value.All(static character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_');

@@ -7,7 +7,7 @@ namespace SharedKernel.Android.Tool;
 internal static class PhoneOptions
 {
     /// <summary>Creates <c>--adb</c>.</summary>
-    public static Option<string?> Adb() => new("--adb") { Description = "The adb program. Without it adb, or adb.exe under WSL, is taken from PATH.", HelpName = "path" };
+    public static Option<string?> Adb(string workingDirectory) => new FileOption("--adb", workingDirectory) { Description = "The adb program. Without it adb, or adb.exe under WSL, is taken from PATH." };
 
     /// <summary>Creates <c>--serial</c>.</summary>
     public static Option<string> Serial() => new("--serial") { Description = "The phone, as adb devices lists it. No other phone is used.", HelpName = "serial", Required = true };
@@ -73,7 +73,4 @@ internal static class PhoneOptions
         var serial = AdbSerial.Create(value);
         return serial.IsSuccess ? serial.Value : throw new InvalidOperationException($"{option}: {serial.ErrorDetails.Detail}");
     }
-
-    /// <summary>Returns the absolute path of an option.</summary>
-    public static string? FullPath(string? path, string workingDirectory) => path is null ? null : Path.GetFullPath(path, workingDirectory);
 }
