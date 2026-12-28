@@ -430,6 +430,7 @@
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeDrafts.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeItems.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeMerges.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
         ] },
         { "tests": "SharedKernel.Repositories.GitHub.Tests.Unit", "covers": [
@@ -437,6 +438,7 @@
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeDrafts.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeItems.cs",
+          "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeMerges.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
         ] },
         { "tests": "SharedKernel.Results.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Results/*"] },
