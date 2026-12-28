@@ -148,6 +148,76 @@ public sealed class RegistryStatusCommandTests
         run.Output.ShouldContain("1 files cannot be read", StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("not JSON")]
+    [InlineData("[]")]
+    [InlineData("""{"db":"x"}""")]
+    [InlineData("""{"db":"x","sops":"text"}""")]
+    public async Task A_JSON_file_without_an_object_of_metadata_cannot_be_judged(string document)
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        repository.Write("secrets/plain.sops.json", document);
+        repository.DeclareCredentials("""{"key":"db","file":"secrets/plain.sops.json"}""");
+
+        // Act
+        var run = await repository.Run("registry", "status");
+
+        // Assert
+        run.ShouldFail(2, "secrets/plain.sops.json: unreadable, The file is not a SOPS document with one 'sops' block.");
+    }
+
+    [Fact]
+    public async Task A_directory_and_an_empty_file_in_the_place_of_a_declared_file_cannot_be_judged()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        repository.Write("secrets/folder.sops.yaml/inside.txt", "x");
+        repository.Write("secrets/empty.sops.yaml", string.Empty);
+        repository.DeclareCredentials(
+            """{"key":"db","file":"secrets/folder.sops.yaml"}""",
+            """{"key":"db","file":"secrets/empty.sops.yaml"}""");
+
+        // Act
+        var run = await repository.Run("registry", "status");
+
+        // Assert
+        run.ShouldFail(2, "secrets/folder.sops.yaml: unreadable, The path names a directory.");
+        run.Error.ShouldContain("secrets/empty.sops.yaml: unreadable, ", StringComparison.Ordinal);
+        run.Output.ShouldContain("2 files cannot be read", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_declared_file_behind_a_symbolic_link_is_not_followed()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        File.CreateSymbolicLink(repository.PathOf("secrets/link.sops.yaml"), repository.PathOf(SecretsToolScenario.SecretFile));
+        repository.DeclareCredentials("""{"key":"db","file":"secrets/link.sops.yaml"}""");
+
+        // Act
+        var run = await repository.Run("registry", "status");
+
+        // Assert
+        run.ShouldFail(2, "secrets/link.sops.yaml: unreadable, A symbolic link is not followed in a file path.");
+    }
+
+    [Fact]
+    public async Task A_recorded_date_without_a_maximum_age_is_reported_and_never_falls_due()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.WithEncryptedSecret();
+        repository.DeclareCredentials("""{"key":"db","file":"secrets/app.sops.yaml","lastChanged":"2000-01-01"}""");
+
+        // Act
+        var run = await repository.Run("registry", "status", "--due-within", "30");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldContain("secrets/app.sops.yaml#db: present, changed 2000-01-01, ", StringComparison.Ordinal);
+        run.Output.ShouldNotContain("maximum", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task No_output_repeats_a_stored_value()
     {
@@ -182,6 +252,8 @@ public sealed class RegistryStatusCommandTests
     [InlineData("""{"version":2,"credentials":[]}""", "$.version must be 1.")]
     [InlineData("""{"version":1,"credentials":[]}""", "declares no credential, so nothing was checked.")]
     [InlineData("""{"version":1,"credentials":[{"key":"db","file":"secrets/app.sops.yaml","owner":"me"}]}""", ".config/sharedkernel-secrets-registry.json")]
+    [InlineData("""{"version":1,"credentials":[null]}""", "$.credentials[0] must be an object with key and file.")]
+    [InlineData("""{"version":1,"credentials":[{"key":"","file":"secrets/app.sops.yaml"}]}""", "$.credentials[0].key must be 1 to 128 letters, digits, '_' or '-'.")]
     [InlineData("""{"version":1,"credentials":[{"key":"d b","file":"secrets/app.sops.yaml"}]}""", "$.credentials[0].key must be 1 to 128 letters, digits, '_' or '-'.")]
     [InlineData("""{"version":1,"credentials":[{"key":"db","file":"secrets/app.yaml"}]}""", "$.credentials[0].file: File name must match '*.sops.*'.")]
     [InlineData("""{"version":1,"credentials":[{"key":"db","file":"secrets/app.sops.env"}]}""", "$.credentials[0].file must be a YAML or JSON file.")]
