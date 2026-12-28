@@ -135,6 +135,8 @@ public sealed class TokenFileCommandTests
     [Theory]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD")]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD", "--force")]
+    [InlineData("merge", "--branch", "feature/a", "--from", "feature/b")]
+    [InlineData("merge", "--branch", "feature/a", "--from", "feature/b", "--force")]
     [InlineData("verify-live")]
     [InlineData("verify-live", "--force")]
     public async Task A_token_file_together_with_a_directory_is_refused_before_any_request(string command, params string[] rest)

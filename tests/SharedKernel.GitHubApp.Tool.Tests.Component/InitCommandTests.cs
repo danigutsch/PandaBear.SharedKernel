@@ -144,6 +144,7 @@ public sealed class InitCommandTests
         using var tool = new ToolHarness();
         var key = tool.WriteKey();
         var directory = tool.InWork("creds");
+        Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         Directory.CreateDirectory(Path.Combine(directory, "github-app.json"));
 
         // Act
@@ -171,5 +172,80 @@ public sealed class InitCommandTests
         wide.ExitCode.ShouldBe(1);
         wide.Output.ShouldContain("problem: key file: mode 0640 is wider than 0600", StringComparison.Ordinal);
         wide.Output.ShouldNotContain("BEGIN", StringComparison.Ordinal);
+    }
+
+    [UnixTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_existing_directory_that_others_can_use_is_refused_and_no_key_is_written(bool force)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        var key = tool.WriteKey();
+        Directory.CreateDirectory(tool.Credentials);
+        File.SetUnixFileMode(tool.Credentials, (UnixFileMode)0b111_101_101);
+        string[] write = force ? ["--force", "--move"] : [];
+
+        // Act
+        var result = await tool.Run(["init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key, .. write]);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Output + result.Error);
+        result.Error.ShouldContain("has mode 0755", StringComparison.Ordinal);
+        result.Output.ShouldBeEmpty();
+        Directory.GetFileSystemEntries(tool.Credentials).ShouldBeEmpty();
+        key.ShouldExistAsFile();
+    }
+
+    [SymbolicLinkTheory]
+    [InlineData("", true)]
+    [InlineData("/", true)]
+    [InlineData("", false)]
+    public async Task A_directory_that_is_a_symbolic_link_is_refused_and_no_key_is_written(string suffix, bool targetExists)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        var key = tool.WriteKey();
+        var target = Path.Combine(tool.Home, "target");
+        if (targetExists)
+        {
+            Directory.CreateDirectory(target, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        var link = Path.Combine(tool.Home, "link");
+        Directory.CreateSymbolicLink(link, target);
+
+        // Act
+        var result = await tool.Run("init", "--directory", link + suffix, "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
+        var status = await tool.Run("status", "--directory", link + suffix);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Output + result.Error);
+        result.Error.ShouldContain("is a symbolic link", StringComparison.Ordinal);
+        Path.Combine(target, "github-app.pem").ShouldNotExistAsFile();
+        key.ShouldExistAsFile();
+        status.ExitCode.ShouldBe(1);
+        status.Output.ShouldContain("problem: directory: '", StringComparison.Ordinal);
+        status.Output.ShouldContain("is a symbolic link", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("init", "", "--app-id", "11", "--installation-id", "22", "--private-key", "downloaded.pem", "--force")]
+    [InlineData("init", " \t", "--app-id", "11", "--installation-id", "22", "--private-key", "downloaded.pem", "--force")]
+    [InlineData("status", "")]
+    [InlineData("status", " \t")]
+    public async Task A_blank_directory_is_refused(string command, string directory, params string[] rest)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        var key = tool.WriteKey();
+
+        // Act
+        var result = await tool.Run([command, "--directory", directory, .. rest]);
+
+        // Assert
+        result.ExitCode.ShouldBe(1, result.Error);
+        result.Error.ShouldContain("--directory requires a directory path.", StringComparison.Ordinal);
+        Directory.GetFileSystemEntries(tool.WorkingDirectory).ShouldHaveSingleItem().ShouldBe(key);
     }
 }

@@ -27,7 +27,7 @@ internal static class InitCommand
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken cancellationToken)
     {
         var files = options.Directory.Resolve(parseResult, environment);
-        var source = Path.GetFullPath(parseResult.GetRequiredValue(options.PrivateKey), environment.WorkingDirectory);
+        var source = HomePath.Resolve(parseResult.GetRequiredValue(options.PrivateKey), environment);
         var move = parseResult.GetValue(options.Move);
         if (move && string.Equals(source, files.KeyPath, StringComparison.Ordinal))
         {

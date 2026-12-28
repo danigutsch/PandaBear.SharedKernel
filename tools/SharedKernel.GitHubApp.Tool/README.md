@@ -24,8 +24,10 @@ its status code.
 3. Install the App on the repositories that agents work on, and note the App id and the installation id (the number at the
    end of the installation's settings address).
 4. Store the credentials once on each machine, in a directory of your choice. No command has a default for it: each one
-   that reads or writes the credential files takes `--directory`, here `~/.local/share/github-app`.
-   Choose a directory that a sandboxed agent cannot read.
+   that reads or writes the credential files takes `--directory`, here `~/.local/share/github-app`. That example is not
+   hidden from a sandboxed agent by default: add it to `deniedReadPaths` of the
+   [sandbox tool](../SharedKernel.Sandbox.Tool/README.md#settings) and apply its settings, or name a directory that the
+   sandbox already hides.
 
 ```text
 dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem
@@ -33,15 +35,25 @@ dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --i
 dotnet github-app status --directory ~/.local/share/github-app
 ```
 
+## Paths
+
+An option that takes a file or a directory reads `~` and a leading `~/` as your home directory, also where the shell
+leaves them in place, as in `--directory=~/x` or in quotes. Any other name after `~`, such as `~other/x`, is refused
+with exit code 78; write `./~other` for a file with such a name. Any other relative path starts at the working
+directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/` in the same way and no relative path.
+
 ## init
 
 `github-app init --directory <dir> --app-id <n> --installation-id <n> --private-key <pem> [--move] [--force]`
 
 - Checks that both ids are positive integers and that the file is an unencrypted RSA private key of at least 2048 bits
   before it writes anything.
-- Creates the directory of `--directory` with mode 0700 and `github-app.pem` and `github-app.json` with mode 0600. Each
-  file is staged under a unique name and published whole, so a failure leaves no partial secret, and a second file that
-  fails removes the key the first one created.
+- Creates the directory of `--directory` with mode 0700, together with its missing parents, and `github-app.pem` and
+  `github-app.json` with mode 0600. Each file is staged under a unique name and published whole, so a failure leaves no
+  partial secret, and a second file that fails removes the key the first one created.
+- Refuses, in the preview too and with `--force`, an existing directory with a mode wider than 0700 and a directory that
+  is a symbolic link, with exit code 78. It changes no mode; run `chmod 700` on the directory first. Windows has no such
+  modes, so there only the link is checked, and who can read the directory is up to its access control list.
 - Never replaces an existing file without `--force`.
 - `--move` deletes the source key file after the write. It refuses a source that is the destination key.
 
@@ -50,8 +62,10 @@ dotnet github-app status --directory ~/.local/share/github-app
 `github-app status --directory <dir>`
 
 Reports whether the directory and both files exist, their modes, whether the key parses (with its size) and whether the
-settings parse. It exits 1 when a mode is wider than 0700 for the directory or 0600 for a file, when a file is missing, or
-when the key or the settings do not parse. Modes are not checked on Windows.
+settings parse. It exits 1 when the directory is a symbolic link, when a mode is wider than 0700 for the directory or
+0600 for a file, when a file is missing, or when the key or the settings do not parse. Modes are not checked on Windows.
+`token`, `publish`, `merge` and `verify-live` read the two files without these checks of modes and links, so run
+`status` to find such a problem.
 
 `github-app status --token-file <file> [--max-age <duration>]`
 

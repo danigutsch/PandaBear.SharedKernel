@@ -60,7 +60,7 @@ internal static class TokenCommand
 
     private static string FullPath(string? value, string option, GitHubAppEnvironment environment) => string.IsNullOrWhiteSpace(value)
         ? throw CommandRun.Invalid($"{option} requires a {(option == "--refuse-under" ? "directory" : "file")} path.")
-        : Path.GetFullPath(value, environment.WorkingDirectory);
+        : HomePath.Resolve(value, environment);
 
     private static TokenRequest FromOptions(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment)
     {

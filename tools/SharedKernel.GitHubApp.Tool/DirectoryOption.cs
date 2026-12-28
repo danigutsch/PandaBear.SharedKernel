@@ -23,10 +23,10 @@ internal sealed class DirectoryOption : Option<string>
     }
 
     /// <summary>Returns the credential files in the directory that the option names.</summary>
-    /// <exception cref="GitHubAppException">The option is absent.</exception>
+    /// <exception cref="GitHubAppException">The option is absent, or its path is refused.</exception>
     public CredentialFiles Resolve(ParseResult parseResult, GitHubAppEnvironment environment)
     {
         var value = parseResult.GetValue(this) ?? throw CommandRun.Invalid("Pass --directory <dir>, the directory that holds github-app.pem and github-app.json, or --token-file <file>.");
-        return new CredentialFiles(Path.GetFullPath(value, environment.WorkingDirectory));
+        return new CredentialFiles(HomePath.Resolve(value, environment));
     }
 }

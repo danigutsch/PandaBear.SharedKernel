@@ -7,7 +7,8 @@ namespace SharedKernel.GitHubApp;
 /// <summary>
 /// The two files that hold a GitHub App's credentials in one directory: <c>github-app.pem</c>, the private key, and
 /// <c>github-app.json</c>, which names the App and the installation. The directory is created with mode 0700 and each
-/// file with mode 0600, and a file is published whole or not at all.
+/// file with mode 0600, and a file is published whole or not at all. An existing directory is used only when it is the
+/// owner's alone and no symbolic link; Windows has no such mode, so only the link is checked there.
 /// </summary>
 public sealed partial class CredentialFiles
 {
@@ -56,7 +57,7 @@ public sealed partial class CredentialFiles
     /// <param name="overwrite">Whether existing files may be replaced.</param>
     /// <returns>One line for each directory or file that would be created or replaced.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="GitHubAppException">An id is not positive, the key is not an RSA private key, or a file exists and <paramref name="overwrite"/> is <see langword="false"/>.</exception>
+    /// <exception cref="GitHubAppException">An id is not positive, the key is not an RSA private key, the directory is a symbolic link or lets group or others in, or a file exists and <paramref name="overwrite"/> is <see langword="false"/>.</exception>
     public IReadOnlyList<string> Plan(AppCredentials credentials, string privateKeyPem, bool overwrite)
     {
         ArgumentNullException.ThrowIfNull(credentials);
@@ -67,6 +68,7 @@ public sealed partial class CredentialFiles
         }
 
         GitHubAppKey.Parse(privateKeyPem).Dispose();
+        RequireOwnerOnlyDirectory();
         var existing = new[] { KeyPath, SettingsPath }.FirstOrDefault(static path => File.Exists(path));
         if (existing is not null && !overwrite)
         {
@@ -123,6 +125,26 @@ public sealed partial class CredentialFiles
     {
         var credentials = ReadSettings();
         return new AppIdentity(credentials, GitHubAppKey.Parse(GitHubAppKey.ReadFile(KeyPath)));
+    }
+
+    /// <summary>Refuses a directory that is a symbolic link, or that exists with a mode wider than 0700. A missing one is created later.</summary>
+    private void RequireOwnerOnlyDirectory()
+    {
+        if (IsLink)
+        {
+            throw new GitHubAppException($"The directory '{Directory}' is refused: it is a symbolic link. Name the directory that it leads to.") { Failure = GitHubAppFailure.InvalidInput };
+        }
+
+        if (OperatingSystem.IsWindows() || !System.IO.Directory.Exists(Directory))
+        {
+            return;
+        }
+
+        var mode = File.GetUnixFileMode(Directory);
+        if ((mode & ~DirectoryMode) != 0)
+        {
+            throw new GitHubAppException($"The directory '{Directory}' is refused: it has mode {Octal(mode)}, which lets group or others in; expected mode 0700.") { Failure = GitHubAppFailure.InvalidInput };
+        }
     }
 
     private static void CreateOwnerOnlyDirectory(string path)

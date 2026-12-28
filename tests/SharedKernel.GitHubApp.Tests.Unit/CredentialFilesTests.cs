@@ -132,4 +132,40 @@ public sealed class CredentialFilesTests
         // Assert
         text.ShouldBe(TestKeys.PrivatePem);
     }
+
+    [UnixTheory]
+    [InlineData(0b111_101_101, "0755")]
+    [InlineData(0b111_001_000, "0710")]
+    [InlineData(0b111_000_001, "0701")]
+    public void An_existing_directory_that_others_can_use_is_refused_with_overwrite_too(int mode, string expected)
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        File.SetUnixFileMode(root.Path, (UnixFileMode)mode);
+
+        // Act
+        Action install = () => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: true);
+        var exception = install.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.Message.ShouldContain(expected, StringComparison.Ordinal);
+        Directory.GetFileSystemEntries(root.Path).ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    public void An_existing_owner_only_directory_is_accepted()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        File.SetUnixFileMode(root.Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+
+        // Act
+        files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
+
+        // Assert
+        files.KeyPath.ShouldExistAsFile();
+    }
 }
