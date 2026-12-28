@@ -25,9 +25,7 @@ internal sealed class RestoreProxy : IAsyncDisposable
     private const string Established = "HTTP/1.1 200 Connection established\r\n\r\n";
     private const string Forbidden = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
     private const string BadGateway = "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-    private static readonly TimeSpan HeadTime = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ConnectTime = TimeSpan.FromSeconds(30);
-    private static readonly byte[] HeadEnd = "\r\n\r\n"u8.ToArray();
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly HashSet<string> _hosts;
@@ -131,7 +129,7 @@ internal sealed class RestoreProxy : IAsyncDisposable
             try
             {
                 var stream = client.GetStream();
-                var (line, early) = await ReadHead(stream).ConfigureAwait(false);
+                var (line, early) = await RestoreTunnel.ReadHead(stream, _stop.Token).ConfigureAwait(false);
                 if (line is null)
                 {
                     return;
@@ -153,7 +151,7 @@ internal sealed class RestoreProxy : IAsyncDisposable
                 {
                     await stream.WriteAsync(Encoding.ASCII.GetBytes(Established), _stop.Token).ConfigureAwait(false);
                     await upstream.WriteAsync(early, _stop.Token).ConfigureAwait(false);
-                    await Relay(stream, upstream).ConfigureAwait(false);
+                    await RestoreTunnel.Relay(stream, upstream, _stop.Token).ConfigureAwait(false);
                 }
             }
             catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
@@ -161,34 +159,6 @@ internal sealed class RestoreProxy : IAsyncDisposable
                 // WHY: A connection that breaks, or that the end of the command cuts, has nothing to report: the command sees the failure itself.
             }
         }
-    }
-
-    // Returns the first line of the request and the bytes that came after its head, or no line when the head is too long, too slow or cut off.
-    private async Task<(string? Line, ReadOnlyMemory<byte> Early)> ReadHead(NetworkStream stream)
-    {
-        using var time = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-        time.CancelAfter(HeadTime);
-        var head = new byte[MostHead];
-        var length = 0;
-        while (length < head.Length)
-        {
-            var read = await stream.ReadAsync(head.AsMemory(length), time.Token).ConfigureAwait(false);
-            if (read == 0)
-            {
-                return (null, default);
-            }
-
-            length += read;
-            var end = head.AsSpan(0, length).IndexOf(HeadEnd);
-            if (end >= 0)
-            {
-                var firstLine = head.AsSpan(0, end).IndexOf("\r\n"u8);
-                var line = Encoding.ASCII.GetString(head, 0, firstLine < 0 ? end : firstLine);
-                return (line, head.AsMemory(end + HeadEnd.Length, length - end - HeadEnd.Length));
-            }
-        }
-
-        return (null, default);
     }
 
     // Returns why a request is refused, or the host that it may reach.
@@ -263,22 +233,5 @@ internal sealed class RestoreProxy : IAsyncDisposable
         }
 
         await stream.WriteAsync(Encoding.ASCII.GetBytes(Forbidden), _stop.Token).ConfigureAwait(false);
-    }
-
-    // WHY: The tunnel ends when one side ends. A client of HTTPS does not close its side before it has the whole answer.
-    private async Task Relay(Stream client, Stream upstream)
-    {
-        using var end = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-        Task[] copies = [client.CopyToAsync(upstream, end.Token), upstream.CopyToAsync(client, end.Token)];
-        await Task.WhenAny(copies).ConfigureAwait(false);
-        await end.CancelAsync().ConfigureAwait(false);
-        try
-        {
-            await Task.WhenAll(copies).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException or ObjectDisposedException)
-        {
-            // WHY: Stopping the other direction is how the tunnel ends.
-        }
     }
 }
