@@ -951,3 +951,48 @@ static SharedKernel.Repositories.AgentSkillSettings.operator !=(SharedKernel.Rep
 static SharedKernel.Repositories.AgentSkillSettings.operator ==(SharedKernel.Repositories.AgentSkillSettings? left, SharedKernel.Repositories.AgentSkillSettings? right) -> bool
 static SharedKernel.Repositories.RepositoryGlob.IsMatch(string! pattern, string! path) -> bool
 static SharedKernel.Repositories.RepositoryGlob.IsValid(string? pattern) -> bool
+SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitCheckState.Failed = 2 -> SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitCheckState.None = 0 -> SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitCheckState.Passed = 3 -> SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitCheckState.Pending = 1 -> SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitChecks
+SharedKernel.Repositories.CommitChecks.<Clone>$() -> SharedKernel.Repositories.CommitChecks!
+SharedKernel.Repositories.CommitChecks.CommitChecks(SharedKernel.Repositories.CommitCheckState State, int Total, System.Collections.Generic.IReadOnlyList<string!>! NotPassed) -> void
+SharedKernel.Repositories.CommitChecks.Deconstruct(out SharedKernel.Repositories.CommitCheckState State, out int Total, out System.Collections.Generic.IReadOnlyList<string!>! NotPassed) -> void
+SharedKernel.Repositories.CommitChecks.Equals(SharedKernel.Repositories.CommitChecks? other) -> bool
+SharedKernel.Repositories.CommitChecks.NotPassed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.CommitChecks.NotPassed.init -> void
+SharedKernel.Repositories.CommitChecks.State.get -> SharedKernel.Repositories.CommitCheckState
+SharedKernel.Repositories.CommitChecks.State.init -> void
+SharedKernel.Repositories.CommitChecks.Total.get -> int
+SharedKernel.Repositories.CommitChecks.Total.init -> void
+SharedKernel.Repositories.IRepositoryPullRequestStore.MarkReady(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!
+SharedKernel.Repositories.PullRequestMerge
+SharedKernel.Repositories.PullRequestMerge.<Clone>$() -> SharedKernel.Repositories.PullRequestMerge!
+SharedKernel.Repositories.PullRequestMerge.Deconstruct(out SharedKernel.Repositories.PullRequestMergeOutcome Outcome, out string? Reason) -> void
+SharedKernel.Repositories.PullRequestMerge.Equals(SharedKernel.Repositories.PullRequestMerge? other) -> bool
+SharedKernel.Repositories.PullRequestMerge.Outcome.get -> SharedKernel.Repositories.PullRequestMergeOutcome
+SharedKernel.Repositories.PullRequestMerge.Outcome.init -> void
+SharedKernel.Repositories.PullRequestMerge.PullRequestMerge(SharedKernel.Repositories.PullRequestMergeOutcome Outcome, string? Reason) -> void
+SharedKernel.Repositories.PullRequestMerge.Reason.get -> string?
+SharedKernel.Repositories.PullRequestMerge.Reason.init -> void
+SharedKernel.Repositories.PullRequestMergeMethod
+SharedKernel.Repositories.PullRequestMergeMethod.Merge = 1 -> SharedKernel.Repositories.PullRequestMergeMethod
+SharedKernel.Repositories.PullRequestMergeMethod.Squash = 0 -> SharedKernel.Repositories.PullRequestMergeMethod
+SharedKernel.Repositories.PullRequestMergeOutcome
+SharedKernel.Repositories.PullRequestMergeOutcome.HeadMoved = 1 -> SharedKernel.Repositories.PullRequestMergeOutcome
+SharedKernel.Repositories.PullRequestMergeOutcome.Merged = 0 -> SharedKernel.Repositories.PullRequestMergeOutcome
+SharedKernel.Repositories.PullRequestMergeOutcome.Refused = 2 -> SharedKernel.Repositories.PullRequestMergeOutcome
+override SharedKernel.Repositories.CommitChecks.Equals(object? obj) -> bool
+override SharedKernel.Repositories.CommitChecks.GetHashCode() -> int
+override SharedKernel.Repositories.CommitChecks.ToString() -> string!
+override SharedKernel.Repositories.PullRequestMerge.Equals(object? obj) -> bool
+override SharedKernel.Repositories.PullRequestMerge.GetHashCode() -> int
+override SharedKernel.Repositories.PullRequestMerge.ToString() -> string!
+static SharedKernel.Repositories.CommitChecks.operator !=(SharedKernel.Repositories.CommitChecks? left, SharedKernel.Repositories.CommitChecks? right) -> bool
+static SharedKernel.Repositories.CommitChecks.operator ==(SharedKernel.Repositories.CommitChecks? left, SharedKernel.Repositories.CommitChecks? right) -> bool
+static SharedKernel.Repositories.PullRequestMerge.operator !=(SharedKernel.Repositories.PullRequestMerge? left, SharedKernel.Repositories.PullRequestMerge? right) -> bool
+static SharedKernel.Repositories.PullRequestMerge.operator ==(SharedKernel.Repositories.PullRequestMerge? left, SharedKernel.Repositories.PullRequestMerge? right) -> bool

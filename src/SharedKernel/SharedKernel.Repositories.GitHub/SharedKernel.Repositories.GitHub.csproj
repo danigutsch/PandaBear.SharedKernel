@@ -17,6 +17,7 @@
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeDrafts.cs" Link="ForgeApi\ForgeDrafts.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeItems.cs" Link="ForgeApi\ForgeItems.cs" />
+        <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeMerges.cs" Link="ForgeApi\ForgeMerges.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
         <Compile Include="..\SharedKernel.Repositories\SigningHost.cs" Link="Signing\SigningHost.cs" />
         <Compile Include="..\SharedKernel.Repositories\SigningRefusal.cs" Link="Signing\SigningRefusal.cs" />

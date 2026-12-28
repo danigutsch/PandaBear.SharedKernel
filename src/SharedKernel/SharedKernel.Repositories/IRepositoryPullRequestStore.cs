@@ -25,4 +25,24 @@ public interface IRepositoryPullRequestStore
     /// <param name="cancellationToken">The token that cancels the request.</param>
     /// <returns>The pull request that the forge created.</returns>
     Task<RepositoryPullRequest> CreateDraft(RepositoryPullRequestDraft draft, CancellationToken cancellationToken);
+
+    /// <summary>Makes a draft pull request ready for review. A pull request that is ready already stays as it is.</summary>
+    /// <param name="number">The number of the pull request.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that represents the operation.</returns>
+    Task MarkReady(long number, CancellationToken cancellationToken);
+
+    /// <summary>Reads what the checks of the forge say about one commit.</summary>
+    /// <param name="commit">The full hash of the commit.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The checks. A commit without checks has the state <see cref="CommitCheckState.None"/>, which is not passed.</returns>
+    Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken);
+
+    /// <summary>Merges a pull request, but only when its branch is at the expected commit. So a commit that someone else pushed is never merged.</summary>
+    /// <param name="number">The number of the pull request.</param>
+    /// <param name="head">The full hash of the commit that the branch must be at.</param>
+    /// <param name="method">How to merge.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How it ended. A refusal of the forge is a result, not an exception.</returns>
+    Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken cancellationToken);
 }
