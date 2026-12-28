@@ -14,6 +14,7 @@ using SharedKernel.Aspire.Hosting;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var signingKey = builder.AddGeneratedSecret("signing-key");
+var encryptionKey = builder.AddGeneratedSecret("encryption-key", key => key.RandomByteCount = 32);
 
 var postgres = builder.AddPostgres("postgres")
     .WithImageTag(PostgresContainerImageTags.Tag)
@@ -21,6 +22,7 @@ var postgres = builder.AddPostgres("postgres")
 
 var site = builder.AddProject<Projects.Site>("site")
     .WithEnvironment("Signing__Key", signingKey)
+    .WithEnvironment("Encryption__Key", encryptionKey)
     .WithHttpHealthCheckInAppHostEnvironment()
     .WithSelfOrigin("PublicSite__Origin");
 ```
@@ -29,13 +31,40 @@ var site = builder.AddProject<Projects.Site>("site")
 
 | API | What it does |
 | --- | --- |
-| `AddGeneratedSecret(name, minLength = 32)` | A secret parameter whose value is generated (letters and digits, at least 16 long) unless `Parameters:{name}` is configured, for example in user secrets. |
+| `AddGeneratedSecret(name, minLength = 32)` | A secret parameter whose value is generated (letters and digits, at least 16 long) unless `Parameters:{name}` is configured, for example in user secrets. The value is never saved. |
+| `AddGeneratedSecret(name, configure)` | The same parameter with `GeneratedSecretOptions`: random bytes as Base64, and a value that is saved while the AppHost keeps its state. See [Generated secrets](#generated-secrets). |
 | `WithSelfOrigin(environmentVariable, endpointName = null)` | Gives the resource the URL of its own endpoint: the named one, or `https`, else `http`. |
 | `WithHttpHealthCheckInAppHostEnvironment(path = "/health", onlyInDevelopment = false)` | Sets `ASPNETCORE_ENVIRONMENT` to the AppHost environment and adds `WithHttpHealthCheck(path)` exactly when the project maps it. |
 | `PostgresContainerImageTags`, `RedisContainerImageTags` | `Registry`, `Image`, `Tag` and `Digest` of a pinned `docker.io/library/postgres:18.4` and `docker.io/library/redis:8.8`. |
 
 The extension methods live in the `Aspire.Hosting` namespace, as Aspire hosting integrations and the other SharedKernel hosting packages
 do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.Aspire.Hosting`.
+
+## Generated secrets
+
+`AddGeneratedSecret(name, configure)` takes its choices from `GeneratedSecretOptions`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `MinLength` | `32` | The length of a value of letters and digits. At least 16. Not used with `RandomByteCount`. |
+| `RandomByteCount` | `null` | That many cryptographically random bytes as standard Base64 (with `+`, `/` and `=`), so a consumer binds a key of exactly that size: `RandomByteCount = 32` gives a 256-bit key. At least 16. |
+| `Persist` | `null` | Whether a local run saves the generated value. `null` follows [`KeepsState`](#ephemeral-and-persistent-state): saved when state is `Persistent`, so stored data stays readable after a restart, and not saved when state is `Ephemeral`. `true` or `false` decides without reading the setting. |
+
+```csharp
+var encryptionKey = builder.AddGeneratedSecret("encryption-key", key => key.RandomByteCount = 32);
+var sessionKey = builder.AddGeneratedSecret("session-key", key => key.Persist = true);
+```
+
+A saved value lives in the user secrets of the AppHost project, as `Parameters:{name}`, so the AppHost project needs a `UserSecretsId`;
+without one nothing is saved and the value changes with every run. Once saved, the value is configuration like one you set yourself:
+it wins in every later run, also an `Ephemeral` one and after you change the options. Remove it to get a new value:
+
+```sh
+dotnet user-secrets remove "Parameters:encryption-key" --project path/to/AppHost
+```
+
+Nothing is saved in a publish. There a value of letters and digits is described as a generated default, and random bytes have no
+default, so the deployment supplies the value. `AddGeneratedSecret(name, minLength)` keeps its behavior: it never saves the value.
 
 ## Ephemeral and persistent state
 
@@ -60,13 +89,23 @@ aspire run -- --AppHost:Persistence=Persistent
 
 `KeepsState` gives the same answer to AppHost code that decides something else from it. Any other value of the setting stops the AppHost,
 because a guess could discard data. Volume names that Aspire generates contain a hash of the AppHost path, so each checkout has its own
-state, while a cache uses the exact name you give it and is shared. A database keeps the password it was created with: configure the
-password, for example in user secrets, before you keep its state.
+state, while a cache uses the exact name you give it and is shared.
+
+A database keeps the password it was created with, so a kept volume opens only with the same password. The password that `AddPostgres`
+generates itself is saved to the user secrets of the AppHost in every local run, so nothing more is needed when the AppHost project has a
+`UserSecretsId`. A password that you pass in follows the state when it comes from `AddGeneratedSecret` with options:
+
+```csharp
+var password = builder.AddGeneratedSecret("postgres-password", _ => { });
+var postgres = builder.AddPostgres("postgres", password: password)
+    .WithPersistentState(state => state.WithDataVolume());
+```
 
 ## Decisions
 
 - **Secrets are parameters.** Following the Aspire rule to model API keys, tokens and passwords as secret AppHost parameters, not `.env`
-  values. A generated value is not saved, so it changes every run; configure it when a persistent volume already holds the old value.
+  values. A generated value is saved only on request or while the AppHost keeps its state, and then in the AppHost's user secrets, never
+  in a file of the repository; see [Generated secrets](#generated-secrets).
 - **Never a hard-coded URL.** Following the Aspire rule to pass endpoint references to `WithEnvironment`, `WithSelfOrigin` passes the
   resource's own endpoint reference: the allocated address at run time, an endpoint expression in a manifest. Without a name it prefers
   `https` and falls back to `http`, so the same AppHost runs where only HTTP exists; a name you give must exist, or the resource fails to
