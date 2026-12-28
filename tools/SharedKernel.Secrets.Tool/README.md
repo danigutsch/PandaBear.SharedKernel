@@ -59,6 +59,7 @@ dotnet secrets edit secrets/app.sops.yaml --identity ~/.config/age/work.txt
 dotnet secrets run --identity ~/.config/age/work.txt --secret secrets/app.sops.yaml#db.password --variable PGPASSWORD -- /usr/bin/psql --host db.example.invalid
 dotnet secrets run --secret secrets/app.sops.yaml#api.key --variable API_KEY --variable CLIENT_API_KEY --pass HTTPS_PROXY -- /usr/local/bin/client
 dotnet secrets run --rules-root /srv/reviewed --secret secrets/app.sops.yaml#api.key --variable API_KEY -- /usr/local/bin/client
+<command that prints the value> | dotnet secrets run --value-stdin --variable API_KEY -- /usr/local/bin/client
 dotnet secrets verify
 dotnet secrets verify --base origin/main
 dotnet secrets verify --base origin/main --allow-changed-recipients
@@ -138,14 +139,26 @@ dotnet secrets registry status --due-within 14
   version it displaced is still the one that was read, so another writer's change is never overwritten; the directory is flushed
   afterwards, so the change survives a crash. Elsewhere the file is compared just before a rename. For `edit` a concurrent change
   means the edit is discarded; run it again.
-- `run` decrypts one value and starts the program after `--` with the terminal of the caller. **`--` is required**: without it nothing is decrypted or
+- `run` takes one value, decrypted from a file (`--secret`) or read from standard input (`--value-stdin`), and starts the program after `--` with the terminal of the caller. **`--` is required**: without it nothing is read, decrypted or
   started, because `-h` or `--root` of the program would count as an option of the tool. An `@file` before `--` is read as a response file; after it, it is a word of the program.
     - The program is an absolute path without `.` or `..` to a regular file. On Linux and macOS the file, every link to it, and every directory above them must be changeable only by you or root; a sticky directory
-      such as `/tmp` is accepted for your own entries. The check is by path, before the decryption and again directly before the start, so your own account can still exchange the file between that check and the start. The interpreter of a script and the libraries of the
+      such as `/tmp` is accepted for your own entries. The check is by path, before the value is decrypted or read and again directly before the start, so your own account can still exchange the file between that check and the start. The interpreter of a script and the libraries of the
       program are not checked. Windows checks only that the file exists.
-    - The value goes into every `--variable`; it never becomes an argument or a file. It is text of 1 byte to 64 KiB. The file is read once and must carry exactly the
+    - The value goes into every `--variable`; it never becomes an argument or a file. It is UTF-8 text of 1 byte to 64 KiB without null characters, and line ends inside it stay. Exactly one of `--secret` and `--value-stdin` is required.
+    - With `--secret` the file is read once and must carry exactly the
       recipients of its creation rule before sops decrypts that copy. The rules come from `--rules-root`, or from the root of the file: **whoever can change that root can change the
       recipients together with the rules**, so name a reviewed checkout where that matters. An empty `--rules-root` is an error, and a relative one starts at the working directory.
+    - With `--value-stdin` the value is everything on standard input to its end, without one line end (`\n` or `\r\n`) after it, because the clients of password vaults print one. Nothing else is trimmed. For example
+      `<command that prints the value> | dotnet secrets run --value-stdin --variable API_KEY -- /usr/local/bin/client`. Standard input is read only after the names, the program, its arguments and the passed variables were accepted, and a terminal is
+      refused. No encrypted file is read and no other program starts, so `--identity`, `--rules-root` and `--root` are command-line errors and `SOPS_AGE_KEY_FILE` does not matter. The program gets a standard input that has already
+      ended, so it cannot ask questions there.
+    - **A failed vault command can supply a wrong value.** `run` does not see the exit code of the command before the pipe. When that command fails after it printed a part of the value, or prints an error text on standard output, that text
+      becomes the value and the program starts with it. Only a command that prints nothing is caught, as an empty value. The shell option `pipefail` reports the failure only after the program ran. To check the exit code first, use
+      `v=$(vault-command) && printf '%s\n' "$v" | dotnet secrets run --value-stdin --variable NAME -- /abs/program`. In shells where `printf` is a builtin, such as bash, zsh and dash, it runs no program, so the value is in no argument that
+      a process listing shows. The value then stays in the shell variable `v` until `unset v` or the end of the shell. `$(...)` removes every `\n` at the end of the output, not only one, and no `\r`; the `\n` that `printf` adds lets `run`
+      remove one `\n` or `\r\n` as it does for a direct pipe. Under `set -x` the shell prints the assignment and the words of `printf`, value included, to standard error. Assign without `local` or `export` before `v`: with either of them
+      the shell reports the status of that builtin, and the exit code of the vault command is lost.
+    - Use `--secret` for a value that the repository keeps encrypted, and for a program that reads standard input. Use `--value-stdin` for a value that a password vault keeps, so no encrypted copy of it is needed.
     - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
       `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
       `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `SSL_CERT_FILE`, `SSL_CERT_DIR`, `DOTNET_ROOT`, and the ones that `--pass` names. A `PATH` without an absolute directory is left out.
@@ -251,15 +264,19 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, (for `verify`) a file that no rule covers or a label that changed since `--base`, or (for `registry status`) a credential that is missing, overdue, due, or has an age that cannot be judged, or a stored key that is not declared; or a command-line parse error. |
 | 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule, or `registry status` without a valid registry file that declares a credential. |
 | 3 | `identity restore` only: something already exists at the path. It was not changed. |
-| 125 | `run` only: the program was not started, for example because a name, the file, the recipients, the identity or the program was refused, or the command was canceled. |
+| 125 | `run` only: the program was not started, for example because a name, the value, the file, the recipients, the identity or the program was refused, `--value-stdin` met a terminal, or the command was canceled. |
 | 126 | `run` only: the program exists but cannot be started. |
 | 127 | `run` only: there is no program at the path. |
 | 137 | `run` only: the program was killed after a signal and the grace period of 10 seconds. |
 
-Any other code of `run` is the program's, and a program can return these codes itself. A missing `--` is a command-line error (1).
+Any other code of `run` is the program's, and a program can return these codes itself. A missing `--`, and a wrong choice of `--secret`, `--value-stdin` and the options that belong to them, are command-line errors (1).
 
 ## Limits
 
+- `run --value-stdin` cannot tell a value from a partial value or an error text that a failed command wrote into the pipe. Check the exit code of that command first, as
+  the description of `run` under [Usage](#usage) shows.
+- .NET programs do not start on Linux when standard input is closed (`<&-`): the runtime prints `Failed to create CoreCLR` and exits 137 before the tool runs, so nothing is read or
+  started. For `run` this 137 does not mean a killed program. Use `</dev/null` for an empty input.
 - sops keeps the names of all members in clear, and this tool encrypts nothing else, so do not put a secret or a private fact into a name.
 - Only YAML and JSON SOPS files have readable recipients. A reader that does not fully understand a file reports an error; it
   never treats the file as having no recipients. It refuses a YAML file with a second document, a byte order mark, a tab indent,
@@ -270,7 +287,8 @@ Any other code of `run` is the program's, and a program can return these codes i
   See [Threat model and limits](#threat-model-and-limits).
 - A non-age key holder (`kms`, `pgp`, `hc_vault`) makes a file differ from its rule, because its holder can read the file. The
   tool does not remove them.
-- .NET cannot guarantee that no copy of decrypted data remains in memory. The
+- .NET cannot guarantee that no copy of decrypted data remains in memory. `run` overwrites the bytes of the value before the program starts, but the
+  text for the environment stays in this process until the garbage collector reuses its memory. The
   [library README](../../src/SharedKernel/SharedKernel.Secrets/README.md#what-net-cannot-guarantee) says what is and is not cleared.
 - The commands that run `sops` are for Unix-like systems: `sops` reads plaintext from `/dev/stdin`, and `edit` needs a tmpfs or ramfs,
   which Windows and macOS do not offer. `verify`, `recipients list`, and `recipients check` without a proof run anywhere.

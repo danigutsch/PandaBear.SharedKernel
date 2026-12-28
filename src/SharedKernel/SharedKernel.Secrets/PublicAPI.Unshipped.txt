@@ -39,8 +39,10 @@ SharedKernel.Secrets.RunSettings.Arguments.init -> void
 SharedKernel.Secrets.RunSettings.Equals(SharedKernel.Secrets.RunSettings? other) -> bool
 SharedKernel.Secrets.RunSettings.HostEnvironment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Secrets.RunSettings.HostEnvironment.init -> void
-SharedKernel.Secrets.RunSettings.IdentityPath.get -> string!
+SharedKernel.Secrets.RunSettings.IdentityPath.get -> string?
 SharedKernel.Secrets.RunSettings.IdentityPath.init -> void
+SharedKernel.Secrets.RunSettings.OpenValue.get -> System.Func<System.IO.Stream!>?
+SharedKernel.Secrets.RunSettings.OpenValue.init -> void
 SharedKernel.Secrets.RunSettings.PassedVariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.RunSettings.PassedVariableNames.init -> void
 SharedKernel.Secrets.RunSettings.Program.get -> string!
@@ -48,7 +50,7 @@ SharedKernel.Secrets.RunSettings.Program.init -> void
 SharedKernel.Secrets.RunSettings.RulesRoot.get -> string?
 SharedKernel.Secrets.RunSettings.RulesRoot.init -> void
 SharedKernel.Secrets.RunSettings.RunSettings() -> void
-SharedKernel.Secrets.RunSettings.Secret.get -> string!
+SharedKernel.Secrets.RunSettings.Secret.get -> string?
 SharedKernel.Secrets.RunSettings.Secret.init -> void
 SharedKernel.Secrets.RunSettings.VariableNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.RunSettings.VariableNames.init -> void
@@ -458,6 +460,8 @@ const SharedKernel.Secrets.RunExitCodes.NotFound = 127 -> int
 const SharedKernel.Secrets.RunExitCodes.NotStarted = 125 -> int
 SharedKernel.Secrets.ToolRequest.EndsGracefully.get -> bool
 SharedKernel.Secrets.ToolRequest.EndsGracefully.init -> void
+SharedKernel.Secrets.ToolRequest.HasEndedInput.get -> bool
+SharedKernel.Secrets.ToolRequest.HasEndedInput.init -> void
 SharedKernel.Secrets.SecretsRepository.RegistryStatus(SharedKernel.Secrets.RegistryStatusSettings! settings, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Secrets.RegistryStatusSettings
 SharedKernel.Secrets.RegistryStatusSettings.<Clone>$() -> SharedKernel.Secrets.RegistryStatusSettings!

@@ -8,7 +8,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_command_of_the_tool()
     {
         // Arrange
-        var environment = new SecretsEnvironment(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false);
+        var environment = new SecretsEnvironment(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
         var root = SecretsCommandLine.Create(environment);
         var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme());
 
@@ -23,6 +23,7 @@ public sealed class DocumentedCommandLinesTests
 
         // Assert
         commandLines.Length.ShouldBeGreaterThan(5);
+        commandLines.ShouldContain("run --value-stdin --variable API_KEY -- /usr/local/bin/client", userMessage: "a command line behind a pipe is found too");
         failures.ShouldBeEmpty();
     }
 }

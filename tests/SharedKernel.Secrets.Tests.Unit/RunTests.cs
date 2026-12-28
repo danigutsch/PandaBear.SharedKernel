@@ -150,6 +150,25 @@ public sealed class RunTests : IDisposable
     }
 
     [Theory]
+    [InlineData("AGE-SECRET-KEY-1X", "proxy")]
+    [InlineData("--flag", "AGE-SECRET-KEY-1X")]
+    public async Task Age_key_material_beside_the_value_is_refused_before_the_decryption(string argument, string passed)
+    {
+        // Act
+        var exitCode = await _scenario.Run(settings => settings with
+        {
+            Arguments = [argument],
+            PassedVariableNames = ["HTTPS_PROXY"],
+            HostEnvironment = new Dictionary<string, string> { ["HTTPS_PROXY"] = passed },
+        });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Sops.Values.ShouldBeEmpty();
+        _scenario.Runner.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("client", "secrets/service.sops.json#db.password", "absolute path")]
     [InlineData("", "secrets/service.sops.json#db.password", "absolute path")]
     [InlineData(null, "secrets/service.sops.json", "")]

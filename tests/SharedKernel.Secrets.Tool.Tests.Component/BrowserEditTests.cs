@@ -15,7 +15,7 @@ public sealed class BrowserEditTests
         // Arrange
         using var root = SecretsToolScenario.Unconfigured();
         var environment = new SecretsEnvironment(root.Root, new ExecutableMap(), ScriptedToolRunner.Unused(),
-            () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true);
+            () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true, () => true);
 
         // Act
         string status = await BrowserEdit.Open(MetadataRepository(root.Root), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
@@ -48,7 +48,7 @@ public sealed class BrowserEditTests
             Age = static () => throw new InvalidOperationException("This trial opens only SOPS."),
             Sops = () => ProcessSopsTool.Find(runner, resolver),
         });
-        var environment = new SecretsEnvironment(root.Root, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true);
+        var environment = new SecretsEnvironment(root.Root, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true, () => true);
 
         // Act
         string status = await BrowserEdit.Open(repository, file, supplyIdentity ? "/keys/id.txt" : null, environment, TestContext.Current.CancellationToken);

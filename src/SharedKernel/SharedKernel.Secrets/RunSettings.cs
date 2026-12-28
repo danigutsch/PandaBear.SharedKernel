@@ -3,11 +3,19 @@ namespace SharedKernel.Secrets;
 /// <summary>Which program <see cref="SecretsRepository.Run"/> starts, and which value it gets.</summary>
 public sealed record RunSettings
 {
-    /// <summary>Gets the value to decrypt, as <c>file#key.path</c>.</summary>
-    public required string Secret { get; init; }
+    /// <summary>Gets the value to decrypt, as <c>file#key.path</c>. Set this or <see cref="OpenValue"/>, never both.</summary>
+    public string? Secret { get; init; }
 
-    /// <summary>Gets the absolute path of an identity file that can decrypt the data key.</summary>
-    public required string IdentityPath { get; init; }
+    /// <summary>Gets the absolute path of an identity file that can decrypt the data key. <see cref="Secret"/> needs it, and it is refused with <see cref="OpenValue"/>.</summary>
+    public string? IdentityPath { get; init; }
+
+    /// <summary>
+    /// Gets the function that opens the plain value, such as standard input. It is called once, after every check that does not
+    /// need the value. One line end after the value is removed. The program does not inherit the stream: its standard input has already ended. The caller
+    /// must not pass a terminal, which this library cannot recognize. Whatever the stream holds is the value, also a partial value or an error text of
+    /// a command that failed, so check the exit code of such a command first.
+    /// </summary>
+    public Func<Stream>? OpenValue { get; init; }
 
     /// <summary>Gets the names of the variables that receive the value.</summary>
     public required IReadOnlyList<string> VariableNames { get; init; }
@@ -18,6 +26,7 @@ public sealed record RunSettings
     /// <summary>
     /// Gets the absolute root, neither empty nor relative, whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
     /// root of the encrypted files. With one root, whoever can change the encrypted file can also change the rule that it is checked against.
+    /// It is refused with <see cref="OpenValue"/>.
     /// </summary>
     public string? RulesRoot { get; init; }
 

@@ -21,7 +21,7 @@ internal static class ProgramSeparator
     /// <summary>Writes the refusal and returns the exit code of a wrong command line.</summary>
     public static int Refuse(ParseResult parseResult)
     {
-        parseResult.InvocationConfiguration.Error.WriteLine("Put -- before the program: run [options] -- /path/to/program [arguments]. Nothing was decrypted or started.");
+        parseResult.InvocationConfiguration.Error.WriteLine("Put -- before the program: run [options] -- /path/to/program [arguments]. Nothing was read, decrypted or started.");
         return ToolExitCodes.Failed;
     }
 }

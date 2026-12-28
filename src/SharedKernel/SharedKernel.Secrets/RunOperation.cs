@@ -1,20 +1,17 @@
 using System.ComponentModel;
-using System.Text;
 
 namespace SharedKernel.Secrets;
 
-/// <summary>Starts a program with one decrypted value in its environment. The value reaches no argument, no file and no other process.</summary>
+/// <summary>Starts a program with one secret value in its environment. The value reaches no argument, no file and no other process.</summary>
 internal static class RunOperation
 {
-    private const int MaxValueBytes = 64 * 1024;
     private const int NoSuchFile = 2;
 
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
     /// <summary>Runs the program and returns its exit code, or one of <see cref="RunExitCodes"/> with a line in <paramref name="error"/>.</summary>
-    /// <exception cref="InvalidOperationException">The settings are invalid, the file does not match its creation rule, or the value cannot be decrypted or used.</exception>
+    /// <exception cref="InvalidOperationException">The settings are invalid, the file does not match its creation rule, or the value cannot be read, decrypted or used.</exception>
     public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
     {
+        CheckSource(settings);
         RunEnvironment.CheckNames(settings);
         var rulesRoot = RulesLocation.Resolve(root, settings.RulesRoot);
         if (RunProgram.Problem(settings.Program) is { } problem)
@@ -23,10 +20,16 @@ internal static class RunOperation
             return problem.ExitCode;
         }
 
-        var request = Request(settings, await Value(root, rulesRoot, programs, settings, cancellationToken).ConfigureAwait(false));
+        // WHY: Key material in an argument or a passed variable is refused without the value, so nothing is read or decrypted for it.
+        _ = Request(settings, value: string.Empty);
+
+        var value = settings.OpenValue is { } open
+            ? await RunValue.Read(open, cancellationToken).ConfigureAwait(false)
+            : await Decrypt(root, rulesRoot, programs, settings, cancellationToken).ConfigureAwait(false);
+        var request = Request(settings, value);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // WHY: The decryption takes time, and the program can change meanwhile.
+        // WHY: The decryption or the read of the input takes time, and the program can change meanwhile.
         if (RunProgram.Problem(settings.Program) is { } change)
         {
             _ = await EscapedOutput.Failure(error, change.Message, cancellationToken).ConfigureAwait(false);
@@ -48,7 +51,7 @@ internal static class RunOperation
         }
     }
 
-    private static async Task<string> Value(string root, string rulesRoot, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
+    private static async Task<string> Decrypt(string root, string rulesRoot, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
     {
         var identity = AgeIdentityRef.Create(settings.IdentityPath);
         var reference = SecretRef.Create(settings.Secret);
@@ -72,22 +75,19 @@ internal static class RunOperation
 
         // WHY: The program can run for days, so the bytes are cleared before it starts. The text itself cannot be cleared.
         using var secret = decrypted.Value;
-        return Text(secret);
+        return RunValue.Text(secret.AsSpan(), "The decrypted value");
     }
 
-    private static string Text(SecretBytes secret)
+    private static void CheckSource(RunSettings settings)
     {
-        try
+        if (settings.Secret is null == settings.OpenValue is null)
         {
-            var text = secret.Length is > 0 and <= MaxValueBytes ? StrictUtf8.GetString(secret.AsSpan()) : string.Empty;
-            return text.Length > 0 && !text.Contains('\0', StringComparison.Ordinal)
-                ? text
-                : throw new InvalidOperationException("The decrypted value must be text of 1 byte to 64 KiB without null characters.");
+            throw new InvalidOperationException("Set either the secret of an encrypted file or the stream that holds the value.");
         }
-        catch (DecoderFallbackException)
+
+        if (settings.OpenValue is not null && (settings.IdentityPath ?? settings.RulesRoot) is not null)
         {
-            // WHY: The exception holds the bytes that could not be decoded.
-            throw new InvalidOperationException("The decrypted value is not UTF-8 text.");
+            throw new InvalidOperationException("An identity and a root of the rules belong to an encrypted file, not to a stream that holds the value.");
         }
     }
 
@@ -95,7 +95,7 @@ internal static class RunOperation
     {
         try
         {
-            return new ToolRequest(settings.Program, settings.Arguments, RunEnvironment.Create(settings, value)) { EndsGracefully = true };
+            return new ToolRequest(settings.Program, settings.Arguments, RunEnvironment.Create(settings, value)) { EndsGracefully = true, HasEndedInput = settings.OpenValue is not null };
         }
         catch (ArgumentException exception)
         {

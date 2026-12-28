@@ -82,6 +82,18 @@ internal sealed class RepositoryScenario : IDisposable
         return await new SecretsRepository(Files.Root, Programs).Run(change?.Invoke(settings) ?? settings, _error, TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Runs a program with the value that an input holds.</summary>
+    public async Task<int> RunWithInput(RecordedInput input, Func<RunSettings, RunSettings>? change = null, CancellationToken? cancellationToken = null)
+    {
+        RunSettings settings = new()
+        {
+            OpenValue = input.Open,
+            VariableNames = ["CLIENT_KEY"],
+            Program = Program,
+        };
+        return await new SecretsRepository(Files.Root, Programs).Run(change?.Invoke(settings) ?? settings, _error, cancellationToken ?? TestContext.Current.CancellationToken);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

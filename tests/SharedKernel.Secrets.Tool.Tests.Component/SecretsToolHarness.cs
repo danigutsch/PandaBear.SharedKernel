@@ -81,18 +81,36 @@ internal static class SecretsToolHarness
         bool isTerminal,
         string[] arguments)
     {
+        var input = new MemoryStream(standardInput ?? []);
+        return await Run(workingDirectory, runner, resolve, () => input, variables, isTerminal, isTerminal, arguments);
+    }
+
+    /// <summary>Runs <paramref name="arguments"/> with <paramref name="input"/> as standard input, which alone is a terminal when <paramref name="isInputTerminal"/> says so.</summary>
+    public static async Task<ToolRun> RunWithInput(string workingDirectory, IToolRunner runner, RecordedInput input, bool isInputTerminal, IReadOnlyDictionary<string, string>? variables, params string[] arguments) =>
+        await Run(workingDirectory, runner, ResolveNone, input.Open, variables, isTerminal: false, isInputTerminal, arguments);
+
+    private static async Task<ToolRun> Run(
+        string workingDirectory,
+        IToolRunner runner,
+        Func<string, string?> resolve,
+        Func<Stream> openInput,
+        IReadOnlyDictionary<string, string>? variables,
+        bool isTerminal,
+        bool isInputTerminal,
+        string[] arguments)
+    {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         using var standardOutput = new MemoryStream();
-        var input = new MemoryStream(standardInput ?? []);
         var environment = new SecretsEnvironment(
             workingDirectory,
             new ExecutableMap(resolve),
             runner,
-            () => input,
+            openInput,
             () => new NonClosingStream(standardOutput),
             name => variables is not null && variables.TryGetValue(name, out var value) ? value : null,
-            () => isTerminal);
+            () => isTerminal,
+            () => isInputTerminal);
         var exitCode = await SecretsCommandLine
             .Create(environment)
             .Parse(arguments)

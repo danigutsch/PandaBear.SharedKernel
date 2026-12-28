@@ -23,7 +23,8 @@ internal static class Program
                 Console.OpenStandardInput,
                 Console.OpenStandardOutput,
                 Environment.GetEnvironmentVariable,
-                static () => !Console.IsInputRedirected && !Console.IsOutputRedirected))
+                static () => !Console.IsInputRedirected && !Console.IsOutputRedirected,
+                static () => !Console.IsInputRedirected))
             .Parse(args);
         return await parseResult.InvokeAsync(Configuration(parseResult)).ConfigureAwait(false);
     }

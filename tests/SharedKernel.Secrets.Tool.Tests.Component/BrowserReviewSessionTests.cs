@@ -130,7 +130,7 @@ public sealed class BrowserReviewSessionTests
         ciphertext.ExitCode.ShouldBe(0);
         await File.WriteAllBytesAsync(Path.Join(root.Root, original), ciphertext.StandardOutput.AsSpan().ToArray(), token);
         string previousRules = await root.Read(SecretsConfigurationFile.RelativePath);
-        var environment = new SecretsEnvironment(root.Root, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true);
+        var environment = new SecretsEnvironment(root.Root, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true, () => true);
         var command = SecretsCommandLine.Create(environment).Parse(["browse", "--root", root.Root, "--identity", key.Path]);
 
         using var errors = new InvariantStringWriter();

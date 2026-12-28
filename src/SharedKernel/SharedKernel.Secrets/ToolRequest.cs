@@ -81,6 +81,16 @@ public sealed class ToolRequest
         init;
     }
 
+    /// <summary>
+    /// Gets a value indicating whether an attached process gets a standard input that has already ended instead of the caller's. Set it when the
+    /// caller read a secret from its own standard input.
+    /// </summary>
+    public bool HasEndedInput
+    {
+        get;
+        init;
+    }
+
     /// <summary>Gets the bytes for standard input.</summary>
     public ReadOnlyMemory<byte> StandardInput
     {
