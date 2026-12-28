@@ -10,9 +10,15 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
 {
     private const string Permissions = "contents=write,metadata=read";
 
-    /// <summary>Returns the absolute path of the token file, or <see langword="null"/> when a token is minted.</summary>
-    /// <exception cref="GitHubAppException">Both options are given.</exception>
-    public string? TokenFilePath(ParseResult parseResult, GitHubAppEnvironment environment) => Source.Resolve(parseResult, environment, Directory);
+    /// <summary>Checks that the command line names one source of the token, so that a preview refuses what the run would refuse.</summary>
+    /// <exception cref="GitHubAppException">Both options are given, or neither.</exception>
+    public void RequireSource(ParseResult parseResult, GitHubAppEnvironment environment)
+    {
+        if (Source.Resolve(parseResult, environment, Directory) is null)
+        {
+            _ = Directory.Resolve(parseResult, environment);
+        }
+    }
 
     /// <summary>
     /// Runs <paramref name="send"/> with a client and the token of the token file or, without one, a token minted for
@@ -26,7 +32,7 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
     /// <exception cref="GitHubAppException">The token file is unusable, the credentials are, or a request is refused.</exception>
     public async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, string repository, Func<HttpClient, string, Task<int>> send, CancellationToken cancellationToken)
     {
-        var tokenFile = TokenFilePath(parseResult, environment);
+        var tokenFile = Source.Resolve(parseResult, environment, Directory);
         using var client = environment.CreateClient();
         var token = tokenFile is null
             ? await Mint(parseResult, environment, client, repository, cancellationToken).ConfigureAwait(false)

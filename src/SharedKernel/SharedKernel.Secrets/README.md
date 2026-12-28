@@ -84,6 +84,9 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
   the file are checked by path, at one moment: each must not be a symbolic link, and the last one must also be private and yours. Both need Linux or macOS; no test runs on macOS.
 - `Verify` judges every file named `*.sops.*` against its rule, rejects every other file in a rule's scope, and with a base
   revision reports each label whose `enc` changed.
+- `RegistryStatus` judges every credential that `.config/sharedkernel-secrets-registry.json` declares: whether its file stores the key,
+  and whether the recorded date is within the maximum age on the UTC date of `RegistryStatusSettings.TimeProvider`. It reports a
+  stored key that no entry declares, reads names and dates only, and decrypts nothing.
 
 `SopsDocumentReplacement.Replace` keeps generated content in an encrypted file for exactly the recipients of its rule and returns `Unchanged`, `Pending`, or
 `Replaced`. An owner-only receipt binds the content to the encrypted bytes, so an unchanged source needs no decryption and
