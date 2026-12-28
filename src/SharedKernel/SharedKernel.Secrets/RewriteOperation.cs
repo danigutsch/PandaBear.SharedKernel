@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Processes;
 using SharedKernel.Results;
@@ -142,6 +143,48 @@ internal static class RewriteOperation
         await target.Replace(document, cancellationToken).ConfigureAwait(false);
         await EscapedOutput.Line(output, $"{target.Path}: saved.", cancellationToken).ConfigureAwait(false);
         return ToolExitCodes.Success;
+    }
+
+    /// <summary>
+    /// Stores <paramref name="value"/> under the top-level key of <paramref name="credential"/> and keeps the data key, the recipients and every other
+    /// value. Returns <see langword="false"/> and writes nothing when the file already stores that value.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The request is invalid or refused, or sops failed.</exception>
+    public static async Task<bool> SetValue(string root, SecretsPrograms programs, RegistryCredential credential, string identityPath, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    {
+        var target = await Target.Read(root, programs, credential.File.Value, cancellationToken).ConfigureAwait(false);
+        target.RefuseWeakened();
+        if (!target.Verification.IsExact)
+        {
+            throw new InvalidOperationException($"{target.Path}: its recipients are not exactly its rule's; run 'recipients update {target.Path}' first.");
+        }
+
+        var identity = Identity(identityPath);
+        var reference = SecretRef.Create($"{credential.File.Value}#{credential.Key}");
+        if (reference.IsFailure)
+        {
+            throw new InvalidOperationException(reference.ErrorDetails?.Detail ?? "The key cannot be addressed.");
+        }
+
+        var sops = programs.Sops();
+        if (SopsDocumentNames.TopLevel(Encoding.UTF8.GetString(target.Bytes), target.Format)?.Contains(credential.Key, StringComparer.Ordinal) == true)
+        {
+            var stored = await sops.DecryptValue(root, reference.Value, identity, cancellationToken).ConfigureAwait(false);
+            if (stored.IsFailure)
+            {
+                throw Failed(stored.ErrorDetails?.Detail);
+            }
+
+            using var secret = stored.Value;
+            if (CryptographicOperations.FixedTimeEquals(secret.AsSpan(), value.Span))
+            {
+                return false;
+            }
+        }
+
+        var updated = await sops.SetValue(target.Bytes, target.Format, identity, reference.Value, value, cancellationToken).ConfigureAwait(false);
+        await target.Replace(updated.IsSuccess ? updated.Value : throw Failed(updated.ErrorDetails?.Detail), cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     private static AgeIdentityRef Identity(string? path)

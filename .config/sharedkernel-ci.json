@@ -477,6 +477,8 @@
           "src/SharedKernel/SharedKernel.Secrets/RegistryCredentialConfiguration.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryFile.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryJsonContext.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RegistrySetOperation.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RegistrySetSettings.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryStatusOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryStatusSettings.cs",
           "src/SharedKernel/SharedKernel.Secrets/ReviewedFile.cs",

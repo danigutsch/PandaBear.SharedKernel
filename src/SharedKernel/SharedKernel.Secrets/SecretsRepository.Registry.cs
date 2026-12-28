@@ -21,4 +21,23 @@ public sealed partial class SecretsRepository
         ArgumentNullException.ThrowIfNull(error);
         return await OperationGuard.Run(error, async () => await RegistryStatusOperation.Run(_root, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Stores a value under a key that <c>.config/sharedkernel-secrets-registry.json</c> declares, with sops, and records the UTC date of the change
+    /// in that file. The data key, the recipients and every other value of the encrypted file stay as they are. A key that is not declared is refused
+    /// before the value is read, and a value that the file already stores changes neither the file nor the date.
+    /// </summary>
+    /// <param name="settings">The key, its file when several declare it, the identity, the input of the value and the clock.</param>
+    /// <param name="output">Receives one line that tells whether the value changed. It never holds the value.</param>
+    /// <param name="error">Receives a refusal or failure, which never holds the value.</param>
+    /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
+    /// <returns>0 when the value is stored or was already stored, and 2 when it was refused or failed.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public async Task<int> RegistrySet(RegistrySetSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        return await OperationGuard.Run(error, async () => await RegistrySetOperation.Run(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+    }
 }

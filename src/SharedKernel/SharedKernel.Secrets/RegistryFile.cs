@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using SharedKernel.ConfigurationFiles;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets;
 
@@ -14,6 +17,12 @@ internal static class RegistryFile
     public const string RelativePath = ".config/sharedkernel-secrets-registry.json";
 
     private const int MaxKeyLength = 128;
+
+    private static readonly RegistryJsonContext Written = new(new JsonSerializerOptions(RegistryJsonContext.Default.Options)
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    });
 
     /// <summary>Reads the declared credentials under <paramref name="root"/> in the order the file lists them, without following symbolic links.</summary>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, not valid version 1, or an entry is invalid.</exception>
@@ -43,6 +52,31 @@ internal static class RegistryFile
         }
 
         return credentials;
+    }
+
+    /// <summary>
+    /// Records <paramref name="date"/> as the day the value of the entry at <paramref name="index"/> last changed, and replaces the file in one step.
+    /// The file is written again as indented JSON, without the properties that have no value.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The file is missing or no longer valid.</exception>
+    /// <exception cref="IOException">The file cannot be read or written.</exception>
+    /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
+    public static async Task RecordChange(string root, int index, string date, CancellationToken cancellationToken)
+    {
+        var configuration = await JsonConfigurationFile
+            .Read(root, RelativePath, RegistryJsonContext.Default.RegistryConfiguration, cancellationToken)
+            .ConfigureAwait(false);
+        var credentials = (RegistryCredentialConfiguration[])configuration.Credentials.Clone();
+        credentials[index] = credentials[index] with { LastChanged = date };
+        var updated = configuration with { Credentials = credentials };
+        await AtomicFile.Replace(
+            Path.Join(root, RelativePath),
+            async (stream, token) =>
+            {
+                await JsonSerializer.SerializeAsync(stream, updated, Written.RegistryConfiguration, token).ConfigureAwait(false);
+                stream.WriteByte((byte)'\n');
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static RegistryCredential ParseCredential(int index, RegistryCredentialConfiguration? entry)

@@ -67,6 +67,7 @@ dotnet secrets verify --allow-unverified-files
 dotnet secrets --help
 dotnet secrets registry status
 dotnet secrets registry status --due-within 14
+<command that prints the value> | dotnet secrets registry set api_token --identity ~/.config/age/work.txt
 ```
 
 - `browse` lists SOPS and age documents. Select a file to see its creation rule and public recipient labels. Redirected output contains only metadata. Press Esc to close the browser.
@@ -200,6 +201,18 @@ dotnet secrets registry status --due-within 14
   before a credential expires. A declared file that is not a SOPS document, or cannot be read, is exit 2 and outranks the rest; so is a
   registry file that is missing, invalid, or declares nothing. The command reads the names that SOPS keeps in clear and the dates of the
   registry file. It decrypts nothing, needs no identity, starts no program, and compares dates with the current UTC date.
+- `registry set <key>` stores the value from standard input under a key that the registry declares, with `sops set`, and records today's UTC
+  date as `lastChanged` of the entry. The data key, the recipients and every other value of the file stay as they are, and a declared key that
+  the file does not hold yet is added. The value is UTF-8 text of 1 byte to 64 KiB without null characters; one line end after it is not
+  part of it. It reaches `sops` on standard input and is never an argument, a variable or part of the output. Needs sops 3.11.0 or newer.
+    - A key that the registry does not declare is refused before the value is read. When more than one file declares the key, `--file <path>`
+      names the one to write.
+    - A terminal as standard input is refused: pipe the value in from the program that holds it.
+    - To tell whether the value changed, the command decrypts the stored value of that key and compares it in memory. A value that the file
+      already stores changes neither the file nor the date, so running the command twice is safe.
+    - The encrypted file is written first. When the registry file then cannot be written, the command fails, says that the value is stored,
+      and names the date to record by hand.
+    - The registry file is written again as indented JSON; its entries and their order stay.
 
 Output escapes control characters in file names and tool messages. The plaintext of `decrypt` is data and is not escaped, so
 pipe it, do not print it to a shared terminal or a log.
