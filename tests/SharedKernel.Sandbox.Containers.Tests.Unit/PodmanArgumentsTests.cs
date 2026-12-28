@@ -74,6 +74,12 @@ public sealed class PodmanArgumentsTests
 
     [Theory]
     [InlineData("1.2.3.4")]
+    [InlineData("[::1]")]
+    [InlineData("::1")]
+    [InlineData("2130706433.1")]
+    [InlineData("127.1")]
+    [InlineData("api.example.0x7f")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.org")]
     [InlineData("localhost")]
     [InlineData("*.example.org")]
     [InlineData("api.example.org:443")]
@@ -93,6 +99,24 @@ public sealed class PodmanArgumentsTests
 
         // Assert
         run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("A host to reach is a DNS name", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("api.nuget.org")]
+    [InlineData("registry.npmjs.org")]
+    [InlineData("files.pythonhosted.org")]
+    [InlineData("a.b-c.xn--p1ai")]
+    [InlineData("1.example.org")]
+    public void A_name_of_a_host_is_accepted(string host)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = SandboxAccess.Restore, RestoreHosts = [host, "second.example.org"] };
+
+        // Act
+        var arguments = PodmanArguments.Run(command, "box", "/tmp/hosts", 40123);
+
+        // Assert
+        arguments.ShouldContain("--network=pasta:--splice-only,-T,40123");
     }
 
     [Theory]

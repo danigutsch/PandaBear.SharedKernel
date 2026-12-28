@@ -23,9 +23,6 @@ internal static class PublicAddress
         return !NotPublic.Any(range => range.Network.AddressFamily == plain.AddressFamily && StartsWith(bytes, range.Network.GetAddressBytes(), range.Bits));
     }
 
-    /// <summary>Returns whether a text is an address and not a name.</summary>
-    public static bool IsLiteral(string host) => IPAddress.TryParse(host, out _) || (host.Contains(':', StringComparison.Ordinal) && Uri.CheckHostName(host) is UriHostNameType.IPv6);
-
     private static bool StartsWith(byte[] address, byte[] network, int bits)
     {
         for (var index = 0; index < address.Length && bits > 0; index++, bits -= 8)

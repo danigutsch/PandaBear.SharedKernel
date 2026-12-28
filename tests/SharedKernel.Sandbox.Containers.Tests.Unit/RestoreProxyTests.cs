@@ -76,6 +76,63 @@ public sealed class RestoreProxyTests
         client.Connected.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("\r\n\r\n")]
+    [InlineData("\r\nCONNECT api.example.org:443 HTTP/1.1\r\n\r\n")]
+    public async Task A_request_that_starts_with_an_empty_line_is_refused_as_one(string request)
+    {
+        // Arrange
+        using var client = new ProxyClient();
+        await using var proxy = RestoreProxy.Start(["api.example.org"], client.Upstream("8.8.8.8"));
+
+        // Act
+        var answer = await ProxyClient.Send(proxy, request);
+
+        // Assert
+        answer.ShouldBe(Forbidden);
+        proxy.Denials.ShouldBe([new SandboxDenial(string.Empty, "Only tunnels (CONNECT) are allowed.")]);
+    }
+
+    [Fact]
+    public async Task Only_the_first_line_of_a_request_decides()
+    {
+        // Arrange
+        using var client = new ProxyClient();
+        await using var proxy = RestoreProxy.Start(["api.example.org"], client.Upstream("8.8.8.8"));
+
+        // Act
+        var answer = await ProxyClient.Send(proxy, "CONNECT other.test:443 HTTP/1.1\r\nHost: api.example.org:443\r\nX: CONNECT api.example.org:443 HTTP/1.1\r\n\r\n");
+
+        // Assert
+        answer.ShouldBe(Forbidden);
+        proxy.Denials.ShouldBe([new SandboxDenial("other.test:443", "The host is not on the list.")]);
+    }
+
+    [Fact]
+    public async Task The_network_of_this_machine_resolves_names_and_connects()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        using var host = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        host.Start();
+        var address = (IPEndPoint)host.LocalEndpoint;
+
+        // Act
+        var addresses = await RestoreUpstream.Network.Resolve("localhost", ct);
+        await using var stream = await RestoreUpstream.Network.Connect(address, ct);
+        using var accepted = await host.AcceptTcpClientAsync(ct);
+        await accepted.GetStream().WriteAsync("hi"u8.ToArray(), ct);
+        var buffer = new byte[2];
+        await stream.ReadExactlyAsync(buffer, ct);
+        host.Stop();
+        Func<Task> refused = async () => await RestoreUpstream.Network.Connect(address, ct);
+
+        // Assert
+        addresses.ShouldContain(IPAddress.Loopback);
+        buffer.ShouldBe("hi"u8.ToArray());
+        await refused.ShouldThrow<System.Net.Sockets.SocketException>();
+    }
+
     [Fact]
     public async Task A_listed_host_that_cannot_be_reached_is_a_failure_and_no_refusal()
     {

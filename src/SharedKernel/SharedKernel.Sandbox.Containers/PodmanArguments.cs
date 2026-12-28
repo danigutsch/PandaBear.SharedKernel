@@ -80,7 +80,7 @@ internal static partial class PodmanArguments
         Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput, Disk: > 0, FreeDisk: >= 0 } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the free disk space at least zero, the time at most a day, and the output at most 16 MiB.", nameof(command));
     }
 
-    private static bool IsHostName(string host) => host.Length <= 253 && DnsName().IsMatch(host) && !PublicAddress.IsLiteral(host);
+    private static bool IsHostName(string host) => host.Length <= 253 && DnsName().IsMatch(host);
 
     private static bool IsPlainDirectory(string path) =>
         path is ['/', ..] && path.Trim('/').Length > 0 && !path.Split('/').Contains("..") && !path.Any(static character => character is ':' or '\\' || char.IsControl(character));
@@ -95,7 +95,8 @@ internal static partial class PodmanArguments
         }
     }
 
-    [GeneratedRegex(@"\A[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+\z", RegexOptions.CultureInvariant)]
+    // WHY: The last label starts with a letter, as every top-level domain does. So no spelling of an address passes as a name.
+    [GeneratedRegex(@"\A([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z", RegexOptions.CultureInvariant)]
     private static partial Regex DnsName();
 
     [GeneratedRegex(@"\A[A-Za-z_][A-Za-z0-9_]*\z", RegexOptions.CultureInvariant)]

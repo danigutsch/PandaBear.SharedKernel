@@ -64,19 +64,4 @@ public sealed class PublicAddressTests
         // Assert
         isPublic.ShouldBeFalse();
     }
-
-    [Theory]
-    [InlineData("1.2.3.4", true)]
-    [InlineData("::1", true)]
-    [InlineData("[::1]", true)]
-    [InlineData("2130706433", true)]
-    [InlineData("api.example.org", false)]
-    public void An_address_is_told_from_a_name(string host, bool expected)
-    {
-        // Act
-        var isLiteral = PublicAddress.IsLiteral(host);
-
-        // Assert
-        isLiteral.ShouldBe(expected);
-    }
 }
