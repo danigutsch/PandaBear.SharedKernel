@@ -90,6 +90,11 @@ Review scanner updates and new transitive dependencies explicitly.
 `SharedKernel.AI.Agents` is the only package that uses `Microsoft.Agents.AI` `1.29.0` and `Microsoft.Extensions.AI` `11.1.0`, both MIT. They bring
 in further Microsoft packages for evaluation, vector data, compliance, tokenizers and file globbing, and `Google.Protobuf`.
 
+`SharedKernel.AI.Agents.Mcp` is the only package that references `ModelContextProtocol.Core` `1.4.2`, Apache-2.0, the official C# SDK of the
+Model Context Protocol. It brings in `Microsoft.Extensions.AI.Abstractions` and `Microsoft.Extensions.Logging.Abstractions`,
+which the repository has already. `Aspire.Hosting` asks for `1.4.1` of the same SDK, and the central pins keep it and this package on `1.4.2`, the patch release with the security fixes of the 1.x line. Its tools and their answers come from servers outside: the package offers only granted tools and
+marks every answer.
+
 Consumers use immutable, hashed SharedKernel candidates. Keep application policy and compatibility
 evidence in the consuming repository and retain previous packages for rollback. Registry publication
 and external GitHub changes remain separate from local preparation.

@@ -1,0 +1,115 @@
+#nullable enable
+SharedKernel.AI.Agents.Mcp.McpConnection
+SharedKernel.AI.Agents.Mcp.McpConnection.DisposeAsync() -> System.Threading.Tasks.ValueTask
+SharedKernel.AI.Agents.Mcp.McpConnection.ListTools(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpTool!>!>!
+SharedKernel.AI.Agents.Mcp.McpConnectionException
+SharedKernel.AI.Agents.Mcp.McpConnectionException.McpConnectionException() -> void
+SharedKernel.AI.Agents.Mcp.McpConnectionException.McpConnectionException(string! message) -> void
+SharedKernel.AI.Agents.Mcp.McpConnectionException.McpConnectionException(string! message, System.Exception! innerException) -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings
+SharedKernel.AI.Agents.Mcp.McpServerSettings.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpServerSettings!
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Address.get -> System.Uri?
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Address.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Authorization.get -> string?
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Authorization.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Command.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Deconstruct(out string! Name) -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Environment.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Equals(SharedKernel.AI.Agents.Mcp.McpServerSettings? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpServerSettings.McpServerSettings(string! Name) -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Name.get -> string!
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Name.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Problem() -> string?
+SharedKernel.AI.Agents.Mcp.McpServerSettings.TimeLimit.get -> System.TimeSpan
+SharedKernel.AI.Agents.Mcp.McpServerSettings.TimeLimit.init -> void
+SharedKernel.AI.Agents.Mcp.McpTool
+SharedKernel.AI.Agents.Mcp.McpTool.Fingerprint.get -> string!
+SharedKernel.AI.Agents.Mcp.McpTool.HasUsableName.get -> bool
+SharedKernel.AI.Agents.Mcp.McpTool.McpTool(string! server, string! toolName, string! description, System.Text.Json.JsonElement schema, System.Func<Microsoft.Extensions.AI.AIFunctionArguments!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<SharedKernel.AI.Agents.Mcp.McpToolAnswer!>>! call) -> void
+SharedKernel.AI.Agents.Mcp.McpTool.Server.get -> string!
+SharedKernel.AI.Agents.Mcp.McpTool.ToolName.get -> string!
+SharedKernel.AI.Agents.Mcp.McpToolAnswer
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpToolAnswer!
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.Deconstruct(out string! Text, out bool IsError) -> void
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.Equals(SharedKernel.AI.Agents.Mcp.McpToolAnswer? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.IsError.get -> bool
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.IsError.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.McpToolAnswer(string! Text, bool IsError) -> void
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.Text.get -> string!
+SharedKernel.AI.Agents.Mcp.McpToolAnswer.Text.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolFingerprint
+SharedKernel.AI.Agents.Mcp.McpToolGrant
+SharedKernel.AI.Agents.Mcp.McpToolGrant.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpToolGrant!
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Deconstruct(out string! ToolName, out string! Fingerprint) -> void
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Equals(SharedKernel.AI.Agents.Mcp.McpToolGrant? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Fingerprint.get -> string!
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Fingerprint.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolGrant.McpToolGrant(string! ToolName, string! Fingerprint) -> void
+SharedKernel.AI.Agents.Mcp.McpToolGrant.ToolName.get -> string!
+SharedKernel.AI.Agents.Mcp.McpToolGrant.ToolName.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Writes.get -> bool
+SharedKernel.AI.Agents.Mcp.McpToolGrant.Writes.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolSelection
+SharedKernel.AI.Agents.Mcp.McpToolSelection.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpToolSelection!
+SharedKernel.AI.Agents.Mcp.McpToolSelection.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpToolStatus!>!
+SharedKernel.AI.Agents.Mcp.McpToolSelection.All.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Deconstruct(out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpTool!>! Offered, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpToolStatus!>! All, out System.Collections.Generic.IReadOnlyList<string!>! Missing) -> void
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Equals(SharedKernel.AI.Agents.Mcp.McpToolSelection? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpToolSelection.McpToolSelection(System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpTool!>! Offered, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpToolStatus!>! All, System.Collections.Generic.IReadOnlyList<string!>! Missing) -> void
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Missing.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Missing.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Offered.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.Mcp.McpTool!>!
+SharedKernel.AI.Agents.Mcp.McpToolSelection.Offered.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolState.Changed = 2 -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolState.NotGranted = 1 -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolState.Offered = 0 -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolState.UnusableName = 4 -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolState.Writes = 3 -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolStatus
+SharedKernel.AI.Agents.Mcp.McpToolStatus.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpToolStatus!
+SharedKernel.AI.Agents.Mcp.McpToolStatus.Deconstruct(out SharedKernel.AI.Agents.Mcp.McpTool! Tool, out SharedKernel.AI.Agents.Mcp.McpToolState State) -> void
+SharedKernel.AI.Agents.Mcp.McpToolStatus.Equals(SharedKernel.AI.Agents.Mcp.McpToolStatus? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpToolStatus.McpToolStatus(SharedKernel.AI.Agents.Mcp.McpTool! Tool, SharedKernel.AI.Agents.Mcp.McpToolState State) -> void
+SharedKernel.AI.Agents.Mcp.McpToolStatus.State.get -> SharedKernel.AI.Agents.Mcp.McpToolState
+SharedKernel.AI.Agents.Mcp.McpToolStatus.State.init -> void
+SharedKernel.AI.Agents.Mcp.McpToolStatus.Tool.get -> SharedKernel.AI.Agents.Mcp.McpTool!
+SharedKernel.AI.Agents.Mcp.McpToolStatus.Tool.init -> void
+SharedKernel.AI.Agents.Mcp.McpTools
+const SharedKernel.AI.Agents.Mcp.McpServerSettings.MaxName = 24 -> int
+const SharedKernel.AI.Agents.Mcp.McpTool.MaxName = 64 -> int
+const SharedKernel.AI.Agents.Mcp.McpTool.MaxResult = 16000 -> int
+const SharedKernel.AI.Agents.Mcp.McpTool.Separator = "__" -> string!
+override SharedKernel.AI.Agents.Mcp.McpServerSettings.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.Mcp.McpServerSettings.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpServerSettings.ToString() -> string!
+override SharedKernel.AI.Agents.Mcp.McpTool.Description.get -> string!
+override SharedKernel.AI.Agents.Mcp.McpTool.JsonSchema.get -> System.Text.Json.JsonElement
+override SharedKernel.AI.Agents.Mcp.McpTool.Name.get -> string!
+override SharedKernel.AI.Agents.Mcp.McpToolAnswer.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.Mcp.McpToolAnswer.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpToolAnswer.ToString() -> string!
+override SharedKernel.AI.Agents.Mcp.McpToolGrant.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.Mcp.McpToolGrant.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpToolGrant.ToString() -> string!
+override SharedKernel.AI.Agents.Mcp.McpToolSelection.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.Mcp.McpToolSelection.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpToolSelection.ToString() -> string!
+override SharedKernel.AI.Agents.Mcp.McpToolStatus.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.Mcp.McpToolStatus.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpToolStatus.ToString() -> string!
+static SharedKernel.AI.Agents.Mcp.McpConnection.Open(SharedKernel.AI.Agents.Mcp.McpServerSettings! settings, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.AI.Agents.Mcp.McpConnection!>!
+static SharedKernel.AI.Agents.Mcp.McpServerSettings.operator !=(SharedKernel.AI.Agents.Mcp.McpServerSettings? left, SharedKernel.AI.Agents.Mcp.McpServerSettings? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpServerSettings.operator ==(SharedKernel.AI.Agents.Mcp.McpServerSettings? left, SharedKernel.AI.Agents.Mcp.McpServerSettings? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolAnswer.operator !=(SharedKernel.AI.Agents.Mcp.McpToolAnswer? left, SharedKernel.AI.Agents.Mcp.McpToolAnswer? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolAnswer.operator ==(SharedKernel.AI.Agents.Mcp.McpToolAnswer? left, SharedKernel.AI.Agents.Mcp.McpToolAnswer? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolFingerprint.Of(string! name, string! description, System.Text.Json.JsonElement schema) -> string!
+static SharedKernel.AI.Agents.Mcp.McpToolGrant.operator !=(SharedKernel.AI.Agents.Mcp.McpToolGrant? left, SharedKernel.AI.Agents.Mcp.McpToolGrant? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolGrant.operator ==(SharedKernel.AI.Agents.Mcp.McpToolGrant? left, SharedKernel.AI.Agents.Mcp.McpToolGrant? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolSelection.operator !=(SharedKernel.AI.Agents.Mcp.McpToolSelection? left, SharedKernel.AI.Agents.Mcp.McpToolSelection? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolSelection.operator ==(SharedKernel.AI.Agents.Mcp.McpToolSelection? left, SharedKernel.AI.Agents.Mcp.McpToolSelection? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolStatus.operator !=(SharedKernel.AI.Agents.Mcp.McpToolStatus? left, SharedKernel.AI.Agents.Mcp.McpToolStatus? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpToolStatus.operator ==(SharedKernel.AI.Agents.Mcp.McpToolStatus? left, SharedKernel.AI.Agents.Mcp.McpToolStatus? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpTools.Select(System.Collections.Generic.IEnumerable<SharedKernel.AI.Agents.Mcp.McpTool!>! tools, System.Collections.Generic.IEnumerable<SharedKernel.AI.Agents.Mcp.McpToolGrant!>! grants, bool readOnly) -> SharedKernel.AI.Agents.Mcp.McpToolSelection!

@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="src/SharedKernel/SharedKernel.AI.Agents/SharedKernel.AI.Agents.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.AI.Agents.Mcp/SharedKernel.AI.Agents.Mcp.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AI.Models/SharedKernel.AI.Models.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.AI/SharedKernel.AI.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ApiVersioning/SharedKernel.ApiVersioning.csproj" />
@@ -137,6 +138,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Testing.Xunit/SharedKernel.Testing.Xunit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.UploadSanitizing/SharedKernel.UploadSanitizing.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj" />
+  <Project Path="tests/SharedKernel.AI.Agents.Mcp.Tests.Unit/SharedKernel.AI.Agents.Mcp.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.AI.Agents.Tests.Unit/SharedKernel.AI.Agents.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.AI.Models.Tests.Unit/SharedKernel.AI.Models.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.AI.Tests.Unit/SharedKernel.AI.Tests.Unit.csproj" />

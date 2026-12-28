@@ -374,22 +374,6 @@
         "resolved": "6.0.0",
         "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
       },
-      "ModelContextProtocol": {
-        "type": "Transitive",
-        "resolved": "1.4.1",
-        "contentHash": "mP5hvBpoWe5EbWBqHWD09A4Dy6Pq+/vV2dumOV4uegCZcg+yqf8q8wrxtuZ3EQyXEJn9jzsnoiI/qyfJAihlZQ==",
-        "dependencies": {
-          "ModelContextProtocol.Core": "1.4.1"
-        }
-      },
-      "ModelContextProtocol.Core": {
-        "type": "Transitive",
-        "resolved": "1.4.1",
-        "contentHash": "G/hOBZkJsvF3MSy0sOvXdxca5uRe2Sb4xk7xRuTWNZI45khVBjOLo6nSzGilctIICavNVxbxUF908fLYI9RxkQ==",
-        "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.5.2"
-        }
-      },
       "Nerdbank.MessagePack": {
         "type": "Transitive",
         "resolved": "1.2.4",
@@ -1049,6 +1033,24 @@
         "requested": "[18.9.6, )",
         "resolved": "18.9.6",
         "contentHash": "CNZfh4P65tHm1Wh/uuIbYfvHlPnb0dJ9SCaIZbXRzOMn+8JEorSqSdXdGRsrDbKBDJfNG6nmgleYhnfL2pd1oQ=="
+      },
+      "ModelContextProtocol": {
+        "type": "CentralTransitive",
+        "requested": "[1.4.2, )",
+        "resolved": "1.4.2",
+        "contentHash": "+/aFmwpORzi4+slEPf33VQcCAkJ/T/ldCz03quKBLWSYIkoaKM4IKBqgVWHj5t8m+Raj/kuNaozye6uCsVqNCw==",
+        "dependencies": {
+          "ModelContextProtocol.Core": "1.4.2"
+        }
+      },
+      "ModelContextProtocol.Core": {
+        "type": "CentralTransitive",
+        "requested": "[1.4.2, )",
+        "resolved": "1.4.2",
+        "contentHash": "k83Fn25UuLod/gabfSsLQ3Rg7KW3iD9IbrFrhV4sl/xX/XmdgNUMnIk+W7z053bnuRombfgzR/Wh3NI43A8T9A==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.5.2"
+        }
       },
       "Npgsql": {
         "type": "CentralTransitive",
