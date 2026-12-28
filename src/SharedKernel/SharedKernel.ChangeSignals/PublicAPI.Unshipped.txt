@@ -5,7 +5,8 @@ SharedKernel.ChangeSignals.ChangeSignal.Equals(SharedKernel.ChangeSignals.Change
 SharedKernel.ChangeSignals.ChangeSignal.IsCatchUp.get -> bool
 SharedKernel.ChangeSignals.ChangeSignal.Topic.get -> SharedKernel.ChangeSignals.ChangeTopic?
 SharedKernel.ChangeSignals.ChangeSignalHub
-SharedKernel.ChangeSignals.ChangeSignalHub.ChangeSignalHub(System.Collections.Generic.IEnumerable<string!>! channels, Microsoft.Extensions.Logging.ILogger<SharedKernel.ChangeSignals.ChangeSignalHub!>! logger, int subscriberQueueCapacity = 64) -> void
+SharedKernel.ChangeSignals.ChangeSignalHub.ChangeSignalHub(System.Collections.Generic.IEnumerable<string!>! channels, Microsoft.Extensions.Logging.ILogger<SharedKernel.ChangeSignals.ChangeSignalHub!>! logger, int subscriberQueueCapacity = 64, int signalHistoryCapacity = 1024) -> void
+SharedKernel.ChangeSignals.ChangeSignalHub.ChangedSince(long position, System.Collections.Generic.IReadOnlyCollection<SharedKernel.ChangeSignals.ChangeTopic!>! topics) -> bool
 SharedKernel.ChangeSignals.ChangeSignalHub.Channels.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 SharedKernel.ChangeSignals.ChangeSignalHub.Dispose() -> void
 SharedKernel.ChangeSignals.ChangeSignalHub.DisposeAsync() -> System.Threading.Tasks.ValueTask
@@ -21,8 +22,10 @@ SharedKernel.ChangeSignals.ChangeTopic.Channel.get -> string!
 SharedKernel.ChangeSignals.ChangeTopic.Equals(SharedKernel.ChangeSignals.ChangeTopic? other) -> bool
 SharedKernel.ChangeSignals.ChangeTopic.Key.get -> string?
 SharedKernel.ChangeSignals.IChangeSignals
+SharedKernel.ChangeSignals.IChangeSignals.ChangedSince(long position, System.Collections.Generic.IReadOnlyCollection<SharedKernel.ChangeSignals.ChangeTopic!>! topics) -> bool
 SharedKernel.ChangeSignals.IChangeSignals.Position.get -> long
 SharedKernel.ChangeSignals.IChangeSignals.Subscribe(System.Collections.Generic.IReadOnlyCollection<SharedKernel.ChangeSignals.ChangeTopic!>! topics, System.Func<SharedKernel.ChangeSignals.ChangeSignal!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! handler) -> System.IDisposable!
+const SharedKernel.ChangeSignals.ChangeSignalHub.DefaultSignalHistoryCapacity = 1024 -> int
 const SharedKernel.ChangeSignals.ChangeSignalHub.DefaultSubscriberQueueCapacity = 64 -> int
 override SharedKernel.ChangeSignals.ChangeSignal.Equals(object? obj) -> bool
 override SharedKernel.ChangeSignals.ChangeSignal.GetHashCode() -> int
@@ -34,7 +37,7 @@ static SharedKernel.ChangeSignals.ChangeSignal.CatchUp.get -> SharedKernel.Chang
 static SharedKernel.ChangeSignals.ChangeSignal.Changed(SharedKernel.ChangeSignals.ChangeTopic! topic) -> SharedKernel.ChangeSignals.ChangeSignal!
 static SharedKernel.ChangeSignals.ChangeSignal.operator !=(SharedKernel.ChangeSignals.ChangeSignal? left, SharedKernel.ChangeSignals.ChangeSignal? right) -> bool
 static SharedKernel.ChangeSignals.ChangeSignal.operator ==(SharedKernel.ChangeSignals.ChangeSignal? left, SharedKernel.ChangeSignals.ChangeSignal? right) -> bool
-static SharedKernel.ChangeSignals.ChangeSignalServiceCollectionExtensions.AddChangeSignalHub(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Collections.Generic.IEnumerable<string!>! channels, int subscriberQueueCapacity = 64) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static SharedKernel.ChangeSignals.ChangeSignalServiceCollectionExtensions.AddInMemoryChangeSignals(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Collections.Generic.IEnumerable<string!>! channels, int subscriberQueueCapacity = 64) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.ChangeSignals.ChangeSignalServiceCollectionExtensions.AddChangeSignalHub(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Collections.Generic.IEnumerable<string!>! channels, int subscriberQueueCapacity = 64, int signalHistoryCapacity = 1024) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.ChangeSignals.ChangeSignalServiceCollectionExtensions.AddInMemoryChangeSignals(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Collections.Generic.IEnumerable<string!>! channels, int subscriberQueueCapacity = 64, int signalHistoryCapacity = 1024) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static SharedKernel.ChangeSignals.ChangeTopic.operator !=(SharedKernel.ChangeSignals.ChangeTopic? left, SharedKernel.ChangeSignals.ChangeTopic? right) -> bool
 static SharedKernel.ChangeSignals.ChangeTopic.operator ==(SharedKernel.ChangeSignals.ChangeTopic? left, SharedKernel.ChangeSignals.ChangeTopic? right) -> bool

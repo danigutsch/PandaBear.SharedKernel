@@ -8,7 +8,8 @@ Change signals tell a page or a worker that data changed, so it loads the data a
 
 ## What it provides
 
-- `IChangeSignals`: subscribe a handler to one or more topics, and read a `Position` that grows with every signal.
+- `IChangeSignals`: subscribe a handler to one or more topics, read a `Position` that grows with every signal, and ask
+  with `ChangedSince` whether something of your topics was signaled after a position.
 - `ChangeTopic`: a channel and an optional key. `ChangeSignal`: the change of one topic, or a catch-up.
 - `ChangeSignalHub`: delivers signals to the subscribers of one process. It is the in-memory implementation, and the
   building block that a provider package feeds.
@@ -41,8 +42,35 @@ everything again. A subscriber receives one in two cases:
 - The source says so, with `ChangeSignalHub.PublishCatchUp()`. A provider does this each time it connected.
 - The subscriber's own queue overflowed, as described below.
 
-Signals are hints. Code that must never show stale data loads when it starts, loads again on every catch-up, and compares
-`Position` around its own queries: read it before a query, and when it differs later, something was signaled since.
+Signals are hints. Code that must never show stale data loads when it starts, loads again on every catch-up, and checks
+its position around its own queries, as the next section describes.
+
+## Checking for staleness
+
+A page that queries first and subscribes later can miss a change in between. It reads `Position` before the query and
+asks afterwards, once it is subscribed:
+
+```csharp
+var position = signals.Position;
+var run = await runs.Find(runId, ct);
+// ... later, after subscribing:
+if (signals.ChangedSince(position, [new ChangeTopic("runs", runId)]))
+{
+    // Load again.
+}
+```
+
+- `Position` counts the signals of every channel and key, so on a busy host it moves all the time. `ChangedSince` answers
+  for the given topics only, with the matching rules of delivery: a change on another channel or of another key does not
+  count, a change without a key counts for every key of its channel, and a catch-up counts for everything.
+- The hub remembers the topics of its newest signals (`ChangeSignalHub.DefaultSignalHistoryCapacity`, 1024, unless the
+  host sets another number), in a fixed amount of memory. When signals after the position are already forgotten, the
+  answer is `true`: one of them may have concerned the topics.
+- A position that is not behind `Position` gives `false`. A negative position, no topic, or a channel the host did not
+  configure throws, as in `Subscribe`.
+- A position means something only in the process and to the hub instance that gave it. When several instances of a host
+  serve one user, the code that reads the position and the code that checks it must run in the same instance. Otherwise
+  skip the check and rely on signals and a periodic reload.
 
 ## Subscribing
 
@@ -90,7 +118,7 @@ also waits until each handler returned. After that, `Publish` and `PublishCatchU
 
 A provider package that receives notices from a database or a broker needs no access to internals:
 
-1. Register the hub with `services.AddChangeSignalHub(channels, subscriberQueueCapacity)`. It refuses a second
+1. Register the hub with `services.AddChangeSignalHub(channels, subscriberQueueCapacity, signalHistoryCapacity)`. It refuses a second
    registration of change signals, whichever method made the first.
 2. Resolve `ChangeSignalHub` in the listener. `Channels` lists the channels to listen on.
 3. Call `Publish(new ChangeTopic(channel, key))` for each notice, with a `null` key when the notice names none, and

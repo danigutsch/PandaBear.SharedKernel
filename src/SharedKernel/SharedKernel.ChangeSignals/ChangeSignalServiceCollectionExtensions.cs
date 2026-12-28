@@ -12,16 +12,18 @@ public static class ChangeSignalServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="channels">The channels the host serves, compared ordinally; at least one.</param>
     /// <param name="subscriberQueueCapacity">How many signals wait for the handler of one subscriber before they become one catch-up.</param>
+    /// <param name="signalHistoryCapacity">How many of the newest signals the hub remembers for <see cref="IChangeSignals.ChangedSince"/>.</param>
     /// <returns>The same service collection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="channels"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channels"/> is empty or holds a blank channel.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> is less than one.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> or <paramref name="signalHistoryCapacity"/> is less than one.</exception>
     /// <exception cref="InvalidOperationException">Change signals are already registered.</exception>
     public static IServiceCollection AddInMemoryChangeSignals(
         this IServiceCollection services,
         IEnumerable<string> channels,
-        int subscriberQueueCapacity = ChangeSignalHub.DefaultSubscriberQueueCapacity)
-        => services.AddChangeSignalHub(channels, subscriberQueueCapacity);
+        int subscriberQueueCapacity = ChangeSignalHub.DefaultSubscriberQueueCapacity,
+        int signalHistoryCapacity = ChangeSignalHub.DefaultSignalHistoryCapacity)
+        => services.AddChangeSignalHub(channels, subscriberQueueCapacity, signalHistoryCapacity);
 
     /// <summary>Registers one <see cref="ChangeSignalHub"/> as itself and as <see cref="IChangeSignals"/>, for a provider package that feeds it.</summary>
     /// <remarks>
@@ -31,15 +33,17 @@ public static class ChangeSignalServiceCollectionExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="channels">The channels the host serves, compared ordinally; at least one.</param>
     /// <param name="subscriberQueueCapacity">How many signals wait for the handler of one subscriber before they become one catch-up.</param>
+    /// <param name="signalHistoryCapacity">How many of the newest signals the hub remembers for <see cref="IChangeSignals.ChangedSince"/>.</param>
     /// <returns>The same service collection.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="channels"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channels"/> is empty or holds a blank channel.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> is less than one.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> or <paramref name="signalHistoryCapacity"/> is less than one.</exception>
     /// <exception cref="InvalidOperationException">Change signals are already registered.</exception>
     public static IServiceCollection AddChangeSignalHub(
         this IServiceCollection services,
         IEnumerable<string> channels,
-        int subscriberQueueCapacity = ChangeSignalHub.DefaultSubscriberQueueCapacity)
+        int subscriberQueueCapacity = ChangeSignalHub.DefaultSubscriberQueueCapacity,
+        int signalHistoryCapacity = ChangeSignalHub.DefaultSignalHistoryCapacity)
     {
         ArgumentNullException.ThrowIfNull(services);
 
@@ -48,12 +52,13 @@ public static class ChangeSignalServiceCollectionExtensions
             throw new InvalidOperationException("Change signals are already registered.");
         }
 
-        var configured = ChangeSignalHub.Checked(channels, subscriberQueueCapacity);
+        var configured = ChangeSignalHub.Checked(channels, subscriberQueueCapacity, signalHistoryCapacity);
 
         services.AddSingleton(provider => new ChangeSignalHub(
             configured,
             provider.GetService<ILogger<ChangeSignalHub>>() ?? NullLogger<ChangeSignalHub>.Instance,
-            subscriberQueueCapacity));
+            subscriberQueueCapacity,
+            signalHistoryCapacity));
         services.AddSingleton<IChangeSignals>(static provider => provider.GetRequiredService<ChangeSignalHub>());
         return services;
     }

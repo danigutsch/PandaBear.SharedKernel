@@ -17,7 +17,11 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
     /// <summary>How many signals wait for the handler of one subscriber before they become one catch-up, unless the host sets another number.</summary>
     public const int DefaultSubscriberQueueCapacity = 64;
 
+    /// <summary>How many signals the hub remembers for <see cref="ChangedSince"/>, unless the host sets another number.</summary>
+    public const int DefaultSignalHistoryCapacity = 1024;
+
     private readonly FrozenSet<string> channels;
+    private readonly ChangeTopic?[] history;
     private readonly ILogger<ChangeSignalHub> logger;
     private readonly int subscriberQueueCapacity;
     private readonly Lock gate = new();
@@ -32,12 +36,18 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
     /// <param name="subscriberQueueCapacity">How many signals wait for the handler of one subscriber before they become one catch-up.</param>
     /// <exception cref="ArgumentNullException"><paramref name="channels"/> or <paramref name="logger"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channels"/> is empty or holds a blank channel.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> is less than one.</exception>
-    public ChangeSignalHub(IEnumerable<string> channels, ILogger<ChangeSignalHub> logger, int subscriberQueueCapacity = DefaultSubscriberQueueCapacity)
+    /// <param name="signalHistoryCapacity">How many of the newest signals the hub remembers for <see cref="ChangedSince"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> or <paramref name="signalHistoryCapacity"/> is less than one.</exception>
+    public ChangeSignalHub(
+        IEnumerable<string> channels,
+        ILogger<ChangeSignalHub> logger,
+        int subscriberQueueCapacity = DefaultSubscriberQueueCapacity,
+        int signalHistoryCapacity = DefaultSignalHistoryCapacity)
     {
         ArgumentNullException.ThrowIfNull(logger);
 
-        this.channels = Checked(channels, subscriberQueueCapacity);
+        this.channels = Checked(channels, subscriberQueueCapacity, signalHistoryCapacity);
+        history = new ChangeTopic?[signalHistoryCapacity];
         this.logger = logger;
         this.subscriberQueueCapacity = subscriberQueueCapacity;
     }
@@ -49,25 +59,39 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
     public long Position => Interlocked.Read(ref position);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The hub remembers the topics of its newest signals, <see cref="DefaultSignalHistoryCapacity"/> unless the host set
+    /// another number. A disposed hub still answers for the signals it received.
+    /// </remarks>
+    public bool ChangedSince(long position, IReadOnlyCollection<ChangeTopic> topics)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(position);
+        var read = CheckedTopics(topics);
+
+        lock (gate)
+        {
+            if (this.position - position > history.Length)
+            {
+                return true;
+            }
+
+            for (var later = position + 1; later <= this.position; later++)
+            {
+                if (Concerns(read, history[(later - 1) % history.Length]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
     public IDisposable Subscribe(IReadOnlyCollection<ChangeTopic> topics, Func<ChangeSignal, CancellationToken, ValueTask> handler)
     {
-        ArgumentNullException.ThrowIfNull(topics);
         ArgumentNullException.ThrowIfNull(handler);
-
-        ChangeTopic[] subscribed = [.. topics];
-        if (subscribed.Length == 0)
-        {
-            throw new ArgumentException("A subscription needs at least one topic.", nameof(topics));
-        }
-
-        foreach (var topic in subscribed)
-        {
-            ArgumentNullException.ThrowIfNull(topic, nameof(topics));
-            if (!channels.Contains(topic.Channel))
-            {
-                throw new ArgumentException($"The channel '{topic.Channel}' is not configured for change signals.", nameof(topics));
-            }
-        }
+        var subscribed = CheckedTopics(topics);
 
         lock (gate)
         {
@@ -112,17 +136,19 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
     public async ValueTask DisposeAsync()
         => await Task.WhenAll(End()).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
-    /// <summary>Checks the channels and the queue capacity of a hub.</summary>
+    /// <summary>Checks the channels and the capacities of a hub.</summary>
     /// <param name="channels">The channels the host serves.</param>
     /// <param name="subscriberQueueCapacity">The queue capacity of each subscriber.</param>
+    /// <param name="signalHistoryCapacity">How many signals the hub remembers.</param>
     /// <returns>The distinct channels.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="channels"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="channels"/> is empty or holds a blank channel.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> is less than one.</exception>
-    internal static FrozenSet<string> Checked(IEnumerable<string> channels, int subscriberQueueCapacity)
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="subscriberQueueCapacity"/> or <paramref name="signalHistoryCapacity"/> is less than one.</exception>
+    internal static FrozenSet<string> Checked(IEnumerable<string> channels, int subscriberQueueCapacity, int signalHistoryCapacity)
     {
         ArgumentNullException.ThrowIfNull(channels);
         ArgumentOutOfRangeException.ThrowIfLessThan(subscriberQueueCapacity, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(signalHistoryCapacity, 1);
 
         var set = channels.ToFrozenSet(StringComparer.Ordinal);
         if (set.Count == 0)
@@ -138,6 +164,46 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
         return set;
     }
 
+    private static bool Concerns(ChangeTopic[] read, ChangeTopic? changed)
+    {
+        if (changed is null)
+        {
+            return true;
+        }
+
+        foreach (var topic in read)
+        {
+            if (topic.Covers(changed))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private ChangeTopic[] CheckedTopics(IReadOnlyCollection<ChangeTopic> topics)
+    {
+        ArgumentNullException.ThrowIfNull(topics);
+
+        ChangeTopic[] checkedTopics = [.. topics];
+        if (checkedTopics.Length == 0)
+        {
+            throw new ArgumentException("At least one topic is required.", nameof(topics));
+        }
+
+        foreach (var topic in checkedTopics)
+        {
+            ArgumentNullException.ThrowIfNull(topic, nameof(topics));
+            if (!channels.Contains(topic.Channel))
+            {
+                throw new ArgumentException($"The channel '{topic.Channel}' is not configured for change signals.", nameof(topics));
+            }
+        }
+
+        return checkedTopics;
+    }
+
     private void Receive(ChangeSignal signal)
     {
         ChangeSubscription[] current;
@@ -148,6 +214,7 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
                 return;
             }
 
+            history[position % history.Length] = signal.Topic;
             position++;
             current = subscriptions;
         }

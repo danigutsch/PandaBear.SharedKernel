@@ -9,8 +9,8 @@ internal sealed class HubScenario : IAsyncDisposable
     /// <summary>A second channel the hub is configured with.</summary>
     public const string Jobs = "jobs";
 
-    private HubScenario(int subscriberQueueCapacity)
-        => Hub = new ChangeSignalHub([Runs, Jobs], Logger, subscriberQueueCapacity);
+    private HubScenario(int subscriberQueueCapacity, int signalHistoryCapacity = ChangeSignalHub.DefaultSignalHistoryCapacity)
+        => Hub = new ChangeSignalHub([Runs, Jobs], Logger, subscriberQueueCapacity, signalHistoryCapacity);
 
     /// <summary>Gets the hub under test.</summary>
     public ChangeSignalHub Hub { get; }
@@ -32,6 +32,11 @@ internal sealed class HubScenario : IAsyncDisposable
     /// <param name="capacity">The queue capacity of each subscriber.</param>
     /// <returns>The scenario.</returns>
     public static HubScenario WithQueueCapacity(int capacity) => new(capacity);
+
+    /// <summary>A hub that remembers the topics of at most <paramref name="capacity"/> signals.</summary>
+    /// <param name="capacity">How many signals the hub remembers.</param>
+    /// <returns>The scenario.</returns>
+    public static HubScenario WithHistoryCapacity(int capacity) => new(ChangeSignalHub.DefaultSubscriberQueueCapacity, capacity);
 
     /// <summary>A change of one run.</summary>
     /// <param name="key">The key of the run.</param>
