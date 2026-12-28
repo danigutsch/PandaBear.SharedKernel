@@ -329,6 +329,31 @@ it from a `schedule` and a `workflow_dispatch` trigger, and run one config local
 | `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins before the run, for a repository that restores SharedKernel packages from it, and run the tool built from the pinned revision. Set `source-ref` to that revision. |
 | `timeout-minutes` | `30` | Time limit of the job. |
 
+## Secret scan
+
+`secret-scan-reusable.yml` scans the calling repository with the reviewed Gitleaks binary of the `setup-security-scanner` action.
+Job `secret-scan` (`contents: read`) checks out the head commit of the event with its whole history, beside the tool source and not
+around it, so only the files of the caller are scanned. It runs two scans:
+
+- `repo security scan` verifies the [security baseline](../security-baseline.md) and scans the current files. Its SARIF report is
+  uploaded as the `gitleaks-sarif` artifact.
+- `repo security scan-history` scans commits, so a secret that a later commit removed is still found: the commits of a pull
+  request, the commits of a push, and all fetched history for a `schedule`, `workflow_dispatch` or any other event. The
+  `.gitleaksignore` file and `gitleaks:allow` comments do not apply to it; an exception belongs in the file of `history-config`.
+
+Job `publish-sarif` (`security-events: write`) uploads the report of the current files to code scanning, only for events that run
+trusted code. The caller grants `security-events: write` to the calling job even with `publish-sarif` off: GitHub checks the
+permissions that a called job asks for before it evaluates the condition of the job.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| `runner` | `ubuntu-latest` | Runner label of the jobs. The scanner installer supports Linux x64. |
+| `source-repository`, `source-ref` | empty | Repository tool source, as for PR Metadata. |
+| `category` | `gitleaks` | Code scanning category of the uploaded report. |
+| `publish-sarif` | `true` | Publish the report to code scanning. Turn it off in a repository without code scanning, such as a private repository on a free plan, where the upload is refused. |
+| `scan-history` | `true` | Run the history scan. |
+| `history-config` | empty | Gitleaks configuration file of the history scan, relative to the repository root. A pull request can change this file, so review every change to it. |
+
 ## Validation
 
 Two workflows validate a change. `ci-selection-reusable.yml` runs `dotnet ci resolve-base` and `dotnet ci select` for the event:

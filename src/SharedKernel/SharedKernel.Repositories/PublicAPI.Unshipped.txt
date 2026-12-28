@@ -898,3 +898,56 @@ static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool a
 SharedKernel.Repositories.SigningKeyProvisioner
 const SharedKernel.Repositories.SigningKeyProvisioner.DefaultComment = "agent-signing" -> string!
 static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.RepositoryEcosystem
+SharedKernel.Repositories.RepositoryEcosystem.Id.get -> string!
+override SharedKernel.Repositories.RepositoryEcosystem.ToString() -> string!
+static SharedKernel.Repositories.RepositoryEcosystem.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
+static SharedKernel.Repositories.RepositoryEcosystem.Detect(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
+static SharedKernel.Repositories.RepositoryEcosystem.TryParse(string? text, out SharedKernel.Repositories.RepositoryEcosystem? ecosystem) -> bool
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Dotnet -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Go -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Npm -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Python -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Rust -> SharedKernel.Repositories.RepositoryEcosystem!
+SharedKernel.Repositories.AgentConfiguration.Ecosystems.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.AgentConfiguration.Ecosystems.init -> void
+SharedKernel.Repositories.AgentConfiguration.RestoreHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.AgentConfiguration.RestoreHosts.init -> void
+SharedKernel.Repositories.AgentConfiguration.RiskClasses(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.AgentConfiguration.RiskPaths.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.AgentConfiguration.RiskPaths.init -> void
+SharedKernel.Repositories.AgentConfiguration.Scans.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AgentScan!>!
+SharedKernel.Repositories.AgentConfiguration.Scans.init -> void
+SharedKernel.Repositories.AgentConfiguration.Skills.get -> SharedKernel.Repositories.AgentSkillSettings!
+SharedKernel.Repositories.AgentConfiguration.Skills.init -> void
+SharedKernel.Repositories.AgentScan
+SharedKernel.Repositories.AgentScan.<Clone>$() -> SharedKernel.Repositories.AgentScan!
+SharedKernel.Repositories.AgentScan.AgentScan(string! Name, System.Collections.Generic.IReadOnlyList<string!>! Command, string! Sarif) -> void
+SharedKernel.Repositories.AgentScan.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.AgentScan.Command.init -> void
+SharedKernel.Repositories.AgentScan.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! Command, out string! Sarif) -> void
+SharedKernel.Repositories.AgentScan.Equals(SharedKernel.Repositories.AgentScan? other) -> bool
+SharedKernel.Repositories.AgentScan.Name.get -> string!
+SharedKernel.Repositories.AgentScan.Name.init -> void
+SharedKernel.Repositories.AgentScan.Sarif.get -> string!
+SharedKernel.Repositories.AgentScan.Sarif.init -> void
+SharedKernel.Repositories.AgentSkillSettings
+SharedKernel.Repositories.AgentSkillSettings.<Clone>$() -> SharedKernel.Repositories.AgentSkillSettings!
+SharedKernel.Repositories.AgentSkillSettings.AgentSkillSettings(System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
+SharedKernel.Repositories.AgentSkillSettings.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Disabled) -> void
+SharedKernel.Repositories.AgentSkillSettings.Disabled.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Repositories.AgentSkillSettings.Disabled.init -> void
+SharedKernel.Repositories.AgentSkillSettings.Equals(SharedKernel.Repositories.AgentSkillSettings? other) -> bool
+SharedKernel.Repositories.RepositoryGlob
+override SharedKernel.Repositories.AgentScan.Equals(object? obj) -> bool
+override SharedKernel.Repositories.AgentScan.GetHashCode() -> int
+override SharedKernel.Repositories.AgentScan.ToString() -> string!
+override SharedKernel.Repositories.AgentSkillSettings.Equals(object? obj) -> bool
+override SharedKernel.Repositories.AgentSkillSettings.GetHashCode() -> int
+override SharedKernel.Repositories.AgentSkillSettings.ToString() -> string!
+static SharedKernel.Repositories.AgentScan.operator !=(SharedKernel.Repositories.AgentScan? left, SharedKernel.Repositories.AgentScan? right) -> bool
+static SharedKernel.Repositories.AgentScan.operator ==(SharedKernel.Repositories.AgentScan? left, SharedKernel.Repositories.AgentScan? right) -> bool
+static SharedKernel.Repositories.AgentSkillSettings.operator !=(SharedKernel.Repositories.AgentSkillSettings? left, SharedKernel.Repositories.AgentSkillSettings? right) -> bool
+static SharedKernel.Repositories.AgentSkillSettings.operator ==(SharedKernel.Repositories.AgentSkillSettings? left, SharedKernel.Repositories.AgentSkillSettings? right) -> bool
+static SharedKernel.Repositories.RepositoryGlob.IsMatch(string! pattern, string! path) -> bool
+static SharedKernel.Repositories.RepositoryGlob.IsValid(string? pattern) -> bool
