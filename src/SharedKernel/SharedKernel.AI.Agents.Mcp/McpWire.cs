@@ -1,13 +1,16 @@
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SharedKernel.Sandbox.Containers;
 
 namespace SharedKernel.AI.Agents.Mcp;
 
 /// <summary>Turns settings into a transport of the protocol, and an answer of the protocol into text.</summary>
 internal static class McpWire
 {
-    /// <summary>Creates the transport to a server: its standard streams for a command, HTTP for an address.</summary>
-    public static IClientTransport TransportTo(McpServerSettings settings) =>
+    /// <summary>Creates the transport to a server: its standard streams for a command or a container, HTTP for an address.</summary>
+    /// <param name="settings">How to reach the server.</param>
+    /// <param name="proxy">The proxy for the hosts of its container, or <see langword="null"/>.</param>
+    public static IClientTransport TransportTo(McpServerSettings settings, HostListProxy? proxy = null) =>
         settings.Address is { } address
         ? new HttpClientTransport(new HttpClientTransportOptions
         {
@@ -16,14 +19,19 @@ internal static class McpWire
             ConnectionTimeout = settings.TimeLimit,
             AdditionalHeaders = settings.Authorization is null ? null : new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = settings.Authorization },
         })
-        : new StdioClientTransport(new StdioClientTransportOptions
-        {
-            Command = settings.Command[0],
-            Arguments = [.. settings.Command.Skip(1)],
-            Name = settings.Name,
-            InheritEnvironmentVariables = false,
-            EnvironmentVariables = settings.Environment.ToDictionary(static variable => variable.Key, static variable => (string?)variable.Value, StringComparer.Ordinal),
-        });
+        : new StdioClientTransport(ProcessOf(settings, proxy));
+
+    /// <summary>Returns the process of a local server: its command, or the program that runs its container.</summary>
+    /// <param name="settings">How to reach the server.</param>
+    /// <param name="proxy">The proxy for the hosts of its container, or <see langword="null"/>.</param>
+    public static StdioClientTransportOptions ProcessOf(McpServerSettings settings, HostListProxy? proxy) => new()
+    {
+        Command = settings.Container is null ? settings.Command[0] : McpContainer.Program,
+        Arguments = settings.Container is { } container ? [.. container.Arguments(proxy)] : [.. settings.Command.Skip(1)],
+        Name = settings.Name,
+        InheritEnvironmentVariables = false,
+        EnvironmentVariables = settings.Environment.ToDictionary(static variable => variable.Key, static variable => (string?)variable.Value, StringComparer.Ordinal),
+    };
 
     /// <summary>Returns the text of an answer. Content that is not text is left out and named.</summary>
     public static string TextOf(CallToolResult result)

@@ -113,3 +113,28 @@ static SharedKernel.AI.Agents.Mcp.McpToolSelection.operator ==(SharedKernel.AI.A
 static SharedKernel.AI.Agents.Mcp.McpToolStatus.operator !=(SharedKernel.AI.Agents.Mcp.McpToolStatus? left, SharedKernel.AI.Agents.Mcp.McpToolStatus? right) -> bool
 static SharedKernel.AI.Agents.Mcp.McpToolStatus.operator ==(SharedKernel.AI.Agents.Mcp.McpToolStatus? left, SharedKernel.AI.Agents.Mcp.McpToolStatus? right) -> bool
 static SharedKernel.AI.Agents.Mcp.McpTools.Select(System.Collections.Generic.IEnumerable<SharedKernel.AI.Agents.Mcp.McpTool!>! tools, System.Collections.Generic.IEnumerable<SharedKernel.AI.Agents.Mcp.McpToolGrant!>! grants, bool readOnly) -> SharedKernel.AI.Agents.Mcp.McpToolSelection!
+SharedKernel.AI.Agents.Mcp.McpConnection.Denials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Sandbox.Containers.SandboxDenial!>!
+SharedKernel.AI.Agents.Mcp.McpContainer
+SharedKernel.AI.Agents.Mcp.McpContainer.<Clone>$() -> SharedKernel.AI.Agents.Mcp.McpContainer!
+SharedKernel.AI.Agents.Mcp.McpContainer.Command.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Agents.Mcp.McpContainer.Command.init -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.Deconstruct(out string! Image) -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.Equals(SharedKernel.AI.Agents.Mcp.McpContainer? other) -> bool
+SharedKernel.AI.Agents.Mcp.McpContainer.Hosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.AI.Agents.Mcp.McpContainer.Hosts.init -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.Image.get -> string!
+SharedKernel.AI.Agents.Mcp.McpContainer.Image.init -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.McpContainer(string! Image) -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.Memory.get -> long
+SharedKernel.AI.Agents.Mcp.McpContainer.Memory.init -> void
+SharedKernel.AI.Agents.Mcp.McpContainer.Problem() -> string?
+SharedKernel.AI.Agents.Mcp.McpContainer.Processes.get -> int
+SharedKernel.AI.Agents.Mcp.McpContainer.Processes.init -> void
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Container.get -> SharedKernel.AI.Agents.Mcp.McpContainer?
+SharedKernel.AI.Agents.Mcp.McpServerSettings.Container.init -> void
+const SharedKernel.AI.Agents.Mcp.McpContainer.Program = "podman" -> string!
+override SharedKernel.AI.Agents.Mcp.McpContainer.GetHashCode() -> int
+override SharedKernel.AI.Agents.Mcp.McpContainer.ToString() -> string!
+override SharedKernel.AI.Agents.Mcp.McpContainer.Equals(object? obj) -> bool
+static SharedKernel.AI.Agents.Mcp.McpContainer.operator !=(SharedKernel.AI.Agents.Mcp.McpContainer? left, SharedKernel.AI.Agents.Mcp.McpContainer? right) -> bool
+static SharedKernel.AI.Agents.Mcp.McpContainer.operator ==(SharedKernel.AI.Agents.Mcp.McpContainer? left, SharedKernel.AI.Agents.Mcp.McpContainer? right) -> bool

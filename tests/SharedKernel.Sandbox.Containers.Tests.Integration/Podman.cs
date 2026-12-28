@@ -13,6 +13,13 @@ internal static class Podman
     /// <summary>Gets a value indicating whether it is installed.</summary>
     public static bool IsAvailable => HostCapabilities.Require("podman", OperatingSystem.IsLinux() && PathExecutableResolver.Default.Find("podman") is not null, MissingReason);
 
+    /// <summary>Runs Podman with the given arguments and returns what it wrote.</summary>
+    public static async Task<string> Run(IReadOnlyList<string> arguments, CancellationToken ct)
+    {
+        var output = await new BoundedProcessRunner().Run(new ProcessStartInfo(PathExecutableResolver.Default.Resolve("podman"), arguments), null, ct);
+        return output.StandardOutput;
+    }
+
     /// <summary>Returns the commands of all containers, running or not.</summary>
     public static async Task<string> Containers(CancellationToken ct)
     {

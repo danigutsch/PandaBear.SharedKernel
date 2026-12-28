@@ -5,7 +5,8 @@ namespace SharedKernel.Sandbox.Containers.Tests.Integration;
 /// <summary>A sandbox with its own workspace and home directory.</summary>
 internal sealed class Box : IDisposable
 {
-    private const string Image = "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028";
+    /// <summary>The image of every command.</summary>
+    public const string Image = "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028";
     private readonly TemporaryDirectory _directory = new();
 
     /// <summary>Creates the directories.</summary>

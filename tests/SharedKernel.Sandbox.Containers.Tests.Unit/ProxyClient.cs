@@ -52,9 +52,15 @@ internal sealed class ProxyClient : IDisposable
     public static async Task<string> Send(RestoreProxy proxy, string request, string afterwards = "")
     {
         ArgumentNullException.ThrowIfNull(proxy);
+        return await Send(proxy.Port, request, afterwards);
+    }
+
+    /// <summary>Sends text to the proxy on a port of the loopback and returns everything that comes back until the proxy closes the connection.</summary>
+    public static async Task<string> Send(int port, string request, string afterwards = "")
+    {
         var ct = TestContext.Current.CancellationToken;
         using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, proxy.Port, ct);
+        await client.ConnectAsync(IPAddress.Loopback, port, ct);
         var stream = client.GetStream();
         await stream.WriteAsync(Encoding.ASCII.GetBytes(request + afterwards), ct);
         using var reader = new StreamReader(stream, Encoding.ASCII);

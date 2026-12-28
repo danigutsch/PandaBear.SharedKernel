@@ -37,7 +37,7 @@ internal static partial class PodmanArguments
             SandboxAccess.Isolated => ("none", "O"),
 
             // WHY: No interface but the loopback, and one of its ports leads to the proxy on this machine. So no name resolves and no address is reachable, except through the proxy.
-            SandboxAccess.Restore when proxyPort is > 0 and <= 65535 => (string.Create(CultureInfo.InvariantCulture, $"pasta:--splice-only,-T,{proxyPort}"), "rw"),
+            SandboxAccess.Restore when proxyPort is > 0 and <= 65535 and var port => (ProxyNetwork(port), "rw"),
             SandboxAccess.Restore => throw new ArgumentException("A restore command needs the port of its proxy.", nameof(proxyPort)),
 
             // WHY: Named, because the settings of the machine can make the network of the host the default. The gateway must not lead to its loopback.
@@ -56,10 +56,25 @@ internal static partial class PodmanArguments
             $"--network={network}", $"--volume={command.Workspace}:{SandboxCommand.WorkspacePath}:rw", $"--workdir={SandboxCommand.WorkspacePath}", $"--volume={command.Home}:{HomeDirectory}:{home}",
             .. command.Assets is { } assets ? [$"--volume={assets}:{SandboxCommand.AssetsPath}:ro"] : Array.Empty<string>(),
             $"--env={HomeVariable}={HomeDirectory}", .. command.Variables.Select(static variable => $"--env={variable.Key}={variable.Value}"),
-            .. command.Access is SandboxAccess.Restore ? ProxyVariables.Select(variable => string.Create(CultureInfo.InvariantCulture, $"--env={variable}=http://127.0.0.1:{proxyPort}")) : [],
+            .. command.Access is SandboxAccess.Restore && proxyPort is { } proxy ? VariablesOfProxy(proxy).Select(static variable => $"--env={variable.Key}={variable.Value}") : [],
             "--entrypoint=", command.Image, .. command.Arguments,
         ];
     }
+
+    /// <summary>Returns the network of a container that reaches one port of the loopback of this machine and nothing else.</summary>
+    public static string ProxyNetwork(int proxyPort) => string.Create(CultureInfo.InvariantCulture, $"pasta:--splice-only,-T,{proxyPort}");
+
+    /// <summary>Returns the variables that lead the programs in a container to the proxy on a port of its loopback.</summary>
+    public static IReadOnlyDictionary<string, string> VariablesOfProxy(int proxyPort) =>
+        ProxyVariables.ToDictionary(static variable => variable, _ => string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{proxyPort}"), StringComparer.Ordinal);
+
+    /// <summary>Returns whether a text is a DNS name that a proxy can have on its list.</summary>
+    public static bool IsHostName(string host) => host.Length <= 253 && DnsName().IsMatch(host);
+
+    /// <summary>Checks that every host to reach is a DNS name.</summary>
+    /// <exception cref="ArgumentException">One is not.</exception>
+    public static void CheckHosts(IEnumerable<string> hosts, string parameter) =>
+        Require(hosts.All(IsHostName), "A host to reach is a DNS name such as api.example.org, not an address, and without a port or a wildcard.", parameter);
 
     /// <summary>Checks that an image is pinned by a digest.</summary>
     /// <exception cref="ArgumentException">It is not.</exception>
@@ -70,7 +85,7 @@ internal static partial class PodmanArguments
     {
         CheckImage(command.Image);
         Require(command.Access is SandboxAccess.Restore || command.RestoreHosts.Count == 0, "Only a restore command can have hosts to reach.", nameof(command));
-        Require(command.RestoreHosts.All(IsHostName), "A host to reach is a DNS name such as api.example.org, not an address, and without a port or a wildcard.", nameof(command));
+        CheckHosts(command.RestoreHosts, nameof(command));
         Require(command.Access is not SandboxAccess.Restore || !command.Variables.Keys.Any(static name => ProxyVariables.Contains(name, StringComparer.OrdinalIgnoreCase)), "A restore command cannot set the variables of the proxy.", nameof(command));
         Require(command.Arguments.Count > 0 && !string.IsNullOrWhiteSpace(command.Arguments[0]), "The command needs a program.", nameof(command));
         Require(!command.Arguments.Concat(command.Variables.Values).Any(static text => text.Contains('\0', StringComparison.Ordinal)), "Arguments and variables must not have null characters.", nameof(command));
@@ -79,8 +94,6 @@ internal static partial class PodmanArguments
         var limits = command.Limits;
         Require(limits is { Memory: > 0, Processes: > 0, Output: > 0 and <= MostOutput, Disk: > 0, FreeDisk: >= 0 } && limits.Time > TimeSpan.Zero && limits.Time <= MostTime, "Every limit must be positive, the free disk space at least zero, the time at most a day, and the output at most 16 MiB.", nameof(command));
     }
-
-    private static bool IsHostName(string host) => host.Length <= 253 && DnsName().IsMatch(host);
 
     private static bool IsPlainDirectory(string path) =>
         path is ['/', ..] && path.Trim('/').Length > 0 && !path.Split('/').Contains("..") && !path.Any(static character => character is ':' or '\\' || char.IsControl(character));

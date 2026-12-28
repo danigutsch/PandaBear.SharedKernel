@@ -114,3 +114,11 @@ static SharedKernel.Sandbox.Containers.SandboxDenial.operator !=(SharedKernel.Sa
 static SharedKernel.Sandbox.Containers.SandboxDenial.operator ==(SharedKernel.Sandbox.Containers.SandboxDenial? left, SharedKernel.Sandbox.Containers.SandboxDenial? right) -> bool
 SharedKernel.Sandbox.Containers.PublicAddress
 static SharedKernel.Sandbox.Containers.PublicAddress.Is(System.Net.IPAddress! address) -> bool
+SharedKernel.Sandbox.Containers.HostListProxy
+SharedKernel.Sandbox.Containers.HostListProxy.Denials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Sandbox.Containers.SandboxDenial!>!
+SharedKernel.Sandbox.Containers.HostListProxy.DisposeAsync() -> System.Threading.Tasks.ValueTask
+SharedKernel.Sandbox.Containers.HostListProxy.PodmanNetwork.get -> string!
+SharedKernel.Sandbox.Containers.HostListProxy.Port.get -> int
+SharedKernel.Sandbox.Containers.HostListProxy.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static SharedKernel.Sandbox.Containers.HostListProxy.IsHostName(string! host) -> bool
+static SharedKernel.Sandbox.Containers.HostListProxy.Start(System.Collections.Generic.IReadOnlyCollection<string!>! hosts) -> SharedKernel.Sandbox.Containers.HostListProxy!
