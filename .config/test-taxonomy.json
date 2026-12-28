@@ -55,6 +55,7 @@
     {"path":"src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CI/SharedKernel.CI.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.CommandLine.Analyzers/SharedKernel.CommandLine.Analyzers.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -573,6 +574,13 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj","type":"Unit","dependency":"in-process","capabilities":["RevisionCache"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.ChangeSignals.Tests.Unit/SharedKernel.ChangeSignals.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj","type":"Unit","dependency":"in-process","capabilities":["ChangeSignalMatching","ChangeSignalDelivery","ChangeSignalRegistration"],"lane":"library"}
       ]
     },
     {

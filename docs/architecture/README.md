@@ -19,7 +19,7 @@ archive, which is not a project reference.
 
 ```mermaid
 flowchart TB
-    Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>151 projects"]
+    Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>152 projects"]
     Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
     Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>32 projects"]
     Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>7 projects"]
