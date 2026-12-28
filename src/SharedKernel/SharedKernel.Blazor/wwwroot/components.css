@@ -6,25 +6,49 @@
 @layer sharedkernel.base, sharedkernel.components;
 
 @layer sharedkernel.components {
-    :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text) {
+    :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text, .skip-link) {
         --_sk-surface: var(--sk-color-surface, #ffffff);
         --_sk-text: var(--sk-color-text, #1b2440);
         --_sk-muted: var(--sk-color-muted, #56607c);
         --_sk-accent: var(--sk-color-accent, #2456c7);
+        --_sk-on-accent: var(--sk-color-on-accent, #ffffff);
         --_sk-border: var(--sk-color-border, #6b7590);
         --_sk-danger: var(--sk-color-danger, #b3261e);
         --_sk-target: var(--sk-target-size, 2.75rem);
     }
 
     @media (prefers-color-scheme: dark) {
-        :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text) {
+        :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text, .skip-link) {
             --_sk-surface: var(--sk-color-surface, #141b30);
             --_sk-text: var(--sk-color-text, #eaeefa);
             --_sk-muted: var(--sk-color-muted, #a9b4d0);
             --_sk-accent: var(--sk-color-accent, #8fb0ff);
+            --_sk-on-accent: var(--sk-color-on-accent, #10172b);
             --_sk-border: var(--sk-color-border, #8a96b8);
             --_sk-danger: var(--sk-color-danger, #ffa49b);
         }
+    }
+
+    .skip-link {
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-start: 0.5rem;
+        z-index: 1002;
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--_sk-target);
+        padding: 0 1rem;
+        color: var(--_sk-on-accent);
+        background: var(--_sk-accent);
+        border: 2px solid transparent;
+        border-radius: 0.3rem;
+        transform: translateY(-200%);
+    }
+
+    .skip-link:focus {
+        outline: var(--sk-focus-ring, 3px solid var(--_sk-accent));
+        outline-offset: 2px;
+        transform: none;
     }
 
     .required-mark,
@@ -186,6 +210,10 @@
         .toast,
         .confirm-dialog {
             border-color: CanvasText;
+        }
+
+        .skip-link {
+            border-color: LinkText;
         }
 
         .toast--error {

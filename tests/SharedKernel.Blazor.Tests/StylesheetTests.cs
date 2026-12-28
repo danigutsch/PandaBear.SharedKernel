@@ -75,6 +75,25 @@ public sealed class StylesheetTests
     }
 
     [Fact]
+    public void The_component_styles_move_the_skip_link_out_of_sight_and_back_on_focus_at_the_touch_size()
+    {
+        // Act
+        var css = Stylesheets.Read(Stylesheets.Components);
+
+        // Assert
+        var hidden = css.IndexOf("    .skip-link {", StringComparison.Ordinal);
+        var focused = css.IndexOf("    .skip-link:focus {", StringComparison.Ordinal);
+        hidden.ShouldBeGreaterThan(0);
+        focused.ShouldBeGreaterThan(hidden);
+        var rule = css[hidden..focused];
+        rule.ShouldContain("transform: translateY(-200%)", StringComparison.Ordinal);
+        rule.ShouldContain("min-height: var(--_sk-target)", StringComparison.Ordinal);
+        rule.ShouldNotContain("display: none", StringComparison.Ordinal);
+        rule.ShouldNotContain("visibility", StringComparison.Ordinal);
+        css[focused..css.IndexOf('}', focused, StringComparison.Ordinal)].ShouldContain("transform: none", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Nothing_links_a_stylesheet_for_an_app_and_no_component_writes_an_inline_style()
     {
         // Arrange

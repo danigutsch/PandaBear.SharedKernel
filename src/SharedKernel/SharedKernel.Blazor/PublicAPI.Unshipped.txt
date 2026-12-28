@@ -726,3 +726,11 @@ SharedKernel.Blazor.ElapsedAgeTexts.DaysAgoFormat.init -> void
 SharedKernel.Blazor.RecoveryErrorBoundary.Dispose() -> void
 SharedKernel.Blazor.RecoveryErrorBoundary.RecoverOnNavigation.get -> bool
 SharedKernel.Blazor.RecoveryErrorBoundary.RecoverOnNavigation.set -> void
+SharedKernel.Blazor.SkipLink
+SharedKernel.Blazor.SkipLink.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.SkipLink.AdditionalAttributes.set -> void
+SharedKernel.Blazor.SkipLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+SharedKernel.Blazor.SkipLink.ChildContent.set -> void
+SharedKernel.Blazor.SkipLink.SkipLink() -> void
+SharedKernel.Blazor.SkipLink.TargetId.get -> string!
+SharedKernel.Blazor.SkipLink.TargetId.set -> void

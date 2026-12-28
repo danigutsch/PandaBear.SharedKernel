@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, and an image picker over a large library. The components are plain C# classes with no CSS or JavaScript requirement; style them with the `class` attribute they pass through, or link the [opt-in stylesheets](#opt-in-stylesheets) that the package ships.
+Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, an image picker over a large library, and a skip link. The components are plain C# classes with no CSS or JavaScript requirement; style them with the `class` attribute they pass through, or link the [opt-in stylesheets](#opt-in-stylesheets) that the package ships.
 
 ## HTTP failures and server validation
 
@@ -651,13 +651,31 @@ and `Reset` forgets the last one before a new save.
 `ElapsedAge` renders the age between `Timestamp` and the server's `ObservedAt` in a `time` element (`3d 4h 5m`, `2h 15m`), or `ElapsedAgeTexts.Missing`
 when either is missing or the timestamp is later; formats are in `ElapsedAgeTexts`. With `Relative`, the age is written with only its largest unit: `just now` under a minute, then `5 minutes ago`, `3 hours ago` or `4 days ago`. Whole units are counted and never rounded up, and the `datetime` attribute still carries the exact moment. Each unit has a text for one (`MinuteAgo`) and a format for more (`MinutesAgoFormat`), so a language with a different word for one can be written.
 
+## Skip link
+
+`SkipLink` is the link that lets a keyboard user pass the header: render it as the first element of the body, before anything that takes focus,
+and give the main content the target id and `tabindex="-1"`, so that following the link moves focus there and the next Tab continues from the
+content.
+
+```razor
+<SkipLink>Skip to content</SkipLink>
+<header>...</header>
+<main id="main-content" tabindex="-1">...</main>
+```
+
+The child content is the text of the link, so the app writes it in the language of the page. `TargetId` defaults to `main-content`. The `href` is
+the path and query of the current page, without scheme or host, plus `#TargetId`, with `target="_top"`, so a `<base href>` cannot send it to the site
+root. Extra attributes are applied to the link and cannot replace its `href`, `target` or `class`. The class is `skip-link`: `components.css` moves
+the link out of sight until it has focus, then shows it at the top of the page at the touch size with a focus outline. Without that stylesheet
+the link is an ordinary visible link, so an app that links neither stylesheet styles `.skip-link` itself.
+
 ## Opt-in stylesheets
 
 The package ships two stylesheets as static web assets. Nothing links them for you, so an app that does not link them renders as before.
 
 | Stylesheet | Path | Purpose |
 | --- | --- | --- |
-| `components.css` | `_content/PandaBear.SharedKernel.Blazor/components.css` | Styles for the classes that the components of this package render: toasts, the confirmation dialog, the country selector, the image picker, validation messages and help text. |
+| `components.css` | `_content/PandaBear.SharedKernel.Blazor/components.css` | Styles for the classes that the components of this package render: the skip link, toasts, the confirmation dialog, the country selector, the image picker, validation messages and help text. |
 | `admin.css` | `_content/PandaBear.SharedKernel.Blazor/admin.css` | A baseline for an admin page: page and form widths, controls of touch size, a focus ring, `.visually-hidden`, and tables that stack on a narrow screen. |
 
 ```razor
@@ -678,7 +696,7 @@ Theme both through custom properties on `:root`:
 | `--sk-color-band` | `#e9eef7`, `#1f2945` | A background for a band or a notice of your own. |
 | `--sk-color-text` | `#1b2440`, `#eaeefa` | Text. |
 | `--sk-color-muted` | `#56607c`, `#a9b4d0` | Secondary text. |
-| `--sk-color-accent` | `#2456c7`, `#8fb0ff` | Links, the focus ring and `.button--primary`. |
+| `--sk-color-accent` | `#2456c7`, `#8fb0ff` | Links, the focus ring, `.button--primary` and the skip link. |
 | `--sk-color-on-accent` | `#ffffff`, `#10172b` | Text on the accent color. |
 | `--sk-color-border` | `#6b7590`, `#8a96b8` | Borders of controls, table rows, toasts and the dialog. |
 | `--sk-color-danger` | `#b3261e`, `#ffa49b` | Validation messages, the required mark and a destructive confirmation. |

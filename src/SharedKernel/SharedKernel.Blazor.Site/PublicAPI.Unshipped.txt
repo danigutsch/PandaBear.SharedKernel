@@ -366,12 +366,6 @@ SharedKernel.Blazor.Site.SiteNavItem.Href.init -> void
 SharedKernel.Blazor.Site.SiteNavItem.SiteNavItem(string! Text, SharedKernel.Blazor.Site.LinkTarget? Href = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Blazor.Site.SiteNavItem!>? Children = null) -> void
 SharedKernel.Blazor.Site.SiteNavItem.Text.get -> string!
 SharedKernel.Blazor.Site.SiteNavItem.Text.init -> void
-SharedKernel.Blazor.Site.SkipLink
-SharedKernel.Blazor.Site.SkipLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
-SharedKernel.Blazor.Site.SkipLink.ChildContent.set -> void
-SharedKernel.Blazor.Site.SkipLink.SkipLink() -> void
-SharedKernel.Blazor.Site.SkipLink.TargetId.get -> string!
-SharedKernel.Blazor.Site.SkipLink.TargetId.set -> void
 SharedKernel.Blazor.Site.Theming.ColorScheme
 SharedKernel.Blazor.Site.Theming.ColorScheme.Dark = 1 -> SharedKernel.Blazor.Site.Theming.ColorScheme
 SharedKernel.Blazor.Site.Theming.ColorScheme.Light = 0 -> SharedKernel.Blazor.Site.Theming.ColorScheme

@@ -229,8 +229,8 @@ a {
     border: 0;
 }
 
-/* Skip link: hidden until it receives keyboard focus. */
-.site-skip-link {
+/* The skip link of SharedKernel.Blazor: hidden until it receives keyboard focus. */
+.skip-link {
     position: absolute;
     left: var(--site-space-3);
     top: var(--site-space-3);
@@ -242,7 +242,7 @@ a {
     transform: translateY(-200%);
 }
 
-.site-skip-link:focus {
+.skip-link:focus {
     transform: none;
 }
 
