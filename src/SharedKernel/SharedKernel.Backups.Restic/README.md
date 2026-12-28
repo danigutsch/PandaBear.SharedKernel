@@ -5,12 +5,14 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Checks restic backups that a repository declares in `.config/sharedkernel-backups.json`: the age of the latest snapshot, a restore of
-declared files, and the scheduled backup task of Windows. `dotnet backups` runs it; the
+declared files, and the scheduled backup task of Windows. It also compares a catalog of what a new machine needs,
+`.config/sharedkernel-backup-catalog.json`, with the declared backups. `dotnet backups` runs it; the
 [tool README](../../../tools/SharedKernel.Backups.Tool/README.md) describes the format, the exit codes, and the limits. Targets .NET 11.
 
 | Type | Does |
 | --- | --- |
 | `BackupsConfiguration` | reads and validates the declaration |
+| `BackupCatalog` | reads and validates the catalog, and finds where it disagrees with the declared backups |
 | `BackupVerifier` | checks snapshots and restores proofs, for this machine and for a fleet; Linux only |
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |
 | `WindowsBackupWorker` | is the program that the task runs |

@@ -128,6 +128,121 @@ public sealed class RestoreProofTests : IDisposable
     }
 
     [LinuxTheory]
+    [InlineData("json", "{ \"a\": [1] }", true)]
+    [InlineData("json", "\uFEFF{}", true)]
+    [InlineData("json", "{ \"a\": [1", false)]
+    [InlineData("json", "{} // note", false)]
+    [InlineData("jsonc", "// note\n{ \"a\": [1,], }", true)]
+    [InlineData("jsonc", "{ \"a\": /* note", false)]
+    [InlineData("jsonc", "// only a note", false)]
+    [InlineData("xml", "<a><b/></a>", true)]
+    [InlineData("xml", "<a><b></a>", false)]
+    [InlineData("xml", "<!DOCTYPE a [<!ENTITY b \"c\">]><a>&b;</a>", false)]
+    [InlineData("xml", "<!DOCTYPE a><a/>", false)]
+    public async Task Content_must_have_the_syntax_of_the_declared_format(string format, string content, bool isValid)
+    {
+        // Arrange
+        _scenario.Restored["notes/kept.txt"] = content;
+        _scenario.Proofs = $$"""{ "path": "notes/kept.txt", "content": "{{format}}" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].ShouldBe(isValid
+            ? new BackupFinding("notes/kept.txt", BackupVerdict.Passed, $"The restored file is valid {format}.")
+            : new BackupFinding("notes/kept.txt", BackupVerdict.Failed, $"The restored file is not valid {format}."));
+    }
+
+    [LinuxTheory]
+    [InlineData("json", "[", "]", 65)]
+    [InlineData("xml", "<a>", "</a>", 258)]
+    public async Task Content_that_is_nested_too_deeply_fails(string format, string open, string close, int depth)
+    {
+        // Arrange
+        _scenario.Restored["notes/kept.txt"] = string.Concat(Enumerable.Repeat(open, depth).Concat(Enumerable.Repeat(close, depth)));
+        _scenario.Proofs = $$"""{ "path": "notes/kept.txt", "content": "{{format}}" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].Verdict.ShouldBe(BackupVerdict.Failed);
+    }
+
+    [LinuxFact]
+    public async Task Content_over_the_limit_fails_without_being_parsed()
+    {
+        // Arrange
+        _scenario.OnRestore = static destination =>
+        {
+            using var file = File.OpenWrite(Path.Join(destination, "notes/kept.txt"));
+            file.SetLength((16 * 1024 * 1024) + 1);
+        };
+        _scenario.Proofs = """{ "path": "notes/kept.txt", "content": "json" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].Message.ShouldBe("The restored file is larger than 16 MiB, so its content is not checked.");
+    }
+
+    [LinuxTheory]
+    [InlineData("kept", BackupVerdict.Passed, "The restored file is equal to config/kept.txt.")]
+    [InlineData("kepT", BackupVerdict.Failed, "The restored file is not equal to config/kept.txt.")]
+    [InlineData("kept\n", BackupVerdict.Failed, "The restored file is not equal to config/kept.txt.")]
+    [InlineData("kep", BackupVerdict.Failed, "The restored file is not equal to config/kept.txt.")]
+    public async Task A_file_of_the_repository_is_compared_byte_for_byte(string restored, BackupVerdict verdict, string message)
+    {
+        // Arrange
+        _scenario.WriteRepository("config/kept.txt", "kept");
+        _scenario.Restored["notes/kept.txt"] = restored;
+        _scenario.Proofs = """{ "path": "notes/kept.txt", "equalsFile": "config/kept.txt" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].ShouldBe(new BackupFinding("notes/kept.txt", verdict, message));
+    }
+
+    [LinuxFact]
+    public async Task An_empty_file_of_the_repository_is_not_equal_to_a_restored_file()
+    {
+        // Arrange
+        _scenario.WriteRepository("config/kept.txt", string.Empty);
+        _scenario.Proofs = """{ "path": "notes/kept.txt", "equalsFile": "config/kept.txt" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].Verdict.ShouldBe(BackupVerdict.Failed);
+    }
+
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_file_of_the_repository_that_is_missing_or_a_link_is_refused(bool isLink)
+    {
+        // Arrange
+        if (isLink)
+        {
+            _scenario.WriteHome("kept.txt", "kept");
+            File.CreateSymbolicLink(Path.Join(_scenario.Root, "kept.txt"), Path.Join(_scenario.Home, "kept.txt"));
+        }
+
+        _scenario.Proofs = """{ "path": "notes/kept.txt", "equalsFile": "kept.txt" }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].Verdict.ShouldBe(BackupVerdict.Refused);
+    }
+
+    [LinuxTheory]
     [InlineData("notes/kept.txt")]
     [InlineData("notes")]
     public async Task A_restored_link_fails_without_being_followed(string link)

@@ -20,7 +20,7 @@ public sealed class BackupVerifier
     private readonly SnapshotCheck _snapshots;
 
     /// <summary>Creates the verifier.</summary>
-    /// <param name="root">The repository root, which the inventory of the fleet is relative to.</param>
+    /// <param name="root">The repository root, which the inventory of the fleet and the files of <c>equalsFile</c> are relative to.</param>
     /// <param name="configuration">The configuration.</param>
     /// <param name="host">The host.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
@@ -33,7 +33,7 @@ public sealed class BackupVerifier
         _configuration = configuration;
         _host = host;
         _targets = new BackupTargets(configuration, host);
-        _snapshots = new SnapshotCheck(host);
+        _snapshots = new SnapshotCheck(host, root);
     }
 
     /// <summary>Checks the age of the latest snapshot of every declared source of the current machine.</summary>

@@ -1,4 +1,5 @@
 using System.CommandLine.Parsing;
+using SharedKernel.Backups.Restic;
 
 namespace SharedKernel.Backups.Tool.Tests.Component;
 
@@ -9,6 +10,25 @@ internal static class ToolReadme
     public static string Read() =>
         File.ReadAllText(Path.Combine(RepositoryRoot.Locate("SharedKernel.slnx"), "tools", "SharedKernel.Backups.Tool", "README.md"))
             .ReplaceLineEndings("\n");
+
+    /// <summary>Writes the documented configuration, catalog, and exclude file, and the file that the catalog declares, below a repository root.</summary>
+    public static void WriteExamples(string root)
+    {
+        var json = Read().Split("```json\n");
+        (string Path, string Content)[] files =
+        [
+            (BackupsConfiguration.RelativePath, json[1].Split("```")[0]),
+            (BackupCatalog.RelativePath, json[2].Split("```")[0]),
+            ("config/restic-excludes.txt", Read().Split("```gitignore\n")[1].Split("```")[0]),
+            ("config/editor.json", "{}"),
+        ];
+        foreach (var (path, content) in files)
+        {
+            var file = Path.Combine(root, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, content);
+        }
+    }
 
     /// <summary>Returns every documented command line without the name of the tool.</summary>
     public static string[] CommandLines()

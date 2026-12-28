@@ -5,7 +5,8 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Checks the [restic](https://restic.net/) backups that a repository declares in `.config/sharedkernel-backups.json`. `status` reports whether the
-latest snapshots are recent enough, `restore-proof` restores declared files and compares them, and `task` installs a scheduled backup on Windows.
+latest snapshots are recent enough, `restore-proof` restores declared files and compares them, `catalog` checks that a list of what a new machine needs
+agrees with the backups, and `task` installs a scheduled backup on Windows.
 
 ## Prerequisites
 
@@ -13,6 +14,7 @@ latest snapshots are recent enough, `restore-proof` restores declared files and 
 | --- | --- |
 | `status`, `restore-proof` | Linux and a restic program with the declared SHA-256 |
 | the same with `--fleet` | also `sops`, an age identity file, and an unlocked vault program |
+| `catalog` | nothing else; on Windows only a configuration without `~` paths for `linux` can be checked |
 | `task plan` | Windows x64 with Windows PowerShell |
 | `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
 
@@ -33,18 +35,20 @@ dotnet backups status --fleet
 dotnet backups restore-proof home
 dotnet backups restore-proof home --snapshot 0000000000000000000000000000000000000000000000000000000000000000
 dotnet backups restore-proof desktop --fleet --root ../machine-config
+dotnet backups catalog check
+dotnet backups catalog show linux Notes
 dotnet backups task plan
 dotnet backups task apply --worker SharedKernel.Backups.Worker.exe --restic restic.exe
 dotnet backups --help
 ```
 
-Each line of the output has a verdict, a name, and an explanation.
+Each line of the output has a verdict, a name, and an explanation. `catalog show` instead prints one `property: value` line for each property of the entry.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Every backup is current, every file is as declared, or the task is as declared. |
-| 1 | A backup is stale or missing, a restored file is missing or differs, or `task plan` found a difference. Also a command line that does not parse. |
-| 2 | The command was refused, failed, or was canceled, so the state is not known. |
+| 0 | Every backup is current, every file is as declared, the catalog agrees with the backups, the entry was printed, or the task is as declared. |
+| 1 | A backup is stale or missing, a restored file is missing or differs, `catalog check` found a problem, or `task plan` found a difference. Also a command line that does not parse. |
+| 2 | The command was refused, failed, or was canceled, so the state is not known. Also a file or an exclude pattern that is not valid, and an entry that the catalog does not have. |
 
 The worst finding decides the exit code.
 
@@ -66,9 +70,12 @@ the section that it needs is missing.
       "name": "home",
       "environmentFile": "~/.config/restic/restic.env",
       "root": "~",
+      "excludeFile": "config/restic-excludes.txt",
       "proofs": [
         { "path": "notes/kept.txt" },
-        { "path": "notes/fixed.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
+        { "path": "notes/fixed.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" },
+        { "path": "notes/index.json", "content": "json" },
+        { "path": "notes/template.txt", "equalsFile": "config/template.txt" }
       ]
     }
   ],
@@ -104,14 +111,93 @@ the section that it needs is missing.
 | `restic.certificateAuthority` | Optional file with the certificate authorities of the server. |
 | `sources[].environmentFile` | The credential file, see below. |
 | `sources[].root` | The directory that the snapshots must hold. |
+| `sources[].excludeFile` | Optional file with the excludes of the backup, relative to the repository root, see [Exclude patterns](#exclude-patterns). |
 | `proofs[].path` | A file below the root that must be in the snapshot. |
 | `proofs[].sha256` | The digest that the restored file must have. |
 | `proofs[].syncthingDevice` | Instead of a digest: the Syncthing device ID that the restored certificate must have. |
+| `proofs[].content` | Instead of a digest: the format whose syntax the restored file must have, `json`, `jsonc` (comments and trailing commas are allowed), or `xml`. The file has at most 16 MiB. JSON is UTF-8 and at most 64 levels deep. XML is at most 256 levels deep and has no document type definition. |
+| `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. |
 | `fleet.inventory` | The encrypted inventory, see below. |
 | `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
+
+A proof has at most one of `sha256`, `syncthingDevice`, `content`, and `equalsFile`. Without one, the restored file must only not be empty. The
+output names the kind of failure and never the content.
+
+### Catalog
+
+`.config/sharedkernel-backup-catalog.json` lists what a new machine needs and where it comes from. It is read like the configuration: strict JSON
+of at most 1 MiB, not through a link. This example agrees with the configuration above.
+
+```json
+{
+  "version": 1,
+  "entries": [
+    { "name": "Notes", "platform": "linux", "path": "~/notes", "source": "backup" },
+    { "name": "Editor", "platform": "linux", "path": "~/.config/editor.json", "source": "declared", "declaration": "config/editor.json" },
+    { "name": "Cache", "platform": "linux", "path": "~/.cache", "source": "excluded", "recovery": "Programs fill it again." },
+    { "name": "Notes", "platform": "windows", "path": "C:\\Users\\example\\notes", "source": "backup" }
+  ],
+  "exclusions": [
+    { "platform": "linux", "pattern": "$HOME/.cache", "reason": "Large.", "recovery": "Programs fill it again." },
+    { "platform": "linux", "pattern": "*.iso", "reason": "Large.", "recovery": "Download the image again." },
+    { "platform": "windows", "pattern": "*.vhdx", "reason": "Large.", "recovery": "Create the disk again." },
+    { "platform": "windows", "pattern": ".ssh", "reason": "Secret.", "recovery": "Create a new key." },
+    { "platform": "windows", "pattern": ".gnupg", "reason": "Secret.", "recovery": "Import the key from the vault." }
+  ]
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `entries[].name` | The name, which is unique for the platform. |
+| `platform` | `linux` for the backups of `sources`, `windows` for that of `windowsTask`. |
+| `entries[].path` | A file or directory, as an absolute path or on Linux below `~/`. |
+| `entries[].source` | `backup`, `declared` in a file of the repository, or `excluded` from the backup. |
+| `entries[].recovery` | How the entry is recovered when it is not in the backup. |
+| `entries[].declaration` | The file that declares the entry, relative to the repository root. Only for `declared`. |
+| `exclusions[]` | Every exclude pattern of the backups of the platform, with a reason and how its files are recovered. |
+
+`catalog check` reads no backup. It reports every one of these problems:
+
+- A `backup` entry is below no root of a backup of its platform, or an exclude leaves it out. A pattern that ends in `/*` leaves out a directory when it
+  matches everything in it.
+- An `excluded` entry has no `recovery`, or no exclude matches it. When backups read the path, an exclude of each of them must match.
+- A `declared` entry has no `declaration`, or that file does not exist or is reached through a link.
+- `exclusions` lacks a pattern of a backup of the platform, or has one that no backup has. The text must be the same.
+- A path of `proofs`, also of `fleet.proofs`, is not in a `backup` entry of its platform.
+- Two entries have different sources for the same path, or a `backup` entry is below an `excluded` one. An `excluded` or `declared` entry can be below a `backup`
+  one.
+
+A property that is not valid, a repeated name, and a pattern that is not supported are errors instead, and stop the check at the first one.
+
+### Exclude patterns
+
+The excludes of the Windows backup are `windowsTask.excludes`, which `task apply` installs. This tool does not make the backups of `sources`. The program that does
+must pass the file of `excludeFile` to restic as `--exclude-file`; the check cannot see whether it does, or whether it has other excludes. The file has one pattern on
+each line. Empty lines and lines that start with `#` are ignored:
+
+```gitignore
+# Programs fill it again.
+$HOME/.cache
+*.iso
+```
+
+The check supports a subset of the [patterns of restic](https://restic.readthedocs.io/en/stable/040_backup.html#excluding-files):
+
+| Pattern | Matches |
+| --- | --- |
+| `name`, `parent/name` | These whole segments at any depth, and everything below them. |
+| `/name` | The same only from the root. Not on Windows, where it matches nothing. |
+| `$HOME/name` | The same only from the home directory. Only in the exclude file. |
+| `C:/name` | The same only on this drive. Only on Windows, where `\` is a separator too. |
+| `*`, `?` | Any characters, or one character, of one segment. |
+| `**` as a whole segment | Any number of segments, also none. |
+
+A `/` at the end is ignored. Case matters only on Linux. Every other pattern is an error, because a wrong answer would report a file as backed up that is
+not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**` in a part of a segment or alone, and an empty, `.`, or `..` segment.
 
 ### Credential file
 
@@ -183,6 +269,8 @@ restic reports a failed snapshot of the volume only that way.
 
 ## Limits
 
+- `catalog check` compares only declarations. It does not see directories that a backup leaves out for another reason, such as a `CACHEDIR.TAG` file, which
+  the Windows backup skips. `restore-proof` is the check of the real backup.
 - `status` trusts the list of snapshots. Only `restore-proof` reads data, and only of the declared files. Neither replaces `restic check`.
 - Only the REST server of restic over HTTPS is supported.
 - `restore-proof` of the backup of a Windows machine runs on Linux too; `task` does not install or update restic for other programs.

@@ -56,6 +56,12 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
 
+    /// <summary>Writes a catalog with one entry of Linux.</summary>
+    public void WriteCatalog(string path) => Write(
+        BackupCatalog.RelativePath,
+        $$"""{ "version": 1, "entries": [{ "name": "My notes", "platform": "linux", "path": "{{path}}", "source": "backup", "recovery": "restore it" }] }""",
+        "600");
+
     /// <summary>Runs a command line.</summary>
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 

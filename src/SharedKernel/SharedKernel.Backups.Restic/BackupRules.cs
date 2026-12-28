@@ -22,6 +22,9 @@ internal static class BackupRules
         && (value == "~" || value![0] == '/' || value.StartsWith("~/", StringComparison.Ordinal))
         && !value.Split('/').Any(static part => part is "." or "..");
 
+    /// <summary>Reports whether a value is a path of <see cref="IsHomePath"/> that restic cannot read as a pattern.</summary>
+    public static bool IsHomeEntry(string? value) => IsHomePath(value) && SnapshotPath.Archive(ResolveHome(value!, "/home")) is not null;
+
     /// <summary>Returns a path of <see cref="IsHomePath"/> with the home directory in place of <c>~</c>.</summary>
     public static string ResolveHome(string path, string home) =>
         path == "~" ? home : path.StartsWith("~/", StringComparison.Ordinal) ? Path.Join(home, path[2..]) : path;
