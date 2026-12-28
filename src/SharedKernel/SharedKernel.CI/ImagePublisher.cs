@@ -95,40 +95,43 @@ public sealed partial class ImagePublisher(CiMachine machine)
                 progress,
                 ct).ConfigureAwait(false);
 
-            // WHY: The file exists only from here to the read back, so the build and the rehearsal run while no copy of the password is on disk.
-            var repository = request.Image[..request.Image.AsSpan().LastIndexOf(':')];
-            string[] login = request.Login is null ? [] : ["--authfile", await WriteLogin(request.Login, repository, work.FullName, ct).ConfigureAwait(false)];
-            string digest;
-            try
-            {
-                var digestFile = Path.Join(work.FullName, "digest");
-                await machine.RunStreaming(Podman, ["push", "--digestfile", digestFile, .. login, id, "docker://" + request.Image], root, progress, ct).ConfigureAwait(false);
-                digest = await ReadReport(digestFile, ct).ConfigureAwait(false) ?? throw new InvalidOperationException("podman push reported no SHA-256 manifest digest.");
-
-                // WHY: A job names the image by this digest, so the registry must serve the rehearsed image under it before a workflow file names it.
-                await machine.RunStreaming(Podman, ["pull", .. login, repository + "@" + digest], root, progress, ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                if (login.Length != 0)
-                {
-                    File.Delete(login[1]);
-                }
-            }
-
-            var served = repository + "@" + digest;
-            var pulled = await machine.Run(Podman, ["image", "inspect", "--format", "{{.Id}}", served], root, ct).ConfigureAwait(false);
-            if (!string.Equals(WithoutAlgorithm(pulled.Trim()), WithoutAlgorithm(id), StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"The registry serves another image at {served} than the one that was rehearsed.");
-            }
-
+            var digest = await PushAndReadBack(request, id, root, work.FullName, progress, ct).ConfigureAwait(false);
             await output.WriteLineAsync($"{request.Image}@{digest}".AsMemory(), ct).ConfigureAwait(false);
         }
         finally
         {
             work.Delete(recursive: true);
         }
+    }
+
+    private async Task<string> PushAndReadBack(ImagePublishRequest request, string id, string root, string work, TextWriter progress, CancellationToken ct)
+    {
+        // WHY: The file exists only from here to the read back, so the build and the rehearsal run while no copy of the password is on disk.
+        var repository = request.Image[..request.Image.AsSpan().LastIndexOf(':')];
+        string[] login = request.Login is null ? [] : ["--authfile", await WriteLogin(request.Login, repository, work, ct).ConfigureAwait(false)];
+        string digest;
+        try
+        {
+            var digestFile = Path.Join(work, "digest");
+            await machine.RunStreaming(Podman, ["push", "--digestfile", digestFile, .. login, id, "docker://" + request.Image], root, progress, ct).ConfigureAwait(false);
+            digest = await ReadReport(digestFile, ct).ConfigureAwait(false) ?? throw new InvalidOperationException("podman push reported no SHA-256 manifest digest.");
+
+            // WHY: A job names the image by this digest, so the registry must serve the rehearsed image under it before a workflow file names it.
+            await machine.RunStreaming(Podman, ["pull", .. login, repository + "@" + digest], root, progress, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (login.Length != 0)
+            {
+                File.Delete(login[1]);
+            }
+        }
+
+        var served = repository + "@" + digest;
+        var pulled = await machine.Run(Podman, ["image", "inspect", "--format", "{{.Id}}", served], root, ct).ConfigureAwait(false);
+        return string.Equals(WithoutAlgorithm(pulled.Trim()), WithoutAlgorithm(id), StringComparison.Ordinal)
+            ? digest
+            : throw new InvalidOperationException($"The registry serves another image at {served} than the one that was rehearsed.");
     }
 
     // WHY: podman login would write the same file, and it takes the password only on standard input, which the process runner does not offer.
