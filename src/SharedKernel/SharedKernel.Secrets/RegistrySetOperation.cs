@@ -32,7 +32,7 @@ internal static class RegistrySetOperation
         try
         {
             Encoding.UTF8.GetBytes(text, value);
-            changed = await RewriteOperation.SetValue(root, programs, credential, settings.IdentityPath, value, cancellationToken).ConfigureAwait(false);
+            changed = await RegistryValueStore.Store(root, programs, credential, settings.IdentityPath, value, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

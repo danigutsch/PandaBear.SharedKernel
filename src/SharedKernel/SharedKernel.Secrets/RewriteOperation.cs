@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Processes;
 using SharedKernel.Results;
@@ -16,7 +15,7 @@ internal static class RewriteOperation
     /// <exception cref="InvalidOperationException">The request is invalid or refused, or sops failed.</exception>
     public static async Task<int> UpdateRecipients(string root, SecretsPrograms programs, UpdateRecipientsSettings settings, TextWriter output, CancellationToken cancellationToken)
     {
-        var target = await Target.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
+        var target = await RewriteTarget.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
         target.RefuseWeakened();
         if (target.Verification.IsExact)
         {
@@ -47,7 +46,7 @@ internal static class RewriteOperation
     /// <exception cref="InvalidOperationException">The request is invalid or refused, or sops failed.</exception>
     public static async Task<int> Rotate(string root, SecretsPrograms programs, RotateSettings settings, TextWriter output, CancellationToken cancellationToken)
     {
-        var target = await Target.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
+        var target = await RewriteTarget.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
         target.RefuseWeakened();
         if (target.Verification.OtherKeyTypes.Count > 0)
         {
@@ -73,7 +72,7 @@ internal static class RewriteOperation
     /// <exception cref="InvalidOperationException">The request is invalid or refused, or sops failed.</exception>
     public static async Task<int> Edit(string root, SecretsPrograms programs, EditSettings settings, TextWriter output, CancellationToken cancellationToken)
     {
-        var target = await Target.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
+        var target = await RewriteTarget.Read(root, programs, settings.File, cancellationToken).ConfigureAwait(false);
         target.RefuseWeakened();
         if (!target.Verification.IsExact)
         {
@@ -145,48 +144,6 @@ internal static class RewriteOperation
         return ToolExitCodes.Success;
     }
 
-    /// <summary>
-    /// Stores <paramref name="value"/> under the top-level key of <paramref name="credential"/> and keeps the data key, the recipients and every other
-    /// value. Returns <see langword="false"/> and writes nothing when the file already stores that value.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The request is invalid or refused, or sops failed.</exception>
-    public static async Task<bool> SetValue(string root, SecretsPrograms programs, RegistryCredential credential, string identityPath, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
-    {
-        var target = await Target.Read(root, programs, credential.File.Value, cancellationToken).ConfigureAwait(false);
-        target.RefuseWeakened();
-        if (!target.Verification.IsExact)
-        {
-            throw new InvalidOperationException($"{target.Path}: its recipients are not exactly its rule's; run 'recipients update {target.Path}' first.");
-        }
-
-        var identity = Identity(identityPath);
-        var reference = SecretRef.Create($"{credential.File.Value}#{credential.Key}");
-        if (reference.IsFailure)
-        {
-            throw new InvalidOperationException(reference.ErrorDetails?.Detail ?? "The key cannot be addressed.");
-        }
-
-        var sops = programs.Sops();
-        if (SopsDocumentNames.TopLevel(Encoding.UTF8.GetString(target.Bytes), target.Format)?.Contains(credential.Key, StringComparer.Ordinal) == true)
-        {
-            var stored = await sops.DecryptValue(root, reference.Value, identity, cancellationToken).ConfigureAwait(false);
-            if (stored.IsFailure)
-            {
-                throw Failed(stored.ErrorDetails?.Detail);
-            }
-
-            using var secret = stored.Value;
-            if (CryptographicOperations.FixedTimeEquals(secret.AsSpan(), value.Span))
-            {
-                return false;
-            }
-        }
-
-        var updated = await sops.SetValue(target.Bytes, target.Format, identity, reference.Value, value, cancellationToken).ConfigureAwait(false);
-        await target.Replace(updated.IsSuccess ? updated.Value : throw Failed(updated.ErrorDetails?.Detail), cancellationToken).ConfigureAwait(false);
-        return true;
-    }
-
     private static AgeIdentityRef Identity(string? path)
     {
         if (string.IsNullOrEmpty(path))
@@ -216,7 +173,7 @@ internal static class RewriteOperation
         return kept;
     }
 
-    private static async Task ReportChanges(TextWriter output, Target target, CancellationToken cancellationToken)
+    private static async Task ReportChanges(TextWriter output, RewriteTarget target, CancellationToken cancellationToken)
     {
         foreach (var missing in target.Verification.Missing)
         {
@@ -231,102 +188,6 @@ internal static class RewriteOperation
         foreach (var other in target.Verification.OtherKeyTypes)
         {
             await EscapedOutput.Line(output, $"{target.Path}: remove non-age key holder {other}", cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>A file, its rule, the bytes it was read with, and how its labels compare with the rule.</summary>
-    private sealed class Target
-    {
-        private Target(EncryptedFilePath path, string absolutePath, SopsFormat format, SopsCreationRule rule, byte[] bytes, RecipientVerification verification, TimeSpan readTimeout)
-        {
-            ReadTimeout = readTimeout;
-            Path = path;
-            AbsolutePath = absolutePath;
-            Format = format;
-            Rule = rule;
-            Bytes = bytes;
-            Verification = verification;
-        }
-
-        public EncryptedFilePath Path
-        {
-            get;
-        }
-
-        public string AbsolutePath
-        {
-            get;
-        }
-
-        public SopsFormat Format
-        {
-            get;
-        }
-
-        public SopsCreationRule Rule
-        {
-            get;
-        }
-
-        public byte[] Bytes
-        {
-            get;
-        }
-
-        public RecipientVerification Verification
-        {
-            get;
-        }
-
-        public TimeSpan ReadTimeout
-        {
-            get;
-        }
-
-        public static async Task<Target> Read(string root, SecretsPrograms programs, string file, CancellationToken cancellationToken)
-        {
-            var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
-            var created = EncryptedFilePath.Create(file);
-            var path = created.IsSuccess ? created.Value : throw new InvalidOperationException(created.ErrorDetails?.Detail ?? "The file path is invalid.");
-            var rule = rules.FirstMatch(path) ?? throw new InvalidOperationException("No creation rule matches this file.");
-            var format = path.Format ?? throw new InvalidOperationException("Only YAML and JSON SOPS files can be rewritten.");
-            var resolved = path.ResolveUnder(root);
-            var absolute = resolved.IsSuccess ? resolved.Value : throw new InvalidOperationException(resolved.ErrorDetails?.Detail ?? "The file path cannot be resolved under the root.");
-            if (!File.Exists(absolute))
-            {
-                throw new InvalidOperationException($"{path}: the file does not exist.");
-            }
-
-            var (bytes, problem) = await GuardedFileReader.Read(absolute, SopsFileLimits.MaxBytes, programs.FileReadTimeout, cancellationToken).ConfigureAwait(false);
-            if (problem is not null)
-            {
-                throw new InvalidOperationException($"{path}: {problem}");
-            }
-
-            var holders = SopsMetadataReader.Read(Encoding.UTF8.GetString(bytes), format);
-            return holders.IsSuccess
-                ? new Target(path, absolute, format, rule, bytes, RecipientVerification.Compare(holders.Value, rule), programs.FileReadTimeout)
-                : throw new InvalidOperationException($"{path}: {holders.ErrorDetails?.Detail}");
-        }
-
-        public void RefuseWeakened()
-        {
-            if (Verification.Concerns.Count > 0)
-            {
-                throw new InvalidOperationException($"{Path}: weakened ({string.Join("; ", Verification.Concerns)}); sops keeps that in every new version. Decrypt it and encrypt it again.");
-            }
-        }
-
-        /// <summary>Checks that <paramref name="document"/> carries exactly the rule's recipients with nothing weakened, then replaces the file.</summary>
-        public async Task Replace(string document, CancellationToken cancellationToken)
-        {
-            var holders = SopsMetadataReader.Read(document, Format);
-            if (holders.IsFailure || !RecipientVerification.Compare(holders.Value, Rule).IsExact)
-            {
-                throw new InvalidOperationException($"{Path}: the new version does not carry exactly the rule's recipients with nothing weakened; nothing was written.");
-            }
-
-            await EncryptedFileReplacement.Replace(AbsolutePath, Bytes, document, ReadTimeout, cancellationToken).ConfigureAwait(false);
         }
     }
 }
