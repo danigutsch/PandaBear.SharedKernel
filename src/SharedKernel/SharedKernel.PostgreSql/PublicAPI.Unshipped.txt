@@ -1,3 +1,7 @@
 #nullable enable
 SharedKernel.PostgreSql.PostgreSqlIdentifier
 static SharedKernel.PostgreSql.PostgreSqlIdentifier.IsUnquoted(string? value) -> bool
+SharedKernel.PostgreSql.PostgreSqlText
+static SharedKernel.PostgreSql.PostgreSqlText.IsStorable(System.ReadOnlySpan<char> value) -> bool
+static SharedKernel.PostgreSql.PostgreSqlText.ToStorable(string? value) -> string?
+static SharedKernel.PostgreSql.PostgreSqlText.TryWriteStorable(System.ReadOnlySpan<char> source, System.Span<char> destination, out int charsWritten) -> bool
