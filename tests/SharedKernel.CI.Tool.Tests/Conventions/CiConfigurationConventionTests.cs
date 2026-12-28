@@ -204,6 +204,7 @@ public sealed class CiConfigurationConventionTests
             "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
             "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
             "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
+            "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj",
             "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
             "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
             "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj",

@@ -262,6 +262,17 @@ one created without a factory uses the process-wide meter.
 | --- | --- |
 | `scheduling.poll` | `sharedkernel.scheduling.service.name`, `sharedkernel.scheduling.outcome` (`success`, `cancelled`, `error`), `sharedkernel.scheduling.item_count`, `error.type` |
 
+### SharedKernel.ChangeSignals.Npgsql
+
+Meter `SharedKernel.ChangeSignals.Npgsql` (`PostgreSqlChangeSignalTelemetry.MeterName`). No activity source. A listener given the host's `IMeterFactory` creates the meter
+through it; one created without a factory has a meter of its own.
+
+| Instrument | Kind | Unit | Description | Attributes |
+| --- | --- | --- | --- | --- |
+| `sharedkernel.changesignals.notices` | Counter | `{notice}` | Notices received from PostgreSQL and published as change signals. | `sharedkernel.changesignals.channel` |
+| `sharedkernel.changesignals.reconnects` | Counter | `{reconnect}` | Failed or lost listener connections that led to another attempt to connect. | `error.type` |
+| `sharedkernel.changesignals.catchups` | Counter | `{catchup}` | Catch-up signals published after the listener connected. | none |
+
 ## Logs
 
 Every SharedKernel log message is a source-generated `[LoggerMessage]`. Hosts log several packages into one process, so event ids are
@@ -289,6 +300,7 @@ below for every event.
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2100-2199 |
 | `SharedKernel.Scheduling` | 3000-3099 |
 | `SharedKernel.ChangeSignals` | 3100-3199 |
+| `SharedKernel.ChangeSignals.Npgsql` | 3200-3299 |
 | `SharedKernel.AspNetCore` | 4000-4099 |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4200-4299 |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4300-4399 |
@@ -318,6 +330,8 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2104 | `MessagePublishFailed` | Warning | `ContextName`, `MessageId`, `Attempt`, `ErrorType`; the exception is attached only with `StorePublishExceptionMessage` |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
 | `SharedKernel.ChangeSignals` | 3101 | `ChangeSignalHandlerFailed` | Error | `ErrorType`; the exception is attached |
+| `SharedKernel.ChangeSignals.Npgsql` | 3201 | `ChangeListenerConnected` | Information | `ChannelCount` |
+| `SharedKernel.ChangeSignals.Npgsql` | 3202 | `ChangeListenerDisconnected` | Warning | `RetryDelay`, `ErrorType`, `SqlState`, `Attempt`; no exception is attached |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4004 | `UnsafeRedirectTargetIgnored` | Warning | none |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4201 | `PageViewSendRejected` | Warning | `Target`, `StatusCode` |

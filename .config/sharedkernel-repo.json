@@ -51,6 +51,7 @@
     "src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj",
     "src/SharedKernel/SharedKernel.CI/SharedKernel.CI.csproj",
     "src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj",
+    "src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj",
     "src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj",
     "src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj",
     "src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj",

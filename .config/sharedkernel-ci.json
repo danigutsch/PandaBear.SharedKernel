@@ -122,6 +122,7 @@
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
+          "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
           "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj"
@@ -137,6 +138,7 @@
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
           "tests/SharedKernel.CI.Tests.Component/SharedKernel.CI.Tests.Component.csproj",
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
+          "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
           "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj",
@@ -184,6 +186,7 @@
         "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj",
         "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj",
         "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj",
+        "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj",
         "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj",
         "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj",
         "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj"
@@ -199,6 +202,7 @@
           "tests/SharedKernel.SiteAppHost.Tests.Integration/SharedKernel.SiteAppHost.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_SYNCTHING_CONNECTION"],
           "tests/SharedKernel.Aspire.Hosting.Umami.Tests.Integration/SharedKernel.Aspire.Hosting.Umami.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_UMAMI_CONNECTION_STRING"],
           "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
+          "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.Npgsql.Tests/SharedKernel.Npgsql.Tests.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"],
           "tests/SharedKernel.UmamiRetention.Tests.Integration/SharedKernel.UmamiRetention.Tests.Integration.csproj": ["SHAREDKERNEL_TESTING_POSTGRESQL_CONNECTION_STRING"]

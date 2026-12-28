@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.ChangeSignals.Npgsql</PackageId>
+        <Description>Change signals from PostgreSQL: trigger SQL for migrations that sends a notice for each changed key, and a hosted listener that feeds the notices to the change signal hub and survives a lost database.</Description>
+        <RootNamespace>SharedKernel.ChangeSignals.Npgsql</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>change-signals;npgsql;postgresql;listen-notify;triggers;live-updates;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Npgsql" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.ChangeSignals\SharedKernel.ChangeSignals.csproj" />
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
+        <ProjectReference Include="..\SharedKernel.PostgreSql\SharedKernel.PostgreSql.csproj" />
+        <ProjectReference Include="..\SharedKernel.Scheduling\SharedKernel.Scheduling.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The failure filter is shared with the polling service as a source file, not through InternalsVisibleTo. -->
+        <Compile Include="..\SharedKernel.Scheduling\FailureFilter.cs" Link="FailureFilter.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

@@ -102,7 +102,8 @@ Umami's own migration SQL in order, so each test gets an isolated database witho
 
 ## Shared test services
 
-`SharedKernel.Npgsql.Tests`, `SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests` and `SharedKernel.UmamiRetention.Tests.Integration` need PostgreSQL;
+`SharedKernel.Npgsql.Tests`, `SharedKernel.ChangeSignals.Npgsql.Tests.Integration`,
+`SharedKernel.EventSourcing.Npgsql.Tests.Integration`, `SharedKernel.EntityFrameworkCore.Tests` and `SharedKernel.UmamiRetention.Tests.Integration` need PostgreSQL;
 `SharedKernel.Aspire.Hosting.Umami.Tests.Integration` needs Umami with a website; `SharedKernel.AspNetCore.RateLimiting.Redis.Tests.Integration` needs
 Redis. Their fixtures start nothing until a test needs the service, and then borrow it or start one of their own (see
 `SharedKernel.Npgsql.Testing/README.md`, `SharedKernel.Aspire.Hosting.Umami.Testing/README.md` and `SharedKernel.Redis.Testing/README.md`). The assemblies stay separate and run in parallel.
