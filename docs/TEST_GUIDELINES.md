@@ -253,6 +253,15 @@ Facts behind the helper, verified with PowerShell 7.6 on Linux:
   ([about_Pwsh](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_pwsh)); `-Command` does not
   populate `$args`.
 
+## File modes
+
+A test that creates files for code that checks who may write to them must not depend on the file mode mask (`umask`) of the
+shell that starts it: a build agent has 022, and a workstation often has 002, which lets the group write to every new
+directory. Name the mode where one directory matters, as `Directory.CreateDirectory(path, mode)` or `File.SetUnixFileMode`
+do. A test project whose tests create many such directories sets the mask of its own process once, before the first test:
+`TestFileModeMask` in `tests/SharedKernel.Workstation.Tests.Unit` does that with a module initializer, and the test projects
+of the Workstation tool and the Packages tool link the same file.
+
 ## Captured output
 
 Capture the text a command-line tool, a console or any other `TextWriter` consumer writes with
