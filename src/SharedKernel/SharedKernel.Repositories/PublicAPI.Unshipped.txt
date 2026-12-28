@@ -996,3 +996,47 @@ static SharedKernel.Repositories.CommitChecks.operator !=(SharedKernel.Repositor
 static SharedKernel.Repositories.CommitChecks.operator ==(SharedKernel.Repositories.CommitChecks? left, SharedKernel.Repositories.CommitChecks? right) -> bool
 static SharedKernel.Repositories.PullRequestMerge.operator !=(SharedKernel.Repositories.PullRequestMerge? left, SharedKernel.Repositories.PullRequestMerge? right) -> bool
 static SharedKernel.Repositories.PullRequestMerge.operator ==(SharedKernel.Repositories.PullRequestMerge? left, SharedKernel.Repositories.PullRequestMerge? right) -> bool
+SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifLevel.Error = 3 -> SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifLevel.None = 0 -> SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifLevel.Note = 1 -> SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifLevel.Warning = 2 -> SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifReport
+SharedKernel.Repositories.SarifReport.<Clone>$() -> SharedKernel.Repositories.SarifReport!
+SharedKernel.Repositories.SarifReport.Deconstruct(out int Runs, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.SarifResult!>! Results) -> void
+SharedKernel.Repositories.SarifReport.Equals(SharedKernel.Repositories.SarifReport? other) -> bool
+SharedKernel.Repositories.SarifReport.Results.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.SarifResult!>!
+SharedKernel.Repositories.SarifReport.Results.init -> void
+SharedKernel.Repositories.SarifReport.Runs.get -> int
+SharedKernel.Repositories.SarifReport.Runs.init -> void
+SharedKernel.Repositories.SarifReport.SarifReport(int Runs, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.SarifResult!>! Results) -> void
+SharedKernel.Repositories.SarifResult
+SharedKernel.Repositories.SarifResult.<Clone>$() -> SharedKernel.Repositories.SarifResult!
+SharedKernel.Repositories.SarifResult.Deconstruct(out string! Tool, out string? RuleId, out SharedKernel.Repositories.SarifLevel Level, out string! Message, out string? File, out int? Line) -> void
+SharedKernel.Repositories.SarifResult.Equals(SharedKernel.Repositories.SarifResult? other) -> bool
+SharedKernel.Repositories.SarifResult.File.get -> string?
+SharedKernel.Repositories.SarifResult.File.init -> void
+SharedKernel.Repositories.SarifResult.Level.get -> SharedKernel.Repositories.SarifLevel
+SharedKernel.Repositories.SarifResult.Level.init -> void
+SharedKernel.Repositories.SarifResult.Line.get -> int?
+SharedKernel.Repositories.SarifResult.Line.init -> void
+SharedKernel.Repositories.SarifResult.Message.get -> string!
+SharedKernel.Repositories.SarifResult.Message.init -> void
+SharedKernel.Repositories.SarifResult.RuleId.get -> string?
+SharedKernel.Repositories.SarifResult.RuleId.init -> void
+SharedKernel.Repositories.SarifResult.SarifResult(string! Tool, string? RuleId, SharedKernel.Repositories.SarifLevel Level, string! Message, string? File, int? Line) -> void
+SharedKernel.Repositories.SarifResult.Tool.get -> string!
+SharedKernel.Repositories.SarifResult.Tool.init -> void
+const SharedKernel.Repositories.SarifReport.DefaultMaxBytes = 20971520 -> int
+override SharedKernel.Repositories.SarifReport.Equals(object? obj) -> bool
+override SharedKernel.Repositories.SarifReport.GetHashCode() -> int
+override SharedKernel.Repositories.SarifReport.ToString() -> string!
+override SharedKernel.Repositories.SarifResult.Equals(object? obj) -> bool
+override SharedKernel.Repositories.SarifResult.GetHashCode() -> int
+override SharedKernel.Repositories.SarifResult.ToString() -> string!
+static SharedKernel.Repositories.SarifReport.Parse(System.ReadOnlySpan<byte> utf8) -> SharedKernel.Repositories.SarifReport!
+static SharedKernel.Repositories.SarifReport.Read(System.IO.Stream! stream, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.SarifReport!>!
+static SharedKernel.Repositories.SarifReport.operator !=(SharedKernel.Repositories.SarifReport? left, SharedKernel.Repositories.SarifReport? right) -> bool
+static SharedKernel.Repositories.SarifReport.operator ==(SharedKernel.Repositories.SarifReport? left, SharedKernel.Repositories.SarifReport? right) -> bool
+static SharedKernel.Repositories.SarifResult.operator !=(SharedKernel.Repositories.SarifResult? left, SharedKernel.Repositories.SarifResult? right) -> bool
+static SharedKernel.Repositories.SarifResult.operator ==(SharedKernel.Repositories.SarifResult? left, SharedKernel.Repositories.SarifResult? right) -> bool

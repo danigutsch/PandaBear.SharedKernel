@@ -71,19 +71,24 @@ public static class SecurityScanner
                 return 3;
             }
 
-            if (!File.Exists(report) || new FileInfo(report).Length > 20_971_520)
+            if (!File.Exists(report) || new FileInfo(report).Length > SarifReport.DefaultMaxBytes)
             {
                 throw new InvalidOperationException("Missing or oversized scanner report.");
             }
 
-            using var sarif = JsonDocument.Parse(await File.ReadAllTextAsync(report, cancellationToken).ConfigureAwait(false));
-            if (!sarif.RootElement.TryGetProperty("version", out var version) || version.GetString() != "2.1.0"
-                || !sarif.RootElement.TryGetProperty("runs", out var runs) || runs.ValueKind != JsonValueKind.Array || runs.GetArrayLength() == 0)
+            SarifReport sarif;
+            var reading = File.OpenRead(report);
+            await using (reading.ConfigureAwait(false))
+            {
+                sarif = await SarifReport.Read(reading, SarifReport.DefaultMaxBytes, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (sarif.Runs == 0)
             {
                 throw new InvalidOperationException("Invalid scanner report.");
             }
 
-            var findings = runs.EnumerateArray().Sum(run => run.GetProperty("results").GetArrayLength());
+            var findings = sarif.Results.Count;
             if ((exitCode == 0) != (findings == 0))
             {
                 throw new InvalidOperationException("Inconsistent scanner result.");
@@ -99,7 +104,7 @@ public static class SecurityScanner
             await error.WriteLineAsync("security: Gitleaks was canceled.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 3;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException
             or JsonException or KeyNotFoundException or Win32Exception or TimeoutException or NotSupportedException)
         {
             await error.WriteLineAsync("security: Gitleaks execution or report validation failed.".AsMemory(), CancellationToken.None).ConfigureAwait(false);

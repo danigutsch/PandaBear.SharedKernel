@@ -180,6 +180,26 @@ await git.Push(remote, commit, "agent/csv-export", ct);
 [tool README](../../../tools/SharedKernel.RepoConfig.Tool/README.md#requiring-a-closing-issue). It reads the pull
 request and the referenced issues through `IPullRequestIssueSource`, which a provider package implements for its forge.
 
+### Scanner reports
+
+`SarifReport` reads a scanner report in [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html),
+the open format that most scanners write, so one reader fits any of them:
+
+```csharp
+await using var stream = File.OpenRead(reportPath);
+var report = await SarifReport.Read(stream, SarifReport.DefaultMaxBytes, cancellationToken);
+var blocking = report.Results.Where(result => result.Level is SarifLevel.Error);
+```
+
+- Each result has the tool, the rule ID, the level, the message, and the file and first line of its first place.
+- A result that names no level gets the default level of its rule, and `Warning` when the rule names none, as the
+  standard says. A result whose `kind` is not `fail` has the level `None`.
+- A result without a place is kept.
+- A report is refused with an `InvalidDataException` that says why: it is not JSON, it has another version, it is larger
+  than the limit, a run does not name its tool, or a run has no list of results. The last one means that the scan did
+  not finish, so it is never read as "no findings".
+- A scanner wrote the texts and the file names. Show them as data, and check a file name before it is used as a path.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.Repositories`. C# namespace: `SharedKernel.Repositories`. Assembly/project identity: `SharedKernel.Repositories`.
