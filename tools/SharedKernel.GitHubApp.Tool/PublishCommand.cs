@@ -15,7 +15,7 @@ internal static class PublishCommand
         var branch = new Option<string>("--branch") { Description = "The remote branch. It is created at the base commit when it does not exist.", HelpName = "name", Required = true };
         var baseRevision = new Option<string>("--base") { Description = "The commit that the remote branch starts from. It must exist on the remote.", HelpName = "ref", Required = true };
         var head = new Option<string>("--head") { Description = "The newest local commit to publish.", HelpName = "ref", Required = true };
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: true);
         var tokenFile = new TokenFileOption();
         var force = new Option<bool>("--force") { Description = "Send the commits. Without it, publish only previews." };
         var command = new Command("publish", "Replay the local commits of <base>..<head> onto a remote branch, one API commit each, so that GitHub signs them. A preview unless --force is given.")
@@ -30,7 +30,7 @@ internal static class PublishCommand
 
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, PublishOptions options, TextWriter output, CancellationToken cancellationToken)
     {
-        _ = options.Bearer.TokenFilePath(parseResult, environment);
+        options.Bearer.RequireSource(parseResult, environment);
         var target = BranchTarget.Create(parseResult.GetRequiredValue(options.Repository), parseResult.GetRequiredValue(options.Branch));
         var reader = new GitCommitReader(environment.WorkingDirectory);
         var baseId = await reader.Resolve(parseResult.GetRequiredValue(options.Base), cancellationToken).ConfigureAwait(false);

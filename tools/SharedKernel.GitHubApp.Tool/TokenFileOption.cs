@@ -21,7 +21,7 @@ internal sealed class TokenFileOption : Option<string>
     }
 
     /// <summary>Returns the absolute path of the token file, or <see langword="null"/> when the option is absent.</summary>
-    /// <exception cref="GitHubAppException"><paramref name="directory"/> is given too.</exception>
+    /// <exception cref="GitHubAppException"><paramref name="directory"/> is given too, or the path is refused.</exception>
     public string? Resolve(ParseResult parseResult, GitHubAppEnvironment environment, DirectoryOption directory)
     {
         if (parseResult.GetValue(this) is not { } value)
@@ -30,7 +30,7 @@ internal sealed class TokenFileOption : Option<string>
         }
 
         return parseResult.GetValue(directory) is null
-            ? Path.GetFullPath(value, environment.WorkingDirectory)
+            ? HomePath.Resolve(value, environment)
             : throw CommandRun.Invalid("Pass --token-file or --directory, not both: with a token file no credential directory is read.");
     }
 }

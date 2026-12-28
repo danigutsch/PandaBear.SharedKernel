@@ -64,6 +64,8 @@ dotnet secrets verify --base origin/main
 dotnet secrets verify --base origin/main --allow-changed-recipients
 dotnet secrets verify --allow-unverified-files
 dotnet secrets --help
+dotnet secrets registry status
+dotnet secrets registry status --due-within 14
 ```
 
 - `browse` lists SOPS and age documents. Select a file to see its creation rule and public recipient labels. Redirected output contains only metadata. Press Esc to close the browser.
@@ -177,6 +179,15 @@ dotnet secrets --help
   twin at that revision, never with a file of the same name at the top level; a file missing at the revision is new, and every label of it is changed. An unchanged label
   passes. `--allow-changed-recipients` accepts changes for a reviewed change, such as a deliberate rotation, which legitimately changes every `enc`.
 
+- `registry status` judges every credential that `.config/sharedkernel-secrets-registry.json` declares and prints one line for each:
+  `present`, `missing` (the file does not exist, or it has no such key), `overdue` (the recorded date is more than `maxAgeDays` ago),
+  `due in <n> days` (only with `--due-within <days>`, for a credential that reaches its maximum age within that time), or a date that cannot
+  be judged (a `maxAgeDays` without `lastChanged`, or a `lastChanged` in the future). Each top-level key that a declared file stores and no
+  entry declares is `stored but not declared`. Any of these except `present` is exit 1, so a scheduled run with `--due-within` can warn
+  before a credential expires. A declared file that is not a SOPS document, or cannot be read, is exit 2 and outranks the rest; so is a
+  registry file that is missing, invalid, or declares nothing. The command reads the names that SOPS keeps in clear and the dates of the
+  registry file. It decrypts nothing, needs no identity, starts no program, and compares dates with the current UTC date.
+
 Output escapes control characters in file names and tool messages. The plaintext of `decrypt` is data and is not escaped, so
 pipe it, do not print it to a shared terminal or a log.
 
@@ -209,6 +220,27 @@ properties are errors):
 - `minimumRecipients` (1 to 64) is yours to set: a rule that lists fewer recipients is an error. The tool hard-codes no policy.
 - Errors name the file and the JSON path and never repeat a value.
 
+### Declared credentials
+
+`.config/sharedkernel-secrets-registry.json` declares every credential that the repository is supposed to hold. It is strict JSON in the
+same way, with `"version": 1`:
+
+```json
+{
+  "version": 1,
+  "credentials": [
+    { "key": "forge_token", "file": "secrets/app.sops.yaml", "maxAgeDays": 90, "lastChanged": "2026-01-15" },
+    { "key": "db", "file": "secrets/app.sops.yaml" }
+  ]
+}
+```
+
+- `key` is the top-level name of the value in `file`: 1 to 128 letters, digits, `_` or `-`. A key may be declared once per file.
+- `file` is an encrypted YAML or JSON file named `*.sops.*`, relative to the root.
+- `maxAgeDays` (optional, at least 1) is the most days a value may stay unchanged. Without it the credential never falls due.
+- `lastChanged` (optional, `yyyy-MM-dd`) is the day the value last changed. The file records it, because neither SOPS nor most
+  providers do.
+
 ## Exit codes
 
 The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes).
@@ -216,8 +248,8 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | Code | Meaning |
 | --- | --- |
 | 0 | Success (for a check: labels consistent, and any requested proof or base comparison passed), or a preview that changed nothing. |
-| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, or (for `verify`) a file that no rule covers or a label that changed since `--base`; or a command-line parse error. |
-| 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, or `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule. |
+| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, (for `verify`) a file that no rule covers or a label that changed since `--base`, or (for `registry status`) a credential that is missing, overdue, due, or has an age that cannot be judged, or a stored key that is not declared; or a command-line parse error. |
+| 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule, or `registry status` without a valid registry file that declares a credential. |
 | 3 | `identity restore` only: something already exists at the path. It was not changed. |
 | 125 | `run` only: the program was not started, for example because a name, the file, the recipients, the identity or the program was refused, or the command was canceled. |
 | 126 | `run` only: the program exists but cannot be started. |
