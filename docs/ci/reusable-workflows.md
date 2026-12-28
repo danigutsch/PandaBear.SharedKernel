@@ -332,7 +332,8 @@ it from a `schedule` and a `workflow_dispatch` trigger, and run one config local
 ## Secret scan
 
 `secret-scan-reusable.yml` scans the calling repository with the reviewed Gitleaks binary of the `setup-security-scanner` action.
-Job `secret-scan` (`contents: read`) checks out the head commit of the event with its whole history and runs two scans:
+Job `secret-scan` (`contents: read`) checks out the head commit of the event with its whole history, beside the tool source and not
+around it, so only the files of the caller are scanned. It runs two scans:
 
 - `repo security scan` verifies the [security baseline](../security-baseline.md) and scans the current files. Its SARIF report is
   uploaded as the `gitleaks-sarif` artifact.
