@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SharedKernel.Scheduling;
 
 namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -22,6 +23,8 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
     where TContext : DbContext
 {
     private const int MaxRetryDelaySeconds = 300;
+    private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MaxFailureRetryDelay = TimeSpan.FromSeconds(256);
 
     /// <summary>Consumes one batch sized by the context's configured consumer options and returns how many messages were handled.</summary>
     public async ValueTask<int> ConsumePending(CancellationToken ct) =>
@@ -93,12 +96,7 @@ internal sealed partial class PostgreSqlIntegrationEventTransportConsumer<TConte
         return messages.Length;
     }
 
-    private static TimeSpan GetRetryDelay(int failedAttempts)
-    {
-        var seconds = Math.Min(MaxRetryDelaySeconds, Math.Pow(2, Math.Min(failedAttempts, 8)));
-
-        return TimeSpan.FromSeconds(seconds);
-    }
+    private static TimeSpan GetRetryDelay(int failedAttempts) => Backoff.Delay(BaseRetryDelay, MaxFailureRetryDelay, failedAttempts);
 
     /// <summary>
     /// Doubles the delay the message waited before this attempt, kept between one second and the retry cap, so repeated

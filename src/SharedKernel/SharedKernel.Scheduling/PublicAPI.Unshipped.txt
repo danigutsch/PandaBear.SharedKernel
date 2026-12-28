@@ -25,3 +25,9 @@ static SharedKernel.Scheduling.SchedulingTelemetry.TagServiceName.get -> string!
 virtual SharedKernel.Scheduling.PollingBackgroundService.ExecuteDrainCycle(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.ValueTask
 SharedKernel.Scheduling.BatchDrain.BatchDrain(string! serviceName, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 SharedKernel.Scheduling.PollingBackgroundService.PollingBackgroundService(Microsoft.Extensions.Logging.ILogger! logger, string! serviceName, System.TimeSpan pollInterval, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
+SharedKernel.Scheduling.Backoff
+static SharedKernel.Scheduling.Backoff.Delay(System.TimeSpan baseDelay, System.TimeSpan maxDelay, int attempt) -> System.TimeSpan
+static SharedKernel.Scheduling.Backoff.Delay(System.TimeSpan baseDelay, System.TimeSpan maxDelay, int attempt, double jitter) -> System.TimeSpan
+static SharedKernel.Scheduling.Backoff.Delay(System.TimeSpan baseDelay, System.TimeSpan maxDelay, int attempt, double jitter, System.Func<double>! random) -> System.TimeSpan
+SharedKernel.Scheduling.PollingBackgroundService.PollingBackgroundService(Microsoft.Extensions.Logging.ILogger! logger, string! serviceName, System.TimeSpan pollInterval, System.Diagnostics.Metrics.IMeterFactory! meterFactory, System.TimeProvider! timeProvider) -> void
+SharedKernel.Scheduling.PollingBackgroundService.Wake() -> void
