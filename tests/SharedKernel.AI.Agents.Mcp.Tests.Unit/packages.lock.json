@@ -217,7 +217,7 @@
       "PandaBear.SharedKernel.AI.Agents.Mcp": {
         "type": "Project",
         "dependencies": {
-          "ModelContextProtocol.Core": "[1.4.1, )",
+          "ModelContextProtocol.Core": "[1.4.2, )",
           "PandaBear.SharedKernel.AI.Agents": "[0.1.0-alpha.0, )"
         }
       },
@@ -331,9 +331,9 @@
       },
       "ModelContextProtocol.Core": {
         "type": "CentralTransitive",
-        "requested": "[1.4.1, )",
-        "resolved": "1.4.1",
-        "contentHash": "G/hOBZkJsvF3MSy0sOvXdxca5uRe2Sb4xk7xRuTWNZI45khVBjOLo6nSzGilctIICavNVxbxUF908fLYI9RxkQ==",
+        "requested": "[1.4.2, )",
+        "resolved": "1.4.2",
+        "contentHash": "k83Fn25UuLod/gabfSsLQ3Rg7KW3iD9IbrFrhV4sl/xX/XmdgNUMnIk+W7z053bnuRombfgzR/Wh3NI43A8T9A==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.5.2"
         }

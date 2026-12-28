@@ -77,6 +77,10 @@ internal sealed class SecretsToolScenario : IDisposable
         await File.WriteAllTextAsync(PathOf(".config/sharedkernel-secrets.json"), TestRecipients.Config(minimum, recipients), TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Writes a registry file of version 1 that declares <paramref name="entries"/>, each a JSON object.</summary>
+    public void DeclareCredentials(params string[] entries) =>
+        Write(".config/sharedkernel-secrets-registry.json", $$"""{"version":1,"credentials":[{{string.Join(",", entries)}}]}""");
+
     /// <inheritdoc />
     public void Dispose() => directory.Dispose();
 

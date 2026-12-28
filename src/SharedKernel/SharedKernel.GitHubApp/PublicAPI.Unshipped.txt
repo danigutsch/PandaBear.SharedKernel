@@ -159,7 +159,6 @@ static SharedKernel.GitHubApp.BranchTarget.operator !=(SharedKernel.GitHubApp.Br
 static SharedKernel.GitHubApp.BranchTarget.operator ==(SharedKernel.GitHubApp.BranchTarget? left, SharedKernel.GitHubApp.BranchTarget? right) -> bool
 static SharedKernel.GitHubApp.CommitFacts.operator !=(SharedKernel.GitHubApp.CommitFacts? left, SharedKernel.GitHubApp.CommitFacts? right) -> bool
 static SharedKernel.GitHubApp.CommitFacts.operator ==(SharedKernel.GitHubApp.CommitFacts? left, SharedKernel.GitHubApp.CommitFacts? right) -> bool
-static SharedKernel.GitHubApp.CredentialFiles.DefaultDirectory(string! home) -> string!
 static SharedKernel.GitHubApp.CredentialFiles.ReadKeyFile(string! path) -> string!
 static SharedKernel.GitHubApp.CredentialFinding.operator !=(SharedKernel.GitHubApp.CredentialFinding? left, SharedKernel.GitHubApp.CredentialFinding? right) -> bool
 static SharedKernel.GitHubApp.CredentialFinding.operator ==(SharedKernel.GitHubApp.CredentialFinding? left, SharedKernel.GitHubApp.CredentialFinding? right) -> bool
