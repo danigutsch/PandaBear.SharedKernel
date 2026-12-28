@@ -23,33 +23,51 @@ its status code.
 2. Generate a private key and download the `.pem` file.
 3. Install the App on the repositories that agents work on, and note the App id and the installation id (the number at the
    end of the installation's settings address).
-4. Store the credentials once on each machine:
+4. Store the credentials once on each machine, in a directory of your choice. No command has a default for it: each one
+   that reads or writes the credential files takes `--directory`, here `~/.local/share/github-app`. That example is not
+   hidden from a sandboxed agent by default: add it to `deniedReadPaths` of the
+   [sandbox tool](../SharedKernel.Sandbox.Tool/README.md#settings) and apply its settings, or name a directory that the
+   sandbox already hides.
 
 ```text
-dotnet github-app init --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem
-dotnet github-app init --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem --force --move
-dotnet github-app status
+dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem
+dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem --force --move
+dotnet github-app status --directory ~/.local/share/github-app
 ```
+
+## Paths
+
+An option that takes a file or a directory reads `~` and a leading `~/` as your home directory, also where the shell
+leaves them in place, as in `--directory=~/x` or in quotes. Any other name after `~`, such as `~other/x`, is refused
+with exit code 78; write `./~other` for a file with such a name. Any other relative path starts at the working
+directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/` in the same way and no relative path.
 
 ## init
 
-`github-app init --app-id <n> --installation-id <n> --private-key <pem> [--directory <dir>] [--move] [--force]`
+`github-app init --directory <dir> --app-id <n> --installation-id <n> --private-key <pem> [--move] [--force]`
 
 - Checks that both ids are positive integers and that the file is an unencrypted RSA private key of at least 2048 bits
   before it writes anything.
-- Creates the directory (default `~/.secrets/agent-vm`) with mode 0700 and `github-app.pem` and `github-app.json` with mode
-  0600. Each file is staged under a unique name and published whole, so a failure leaves no partial secret, and a second
-  file that fails removes the key the first one created.
+- Creates the directory of `--directory` with mode 0700, together with its missing parents, and `github-app.pem` and
+  `github-app.json` with mode 0600. Each file is staged under a unique name and published whole, so a failure leaves no
+  partial secret, and a second file that fails removes the key the first one created.
+- Refuses, in the preview too and with `--force`, an existing directory that gives group or others a permission, with
+  exit code 78. The set-group-ID and sticky bits give none and are accepted. It changes no mode; run `chmod 700` on the
+  directory first. Windows has no such modes, so who can read the directory there is up to its access control list.
+- Refuses in the same way a path with a symbolic link in it, the directory included. The parts checked are those below
+  the home directory, or below the root for a directory outside it and for the home directory itself.
 - Never replaces an existing file without `--force`.
 - `--move` deletes the source key file after the write. It refuses a source that is the destination key.
 
 ## status
 
-`github-app status [--directory <dir>]`
+`github-app status --directory <dir>`
 
 Reports whether the directory and both files exist, their modes, whether the key parses (with its size) and whether the
-settings parse. It exits 1 when a mode is wider than 0700 for the directory or 0600 for a file, when a file is missing, or
-when the key or the settings do not parse. Modes are not checked on Windows.
+settings parse. It exits 1 when the directory itself is a symbolic link (its parents are not checked), when the
+directory gives group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or
+when the key or the settings do not parse. Modes are not checked on Windows. `token`, `publish`, `merge` and
+`verify-live` read the two files without these checks of modes and links, so run `status` to find such a problem.
 
 `github-app status --token-file <file> [--max-age <duration>]`
 
@@ -58,7 +76,7 @@ Judges a token file from its metadata and never opens it. It exits 1 and names t
 - the file does not exist;
 - a part of its path is a symbolic link, the file included. The parts are those below the home directory, or below the
   root for a file outside it;
-- the mode of the file is wider than 0600 or the mode of its directory is wider than 0700 (not checked on Windows);
+- the mode of the file is wider than 0600 or its directory gives group or others a permission (not checked on Windows);
 - the file was last written longer ago than `--max-age`, or in the future.
 
 The verdict rests on the path, the modes and the modification time. It does not check who owns the file, and whoever
@@ -73,14 +91,14 @@ dotnet github-app status --token-file ~/.cache/github-app/token --max-age 40m
 
 ## token
 
-`github-app token [--directory <dir>] --permissions contents=write,pull_requests=write,metadata=read (--repository <name>... | --all-repositories) [--output <file>]`
+`github-app token --directory <dir> --permissions contents=write,pull_requests=write,metadata=read (--repository <name>... | --all-repositories) [--output <file>]`
 
 Builds an RS256 JSON Web Token issued one minute in the past and valid for nine minutes, requests an installation token
 that carries only the listed permissions and reaches only the named repositories (`--repository`, repeated; names without
 the owner), or every repository of the installation with `--all-repositories`, and writes it to standard output. Capture it without an argument or a log:
 
 ```text
-GH_TOKEN="$(dotnet github-app token --permissions contents=read,metadata=read --repository PandaBear.SharedKernel)" gh pr list
+GH_TOKEN="$(dotnet github-app token --directory ~/.local/share/github-app --permissions contents=read,metadata=read --repository PandaBear.SharedKernel)" gh pr list
 ```
 
 A permission is `name=level` with level `read`, `write`, or `admin`; the list must not be empty. Naming neither a repository nor
@@ -92,7 +110,7 @@ sees the previous token or the new one, never a part of either. The directory mu
 
 ### Settings file
 
-`github-app token [--directory <dir>] --config <file> [--refuse-under <dir>]...`
+`github-app token --directory <dir> --config <file> [--refuse-under <dir>]...`
 
 `--config` reads the scope of the token and the file that receives it from a JSON file, so a scheduler runs one fixed
 command line. It replaces `--permissions`, `--repository`, `--all-repositories` and `--output` and is refused together
@@ -129,7 +147,7 @@ The token file must be the owner's alone, and the tool checks that before it sen
 - It is not an existing directory.
 - No existing part of the path below the home directory is a symbolic link, the file included.
 - The directory is created with mode 0700 when it is missing, together with its missing parents. A directory that exists
-  with a mode wider than 0700 is refused (not checked on Windows).
+  and gives group or others a permission is refused (not checked on Windows).
 
 The tool checks the path for a symbolic link again right before the write. After the write it reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
 narrower, and that it holds the token of this run. Only then does it report success, so exit code 0 proves a newly
@@ -160,7 +178,7 @@ Type=oneshot
 UMask=0077
 NoNewPrivileges=yes
 TimeoutStartSec=120
-ExecStart=%h/.dotnet/tools/github-app token --config %h/.config/github-app/token.json --refuse-under %h/.secrets --refuse-under %h/.ssh
+ExecStart=%h/.dotnet/tools/github-app token --directory %h/.local/share/github-app --config %h/.config/github-app/token.json --refuse-under %h/.gnupg --refuse-under %h/.ssh
 Restart=on-failure
 RestartSec=5min
 RestartPreventExitStatus=1 66 77 78
@@ -181,9 +199,10 @@ Persistent=true
 WantedBy=timers.target
 ```
 
-- `%h` is the home directory. `ExecStart` names the tool as `dotnet tool install --tool-path ~/.dotnet/tools` installs
-  it, so the unit needs no checkout and no shell. The tool's launcher looks for the .NET runtime in the global install
-  locations; for a runtime elsewhere, add `Environment=DOTNET_ROOT=<directory that holds dotnet>` to the service.
+- `%h` is the home directory. `--directory` names the directory that `init` wrote. `ExecStart` names the tool as `dotnet
+  tool install --tool-path ~/.dotnet/tools` installs it, so the unit needs no checkout and no shell. The tool's launcher
+  looks for the .NET runtime in the global install locations; for a runtime elsewhere, add
+  `Environment=DOTNET_ROOT=<directory that holds dotnet>` to the service.
 - `Restart=on-failure` with `RestartSec=5min` repeats a run that failed for a reason that may pass, such as an
   unreachable GitHub (exit code 2 or 75). `RestartPreventExitStatus=` lists the [exit codes](#exit-codes) of failures
   that the same inputs repeat, so those wait for the next timer slot instead of a retry every five minutes.
@@ -212,7 +231,7 @@ names the reason, and never the token or key text.
 The same command line works without systemd:
 
 ```text
-dotnet github-app token --config ~/.config/github-app/token.json --refuse-under ~/.secrets --refuse-under ~/.ssh
+dotnet github-app token --directory ~/.local/share/github-app --config ~/.config/github-app/token.json --refuse-under ~/.gnupg --refuse-under ~/.ssh
 ```
 
 In the sandbox, the agent publishes with the file, and `gh` uses the same token:
@@ -228,7 +247,7 @@ file and nothing of the credential directory.
 
 ## publish
 
-`github-app publish --repository <owner/name> --branch <name> --base <ref> --head <ref> [--directory <dir> | --token-file <file>] [--force]`
+`github-app publish --repository <owner/name> --branch <name> --base <ref> --head <ref> (--directory <dir> | --token-file <file>) [--force]`
 
 Replays the local commits of `<base>..<head>`, oldest first, onto a remote branch, one API commit for each local commit,
 with an installation token of `contents=write,metadata=read` that it mints for the repository, or with the token of
@@ -237,7 +256,7 @@ with an installation token of `contents=write,metadata=read` that it mints for t
 - With `--token-file <file>` it reads no credential directory and mints nothing. The file must have mode 0600 or narrower
   (not checked on Windows) and hold one token; white space around the token is ignored. A file that is missing,
   unreadable, empty, or readable by the group or by others fails with exit code 66 before any request. `--token-file`
-  together with `--directory` is refused.
+  together with `--directory` is refused, and so is a command line with neither, in the preview too.
 - A token file that GitHub refuses with status 401, 403, or 404 is reported by the status code and the path of the
   file. The token is never printed.
 
@@ -281,7 +300,7 @@ too large fails at the API.
 
 ## merge
 
-`github-app merge --repository <owner/name> --branch <name> --from <name> [--remote <name>] [--directory <dir> | --token-file <file>] [--force]`
+`github-app merge --repository <owner/name> --branch <name> --from <name> [--remote <name>] (--directory <dir> | --token-file <file>) [--force]`
 
 Merges the remote branch `--from` into the remote branch `--branch` through `POST /repos/{owner}/{repo}/merges`, with an
 installation token of `contents=write,metadata=read` that it mints for the repository, or with the token of
@@ -366,7 +385,7 @@ asks for confirmation.
 
 ## verify-live
 
-`github-app verify-live --repository <owner/name> [--directory <dir> | --token-file <file>] [--keep] [--force]`
+`github-app verify-live --repository <owner/name> (--directory <dir> | --token-file <file>) [--keep] [--force]`
 
 Checks against the live service that the App's commits are verified. It mints a token narrowed to the repository, or
 takes the token of `--token-file` under the same rules as `publish`, creates
@@ -405,11 +424,11 @@ parts of the request.
 | Code | Meaning | Worth a retry |
 | ---- | ------- | ------------- |
 | 0 | The command did what it was asked, or previewed it. | |
-| 1 | `status` found a problem, or `verify-live` found a commit that is not verified. Also a command line that does not parse, a canceled command and an unexpected error. | No |
+| 1 | `status` found a problem, or `verify-live` found a commit that is not verified. Also a command line that does not parse, such as `init` or `token` without `--directory`, a canceled command and an unexpected error. | No |
 | 2 | Another failure: a file or directory could not be read or written, `git` failed, a commit cannot be published or added, a merge has a conflict or its merge commit fails a check, or GitHub's answer was not understood. | For `token`, yes |
 | 66 | A credential is missing, unreadable or malformed: a credential file, the private key, or the token file of `--token-file`. | No, until the credential is fixed |
 | 75 | GitHub was not reached: the transport failed, the request timed out, or GitHub answered HTTP 408, 429 or 5xx. | Yes |
 | 77 | GitHub refused the request with another status: a wrong key or an expired token, a missing permission, an unknown installation or repository. | No, until the App, its installation or the token is fixed |
-| 78 | A value is outside the rules: an option or a combination of options, the settings file of `--config`, or a token file path that is refused. Also a commit that `add-commit` refuses because it changes a file outside `.github/`. | No |
+| 78 | A value is outside the rules: an option or a combination of options, `status`, `publish`, `merge` or `verify-live` with neither `--directory` nor `--token-file`, the settings file of `--config`, or a token file path that is refused. Also a commit that `add-commit` refuses because it changes a file outside `.github/`. | No |
 
 Codes 66, 75, 77 and 78 have the values of `EX_NOINPUT`, `EX_TEMPFAIL`, `EX_NOPERM` and `EX_CONFIG` of `sysexits.h`.
