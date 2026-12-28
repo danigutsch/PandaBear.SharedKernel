@@ -29,3 +29,6 @@ SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ForgejoPullReque
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
 SharedKernel.Repositories.Forgejo.ForgejoPullRequestIssueSource.Repository.get -> string!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.MarkReady(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
+SharedKernel.Repositories.Forgejo.ForgejoPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!

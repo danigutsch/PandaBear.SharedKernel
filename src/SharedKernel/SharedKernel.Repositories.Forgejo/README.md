@@ -59,6 +59,13 @@ Tried on 2026-12-19 with Forgejo 17.0.1:
   request that is still open.
 - The `head` filter of the pull request list takes a branch name without an owner, so it also matches forks. `FindOpen`
   leaves those out.
+- `MarkReady` takes `WIP:` or `[WIP]` from the start of the title, and fails when the pull request is still a draft
+  afterwards. `ReadChecks` reads the combined commit status, which is where Forgejo Actions reports. A commit without a
+  status has the state "pending" there, so the count decides, and the answer is `None`. `warning` counts as failed.
+- `Merge` always sends `head_commit_id`, because Forgejo skips the comparison for an empty value. Forgejo answers 409 with
+  "head out of date" when the head moved (`HeadMoved`), and 409 or 405 for a draft, a conflict, a protected branch or a
+  missing right to merge (`Refused`, with the message of Forgejo as the reason). The token needs the scope
+  `write:repository`.
 - A page of at most 50 issues may hold 16 MiB. Above that, or with an invalid entry, `ListOpen` fails instead of leaving an
   issue out.
 

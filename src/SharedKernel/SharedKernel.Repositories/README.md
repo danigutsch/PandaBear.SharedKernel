@@ -65,7 +65,10 @@ foreach (var issue in links.Issues)
 - `GitHistorySnapshot` prepares a disposable working directory for a local history scanner. Supply a trusted absolute Git executable and a complete local SHA-1 checkout. Select all fetched branches and tags, an event's commit range, or a push with a previous tip that may be missing. The snapshot verifies object connectivity and reports the revision and commit count. Keep the checkout's objects available while using the snapshot and dispose it after the scan.
 - **Forge seams:** `IRepositoryLabelStore` is a repository's labels on a forge, and `RepositoryLabelSync` creates and
   updates the configured labels through it and never deletes one. `IRepositoryIssueStore` lists, reads, labels and
-  comments on issues, and `IRepositoryPullRequestStore` finds the pull request of a branch and opens drafts. A provider
+  comments on issues, and `IRepositoryPullRequestStore` finds the pull request of a branch, opens drafts, marks one ready,
+  reads the checks of a commit and merges. `ReadChecks` answers `None` for a commit without checks, which is not `Passed`.
+  `Merge` names the commit that the branch must be at, so a commit that someone else pushed is never merged; a moved head
+  and a refusal of the forge are results (`HeadMoved`, `Refused`), not exceptions. A provider
   package, `PandaBear.SharedKernel.Repositories.GitHub` or `PandaBear.SharedKernel.Repositories.Forgejo`, implements the
   seams for its forge. Treat the text of issues as untrusted: anyone who can open one writes it.
 - **Webhooks:** `WebhookSignature.IsValid` checks the `X-Hub-Signature-256` header that GitHub and Forgejo both send

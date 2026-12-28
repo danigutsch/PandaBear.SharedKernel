@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.Repositories.Forgejo;
@@ -11,6 +12,8 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     private const string DraftPrefix = "WIP: ";
 
     private const string Operation = "Forgejo pull requests";
+    private const string HeadOutOfDate = "head out of date";
+    private static readonly string[] ReadyPrefixes = ["WIP:", "[WIP]"];
     private static readonly ForgeItems Items = new(Operation);
     private readonly ForgejoConnection _connection;
     private readonly Func<ForgeRequest, CancellationToken, Task<ForgeAnswer>> _send;
@@ -79,4 +82,74 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
             number => _connection.Request(HttpMethod.Patch, string.Create(CultureInfo.InvariantCulture, $"pulls/{number}"), HttpStatusCode.Created),
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    /// <remarks>Forgejo marks a draft by the start of its title, so the store takes <c>WIP:</c> or <c>[WIP]</c> away. An instance with other prefixes is reported.</remarks>
+    /// <exception cref="InvalidOperationException">Forgejo refuses a request or returns an invalid answer, or the pull request is still a draft afterwards.</exception>
+    public async Task MarkReady(long number, CancellationToken cancellationToken)
+    {
+        var found = await _send(_connection.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var (title, isDraft) = ForgejoAnswers.Read(Operation, found.Content, static root => (root.GetProperty("title").GetString() ?? "", IsDraft(root)));
+        if (!isDraft)
+        {
+            return;
+        }
+
+        var ready = title.TrimStart();
+        foreach (var prefix in ReadyPrefixes)
+        {
+            if (ready.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                ready = ready[prefix.Length..].TrimStart();
+                break;
+            }
+        }
+
+        var request = _connection.Request(HttpMethod.Patch, PullPath(number), HttpStatusCode.Created) with { Body = ForgeItems.Json(writer => writer.WriteString("title", ready)) };
+        var answer = await _send(request, cancellationToken).ConfigureAwait(false);
+        if (ForgejoAnswers.Read(Operation, answer.Content, IsDraft))
+        {
+            throw new InvalidOperationException($"{Operation}: pull request {number} of {Repository} is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Forgejo Actions and other tools report as commit statuses. A commit without statuses has the state "pending" there, so the count decides.</remarks>
+    /// <exception cref="ArgumentException"><paramref name="commit"/> is not a full hash.</exception>
+    /// <exception cref="InvalidOperationException">Forgejo refuses the request or returns an invalid answer.</exception>
+    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken)
+    {
+        ForgeMerges.CheckCommit(commit, nameof(commit));
+        var answer = await _send(_connection.Request(HttpMethod.Get, $"commits/{commit}/status", HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        return ForgejoAnswers.Read(Operation, answer.Content, ForgejoChecks.Read);
+    }
+
+    /// <inheritdoc />
+    /// <exception cref="ArgumentException"><paramref name="head"/> is not a full hash.</exception>
+    /// <exception cref="InvalidOperationException">Forgejo refuses the request in another way than not merging, or returns an invalid answer.</exception>
+    public async Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken cancellationToken)
+    {
+        ForgeMerges.CheckCommit(head, nameof(head));
+        var body = ForgeItems.Json(writer =>
+        {
+            writer.WriteString("Do", method is PullRequestMergeMethod.Squash ? "squash" : "merge");
+
+            // WHY: Forgejo skips the comparison for an empty value, so the hash is always sent.
+            writer.WriteString("head_commit_id", head);
+        });
+        var request = _connection.Request(HttpMethod.Post, PullPath(number) + "/merge", HttpStatusCode.OK) with { Body = body, Hidden = [HttpStatusCode.MethodNotAllowed, HttpStatusCode.Conflict] };
+        var answer = await _send(request, cancellationToken).ConfigureAwait(false);
+        if (answer.Status is HttpStatusCode.OK)
+        {
+            return new PullRequestMerge(PullRequestMergeOutcome.Merged, null);
+        }
+
+        var reason = ForgeMerges.Reason(answer.Content);
+        var moved = answer.Status is HttpStatusCode.Conflict && reason.Contains(HeadOutOfDate, StringComparison.OrdinalIgnoreCase);
+        return new PullRequestMerge(moved ? PullRequestMergeOutcome.HeadMoved : PullRequestMergeOutcome.Refused, reason);
+    }
+
+    private static string PullPath(long number) => string.Create(CultureInfo.InvariantCulture, $"pulls/{number}");
+
+    private static bool IsDraft(JsonElement root) => root.TryGetProperty("draft", out var draft) && draft.ValueKind is JsonValueKind.True;
 }

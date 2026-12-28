@@ -37,6 +37,11 @@ await RepositoryLabelSync.Run(rootPath, store, force: false, Console.Out, cancel
   [unchanged answer does not count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests)
   against the rate limit of an authenticated account. GitHub offers drafts in private repositories only on paid plans, and
   otherwise `CreateDraft` fails.
+- `MarkReady` uses the GraphQL mutation `markPullRequestReadyForReview`, because the REST API cannot end a draft. `ReadChecks`
+  counts check runs and commit statuses together: a skipped or neutral check run says nothing, and a commit with nothing that
+  passed has the state `None`. `Merge` sends the expected commit as `sha`; GitHub answers 409 when the head moved and 405
+  when it does not merge. A token needs Checks: read and Commit statuses: read to read checks, and Contents: write to merge.
+  GitHub does not document the permission of the mutation; Pull requests: write is the one for changing a pull request. Without access GitHub answers 404, which is reported as a failure.
 - `GitHubRoadmapSyncer`, `GitHubRoadmapReconciler`, and `GitHubRoadmapIntake` preview or apply roadmap projection,
   reconciliation, and import. `RoadmapAutomationService` runs the plan, validate, apply, seal, verify, and publish
   steps of the roadmap maintenance workflow, and `RoadmapAutomationPlan` and `RoadmapAutomationResultSeal` are the
