@@ -219,7 +219,8 @@ not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**
 an error when a pattern or a path has a capital letter that is newer than Unicode 15, because the lower case that restic compares depends on its version.
 
 Unicode can write a character such as `é` composed or decomposed, and the catalog does not show which form the file system has. An exclude that matches a `backup`
-entry in one form is therefore a problem, and an `excluded` entry needs excludes that match both forms. On a system without current Unicode data, such as
+entry in one form is therefore a problem, and an `excluded` entry needs excludes that match both forms of each name of the path, in every combination. A path with
+more than 64 combinations is refused with exit code 2. On a system without current Unicode data, such as
 with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, a path or pattern that is not ASCII is refused with exit code 2.
 
 ### Credential file
@@ -297,6 +298,9 @@ restic reports a failed snapshot of the volume only that way.
   - a directory with a `CACHEDIR.TAG` file, which the Windows backup leaves out, and a Linux backup with `--exclude-caches`.
   - other excludes that the Linux backup gets, such as `--exclude` or a second `--exclude-file`, and whether it gets `excludeFile` at all.
   - the value of `HOME` in the process of the Linux backup. restic replaces `$HOME` with it, so it must be `sources[].home`.
+  - a single name on disk that has composed and decomposed characters together, or marks in an order that is not canonical. The check compares each name only
+    as it is written, fully composed, and fully decomposed, because the number of other spellings is too large to try. For such a name it can report a `backup`
+    entry as covered that an exclude leaves out, and an `excluded` entry as left out that is in the backup.
 - `status` trusts the list of snapshots. Only `restore-proof` reads data, and only of the declared files. Neither replaces `restic check`.
 - Only the REST server of restic over HTTPS is supported.
 - `restore-proof` of the backup of a Windows machine runs on Linux too; `task` does not install or update restic for other programs.

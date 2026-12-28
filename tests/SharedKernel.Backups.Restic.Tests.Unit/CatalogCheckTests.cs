@@ -259,7 +259,67 @@ public sealed class CatalogCheckTests : IDisposable
         var findings = await _scenario.Check();
 
         // Assert
-        findings.ShouldBe([new BackupFinding("linux/Old", BackupVerdict.Failed, "The excludes of the backup match the path only in one Unicode form. Exclude the composed and the decomposed form.")]);
+        findings.ShouldBe([new BackupFinding("linux/Old", BackupVerdict.Failed, "The excludes of the backup do not match the path in every Unicode form. Exclude the composed and the decomposed form of each name.")]);
+    }
+
+    [Fact]
+    public async Task An_excluded_entry_is_not_proven_when_its_names_can_have_different_forms()
+    {
+        // Arrange
+        string[] patterns = ["$HOME/caf\u00e9/na\u00efve", "$HOME/cafe\u0301/nai\u0308ve"];
+        _scenario.Write(CatalogScenario.ExcludeFile, $"$HOME/.cache\n*.iso\n{string.Join('\n', patterns)}\n");
+        _scenario.Exclusions.AddRange(patterns.Select(static pattern => ("linux", pattern)));
+        _scenario.AddLinux("Old", "~/caf\u00e9/na\u00efve", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("linux/Old", BackupVerdict.Failed, "The excludes of the backup do not match the path in every Unicode form. Exclude the composed and the decomposed form of each name.")]);
+    }
+
+    [Fact]
+    public async Task An_excluded_entry_is_proven_by_wildcards_for_every_form_of_each_name()
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, "$HOME/.cache\n*.iso\n$HOME/caf*/na*\n");
+        _scenario.Exclusions.Add(("linux", "$HOME/caf*/na*"));
+        _scenario.AddLinux("Old", "~/caf\u00e9/na\u00efve", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Fact]
+    public async Task An_excluded_entry_can_have_sixty_four_forms()
+    {
+        // Arrange
+        _scenario.AddLinux("Deep", "~/.cache" + string.Concat(Enumerable.Repeat("/\u00e9", 6)), "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(100)]
+    public async Task An_excluded_entry_with_more_forms_is_refused(int names)
+    {
+        // Arrange
+        _scenario.AddLinux("Deep", "~/.cache" + string.Concat(Enumerable.Repeat("/\u00e9", names)), "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe(".config/sharedkernel-backup-catalog.json: The path of the linux entry Deep has more than 64 Unicode forms, because too many of its names have characters with two forms. Use a directory above it.");
     }
 
     [Theory]
@@ -296,6 +356,35 @@ public sealed class CatalogCheckTests : IDisposable
         // Assert
         var exception = await check.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("root")]
+    [InlineData("home")]
+    [InlineData("windowsTask.excludes")]
+    public async Task An_accented_declaration_is_refused_without_unicode_data(string member)
+    {
+        // Arrange
+        _scenario.HasUnicodeData = false;
+        switch (member)
+        {
+            case "root":
+                _scenario.SourceRoot = "/srv/caf\u00e9";
+                break;
+            case "home":
+                _scenario.HomeMember = ", \"home\": \"/home/caf\u00e9\"";
+                break;
+            default:
+                _scenario.WindowsExcludes = "\"caf\u00e9\"";
+                break;
+        }
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("caf\u00e9 has characters that are not ASCII", StringComparison.Ordinal);
     }
 
     [Fact]

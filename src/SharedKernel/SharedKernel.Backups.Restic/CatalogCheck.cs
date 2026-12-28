@@ -10,6 +10,8 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="jobs">What the declared backups read and leave out.</param>
 internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, BackupsConfiguration configuration, IReadOnlyList<BackupJob> jobs)
 {
+    private const int MaxCombinations = 64;
+
     private readonly (BackupCatalogEntry Entry, BackupPath Path)[] _entries = Resolve(catalog.Entries, configuration.Sources);
 
     /// <summary>Returns every problem.</summary>
@@ -33,6 +35,11 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
             CultureInfo.InvariantCulture,
             $"{BackupCatalog.RelativePath}: $.entries[{index}].path starts with ~, {(homes.Length == 0 || homes.Contains(null) ? $"so {BackupsConfiguration.RelativePath} needs the same home in every source." : "but the sources have different homes. Use an absolute path.")}"));
     }
+
+    private static IReadOnlyList<string[]> Combinations(BackupCatalogEntry entry, BackupPath path) =>
+        path.Combinations(MaxCombinations) ?? throw new InvalidOperationException(string.Create(
+            CultureInfo.InvariantCulture,
+            $"{BackupCatalog.RelativePath}: The path of the {entry.Platform} entry {entry.Name} has more than {MaxCombinations} Unicode forms, because too many of its names have characters with two forms. Use a directory above it."));
 
     private static BackupFinding Failed(string name, string message) => new(name, BackupVerdict.Failed, message);
 
@@ -81,9 +88,9 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         var readers = platformJobs.Where(job => path.CanBeWithin(job.Root)).ToArray();
 
         // WHY: Each backup that reads the path must leave it out. A path that no backup reads needs only one matching pattern.
-        // The catalog does not show which form the file system has, so each form must be left out.
+        // The catalog does not show which form the file system has, and each name can have another, so every combination must be left out.
         return !IsOmitted(path.Written) ? "No exclude of the backup matches the path."
-            : !path.Forms.All(IsOmitted) ? "The excludes of the backup match the path only in one Unicode form. Exclude the composed and the decomposed form."
+            : !Combinations(entry, path).All(IsOmitted) ? "The excludes of the backup do not match the path in every Unicode form. Exclude the composed and the decomposed form of each name."
             : null;
 
         bool IsOmitted(string[] form) => readers.Length > 0 ? readers.All(job => job.Omits(form)) : platformJobs.Any(job => job.Omits(form));

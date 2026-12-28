@@ -35,6 +35,23 @@ internal sealed class BackupPath
     public static string[][] AlternativesOf(string[][] forms) =>
         [.. forms[0].Select((_, index) => forms.Select(form => form[index]).Distinct(StringComparer.Ordinal).ToArray())];
 
+    /// <summary>Returns every path that has one of the forms of each segment, or <see langword="null"/> when there are more than a limit.</summary>
+    public IReadOnlyList<string[]>? Combinations(int limit)
+    {
+        List<string[]> paths = [[]];
+        foreach (var segment in Alternatives)
+        {
+            if (paths.Count * segment.Length > limit)
+            {
+                return null;
+            }
+
+            paths = [.. paths.SelectMany(path => segment.Select(form => (string[])[.. path, form]))];
+        }
+
+        return paths;
+    }
+
     /// <summary>Reports whether the path is a directory or below it, as both are written.</summary>
     public bool IsWithin(BackupPath directory) => Written.AsSpan().StartsWith(directory.Written);
 
