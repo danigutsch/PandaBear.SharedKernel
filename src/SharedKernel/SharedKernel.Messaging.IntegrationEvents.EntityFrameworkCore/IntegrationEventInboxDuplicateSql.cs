@@ -39,13 +39,15 @@ internal static class IntegrationEventInboxDuplicateSql
         var count = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.DuplicateCount), destination, sql);
         var time = Column(observation, nameof(IntegrationEventInboxDuplicateObservation.LastObservedAt), destination, sql);
 
-        // WHY: Take the parent lock before writing the dependent row, in the same order as retention.
+        // WHY: Take the parent lock before writing the dependent row, in the same order as retention. The lock excludes
+        // other recorders of the operation: ON CONFLICT handles a concurrent first insert on its arbiter index only, so
+        // two first inserts that overlap would otherwise fail on the primary key.
         return $$"""
             INSERT INTO {{observationTable}} AS observation ({{scope}}, {{key}}, {{consumer}}, {{eventId}}, {{count}}, {{time}})
             SELECT entry.{{sourceScope}}, entry.{{sourceKey}}, {2}, {3}, 1, {4}
             FROM {{inboxTable}} AS entry
             WHERE entry.{{sourceScope}} = {0} AND entry.{{sourceKey}} = {1} AND entry.{{sourceState}} = {5}
-            FOR KEY SHARE OF entry
+            FOR NO KEY UPDATE OF entry
             ON CONFLICT ({{consumer}}, {{eventId}}) DO UPDATE
             SET {{count}} = CASE WHEN observation.{{count}} < {6} THEN observation.{{count}} + 1 ELSE observation.{{count}} END,
                 {{time}} = GREATEST(observation.{{time}}, EXCLUDED.{{time}})

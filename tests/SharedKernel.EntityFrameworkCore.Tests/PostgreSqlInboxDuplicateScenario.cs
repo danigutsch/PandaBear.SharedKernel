@@ -237,6 +237,43 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         return new BlockedObservation(blocked, canceled);
     }
 
+    /// <summary>
+    /// Makes every observation write pause after its primary key entry and before its consumer event entry. PostgreSQL
+    /// writes the index entries of a row in the order the indexes were created, so the pausing index is created before the
+    /// consumer event index, which is created again from its own definition.
+    /// </summary>
+    public async Task PauseBetweenUniqueIndexEntries(CancellationToken ct)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
+        await context.Database.ExecuteSqlAsync($"""
+            CREATE FUNCTION custom_inbox.paused(value text) RETURNS text LANGUAGE plpgsql IMMUTABLE AS
+            'BEGIN PERFORM pg_sleep(0.3); RETURN value; END';
+            DO '
+            DECLARE consumer_event regclass; definition text;
+            BEGIN
+                SELECT indexrelid, pg_get_indexdef(indexrelid) INTO STRICT consumer_event, definition FROM pg_index
+                WHERE indrelid = ''custom_inbox.observations''::regclass AND indisunique AND NOT indisprimary;
+                EXECUTE ''DROP INDEX '' || consumer_event;
+                CREATE INDEX paused_entry ON custom_inbox.observations (custom_inbox.paused("ConsumerName"));
+                EXECUTE definition;
+            END';
+            """, ct);
+    }
+
+    /// <summary>Waits until an observation write pauses between its unique index entries.</summary>
+    public async Task<bool> IsWritePaused(CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT EXISTS (
+                SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'PgSleep'
+            )
+            """;
+        return await BecomesTrue(command, ct);
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync() =>
         await PostgreSqlScenarioCleanup.DisposeResources(null, provider, dataSource, database);
@@ -258,6 +295,11 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
             )
             """;
         command.Parameters.AddWithValue("blocker", blockingProcessId);
+        return await BecomesTrue(command, ct);
+    }
+
+    private static async Task<bool> BecomesTrue(NpgsqlCommand command, CancellationToken ct)
+    {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(10));
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(20));

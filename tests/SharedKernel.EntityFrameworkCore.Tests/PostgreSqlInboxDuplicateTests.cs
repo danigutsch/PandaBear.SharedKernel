@@ -65,6 +65,30 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task An_observation_that_starts_while_the_first_one_is_half_written_is_counted_too()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
+        await scenario.PauseBetweenUniqueIndexEntries(ct);
+        var latest = CompletedAt.AddMinutes(2);
+
+        // Act
+        var first = scenario.Record(operation.Scope, eventId, CompletedAt.AddMinutes(1), ct);
+        var halfWritten = await scenario.IsWritePaused(ct);
+        var secondRecorded = await scenario.Record(operation.Scope, eventId, latest, ct);
+        var firstRecorded = await first;
+        var page = await scenario.ReadPage(Consumer, ct);
+
+        // Assert
+        halfWritten.ShouldBeTrue("the second observation must start between the two unique index entries of the first");
+        firstRecorded.ShouldBeTrue();
+        secondRecorded.ShouldBeTrue("the primary key of the observation is not the conflict target of its insert");
+        page.Rows.ShouldHaveSingleItem().ShouldBe(new IntegrationEventInboxDuplicateRow(eventId, 2, latest));
+    }
+
+    [Fact]
     public async Task Busy_missing_and_recovered_initial_deliveries_do_not_count_as_duplicates()
     {
         // Arrange
