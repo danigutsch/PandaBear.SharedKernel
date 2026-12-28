@@ -563,6 +563,7 @@
   "mutation": {
     "strykerVersion": "5.2.0",
     "configFiles": [
+      "tests/SharedKernel.AI.Agents.Mcp.Tests.Unit/stryker-config.json",
       "tests/SharedKernel.AI.Agents.Tests.Unit/stryker-config.json",
       "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json",
       "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json",
@@ -584,6 +585,7 @@
     ],
     "shardSourceLines": 2000,
     "minimumScores": {
+      "tests/SharedKernel.AI.Agents.Mcp.Tests.Unit/stryker-config.json": 80,
       "tests/SharedKernel.AI.Agents.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.AI.Models.Tests.Unit/stryker-config.json": 100,
       "tests/SharedKernel.BuildingBlocks.Tests.Unit/stryker-config.json": 89,

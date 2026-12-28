@@ -65,6 +65,23 @@ foreach (var denial in result.Denials)
   and still treat what was downloaded as untrusted.
 - It needs a `pasta` with the option `--splice-only` (passt 2025 or later). With an older one, Podman fails to start the command.
 
+### The same list for a container of your own
+
+`HostListProxy` is that proxy for a container that the sandbox does not start, such as a server that runs as long as a
+session. Start it with the hosts, give `podman run` its network and its variables, and dispose it when the container has ended:
+
+```csharp
+await using var proxy = HostListProxy.Start(["api.example.org"]);
+string[] arguments =
+[
+    "run", "--rm", "--http-proxy=false", $"--network={proxy.PodmanNetwork}",
+    .. proxy.Variables.Select(variable => $"--env={variable.Key}={variable.Value}"), image,
+];
+// Start podman with the arguments. Afterwards, proxy.Denials has what was refused.
+```
+
+`HostListProxy.IsHostName` says whether a text can be on the list, to check what a person entered before anything starts.
+
 Set `Assets` to show a command a directory that it can read and run programs from, but not change, at `/assets`.
 
 Every command runs without capabilities and cannot gain privileges. It sees only the variables it was given and a hosts file with
