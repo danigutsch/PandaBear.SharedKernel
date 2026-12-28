@@ -27,6 +27,39 @@ var result = await new AgentRunner(chatClient, TimeProvider.System).Run(assignme
 `trusted` is a checkout that the agent cannot change, such as the default branch. An agent that could change its own instructions
 or skills would write the rules for the next one.
 
+## Skills from several places
+
+Skills can come from several directories that are trusted to different degrees. The earlier place wins a name, so a less trusted
+place cannot replace a skill of a more trusted one. A filter chooses what one agent is offered. It runs after names are settled, so
+leaving a skill out never brings back the one that it shadows.
+
+```csharp
+var installed = SkillLock.Verify(operatorSkills);
+AgentSkillSource[] sources =
+[
+    new("built-in", builtIn),
+    new("operator", operatorSkills) { Only = installed.Verified },
+    new("repository", Path.Join(trusted, ".agents/skills")),
+];
+var skills = new AgentSkills(sources, sandbox, shell)
+{
+    Filter = skill => skill.Source != "repository" || stage is "tests" or "implement",
+};
+var all = await AgentSkills.List(sources, cancellationToken);
+```
+
+- `AgentSkills.List` returns every skill with its place, directory and metadata. `ShadowedBy` names the earlier place that took the
+  name of a skill, so an app can show it.
+- `SkillLock.Verify` compares each skill of a directory with `skills.lock.json` in it, which records where a skill came from, at
+  which commit, and the SHA-256 of its content. A skill that changed, has a link or is not in the file is refused with a reason.
+  Without a lock file no skill is accepted, and a lock file with a mistake throws. `SkillLock.Hash` gives the value to record.
+
+```json
+{ "version": 1, "skills": { "release-notes": { "source": "example/skills", "commit": "0123abc", "sha256": "..." } } }
+```
+
+- `allowed-tools` of a skill has no effect: an agent only has the tools of its assignment.
+
 ## Tools
 
 | Tool | What it does |
