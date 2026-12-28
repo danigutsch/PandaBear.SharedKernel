@@ -2,6 +2,8 @@
 SharedKernel.Testing.Web.BunitElementAssertions
 SharedKernel.Testing.Web.PrivacyAssertions
 SharedKernel.Testing.Web.PrivacyCatalogSnapshot
+SharedKernel.Testing.Web.StyleSheetAssertions
 static SharedKernel.Testing.Web.BunitElementAssertions.HasClass(System.Collections.Generic.IEnumerable<string!>! classList, string! className) -> void
 static SharedKernel.Testing.Web.PrivacyAssertions.AllCookiesDeclared(System.Net.Http.HttpResponseMessage! response, SharedKernel.Privacy.PrivacyCatalog! catalog) -> void
 static SharedKernel.Testing.Web.PrivacyCatalogSnapshot.Render(SharedKernel.Privacy.PrivacyCatalog! catalog) -> string!
+static SharedKernel.Testing.Web.StyleSheetAssertions.AllWidthLimitsNamed(string! styleSheet, System.Collections.Generic.IEnumerable<string!>! namedWidths) -> void

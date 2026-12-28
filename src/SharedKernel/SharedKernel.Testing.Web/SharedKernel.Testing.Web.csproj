@@ -3,10 +3,10 @@
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Testing.Web</PackageId>
-        <Description>Reusable bUnit element assertions and privacy catalog assertions and snapshots for SharedKernel web test suites.</Description>
+        <Description>Reusable bUnit element assertions, style sheet assertions, and privacy catalog assertions and snapshots for SharedKernel web test suites.</Description>
         <RootNamespace>SharedKernel.Testing.Web</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>testing;bunit;web;privacy;cookies;shared-kernel;dotnet</PackageTags>
+        <PackageTags>testing;bunit;web;css;privacy;cookies;shared-kernel;dotnet</PackageTags>
         <IsAotCompatible>false</IsAotCompatible>
     </PropertyGroup>
 

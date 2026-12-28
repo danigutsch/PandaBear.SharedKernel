@@ -7,7 +7,10 @@ namespace SharedKernel.Npgsql.Testing;
 /// <summary>Owns an isolated PostgreSQL test database and its default data source.</summary>
 public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
 {
+    private const string IssuedNameJustification = "The database name is issued only by this fixture from a fixed ASCII prefix and Guid.";
+
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan SessionEndTimeout = TimeSpan.FromSeconds(5);
 
     private readonly string _administrativeConnectionString;
     private readonly Action<string> _onDropped;
@@ -47,19 +50,36 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     /// Creates the named database on the server and opens a data source for it, dropping the database again if any later step fails. The
     /// lease's connection string, and with it every data source of the lease, uses <paramref name="pool"/> when one is given.
     /// </summary>
-    [SuppressMessage(
-        RuleCategories.Security,
-        RuleIds.CA2100,
-        Justification = "The database name uses a fixed ASCII prefix and Guid.NewGuid().ToString(\"N\").")]
     internal static async Task<PostgreSqlTestDatabaseLease> Create(
         string serverConnectionString,
         string databaseName,
+        PostgreSqlConnectionPoolOptions? pool,
+        Action<string> onDropped,
+        CancellationToken ct) => await Create(serverConnectionString, databaseName, templateName: null, pool, onDropped, ct);
+
+    /// <summary>
+    /// Creates the named database as for the overload without a template, as a copy of the fixture-owned database
+    /// <paramref name="templateName"/> when one is given. No session may be connected to that database.
+    /// </summary>
+    [SuppressMessage(
+        RuleCategories.Security,
+        RuleIds.CA2100,
+        Justification = "Both database names use a fixed ASCII prefix and Guid.NewGuid().ToString(\"N\").")]
+    internal static async Task<PostgreSqlTestDatabaseLease> Create(
+        string serverConnectionString,
+        string databaseName,
+        string? templateName,
         PostgreSqlConnectionPoolOptions? pool,
         Action<string> onDropped,
         CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverConnectionString);
         EnsureOwnedDatabaseName(databaseName);
+        if (templateName is not null)
+        {
+            EnsureOwnedDatabaseName(templateName);
+        }
+
         ArgumentNullException.ThrowIfNull(onDropped);
 
         var administrativeConnectionString = new NpgsqlConnectionStringBuilder(serverConnectionString)
@@ -80,7 +100,9 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
             await using var administrativeDataSource = NpgsqlDataSource.Create(administrativeConnectionString);
             await using var connection = await administrativeDataSource.OpenConnectionAsync(ct);
             await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{databaseName}\";";
+            command.CommandText = templateName is null
+                ? $"CREATE DATABASE \"{databaseName}\";"
+                : $"CREATE DATABASE \"{databaseName}\" TEMPLATE \"{templateName}\";";
             _ = await command.ExecuteNonQueryAsync(ct);
 
             return new PostgreSqlTestDatabaseLease(
@@ -154,11 +176,36 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
             }).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Makes the named fixture-owned database refuse new connections and ends the sessions that are still connected to it, waiting for
+    /// each to end, so that the database can be the template of another one.
+    /// </summary>
+    [SuppressMessage(
+        RuleCategories.Security,
+        RuleIds.CA2100,
+        Justification = IssuedNameJustification)]
+    internal static async Task RefuseConnections(string serverConnectionString, string databaseName, CancellationToken ct)
+    {
+        EnsureOwnedDatabaseName(databaseName);
+        await using var dataSource = NpgsqlDataSource.Create(serverConnectionString);
+        await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var refuse = connection.CreateCommand();
+        refuse.CommandText = $"ALTER DATABASE \"{databaseName}\" WITH ALLOW_CONNECTIONS false;";
+        _ = await refuse.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+        await using var terminate = connection.CreateCommand();
+        terminate.CommandText =
+            "SELECT pg_terminate_backend(pid, @timeout) FROM pg_stat_activity WHERE datname = @name AND pid <> pg_backend_pid();";
+        _ = terminate.Parameters.AddWithValue("timeout", (long)SessionEndTimeout.TotalMilliseconds);
+        _ = terminate.Parameters.AddWithValue("name", databaseName);
+        _ = await terminate.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
     /// <summary>Force-drops the named fixture-owned database through the given server connection string, rejecting names the fixture did not issue before connecting.</summary>
     [SuppressMessage(
         RuleCategories.Security,
         RuleIds.CA2100,
-        Justification = "The database name is issued only by this fixture from a fixed ASCII prefix and Guid.")]
+        Justification = IssuedNameJustification)]
     internal static async Task DropDatabase(string serverConnectionString, string databaseName)
     {
         EnsureOwnedDatabaseName(databaseName);

@@ -12,6 +12,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
 {
     private readonly Func<CancellationToken, Task<string>> _resolveServerConnectionString;
     private readonly ConcurrentDictionary<string, PostgreSqlTestDatabaseLease?> _databases = new(StringComparer.Ordinal);
+    private readonly Dictionary<PostgreSqlTestDatabaseTemplate, string> _templates = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly PostgreSqlConnectionPoolOptions? _leases;
     private string? _connectionString;
@@ -35,11 +36,11 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     /// <param name="resolveServerConnectionString">
     /// Returns a connection string with permission to create databases. It runs inside the pool's gate with the
     /// token of the caller that needs it. The first successful result is kept; a failed or cancelled
-    /// resolution registers nothing and the next <see cref="Create"/> resolves again. A pool that never
+    /// resolution registers nothing and the next <see cref="Create(CancellationToken)"/> resolves again. A pool that never
     /// created a database never calls it. A <see langword="null"/> or blank result is a defect of the resolver:
-    /// <see cref="Create"/> fails with <see cref="InvalidOperationException"/> rather than waiting for a server,
+    /// <see cref="Create(CancellationToken)"/> fails with <see cref="InvalidOperationException"/> rather than waiting for a server,
     /// so a resolver that is not ready yet must wait or throw. Other failures of the resolver reach the caller
-    /// of <see cref="Create"/> unchanged.
+    /// of <see cref="Create(CancellationToken)"/> unchanged.
     /// </param>
     /// <exception cref="ArgumentNullException">
     /// Thrown when <paramref name="resolveServerConnectionString"/> is <see langword="null"/>.
@@ -76,7 +77,7 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     /// <param name="resolveServerConnectionString">
     /// Returns a connection string with permission to create databases, as for
     /// <see cref="PostgreSqlTestDatabasePool(Func{CancellationToken, Task{string}})"/>. A result that <paramref name="leases"/> cannot be
-    /// applied to fails <see cref="Create"/> with <see cref="ArgumentException"/>, registers nothing, and is resolved again next time.
+    /// applied to fails <see cref="Create(CancellationToken)"/> with <see cref="ArgumentException"/>, registers nothing, and is resolved again next time.
     /// </param>
     /// <param name="leases">The pool options of every leased database, its data source, and the data sources it creates.</param>
     /// <exception cref="ArgumentNullException">
@@ -111,15 +112,51 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var connectionString = await ResolveConnectionString(ct).ConfigureAwait(false);
-            var databaseName = $"test_{Guid.NewGuid():N}";
-            if (!_databases.TryAdd(databaseName, null))
+            return await CreateRegistered(connectionString, templateName: null, _leases, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Creates a new isolated database as a copy of the template's database, which the pool prepares on the first call for that
+    /// template and drops when it is disposed.
+    /// </summary>
+    /// <param name="template">
+    /// The template to copy. The first call creates an empty database, runs the template's preparation on it, then makes that database
+    /// refuse connections and ends the sessions still connected to it, because PostgreSQL copies only a database that nobody is
+    /// connected to. Later calls only copy. The preparation runs inside the pool's gate, so other calls of the pool wait for it. A
+    /// failed or cancelled preparation drops the database, and the next call prepares a new one.
+    /// </param>
+    /// <param name="ct">Cancels the preparation and the acquisition without cancelling subsequent cleanup.</param>
+    /// <returns>A lease owned by the caller and tracked until successful cleanup.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="template"/> is <see langword="null"/>.</exception>
+    /// <exception cref="OperationCanceledException">
+    /// Thrown when <paramref name="ct"/> is cancelled while the caller waits for the pool, while the server connection
+    /// string is resolved, while the template is prepared, or while the database is created.
+    /// </exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the pool is disposed; the server is not resolved.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Thrown when the resolver returns <see langword="null"/> or a blank connection string; no database is registered
+    /// and the next call resolves again.
+    /// </exception>
+    public async Task<PostgreSqlTestDatabaseLease> Create(PostgreSqlTestDatabaseTemplate template, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var connectionString = await ResolveConnectionString(ct).ConfigureAwait(false);
+            if (!_templates.TryGetValue(template, out var templateName))
             {
-                throw new InvalidOperationException("A duplicate PostgreSQL test database was registered.");
+                templateName = await Prepare(template, connectionString, ct).ConfigureAwait(false);
+                _templates.Add(template, templateName);
             }
 
-            var lease = await PostgreSqlTestDatabaseLease.Create(connectionString, databaseName, _leases, OnDropped, ct).ConfigureAwait(false);
-            _databases[databaseName] = lease;
-            return lease;
+            return await CreateRegistered(connectionString, templateName, _leases, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -188,6 +225,41 @@ public sealed class PostgreSqlTestDatabasePool : IAsyncDisposable
     private static string Normalize(string serverConnectionString)
     {
         return new NpgsqlConnectionStringBuilder(serverConnectionString) { Database = "postgres" }.ConnectionString;
+    }
+
+    private async Task<PostgreSqlTestDatabaseLease> CreateRegistered(
+        string connectionString,
+        string? templateName,
+        PostgreSqlConnectionPoolOptions? leases,
+        CancellationToken ct)
+    {
+        var databaseName = $"test_{Guid.NewGuid():N}";
+        if (!_databases.TryAdd(databaseName, null))
+        {
+            throw new InvalidOperationException("A duplicate PostgreSQL test database was registered.");
+        }
+
+        var lease = await PostgreSqlTestDatabaseLease.Create(connectionString, databaseName, templateName, leases, OnDropped, ct).ConfigureAwait(false);
+        _databases[databaseName] = lease;
+        return lease;
+    }
+
+    // The template's database is a lease that the pool keeps, so disposal drops it with the others.
+    private async Task<string> Prepare(PostgreSqlTestDatabaseTemplate template, string connectionString, CancellationToken ct)
+    {
+        var database = await CreateRegistered(connectionString, templateName: null, leases: null, ct).ConfigureAwait(false);
+        try
+        {
+            var unpooled = new NpgsqlConnectionStringBuilder(database.ConnectionString) { Pooling = false }.ConnectionString;
+            await template.Prepare(unpooled, ct).ConfigureAwait(false);
+            await PostgreSqlTestDatabaseLease.RefuseConnections(connectionString, database.DatabaseName, ct).ConfigureAwait(false);
+            return database.DatabaseName;
+        }
+        catch (Exception preparationFailure)
+        {
+            await PostgreSqlTestCleanup.Run(preparationFailure, database.DisposeAsync).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<string> ResolveConnectionString(CancellationToken ct)
