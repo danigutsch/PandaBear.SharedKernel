@@ -130,14 +130,6 @@ least one at the end (`src/**` is everything below `src`). Patterns match whole 
 `vendor`, `third_party` or `testdata`, does not count. Pass the files of the default branch, so that a change cannot add
 or hide an ecosystem.
 
-### Ecosystems
-
-`RepositoryEcosystem.Detect` names the package ecosystems of a repository from the paths of its files: `dotnet`
-(`*.csproj`, `*.slnx`, `global.json`), `npm` (`package.json`), `python` (`pyproject.toml`), `rust` (`Cargo.toml`) and `go`
-(`go.mod`). A marker file below a directory that conventionally holds the code of others, such as `node_modules`,
-`vendor`, `third_party` or `testdata`, does not count. Pass the files of the default branch, so that a change cannot add
-or hide an ecosystem.
-
 ### Git for work that cannot be trusted
 
 `IsolatedGitRepository` gives a coding agent a directory with files but without a `.git` directory. The repository data
