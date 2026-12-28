@@ -11,7 +11,7 @@ internal static class InitCommand
         var appId = new PositiveIdOption("--app-id", "The id of the GitHub App.");
         var installationId = new PositiveIdOption("--installation-id", "The id of the installation of the App.");
         var privateKey = new Option<string>("--private-key") { Description = "The .pem file that GitHub offered when the App's private key was generated.", HelpName = "pem", Required = true };
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: false);
         var move = new Option<bool>("--move") { Description = "Delete the source key file after the credentials are written." };
         var force = new Option<bool>("--force") { Description = "Write the files and replace existing ones. Without it, init only previews." };
         var command = new Command("init", "Validate the key and the ids, then store them in a 0700 directory as 0600 files. A preview unless --force is given.")
@@ -27,7 +27,12 @@ internal static class InitCommand
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken cancellationToken)
     {
         var files = options.Directory.Resolve(parseResult, environment);
-        var source = Path.GetFullPath(parseResult.GetRequiredValue(options.PrivateKey), environment.WorkingDirectory);
+        if (TokenFilePath.LinkedComponent(files.Directory, environment.HomeDirectory) is { } linked)
+        {
+            throw CommandRun.Invalid($"The directory '{files.Directory}' is refused: '{linked}' is a symbolic link. Name the directory that it leads to.");
+        }
+
+        var source = HomePath.Resolve(parseResult.GetRequiredValue(options.PrivateKey), environment);
         var move = parseResult.GetValue(options.Move);
         if (move && string.Equals(source, files.KeyPath, StringComparison.Ordinal))
         {

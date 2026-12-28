@@ -7,6 +7,9 @@ public sealed class GitHubPullRequestMergeTests
 {
     private const string Head = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
+    /// <summary>The number of the pull request in every test.</summary>
+    private const int Number = 7;
+
     [Fact]
     public async Task A_draft_is_made_ready_through_the_mutation_with_its_node()
     {
@@ -18,7 +21,7 @@ public sealed class GitHubPullRequestMergeTests
         using var connection = new GitHubConnection(client);
 
         // Act
-        await new GitHubPullRequestStore("owner/name", connection).MarkReady(7, TestContext.Current.CancellationToken);
+        await new GitHubPullRequestStore("owner/name", connection).MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         handler.Requests[0].PathAndQuery.ShouldBe("/repos/owner/name/pulls/7");
@@ -38,7 +41,7 @@ public sealed class GitHubPullRequestMergeTests
         using var connection = new GitHubConnection(client);
 
         // Act
-        await new GitHubPullRequestStore("owner/name", connection).MarkReady(7, TestContext.Current.CancellationToken);
+        await new GitHubPullRequestStore("owner/name", connection).MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         handler.Requests.ShouldHaveSingleItem();
@@ -59,11 +62,11 @@ public sealed class GitHubPullRequestMergeTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> mark = async () => await store.MarkReady(7, TestContext.Current.CancellationToken);
+        Func<Task> mark = async () => await store.MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await mark.ShouldThrow<InvalidOperationException>();
-        exception.Message.ShouldBe("GitHub pull requests: GitHub did not make pull request 7 of owner/name ready for review. The token may lack the permission to change pull requests.");
+        exception.Message.ShouldBe($"GitHub pull requests: GitHub did not make pull request {Number} of owner/name ready for review. The token may lack the permission to change pull requests.");
     }
 
     [Theory]
@@ -137,7 +140,7 @@ public sealed class GitHubPullRequestMergeTests
 
         // Act
         Func<Task> read = async () => await store.ReadChecks(commit, TestContext.Current.CancellationToken);
-        Func<Task> merge = async () => await store.Merge(7, commit, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        Func<Task> merge = async () => await store.Merge(Number, commit, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<ArgumentException>();
@@ -157,7 +160,7 @@ public sealed class GitHubPullRequestMergeTests
         using var connection = new GitHubConnection(client);
 
         // Act
-        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(7, Head, method, TestContext.Current.CancellationToken);
+        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(Number, Head, method, TestContext.Current.CancellationToken);
 
         // Assert
         merge.ShouldBe(new PullRequestMerge(PullRequestMergeOutcome.Merged, null));
@@ -181,7 +184,7 @@ public sealed class GitHubPullRequestMergeTests
         using var connection = new GitHubConnection(client);
 
         // Act
-        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(7, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         merge.ShouldBe(new PullRequestMerge(outcome, reason));
@@ -200,7 +203,7 @@ public sealed class GitHubPullRequestMergeTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> merge = async () => await store.Merge(7, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        Func<Task> merge = async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await merge.ShouldThrow<InvalidOperationException>();
@@ -217,7 +220,7 @@ public sealed class GitHubPullRequestMergeTests
         using var connection = new GitHubConnection(client);
 
         // Act
-        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(7, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        var merge = await new GitHubPullRequestStore("owner/name", connection).Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         merge.Reason.ShouldNotBeNull().Length.ShouldBe(300);

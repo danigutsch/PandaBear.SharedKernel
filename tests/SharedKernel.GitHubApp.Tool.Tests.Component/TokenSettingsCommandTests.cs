@@ -19,7 +19,7 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
         var written = await File.ReadAllTextAsync(tool.TokenFile, TestContext.Current.CancellationToken);
 
         // Assert
@@ -63,7 +63,7 @@ public sealed class TokenSettingsCommandTests
     [InlineData("""{"version":1,"repositories":["a"],"permissions":{"contents":"read"},"tokenFile":"/tmp/github-app/token"}""")]
     [InlineData("""{"version":1,"repositories":["a"],"permissions":{"contents":"read"},"tokenFile":"/dev/shm/github-app/token"}""")]
     [InlineData("""{"version":1,"repositories":["a"],"permissions":{"contents":"read"},"tokenFile":"~/.cache/github-app/token/"}""")]
-    [InlineData("""{"version":1,"repositories":["a"],"permissions":{"contents":"read"},"tokenFile":"~/.secrets/agent-vm/token"}""")]
+    [InlineData("""{"version":1,"repositories":["a"],"permissions":{"contents":"read"},"tokenFile":"~/.local/share/github-app/token"}""")]
     [InlineData("not JSON")]
     public async Task Unsafe_settings_are_refused_with_the_exit_code_that_is_not_retried(string json)
     {
@@ -72,7 +72,7 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings(json));
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings(json));
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -93,7 +93,7 @@ public sealed class TokenSettingsCommandTests
         var settings = tool.WriteSettings(ToolHarness.Settings.Replace("\"Sample.Repository\",\"other-repository\"", names, StringComparison.Ordinal));
 
         // Act
-        var result = await tool.Run("token", "--config", settings);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", settings);
 
         // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
@@ -107,7 +107,7 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--config", Path.Combine(tool.Home, "absent.json"));
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", Path.Combine(tool.Home, "absent.json"));
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -127,7 +127,7 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run(["token", "--config", tool.WriteSettings(), .. option]);
+        var result = await tool.Run(["token", "--directory", tool.Credentials, "--config", tool.WriteSettings(), .. option]);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -143,7 +143,7 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--refuse-under", tool.Home);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories", "--refuse-under", tool.Home);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -166,7 +166,7 @@ public sealed class TokenSettingsCommandTests
         var options = refused.SelectMany(directory => new[] { "--refuse-under", Path.Combine(tool.Home, directory) });
 
         // Act
-        var result = await tool.Run(["token", "--config", settings, .. options]);
+        var result = await tool.Run(["token", "--directory", tool.Credentials, "--config", settings, .. options]);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -182,22 +182,22 @@ public sealed class TokenSettingsCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings(), "--refuse-under", Path.Combine(tool.Home, ".cache", "github"), "--refuse-under", "relative");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings(), "--refuse-under", Path.Combine(tool.Home, ".cache", "github"), "--refuse-under", "relative");
 
         // Assert
         result.ExitCode.ShouldBe(0, result.Error);
     }
 
     [UnixFact]
-    public async Task The_credential_directory_is_refused_as_a_token_location_without_being_named()
+    public async Task The_credential_directory_is_refused_as_a_token_location_without_being_named_again()
     {
         // Arrange
         using var tool = new ToolHarness();
         tool.Install();
-        var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", "~/.secrets/agent-vm/token", StringComparison.Ordinal));
+        var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", "~/.local/share/github-app/token", StringComparison.Ordinal));
 
         // Act
-        var result = await tool.Run("token", "--config", settings);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", settings);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -206,8 +206,8 @@ public sealed class TokenSettingsCommandTests
     }
 
     [UnixTheory]
-    [InlineData("~/.secrets/token")]
-    [InlineData("~/.secrets/agent-vm/token")]
+    [InlineData("~/.local/share/token")]
+    [InlineData("~/.local/share/github-app/token")]
     public async Task A_token_directory_that_holds_the_credential_directory_is_refused(string tokenFile)
     {
         // Arrange
@@ -216,12 +216,12 @@ public sealed class TokenSettingsCommandTests
         var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", tokenFile, StringComparison.Ordinal));
 
         // Act
-        var result = await tool.Run("token", "--config", settings);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", settings);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
-        Directory.GetFiles(Path.Combine(tool.Home, ".secrets"), "token", SearchOption.AllDirectories).ShouldBeEmpty();
+        Directory.GetFiles(Path.Combine(tool.Home, ".local"), "token", SearchOption.AllDirectories).ShouldBeEmpty();
     }
 
     [UnixFact]
@@ -234,7 +234,7 @@ public sealed class TokenSettingsCommandTests
         File.SetUnixFileMode(Path.GetDirectoryName(tool.TokenFile)!, OwnerDirectory);
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -250,7 +250,7 @@ public sealed class TokenSettingsCommandTests
         var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", "~/t/a\\u0000b", StringComparison.Ordinal));
 
         // Act
-        var result = await tool.Run("token", "--config", settings);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", settings);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -258,7 +258,7 @@ public sealed class TokenSettingsCommandTests
     }
 
     [SymbolicLinkTheory]
-    [InlineData("~/x/agent-vm/token", "x", "hidden")]
+    [InlineData("~/x/github-app/token", "x", "hidden")]
     [InlineData("~/.cache/github-app/token", ".cache/github-app", "elsewhere")]
     [InlineData("~/.cache/github-app/token", ".cache/github-app/token", "elsewhere/token")]
     public async Task A_symbolic_link_in_the_token_path_is_refused_and_nothing_is_written_behind_it(string tokenFile, string link, string target)
@@ -266,7 +266,7 @@ public sealed class TokenSettingsCommandTests
         // Arrange
         using var tool = new ToolHarness();
         tool.Install();
-        var hidden = Directory.CreateDirectory(Path.Combine(tool.Home, "hidden", "agent-vm")).FullName;
+        var hidden = Directory.CreateDirectory(Path.Combine(tool.Home, "hidden", "github-app")).FullName;
         var elsewhere = Directory.CreateDirectory(Path.Combine(tool.Home, "elsewhere")).FullName;
         await File.WriteAllTextAsync(Path.Combine(elsewhere, "token"), "", TestContext.Current.CancellationToken);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(tool.Home, link))!);
@@ -274,7 +274,7 @@ public sealed class TokenSettingsCommandTests
         var settings = tool.WriteSettings(ToolHarness.Settings.Replace("~/.cache/github-app/token", tokenFile, StringComparison.Ordinal));
 
         // Act
-        var result = await tool.Run("token", "--config", settings);
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", settings);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -288,6 +288,7 @@ public sealed class TokenSettingsCommandTests
     [InlineData(UnixFileMode.GroupRead | UnixFileMode.GroupExecute)]
     [InlineData(UnixFileMode.OtherExecute)]
     [InlineData(UnixFileMode.GroupWrite)]
+    [InlineData(UnixFileMode.SetGroup | UnixFileMode.GroupRead | UnixFileMode.GroupExecute)]
     public async Task A_token_directory_that_group_or_others_can_use_is_refused_before_any_request(UnixFileMode extra)
     {
         // Arrange
@@ -297,7 +298,7 @@ public sealed class TokenSettingsCommandTests
         File.SetUnixFileMode(directory, OwnerDirectory | extra);
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -315,7 +316,7 @@ public sealed class TokenSettingsCommandTests
         await File.WriteAllTextAsync(Path.Combine(tool.Home, ".cache"), "", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
 
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
@@ -334,7 +335,7 @@ public sealed class TokenSettingsCommandTests
         tool.GitHub.TokenStatus = status;
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
 
         // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
@@ -353,7 +354,7 @@ public sealed class TokenSettingsCommandTests
         File.SetUnixFileMode(tool.TokenFile, OwnerFile | UnixFileMode.OtherRead);
 
         // Act
-        var result = await tool.Run("token", "--config", tool.WriteSettings());
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
         var written = await File.ReadAllTextAsync(tool.TokenFile, TestContext.Current.CancellationToken);
 
         // Assert
@@ -361,5 +362,25 @@ public sealed class TokenSettingsCommandTests
         written.ShouldBe(FakeGitHub.Secret + "\n");
         File.GetUnixFileMode(tool.TokenFile).ShouldBe(OwnerFile);
         Directory.GetFileSystemEntries(Path.GetDirectoryName(tool.TokenFile)!).ShouldHaveSingleItem();
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileMode.SetGroup)]
+    [InlineData(UnixFileMode.StickyBit)]
+    public async Task A_token_directory_with_a_special_bit_and_no_permission_for_others_is_accepted_and_reported_clean(UnixFileMode extra)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        File.SetUnixFileMode(Directory.CreateDirectory(Path.GetDirectoryName(tool.TokenFile)!).FullName, OwnerDirectory | extra);
+
+        // Act
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
+        File.SetLastWriteTimeUtc(tool.TokenFile, ToolHarness.Now.UtcDateTime);
+        var status = await tool.Run("status", "--token-file", tool.TokenFile);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        status.ExitCode.ShouldBe(0, status.Output);
     }
 }

@@ -89,7 +89,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     public async Task MarkReady(long number, CancellationToken cancellationToken)
     {
         var found = await _send(_connection.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
-        var (title, isDraft) = Read(found.Content, static root => (root.GetProperty("title").GetString() ?? "", IsDraft(root)));
+        var (title, isDraft) = ForgejoAnswers.Read(Operation, found.Content, static root => (root.GetProperty("title").GetString() ?? "", IsDraft(root)));
         if (!isDraft)
         {
             return;
@@ -107,7 +107,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
 
         var request = _connection.Request(HttpMethod.Patch, PullPath(number), HttpStatusCode.Created) with { Body = ForgeItems.Json(writer => writer.WriteString("title", ready)) };
         var answer = await _send(request, cancellationToken).ConfigureAwait(false);
-        if (Read(answer.Content, IsDraft))
+        if (ForgejoAnswers.Read(Operation, answer.Content, IsDraft))
         {
             throw new InvalidOperationException($"{Operation}: pull request {number} of {Repository} is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
         }
@@ -121,31 +121,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     {
         ForgeMerges.CheckCommit(commit, nameof(commit));
         var answer = await _send(_connection.Request(HttpMethod.Get, $"commits/{commit}/status", HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
-        return Read(answer.Content, static root =>
-        {
-            var checks = new List<(string Name, bool? Passed)>();
-            var pending = new List<string>();
-            if (root.TryGetProperty("statuses", out var statuses) && statuses.ValueKind is JsonValueKind.Array)
-            {
-                foreach (var status in statuses.EnumerateArray())
-                {
-                    Add(status.GetProperty("context").GetString() ?? "", status.GetProperty("status").GetString(), checks, pending);
-                }
-            }
-
-            var listed = ForgeMerges.Combine(checks, pending);
-            var total = root.GetProperty("total_count").GetInt32();
-            if (total == 0)
-            {
-                return new CommitChecks(CommitCheckState.None, 0, []);
-            }
-
-            // WHY: The list can be one page of many, so the state that Forgejo computed over all of them decides, and the list only gives names.
-            var all = new List<(string Name, bool? Passed)>();
-            var waiting = new List<string>();
-            Add("", root.GetProperty("state").GetString(), all, waiting);
-            return ForgeMerges.Combine(all, waiting) with { Total = total, NotPassed = listed.NotPassed };
-        });
+        return ForgejoAnswers.Read(Operation, answer.Content, ForgejoChecks.Read);
     }
 
     /// <inheritdoc />
@@ -176,36 +152,4 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     private static string PullPath(long number) => string.Create(CultureInfo.InvariantCulture, $"pulls/{number}");
 
     private static bool IsDraft(JsonElement root) => root.TryGetProperty("draft", out var draft) && draft.ValueKind is JsonValueKind.True;
-
-    private static void Add(string name, string? state, List<(string Name, bool? Passed)> checks, List<string> pending)
-    {
-        switch (state)
-        {
-            case "success":
-                checks.Add((name, true));
-                break;
-            case "skipped":
-                checks.Add((name, null));
-                break;
-            case "pending":
-                pending.Add(name);
-                break;
-            default:
-                checks.Add((name, false));
-                break;
-        }
-    }
-
-    private static T Read<T>(byte[] content, Func<JsonElement, T> read)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(content);
-            return read(document.RootElement);
-        }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
-        {
-            throw new InvalidOperationException($"{Operation} returned an invalid answer.", exception);
-        }
-    }
 }
