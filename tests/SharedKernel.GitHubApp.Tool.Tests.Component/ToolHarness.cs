@@ -24,8 +24,8 @@ internal sealed class ToolHarness : IDisposable
     /// <summary>Gets the working directory.</summary>
     public string WorkingDirectory { get; set; }
 
-    /// <summary>Gets the default credential directory below the home directory.</summary>
-    public string Credentials => CredentialFiles.DefaultDirectory(Home);
+    /// <summary>Gets the credential directory of the README, below the home directory. The tool learns it only from <c>--directory</c>.</summary>
+    public string Credentials => Path.Combine(Home, ".local", "share", "github-app");
 
     /// <summary>Gets a path below the working directory.</summary>
     public string InWork(string name) => Path.Combine(WorkingDirectory, name);
@@ -38,7 +38,7 @@ internal sealed class ToolHarness : IDisposable
         return path;
     }
 
-    /// <summary>Stores credentials in the default directory.</summary>
+    /// <summary>Stores credentials in <see cref="Credentials"/>.</summary>
     public void Install()
     {
         new CredentialFiles(Credentials).Install(new AppCredentials(11, 22), TestKeys.PrivatePem, overwrite: false);
