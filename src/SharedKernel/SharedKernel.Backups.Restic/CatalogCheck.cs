@@ -85,9 +85,10 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
     private string? ExcludedProblem(BackupCatalogEntry entry, BackupPath path)
     {
         var platformJobs = jobs.Where(job => job.Platform == entry.Platform).ToArray();
-        var readers = platformJobs.Where(job => path.CanBeWithin(job.Root)).ToArray();
+        var readers = platformJobs.Where(job => path.CanBeWithin(job.Root) || job.Root.CanBeWithin(path)).ToArray();
 
-        // WHY: Each backup that reads the path must leave it out. A path that no backup reads needs only one matching pattern.
+        // WHY: Each backup that reads the path, or a part of it from a root below it, must leave it out. A path that no backup
+        // reads needs only one matching pattern.
         // The catalog does not show which form the file system has, and each name can have another, so every combination must be left out.
         return !IsOmitted(path.Written) ? "No exclude of the backup matches the path."
             : !Combinations(entry, path).All(IsOmitted) ? "The excludes of the backup do not match the path in every Unicode form. Exclude the composed and the decomposed form of each name."

@@ -279,6 +279,22 @@ public sealed class CatalogCheckTests : IDisposable
     }
 
     [Fact]
+    public async Task An_excluded_entry_above_the_root_of_a_backup_must_be_left_out_by_that_backup()
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, "$HOME/.cache\n*.iso\n/srv/data\n");
+        _scenario.Exclusions.Add(("linux", "/srv/data"));
+        _scenario.AddSource("part", "/srv/data/part", CatalogScenario.Home, "*.iso\n");
+        _scenario.AddLinux("Data", "/srv/data", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().ShouldBe(new BackupFinding("linux/Data", BackupVerdict.Failed, "No exclude of the backup matches the path."));
+    }
+
+    [Fact]
     public async Task An_excluded_entry_is_proven_by_wildcards_for_every_form_of_each_name()
     {
         // Arrange
