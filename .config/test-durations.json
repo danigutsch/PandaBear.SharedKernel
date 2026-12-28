@@ -59,6 +59,7 @@
   "tests/SharedKernel.EntityFrameworkCore.Analyzers.Tests.Unit/SharedKernel.EntityFrameworkCore.Analyzers.Tests.Unit.csproj": 6,
   "tests/SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration/SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration.csproj": 6,
   "tests/SharedKernel.EntityFrameworkCore.Tests/SharedKernel.EntityFrameworkCore.Tests.csproj": 49,
+  "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj": 9,
   "tests/SharedKernel.EventSourcing.Npgsql.Tests.Integration/SharedKernel.EventSourcing.Npgsql.Tests.Integration.csproj": 9,
   "tests/SharedKernel.EventSourcing.Tests.Unit/SharedKernel.EventSourcing.Tests.Unit.csproj": 4,
   "tests/SharedKernel.Forgejo.Tests.Unit/SharedKernel.Forgejo.Tests.Unit.csproj": 2,

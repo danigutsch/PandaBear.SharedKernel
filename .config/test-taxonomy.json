@@ -55,6 +55,7 @@
     {"path":"src/SharedKernel/SharedKernel.CI.GitHub/SharedKernel.CI.GitHub.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CI/SharedKernel.CI.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit","Integration"]},
     {"path":"src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -574,6 +575,20 @@
       "register": "tests/README.md",
       "seams": [
         {"sut":"src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj","type":"Unit","dependency":"in-process","capabilities":["RevisionCache"],"lane":"library"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj","type":"Integration","dependency":"postgresql","capabilities":["PostgreSqlChangeTriggers","PostgreSqlChangeListener"],"lane":"services"}
+      ]
+    },
+    {
+      "path": "tests/SharedKernel.ChangeSignals.Npgsql.Tests.Unit/SharedKernel.ChangeSignals.Npgsql.Tests.Unit.csproj",
+      "register": "tests/README.md",
+      "seams": [
+        {"sut":"src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj","type":"Unit","dependency":"in-process","capabilities":["PostgreSqlChangeTriggerSql","PostgreSqlChangeSignalRegistration"],"lane":"library"}
       ]
     },
     {

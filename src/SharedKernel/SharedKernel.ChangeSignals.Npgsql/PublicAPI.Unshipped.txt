@@ -1,0 +1,27 @@
+#nullable enable
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeListener
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeListener.PostgreSqlChangeListener(SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions! options, SharedKernel.ChangeSignals.ChangeSignalHub! hub, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeListener!>! logger, System.Diagnostics.Metrics.IMeterFactory? meterFactory = null, System.Func<double>? jitterRandom = null) -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.Channels.get -> System.Collections.Generic.ICollection<string!>!
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ConnectionString.get -> string!
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ConnectionString.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.Keepalive.get -> System.TimeSpan
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.Keepalive.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.PostgreSqlChangeSignalOptions() -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ReconnectBaseDelay.get -> System.TimeSpan
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ReconnectBaseDelay.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ReconnectMaxDelay.get -> System.TimeSpan
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.ReconnectMaxDelay.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.SubscriberQueueCapacity.get -> int
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.SubscriberQueueCapacity.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.WaitTimeout.get -> System.TimeSpan
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions.WaitTimeout.set -> void
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalServiceCollectionExtensions
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalTelemetry
+SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeTriggers
+const SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalTelemetry.MeterName = "SharedKernel.ChangeSignals.Npgsql" -> string!
+const SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeTriggers.DefaultMaxDistinctKeys = 100 -> int
+override SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeListener.Dispose() -> void
+static SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalServiceCollectionExtensions.AddPostgreSqlChangeSignals(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeSignalOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeTriggers.CreateSql(string! table, string! channel, string? keyColumn = null, string? schema = null, int maxDistinctKeys = 100) -> string!
+static SharedKernel.ChangeSignals.Npgsql.PostgreSqlChangeTriggers.DropSql(string! table, string? schema = null) -> string!

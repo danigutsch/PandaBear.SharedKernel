@@ -41,6 +41,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Branding.EntityFrameworkCore/SharedKernel.Branding.EntityFrameworkCore.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Caching/SharedKernel.Caching.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.ChangeSignals.Npgsql/SharedKernel.ChangeSignals.Npgsql.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CodeAnalysis/SharedKernel.CodeAnalysis.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.CodeFixes.MSBuild/SharedKernel.CodeFixes.MSBuild.csproj" />
@@ -171,6 +172,8 @@
   <Project Path="tests/SharedKernel.Branding.Tests.Unit/SharedKernel.Branding.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.BuildingBlocks.Tests.Unit/SharedKernel.BuildingBlocks.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.Caching.Tests.Unit/SharedKernel.Caching.Tests.Unit.csproj" />
+  <Project Path="tests/SharedKernel.ChangeSignals.Npgsql.Tests.Integration/SharedKernel.ChangeSignals.Npgsql.Tests.Integration.csproj" />
+  <Project Path="tests/SharedKernel.ChangeSignals.Npgsql.Tests.Unit/SharedKernel.ChangeSignals.Npgsql.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.ChangeSignals.Tests.Unit/SharedKernel.ChangeSignals.Tests.Unit.csproj" />
   <Project Path="tests/SharedKernel.DocumentRendering.Tests/SharedKernel.DocumentRendering.Tests.csproj" />
   <Project Path="tests/SharedKernel.DocumentWorkflow.Tests.Unit/SharedKernel.DocumentWorkflow.Tests.Unit.csproj" />

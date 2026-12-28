@@ -19,7 +19,7 @@ archive, which is not a project reference.
 
 ```mermaid
 flowchart TB
-    Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>152 projects"]
+    Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>153 projects"]
     Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
     Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>32 projects"]
     Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>7 projects"]
@@ -151,6 +151,10 @@ flowchart TB
     SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_CI[SharedKernel.CI]
     SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_Forge[SharedKernel.Forge]
     SharedKernel_CI_GitHub[SharedKernel.CI.GitHub] --> SharedKernel_GitHub[SharedKernel.GitHub]
+    SharedKernel_ChangeSignals_Npgsql[SharedKernel.ChangeSignals.Npgsql] --> SharedKernel_ChangeSignals[SharedKernel.ChangeSignals]
+    SharedKernel_ChangeSignals_Npgsql[SharedKernel.ChangeSignals.Npgsql] --> SharedKernel_CodeAnalysis[SharedKernel.CodeAnalysis]
+    SharedKernel_ChangeSignals_Npgsql[SharedKernel.ChangeSignals.Npgsql] --> SharedKernel_PostgreSql[SharedKernel.PostgreSql]
+    SharedKernel_ChangeSignals_Npgsql[SharedKernel.ChangeSignals.Npgsql] --> SharedKernel_Scheduling[SharedKernel.Scheduling]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_CommandLine[SharedKernel.CommandLine] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
