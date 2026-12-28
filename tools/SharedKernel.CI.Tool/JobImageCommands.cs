@@ -13,7 +13,7 @@ internal static partial class RepositoryCommandLine
             var machine = services.Machine;
             root.Subcommands.Add(WorkflowLintCommand.Create(workingDirectory, machine));
             root.Subcommands.Add(ImagePinCommand.Create(workingDirectory, machine));
-            root.Subcommands.Add(ImagePublishCommand.Create(workingDirectory, machine));
+            root.Subcommands.Add(ImagePublishCommand.Create(workingDirectory, services));
             root.Subcommands.Add(ImageInputsCommands.CreatePack(workingDirectory));
             root.Subcommands.Add(ImageInputsCommands.CreateFetch(workingDirectory, services));
             root.Subcommands.Add(PackageUploadCommand.Create(workingDirectory, services));

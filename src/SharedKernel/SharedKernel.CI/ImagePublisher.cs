@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using SharedKernel.IO;
 
@@ -7,8 +9,10 @@ namespace SharedKernel.CI;
 /// Takes a checked-out commit to a published job image with <c>podman</c>: it takes the recipe from the commit, checks
 /// every input against the recipe's <c>SHA256SUMS</c>, builds without network and without a name, runs the caller's
 /// rehearsal against the image ID, pushes that ID, reads the registry's copy back by digest and compares it. Each step
-/// that fails ends the publication, so nothing after it starts. It reads no credential: <c>podman</c> uses the login
-/// that the operator already has.
+/// that fails ends the publication, so nothing after it starts. Without a login in the request it reads no credential:
+/// <c>podman</c> uses the login that the operator already has. With one, the push and the read back get a file that
+/// only this user can read, in the private directory of the publication; it names the login for the repository of the
+/// image and nothing else, and it is removed when the read back ends or a step fails.
 /// </summary>
 /// <param name="machine">Runs <c>git</c>, <c>podman</c> and the rehearsal program.</param>
 public sealed partial class ImagePublisher(CiMachine machine)
@@ -91,13 +95,28 @@ public sealed partial class ImagePublisher(CiMachine machine)
                 progress,
                 ct).ConfigureAwait(false);
 
-            var digestFile = Path.Join(work.FullName, "digest");
-            await machine.RunStreaming(Podman, ["push", "--digestfile", digestFile, id, "docker://" + request.Image], root, progress, ct).ConfigureAwait(false);
-            var digest = await ReadReport(digestFile, ct).ConfigureAwait(false) ?? throw new InvalidOperationException("podman push reported no SHA-256 manifest digest.");
+            // WHY: The file exists only from here to the read back, so the build and the rehearsal run while no copy of the password is on disk.
+            var repository = request.Image[..request.Image.AsSpan().LastIndexOf(':')];
+            string[] login = request.Login is null ? [] : ["--authfile", await WriteLogin(request.Login, repository, work.FullName, ct).ConfigureAwait(false)];
+            string digest;
+            try
+            {
+                var digestFile = Path.Join(work.FullName, "digest");
+                await machine.RunStreaming(Podman, ["push", "--digestfile", digestFile, .. login, id, "docker://" + request.Image], root, progress, ct).ConfigureAwait(false);
+                digest = await ReadReport(digestFile, ct).ConfigureAwait(false) ?? throw new InvalidOperationException("podman push reported no SHA-256 manifest digest.");
 
-            // WHY: A job names the image by this digest, so the registry must serve the rehearsed image under it before a workflow file names it.
-            var served = request.Image[..request.Image.AsSpan().LastIndexOf(':')] + "@" + digest;
-            await machine.RunStreaming(Podman, ["pull", served], root, progress, ct).ConfigureAwait(false);
+                // WHY: A job names the image by this digest, so the registry must serve the rehearsed image under it before a workflow file names it.
+                await machine.RunStreaming(Podman, ["pull", .. login, repository + "@" + digest], root, progress, ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (login.Length != 0)
+                {
+                    File.Delete(login[1]);
+                }
+            }
+
+            var served = repository + "@" + digest;
             var pulled = await machine.Run(Podman, ["image", "inspect", "--format", "{{.Id}}", served], root, ct).ConfigureAwait(false);
             if (!string.Equals(WithoutAlgorithm(pulled.Trim()), WithoutAlgorithm(id), StringComparison.Ordinal))
             {
@@ -110,6 +129,36 @@ public sealed partial class ImagePublisher(CiMachine machine)
         {
             work.Delete(recursive: true);
         }
+    }
+
+    // WHY: podman login would write the same file, and it takes the password only on standard input, which the process runner does not offer.
+    private static async Task<string> WriteLogin(ImageRegistryLogin login, string repository, string directory, CancellationToken ct)
+    {
+        var file = Path.Join(directory, "auth.json");
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        var stream = new FileStream(file, options);
+        await using (stream.ConfigureAwait(false))
+        {
+            var writer = new Utf8JsonWriter(stream);
+            await using (writer.ConfigureAwait(false))
+            {
+                writer.WriteStartObject();
+                writer.WriteStartObject("auths");
+                writer.WriteStartObject(repository);
+                writer.WriteBase64String("auth", Encoding.UTF8.GetBytes(login.User + ":" + login.Password));
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+                await writer.FlushAsync(ct).ConfigureAwait(false);
+            }
+        }
+
+        return file;
     }
 
     private static string WithoutAlgorithm(string id) => id.StartsWith("sha256:", StringComparison.Ordinal) ? id[7..] : id;

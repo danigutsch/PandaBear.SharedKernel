@@ -19,6 +19,12 @@ internal sealed record CiToolServices(
     Func<string, string?> GetEnvironmentVariable,
     TimeProvider? DownloadTimeProvider = null)
 {
+    /// <summary>
+    /// Gets what removes an environment variable from this process, so that no program started afterwards inherits it.
+    /// The default removes it from the process environment.
+    /// </summary>
+    public Action<string> RemoveEnvironmentVariable { get; init; } = static name => Environment.SetEnvironmentVariable(name, null);
+
     /// <summary>Gets the user agent of every request: <c>sharedkernel-ci/&lt;version&gt;</c>.</summary>
     public static ProductInfoHeaderValue UserAgent { get; } = new(
         "sharedkernel-ci",

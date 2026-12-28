@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards <c>ci publish-image</c>, which builds, rehearses and pushes a job image from a committed recipe.</summary>
@@ -315,5 +317,157 @@ public sealed class ImagePublishTests
         result.ShouldSucceed();
         scenario.Modes["Containerfile"].ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
         scenario.Modes["tools/input.bin"].ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+    }
+
+    [Fact]
+    public async Task A_login_from_a_variable_reaches_the_push_and_the_pull_in_a_private_file_that_is_removed_afterwards()
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin();
+
+        // Assert
+        result.ShouldSucceed();
+        result.Output.ShouldBe($"{ImagePublishScenario.Image}@{ImagePublishScenario.Digest}\n");
+        var auth = Convert.ToBase64String(Encoding.UTF8.GetBytes(ImagePublishScenario.User + ":" + ImagePublishScenario.Password));
+        scenario.AuthFileContent.ShouldBe("{\"auths\":{\"" + ImagePublishScenario.Name + "\":{\"auth\":\"" + auth + "\"}}}");
+        scenario.Arguments["push"][^2..].ShouldBe([ImagePublishScenario.Id, "docker://" + ImagePublishScenario.Image]);
+        scenario.Arguments["pull"].ShouldBe(["pull", "--authfile", scenario.AuthFile, ImagePublishScenario.Name + "@" + ImagePublishScenario.Digest]);
+        scenario.Arguments["inspect"].ShouldNotContain("--authfile");
+        File.Exists(scenario.AuthFile).ShouldBeFalse();
+        if (!OperatingSystem.IsWindows())
+        {
+            scenario.AuthFileMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        result.Error.ShouldContain($"Registry login: user {ImagePublishScenario.User} with the password from the variable {scenario.PasswordVariable}.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_password_of_a_login_reaches_no_program_as_an_argument_or_a_variable_and_no_output()
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin();
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Steps.ShouldBe(["build", "rehearse", "push", "pull", "inspect"]);
+        scenario.Exposures.ShouldBeEmpty();
+        result.Output.ShouldNotContain(ImagePublishScenario.Password, StringComparison.Ordinal);
+        result.Error.ShouldNotContain(ImagePublishScenario.Password, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("push")]
+    [InlineData("pull")]
+    [InlineData("inspect")]
+    public async Task The_file_of_a_login_is_removed_when_a_step_fails(string failing)
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+        scenario.FailingStep = failing;
+
+        // Act
+        var result = await scenario.PublishWithLogin();
+
+        // Assert
+        result.ShouldFail(2, "podman failed with exit 1.");
+        scenario.AuthFile.ShouldNotBeEmpty();
+        File.Exists(scenario.AuthFile).ShouldBeFalse();
+        result.Error.ShouldNotContain(ImagePublishScenario.Password, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task A_login_whose_variable_holds_nothing_is_refused_before_the_build(string? password)
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin(password);
+
+        // Assert
+        result.ShouldFail(2, $"The variable {scenario.PasswordVariable} is not set or is empty.");
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("first line\nsecond line")]
+    [InlineData("with\ta tab")]
+    [InlineData("ends with a line end\n")]
+    public async Task A_password_with_a_control_character_is_refused_before_the_build_and_not_repeated(string password)
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin(password);
+
+        // Assert
+        result.ShouldFail(2, $"The variable {scenario.PasswordVariable} holds a control character or more than 4096 characters.");
+        result.Error.ShouldNotContain("line", StringComparison.Ordinal);
+        result.Error.ShouldNotContain("tab", StringComparison.Ordinal);
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("--registry-user", "publisher", "--registry-user and --registry-password-variable are given together or not at all.")]
+    [InlineData("--registry-password-variable", "REGISTRY_PASSWORD", "--registry-user and --registry-password-variable are given together or not at all.")]
+    public async Task One_half_of_a_login_is_a_command_line_error(string option, string value, string problem)
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Run("publish-image", "--commit", scenario.Commit, "--recipe", ImagePublishScenario.Recipe, "--inputs", scenario.Inputs, "--image", ImagePublishScenario.Image, option, value, "--", "rehearse", "{image}");
+
+        // Assert
+        result.ShouldFail(1, problem);
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("user:name", "REGISTRY_PASSWORD", "--registry-user requires ")]
+    [InlineData("user name", "REGISTRY_PASSWORD", "--registry-user requires ")]
+    [InlineData("", "REGISTRY_PASSWORD", "--registry-user requires ")]
+    [InlineData("publisher", "1PASSWORD", "--registry-password-variable requires ")]
+    [InlineData("publisher", "REGISTRY=PASSWORD", "--registry-password-variable requires ")]
+    [InlineData("publisher", "", "--registry-password-variable requires ")]
+    public async Task A_login_that_is_not_what_its_options_need_is_a_command_line_error(string user, string variable, string problem)
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Run(
+            "publish-image", "--commit", scenario.Commit, "--recipe", ImagePublishScenario.Recipe, "--inputs", scenario.Inputs, "--image", ImagePublishScenario.Image,
+            "--registry-user", user, "--registry-password-variable", variable, "--", "rehearse", "{image}");
+
+        // Assert
+        result.ShouldFail(1, problem);
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Without_a_login_no_file_is_written_and_the_output_names_the_login_that_podman_has()
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.Publish();
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.Arguments["push"].ShouldNotContain("--authfile");
+        scenario.Arguments["pull"].ShouldNotContain("--authfile");
+        result.Error.ShouldContain("Registry login: the one that podman already has.", StringComparison.Ordinal);
     }
 }
