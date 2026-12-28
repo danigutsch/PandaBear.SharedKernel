@@ -92,6 +92,7 @@
           "scope": "Building, checking, versioning and publishing a repository on any supported forge, and running agents on it",
           "projects": [
             "SharedKernel.AI.Agents",
+            "SharedKernel.AI.Agents.Mcp",
             "SharedKernel.CI",
             "SharedKernel.CI.*",
             "SharedKernel.CodeFixes.MSBuild",
