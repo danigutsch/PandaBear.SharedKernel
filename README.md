@@ -29,7 +29,7 @@ Each package has its own README with requirements and examples.
 | Work with durable events and integration messages | [Event sourcing](src/SharedKernel/SharedKernel.EventSourcing/README.md) · [Integration events](src/SharedKernel/SharedKernel.Messaging.IntegrationEvents/README.md) |
 | Take an uploaded raster image through scanning, sanitizing, and decode limits | [Image intake](src/SharedKernel/SharedKernel.ImageIntake/README.md) |
 | Accept JPEG, PNG, WebP, and WOFF2 uploads by their bytes | [Upload sanitizing](src/SharedKernel/SharedKernel.UploadSanitizing/README.md) |
-| Derive and open Bitwarden-compatible vault keys (internal, not packed) | [Cryptography](src/SharedKernel/SharedKernel.Cryptography/README.md) |
+| Protect secrets at rest with AES-256-GCM, a key ring and a purpose; derive and open Bitwarden-compatible vault keys | [Cryptography](src/SharedKernel/SharedKernel.Cryptography/README.md) |
 | Take homelab tool credentials from a site's encrypted store (not packed) | [Custody](src/SharedKernel/SharedKernel.Custody/README.md) |
 | Rewind bounded uploads for multiple passes, write private files, and claim, create privately, copy and remove directories | [IO](src/SharedKernel/SharedKernel.IO/README.md) · [IO analyzers](src/SharedKernel/SharedKernel.IO.Analyzers/README.md) |
 | Hash ordered fields, fingerprint canonical JSON, and sign with rotating keys | [Integrity](src/SharedKernel/SharedKernel.Integrity/README.md) |
