@@ -272,6 +272,27 @@
       "original": "\"\"",
       "replacement": "\"Stryker was here!\"",
       "reason": "The replacement only has to remove the pairs of carriage return and line feed; any text without a line feed gives the same answer."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
+      "mutator": "Object initializer mutation",
+      "original": "new BoundedChannelOptions(queueCapacity)\n        {\n            FullMode = BoundedChannelFullMode.Wait,\n            SingleReader = true,\n            SingleWriter = false,\n        }",
+      "replacement": "new BoundedChannelOptions(queueCapacity)\n{}",
+      "reason": "Equivalent: `Wait` and `SingleWriter = false` are the defaults, and `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
+      "mutator": "Boolean mutation",
+      "original": "true",
+      "replacement": "false",
+      "reason": "Equivalent: `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it."
+    },
+    {
+      "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
+      "mutator": "Boolean mutation",
+      "original": "false",
+      "replacement": "true",
+      "reason": "Equivalent for `SingleWriter`: `Offer` writes under the lock of the subscription, so one writer at a time is true as well. The same mutation of `overflowed = false` does not survive: the overflow tests end it."
     }
   ]
 }

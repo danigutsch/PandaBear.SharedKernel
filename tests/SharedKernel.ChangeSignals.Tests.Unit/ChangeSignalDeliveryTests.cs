@@ -6,6 +6,7 @@ namespace SharedKernel.ChangeSignals.Tests.Unit;
 public sealed class ChangeSignalDeliveryTests
 {
     private static readonly TimeSpan WaitBound = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan BlockedProbe = TimeSpan.FromMilliseconds(200);
 
     [Fact]
     public async Task A_subscriber_receives_its_signals_one_at_a_time_in_the_order_they_were_published()
@@ -309,5 +310,69 @@ public sealed class ChangeSignalDeliveryTests
 
         // Assert
         scenario.Logger.Records.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(typeof(OutOfMemoryException))]
+    [InlineData(typeof(StackOverflowException))]
+    public async Task A_handler_failure_that_a_process_does_not_survive_is_not_logged_as_a_handler_failure(Type failure)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = HubScenario.Started();
+        var subscriber = scenario.Subscribe(HubScenario.AllRuns);
+        subscriber.Then = (_, _) => throw (Exception)Activator.CreateInstance(failure)!;
+        scenario.Hub.Publish(HubScenario.Run("1"));
+        _ = await subscriber.Received(1, ct);
+
+        // Act
+        await scenario.Hub.DisposeAsync();
+
+        // Assert
+        scenario.Logger.Records.ShouldBeEmpty("the hub reports only the failures that a handler can recover from");
+    }
+
+    [Fact]
+    public async Task Disposing_the_hub_waits_for_a_running_handler_that_unsubscribed_before_another_subscriber_did()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var scenario = HubScenario.Started();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = new SignalRecorder { Then = async (_, _) => await release.Task };
+        var runningSubscription = scenario.Hub.Subscribe([HubScenario.AllRuns], running.Handle);
+        var idleSubscription = scenario.Hub.Subscribe([HubScenario.AllJobs], static (_, _) => ValueTask.CompletedTask);
+        scenario.Hub.Publish(HubScenario.Run("1"));
+        _ = await running.Received(1, ct);
+        runningSubscription.Dispose();
+        idleSubscription.Dispose();
+
+        // Act
+        var disposal = scenario.Hub.DisposeAsync().AsTask();
+        var endedWhileHandlerRan = await Task.WhenAny(disposal, Task.Delay(BlockedProbe, ct)) == disposal;
+        release.SetResult();
+        await disposal.WaitAsync(WaitBound, ct);
+
+        // Assert
+        endedWhileHandlerRan.ShouldBeFalse("a later unsubscription does not make the hub forget a handler that still runs");
+    }
+
+    [Fact]
+    public async Task The_hub_lets_go_of_a_subscriber_that_unsubscribed()
+    {
+        // Arrange
+        var scenario = HubScenario.Started();
+        var subscriber = scenario.SubscribedAndUnsubscribed();
+        await scenario.Hub.DisposeAsync();
+
+        // Act
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        var held = subscriber.IsAlive;
+
+        // Assert
+        held.ShouldBeFalse("a hub that lives as long as its host must not keep every subscriber it ever had");
+        GC.KeepAlive(scenario);
     }
 }

@@ -1,4 +1,6 @@
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace SharedKernel.ChangeSignals.Npgsql.Tests.Unit;
 
@@ -28,5 +30,20 @@ internal static class ListenerRegistration
             change(options);
         });
         return services;
+    }
+
+    /// <summary>Creates a hub with the channel <c>runs</c>.</summary>
+    /// <returns>The hub.</returns>
+    public static ChangeSignalHub Hub() => new(["runs"], NullLogger<ChangeSignalHub>.Instance);
+
+    /// <summary>Creates a listener with valid options that is never started, so it never connects.</summary>
+    /// <param name="hub">The hub of the listener.</param>
+    /// <param name="meterFactory">The meter factory of the host, or null for a meter of the listener's own.</param>
+    /// <returns>The listener.</returns>
+    public static PostgreSqlChangeListener Listener(ChangeSignalHub hub, IMeterFactory? meterFactory)
+    {
+        var options = new PostgreSqlChangeSignalOptions();
+        Valid(options);
+        return new PostgreSqlChangeListener(options, hub, TimeProvider.System, NullLogger<PostgreSqlChangeListener>.Instance, meterFactory);
     }
 }
