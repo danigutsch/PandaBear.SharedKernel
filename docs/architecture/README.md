@@ -102,6 +102,7 @@ flowchart TB
     SharedKernel_Backups_Restic[SharedKernel.Backups.Restic] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Backups_Restic[SharedKernel.Backups.Restic] --> SharedKernel_Secrets[SharedKernel.Secrets]
     SharedKernel_Blazor[SharedKernel.Blazor] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
+    SharedKernel_Blazor[SharedKernel.Blazor] --> SharedKernel_ChangeSignals[SharedKernel.ChangeSignals]
     SharedKernel_Blazor[SharedKernel.Blazor] --> SharedKernel_HttpClients[SharedKernel.HttpClients]
     SharedKernel_Blazor[SharedKernel.Blazor] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Blazor_Consent[SharedKernel.Blazor.Consent] --> SharedKernel_AspNetCore_Consent[SharedKernel.AspNetCore.Consent]

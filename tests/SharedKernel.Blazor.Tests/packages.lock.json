@@ -338,6 +338,7 @@
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.ChangeSignals": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.HttpClients": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
@@ -349,6 +350,9 @@
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Results": "[0.1.0-alpha.0, )"
         }
+      },
+      "PandaBear.SharedKernel.ChangeSignals": {
+        "type": "Project"
       },
       "PandaBear.SharedKernel.CodeAnalysis": {
         "type": "Project"

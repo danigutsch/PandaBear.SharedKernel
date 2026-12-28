@@ -15,6 +15,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../SharedKernel.BuildingBlocks/SharedKernel.BuildingBlocks.csproj" />
+        <ProjectReference Include="../SharedKernel.ChangeSignals/SharedKernel.ChangeSignals.csproj" />
         <ProjectReference Include="../SharedKernel.HttpClients/SharedKernel.HttpClients.csproj" />
         <ProjectReference Include="../SharedKernel.Results/SharedKernel.Results.csproj" />
     </ItemGroup>
