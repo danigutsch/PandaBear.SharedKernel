@@ -12,7 +12,7 @@ internal static class StatusCommand
         var directory = new DirectoryOption(hasAlternative: true);
         var tokenFile = new TokenFileOption();
         var maxAge = new MaxAgeOption();
-        var command = new Command("status", "Report whether the credential files exist, their modes, and whether the key and settings parse. With --token-file, report instead whether that file exists, is the owner's alone, is reached through no symbolic link, and is newer than --max-age, without reading it. Exits 1 on a problem.")
+        var command = new Command("status", "Report whether the credential files exist, their modes, whether a symbolic link is or leads to the directory, and whether the key and settings parse. With --token-file, report instead whether that file exists, is the owner's alone, is reached through no symbolic link, and is newer than --max-age, without reading it. Exits 1 on a problem.")
         {
             directory, tokenFile, maxAge,
         };
@@ -29,7 +29,7 @@ internal static class StatusCommand
         {
             { } path => TokenFilePath.Inspect(path, environment.HomeDirectory, age, environment.Time.GetUtcNow()),
             null when age is not null => throw CommandRun.Invalid("--max-age judges a token file: pass --token-file with it."),
-            null => directory.Resolve(parseResult, environment).Inspect(),
+            null => CredentialDirectory.Inspect(directory.Resolve(parseResult, environment), environment.HomeDirectory),
         };
     }
 

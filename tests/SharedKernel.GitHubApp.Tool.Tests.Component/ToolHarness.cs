@@ -21,6 +21,9 @@ internal sealed class ToolHarness : IDisposable
     /// <summary>Gets the home directory.</summary>
     public string Home => _home.Path;
 
+    /// <summary>Gets or sets the home directory that the tool is told, in place of <see cref="Home"/>. It is empty when the account has none.</summary>
+    public string? ToldHome { get; set; }
+
     /// <summary>Gets the working directory.</summary>
     public string WorkingDirectory { get; set; }
 
@@ -85,16 +88,19 @@ internal sealed class ToolHarness : IDisposable
     /// <summary>Gets or sets the token that cancels a run, in place of the token of the test.</summary>
     public CancellationToken? Cancellation { get; set; }
 
+    /// <summary>Gets or sets what receives standard error in place of <see cref="ToolResult.Error"/>, which is then empty.</summary>
+    public TextWriter? ErrorWriter { get; set; }
+
     /// <summary>Runs the tool with <paramref name="arguments"/>.</summary>
     public async Task<ToolResult> Run(params string[] arguments)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new GitHubAppEnvironment(WorkingDirectory, Home, GitHub.CreateClient, new FixedTime(Now));
+        var environment = new GitHubAppEnvironment(WorkingDirectory, ToldHome ?? Home, GitHub.CreateClient, new FixedTime(Now));
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = ErrorWriter ?? error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
         return new ToolResult(exitCode, output.ToString(), error.ToString());
     }
 
