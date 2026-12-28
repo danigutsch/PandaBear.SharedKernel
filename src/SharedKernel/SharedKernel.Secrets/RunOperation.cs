@@ -20,6 +20,9 @@ internal static class RunOperation
             return problem.ExitCode;
         }
 
+        // WHY: Key material in an argument or a passed variable is refused without the value, so nothing is read or decrypted for it.
+        _ = Request(settings, value: string.Empty);
+
         var value = settings.OpenValue is { } open
             ? await RunValue.Read(open, cancellationToken).ConfigureAwait(false)
             : await Decrypt(root, rulesRoot, programs, settings, cancellationToken).ConfigureAwait(false);

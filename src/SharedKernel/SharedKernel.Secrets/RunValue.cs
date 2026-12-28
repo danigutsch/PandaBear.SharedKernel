@@ -36,9 +36,10 @@ internal static class RunValue
         }
     }
 
-    private static async Task<string> ReadToEnd(Func<Stream> open, CancellationToken cancellationToken)
+    /// <summary>Decodes a value from an input without one line end after it and clears <paramref name="bytes"/>, also when the value is refused.</summary>
+    /// <exception cref="InvalidOperationException">The value is not text that a variable can hold.</exception>
+    public static string Take(byte[] bytes)
     {
-        var bytes = await PlaintextInput.Read(open(), MaxBytes + LongestLineEnd, OutOfRange(Input), cancellationToken).ConfigureAwait(false);
         try
         {
             return Text(WithoutLineEnd(bytes), Input);
@@ -48,6 +49,9 @@ internal static class RunValue
             CryptographicOperations.ZeroMemory(bytes);
         }
     }
+
+    private static async Task<string> ReadToEnd(Func<Stream> open, CancellationToken cancellationToken) =>
+        Take(await PlaintextInput.Read(open(), MaxBytes + LongestLineEnd, OutOfRange(Input), cancellationToken).ConfigureAwait(false));
 
     private static ReadOnlySpan<byte> WithoutLineEnd(ReadOnlySpan<byte> bytes) =>
         bytes.EndsWith("\r\n"u8) ? bytes[..^2] : bytes.EndsWith("\n"u8) ? bytes[..^1] : bytes;

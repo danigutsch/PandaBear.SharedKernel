@@ -149,9 +149,13 @@ dotnet secrets registry status --due-within 14
       recipients of its creation rule before sops decrypts that copy. The rules come from `--rules-root`, or from the root of the file: **whoever can change that root can change the
       recipients together with the rules**, so name a reviewed checkout where that matters. An empty `--rules-root` is an error, and a relative one starts at the working directory.
     - With `--value-stdin` the value is everything on standard input to its end, without one line end (`\n` or `\r\n`) after it, because the clients of password vaults print one. Nothing else is trimmed. For example
-      `<command that prints the value> | dotnet secrets run --value-stdin --variable API_KEY -- /usr/local/bin/client`. Standard input is read only after the names and the program were accepted, and a terminal is
+      `<command that prints the value> | dotnet secrets run --value-stdin --variable API_KEY -- /usr/local/bin/client`. Standard input is read only after the names, the program, its arguments and the passed variables were accepted, and a terminal is
       refused. No encrypted file is read and no other program starts, so `--identity`, `--rules-root` and `--root` are command-line errors and `SOPS_AGE_KEY_FILE` does not matter. The program gets a standard input that has already
-      ended, so it cannot ask questions there. The exit code of the command before the pipe is not seen: when it fails and prints nothing, the value is empty and the program is not started, but a partial value is used.
+      ended, so it cannot ask questions there.
+    - **A failed vault command can supply a wrong value.** `run` does not see the exit code of the command before the pipe. When that command fails after it printed a part of the value, or prints an error text on standard output, that text
+      becomes the value and the program starts with it. Only a command that prints nothing is caught, as an empty value. The shell option `pipefail` reports the failure only after the program ran. To check the exit code first, use
+      `v=$(vault-command) && printf '%s' "$v" | dotnet secrets run --value-stdin --variable NAME -- /abs/program`. In shells where `printf` is a builtin, such as bash, zsh and dash, it starts no process, so the value is in no argument that
+      a process listing shows. The value then stays in the shell variable `v` until `unset v` or the end of the shell, and `$(...)` removes every line end after it, not only one.
     - Use `--secret` for a value that the repository keeps encrypted, and for a program that reads standard input. Use `--value-stdin` for a value that a password vault keeps, so no encrypted copy of it is needed.
     - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
       `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
@@ -267,6 +271,10 @@ Any other code of `run` is the program's, and a program can return these codes i
 
 ## Limits
 
+- `run --value-stdin` cannot tell a value from a partial value or an error text that a failed command wrote into the pipe. Check the exit code of that command first, as
+  the description of `run` under [Usage](#usage) shows.
+- .NET programs do not start on Linux when standard input is closed (`<&-`): the runtime prints `Failed to create CoreCLR` and exits 137 before the tool runs, so nothing is read or
+  started. For `run` this 137 does not mean a killed program. Use `</dev/null` for an empty input.
 - sops keeps the names of all members in clear, and this tool encrypts nothing else, so do not put a secret or a private fact into a name.
 - Only YAML and JSON SOPS files have readable recipients. A reader that does not fully understand a file reports an error; it
   never treats the file as having no recipients. It refuses a YAML file with a second document, a byte order mark, a tab indent,

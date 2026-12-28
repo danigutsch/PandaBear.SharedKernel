@@ -22,7 +22,7 @@ internal static class RunCommand
         };
         Option<bool> valueStdin = new("--value-stdin")
         {
-            Description = "Read the value from standard input, such as the pipe of a password vault, to its end. One line end after the value is removed. A terminal is refused. The program gets an ended standard input. Takes no --identity, --rules-root or --root.",
+            Description = "Read the value from standard input, such as the pipe of a password vault, to its end. One line end after the value is removed. A terminal is refused. The exit code of the command before the pipe is not seen, so a partial value or an error text that it printed is used as the value. The program gets an ended standard input. Takes no --identity, --rules-root or --root.",
         };
         var variable = Names("--variable", "A variable of the program that receives the value. Repeatable.", isRequired: true);
         var pass = Names("--pass", "A further variable of this environment that the program may receive. Repeatable.", isRequired: false);

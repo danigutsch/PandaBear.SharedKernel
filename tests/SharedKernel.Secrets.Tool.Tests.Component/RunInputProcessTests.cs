@@ -36,6 +36,25 @@ public sealed class RunInputProcessTests
     }
 
     [LinuxFact]
+    public async Task A_closed_standard_input_starts_nothing()
+    {
+        // Arrange
+        using var repository = SecretsToolScenario.Unconfigured();
+        var client = RunCommandLine.Script(repository, "client", "echo started > started");
+        ProcessStartInfo start = new("/bin/sh", ["-c", "exec \"$0\" \"$@\" <&-", RunInputProcess.Tool, .. RunInputProcess.Words(client)]) { WorkingDirectory = repository.Root };
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        // Act
+        using var tool = Process.Start(start).ShouldNotBeNull();
+        await tool.WaitForExitAsync(timeout.Token);
+
+        // Assert
+        tool.ExitCode.ShouldNotBe(0, "the .NET runtime ends before the tool runs, with an exit code of its own");
+        repository.PathOf("started").ShouldNotExistAsFile();
+    }
+
+    [LinuxFact]
     public async Task A_signal_lets_the_program_end_by_itself()
     {
         // Arrange

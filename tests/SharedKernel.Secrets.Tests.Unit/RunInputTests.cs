@@ -139,6 +139,29 @@ public sealed class RunInputTests : IDisposable
     }
 
     [Theory]
+    [InlineData("AGE-SECRET-KEY-1X", "proxy")]
+    [InlineData("--flag", "AGE-SECRET-KEY-1X")]
+    public async Task Age_key_material_beside_the_value_leaves_the_input_unread(string argument, string passed)
+    {
+        // Arrange
+        using RecordedInput input = new("fixture value"u8.ToArray());
+
+        // Act
+        var exitCode = await _scenario.RunWithInput(input, settings => settings with
+        {
+            Arguments = [argument],
+            PassedVariableNames = ["HTTPS_PROXY"],
+            HostEnvironment = new Dictionary<string, string> { ["HTTPS_PROXY"] = passed },
+        });
+
+        // Assert
+        exitCode.ShouldBe(125);
+        _scenario.Error.Trim().ShouldBe("The program does not receive age key material, neither as an argument nor in a variable.");
+        input.IsOpened.ShouldBeFalse();
+        _scenario.Runner.Requests.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("document.sops.json#db.password", null, null, "Set either the secret of an encrypted file or the stream")]
     [InlineData(null, "/keys/id.txt", null, "belong to an encrypted file")]
     [InlineData(null, null, "/srv/reviewed", "belong to an encrypted file")]

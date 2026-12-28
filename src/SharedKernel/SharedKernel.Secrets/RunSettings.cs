@@ -10,8 +10,10 @@ public sealed record RunSettings
     public string? IdentityPath { get; init; }
 
     /// <summary>
-    /// Gets the function that opens the plain value, such as standard input. It is called once, after the names and the program were checked. One line
-    /// end after the value is removed. The program gets a standard input that has already ended, so it cannot read the stream.
+    /// Gets the function that opens the plain value, such as standard input. It is called once, after every check that does not
+    /// need the value. One line end after the value is removed. The program does not inherit the stream: its standard input has already ended. The caller
+    /// must not pass a terminal, which this library cannot recognize. Whatever the stream holds is the value, also a partial value or an error text of
+    /// a command that failed, so check the exit code of such a command first.
     /// </summary>
     public Func<Stream>? OpenValue { get; init; }
 
