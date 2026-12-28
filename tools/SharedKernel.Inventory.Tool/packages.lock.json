@@ -25,6 +25,19 @@
         "resolved": "3.0.1",
         "contentHash": "lkqtQZGPFAeKvizrKh+j8VXebU3eKAPLx/Va1mgWuljZ5960DzoaqSoX6rSLxANFAboA0J2Le0Y0We1gXh1Lyw=="
       },
+      "Microsoft.Extensions.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "/VjBdcu01co8cRUu3MUcuqMSSXQzE03eP1r4awWVvMnuF9e8JLcEz+80NowgNtYXH4tkXM8Iqsa4onUueQq/DA=="
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "H3EzAXLouOgHWykxMOhZso9g4+VR1nn/Wut0xzNerVdNDtaypiIFw6lCV+mChstHLv09LMvrtAV93VRRj2HPSw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1"
+        }
+      },
       "SQLite": {
         "type": "Transitive",
         "resolved": "3.53.4",
@@ -91,7 +104,10 @@
         }
       },
       "PandaBear.SharedKernel.Cryptography": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "[11.0.1, )"
+        }
       },
       "PandaBear.SharedKernel.Custody": {
         "type": "Project",
@@ -237,6 +253,15 @@
         "contentHash": "TqjPTtEYDg8y1MtKDZvCaKQCG5cj1t8QwHNPPqNxyQw/tS6waHPZ+an3nGAauQyMEWSmrn99+Q5ueUdVTKorwQ==",
         "dependencies": {
           "SQLitePCLRaw.core": "3.0.5"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "lUDBVPCPaLANlCJ9HUk/NuifUgzLMF/OpJTnrrY3Dzp4xBZXRKjBDYgEIzdLeFzLtSLdnH/9GK886WdkuZ1HqA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1"
         }
       }
     }

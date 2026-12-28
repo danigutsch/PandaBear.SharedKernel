@@ -547,7 +547,10 @@
         }
       },
       "PandaBear.SharedKernel.Cryptography": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "[11.0.1, )"
+        }
       },
       "PandaBear.SharedKernel.Custody": {
         "type": "Project",

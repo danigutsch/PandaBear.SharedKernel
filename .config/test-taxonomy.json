@@ -712,7 +712,7 @@
       "path": "tests/SharedKernel.Cryptography.Tests.Unit/SharedKernel.Cryptography.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","type":"Unit","dependency":"in-process","capabilities":["Argon2id","Blake2b","BitwardenKeys","BitwardenEncString","BitwardenRsa"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Cryptography/SharedKernel.Cryptography.csproj","type":"Unit","dependency":"in-process","capabilities":["Argon2id","Blake2b","BitwardenKeys","BitwardenEncString","BitwardenRsa","SecretProtector"],"lane":"library"}
       ]
     },
     {

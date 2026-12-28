@@ -45,3 +45,37 @@ static SharedKernel.Cryptography.BitwardenRsa.Wrap(System.ReadOnlySpan<byte> pay
 static SharedKernel.Cryptography.CryptographySelfTest.Passes() -> bool
 ~override SharedKernel.Cryptography.BitwardenKdf.Equals(object obj) -> bool
 ~override SharedKernel.Cryptography.BitwardenKdf.ToString() -> string
+SharedKernel.Cryptography.ISecretProtector
+SharedKernel.Cryptography.ISecretProtector.Protect(System.ReadOnlySpan<byte> plaintext) -> byte[]!
+SharedKernel.Cryptography.ISecretProtector.ProtectText(string! text) -> string!
+SharedKernel.Cryptography.ISecretProtector.Reprotect(System.ReadOnlySpan<byte> payload) -> byte[]!
+SharedKernel.Cryptography.ISecretProtector.ReprotectText(string! payload) -> string!
+SharedKernel.Cryptography.ISecretProtector.Unprotect(System.ReadOnlySpan<byte> payload) -> byte[]!
+SharedKernel.Cryptography.ISecretProtector.UnprotectText(string! payload) -> string!
+SharedKernel.Cryptography.ISecretProtector.UsesCurrentKey(System.ReadOnlySpan<byte> payload) -> bool
+SharedKernel.Cryptography.ISecretProtector.UsesCurrentKey(string! payload) -> bool
+SharedKernel.Cryptography.ISecretProtectorProvider
+SharedKernel.Cryptography.ISecretProtectorProvider.CreateProtector(string! purpose) -> SharedKernel.Cryptography.ISecretProtector!
+SharedKernel.Cryptography.SecretProtectionException
+SharedKernel.Cryptography.SecretProtectionException.SecretProtectionException() -> void
+SharedKernel.Cryptography.SecretProtectionException.SecretProtectionException(string! message) -> void
+SharedKernel.Cryptography.SecretProtectionException.SecretProtectionException(string! message, System.Exception! innerException) -> void
+SharedKernel.Cryptography.SecretProtectionKey
+SharedKernel.Cryptography.SecretProtectionKey.Id.get -> string!
+SharedKernel.Cryptography.SecretProtectionKey.Id.set -> void
+SharedKernel.Cryptography.SecretProtectionKey.Key.get -> string!
+SharedKernel.Cryptography.SecretProtectionKey.Key.set -> void
+SharedKernel.Cryptography.SecretProtectionKey.SecretProtectionKey() -> void
+SharedKernel.Cryptography.SecretProtectionOptions
+SharedKernel.Cryptography.SecretProtectionOptions.CurrentKeyId.get -> string!
+SharedKernel.Cryptography.SecretProtectionOptions.CurrentKeyId.set -> void
+SharedKernel.Cryptography.SecretProtectionOptions.Keys.get -> System.Collections.Generic.IList<SharedKernel.Cryptography.SecretProtectionKey!>!
+SharedKernel.Cryptography.SecretProtectionOptions.SecretProtectionOptions() -> void
+SharedKernel.Cryptography.SecretProtectionServiceCollectionExtensions
+SharedKernel.Cryptography.SecretProtectorProvider
+SharedKernel.Cryptography.SecretProtectorProvider.CreateProtector(string! purpose) -> SharedKernel.Cryptography.ISecretProtector!
+SharedKernel.Cryptography.SecretProtectorProvider.Dispose() -> void
+SharedKernel.Cryptography.SecretProtectorProvider.SecretProtectorProvider(Microsoft.Extensions.Options.IOptions<SharedKernel.Cryptography.SecretProtectionOptions!>! options) -> void
+const SharedKernel.Cryptography.SecretProtectionException.Refusal = "The protected value could not be read." -> string!
+static SharedKernel.Cryptography.SecretProtectionServiceCollectionExtensions.AddSecretProtection(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.Configuration.IConfiguration! configuration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static SharedKernel.Cryptography.SecretProtectionServiceCollectionExtensions.AddSecretProtection(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<SharedKernel.Cryptography.SecretProtectionOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
