@@ -127,7 +127,7 @@ public sealed partial class CredentialFiles
         return new AppIdentity(credentials, GitHubAppKey.Parse(GitHubAppKey.ReadFile(KeyPath)));
     }
 
-    /// <summary>Refuses a directory that is a symbolic link, or that exists with a mode wider than 0700. A missing one is created later.</summary>
+    /// <summary>Refuses a directory that is a symbolic link, or that exists with a permission for group or others. A missing one is created later.</summary>
     private void RequireOwnerOnlyDirectory()
     {
         if (IsLink)
@@ -141,7 +141,7 @@ public sealed partial class CredentialFiles
         }
 
         var mode = File.GetUnixFileMode(Directory);
-        if ((mode & ~DirectoryMode) != 0)
+        if (OwnerOnlyDirectory.LetsOthersIn(mode))
         {
             throw new GitHubAppException($"The directory '{Directory}' is refused: it has mode {Octal(mode)}, which lets group or others in; expected mode 0700.") { Failure = GitHubAppFailure.InvalidInput };
         }

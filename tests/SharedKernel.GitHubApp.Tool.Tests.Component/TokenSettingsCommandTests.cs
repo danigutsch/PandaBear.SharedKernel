@@ -288,6 +288,7 @@ public sealed class TokenSettingsCommandTests
     [InlineData(UnixFileMode.GroupRead | UnixFileMode.GroupExecute)]
     [InlineData(UnixFileMode.OtherExecute)]
     [InlineData(UnixFileMode.GroupWrite)]
+    [InlineData(UnixFileMode.SetGroup | UnixFileMode.GroupRead | UnixFileMode.GroupExecute)]
     public async Task A_token_directory_that_group_or_others_can_use_is_refused_before_any_request(UnixFileMode extra)
     {
         // Arrange
@@ -361,5 +362,25 @@ public sealed class TokenSettingsCommandTests
         written.ShouldBe(FakeGitHub.Secret + "\n");
         File.GetUnixFileMode(tool.TokenFile).ShouldBe(OwnerFile);
         Directory.GetFileSystemEntries(Path.GetDirectoryName(tool.TokenFile)!).ShouldHaveSingleItem();
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileMode.SetGroup)]
+    [InlineData(UnixFileMode.StickyBit)]
+    public async Task A_token_directory_with_a_special_bit_and_no_permission_for_others_is_accepted_and_reported_clean(UnixFileMode extra)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        File.SetUnixFileMode(Directory.CreateDirectory(Path.GetDirectoryName(tool.TokenFile)!).FullName, OwnerDirectory | extra);
+
+        // Act
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--config", tool.WriteSettings());
+        File.SetLastWriteTimeUtc(tool.TokenFile, ToolHarness.Now.UtcDateTime);
+        var status = await tool.Run("status", "--token-file", tool.TokenFile);
+
+        // Assert
+        result.ExitCode.ShouldBe(0, result.Error);
+        status.ExitCode.ShouldBe(0, status.Output);
     }
 }

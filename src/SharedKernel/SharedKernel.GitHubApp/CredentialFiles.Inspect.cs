@@ -62,9 +62,10 @@ public sealed partial class CredentialFiles
 
         var mode = File.GetUnixFileMode(path);
         var text = Octal(mode);
-        return (mode & ~allowed) == 0
-            ? new CredentialFinding(false, $"{what}: mode {text}")
-            : new CredentialFinding(true, $"{what}: mode {text} is wider than {Octal(allowed)}");
+        var isWide = allowed == DirectoryMode ? OwnerOnlyDirectory.LetsOthersIn(mode) : (mode & ~allowed) != 0;
+        return isWide
+            ? new CredentialFinding(true, $"{what}: mode {text} is wider than {Octal(allowed)}")
+            : new CredentialFinding(false, $"{what}: mode {text}");
     }
 
     private static string Octal(UnixFileMode mode) => Convert.ToString((int)mode, 8).PadLeft(4, '0');

@@ -248,4 +248,53 @@ public sealed class InitCommandTests
         result.Error.ShouldContain("--directory requires a directory path.", StringComparison.Ordinal);
         Directory.GetFileSystemEntries(tool.WorkingDirectory).ShouldHaveSingleItem().ShouldBe(key);
     }
+
+    [UnixFact]
+    public async Task A_directory_that_inherits_the_set_group_ID_bit_can_be_written_again_and_has_a_clean_status()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        var parent = Directory.CreateDirectory(Path.Combine(tool.Home, "parent")).FullName;
+        File.SetUnixFileMode(parent, UnixFileMode.SetGroup | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var directory = Path.Combine(parent, "credentials");
+        string[] init = ["init", "--directory", directory, "--app-id", "11", "--installation-id", "22", "--private-key", tool.WriteKey(), "--force"];
+        var first = await tool.Run(init);
+
+        // Act
+        var second = await tool.Run(init);
+        var status = await tool.Run("status", "--directory", directory);
+
+        // Assert
+        first.ExitCode.ShouldBe(0, first.Error);
+        second.ExitCode.ShouldBe(0, second.Error);
+        status.ExitCode.ShouldBe(0, status.Output);
+    }
+
+    [SymbolicLinkTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task A_directory_below_a_symbolic_link_is_refused_and_no_key_is_written(bool force, bool outsideHome)
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        using var outside = new TemporaryDirectory();
+        var root = outsideHome ? outside.Path : tool.Home;
+        var key = tool.WriteKey();
+        var target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
+        var link = Path.Combine(root, "link");
+        Directory.CreateSymbolicLink(link, target);
+        string[] write = force ? ["--force", "--move"] : [];
+
+        // Act
+        var result = await tool.Run(["init", "--directory", Path.Combine(link, "a", "b"), "--app-id", "11", "--installation-id", "22", "--private-key", key, .. write]);
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Output + result.Error);
+        result.Error.ShouldContain($"'{link}' is a symbolic link", StringComparison.Ordinal);
+        result.Output.ShouldBeEmpty();
+        Directory.GetFileSystemEntries(target).ShouldBeEmpty();
+        key.ShouldExistAsFile();
+    }
 }

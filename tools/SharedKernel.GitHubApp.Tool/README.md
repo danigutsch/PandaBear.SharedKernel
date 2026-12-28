@@ -51,9 +51,11 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
 - Creates the directory of `--directory` with mode 0700, together with its missing parents, and `github-app.pem` and
   `github-app.json` with mode 0600. Each file is staged under a unique name and published whole, so a failure leaves no
   partial secret, and a second file that fails removes the key the first one created.
-- Refuses, in the preview too and with `--force`, an existing directory with a mode wider than 0700 and a directory that
-  is a symbolic link, with exit code 78. It changes no mode; run `chmod 700` on the directory first. Windows has no such
-  modes, so there only the link is checked, and who can read the directory is up to its access control list.
+- Refuses, in the preview too and with `--force`, an existing directory that gives group or others a permission, with
+  exit code 78. The set-group-ID and sticky bits give none and are accepted. It changes no mode; run `chmod 700` on the
+  directory first. Windows has no such modes, so who can read the directory there is up to its access control list.
+- Refuses in the same way a path with a symbolic link in it, the directory included. The parts checked are those below
+  the home directory, or below the root for a directory outside it and for the home directory itself.
 - Never replaces an existing file without `--force`.
 - `--move` deletes the source key file after the write. It refuses a source that is the destination key.
 
@@ -62,10 +64,10 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
 `github-app status --directory <dir>`
 
 Reports whether the directory and both files exist, their modes, whether the key parses (with its size) and whether the
-settings parse. It exits 1 when the directory is a symbolic link, when a mode is wider than 0700 for the directory or
-0600 for a file, when a file is missing, or when the key or the settings do not parse. Modes are not checked on Windows.
-`token`, `publish`, `merge` and `verify-live` read the two files without these checks of modes and links, so run
-`status` to find such a problem.
+settings parse. It exits 1 when the directory itself is a symbolic link (its parents are not checked), when the
+directory gives group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or
+when the key or the settings do not parse. Modes are not checked on Windows. `token`, `publish`, `merge` and
+`verify-live` read the two files without these checks of modes and links, so run `status` to find such a problem.
 
 `github-app status --token-file <file> [--max-age <duration>]`
 
@@ -74,7 +76,7 @@ Judges a token file from its metadata and never opens it. It exits 1 and names t
 - the file does not exist;
 - a part of its path is a symbolic link, the file included. The parts are those below the home directory, or below the
   root for a file outside it;
-- the mode of the file is wider than 0600 or the mode of its directory is wider than 0700 (not checked on Windows);
+- the mode of the file is wider than 0600 or its directory gives group or others a permission (not checked on Windows);
 - the file was last written longer ago than `--max-age`, or in the future.
 
 The verdict rests on the path, the modes and the modification time. It does not check who owns the file, and whoever
@@ -145,7 +147,7 @@ The token file must be the owner's alone, and the tool checks that before it sen
 - It is not an existing directory.
 - No existing part of the path below the home directory is a symbolic link, the file included.
 - The directory is created with mode 0700 when it is missing, together with its missing parents. A directory that exists
-  with a mode wider than 0700 is refused (not checked on Windows).
+  and gives group or others a permission is refused (not checked on Windows).
 
 The tool checks the path for a symbolic link again right before the write. After the write it reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
 narrower, and that it holds the token of this run. Only then does it report success, so exit code 0 proves a newly

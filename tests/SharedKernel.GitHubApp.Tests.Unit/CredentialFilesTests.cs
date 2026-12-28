@@ -137,6 +137,7 @@ public sealed class CredentialFilesTests
     [InlineData(0b111_101_101, "0755")]
     [InlineData(0b111_001_000, "0710")]
     [InlineData(0b111_000_001, "0701")]
+    [InlineData(0b010_111_101_000, "2750")]
     public void An_existing_directory_that_others_can_use_is_refused_with_overwrite_too(int mode, string expected)
     {
         // Arrange
@@ -154,18 +155,22 @@ public sealed class CredentialFilesTests
         Directory.GetFileSystemEntries(root.Path).ShouldBeEmpty();
     }
 
-    [UnixFact]
-    public void An_existing_owner_only_directory_is_accepted()
+    [UnixTheory]
+    [InlineData(0b111_000_000)]
+    [InlineData(0b010_111_000_000)]
+    [InlineData(0b001_111_000_000)]
+    public void An_existing_owner_only_directory_is_accepted_and_reported_clean(int mode)
     {
         // Arrange
         using var root = new TemporaryDirectory();
         var files = new CredentialFiles(root.Path);
-        File.SetUnixFileMode(root.Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.SetUnixFileMode(root.Path, (UnixFileMode)mode);
 
         // Act
         files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
 
         // Assert
         files.KeyPath.ShouldExistAsFile();
+        files.Inspect().ShouldNotContain(static finding => finding.IsProblem);
     }
 }

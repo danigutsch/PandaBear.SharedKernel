@@ -25,10 +25,10 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
 - `CredentialFiles` owns `github-app.pem` and `github-app.json` in the directory that the caller names. `Plan` validates
   the ids and the key and describes the writes; `Install` creates the directory with mode 0700 and each file with mode
   0600, staged and published whole through `SecureFile`, and removes a key it created when the second file fails. `Plan`
-  and `Install` refuse an existing directory with a mode wider than 0700 (not checked on Windows) and a directory that
-  is a symbolic link. `Inspect` reports existence, a directory that is a symbolic link, modes wider than 0700 or 0600,
-  and whether the key and settings parse, without repeating key material. `Load` returns an `AppIdentity` that disposes
-  the key; it checks no mode and no link.
+  and `Install` refuse an existing directory that gives group or others a permission (not checked on Windows) and a
+  directory that is a symbolic link. `Inspect` reports existence, a directory that is a symbolic link, such a
+  permission, a file mode wider than 0600, and whether the key and settings parse, without repeating key material.
+  `Load` returns an `AppIdentity` that disposes the key; it checks no mode and no link.
 - `InstallationToken.Mint` signs an RS256 token issued one minute in the past and valid for nine, requests an installation
   token that carries only the given permissions (and only the given repositories, when named), and returns it. Failures are
   `GitHubAppException` values whose messages hold a status code at most, never an answer body, a token, or key text.

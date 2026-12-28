@@ -27,6 +27,11 @@ internal static class InitCommand
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken cancellationToken)
     {
         var files = options.Directory.Resolve(parseResult, environment);
+        if (TokenFilePath.LinkedComponent(files.Directory, environment.HomeDirectory) is { } linked)
+        {
+            throw CommandRun.Invalid($"The directory '{files.Directory}' is refused: '{linked}' is a symbolic link. Name the directory that it leads to.");
+        }
+
         var source = HomePath.Resolve(parseResult.GetRequiredValue(options.PrivateKey), environment);
         var move = parseResult.GetValue(options.Move);
         if (move && string.Equals(source, files.KeyPath, StringComparison.Ordinal))
