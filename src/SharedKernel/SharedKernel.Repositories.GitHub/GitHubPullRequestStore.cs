@@ -11,9 +11,8 @@ namespace SharedKernel.Repositories.GitHub;
 /// <exception cref="InvalidOperationException"><paramref name="repository"/> does not name a GitHub repository as <c>owner/name</c>.</exception>
 public sealed class GitHubPullRequestStore(string repository, GitHubConnection connection) : IRepositoryPullRequestStore
 {
-    private const string Operation = "GitHub pull requests";
-    private const int ChecksPerPage = 100;
-    private const int MaxCheckPages = 10;
+    /// <summary>What error messages of this store start with.</summary>
+    internal const string Operation = "GitHub pull requests";
     private const string ReadyMutation = "mutation($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { isDraft } } }";
     private static readonly Uri GraphQl = new("https://api.github.com/graphql");
     private static readonly ForgeItems Items = new(Operation);
@@ -97,61 +96,8 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
     /// <remarks>GitHub has check runs and commit statuses, and both count. A skipped or neutral check run says nothing.</remarks>
     /// <exception cref="ArgumentException"><paramref name="commit"/> is not a full hash.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses a request or returns an invalid answer, or there are more check runs than the store reads.</exception>
-    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken)
-    {
-        ForgeMerges.CheckCommit(commit, nameof(commit));
-        var checks = new List<(string Name, bool? Passed)>();
-        var pending = new List<string>();
-        for (var page = 1; ; page++)
-        {
-            if (page > MaxCheckPages)
-            {
-                throw new InvalidOperationException($"{Operation}: commit {commit} of {Repository} has more than {MaxCheckPages * ChecksPerPage} check runs.");
-            }
-
-            var path = string.Create(CultureInfo.InvariantCulture, $"commits/{commit}/check-runs?filter=latest&per_page={ChecksPerPage}&page={page}");
-            var answer = await _api.Send(_api.Request(HttpMethod.Get, path, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
-            var (total, read) = Read(answer.Content, root =>
-            {
-                var runs = root.GetProperty("check_runs");
-                foreach (var run in runs.EnumerateArray())
-                {
-                    AddRun(run, checks, pending);
-                }
-
-                return (root.GetProperty("total_count").GetInt32(), runs.GetArrayLength());
-            });
-            if (read == 0 || checks.Count + pending.Count >= total)
-            {
-                break;
-            }
-        }
-
-        var statusPath = string.Create(CultureInfo.InvariantCulture, $"commits/{commit}/status?per_page={ChecksPerPage}");
-        var combined = await _api.Send(_api.Request(HttpMethod.Get, statusPath, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
-        Read(combined.Content, root =>
-        {
-            foreach (var status in root.GetProperty("statuses").EnumerateArray())
-            {
-                var name = status.GetProperty("context").GetString() ?? "";
-                switch (status.GetProperty("state").GetString())
-                {
-                    case "success":
-                        checks.Add((name, true));
-                        break;
-                    case "pending":
-                        pending.Add(name);
-                        break;
-                    default:
-                        checks.Add((name, false));
-                        break;
-                }
-            }
-
-            return 0;
-        });
-        return ForgeMerges.Combine(checks, pending);
-    }
+    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken) =>
+        await GitHubChecks.Read(_api, Repository, commit, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="head"/> is not a full hash.</exception>
@@ -177,24 +123,9 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
 
     private static string PullPath(long number) => string.Create(CultureInfo.InvariantCulture, $"pulls/{number}");
 
-    private static void AddRun(JsonElement run, List<(string Name, bool? Passed)> checks, List<string> pending)
-    {
-        var name = run.GetProperty("name").GetString() ?? "";
-        if (run.GetProperty("status").GetString() != "completed")
-        {
-            pending.Add(name);
-            return;
-        }
-
-        checks.Add((name, run.GetProperty("conclusion").GetString() switch
-        {
-            "success" => true,
-            "neutral" or "skipped" => null,
-            _ => false,
-        }));
-    }
-
-    private static T Read<T>(byte[] content, Func<JsonElement, T> read)
+    /// <summary>Reads an answer as JSON.</summary>
+    /// <exception cref="InvalidOperationException">The answer is not what GitHub documents.</exception>
+    internal static T Read<T>(byte[] content, Func<JsonElement, T> read)
     {
         try
         {
