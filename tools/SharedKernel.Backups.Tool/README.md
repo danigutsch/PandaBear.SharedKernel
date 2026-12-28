@@ -14,7 +14,7 @@ agrees with the backups, and `task` installs a scheduled backup on Windows.
 | --- | --- |
 | `status`, `restore-proof` | Linux and a restic program with the declared SHA-256 |
 | the same with `--fleet` | also `sops`, an age identity file, and an unlocked vault program |
-| `catalog` | nothing else; on Windows only a configuration without `~` paths for `linux` can be checked |
+| `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
 | `task plan` | Windows x64 with Windows PowerShell |
 | `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
 
@@ -70,6 +70,7 @@ the section that it needs is missing.
       "name": "home",
       "environmentFile": "~/.config/restic/restic.env",
       "root": "~",
+      "home": "/home/example",
       "excludeFile": "config/restic-excludes.txt",
       "proofs": [
         { "path": "notes/kept.txt" },
@@ -111,6 +112,7 @@ the section that it needs is missing.
 | `restic.certificateAuthority` | Optional file with the certificate authorities of the server. |
 | `sources[].environmentFile` | The credential file, see below. |
 | `sources[].root` | The directory that the snapshots must hold. |
+| `sources[].home` | The home directory of the account that makes the backup, as an absolute path. Only `catalog check` uses it, see [Home directory](#home-directory). |
 | `sources[].excludeFile` | Optional file with the excludes of the backup, relative to the repository root, see [Exclude patterns](#exclude-patterns). |
 | `proofs[].path` | A file below the root that must be in the snapshot. |
 | `proofs[].sha256` | The digest that the restored file must have. |
@@ -162,8 +164,8 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 
 `catalog check` reads no backup. It reports every one of these problems:
 
-- A `backup` entry is below no root of a backup of its platform, or an exclude leaves it out. A pattern that ends in `/*` leaves out a directory when it
-  matches everything in it.
+- A `backup` entry is below no root of a backup of its platform, or an exclude leaves it out. A pattern that matches every
+  child of a directory, such as `notes/*` or `notes/?*`, counts for the directory too, but not as proof for an `excluded` entry.
 - An `excluded` entry has no `recovery`, or no exclude matches it. When backups read the path, an exclude of each of them must match.
 - A `declared` entry has no `declaration`, or that file does not exist or is reached through a link.
 - `exclusions` lacks a pattern of a backup of the platform, or has one that no backup has. The text must be the same.
@@ -172,6 +174,20 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
   one.
 
 A property that is not valid, a repeated name, and a pattern that is not supported are errors instead, and stop the check at the first one.
+
+### Home directory
+
+The result of `catalog check` must be the same for every caller, such as a build server, so it never reads the home directory or a variable of the account
+that runs it. `~` and `$HOME` stand for `sources[].home`:
+
+- In the `root` and the exclude file of a source they stand for the `home` of that source. Without it, the check is refused with exit code 2 and names the
+  missing property.
+- In a `linux` entry of the catalog, `~` stands for the one home directory that the sources declare. The check is refused when they declare none or
+  different ones. An absolute path is always accepted.
+
+`status` and `restore-proof` run on the machine of the backup and use the home directory of the account that runs them, also for the restic program and the
+credential file. They do not read `sources[].home`. Run them as the account whose home directory is declared, or write `root` as an absolute path: otherwise
+they look for another directory than the one that the catalog describes.
 
 ### Exclude patterns
 
@@ -196,8 +212,10 @@ The check supports a subset of the [patterns of restic](https://restic.readthedo
 | `*`, `?` | Any characters, or one character, of one segment. |
 | `**` as a whole segment | Any number of segments, also none. |
 
-A `/` at the end is ignored. Case matters only on Linux. Every other pattern is an error, because a wrong answer would report a file as backed up that is
-not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**` in a part of a segment or alone, and an empty, `.`, or `..` segment.
+A `/` at the end is ignored. Case matters only on Linux. A character that Unicode can write in two forms, such as `é`, matches a `backup` entry in both
+forms, because the catalog does not show which one the file system has; an `excluded` entry needs the same form. Every other pattern is an error, because a wrong answer would report a file as backed up that is
+not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**` in a part of a segment or alone, and an empty, `.`, or `..` segment. On Windows also
+capital letters that are newer than Unicode 15, in a pattern or a path, because the lower case that restic compares depends on its version.
 
 ### Credential file
 
@@ -269,8 +287,11 @@ restic reports a failed snapshot of the volume only that way.
 
 ## Limits
 
-- `catalog check` compares only declarations. It does not see directories that a backup leaves out for another reason, such as a `CACHEDIR.TAG` file, which
-  the Windows backup skips. `restore-proof` is the check of the real backup.
+- `catalog check` compares only declarations. `restore-proof` is the check of the real backup. The check cannot see:
+  - a link or a mount point inside a root. restic stores a link and not its target, and with `--one-file-system` it skips other file systems.
+  - a directory with a `CACHEDIR.TAG` file, which the Windows backup leaves out, and a Linux backup with `--exclude-caches`.
+  - other excludes that the Linux backup gets, such as `--exclude` or a second `--exclude-file`, and whether it gets `excludeFile` at all.
+  - the value of `HOME` in the process of the Linux backup. restic replaces `$HOME` with it, so it must be `sources[].home`.
 - `status` trusts the list of snapshots. Only `restore-proof` reads data, and only of the declared files. Neither replaces `restic check`.
 - Only the REST server of restic over HTTPS is supported.
 - `restore-proof` of the backup of a Windows machine runs on Linux too; `task` does not install or update restic for other programs.

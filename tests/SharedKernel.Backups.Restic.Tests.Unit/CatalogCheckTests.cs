@@ -161,6 +161,198 @@ public sealed class CatalogCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("/home/example", "/home/example/.cache", "~/.cache/x")]
+    [InlineData("~", "/home/example/.cache", "~/.cache/x")]
+    [InlineData("/home/example", "$HOME/.cache", "/home/example/.cache/x")]
+    public async Task The_spelling_of_the_declared_home_makes_no_difference(string root, string exclude, string path)
+    {
+        // Arrange
+        _scenario.SourceRoot = root;
+        _scenario.Write(CatalogScenario.ExcludeFile, exclude + "\n");
+        _scenario.AddLinux("Lost", path, "backup");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldContain(new BackupFinding("linux/Lost", BackupVerdict.Failed, $"The exclude {exclude} leaves it out of the backup."));
+    }
+
+    [Theory]
+    [InlineData("~", "*.iso", "/home/example/notes", "sharedkernel-backups.json: $.sources[0].home is required, because root starts with ~.")]
+    [InlineData("/home/example", "\n$HOME/.cache", "/home/example/notes", "config/excludes.txt line 2: The pattern starts with $HOME, so .config/sharedkernel-backups.json needs $.sources[0].home.")]
+    [InlineData("/home/example", "*.iso", "~/notes", "sharedkernel-backup-catalog.json: $.entries[0].path starts with ~, so .config/sharedkernel-backups.json needs home in a source.")]
+    public async Task A_home_that_is_needed_but_not_declared_is_refused(string root, string excludes, string path, string message)
+    {
+        // Arrange
+        _scenario.HomeMember = string.Empty;
+        _scenario.SourceRoot = root;
+        _scenario.Write(CatalogScenario.ExcludeFile, excludes);
+        _scenario.Entries.Clear();
+        _scenario.AddLinux("Notes", path, "backup");
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldEndWith(message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Absolute_paths_need_no_home()
+    {
+        // Arrange
+        _scenario.HomeMember = string.Empty;
+        _scenario.SourceRoot = CatalogScenario.Home;
+        _scenario.Write(CatalogScenario.ExcludeFile, "*.iso\n");
+        _scenario.Exclusions.Remove(("linux", "$HOME/.cache"));
+        _scenario.Entries.RemoveRange(0, 3);
+        _scenario.AddLinux("Notes", "/home/example/notes", "backup");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Fact]
+    public async Task An_entry_below_the_home_is_ambiguous_with_two_homes()
+    {
+        // Arrange
+        _scenario.AddSource("other", "~", "/home/other", "*.iso\n");
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("$.entries[0].path starts with ~, but the sources have different homes. Use an absolute path.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Each_source_resolves_its_own_home()
+    {
+        // Arrange
+        _scenario.AddSource("other", "~", "/home/other", "$HOME/.cache\n");
+        _scenario.Entries.RemoveRange(0, 3);
+        _scenario.AddLinux("Notes", "/home/example/notes", "backup");
+        _scenario.AddLinux("Lost", "/home/other/.cache/x", "backup");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("linux/Lost", BackupVerdict.Failed, "The exclude $HOME/.cache leaves it out of the backup.")]);
+    }
+
+    [Fact]
+    public async Task One_of_two_sources_is_enough_for_a_backup_entry_but_not_for_an_excluded_one()
+    {
+        // Arrange
+        _scenario.AddSource("second", "/home/example", CatalogScenario.Home, "*.iso\n");
+        _scenario.AddLinux("Held", "~/.cache/kept", "backup");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldNotContain(new BackupFinding("linux/Held", BackupVerdict.Failed, "The exclude $HOME/.cache leaves it out of the backup."));
+        findings.ShouldContain(new BackupFinding("linux/Cache", BackupVerdict.Failed, "No exclude of the backup matches the path."));
+    }
+
+    [Theory]
+    [InlineData("$HOME/**")]
+    [InlineData("/home")]
+    [InlineData("example")]
+    [InlineData("*")]
+    public async Task An_exclude_of_the_root_or_above_it_hides_every_entry(string exclude)
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, exclude + "\n");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldContain(new BackupFinding("linux/Notes", BackupVerdict.Failed, $"The exclude {exclude} leaves it out of the backup."));
+    }
+
+    [Fact]
+    public async Task An_exclude_of_the_content_of_a_directory_does_not_prove_an_excluded_entry()
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, "$HOME/.cache/*\n*.iso\n");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldContain(new BackupFinding("linux/Cache", BackupVerdict.Failed, "No exclude of the backup matches the path."));
+    }
+
+    [Fact]
+    public async Task Another_form_of_the_same_characters_hides_an_entry_but_does_not_prove_an_excluded_one()
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, "$HOME/.cache\n*.iso\n$HOME/cafe\u0301\n");
+        _scenario.AddLinux("Lost", "~/caf\u00e9/menu", "backup");
+        _scenario.AddLinux("Kept", "~/caf\u00e9/old", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldContain(new BackupFinding("linux/Lost", BackupVerdict.Failed, "The exclude $HOME/cafe\u0301 leaves it out of the backup."));
+        findings.ShouldContain(new BackupFinding("linux/Kept", BackupVerdict.Failed, "No exclude of the backup matches the path."));
+    }
+
+    [Fact]
+    public async Task An_exclude_file_can_have_a_byte_order_mark_windows_line_endings_and_indented_lines()
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, "\uFEFF$HOME/.cache\r\n  # large files\r\n\t*.iso\u00a0\r\n\r\n");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [SymbolicLinkFact]
+    public async Task An_exclude_file_behind_a_link_is_refused_with_its_name()
+    {
+        // Arrange
+        File.Move(Path.Join(_scenario.Root, CatalogScenario.ExcludeFile), Path.Join(_scenario.Root, "config/real.txt"));
+        File.CreateSymbolicLink(Path.Join(_scenario.Root, CatalogScenario.ExcludeFile), "real.txt");
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldStartWith("config/excludes.txt: ", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_directory_in_place_of_the_exclude_file_is_refused_with_its_name()
+    {
+        // Arrange
+        File.Delete(Path.Join(_scenario.Root, CatalogScenario.ExcludeFile));
+        Directory.CreateDirectory(Path.Join(_scenario.Root, CatalogScenario.ExcludeFile));
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldBe("config/excludes.txt cannot be read.");
+    }
+
+    [Theory]
+    [InlineData("  !kept.iso\n", "config/excludes.txt line 1: The pattern must not start with !")]
     [InlineData("*.iso\n!kept.iso\n", "config/excludes.txt line 2: The pattern must not start with !")]
     [InlineData("\n[a-z]*\n", "config/excludes.txt line 2: The pattern must not have [")]
     public async Task An_unsupported_line_of_the_exclude_file_is_refused(string content, string message)

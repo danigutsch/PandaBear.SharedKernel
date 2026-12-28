@@ -62,7 +62,7 @@ internal static class RestoredContent
             stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = content.Length });
         while (reader.Read())
         {
-            if (reader.Depth > MaxXmlDepth)
+            if (reader is { NodeType: XmlNodeType.Element, Depth: >= MaxXmlDepth })
             {
                 return false;
             }

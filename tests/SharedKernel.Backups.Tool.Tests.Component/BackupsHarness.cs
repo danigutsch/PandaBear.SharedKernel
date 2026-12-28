@@ -34,9 +34,12 @@ internal sealed class BackupsHarness : IDisposable
         Write("restic.env", "RESTIC_REPOSITORY=rest:https://backup.example.invalid/a/b\nRESTIC_PASSWORD=secret-text\n", "600");
         WriteConfiguration($$"""
             { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Program)))}}" },
-              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~", "proofs": [{ "path": "kept.txt" }] }] }
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~", "home": "/home/example", "proofs": [{ "path": "kept.txt" }] }] }
             """);
     }
+
+    /// <summary>Gets or sets the home directory of the account that runs the tool, or <see langword="null"/> for <see cref="Root"/>.</summary>
+    public string? CallerHome { get; set; }
 
     /// <summary>Gets the runner in place of restic.</summary>
     public ScriptedProcessRunner Runner { get; }
@@ -55,6 +58,19 @@ internal sealed class BackupsHarness : IDisposable
 
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
+
+    /// <summary>Writes a configuration with one source and its exclude file, for a check that starts no program.</summary>
+    /// <param name="root">The root of the source.</param>
+    /// <param name="exclude">The one line of the exclude file.</param>
+    /// <param name="home">The declared home, or <see langword="null"/>.</param>
+    public void WriteExcludingSource(string root, string exclude, string? home)
+    {
+        Write("excludes.txt", exclude, "600");
+        WriteConfiguration($$"""
+            { "version": 1, "restic": { "path": "~/restic", "sha256": "{{new string('0', 64)}}" },
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{root}}", "excludeFile": "excludes.txt"{{(home is null ? "" : $", \"home\": \"{home}\"")}} }] }
+            """);
+    }
 
     /// <summary>Writes a catalog with one entry of Linux.</summary>
     public void WriteCatalog(string path) => Write(
@@ -75,7 +91,7 @@ internal sealed class BackupsHarness : IDisposable
         {
             Checks = new BackupHost
             {
-                Home = Root,
+                Home = CallerHome ?? Root,
                 Runner = Runner,
                 Sops = static () => throw new InvalidOperationException("The host has no sops."),
                 Time = new FixedTimeProvider(Now),

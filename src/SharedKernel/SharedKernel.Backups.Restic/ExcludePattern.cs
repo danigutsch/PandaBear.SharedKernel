@@ -11,30 +11,37 @@ internal sealed class ExcludePattern
     private const string Many = "**";
     private const string HomeVariable = "$HOME/";
 
+    /// <summary>Stands for a child with any name. No path has this character.</summary>
+    private const string AnyChild = "\0";
+
     private readonly string[] _segments;
+    private readonly string[] _composed;
 
     /// <summary>Creates a pattern that has no <see cref="Problem"/>.</summary>
     /// <param name="text">The pattern as the backup has it.</param>
     /// <param name="platform">The platform. The backup of Windows ignores case.</param>
-    /// <param name="home">The home directory in place of <c>$HOME</c> on Linux.</param>
-    /// <exception cref="InvalidOperationException">The home directory has characters of a pattern.</exception>
-    public ExcludePattern(string text, string platform, string home)
+    /// <param name="home">The declared home directory in place of <c>$HOME</c>. A pattern of <see cref="NeedsHome"/> needs it.</param>
+    public ExcludePattern(string text, string platform, string? home)
     {
         Text = text;
-        var isBelowHome = platform == BackupPlatform.Linux && text.StartsWith(HomeVariable, StringComparison.Ordinal);
+        var isBelowHome = platform == BackupPlatform.Linux && NeedsHome(text);
         var segments = Split(isBelowHome ? text[HomeVariable.Length..] : text, platform);
 
         // WHY: A pattern matches at any depth unless it starts at the root, and then leaves out everything below the match too.
         _segments =
         [
-            .. isBelowHome ? BackupPlatform.Segments(platform, "~", home) : text[0] == '/' ? [] : [Many],
-            .. platform == BackupPlatform.Windows ? segments.Select(static segment => segment.ToUpperInvariant()) : segments,
+            .. isBelowHome ? BackupPlatform.Segments(platform, home!) : text[0] == '/' ? [] : [Many],
+            .. platform == BackupPlatform.Windows ? segments.Select(BackupPlatform.FoldCase) : segments,
             Many,
         ];
+        _composed = BackupPlatform.Compose(_segments);
     }
 
     /// <summary>Gets the pattern as the backup has it.</summary>
     public string Text { get; }
+
+    /// <summary>Reports whether a pattern of Linux starts with <c>$HOME</c>.</summary>
+    public static bool NeedsHome(string text) => text.StartsWith(HomeVariable, StringComparison.Ordinal);
 
     /// <summary>Returns why a pattern is not supported, or <see langword="null"/>.</summary>
     public static string? Problem(string? text, string platform)
@@ -56,14 +63,18 @@ internal sealed class ExcludePattern
     /// <param name="path">The segments of the path.</param>
     public bool Matches(string[] path) => IsMatch(_segments, path, Many, IsSegmentMatch);
 
-    /// <summary>Reports whether nothing of a path would be in the backup: it matches, or the pattern matches everything in it.</summary>
+    /// <summary>
+    /// Reports whether nothing of a path would be in the backup: the pattern matches it or every possible child. A match counts also when only the form
+    /// of the characters differs, because the catalog does not show which form the file system has.
+    /// </summary>
     /// <param name="path">The segments of the path.</param>
-    public bool Hides(string[] path) => Matches(path) || (_segments[^2] == "*" && IsMatch(_segments.AsSpan(..^2), path, Many, IsSegmentMatch));
+    public bool Hides(string[] path) =>
+        IsMatch(_segments, [.. path, AnyChild], Many, IsSegmentMatch) || IsMatch(_composed, [.. BackupPlatform.Compose(path), AnyChild], Many, IsSegmentMatch);
 
     private static string? LinuxProblem(string text) => text switch
     {
         _ when text.Contains('\\', StringComparison.Ordinal) => @"must not have \, because escapes are not supported.",
-        _ when text.LastIndexOf('$', StringComparison.Ordinal) > 0 || (text[0] == '$' && (text.Length == HomeVariable.Length || !text.StartsWith(HomeVariable, StringComparison.Ordinal))) =>
+        _ when text.LastIndexOf('$', StringComparison.Ordinal) > 0 || (text[0] == '$' && (text.Length == HomeVariable.Length || !NeedsHome(text))) =>
             "must not have $ except in $HOME/ before a path, because other variables are not supported.",
         _ => null,
     };
@@ -74,6 +85,7 @@ internal sealed class ExcludePattern
         _ when text.IndexOf('%', StringComparison.Ordinal) != text.LastIndexOf('%', StringComparison.Ordinal) => "must not have a variable between %, because restic does not replace it.",
         _ when text.LastIndexOf(':', StringComparison.Ordinal) is var colon and >= 0 && (colon != 1 || !char.IsAsciiLetter(text[0]) || text.Length < 3 || text[2] is not ('/' or '\\')) =>
             "must have : only after the letter of a drive at its start.",
+        _ when !BackupPlatform.CanFoldCase(text) => "must not have a capital letter that is newer than Unicode 15, whose case restic can ignore in another way.",
         _ => null,
     };
 
@@ -94,8 +106,9 @@ internal sealed class ExcludePattern
         return path[start..end].Split('/');
     }
 
-    private static bool IsSegmentMatch(string pattern, string segment) =>
-        IsMatch([.. pattern.EnumerateRunes()], [.. segment.EnumerateRunes()], new Rune('*'), static (expected, actual) => expected.Value == '?' || expected == actual);
+    private static bool IsSegmentMatch(string pattern, string segment) => segment == AnyChild
+        ? pattern.Contains('*', StringComparison.Ordinal) && pattern.All(static character => character is '*' or '?')
+        : IsMatch([.. pattern.EnumerateRunes()], [.. segment.EnumerateRunes()], new Rune('*'), static (expected, actual) => expected.Value == '?' || expected == actual);
 
     /// <summary>Matches items against a pattern in which <paramref name="many"/> stands for any number of items, also none.</summary>
     private static bool IsMatch<T>(ReadOnlySpan<T> pattern, ReadOnlySpan<T> items, T many, Func<T, T, bool> matches)

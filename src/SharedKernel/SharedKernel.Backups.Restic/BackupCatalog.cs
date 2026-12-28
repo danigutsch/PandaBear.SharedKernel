@@ -4,7 +4,7 @@ namespace SharedKernel.Backups.Restic;
 
 /// <summary>
 /// The catalog in <c>.config/sharedkernel-backup-catalog.json</c>: where a new machine gets each file from. <see cref="Check"/> compares it with
-/// the backups that <see cref="BackupsConfiguration"/> declares. No backup is read for that.
+/// the backups that <see cref="BackupsConfiguration"/> declares. It reads no backup, and only the declared home directories, never that of the caller.
 /// </summary>
 public sealed class BackupCatalog
 {
@@ -27,6 +27,8 @@ public sealed class BackupCatalog
     /// <returns>The validated catalog.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, or not a valid catalog of version 1.</exception>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
     public static async Task<BackupCatalog> Read(string root, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -40,19 +42,18 @@ public sealed class BackupCatalog
     /// <summary>Compares the catalog with the declared backups.</summary>
     /// <param name="root">The repository root, which the declarations and the exclude files are relative to.</param>
     /// <param name="configuration">The declared backups.</param>
-    /// <param name="home">The home directory of the account, which <c>~</c> and <c>$HOME</c> stand for.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
     /// <returns>Every problem, or one finding that the check passed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">An exclude file cannot be used, or a pattern of a backup is not supported.</exception>
-    /// <exception cref="IOException">An exclude file cannot be read.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, string home, CancellationToken cancellationToken)
+    /// <exception cref="InvalidOperationException">
+    /// An exclude file cannot be used, a pattern of a backup is not supported, or a path needs a home directory that no source declares.
+    /// </exception>
+    public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(configuration);
-        ArgumentNullException.ThrowIfNull(home);
-        var jobs = await BackupJob.Read(root, configuration, home, cancellationToken).ConfigureAwait(false);
-        var findings = new CatalogCheck(root, _document, configuration, jobs, home).Problems().ToArray();
+        var jobs = await BackupJob.Read(root, configuration, cancellationToken).ConfigureAwait(false);
+        var findings = new CatalogCheck(root, _document, configuration, jobs).Problems().ToArray();
         return findings.Length > 0 ? findings : [new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")];
     }
 }

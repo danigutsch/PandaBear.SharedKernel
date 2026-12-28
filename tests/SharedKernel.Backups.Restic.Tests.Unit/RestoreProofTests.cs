@@ -155,9 +155,11 @@ public sealed class RestoreProofTests : IDisposable
     }
 
     [LinuxTheory]
-    [InlineData("json", "[", "]", 65)]
-    [InlineData("xml", "<a>", "</a>", 258)]
-    public async Task Content_that_is_nested_too_deeply_fails(string format, string open, string close, int depth)
+    [InlineData("json", "[", "]", 64, BackupVerdict.Passed)]
+    [InlineData("json", "[", "]", 65, BackupVerdict.Failed)]
+    [InlineData("xml", "<a>", "text</a>", 256, BackupVerdict.Passed)]
+    [InlineData("xml", "<a>", "</a>", 257, BackupVerdict.Failed)]
+    public async Task Content_can_be_nested_up_to_the_limit(string format, string open, string close, int depth, BackupVerdict verdict)
     {
         // Arrange
         _scenario.Restored["notes/kept.txt"] = string.Concat(Enumerable.Repeat(open, depth).Concat(Enumerable.Repeat(close, depth)));
@@ -167,7 +169,7 @@ public sealed class RestoreProofTests : IDisposable
         var findings = await _scenario.ProveSource();
 
         // Assert
-        findings[1].Verdict.ShouldBe(BackupVerdict.Failed);
+        findings[1].Verdict.ShouldBe(verdict);
     }
 
     [LinuxFact]

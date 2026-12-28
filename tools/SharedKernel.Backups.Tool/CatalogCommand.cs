@@ -10,15 +10,14 @@ internal static class CatalogCommand
 {
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
-    /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host) =>
+    public static Command Create(string workingDirectory) =>
         new("catalog", $"What {BackupCatalog.RelativePath} says about where a new machine gets its files from.")
         {
-            CreateCheck(workingDirectory, host),
+            CreateCheck(workingDirectory),
             CreateShow(workingDirectory),
         };
 
-    private static Command CreateCheck(string workingDirectory, BackupsHost host)
+    private static Command CreateCheck(string workingDirectory)
     {
         RootOption root = new(workingDirectory);
         Command command = new("check", "Compare the catalog with the declared backups and their excludes. Reads no backup.") { root };
@@ -29,7 +28,7 @@ internal static class CatalogCommand
                 var directory = root.GetExistingDirectory(parseResult);
                 var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
                 var catalog = await BackupCatalog.Read(directory, cancellationToken).ConfigureAwait(false);
-                var findings = await catalog.Check(directory, configuration, host.Checks.Home, cancellationToken).ConfigureAwait(false);
+                var findings = await catalog.Check(directory, configuration, cancellationToken).ConfigureAwait(false);
                 return await BackupsCommandLine.Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;

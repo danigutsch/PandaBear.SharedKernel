@@ -14,13 +14,18 @@ namespace SharedKernel.Backups.Restic;
 /// The file that the backup passes to restic as <c>--exclude-file</c>, relative to the repository root, or <see langword="null"/>. Only the check of the
 /// catalog reads it, because this package does not make the backup of a source.
 /// </param>
+/// <param name="Home">
+/// The home directory of the account that makes the backup, as an absolute path, or <see langword="null"/>. Only the check of the catalog uses it, for
+/// <c>~</c> and <c>$HOME</c>, so that its result does not depend on who runs it.
+/// </param>
 public sealed record BackupSourceDeclaration(
     string Name,
     string EnvironmentFile,
     string Root,
     int? MaxAgeDays = null,
     IReadOnlyList<RestoreProofDeclaration>? Proofs = null,
-    string? ExcludeFile = null)
+    string? ExcludeFile = null,
+    string? Home = null)
 {
     /// <summary>Gets the first problem of the entry, or <see langword="null"/>.</summary>
     internal string? Problem => this switch
@@ -31,6 +36,7 @@ public sealed record BackupSourceDeclaration(
             "root must be a directory without * ? \\ : as an absolute path or below ~/.",
         { MaxAgeDays: < 1 or > BackupsConfiguration.MaxAgeLimit } => "maxAgeDays must be from 1 to 36500.",
         { ExcludeFile: not null } when !RepositoryPath.IsValid(ExcludeFile) => "excludeFile must be a path relative to the repository root.",
+        { Home: not null } when !BackupRules.IsLinuxPath(Home) => "home must be an absolute Linux path without * ? \\ : characters.",
         _ => BackupRules.ProofsProblem(Proofs),
     };
 }

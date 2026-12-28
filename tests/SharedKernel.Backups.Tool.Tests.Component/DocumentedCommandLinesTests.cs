@@ -46,7 +46,7 @@ public sealed class DocumentedCommandLinesTests
         configuration.WindowsTask.ShouldNotBeNull();
     }
 
-    [LinuxFact]
+    [Fact]
     public async Task The_catalog_of_the_readme_agrees_with_its_configuration()
     {
         // Arrange
@@ -57,7 +57,7 @@ public sealed class DocumentedCommandLinesTests
         var catalog = await BackupCatalog.Read(root.Path, token);
 
         // Act
-        var findings = await catalog.Check(root.Path, configuration, "/home/example", token);
+        var findings = await catalog.Check(root.Path, configuration, token);
 
         // Assert
         findings.ShouldBe([new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")]);

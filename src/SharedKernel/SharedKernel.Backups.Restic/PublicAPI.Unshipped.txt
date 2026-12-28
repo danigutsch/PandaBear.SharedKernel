@@ -1,6 +1,6 @@
 #nullable enable
 SharedKernel.Backups.Restic.BackupCatalog
-SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, string! home, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 SharedKernel.Backups.Restic.BackupCatalog.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupCatalogEntry!>!
 SharedKernel.Backups.Restic.BackupCatalogEntry
 SharedKernel.Backups.Restic.BackupCatalogEntry.<Clone>$() -> SharedKernel.Backups.Restic.BackupCatalogEntry!
@@ -42,13 +42,15 @@ SharedKernel.Backups.Restic.BackupHost.Time.get -> System.TimeProvider!
 SharedKernel.Backups.Restic.BackupHost.Time.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration
 SharedKernel.Backups.Restic.BackupSourceDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.BackupSourceDeclaration!
-SharedKernel.Backups.Restic.BackupSourceDeclaration.BackupSourceDeclaration(string! Name, string! EnvironmentFile, string! Root, int? MaxAgeDays = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs = null, string? ExcludeFile = null) -> void
-SharedKernel.Backups.Restic.BackupSourceDeclaration.Deconstruct(out string! Name, out string! EnvironmentFile, out string! Root, out int? MaxAgeDays, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs, out string? ExcludeFile) -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.BackupSourceDeclaration(string! Name, string! EnvironmentFile, string! Root, int? MaxAgeDays = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs = null, string? ExcludeFile = null, string? Home = null) -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Deconstruct(out string! Name, out string! EnvironmentFile, out string! Root, out int? MaxAgeDays, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs, out string? ExcludeFile, out string? Home) -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.EnvironmentFile.get -> string!
 SharedKernel.Backups.Restic.BackupSourceDeclaration.EnvironmentFile.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.Equals(SharedKernel.Backups.Restic.BackupSourceDeclaration? other) -> bool
 SharedKernel.Backups.Restic.BackupSourceDeclaration.ExcludeFile.get -> string?
 SharedKernel.Backups.Restic.BackupSourceDeclaration.ExcludeFile.init -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Home.get -> string?
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Home.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.MaxAgeDays.get -> int?
 SharedKernel.Backups.Restic.BackupSourceDeclaration.MaxAgeDays.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.Name.get -> string!

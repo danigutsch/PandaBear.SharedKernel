@@ -4,7 +4,7 @@ namespace SharedKernel.Backups.Tool.Tests.Component;
 [Trait(TestTraitNames.CapabilityName, "BackupsCommands")]
 public sealed class CatalogCommandTests
 {
-    [LinuxFact]
+    [Fact]
     public async Task A_catalog_that_agrees_succeeds()
     {
         // Arrange
@@ -20,7 +20,7 @@ public sealed class CatalogCommandTests
         harness.Runner.Runs.ShouldBeEmpty();
     }
 
-    [LinuxFact]
+    [Fact]
     public async Task Every_problem_is_listed_with_exit_code_1()
     {
         // Arrange
@@ -37,7 +37,44 @@ public sealed class CatalogCommandTests
             + "failed   home  The proof kept.txt is in no backup entry of the platform linux.\n");
     }
 
-    [LinuxFact]
+    [Theory]
+    [InlineData("C:\\Users\\example", "/home/dani", "$HOME/work", "/home/dani/work/data")]
+    [InlineData("/root", "/home/dani", "$HOME/work", "/home/dani/work/data")]
+    [InlineData("/root", "~", "/home/dani/.cache", "~/.cache/x")]
+    [InlineData("/home/dani", "~", "$HOME/work", "~/work/data")]
+    public async Task The_home_of_the_caller_does_not_change_the_result(string callerHome, string root, string exclude, string path)
+    {
+        // Arrange
+        using BackupsHarness harness = new() { CallerHome = callerHome };
+        harness.WriteExcludingSource(root, exclude, "/home/dani");
+        harness.WriteCatalog(path);
+
+        // Act
+        var run = await harness.Run("catalog", "check");
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldStartWith($"failed   linux/My notes  The exclude {exclude} leaves it out of the backup.\n", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, "$HOME/work", "needs $.sources[0].home")]
+    [InlineData("/home/dani", "[ab]", "excludes.txt line 1: The pattern must not have [")]
+    public async Task A_missing_home_and_an_unsupported_pattern_are_refused_with_exit_code_2(string? home, string exclude, string message)
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+        harness.WriteExcludingSource("/home/dani", exclude, home);
+        harness.WriteCatalog("/home/dani/notes");
+
+        // Act
+        var run = await harness.Run("catalog", "check");
+
+        // Assert
+        run.ShouldFail(2, message);
+    }
+
+    [Fact]
     public async Task A_missing_catalog_is_refused_with_exit_code_2()
     {
         // Arrange

@@ -1,3 +1,4 @@
+using System.Globalization;
 using SharedKernel.IO;
 
 namespace SharedKernel.Backups.Restic;
@@ -7,11 +8,9 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="catalog">The catalog.</param>
 /// <param name="configuration">The declared backups.</param>
 /// <param name="jobs">What the declared backups read and leave out.</param>
-/// <param name="home">The home directory.</param>
-internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, BackupsConfiguration configuration, IReadOnlyList<BackupJob> jobs, string home)
+internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, BackupsConfiguration configuration, IReadOnlyList<BackupJob> jobs)
 {
-    private readonly (BackupCatalogEntry Entry, string[] Path)[] _entries =
-        [.. catalog.Entries.Select(entry => (entry, BackupPlatform.Segments(entry.Platform, entry.Path, home)))];
+    private readonly (BackupCatalogEntry Entry, string[] Path)[] _entries = Resolve(catalog.Entries, configuration.Sources);
 
     /// <summary>Returns every problem.</summary>
     public IEnumerable<BackupFinding> Problems() =>
@@ -22,13 +21,25 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         .. ProofProblems(),
     ];
 
+    /// <summary>Returns the entries with the segments of their paths.</summary>
+    /// <exception cref="InvalidOperationException">A path starts with <c>~</c>, and the sources do not declare exactly one home directory.</exception>
+    private static (BackupCatalogEntry Entry, string[] Path)[] Resolve(IReadOnlyList<BackupCatalogEntry> entries, IReadOnlyList<BackupSourceDeclaration> sources)
+    {
+        string[] homes = [.. sources.Select(static source => source.Home).OfType<string>().Distinct(StringComparer.Ordinal)];
+        return [.. entries.Select((entry, index) => (entry, BackupPlatform.Segments(entry.Platform, entry.Path[0] == '~' ? BackupRules.ResolveHome(entry.Path, Home(index)) : entry.Path)))];
+
+        string Home(int index) => homes.Length == 1 ? homes[0] : throw new InvalidOperationException(string.Create(
+            CultureInfo.InvariantCulture,
+            $"{BackupCatalog.RelativePath}: $.entries[{index}].path starts with ~, {(homes.Length == 0 ? $"so {BackupsConfiguration.RelativePath} needs home in a source." : "but the sources have different homes. Use an absolute path.")}"));
+    }
+
     private static BackupFinding Failed(string name, string message) => new(name, BackupVerdict.Failed, message);
 
     /// <summary>Reports whether two entries cannot both be true: they give one path two sources, or a backup below something left out.</summary>
     private static bool Contradicts((BackupCatalogEntry Entry, string[] Path) item, (BackupCatalogEntry Entry, string[] Path) other) =>
         item.Entry.Platform == other.Entry.Platform
         && item.Entry.Source != other.Entry.Source
-        && BackupPlatform.IsWithin(other.Path, item.Path)
+        && BackupPlatform.IsWithin(BackupPlatform.Compose(other.Path), BackupPlatform.Compose(item.Path))
         && (item.Path.Length == other.Path.Length || (item.Entry.Source == BackupCatalogEntry.Backup && other.Entry.Source == BackupCatalogEntry.Excluded));
 
     private IEnumerable<string> EntryProblems(BackupCatalogEntry entry, string[] path)
@@ -103,11 +114,12 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
 
     private IEnumerable<BackupFinding> ProofProblems()
     {
-        var sources = configuration.Sources.Select(static source => (source.Name, source.Root, Platform: BackupPlatform.Linux, Proofs: source.Proofs ?? []));
+        // WHY: The jobs were read first, which refuses a root below ~ without a declared home.
+        var sources = configuration.Sources.Select(static source => (source.Name, Root: BackupRules.ResolveHome(source.Root, source.Home!), Platform: BackupPlatform.Linux, Proofs: source.Proofs ?? []));
         var machines = (configuration.Fleet?.Proofs ?? []).Select(static machine => (Name: machine.Machine, machine.Root, Platform: BackupPlatform.Of(machine.Root), machine.Proofs));
         return sources.Concat(machines)
             .SelectMany(static owner => owner.Proofs, static (owner, proof) => (owner.Name, owner.Root, owner.Platform, proof.Path))
-            .Where(proof => !IsBackedUp(proof.Platform, BackupPlatform.Segments(proof.Platform, $"{proof.Root.TrimEnd('/', '\\')}/{proof.Path}", home)))
+            .Where(proof => !IsBackedUp(proof.Platform, BackupPlatform.Segments(proof.Platform, $"{proof.Root.TrimEnd('/', '\\')}/{proof.Path}")))
             .Select(static proof => Failed(proof.Name, $"The proof {proof.Path} is in no backup entry of the platform {proof.Platform}."));
     }
 

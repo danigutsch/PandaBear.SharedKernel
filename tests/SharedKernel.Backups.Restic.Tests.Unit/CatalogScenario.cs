@@ -6,7 +6,7 @@ namespace SharedKernel.Backups.Restic.Tests.Unit;
 /// </summary>
 internal sealed class CatalogScenario : IDisposable
 {
-    /// <summary>The home directory, which does not have to exist.</summary>
+    /// <summary>The declared home directory, which does not have to exist.</summary>
     public const string Home = "/home/example";
 
     /// <summary>The path of the exclude file.</summary>
@@ -25,6 +25,15 @@ internal sealed class CatalogScenario : IDisposable
 
     /// <summary>Gets the repository root.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
+
+    /// <summary>Gets or sets the root of the source.</summary>
+    public string SourceRoot { get; set; } = "~";
+
+    /// <summary>Gets or sets the home member of the source, as JSON.</summary>
+    public string HomeMember { get; set; } = $", \"home\": \"{Home}\"";
+
+    /// <summary>Gets or sets the other sources, as JSON that starts with a comma.</summary>
+    public string MoreSources { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the excludes of the Windows task, as JSON.</summary>
     public string WindowsExcludes { get; set; } = """ "AppData/Local/Temp" """;
@@ -61,13 +70,20 @@ internal sealed class CatalogScenario : IDisposable
     public void AddLinux(string name, string path, string source, string more = "") =>
         Entries.Add($$"""{ "name": "{{name}}", "platform": "linux", "path": "{{path}}", "source": "{{source}}"{{more}} }""");
 
+    /// <summary>Adds a source with its own exclude file.</summary>
+    public void AddSource(string name, string root, string home, string excludes)
+    {
+        Write($"config/{name}.txt", excludes);
+        MoreSources += $$""", { "name": "{{name}}", "environmentFile": "~/{{name}}.env", "root": "{{root}}", "excludeFile": "config/{{name}}.txt", "home": "{{home}}" }""";
+    }
+
     /// <summary>Writes both files and runs the check.</summary>
     public async Task<IReadOnlyList<BackupFinding>> Check()
     {
         var token = TestContext.Current.CancellationToken;
         Write(BackupsConfiguration.RelativePath, $$"""
             { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Digest}}" },
-              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~", "excludeFile": "{{ExcludeFile}}", "proofs": [{{Proofs}}] }],
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "excludeFile": "{{ExcludeFile}}", "proofs": [{{Proofs}}]{{HomeMember}} }{{MoreSources}}],
               "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "vault": { "program": "/usr/bin/vault" },
                 "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
               "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
@@ -78,7 +94,7 @@ internal sealed class CatalogScenario : IDisposable
         Write(BackupCatalog.RelativePath, $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
         var configuration = await BackupsConfiguration.Read(Root, token);
         var catalog = await BackupCatalog.Read(Root, token);
-        return await catalog.Check(Root, configuration, Home, token);
+        return await catalog.Check(Root, configuration, token);
     }
 
     /// <inheritdoc />
