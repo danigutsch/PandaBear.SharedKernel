@@ -30,6 +30,12 @@ public sealed record WindowsTaskDeclaration(
     string StartTime = "12:00",
     int RandomDelayMinutes = 60)
 {
+    /// <summary>Gets whether restic leaves out files that are only online, such as those of OneDrive Files On-Demand.</summary>
+    public bool ExcludeCloudFiles { get; init; }
+
+    /// <summary>Gets how many logs of restic are kept, or <see langword="null"/> for 14.</summary>
+    public int? KeptLogs { get; init; }
+
     /// <summary>Gets the parsed start time.</summary>
     [JsonIgnore]
     internal TimeOnly Start => TimeOnly.ParseExact(StartTime, "HH:mm", CultureInfo.InvariantCulture);
@@ -65,6 +71,7 @@ public sealed record WindowsTaskDeclaration(
         _ when !WindowsPath.IsAbsolute(CredentialFile) => "credentialFile must be an absolute Windows path.",
         _ when !WindowsPath.IsAbsolute(Root) => "root must be an absolute Windows path.",
         _ when Excludes?.Any(static exclude => !BackupRules.IsText(exclude, 1024)) == true => "excludes must hold patterns of one line.",
+        { KeptLogs: < 1 or > 1000 } => "keptLogs must be from 1 to 1000.",
         _ => null,
     };
 }

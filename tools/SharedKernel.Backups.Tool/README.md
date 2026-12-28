@@ -15,6 +15,7 @@ agrees with the backups, and `task` installs a scheduled backup on Windows.
 | `status`, `restore-proof` | Linux and a restic program with the declared SHA-256 |
 | the same with `--fleet` | also `sops`, an age identity file, and an unlocked vault program |
 | `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
+| `report` | a readable report file, on any system |
 | `task plan` | Windows x64 with Windows PowerShell |
 | `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
 
@@ -51,6 +52,23 @@ Each line of the output has a verdict, a name, and an explanation. `catalog show
 | 2 | The command was refused, failed, or was canceled, so the state is not known. Also a file or an exclude pattern that is not valid, and an entry that the catalog does not have. |
 
 The worst finding decides the exit code.
+
+## Backup report
+
+`report` checks the report that a backup leaves, such as `last-run.json` of the [scheduled Windows backup](#scheduled-task). It runs on
+any system that can read the file, also on another machine that gets a copy or a share of it. It reports a report that is missing, unreadable,
+older than `maxAgeDays`, or not of a complete backup, with exit code 1.
+
+```jsonc
+"report": { "path": "<absolute path>", "maxAgeDays": 3, "notifyAddress": "https://notify.example.invalid/<topic>" }
+```
+
+With `--notify` it reads `{ "address": "...", "token": "..." }`, or a `user` and a `password`, as JSON from standard input and sends the problem
+there. `address` and `user` of the document take the place of `notifyAddress` and `notifyUser`. The problem names no file.
+
+```sh
+decrypt-notification | dotnet backups report --notify
+```
 
 ## Configuration
 
@@ -269,6 +287,14 @@ never changed. `directory` holds the worker, restic, and the settings of the job
   it leads.
 - It reads the task again before it installs files and before it registers, and stops when the task changed.
 - It registers the task so that the account can only read and start it, reads it back, and fails unless it is as declared.
+
+`excludeCloudFiles` set to `true` leaves out files that are only online, such as those of OneDrive Files On-Demand. A snapshot of the volume
+cannot download them, so without it each of them is an error.
+
+Each run writes `reports/last-run.json` in `directory`: `result` (`complete`, `incomplete`, `failed`, or `refused`), `exitCode`, `message`,
+`started`, `finished`, `snapshot`, the number of `errors`, their `kinds`, and the first `paths`. A run that restic started also leaves the error
+output of restic in a `backup-*.log` there, and the last `keptLogs` logs (default: 14, from 1 to 1000) are kept. Only the administrators, the system, and the account of the task can
+read these files. [`wsl health`](../SharedKernel.Workstation.Tool/README.md) can check the report.
 
 The arguments of the task name the settings file and its digest, so a change to the repository has no effect until the next `task apply`. `--worker`
 and `--restic` are needed only while the declared version is not installed.

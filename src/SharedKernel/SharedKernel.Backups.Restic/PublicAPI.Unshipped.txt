@@ -149,6 +149,10 @@ SharedKernel.Backups.Restic.WindowsTaskDeclaration.CredentialFile.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Deconstruct(out string! Name, out string! Source, out string! Directory, out string! WorkerSha256, out string! ResticSha256, out string! Repository, out string! Account, out string! CredentialFile, out string! Root, out System.Collections.Generic.IReadOnlyList<string!>? Excludes, out string! StartTime, out int RandomDelayMinutes) -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Directory.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Directory.init -> void
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.ExcludeCloudFiles.get -> bool
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.ExcludeCloudFiles.init -> void
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.KeptLogs.get -> int?
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.KeptLogs.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Equals(SharedKernel.Backups.Restic.WindowsTaskDeclaration? other) -> bool
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Excludes.get -> System.Collections.Generic.IReadOnlyList<string!>?
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Excludes.init -> void
@@ -221,3 +225,12 @@ static SharedKernel.Backups.Restic.WindowsBackupTask.Run(SharedKernel.Backups.Re
 static SharedKernel.Backups.Restic.WindowsBackupWorker.Run(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator !=(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator ==(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
+SharedKernel.Backups.Restic.BackupReportDeclaration
+SharedKernel.Backups.Restic.BackupReportDeclaration.BackupReportDeclaration(string! path, int? maxAgeDays = null, string? notifyAddress = null, string? notifyUser = null) -> void
+SharedKernel.Backups.Restic.BackupReportDeclaration.MaxAgeDays.get -> int?
+SharedKernel.Backups.Restic.BackupReportDeclaration.NotifyAddress.get -> string?
+SharedKernel.Backups.Restic.BackupReportDeclaration.NotifyUser.get -> string?
+SharedKernel.Backups.Restic.BackupReportDeclaration.Path.get -> string!
+SharedKernel.Backups.Restic.BackupReportCheck
+static SharedKernel.Backups.Restic.BackupReportCheck.Run(string! path, int maxAgeDays, System.TimeProvider! time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Backups.Restic.BackupsConfiguration.Report.get -> SharedKernel.Backups.Restic.BackupReportDeclaration?

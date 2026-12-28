@@ -12,7 +12,8 @@ internal sealed class BackupsHarness : IDisposable
 {
     private const string Program = "restic";
 
-    private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>The time of the fixed clock.</summary>
+    public static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
 
     private readonly TemporaryDirectory _root = new();
 
@@ -38,6 +39,12 @@ internal sealed class BackupsHarness : IDisposable
             """);
     }
 
+    /// <summary>Gets or sets the text of standard input, or <see langword="null"/> for a terminal.</summary>
+    public string? Input { get; set; }
+
+    /// <summary>Gets the notifications that were sent.</summary>
+    public List<string> Sent { get; } = [];
+
     /// <summary>Gets or sets the home directory of the account that runs the tool, or <see langword="null"/> for <see cref="Root"/>.</summary>
     public string? CallerHome { get; set; }
 
@@ -58,6 +65,21 @@ internal sealed class BackupsHarness : IDisposable
 
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
+
+    /// <summary>Writes a configuration with a report section and, unless <paramref name="report"/> is <see langword="null"/>, the report.</summary>
+    /// <param name="report">The content of the report.</param>
+    public void WriteReportConfiguration(string? report)
+    {
+        var path = Path.Join(Root, "last-run.json");
+        if (report is not null)
+        {
+            File.WriteAllText(path, report);
+        }
+
+        WriteConfiguration($$"""
+            { "version": 1, "report": { "path": "{{path.Replace("\\", "/", StringComparison.Ordinal)}}", "notifyAddress": "https://notify.example.invalid/topic" } }
+            """);
+    }
 
     /// <summary>Writes a configuration with one source and its exclude file, for a check that starts no program.</summary>
     /// <param name="root">The root of the source.</param>
@@ -87,8 +109,11 @@ internal sealed class BackupsHarness : IDisposable
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
+        using RecordingHandler handler = new(Sent);
         BackupsHost host = new()
         {
+            OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),
+            NotificationHandler = handler,
             Checks = new BackupHost
             {
                 Home = CallerHome ?? Root,

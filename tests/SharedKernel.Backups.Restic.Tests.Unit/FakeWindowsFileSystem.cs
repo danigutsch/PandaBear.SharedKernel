@@ -49,6 +49,21 @@ internal sealed class FakeWindowsFileSystem : IWindowsFileSystem
     /// <inheritdoc />
     public void Write(string path, ReadOnlySpan<byte> content) => Files[path] = (content.ToArray(), Protected);
 
+    /// <summary>Gets the accounts that can read the created files.</summary>
+    public Dictionary<string, string> Readers { get; } = new(StringComparer.Ordinal);
+
+    /// <inheritdoc />
+    public Stream Create(string path, string reader)
+    {
+        Readers[path] = reader;
+        return new MemoryStream();
+    }
+
+    /// <inheritdoc />
+    public void Prune(string directory, string pattern, int keep)
+    {
+    }
+
     /// <inheritdoc />
     public bool IsOnFixedDrive(string path) => path[0] == 'C';
 }

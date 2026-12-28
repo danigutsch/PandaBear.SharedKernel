@@ -26,6 +26,7 @@ internal static class BackupsCommandLine
         root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, host));
         root.Subcommands.Add(CatalogCommand.Create(workingDirectory));
         root.Subcommands.Add(TaskCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(ReportCommand.Create(workingDirectory, host));
         return root;
     }
 

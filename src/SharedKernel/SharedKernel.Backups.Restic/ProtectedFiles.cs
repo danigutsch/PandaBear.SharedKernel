@@ -90,6 +90,20 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
     }
 
     /// <inheritdoc />
+    public Stream CreateReport(string path)
+    {
+        PrepareDirectory(WindowsPath.Directory(path), isPrivate: false);
+        return system.Create(path, account);
+    }
+
+    /// <inheritdoc />
+    public void Prune(string directory, string pattern, int keep)
+    {
+        RequireDirectory(directory);
+        system.Prune(directory, pattern, keep);
+    }
+
+    /// <inheritdoc />
     public bool IsOnFixedDrive(string path) => system.IsOnFixedDrive(path);
 
     private static void RequireFile(string path, AccessList? access)

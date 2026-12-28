@@ -4,7 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
-/// <summary>Tests what <see cref="WslHealthCheck"/> reports, and how <see cref="WslHealthNotifier"/> protects its secret.</summary>
+/// <summary>Tests what <see cref="WslHealthCheck"/> reports, and how <see cref="HttpNotifier"/> protects its secret.</summary>
 [Trait(TestTraitNames.CapabilityName, "Wsl")]
 [SupportedOSPlatform("linux")]
 public sealed class WslHealthTests
@@ -86,7 +86,7 @@ public sealed class WslHealthTests
     {
         // Arrange
         using FakeNotifyServer server = new(static _ => new HttpResponseMessage(HttpStatusCode.OK));
-        WslHealthNotifier notifier = new(TrialRecipient.Parse(document, address, user), server);
+        HttpNotifier notifier = new(TrialRecipient.Parse(document, address, user), server);
 
         // Act
         await notifier.Send(["First.", "Second."], TestContext.Current.CancellationToken);
@@ -108,7 +108,7 @@ public sealed class WslHealthTests
             "slow" => throw new TaskCanceledException(),
             _ => throw new HttpRequestException(HttpRequestError.NameResolutionError, Address),
         });
-        WslHealthNotifier notifier = new(TrialRecipient.Parse(Token), server);
+        HttpNotifier notifier = new(TrialRecipient.Parse(Token), server);
         Func<Task> send = async () => await notifier.Send(["First."], TestContext.Current.CancellationToken);
 
         // Act
@@ -175,7 +175,7 @@ public sealed class WslHealthTests
     public async Task Nothing_is_sent_without_a_problem()
     {
         // Arrange
-        WslHealthNotifier notifier = new(TrialRecipient.Parse(Token));
+        HttpNotifier notifier = new(TrialRecipient.Parse(Token));
         Func<Task> send = async () => await notifier.Send([], TestContext.Current.CancellationToken);
 
         // Act
@@ -189,7 +189,7 @@ public sealed class WslHealthTests
     public void The_default_handler_follows_no_redirect_and_checks_for_a_revocation()
     {
         // Act
-        using var handler = WslHealthNotifier.CreateHandler();
+        using var handler = HttpNotifier.CreateHandler();
 
         // Assert
         handler.AllowAutoRedirect.ShouldBeFalse();

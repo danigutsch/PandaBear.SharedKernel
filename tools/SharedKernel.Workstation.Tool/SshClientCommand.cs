@@ -16,7 +16,7 @@ internal static class SshClientCommand
         {
             WorkstationCommandLine.RequirePlatform(!host.Workstation.IsWindows, "Linux or macOS");
             var declaration = WorkstationCommandLine.Required(request.Configuration.SshClient, "sshClient");
-            var hosts = await ProtectedInput.Read(host, SshHost.ParseDocument, cancellationToken).ConfigureAwait(false);
+            var hosts = await ProtectedInput.Read(host.OpenInput, host.InputLimit, SshHost.ParseDocument, cancellationToken).ConfigureAwait(false);
             SshClientStep step = new(declaration, hosts, host.Workstation.RequireHome());
             return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
         });

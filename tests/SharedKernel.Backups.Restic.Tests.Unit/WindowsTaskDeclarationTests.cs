@@ -22,6 +22,7 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
         // Assert
         configuration.WindowsTask.ShouldNotBeNull().StartTime.ShouldBe("12:00");
         configuration.WindowsTask.RandomDelayMinutes.ShouldBe(60);
+        configuration.WindowsTask.KeptLogs.ShouldBeNull();
     }
 
     [Theory]
@@ -59,6 +60,8 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
     [Theory]
     [InlineData("randomDelayMinutes", "1441")]
     [InlineData("excludes", "[\"\"]")]
+    [InlineData("keptLogs", "0")]
+    [InlineData("keptLogs", "1001")]
     public async Task A_value_out_of_range_is_refused_by_its_name(string property, string value)
     {
         // Arrange

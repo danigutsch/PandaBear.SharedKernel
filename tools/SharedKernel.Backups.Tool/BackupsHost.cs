@@ -14,6 +14,15 @@ internal sealed class BackupsHost
     /// <summary>Gets what compares or changes the scheduled task.</summary>
     public required Func<TaskRequest, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; }
 
+    /// <summary>Gets what opens standard input, which returns <see langword="null"/> for a terminal.</summary>
+    public Func<Stream?> OpenInput { get; init; } = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null;
+
+    /// <summary>Gets the longest time that standard input may take to end.</summary>
+    public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Gets what sends a notification, or <see langword="null"/> for the network. Only a test sets it.</summary>
+    public HttpMessageHandler? NotificationHandler { get; init; }
+
     /// <summary>Returns the host that runs this process.</summary>
     public static BackupsHost Current() => new()
     {

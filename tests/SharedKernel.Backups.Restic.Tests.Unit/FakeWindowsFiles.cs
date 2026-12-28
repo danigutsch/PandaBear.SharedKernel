@@ -79,6 +79,21 @@ internal sealed class FakeWindowsFiles : IWindowsFiles
     /// <inheritdoc />
     public Stream OpenPrivate(string path) => new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Private[path]), writable: false);
 
+    /// <summary>Gets the report files by path.</summary>
+    public Dictionary<string, MemoryStream> Reports { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the pruned directories with their pattern and how many files they keep.</summary>
+    public List<(string Directory, string Pattern, int Keep)> Pruned { get; } = [];
+
+    /// <summary>Returns the text of a report file.</summary>
+    public string Report(string path) => System.Text.Encoding.UTF8.GetString(Reports[path].ToArray());
+
+    /// <inheritdoc />
+    public Stream CreateReport(string path) => Reports[path] = new MemoryStream();
+
+    /// <inheritdoc />
+    public void Prune(string directory, string pattern, int keep) => Pruned.Add((directory, pattern, keep));
+
     /// <inheritdoc />
     public bool IsOnFixedDrive(string path) => !IsNetworkDrive;
 }

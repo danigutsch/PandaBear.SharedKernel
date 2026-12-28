@@ -321,11 +321,11 @@ SharedKernel.Workstation.WslHealthDeclaration.NotifyAddress.get -> string?
 SharedKernel.Workstation.WslHealthDeclaration.NotifyUser.get -> string?
 SharedKernel.Workstation.WslHealthDeclaration.Processors.get -> int?
 SharedKernel.Workstation.WslHealthDeclaration.WslHealthDeclaration(int? processors = null, long? minMemoryKiB = null, long? maxMemoryKiB = null, string? notifyAddress = null, string? notifyUser = null) -> void
-SharedKernel.Workstation.WslHealthNotifier
-SharedKernel.Workstation.WslHealthNotifier.Send(System.Collections.Generic.IReadOnlyList<string!>! problems, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Workstation.WslHealthNotifier.WslHealthNotifier(SharedKernel.Workstation.WslHealthRecipient! recipient, System.Net.Http.HttpMessageHandler? handler = null) -> void
-SharedKernel.Workstation.WslHealthRecipient
-static SharedKernel.Workstation.WslHealthRecipient.ParseDocument(System.ReadOnlySpan<byte> json, SharedKernel.Workstation.WslHealthDeclaration! declaration) -> SharedKernel.Workstation.WslHealthRecipient!
+SharedKernel.Workstation.HttpNotifier
+SharedKernel.Workstation.HttpNotifier.Send(System.Collections.Generic.IReadOnlyList<string!>! problems, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.HttpNotifier.HttpNotifier(SharedKernel.Workstation.NotificationRecipient! recipient, System.Net.Http.HttpMessageHandler? handler = null) -> void
+SharedKernel.Workstation.NotificationRecipient
+static SharedKernel.Workstation.NotificationRecipient.ParseDocument(System.ReadOnlySpan<byte> json, string? address, string? user, string! addressSetting) -> SharedKernel.Workstation.NotificationRecipient!
 SharedKernel.Workstation.WslJournalStep
 SharedKernel.Workstation.WslJournalStep.Name.get -> string!
 SharedKernel.Workstation.WslJournalStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!

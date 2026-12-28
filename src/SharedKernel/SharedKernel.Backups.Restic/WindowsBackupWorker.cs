@@ -9,6 +9,8 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>The program that the scheduled task runs.</summary>
 public static class WindowsBackupWorker
 {
+    private const long MaxSummaryBytes = 16 * 1024 * 1024;
+    private const long MaxLogBytes = 256 * 1024 * 1024;
     private static readonly TimeSpan Limit = TimeSpan.FromHours(72);
 
     /// <summary>Runs the backup that the arguments of the task name.</summary>
@@ -65,10 +67,17 @@ public static class WindowsBackupWorker
     {
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new InvalidOperationException("The current account has no security identifier.");
-        return new WindowsJob(WindowsFiles.For(sid), new BoundedProcessRunner(Limit), new WorkerHost(
-            Environment.ProcessPath ?? string.Empty,
-            Environment.SystemDirectory,
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            Environment.IsPrivilegedProcess));
+        var runner = new BoundedProcessRunner(Limit);
+        return new WindowsJob(
+            WindowsFiles.For(sid),
+            runner,
+            async (startInfo, output, error, token) =>
+                await runner.RunToStreams(startInfo, ReadOnlyMemory<byte>.Empty, output, MaxSummaryBytes, error, MaxLogBytes, token).ConfigureAwait(false),
+            new WorkerHost(
+                Environment.ProcessPath ?? string.Empty,
+                Environment.SystemDirectory,
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                Environment.IsPrivilegedProcess),
+            TimeProvider.System);
     }
 }
