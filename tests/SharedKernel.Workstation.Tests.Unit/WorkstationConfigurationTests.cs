@@ -24,6 +24,7 @@ public sealed class WorkstationConfigurationTests
               },
               "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }] },
               "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] },
+              "lanRoute": { "prefixFile": ".config/example/lan", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000 },
               "podmanPrune": { "olderThanHours": 48, "resources": ["container"] },
               "gitHubCliBridge": { "host": "github.com", "credentialCli": "/opt/example/gh", "cli": "/usr/bin/gh", "shim": "~/bin/gh" },
               "homeFiles": {
@@ -89,6 +90,8 @@ public sealed class WorkstationConfigurationTests
         configuration.HyperVFirewall!.Rules.ShouldHaveSingleItem().AcceptedDisplayNames.ShouldBe(["Old"]);
         configuration.Ufw!.Rules.ShouldHaveSingleItem().Aliases.ShouldBe(["ExampleWeb"]);
         configuration.LibvirtNetworks!.Stopped.ShouldBe(["example-net"]);
+        var lanRoute = configuration.LanRoute.ShouldNotBeNull();
+        (lanRoute.PrefixFile, lanRoute.OverlayTable, lanRoute.OverlayDevice, lanRoute.Priority).ShouldBe((".config/example/lan", 77, "overlay0", 5000));
         configuration.PodmanPrune!.OlderThanHours.ShouldBe(48);
         configuration.GitHubCliBridge!.Shim.ShouldBe("~/bin/gh");
         configuration.HomeFiles!.Files.ShouldHaveSingleItem().Alias.ShouldBe("t");
@@ -242,6 +245,15 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "ufw": { "rules": [null] } }""", "$.ufw.rules[0]")]
     [InlineData("""{ "version": 1, "ufw": { "rules": [{ "port": "x", "action": "allow" }] } }""", "$.ufw.rules[0].port must be")]
     [InlineData("""{ "version": 1, "ufw": { "rules": [{ "port": "53/udp", "action": "allow", "interface": "sandboxbr0" }] } }""", "interface")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "../a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000 } }""", "$.lanRoute.prefixFile must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 0, "overlayDevice": "overlay0", "priority": 5000 } }""", "$.lanRoute.overlayTable must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 254, "overlayDevice": "overlay0", "priority": 5000 } }""", "$.lanRoute.overlayTable must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "-a", "priority": 5000 } }""", "$.lanRoute.overlayDevice must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "a-name-that-is-too-long", "priority": 5000 } }""", "$.lanRoute.overlayDevice must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 0 } }""", "$.lanRoute.priority must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 32766 } }""", "$.lanRoute.priority must be")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0" } }""", "is not valid at $.lanRoute")]
+    [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000, "prefix": "10.20.30.0/24" } }""", "prefix")]
     [InlineData("""{ "version": 1, "acPower": { "standbySeconds": 0, "hibernateSeconds": 0 } }""", "is not valid at $.acPower")]
     [InlineData("""{ "version": 1, "homeFiles": { "files": [{ "source": "../a", "target": "a", "kind": "managed" }] } }""", "$.homeFiles.files[0].source must be")]
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]

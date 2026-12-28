@@ -118,6 +118,13 @@ public sealed class WorkstationSteps
         GuestBridge = _configuration.GuestVm?.Network.Bridge,
     };
 
+    /// <summary>Creates the step of <c>lanRoute</c>.</summary>
+    public LanRouteStep LanRoute() => new(
+        Required(_configuration.LanRoute, "lanRoute"), _host.RequireHome(), _host.Observer, Privileged("lan-route"))
+    {
+        SystemRoot = _host.SystemRoot,
+    };
+
     /// <summary>Creates the step of <c>sshListener</c>.</summary>
     /// <exception cref="InvalidOperationException">
     /// The section is for another account, a section of the home directory writes its <c>hardening</c> file, or the configuration has no such section.

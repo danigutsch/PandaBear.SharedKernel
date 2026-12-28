@@ -104,6 +104,7 @@ internal sealed class ConvergeScenario : IDisposable
         """ "systemdDropIns": { "files": [{ "unit": "example.service", "name": "50-example.conf", "settings": { "Service": { "MemoryMax": "1G" } } }] } """,
         """ "markerFiles": { "paths": ["/etc/containers/nodocker"] } """,
         """ "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } } """,
+        LanRouteHost.Section,
         """ "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] } """,
         $$""" "engine": { "server": { "forbiddenUnits": ["example-relay.service"] }, "client": {{Connection}} } """,
     ];
@@ -125,6 +126,9 @@ internal sealed class ConvergeScenario : IDisposable
 
     /// <summary>Gets or sets whether the host runs Windows.</summary>
     public bool IsWindows { get; set; }
+
+    /// <summary>Gets or sets whether the host runs macOS, which is neither Linux nor Windows.</summary>
+    public bool IsMacOS { get; set; }
 
     /// <summary>Gets or sets whether the process has administrator rights.</summary>
     public bool IsElevated { get; set; }
@@ -174,6 +178,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets or sets the answer of <c>sudo -k</c>.</summary>
     public ProcessOutput Forgotten { get; set; } = new(0, string.Empty);
 
+    /// <summary>Gets or sets the programs for the local network. A run that starts one fails the test without a value.</summary>
+    public LanRouteHost? Lan { get; set; }
+
     /// <summary>Gets the changes in order, by the name of the program that made them.</summary>
     public List<string> Changes { get; } = [];
 
@@ -188,7 +195,7 @@ internal sealed class ConvergeScenario : IDisposable
     {
         Observer = Runner,
         Changer = Runner,
-        IsLinux = !IsWindows,
+        IsLinux = !IsWindows && !IsMacOS,
         IsWindows = IsWindows,
         IsElevated = IsElevated,
         Home = Home ?? Root,
@@ -265,19 +272,20 @@ internal sealed class ConvergeScenario : IDisposable
     {
         if (run.FileName != "/usr/bin/sudo")
         {
-            return Program([run.FileName, .. run.Arguments]);
+            return Program([run.FileName, .. run.Arguments], isElevated: false);
         }
 
         return run.Arguments is ["-k"]
             ? Forgotten
-            : Program([.. run.Arguments.SkipWhile(static argument => argument != "-i").Skip(1).SkipWhile(static argument => !argument.StartsWith('/', StringComparison.Ordinal))]);
+            : Program([.. run.Arguments.SkipWhile(static argument => argument != "-i").Skip(1).SkipWhile(static argument => !argument.StartsWith('/', StringComparison.Ordinal))], isElevated: true);
     }
 
-    private ProcessOutput Program(string[] command)
+    private ProcessOutput Program(string[] command, bool isElevated)
     {
         Running(string.Join(' ', command));
         return (Path.GetFileName(command[0]), command[1..]) switch
         {
+            ("ip" or "nmcli", _) when Lan is not null => Lan.Answer(string.Join(' ', command), isElevated),
             ("stat", _) => SudoStatus,
             ("id", ["-u"]) => new ProcessOutput(0, "1000\n"),
             ("id", _) => new ProcessOutput(0, _done.Contains("usermod") ? "1000 990\n" : "1000\n"),

@@ -101,7 +101,7 @@ internal sealed class DocumentSteps : IDisposable
 
     /// <summary>Returns the documents of the declared sections that this host has.</summary>
     private static DocumentsDeclaration ForHost(WorkstationConfiguration configuration, WorkstationHost host) => new(
-        configuration.PrivateFiles is not null && (host.IsLinux || host.IsWindows) ? configuration.Documents?.PrivateFiles : null,
+        configuration.PrivateFiles is not null ? configuration.Documents?.PrivateFiles : null,
         configuration.SshClient is not null && !host.IsWindows ? configuration.Documents?.SshClient : null,
         configuration.AuthorizedKeys is not null && host.IsLinux ? configuration.Documents?.AuthorizedKeys : null,
         configuration.GitCredentials is not null && host.IsLinux ? configuration.Documents?.GitCredentials : null);

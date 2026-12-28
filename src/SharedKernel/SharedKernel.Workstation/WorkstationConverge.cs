@@ -12,7 +12,6 @@ public sealed class WorkstationConverge
     private const string Linux = "Linux";
     private const string Wsl = "a WSL distribution";
     private const string Windows = "Windows";
-    private const string LinuxOrWindows = "Linux or Windows";
     private const string LinuxOrMacOS = "Linux or macOS";
 
     private readonly string _root;
@@ -99,8 +98,9 @@ public sealed class WorkstationConverge
         SudoCredentials credentials = new(_host, apply);
         WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? credentials.Runner : null);
         HomeFilesStep? homeFiles = null;
+        LanRouteStep? lanRoute = null;
         using var documents = await DocumentSteps.Read(this, configuration, _host, apply, credentials, cancellationToken).ConfigureAwait(false);
-        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(Assets), credentials)];
+        ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(Assets), () => lanRoute = steps.LanRoute(), credentials)];
         ConvergeSection[] present = [.. declared.Where(IsForHost)];
         string[] names = [.. present.Select(static section => section.Name)];
         ConvergenceRun converge = new([.. present.Select(section => section.Among(names))]);
@@ -128,6 +128,7 @@ public sealed class WorkstationConverge
         string[] notes =
         [
             .. (homeFiles?.Notes ?? []).Select(note => $"{homeFiles!.Name}: note: {note}"),
+            .. (lanRoute?.Notes ?? []).Select(note => $"{lanRoute!.Name}: note: {note}"),
             .. declared.Where(section => !IsForHost(section)).Select(static section => NotRun(section.Name, section.Platform!)),
             .. WithoutDocument(configuration).Select(static name => NotRun(name, "a decrypted document")),
             .. credentials.Elsewhere is { } sudo ? [$"sudo: note: {sudo} is not {SudoReset.Sudo}, so converge does not make it forget its credentials. Run sudo -k yourself before converge."] : Array.Empty<string>(),
@@ -140,7 +141,6 @@ public sealed class WorkstationConverge
             Linux => _host.IsLinux,
             Wsl => isWsl,
             Windows => _host.IsWindows,
-            LinuxOrWindows => _host.IsLinux || _host.IsWindows,
             LinuxOrMacOS => !_host.IsWindows,
             _ => true,
         };
@@ -162,13 +162,13 @@ public sealed class WorkstationConverge
 
     /// <summary>Returns the declared sections in the order in which they run.</summary>
     private IEnumerable<ConvergeSection> Sections(
-        WorkstationConfiguration configuration, WorkstationSteps steps, DocumentSteps documents, Func<IConvergenceStep> homeFiles, SudoCredentials credentials)
+        WorkstationConfiguration configuration, WorkstationSteps steps, DocumentSteps documents, Func<IConvergenceStep> homeFiles, Func<IConvergenceStep> lanRoute, SudoCredentials credentials)
     {
         var (privateFiles, sshClient, authorizedKeys, gitCredentials) = Documented(configuration);
         string[] programs = PackageSteps is [.., var last] ? [last.Name] : [];
         (bool IsDeclared, ConvergeSection Section)[] sections =
         [
-            (privateFiles, OfAccount(DocumentSteps.PrivateFilesName, () => documents.PrivateFiles!, LinuxOrWindows)),
+            (privateFiles, OfAccount(DocumentSteps.PrivateFilesName, () => documents.PrivateFiles!, null)),
             (sshClient, OfAccount(DocumentSteps.SshClientName, () => documents.SshClient!, LinuxOrMacOS)),
             (authorizedKeys, OfAccount(DocumentSteps.AuthorizedKeysName, () => documents.AuthorizedKeys!, Linux)),
             (configuration.HomeFiles is not null, OfAccount("home-files", homeFiles, null)),
@@ -184,6 +184,9 @@ public sealed class WorkstationConverge
             (configuration.MarkerFiles is not null, OfRoot("marker-files", steps.MarkerFiles, Linux, programs)),
             (configuration.CpuPackages is not null, OfRoot("cpu-packages", steps.CpuPackages, Linux, programs)),
             (configuration.Ufw is not null, OfRoot("ufw", steps.Ufw, Linux, programs)),
+
+            // WHY: private-files can deliver the prefix that this step reads.
+            (configuration.LanRoute is not null, OfRoot("lan-route", lanRoute, Linux, [DocumentSteps.PrivateFilesName, .. programs])),
             (configuration.SshListener is not null, OfRoot("ssh-listener", steps.SshListener, Linux, ["wsl-conf", .. programs])),
             (configuration.LibvirtNetworks is not null, OfRoot("libvirt-network", steps.LibvirtNetworks, Linux, programs)),
             (configuration.Dconf is not null, OfAccount("dconf", steps.Dconf, Linux, programs)),

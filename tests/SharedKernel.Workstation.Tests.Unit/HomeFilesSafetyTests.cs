@@ -244,4 +244,18 @@ public sealed class HomeFilesSafetyTests
         // Act, Assert
         find.ShouldThrow<IOException>().Message.ShouldEndWith("is not a directory.", StringComparison.Ordinal);
     }
+
+    [SymbolicLinkFact]
+    public void Without_open_directories_a_link_on_the_way_is_refused()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("real"));
+        Directory.CreateSymbolicLink(home.PathOf("one"), home.PathOf("real"));
+        HomeDescent descent = new(home.Home, RepositoryPath.Parse("one/target"), AllowsGroupWrite: false);
+        Action find = () => PathHomeDescent.Find(descent)?.Dispose();
+
+        // Act, Assert
+        find.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Symbolic links are not followed in repository paths.");
+    }
 }

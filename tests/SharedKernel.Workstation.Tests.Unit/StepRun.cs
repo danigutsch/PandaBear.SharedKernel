@@ -18,6 +18,13 @@ internal static class StepRun
     public static async Task ShouldBeSatisfied(IConvergenceStep step)
     {
         var observation = await Plan(step);
+        observation.ShouldBeSatisfied();
+    }
+
+    /// <summary>Checks that an observation found nothing to change.</summary>
+    public static void ShouldBeSatisfied(this StepObservation observation)
+    {
+        ArgumentNullException.ThrowIfNull(observation);
         observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Join(", ", observation.Descriptions()));
     }
 

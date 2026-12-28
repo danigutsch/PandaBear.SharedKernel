@@ -16,11 +16,7 @@ internal static class HomeFilesCommand
         {
             var step = request.Steps(host).HomeFiles(request.ParseResult.GetValue(assets));
             var exitCode = await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
-            foreach (var note in step.Notes)
-            {
-                await WorkstationCommandLine.WriteLines(request.Error, $"{step.Name}: note: {note}").ConfigureAwait(false);
-            }
-
+            await StepCommand.WriteNotes(step.Name, step.Notes, request).ConfigureAwait(false);
             return exitCode;
         },
 

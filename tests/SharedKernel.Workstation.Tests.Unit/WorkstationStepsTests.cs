@@ -19,14 +19,14 @@ public sealed class WorkstationStepsTests
         IConvergenceStep[] created =
         [
             steps.HomeFiles(), steps.WslConf(), steps.WslJournal(), steps.Account(), steps.SystemFiles(), steps.SystemdDropIns(), steps.MarkerFiles(),
-            steps.CpuPackages(), steps.Ufw(), steps.SshListener(), steps.LibvirtNetworks(), steps.Dconf(), steps.UserUnits(), steps.EngineServer(),
+            steps.CpuPackages(), steps.Ufw(), steps.LanRoute(), steps.SshListener(), steps.LibvirtNetworks(), steps.Dconf(), steps.UserUnits(), steps.EngineServer(),
             steps.EngineClient(), steps.AcPower(), steps.HyperVFirewall("Example"),
         ];
 
         // Assert
         created.Select(static step => step.Name).ShouldBe(
         [
-            "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages", "ufw", "ssh-listener",
+            "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages", "ufw", "lan-route", "ssh-listener",
             "libvirt-network", "dconf", "units", "engine-server", "engine-client", "power", "hyperv-firewall",
         ]);
     }

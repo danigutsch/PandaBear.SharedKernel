@@ -1,6 +1,4 @@
 using SharedKernel.ConfigurationFiles;
-using SharedKernel.IO;
-using SharedKernel.Packages;
 
 namespace SharedKernel.Workstation;
 
@@ -31,6 +29,9 @@ public sealed class WorkstationConfiguration
 
     /// <summary>Gets the <c>ufw</c> section, or <see langword="null"/> when the file has none.</summary>
     public UfwDeclaration? Ufw => _document.Ufw;
+
+    /// <summary>Gets the <c>lanRoute</c> section, or <see langword="null"/> when the file has none.</summary>
+    public LanRouteDeclaration? LanRoute => _document.LanRoute;
 
     /// <summary>Gets the <c>libvirtNetworks</c> section, or <see langword="null"/> when the file has none.</summary>
     public LibvirtNetworksDeclaration? LibvirtNetworks => _document.LibvirtNetworks;
@@ -130,12 +131,7 @@ public sealed class WorkstationConfiguration
         byte[]? content;
         try
         {
-            var file = RepositoryPath.Parse(RelativePath);
-            const string use = $"{RelativePath} decides which programs run, what an elevated command does, or where a secret goes";
-            content = OperatingSystem.IsLinux() ? await TrustedSource.Read(root, file, use, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                : OperatingSystem.IsMacOS() ? await UnixTrustedFile.Read(root, file, use, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                : OperatingSystem.IsWindows() ? await WindowsTrustedSource.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
-                : throw new PlatformNotSupportedException("A trusted configuration needs Linux, macOS, or Windows.");
+            content = await TrustedConfigurationFile.Read(root, RelativePath, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
         }
         catch (IOException exception) when (!File.Exists(Path.Join(root, RelativePath)))
         {

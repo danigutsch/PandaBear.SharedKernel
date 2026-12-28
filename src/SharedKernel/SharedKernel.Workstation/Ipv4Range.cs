@@ -14,6 +14,10 @@ internal readonly record struct Ipv4Range(uint Address, int Prefix)
     /// <summary>Gets the first address of the network, as a number.</summary>
     public uint Network => First(Address, Prefix);
 
+    /// <summary>Gets whether the whole network is in one of the private ranges of RFC 1918.</summary>
+    public bool IsPrivate =>
+        (Address >> 24 == 10 && Prefix >= 8) || (Address >> 20 == 0xAC1 && Prefix >= 12) || (Address >> 16 == 0xC0A8 && Prefix >= 16);
+
     /// <summary>Reads a canonical IPv4 address, with or without a prefix.</summary>
     /// <exception cref="InvalidOperationException">The text is something else.</exception>
     public static Ipv4Range Parse(string text) =>
