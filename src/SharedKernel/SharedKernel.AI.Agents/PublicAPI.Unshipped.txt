@@ -94,15 +94,10 @@ SharedKernel.AI.Agents.AgentRunner.AgentRunner(Microsoft.Extensions.AI.IChatClie
 SharedKernel.AI.Agents.AgentRunner.Run(SharedKernel.AI.Agents.AgentAssignment! assignment, SharedKernel.AI.Agents.IAgentLog! log, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.AI.Agents.AgentResult!>!
 SharedKernel.AI.Agents.AgentSkills
 SharedKernel.AI.Agents.AgentSkills.<Clone>$() -> SharedKernel.AI.Agents.AgentSkills!
-SharedKernel.AI.Agents.AgentSkills.AgentSkills(string! Directory, SharedKernel.Sandbox.Containers.ICommandSandbox! Sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! Command) -> void
 SharedKernel.AI.Agents.AgentSkills.Command.get -> SharedKernel.Sandbox.Containers.SandboxCommand!
 SharedKernel.AI.Agents.AgentSkills.Command.init -> void
-SharedKernel.AI.Agents.AgentSkills.Deconstruct(out string! Directory, out SharedKernel.Sandbox.Containers.ICommandSandbox! Sandbox, out SharedKernel.Sandbox.Containers.SandboxCommand! Command) -> void
-SharedKernel.AI.Agents.AgentSkills.Directory.get -> string!
-SharedKernel.AI.Agents.AgentSkills.Directory.init -> void
 SharedKernel.AI.Agents.AgentSkills.Equals(SharedKernel.AI.Agents.AgentSkills? other) -> bool
 SharedKernel.AI.Agents.AgentSkills.Sandbox.get -> SharedKernel.Sandbox.Containers.ICommandSandbox!
-SharedKernel.AI.Agents.AgentSkills.Sandbox.init -> void
 SharedKernel.AI.Agents.AgentTelemetry
 SharedKernel.AI.Agents.AgentToolException
 SharedKernel.AI.Agents.AgentToolException.AgentToolException() -> void
@@ -148,3 +143,100 @@ static SharedKernel.AI.Agents.AgentSkills.operator ==(SharedKernel.AI.Agents.Age
 static SharedKernel.AI.Agents.AgentTools.ForChanging(SharedKernel.AI.Agents.AgentWorkspace! workspace) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
 static SharedKernel.AI.Agents.AgentTools.ForCommands(SharedKernel.Sandbox.Containers.ICommandSandbox! sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! shell) -> Microsoft.Extensions.AI.AIFunction!
 static SharedKernel.AI.Agents.AgentTools.ForReading(SharedKernel.AI.Agents.AgentWorkspace! workspace) -> System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!
+SharedKernel.AI.Agents.AgentSkillInfo
+SharedKernel.AI.Agents.AgentSkillInfo.<Clone>$() -> SharedKernel.AI.Agents.AgentSkillInfo!
+SharedKernel.AI.Agents.AgentSkillInfo.AgentSkillInfo(string! Name, string! Description, string! Source, string! Directory, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Metadata) -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Deconstruct(out string! Name, out string! Description, out string! Source, out string! Directory, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Metadata) -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Description.get -> string!
+SharedKernel.AI.Agents.AgentSkillInfo.Description.init -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Directory.get -> string!
+SharedKernel.AI.Agents.AgentSkillInfo.Directory.init -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Equals(SharedKernel.AI.Agents.AgentSkillInfo? other) -> bool
+SharedKernel.AI.Agents.AgentSkillInfo.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.AI.Agents.AgentSkillInfo.Metadata.init -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Name.get -> string!
+SharedKernel.AI.Agents.AgentSkillInfo.Name.init -> void
+SharedKernel.AI.Agents.AgentSkillInfo.ShadowedBy.get -> string?
+SharedKernel.AI.Agents.AgentSkillInfo.ShadowedBy.init -> void
+SharedKernel.AI.Agents.AgentSkillInfo.Source.get -> string!
+SharedKernel.AI.Agents.AgentSkillInfo.Source.init -> void
+SharedKernel.AI.Agents.AgentSkillSource
+SharedKernel.AI.Agents.AgentSkillSource.<Clone>$() -> SharedKernel.AI.Agents.AgentSkillSource!
+SharedKernel.AI.Agents.AgentSkillSource.AgentSkillSource(string! Name, string! Directory) -> void
+SharedKernel.AI.Agents.AgentSkillSource.Deconstruct(out string! Name, out string! Directory) -> void
+SharedKernel.AI.Agents.AgentSkillSource.Directory.get -> string!
+SharedKernel.AI.Agents.AgentSkillSource.Directory.init -> void
+SharedKernel.AI.Agents.AgentSkillSource.Equals(SharedKernel.AI.Agents.AgentSkillSource? other) -> bool
+SharedKernel.AI.Agents.AgentSkillSource.Name.get -> string!
+SharedKernel.AI.Agents.AgentSkillSource.Name.init -> void
+SharedKernel.AI.Agents.AgentSkillSource.Only.get -> System.Collections.Generic.IReadOnlySet<string!>?
+SharedKernel.AI.Agents.AgentSkillSource.Only.init -> void
+SharedKernel.AI.Agents.AgentSkills.AgentSkills(System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.AgentSkillSource!>! sources, SharedKernel.Sandbox.Containers.ICommandSandbox! sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! command) -> void
+SharedKernel.AI.Agents.AgentSkills.AgentSkills(string! directory, SharedKernel.Sandbox.Containers.ICommandSandbox! sandbox, SharedKernel.Sandbox.Containers.SandboxCommand! command) -> void
+SharedKernel.AI.Agents.AgentSkills.Filter.get -> System.Func<SharedKernel.AI.Agents.AgentSkillInfo!, bool>?
+SharedKernel.AI.Agents.AgentSkills.Filter.init -> void
+SharedKernel.AI.Agents.AgentSkills.Sources.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.AgentSkillSource!>!
+SharedKernel.AI.Agents.SkillLock
+SharedKernel.AI.Agents.SkillLockEntry
+SharedKernel.AI.Agents.SkillLockEntry.<Clone>$() -> SharedKernel.AI.Agents.SkillLockEntry!
+SharedKernel.AI.Agents.SkillLockEntry.Commit.get -> string!
+SharedKernel.AI.Agents.SkillLockEntry.Commit.init -> void
+SharedKernel.AI.Agents.SkillLockEntry.Deconstruct(out string! Name, out string! Source, out string! Commit, out string! Sha256) -> void
+SharedKernel.AI.Agents.SkillLockEntry.Equals(SharedKernel.AI.Agents.SkillLockEntry? other) -> bool
+SharedKernel.AI.Agents.SkillLockEntry.Name.get -> string!
+SharedKernel.AI.Agents.SkillLockEntry.Name.init -> void
+SharedKernel.AI.Agents.SkillLockEntry.Sha256.get -> string!
+SharedKernel.AI.Agents.SkillLockEntry.Sha256.init -> void
+SharedKernel.AI.Agents.SkillLockEntry.SkillLockEntry(string! Name, string! Source, string! Commit, string! Sha256) -> void
+SharedKernel.AI.Agents.SkillLockEntry.Source.get -> string!
+SharedKernel.AI.Agents.SkillLockEntry.Source.init -> void
+SharedKernel.AI.Agents.SkillLockProblem
+SharedKernel.AI.Agents.SkillLockProblem.<Clone>$() -> SharedKernel.AI.Agents.SkillLockProblem!
+SharedKernel.AI.Agents.SkillLockProblem.Deconstruct(out string! Name, out string! Reason) -> void
+SharedKernel.AI.Agents.SkillLockProblem.Equals(SharedKernel.AI.Agents.SkillLockProblem? other) -> bool
+SharedKernel.AI.Agents.SkillLockProblem.Name.get -> string!
+SharedKernel.AI.Agents.SkillLockProblem.Name.init -> void
+SharedKernel.AI.Agents.SkillLockProblem.Reason.get -> string!
+SharedKernel.AI.Agents.SkillLockProblem.Reason.init -> void
+SharedKernel.AI.Agents.SkillLockProblem.SkillLockProblem(string! Name, string! Reason) -> void
+SharedKernel.AI.Agents.SkillLockResult
+SharedKernel.AI.Agents.SkillLockResult.<Clone>$() -> SharedKernel.AI.Agents.SkillLockResult!
+SharedKernel.AI.Agents.SkillLockResult.Deconstruct(out System.Collections.Generic.IReadOnlySet<string!>! Verified, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockProblem!>! Refused, out System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockEntry!>! Entries) -> void
+SharedKernel.AI.Agents.SkillLockResult.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockEntry!>!
+SharedKernel.AI.Agents.SkillLockResult.Entries.init -> void
+SharedKernel.AI.Agents.SkillLockResult.Equals(SharedKernel.AI.Agents.SkillLockResult? other) -> bool
+SharedKernel.AI.Agents.SkillLockResult.Refused.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockProblem!>!
+SharedKernel.AI.Agents.SkillLockResult.Refused.init -> void
+SharedKernel.AI.Agents.SkillLockResult.SkillLockResult(System.Collections.Generic.IReadOnlySet<string!>! Verified, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockProblem!>! Refused, System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.SkillLockEntry!>! Entries) -> void
+SharedKernel.AI.Agents.SkillLockResult.Verified.get -> System.Collections.Generic.IReadOnlySet<string!>!
+SharedKernel.AI.Agents.SkillLockResult.Verified.init -> void
+const SharedKernel.AI.Agents.AgentSkills.DefaultSource = "skills" -> string!
+const SharedKernel.AI.Agents.SkillLock.FileName = "skills.lock.json" -> string!
+override SharedKernel.AI.Agents.AgentSkillInfo.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentSkillInfo.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentSkillInfo.ToString() -> string!
+override SharedKernel.AI.Agents.AgentSkillSource.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.AgentSkillSource.GetHashCode() -> int
+override SharedKernel.AI.Agents.AgentSkillSource.ToString() -> string!
+override SharedKernel.AI.Agents.SkillLockEntry.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.SkillLockEntry.GetHashCode() -> int
+override SharedKernel.AI.Agents.SkillLockEntry.ToString() -> string!
+override SharedKernel.AI.Agents.SkillLockProblem.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.SkillLockProblem.GetHashCode() -> int
+override SharedKernel.AI.Agents.SkillLockProblem.ToString() -> string!
+override SharedKernel.AI.Agents.SkillLockResult.Equals(object? obj) -> bool
+override SharedKernel.AI.Agents.SkillLockResult.GetHashCode() -> int
+override SharedKernel.AI.Agents.SkillLockResult.ToString() -> string!
+static SharedKernel.AI.Agents.AgentSkillInfo.operator !=(SharedKernel.AI.Agents.AgentSkillInfo? left, SharedKernel.AI.Agents.AgentSkillInfo? right) -> bool
+static SharedKernel.AI.Agents.AgentSkillInfo.operator ==(SharedKernel.AI.Agents.AgentSkillInfo? left, SharedKernel.AI.Agents.AgentSkillInfo? right) -> bool
+static SharedKernel.AI.Agents.AgentSkillSource.operator !=(SharedKernel.AI.Agents.AgentSkillSource? left, SharedKernel.AI.Agents.AgentSkillSource? right) -> bool
+static SharedKernel.AI.Agents.AgentSkillSource.operator ==(SharedKernel.AI.Agents.AgentSkillSource? left, SharedKernel.AI.Agents.AgentSkillSource? right) -> bool
+static SharedKernel.AI.Agents.AgentSkills.List(System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.AgentSkillSource!>! sources, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.AI.Agents.AgentSkillInfo!>!>!
+static SharedKernel.AI.Agents.SkillLock.Hash(string! skillDirectory) -> string!
+static SharedKernel.AI.Agents.SkillLock.Verify(string! directory) -> SharedKernel.AI.Agents.SkillLockResult!
+static SharedKernel.AI.Agents.SkillLockEntry.operator !=(SharedKernel.AI.Agents.SkillLockEntry? left, SharedKernel.AI.Agents.SkillLockEntry? right) -> bool
+static SharedKernel.AI.Agents.SkillLockEntry.operator ==(SharedKernel.AI.Agents.SkillLockEntry? left, SharedKernel.AI.Agents.SkillLockEntry? right) -> bool
+static SharedKernel.AI.Agents.SkillLockProblem.operator !=(SharedKernel.AI.Agents.SkillLockProblem? left, SharedKernel.AI.Agents.SkillLockProblem? right) -> bool
+static SharedKernel.AI.Agents.SkillLockProblem.operator ==(SharedKernel.AI.Agents.SkillLockProblem? left, SharedKernel.AI.Agents.SkillLockProblem? right) -> bool
+static SharedKernel.AI.Agents.SkillLockResult.operator !=(SharedKernel.AI.Agents.SkillLockResult? left, SharedKernel.AI.Agents.SkillLockResult? right) -> bool
+static SharedKernel.AI.Agents.SkillLockResult.operator ==(SharedKernel.AI.Agents.SkillLockResult? left, SharedKernel.AI.Agents.SkillLockResult? right) -> bool
