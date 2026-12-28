@@ -14,4 +14,7 @@ public sealed record SandboxResult(int? ExitCode, SandboxText Output, SandboxTex
 
     /// <summary>Gets a value indicating whether the command was stopped because its files reached <see cref="SandboxLimits.Disk"/> or a disk reached <see cref="SandboxLimits.FreeDisk"/>.</summary>
     public bool DiskLimitReached { get; init; }
+
+    /// <summary>Gets the connections that the proxy of a restore command refused, each one once and at most 100.</summary>
+    public IReadOnlyList<SandboxDenial> Denials { get; init; } = [];
 }

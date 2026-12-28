@@ -16,7 +16,7 @@ internal sealed class Box : IDisposable
     }
 
     /// <summary>Gets the sandbox.</summary>
-    public PodmanSandbox Sandbox { get; } = new();
+    public PodmanSandbox Sandbox { get; init; } = new();
 
     /// <summary>Gets the workspace on this machine.</summary>
     public string Workspace { get; }
@@ -26,6 +26,9 @@ internal sealed class Box : IDisposable
 
     /// <summary>Returns a command that runs a shell script.</summary>
     public SandboxCommand Script(string script) => Command("sh", "-c", script);
+
+    /// <summary>Returns a command that runs a shell script and may reach one host through the proxy.</summary>
+    public SandboxCommand Restore(string script) => Script(script) with { Access = SandboxAccess.Restore, RestoreHosts = ["packages.example.org"] };
 
     /// <summary>Returns a command.</summary>
     public SandboxCommand Command(params string[] arguments) => new(Image, arguments, Workspace, Home);

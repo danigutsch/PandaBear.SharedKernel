@@ -16,6 +16,9 @@ public sealed record SandboxCommand(string Image, IReadOnlyList<string> Argument
     /// <summary>Gets what the command may reach. The default is <see cref="SandboxAccess.Isolated"/>.</summary>
     public SandboxAccess Access { get; init; } = SandboxAccess.Isolated;
 
+    /// <summary>Gets the names of the hosts that a command with the access <see cref="SandboxAccess.Restore"/> may reach on port 443. Every other command must leave it empty.</summary>
+    public IReadOnlyList<string> RestoreHosts { get; init; } = [];
+
     /// <summary>Gets the absolute path of a directory that the command sees read-only at <see cref="AssetsPath"/>, or <see langword="null"/>.</summary>
     public string? Assets { get; init; }
 

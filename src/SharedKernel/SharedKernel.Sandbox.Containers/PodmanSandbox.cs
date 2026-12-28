@@ -18,6 +18,9 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     {
     }
 
+    /// <summary>Gets how the proxy of a restore command reaches the hosts on its list. Tests replace the network of this machine.</summary>
+    internal RestoreUpstream Upstream { get; init; } = RestoreUpstream.Network;
+
     /// <inheritdoc />
     public async Task Prepare(string image, CancellationToken cancellationToken)
     {
@@ -38,18 +41,27 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         ArgumentNullException.ThrowIfNull(command);
         var name = $"sandbox-{Guid.NewGuid():N}";
         var hosts = Path.Join(Path.GetTempPath(), name);
-        var start = Start(PodmanArguments.Run(command, name, hosts));
-        var disk = DiskWatch.For(command, await CheckEngine(cancellationToken).ConfigureAwait(false));
-        disk.CheckStart();
+        RestoreProxy? proxy = null;
         try
         {
+            // WHY: Inside the try, so that the proxy also ends when the command is not valid or the engine is not usable.
+            proxy = command.Access is SandboxAccess.Restore ? RestoreProxy.Start(command.RestoreHosts, Upstream) : null;
+            var start = Start(PodmanArguments.Run(command, name, hosts, proxy?.Port));
+            var disk = DiskWatch.For(command, await CheckEngine(cancellationToken).ConfigureAwait(false));
+            disk.CheckStart();
+
             // WHY: Podman would write the names and addresses of this machine into the container.
             await File.WriteAllTextAsync(hosts, $"127.0.0.1 localhost {PodmanArguments.HostName}\n::1 localhost\n", cancellationToken).ConfigureAwait(false);
-            return await Run(start, name, command.Limits, disk, cancellationToken).ConfigureAwait(false);
+            var result = await Run(start, name, command.Limits, disk, cancellationToken).ConfigureAwait(false);
+            return proxy is null ? result : result with { Denials = proxy.Denials };
         }
         finally
         {
             File.Delete(hosts);
+            if (proxy is not null)
+            {
+                await proxy.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 
