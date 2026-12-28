@@ -3,7 +3,7 @@ using System.Net;
 namespace SharedKernel.Sandbox.Containers;
 
 /// <summary>Tells addresses of the public internet from those of this machine and of private networks.</summary>
-internal static class PublicAddress
+public static class PublicAddress
 {
     private static readonly (IPAddress Network, int Bits)[] NotPublic =
     [
@@ -16,8 +16,12 @@ internal static class PublicAddress
     ];
 
     /// <summary>Returns whether an address belongs to the public internet. An IPv4 address inside an IPv6 one counts as the IPv4 address.</summary>
+    /// <param name="address">The address.</param>
+    /// <returns><see langword="true"/> for a public address, and <see langword="false"/> for one of this machine, of a private network or of a reserved range.</returns>
+    /// <exception cref="ArgumentNullException">The argument is <see langword="null"/>.</exception>
     public static bool Is(IPAddress address)
     {
+        ArgumentNullException.ThrowIfNull(address);
         var plain = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
         var bytes = plain.GetAddressBytes();
         return !NotPublic.Any(range => range.Network.AddressFamily == plain.AddressFamily && StartsWith(bytes, range.Network.GetAddressBytes(), range.Bits));

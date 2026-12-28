@@ -112,3 +112,5 @@ override SharedKernel.Sandbox.Containers.SandboxDenial.GetHashCode() -> int
 override SharedKernel.Sandbox.Containers.SandboxDenial.ToString() -> string!
 static SharedKernel.Sandbox.Containers.SandboxDenial.operator !=(SharedKernel.Sandbox.Containers.SandboxDenial? left, SharedKernel.Sandbox.Containers.SandboxDenial? right) -> bool
 static SharedKernel.Sandbox.Containers.SandboxDenial.operator ==(SharedKernel.Sandbox.Containers.SandboxDenial? left, SharedKernel.Sandbox.Containers.SandboxDenial? right) -> bool
+SharedKernel.Sandbox.Containers.PublicAddress
+static SharedKernel.Sandbox.Containers.PublicAddress.Is(System.Net.IPAddress! address) -> bool

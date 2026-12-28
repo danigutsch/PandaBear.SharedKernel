@@ -58,6 +58,7 @@ foreach (var denial in result.Denials)
 - The proxy opens a tunnel (`CONNECT`) only to port 443 of a host on the list, by its exact name: no wildcards, no addresses. It
   resolves the name itself and connects only to a public address, so a name that points to this machine or to a private network
   is refused. Plain HTTP and every other port are refused.
+- `PublicAddress.Is` is that check as a public member, for a host that connects to names it did not choose itself.
 - Every refusal is in `Denials` of the result, each target and reason once and at most 100. The target is text of the command:
   show it as untrusted.
 - The proxy does not look into the tunnel. A listed host can serve anything, so list only hosts that you trust to serve packages,
