@@ -72,11 +72,7 @@ public sealed class PostgreSqlChangeListener : BackgroundService
         this.logger = logger;
         this.jitterRandom = jitterRandom;
 
-        // WHY: The connection only waits, so nothing but a keepalive notices that it died; and it is the only connection, so a pool would keep nothing.
-        var connectionString = options.ParseConnectionString();
-        connectionString.KeepAlive = (int)Math.Ceiling(options.Keepalive.TotalSeconds);
-        connectionString.Pooling = false;
-        dataSource = new NpgsqlDataSourceBuilder(connectionString.ConnectionString).Build();
+        dataSource = ChangeListenerConnection.CreateDataSource(options);
         telemetry = new ChangeListenerTelemetry(meterFactory);
     }
 
@@ -102,7 +98,7 @@ public sealed class PostgreSqlChangeListener : BackgroundService
                 await using (connection.ConfigureAwait(false))
                 {
                     connection.Notification += Publish;
-                    await Listen(connection, stoppingToken).ConfigureAwait(false);
+                    await ChangeListenerConnection.Listen(connection, channels, stoppingToken).ConfigureAwait(false);
                     failures = 0;
                     hub.PublishCatchUp();
                     telemetry.CatchUps.Add(1);
@@ -139,19 +135,6 @@ public sealed class PostgreSqlChangeListener : BackgroundService
             catch (OperationCanceledException)
             {
                 return;
-            }
-        }
-    }
-
-    [SuppressMessage(RuleCategories.Security, RuleIds.CA2100, Justification = "LISTEN takes no parameter; the channel is a validated identifier and is quoted.")]
-    private async Task Listen(NpgsqlConnection connection, CancellationToken ct)
-    {
-        foreach (var channel in channels)
-        {
-            var command = new NpgsqlCommand($"LISTEN \"{channel}\"", connection);
-            await using (command.ConfigureAwait(false))
-            {
-                _ = await command.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
         }
     }
