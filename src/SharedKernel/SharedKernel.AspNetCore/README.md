@@ -90,6 +90,9 @@ policy. Each consuming application owns those decisions.
   environment or application policy. Their canonical ownership is registered in the
   [governed-literal catalog](../SharedKernel.Style.Analyzers/GovernedLiterals.txt).
 
+- `UseShowPageAgain`: answers a stale form post to a statically rendered Razor component page with a redirect back to the page
+  (see [Stale form posts](#stale-form-posts)).
+
 ## Related packages
 
 The concerns that need extra dependencies live in their own packages:
@@ -241,3 +244,27 @@ Call `app.UseFormBindingDeadline()` after routing and `app.UseRequestTimeouts()`
 active request cancellation token to body reads for endpoints with form options metadata, such
 as `RequestFormLimitsAttribute`. The host still registers request timeouts and sets the endpoint's
 deadline, request size limits, and timeout response. The body stream remains owned by the host.
+
+## Stale form posts
+
+A statically rendered Blazor form can be posted after its page went stale: the antiforgery token expired, or the form is no longer on
+the page, for example after a double click. Blazor answers with a 400 without a body, and the user loses the page. `UseShowPageAgain`
+turns that answer into a 303 to the same path and query, so the browser gets the page as it is now. The post is never run.
+
+```csharp
+app.UseExceptionHandler("/error", createScopeForErrors: true);
+app.UseStatusCodePagesWithReExecuteExcept("/not-found", createScopeForStatusCodePages: true, "/api");
+app.UseSecurityHeaders(options => options.ContentSecurityPolicy = "default-src 'self'");
+app.UseShowPageAgain();
+app.UseAntiforgery();
+app.MapRazorComponents<App>();
+```
+
+Order matters. Call it after `UseExceptionHandler` and the status-code pages: it then changes the 400 before the status-code pages
+see it, so they do not show an error page for it, and an exception of a page still reaches the exception handler. Call it after
+`UseSecurityHeaders` so the redirect carries the headers too, and before `UseAntiforgery` and the endpoints.
+
+Only this case is changed: a POST with a form body to a Razor component endpoint whose 400 has no body. The 400 of an API endpoint,
+a 400 with a body and every other status stay as they are. In the Development environment Blazor writes an explanation into the 400,
+so there the answer stays and you can read it. The redirect goes to the path base, path and query of the request, never to another
+site; a request path that a browser would read as another host, such as `//example.org`, keeps its 400.

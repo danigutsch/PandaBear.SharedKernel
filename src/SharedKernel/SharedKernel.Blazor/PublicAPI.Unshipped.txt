@@ -707,3 +707,30 @@ SharedKernel.Blazor.LiveRefresh.Position.get -> long
 SharedKernel.Blazor.LiveRefresh.Position.set -> void
 SharedKernel.Blazor.LiveRefresh.Topics.get -> System.Collections.Generic.IReadOnlyCollection<SharedKernel.ChangeSignals.ChangeTopic!>!
 SharedKernel.Blazor.LiveRefresh.Topics.set -> void
+SharedKernel.Blazor.ElapsedAge.Relative.get -> bool
+SharedKernel.Blazor.ElapsedAge.Relative.set -> void
+SharedKernel.Blazor.ElapsedAgeTexts.JustNow.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.JustNow.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.MinuteAgo.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.MinuteAgo.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.MinutesAgoFormat.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.MinutesAgoFormat.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.HourAgo.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.HourAgo.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.HoursAgoFormat.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.HoursAgoFormat.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.DayAgo.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.DayAgo.init -> void
+SharedKernel.Blazor.ElapsedAgeTexts.DaysAgoFormat.get -> string!
+SharedKernel.Blazor.ElapsedAgeTexts.DaysAgoFormat.init -> void
+SharedKernel.Blazor.RecoveryErrorBoundary.Dispose() -> void
+SharedKernel.Blazor.RecoveryErrorBoundary.RecoverOnNavigation.get -> bool
+SharedKernel.Blazor.RecoveryErrorBoundary.RecoverOnNavigation.set -> void
+SharedKernel.Blazor.SkipLink
+SharedKernel.Blazor.SkipLink.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+SharedKernel.Blazor.SkipLink.AdditionalAttributes.set -> void
+SharedKernel.Blazor.SkipLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+SharedKernel.Blazor.SkipLink.ChildContent.set -> void
+SharedKernel.Blazor.SkipLink.SkipLink() -> void
+SharedKernel.Blazor.SkipLink.TargetId.get -> string!
+SharedKernel.Blazor.SkipLink.TargetId.set -> void

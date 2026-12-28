@@ -1,12 +1,12 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
         <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
         <PackageId>PandaBear.SharedKernel.Blazor</PackageId>
-        <Description>Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, searchable pickers, toasts, a modal confirmation, stored-record notices, and a country selector.</Description>
+        <Description>Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, searchable pickers, toasts, a modal confirmation, stored-record notices, a country selector, and a skip link, with opt-in stylesheets for the components and for an admin page.</Description>
         <RootNamespace>SharedKernel.Blazor</RootNamespace>
         <PackageReadmeFile>README.md</PackageReadmeFile>
-        <PackageTags>blazor;accessibility;http-clients;validation;search;shared-kernel;dotnet</PackageTags>
+        <PackageTags>blazor;accessibility;css;http-clients;validation;search;shared-kernel;dotnet</PackageTags>
     </PropertyGroup>
 
     <ItemGroup>

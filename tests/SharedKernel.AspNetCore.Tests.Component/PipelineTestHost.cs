@@ -27,9 +27,17 @@ internal sealed class PipelineTestHost : IAsyncDisposable
     /// <param name="services">Adds the services under test.</param>
     /// <param name="configure">Adds the middleware and endpoints under test.</param>
     /// <returns>The started host.</returns>
-    public static async Task<PipelineTestHost> Start(Action<IServiceCollection> services, Action<WebApplication> configure)
+    public static async Task<PipelineTestHost> Start(Action<IServiceCollection> services, Action<WebApplication> configure) =>
+        await Start(environment: null, services, configure);
+
+    /// <summary>Starts a host in a named environment.</summary>
+    /// <param name="environment">The environment name; the default of the host when <see langword="null"/>.</param>
+    /// <param name="services">Registers the services.</param>
+    /// <param name="configure">Builds the pipeline.</param>
+    /// <returns>The started host.</returns>
+    public static async Task<PipelineTestHost> Start(string? environment, Action<IServiceCollection> services, Action<WebApplication> configure)
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         services(builder.Services);
         var app = builder.Build();

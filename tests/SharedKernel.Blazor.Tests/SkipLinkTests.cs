@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace SharedKernel.Blazor.Site.Tests;
+namespace SharedKernel.Blazor.Tests;
 
 /// <summary>Tests the skip link.</summary>
 [Testing.TestScope(Testing.TestScope.Unit)]
@@ -16,7 +16,7 @@ public sealed class SkipLinkTests : BunitContext
         var link = cut.Find("a");
         link.GetAttribute("href").ShouldBe("/#main-content");
         link.TextContent.ShouldBe("Skip to content");
-        BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
+        link.GetAttribute("class").ShouldBe("skip-link");
     }
 
     [Fact]
@@ -25,30 +25,48 @@ public sealed class SkipLinkTests : BunitContext
         // Act
         var cut = Render<SkipLink>(parameters => parameters
             .Add(component => component.TargetId, "content")
-            .Add(component => component.Class, "extra")
             .AddUnmatched("data-test", "x")
+            .AddUnmatched("id", "skip")
             .AddChildContent("Skip"));
 
         // Assert
         var link = cut.Find("a");
         link.GetAttribute("href").ShouldBe("/#content");
-        BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
-        link.ShouldCarryExtraClassAndAttribute();
+        link.GetAttribute("data-test").ShouldBe("x");
+        link.GetAttribute("id").ShouldBe("skip");
+        link.GetAttribute("class").ShouldBe("skip-link");
     }
 
-    [Fact]
-    public void Extra_attributes_cannot_replace_the_target_or_the_class()
+    [Theory]
+    [InlineData("class")]
+    [InlineData("Class")]
+    public void Extra_attributes_cannot_replace_the_target_or_the_class(string classAttribute)
     {
         // Act
         var cut = Render<SkipLink>(parameters => parameters
             .AddUnmatched("href", "https://evil.example")
-            .AddUnmatched("class", "replaced")
+            .AddUnmatched("target", "_blank")
+            .AddUnmatched(classAttribute, "replaced")
             .AddChildContent("Skip"));
 
         // Assert
         var link = cut.Find("a");
         link.GetAttribute("href").ShouldBe("/#main-content");
-        BunitElementAssertions.HasClass(link.ClassList, "site-skip-link");
+        link.GetAttribute("target").ShouldBe("_top");
+        link.GetAttribute("class").ShouldBe("skip-link");
+        link.Attributes.Length.ShouldBe(3);
+    }
+
+    [Fact]
+    public void Target_ID_is_escaped_in_the_fragment()
+    {
+        // Act
+        var cut = Render<SkipLink>(parameters => parameters
+            .Add(component => component.TargetId, "main content\"")
+            .AddChildContent("Skip"));
+
+        // Assert
+        cut.Find("a").GetAttribute("href").ShouldBe("/#main%20content%22");
     }
 
     [Fact]

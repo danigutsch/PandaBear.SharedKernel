@@ -110,4 +110,114 @@ public sealed class RecoveryErrorBoundaryTests : BunitContext
         var target = invocations[1].Arguments[0].ShouldBeOfType<ElementReference>();
         target.Id.ShouldBe(anchor.GetAttribute("blazor:elementreference"));
     }
+
+    [Fact]
+    public void A_path_change_renders_the_child_again_when_asked_to_and_leaves_focus_to_the_new_page()
+    {
+        // Arrange
+        var fail = true;
+        var cut = Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.RecoverOnNavigation, true)
+            .Add(component => component.ChildContent, ThrowingFragment(() => fail)));
+        fail = false;
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders");
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("[role=alert]").ShouldBeEmpty());
+        cut.FindAll("[data-recovery-anchor]").ShouldBeEmpty();
+        JSInterop.VerifyFocusAsyncInvoke(1);
+    }
+
+    [Fact]
+    public void A_page_that_fails_again_after_a_path_change_is_reported_again()
+    {
+        // Arrange
+        var cut = Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.RecoverOnNavigation, true)
+            .Add(component => component.ChildContent, ThrowingFragment(() => true)));
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders");
+
+        // Assert
+        cut.WaitForAssertion(() => _reporter.Reports.Count.ShouldBe(2));
+        cut.Find("[role=alert]").TextContent.Trim().ShouldBe("Something went wrong.");
+    }
+
+    [Theory]
+    [InlineData("/?page=2")]
+    [InlineData("/#details")]
+    public void A_change_of_only_the_query_or_the_fragment_keeps_the_recovery_copy(string address)
+    {
+        // Arrange
+        var fail = true;
+        var cut = Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.RecoverOnNavigation, true)
+            .Add(component => component.ChildContent, ThrowingFragment(() => fail)));
+        fail = false;
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Trim().ShouldBe("Something went wrong.");
+    }
+
+    [Fact]
+    public void Without_the_option_a_path_change_keeps_the_recovery_copy()
+    {
+        // Arrange
+        var fail = true;
+        var cut = Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.ChildContent, ThrowingFragment(() => fail)));
+        fail = false;
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders");
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Trim().ShouldBe("Something went wrong.");
+    }
+
+    [Fact]
+    public async Task A_disposed_boundary_no_longer_follows_navigation()
+    {
+        // Arrange
+        Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.RecoverOnNavigation, true)
+            .Add(component => component.ChildContent, ThrowingFragment(() => true)));
+        await DisposeComponentsAsync();
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders");
+
+        // Assert
+        _reporter.Reports.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public void A_boundary_whose_option_was_turned_off_no_longer_follows_navigation()
+    {
+        // Arrange
+        var fail = true;
+        var cut = Render<RecoveryErrorBoundary>(parameters => parameters
+            .Add(component => component.RecoveryMessage, "Something went wrong.")
+            .Add(component => component.RecoverOnNavigation, true)
+            .Add(component => component.ChildContent, ThrowingFragment(() => fail)));
+        cut.Render(parameters => parameters.Add(component => component.RecoverOnNavigation, false));
+        fail = false;
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/orders");
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Trim().ShouldBe("Something went wrong.");
+    }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace SharedKernel.Blazor;
@@ -14,17 +15,24 @@ namespace SharedKernel.Blazor;
 /// <see cref="IUiFailureReporter" /> in the service provider; see <see cref="BlazorServiceCollectionExtensions.AddUiFailureReporting" />.
 /// After a fault, focus moves to the alert. After the recover button renders the child again, focus moves to an empty
 /// <c>tabindex="-1"</c> anchor placed before the child's content, so keyboard focus is not lost with the removed button.
+/// With <see cref="RecoverOnNavigation" />, a boundary in a layout also renders the child again when the user goes to another page,
+/// and leaves focus to that page.
 /// </remarks>
-public sealed class RecoveryErrorBoundary : ErrorBoundaryBase
+public sealed class RecoveryErrorBoundary : ErrorBoundaryBase, IDisposable
 {
     private ElementReference _alert;
     private ElementReference _anchor;
     private bool _focusAlert;
     private bool _focusAnchor;
     private bool _showAnchor;
+    private bool _followsNavigation;
+    private string? _path;
 
     [Inject]
     private IUiFailureReporter Reporter { get; set; } = default!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>Gets or sets the fixed copy shown after a fault. Rendered in a <c>role="alert"</c> element.</summary>
     [Parameter]
@@ -38,6 +46,43 @@ public sealed class RecoveryErrorBoundary : ErrorBoundaryBase
     /// <summary>Gets or sets the label of a button that clears the fault and renders the child again; no button when null or blank.</summary>
     [Parameter]
     public string? RecoverLabel { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the fault is cleared and the child rendered again when the path of the page changes. A change of only the
+    /// query or the fragment keeps the recovery copy, because it is the same page. Off by default.
+    /// </summary>
+    [Parameter]
+    public bool RecoverOnNavigation { get; set; }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_followsNavigation)
+        {
+            _followsNavigation = false;
+            Navigation.LocationChanged -= OnLocationChanged;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (RecoverOnNavigation == _followsNavigation)
+        {
+            return;
+        }
+
+        _followsNavigation = RecoverOnNavigation;
+        if (RecoverOnNavigation)
+        {
+            _path = PathOf(Navigation.Uri);
+            Navigation.LocationChanged += OnLocationChanged;
+        }
+        else
+        {
+            Navigation.LocationChanged -= OnLocationChanged;
+        }
+    }
 
     /// <inheritdoc />
     protected override Task OnErrorAsync(Exception exception)
@@ -98,6 +143,28 @@ public sealed class RecoveryErrorBoundary : ErrorBoundaryBase
         }
 
         builder.CloseElement();
+    }
+
+    private static string PathOf(string address) => new Uri(address, UriKind.Absolute).AbsolutePath;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        var path = PathOf(args.Location);
+        if (string.Equals(path, _path, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _path = path;
+        _ = InvokeAsync(RecoverForNewPage);
+    }
+
+    private void RecoverForNewPage()
+    {
+        _showAnchor = false;
+        _focusAnchor = false;
+        _focusAlert = false;
+        Recover();
     }
 
     private void RecoverAndFocus()
