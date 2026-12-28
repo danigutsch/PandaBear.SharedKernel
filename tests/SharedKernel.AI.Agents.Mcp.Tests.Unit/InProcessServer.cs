@@ -1,6 +1,7 @@
 using System.IO.Pipelines;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using SharedKernel.Sandbox.Containers;
 
 namespace SharedKernel.AI.Agents.Mcp.Tests.Unit;
 
@@ -31,10 +32,11 @@ internal sealed class InProcessServer : IAsyncDisposable
     public McpServerPrimitiveCollection<McpServerTool> Tools { get; }
 
     /// <summary>Connects to the server.</summary>
-    public async Task<McpConnection> Connect(TimeSpan? timeLimit = null) => await McpConnection.Open(
+    public async Task<McpConnection> Connect(TimeSpan? timeLimit = null, HostListProxy? proxy = null) => await McpConnection.Open(
         new McpServerSettings("docs") { Command = ["in-process"], TimeLimit = timeLimit ?? TimeSpan.FromSeconds(30) },
         new StreamClientTransport(_toServer.Writer.AsStream(), _toClient.Reader.AsStream()),
-        TestContext.Current.CancellationToken);
+        TestContext.Current.CancellationToken,
+        proxy);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

@@ -4,17 +4,18 @@ namespace SharedKernel.AI.Agents.Mcp.Tests.Unit;
 public sealed class McpServerSettingsTests
 {
     [Fact]
-    public void A_server_is_reached_by_a_command_or_by_a_secure_address()
+    public void A_server_is_reached_by_a_command_a_container_or_a_secure_address()
     {
         // Arrange
         var local = new McpServerSettings("docs-1") { Command = ["podman", "run", "--network=none", "docs"] };
+        var contained = new McpServerSettings("docs-2") { Container = new McpContainer("localhost/docs:1") };
         var remote = new McpServerSettings("a23456789012345678901234") { Address = new Uri("https://mcp.example.com/mcp"), Authorization = "Bearer abc" };
 
         // Act
-        var problems = new[] { local.Problem(), remote.Problem() };
+        var problems = new[] { local.Problem(), contained.Problem(), remote.Problem() };
 
         // Assert
-        problems.ShouldBe([null, null]);
+        problems.ShouldBe([null, null, null]);
         local.TimeLimit.ShouldBe(TimeSpan.FromSeconds(60));
         local.Environment.ShouldBeEmpty();
     }
@@ -37,15 +38,23 @@ public sealed class McpServerSettingsTests
     }
 
     [Theory]
-    [InlineData(false, null, "A server has either a command or an address.")]
-    [InlineData(true, "https://mcp.example.com/", "A server has either a command or an address.")]
-    [InlineData(false, "http://mcp.example.com/", "The address of a server starts with https:// and has no user name or password.")]
-    [InlineData(false, "https://user:pass@mcp.example.com/", "The address of a server starts with https:// and has no user name or password.")]
-    [InlineData(false, "/mcp", "The address of a server starts with https:// and has no user name or password.")]
-    public void A_server_without_one_clear_way_to_reach_it_is_the_problem(bool hasCommand, string? address, string expected)
+    [InlineData(false, false, null, "A server has either a command, a container or an address.")]
+    [InlineData(true, false, "https://mcp.example.com/", "A server has either a command, a container or an address.")]
+    [InlineData(false, true, "https://mcp.example.com/", "A server has either a command, a container or an address.")]
+    [InlineData(true, true, null, "A server has either a command, a container or an address.")]
+    [InlineData(true, true, "https://mcp.example.com/", "A server has either a command, a container or an address.")]
+    [InlineData(false, false, "http://mcp.example.com/", "The address of a server starts with https:// and has no user name or password.")]
+    [InlineData(false, false, "https://user:pass@mcp.example.com/", "The address of a server starts with https:// and has no user name or password.")]
+    [InlineData(false, false, "/mcp", "The address of a server starts with https:// and has no user name or password.")]
+    public void A_server_without_one_clear_way_to_reach_it_is_the_problem(bool hasCommand, bool hasContainer, string? address, string expected)
     {
         // Arrange
-        var settings = new McpServerSettings("docs") { Command = hasCommand ? ["docs"] : [], Address = address is null ? null : new Uri(address, UriKind.RelativeOrAbsolute) };
+        var settings = new McpServerSettings("docs")
+        {
+            Command = hasCommand ? ["docs"] : [],
+            Container = hasContainer ? new McpContainer("localhost/docs:1") : null,
+            Address = address is null ? null : new Uri(address, UriKind.RelativeOrAbsolute),
+        };
 
         // Act
         var problem = settings.Problem();
@@ -75,12 +84,27 @@ public sealed class McpServerSettingsTests
         // Arrange
         var remote = new McpServerSettings("docs") { Address = new Uri("https://mcp.example.com/mcp?key=abc"), Authorization = "Bearer secret-value" };
         var local = new McpServerSettings("files") { Command = ["podman", "run", "-e", "TOKEN=secret-value"] };
+        var contained = new McpServerSettings("search") { Container = new McpContainer("localhost/search:1") { Command = ["serve", "--token=secret-value"] } };
 
         // Act
-        var texts = new[] { remote.ToString(), local.ToString() };
+        var texts = new[] { remote.ToString(), local.ToString(), contained.ToString(), new McpServerSettings("none").ToString() };
 
         // Assert
-        texts.ShouldBe(["docs (https://mcp.example.com/mcp)", "files (command podman)"]);
+        texts.ShouldBe(["docs (https://mcp.example.com/mcp)", "files (command podman)", "search (image localhost/search:1)", "none"]);
+    }
+
+    [Fact]
+    public void A_container_with_a_problem_is_the_problem_of_its_server_and_gets_no_credential()
+    {
+        // Arrange
+        var limits = new McpServerSettings("docs") { Container = new McpContainer("localhost/docs:1") { Processes = 0 } };
+        var credential = new McpServerSettings("docs") { Container = new McpContainer("localhost/docs:1"), Authorization = "Bearer abc" };
+
+        // Act
+        var problems = new[] { limits.Problem(), credential.Problem() };
+
+        // Assert
+        problems.ShouldBe(["The memory and the processes of a container are above zero.", "Only a server with an address gets an Authorization header."]);
     }
 
     [Fact]
