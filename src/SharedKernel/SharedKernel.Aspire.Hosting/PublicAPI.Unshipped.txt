@@ -2,10 +2,10 @@
 Aspire.Hosting.AppHostHealthCheckExtensions
 Aspire.Hosting.GeneratedSecretExtensions
 Aspire.Hosting.SelfOriginExtensions
-const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Digest = "4aabea78cf39b90e834caf3af7d602a18565f6fe2508705c8d01aa63245c2e20" -> string!
+const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Digest = "6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc" -> string!
 const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Image = "library/postgres" -> string!
 const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Registry = "docker.io" -> string!
-const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Tag = "18.4" -> string!
+const SharedKernel.Aspire.Hosting.PostgresContainerImageTags.Tag = "18.7" -> string!
 const SharedKernel.Aspire.Hosting.RedisContainerImageTags.Digest = "2838d5524559494f6f1cd66e97e76b200d64a633a8614200620755ed395daf32" -> string!
 const SharedKernel.Aspire.Hosting.RedisContainerImageTags.Image = "library/redis" -> string!
 const SharedKernel.Aspire.Hosting.RedisContainerImageTags.Registry = "docker.io" -> string!

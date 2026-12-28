@@ -35,7 +35,7 @@ var site = builder.AddProject<Projects.Site>("site")
 | `AddGeneratedSecret(name, configure)` | The same parameter with `GeneratedSecretOptions`: random bytes as Base64, and a value that is saved while the AppHost keeps its state. See [Generated secrets](#generated-secrets). |
 | `WithSelfOrigin(environmentVariable, endpointName = null)` | Gives the resource the URL of its own endpoint: the named one, or `https`, else `http`. |
 | `WithHttpHealthCheckInAppHostEnvironment(path = "/health", onlyInDevelopment = false)` | Sets `ASPNETCORE_ENVIRONMENT` to the AppHost environment and adds `WithHttpHealthCheck(path)` exactly when the project maps it. |
-| `PostgresContainerImageTags`, `RedisContainerImageTags` | `Registry`, `Image`, `Tag` and `Digest` of a pinned `docker.io/library/postgres:18.4` and `docker.io/library/redis:8.8`. |
+| `PostgresContainerImageTags`, `RedisContainerImageTags` | `Registry`, `Image`, `Tag` and `Digest` of a pinned `docker.io/library/postgres:18.7` and `docker.io/library/redis:8.8`. |
 
 The extension methods live in the `Aspire.Hosting` namespace, as Aspire hosting integrations and the other SharedKernel hosting packages
 do, so an AppHost finds them without a `using`. The pins live in `SharedKernel.Aspire.Hosting`.
