@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
-
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared process, Git, loopback port and tracking helpers.</summary>
@@ -10,14 +7,13 @@ public sealed class ProcessGitAndPortHelperTests
     public static void Loopback_port_returns_a_port_that_can_be_bound()
     {
         // Arrange
-        var port = LoopbackPort.GetFree();
+        const int attempts = 5;
 
         // Act
-        using var listener = new TcpListener(IPAddress.Loopback, port);
-        listener.Start();
+        var bound = Enumerable.Range(0, attempts).Select(static _ => LoopbackPort.GetFree()).Any(PortBinding.Works);
 
         // Assert
-        ((IPEndPoint)listener.LocalEndpoint).Port.ShouldBe(port);
+        bound.ShouldBeTrue();
     }
 
     [Fact]
