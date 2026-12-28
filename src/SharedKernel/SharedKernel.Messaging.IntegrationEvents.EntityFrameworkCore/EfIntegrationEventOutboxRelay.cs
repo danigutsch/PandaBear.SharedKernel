@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SharedKernel.Scheduling;
 
 namespace SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -20,6 +21,9 @@ internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
     ILogger<EfIntegrationEventOutboxRelay<TContext>> logger)
     where TContext : DbContext
 {
+    private static readonly TimeSpan BaseRetryDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(256);
+
     /// <summary>Attempts one batch sized by the context's configured relay options and returns how many messages it attempted.</summary>
     /// <remarks>
     /// The count includes failed attempts, each of which is logged and scheduled for a retry. A drain continues until a batch attempts
@@ -86,12 +90,7 @@ internal sealed partial class EfIntegrationEventOutboxRelay<TContext>(
         return messages.Length;
     }
 
-    private static TimeSpan GetRetryDelay(int failedAttempts)
-    {
-        var seconds = Math.Min(300, Math.Pow(2, Math.Min(failedAttempts, 8)));
-
-        return TimeSpan.FromSeconds(seconds);
-    }
+    private static TimeSpan GetRetryDelay(int failedAttempts) => Backoff.Delay(BaseRetryDelay, MaxRetryDelay, failedAttempts);
 
     private static bool ShouldRecordPublishFailure(Exception exception, CancellationToken ct)
     {
