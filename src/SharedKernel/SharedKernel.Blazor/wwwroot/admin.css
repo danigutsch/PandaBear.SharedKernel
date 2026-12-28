@@ -1,0 +1,211 @@
+/*
+ * An opt-in baseline for an admin page. Every rule is in the cascade layer sharedkernel.base, so any rule of the app
+ * outside a layer wins. Theme it by setting the --sk-* custom properties on :root.
+ */
+@layer sharedkernel.base, sharedkernel.components;
+
+@layer sharedkernel.base {
+    :root {
+        color-scheme: light dark;
+        --sk-page-width: 60rem;
+        --sk-form-width: 32rem;
+        --sk-target-size: 2.75rem;
+        --sk-color-surface: #ffffff;
+        --sk-color-band: #e9eef7;
+        --sk-color-text: #1b2440;
+        --sk-color-muted: #56607c;
+        --sk-color-accent: #2456c7;
+        --sk-color-on-accent: #ffffff;
+        --sk-color-border: #6b7590;
+        --sk-color-danger: #b3261e;
+        --sk-focus-ring: 3px solid var(--sk-color-accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --sk-color-surface: #141b30;
+            --sk-color-band: #1f2945;
+            --sk-color-text: #eaeefa;
+            --sk-color-muted: #a9b4d0;
+            --sk-color-accent: #8fb0ff;
+            --sk-color-on-accent: #10172b;
+            --sk-color-border: #8a96b8;
+            --sk-color-danger: #ffa49b;
+        }
+    }
+
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        color: var(--sk-color-text);
+        background: var(--sk-color-surface);
+    }
+
+    a {
+        color: var(--sk-color-accent);
+        text-underline-offset: 0.15em;
+    }
+
+    :focus-visible {
+        outline: var(--sk-focus-ring);
+        outline-offset: 2px;
+    }
+
+    .page {
+        max-inline-size: var(--sk-page-width);
+        margin-inline: auto;
+        padding-inline: 1.25rem;
+    }
+
+    .form {
+        display: grid;
+        gap: 0.25rem;
+        max-inline-size: var(--sk-form-width);
+    }
+
+    button,
+    input,
+    select,
+    textarea,
+    .button {
+        min-height: var(--sk-target-size);
+        padding: 0.5rem 0.9rem;
+        font: inherit;
+        color: inherit;
+        background: var(--sk-color-surface);
+        border: 1.5px solid var(--sk-color-border);
+        border-radius: 0.3rem;
+    }
+
+    button,
+    .button {
+        min-width: var(--sk-target-size);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .button {
+        display: inline-grid;
+        align-items: center;
+        text-decoration: none;
+    }
+
+    .button--primary {
+        color: var(--sk-color-on-accent);
+        background: var(--sk-color-accent);
+        border-color: var(--sk-color-accent);
+    }
+
+    :is(button, .button):disabled,
+    :is(button, .button)[aria-disabled="true"] {
+        color: var(--sk-color-muted);
+        cursor: not-allowed;
+    }
+
+    input:is([type="checkbox"], [type="radio"]) {
+        width: 1.5rem;
+        height: 1.5rem;
+        min-height: 0;
+        padding: 0;
+        accent-color: var(--sk-color-accent);
+    }
+
+    [aria-invalid="true"] {
+        border-color: var(--sk-color-danger);
+    }
+
+    summary {
+        min-height: var(--sk-target-size);
+        padding-block: 0.6rem;
+        cursor: pointer;
+    }
+
+    .visually-hidden:not(:focus, :active) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th,
+    td {
+        padding: 0.6rem 0.75rem;
+        text-align: start;
+        vertical-align: top;
+        border-block-end: 1px solid var(--sk-color-border);
+    }
+
+    @media (width < 42rem) {
+        table:has(td[data-label]) thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        table:has(td[data-label]) :is(tbody, tr, th, td) {
+            display: block;
+        }
+
+        table:has(td[data-label]) :is(th, td) {
+            padding-inline: 0;
+            border-block-end: 0;
+        }
+
+        table:has(td[data-label]) tr {
+            padding-block: 0.6rem;
+            border-block-end: 1px solid var(--sk-color-border);
+        }
+
+        td[data-label]::before {
+            display: block;
+            font-weight: 600;
+            color: var(--sk-color-muted);
+            content: attr(data-label);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html:focus-within {
+            scroll-behavior: smooth;
+        }
+    }
+
+    @media (forced-colors: active) {
+        :focus-visible {
+            outline-color: Highlight;
+        }
+
+        button,
+        input,
+        select,
+        textarea,
+        .button {
+            border-color: ButtonBorder;
+        }
+
+        .button--primary {
+            border-width: 3px;
+        }
+
+        [aria-invalid="true"] {
+            border-style: dashed;
+        }
+    }
+}

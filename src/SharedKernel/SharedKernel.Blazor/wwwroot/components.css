@@ -1,0 +1,204 @@
+/*
+ * Opt-in styles for the components of the package. Every rule is in the cascade layer sharedkernel.components, so any
+ * rule of the app outside a layer wins. The colors and widths read the same --sk-* custom properties as admin.css and
+ * fall back to its values, so this stylesheet also works alone.
+ */
+@layer sharedkernel.base, sharedkernel.components;
+
+@layer sharedkernel.components {
+    :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text) {
+        --_sk-surface: var(--sk-color-surface, #ffffff);
+        --_sk-text: var(--sk-color-text, #1b2440);
+        --_sk-muted: var(--sk-color-muted, #56607c);
+        --_sk-accent: var(--sk-color-accent, #2456c7);
+        --_sk-border: var(--sk-color-border, #6b7590);
+        --_sk-danger: var(--sk-color-danger, #b3261e);
+        --_sk-target: var(--sk-target-size, 2.75rem);
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :where(.toast-container, .confirm-dialog, .country-selector, .image-picker, .validation-message, .option-picker__error, .required-mark, .form-text) {
+            --_sk-surface: var(--sk-color-surface, #141b30);
+            --_sk-text: var(--sk-color-text, #eaeefa);
+            --_sk-muted: var(--sk-color-muted, #a9b4d0);
+            --_sk-accent: var(--sk-color-accent, #8fb0ff);
+            --_sk-border: var(--sk-color-border, #8a96b8);
+            --_sk-danger: var(--sk-color-danger, #ffa49b);
+        }
+    }
+
+    .required-mark,
+    .validation-message,
+    .option-picker__error {
+        color: var(--_sk-danger);
+    }
+
+    .form-text {
+        font-size: 0.875rem;
+        color: var(--_sk-muted);
+    }
+
+    .toast-container {
+        position: fixed;
+        inset-block-end: 1rem;
+        inset-inline-end: 1rem;
+        z-index: 1000;
+        display: grid;
+        gap: 0.5rem;
+        inline-size: calc(100% - 2rem);
+        max-inline-size: var(--sk-form-width, 32rem);
+    }
+
+    .toast {
+        padding: 0.75rem 1rem;
+        color: var(--_sk-text);
+        background: var(--_sk-surface);
+        border: 1px solid var(--_sk-border);
+        border-inline-start: 0.5rem solid var(--_sk-accent);
+        border-radius: 0.3rem;
+    }
+
+    .toast--error {
+        border-inline-start-color: var(--_sk-danger);
+    }
+
+    .toast--warning {
+        border-inline-start-style: double;
+    }
+
+    .toast__header {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .toast__body {
+        overflow-wrap: anywhere;
+    }
+
+    .toast__close,
+    .confirm-dialog__close {
+        min-width: var(--_sk-target);
+        min-height: var(--_sk-target);
+    }
+
+    .confirm-dialog {
+        position: fixed;
+        inset-block-start: 50%;
+        inset-inline-start: 50%;
+        z-index: 1001;
+        inline-size: calc(100% - 2rem);
+        max-inline-size: var(--sk-form-width, 32rem);
+        padding: 1.5rem;
+        color: var(--_sk-text);
+        background: var(--_sk-surface);
+        border: 1px solid var(--_sk-border);
+        border-radius: 0.3rem;
+        translate: -50% -50%;
+    }
+
+    [dir="rtl"] .confirm-dialog {
+        translate: 50% -50%;
+    }
+
+    .confirm-dialog__backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgb(0 0 0 / 50%);
+    }
+
+    .confirm-dialog__cancel,
+    .confirm-dialog__confirm {
+        min-height: var(--_sk-target);
+        margin-block-start: 1rem;
+        margin-inline-end: 0.75rem;
+    }
+
+    .confirm-dialog__confirm--danger {
+        color: var(--_sk-danger);
+        border-color: var(--_sk-danger);
+    }
+
+    .country-selector__search {
+        inline-size: 100%;
+        min-height: var(--_sk-target);
+    }
+
+    .country-selector__list {
+        max-block-size: 16rem;
+        padding: 0;
+        margin: 0;
+        overflow-y: auto;
+        list-style: none;
+    }
+
+    .country-selector__item {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        min-height: var(--_sk-target);
+    }
+
+    .country-selector__status,
+    .country-selector__placeholder,
+    .image-picker__empty {
+        color: var(--_sk-muted);
+    }
+
+    .image-picker__results,
+    .image-picker__chosen {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+        gap: 0.75rem;
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+
+    .image-picker img {
+        inline-size: 100%;
+        block-size: auto;
+    }
+
+    .image-picker__pages {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .toast {
+            animation: sk-toast-in 0.2s ease-out;
+        }
+    }
+
+    @keyframes sk-toast-in {
+        from {
+            opacity: 0;
+            translate: 0 0.5rem;
+        }
+    }
+
+    @media (forced-colors: active) {
+        .toast,
+        .confirm-dialog {
+            border-color: CanvasText;
+        }
+
+        .toast--error {
+            border-inline-start-style: dashed;
+        }
+
+        .confirm-dialog__backdrop {
+            background: Canvas;
+            opacity: 0.8;
+        }
+
+        .confirm-dialog__confirm--danger {
+            border-style: dashed;
+        }
+    }
+}

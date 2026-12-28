@@ -25,6 +25,13 @@ public sealed class ElapsedAge : ComponentBase
     [Parameter]
     public DateTimeOffset? ObservedAt { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the age is written with only its largest unit, such as "5 minutes ago", instead of every unit, such as
+    /// "2h 15m". The whole units are counted and never rounded up.
+    /// </summary>
+    [Parameter]
+    public bool Relative { get; set; }
+
     /// <summary>Gets or sets the copy; English when <see langword="null"/>.</summary>
     [Parameter]
     public ElapsedAgeTexts? Texts { get; set; }
@@ -49,11 +56,22 @@ public sealed class ElapsedAge : ComponentBase
         builder.OpenElement(1, "time");
         builder.AddMultipleAttributes(2, AdditionalAttributes);
         builder.AddAttribute(3, "datetime", timestamp.ToString("O", CultureInfo.InvariantCulture));
-        builder.AddContent(
-            4,
-            age.Days > 0
-                ? string.Format(CultureInfo.CurrentCulture, texts.DaysFormat, age.Days, age.Hours, age.Minutes)
-                : string.Format(CultureInfo.CurrentCulture, texts.HoursFormat, age.Hours, age.Minutes));
+        builder.AddContent(4, Relative ? RelativeText(texts, age) : ExactText(texts, age));
         builder.CloseElement();
     }
+
+    private static string ExactText(ElapsedAgeTexts texts, TimeSpan age) => age.Days > 0
+        ? string.Format(CultureInfo.CurrentCulture, texts.DaysFormat, age.Days, age.Hours, age.Minutes)
+        : string.Format(CultureInfo.CurrentCulture, texts.HoursFormat, age.Hours, age.Minutes);
+
+    private static string RelativeText(ElapsedAgeTexts texts, TimeSpan age) => age switch
+    {
+        { TotalMinutes: < 1 } => texts.JustNow,
+        { TotalHours: < 1 } => Count(age.Minutes, texts.MinuteAgo, texts.MinutesAgoFormat),
+        { TotalDays: < 1 } => Count(age.Hours, texts.HourAgo, texts.HoursAgoFormat),
+        _ => Count(age.Days, texts.DayAgo, texts.DaysAgoFormat),
+    };
+
+    private static string Count(int number, string one, string manyFormat) =>
+        number == 1 ? one : string.Format(CultureInfo.CurrentCulture, manyFormat, number);
 }

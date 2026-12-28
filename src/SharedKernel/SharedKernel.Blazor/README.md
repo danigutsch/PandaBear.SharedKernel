@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, and an image picker over a large library. The components are plain C# classes with no CSS or JavaScript requirement; style them with the `class` attribute they pass through.
+Accessible Blazor helpers for HTTP outcome messages, server validation, error summaries, handled-failure reporting, upload status, bounded option search, and an image picker over a large library. The components are plain C# classes with no CSS or JavaScript requirement; style them with the `class` attribute they pass through, or link the [opt-in stylesheets](#opt-in-stylesheets) that the package ships.
 
 ## HTTP failures and server validation
 
@@ -57,6 +57,8 @@ builder.Services.AddUiFailureReporting();
 ```
 
 `RecoveryErrorBoundary` reports the fault, renders only your fixed copy in a focusable `role="alert"` element and moves focus to it, and offers a button to render the child again when you supply `RecoverLabel`. After that button is used, focus moves to an empty `tabindex="-1"` anchor placed before the child's content.
+
+A boundary in a layout keeps showing the recovery copy on every page the user goes to next, because the layout stays. Set `RecoverOnNavigation` on an interactive boundary to clear the fault and render the child again when the path of the page changes. A change of only the query or the fragment is the same page and keeps the copy. Focus is not moved, so the new page decides it, for example with `FocusOnNavigate`; a page that fails again is reported again. A statically rendered layout is built anew for every request and needs no option.
 
 ## Upload status
 
@@ -647,4 +649,48 @@ navigate and `false` when the user chose to stay (`Cancel`) or the page closed (
 and `Reset` forgets the last one before a new save.
 
 `ElapsedAge` renders the age between `Timestamp` and the server's `ObservedAt` in a `time` element (`3d 4h 5m`, `2h 15m`), or `ElapsedAgeTexts.Missing`
-when either is missing or the timestamp is later; formats are in `ElapsedAgeTexts`.
+when either is missing or the timestamp is later; formats are in `ElapsedAgeTexts`. With `Relative`, the age is written with only its largest unit: `just now` under a minute, then `5 minutes ago`, `3 hours ago` or `4 days ago`. Whole units are counted and never rounded up, and the `datetime` attribute still carries the exact moment. Each unit has a text for one (`MinuteAgo`) and a format for more (`MinutesAgoFormat`), so a language with a different word for one can be written.
+
+## Opt-in stylesheets
+
+The package ships two stylesheets as static web assets. Nothing links them for you, so an app that does not link them renders as before.
+
+| Stylesheet | Path | Purpose |
+| --- | --- | --- |
+| `components.css` | `_content/PandaBear.SharedKernel.Blazor/components.css` | Styles for the classes that the components of this package render: toasts, the confirmation dialog, the country selector, the image picker, validation messages and help text. |
+| `admin.css` | `_content/PandaBear.SharedKernel.Blazor/admin.css` | A baseline for an admin page: page and form widths, controls of touch size, a focus ring, `.visually-hidden`, and tables that stack on a narrow screen. |
+
+```razor
+<link rel="stylesheet" href="@Assets["_content/PandaBear.SharedKernel.Blazor/admin.css"]" />
+<link rel="stylesheet" href="@Assets["_content/PandaBear.SharedKernel.Blazor/components.css"]" />
+```
+
+Each stylesheet works without the other. Every rule is inside the cascade layer `sharedkernel.base` (`admin.css`) or `sharedkernel.components` (`components.css`), and no rule is `!important`, so a rule of your app that is outside a layer always wins, whatever its selector or its place in the page. An app that uses layers of its own orders them with one `@layer` statement before the links.
+
+Theme both through custom properties on `:root`:
+
+| Property | Default (light, dark) | Purpose |
+| --- | --- | --- |
+| `--sk-page-width` | `60rem` | The width limit of `.page`. |
+| `--sk-form-width` | `32rem` | The width limit of `.form`, of the toasts and of the confirmation dialog. Set `24rem` for a narrow form. |
+| `--sk-target-size` | `2.75rem` | The least height of buttons, inputs, selects, text areas, `.button` and `summary`. |
+| `--sk-color-surface` | `#ffffff`, `#141b30` | The background of the page and of controls. |
+| `--sk-color-band` | `#e9eef7`, `#1f2945` | A background for a band or a notice of your own. |
+| `--sk-color-text` | `#1b2440`, `#eaeefa` | Text. |
+| `--sk-color-muted` | `#56607c`, `#a9b4d0` | Secondary text. |
+| `--sk-color-accent` | `#2456c7`, `#8fb0ff` | Links, the focus ring and `.button--primary`. |
+| `--sk-color-on-accent` | `#ffffff`, `#10172b` | Text on the accent color. |
+| `--sk-color-border` | `#6b7590`, `#8a96b8` | Borders of controls, table rows, toasts and the dialog. |
+| `--sk-color-danger` | `#b3261e`, `#ffa49b` | Validation messages, the required mark and a destructive confirmation. |
+| `--sk-focus-ring` | `3px solid var(--sk-color-accent)` | The outline of `:focus-visible`. |
+
+Every width limit in both stylesheets is one of the two width properties. The dark values apply with `prefers-color-scheme: dark`; a property that you set applies to both schemes, so set it again inside that media query when the schemes differ. Motion (the entry of a toast and smooth scrolling) is used only with `prefers-reduced-motion: no-preference`. With `forced-colors: active` the system colors apply, and borders, not colors, carry the meaning.
+
+`admin.css` styles elements (`body`, `a`, `button`, `input`, `select`, `textarea`, `summary`, `table`) and these classes: `.page`, `.form`, `.button`, `.button--primary` and `.visually-hidden`, which hides text from sight and keeps it for a screen reader. A table whose cells carry `data-label` stacks below a width of `42rem`: each row becomes a block, the header row is hidden from sight only, and each cell shows its `data-label` before its value.
+
+```html
+<table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Status</th></tr></thead>
+    <tbody><tr><td data-label="Name">Import</td><td data-label="Status">Done</td></tr></tbody>
+</table>
+```
