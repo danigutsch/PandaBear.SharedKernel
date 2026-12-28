@@ -183,6 +183,7 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
+| `SharedKernel.AI.Agents.Mcp.Tests.Unit` | 93.12% | 189 | 0.9 |
 | `SharedKernel.AI.Agents.Tests.Unit` | 88.76% | 418 | 2.5 |
 | `SharedKernel.AI.Models.Tests.Unit` | 92.30% | 662 | 0.9 |
 | `SharedKernel.BuildingBlocks.Tests.Unit` | 66.84% | 2,355 | 11.5 |
