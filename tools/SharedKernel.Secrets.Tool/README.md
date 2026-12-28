@@ -154,8 +154,10 @@ dotnet secrets registry status --due-within 14
       ended, so it cannot ask questions there.
     - **A failed vault command can supply a wrong value.** `run` does not see the exit code of the command before the pipe. When that command fails after it printed a part of the value, or prints an error text on standard output, that text
       becomes the value and the program starts with it. Only a command that prints nothing is caught, as an empty value. The shell option `pipefail` reports the failure only after the program ran. To check the exit code first, use
-      `v=$(vault-command) && printf '%s' "$v" | dotnet secrets run --value-stdin --variable NAME -- /abs/program`. In shells where `printf` is a builtin, such as bash, zsh and dash, it starts no process, so the value is in no argument that
-      a process listing shows. The value then stays in the shell variable `v` until `unset v` or the end of the shell, and `$(...)` removes every line end after it, not only one.
+      `v=$(vault-command) && printf '%s\n' "$v" | dotnet secrets run --value-stdin --variable NAME -- /abs/program`. In shells where `printf` is a builtin, such as bash, zsh and dash, it runs no program, so the value is in no argument that
+      a process listing shows. The value then stays in the shell variable `v` until `unset v` or the end of the shell. `$(...)` removes every `\n` at the end of the output, not only one, and no `\r`; the `\n` that `printf` adds lets `run`
+      remove one `\n` or `\r\n` as it does for a direct pipe. Under `set -x` the shell prints the assignment and the words of `printf`, value included, to standard error. Assign without `local` or `export` before `v`: with either of them
+      the shell reports the status of that builtin, and the exit code of the vault command is lost.
     - Use `--secret` for a value that the repository keeps encrypted, and for a program that reads standard input. Use `--value-stdin` for a value that a password vault keeps, so no encrypted copy of it is needed.
     - The program gets no other variable than `HOME`, `USER`, `LOGNAME`, the absolute directories of `PATH`, `SHELL`,
       `LANG`, `LC_ALL`, `LC_CTYPE`, `TERM`, `COLORTERM`, `TMPDIR`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`,
