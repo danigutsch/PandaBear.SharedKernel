@@ -5,7 +5,7 @@ using SharedKernel.Workstation;
 namespace SharedKernel.Secrets;
 
 /// <summary>
-/// Judges whether a file may receive a decrypted value. On Unix only root or the running account may be able to change the file, and to exchange it or a link
+/// Judges whether a file may receive a secret value. On Unix only root or the running account may be able to change the file, and to exchange it or a link
 /// that leads to it. The check is by path at one moment, so it is made again directly before the start.
 /// </summary>
 internal static class RunProgram
@@ -13,7 +13,7 @@ internal static class RunProgram
     private const int MaxLinks = 40;
     private const string NotRegular = "The program is not a regular file.";
     private const string Missing = "The program does not exist.";
-    private const string Use = "The program receives a decrypted value";
+    private const string Use = "The program receives a secret value";
 
     /// <summary>Returns why the program is not started, with the exit code for it, or <see langword="null"/>. Links are followed.</summary>
     /// <exception cref="IOException">The status of the file cannot be read.</exception>

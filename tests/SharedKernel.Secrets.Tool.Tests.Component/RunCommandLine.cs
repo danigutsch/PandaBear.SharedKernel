@@ -10,6 +10,10 @@ internal static class RunCommandLine
     public static async Task<ToolRun> Run(SecretsToolScenario repository, IToolRunner runner, params string[] words) =>
         await SecretsToolHarness.Run(repository.Root, runner, SecretsToolHarness.ResolveAll, standardInput: null, variables: null, ["run", .. Options, .. words]);
 
+    /// <summary>Runs <c>run --value-stdin</c> with one variable and further words from a directory without a creation rule, on a host without sops.</summary>
+    public static async Task<ToolRun> RunWithInput(SecretsToolScenario repository, IToolRunner runner, RecordedInput input, params string[] words) =>
+        await SecretsToolHarness.RunWithInput(repository.Root, runner, input, isInputTerminal: false, variables: null, ["run", "--value-stdin", "--variable", "CLIENT_KEY", .. words]);
+
     /// <summary>Writes a program and returns its path.</summary>
     public static string Program(SecretsToolScenario repository) => Script(repository, "client", "exit 0");
 

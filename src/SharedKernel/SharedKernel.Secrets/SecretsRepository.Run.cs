@@ -4,8 +4,8 @@ namespace SharedKernel.Secrets;
 public sealed partial class SecretsRepository
 {
     /// <summary>
-    /// Decrypts one value and starts a program that receives it in its environment, with the terminal of the caller. The file must have exactly
-    /// the recipients of its creation rule. The program gets no other variable of the host than the settings name.
+    /// Decrypts one value, or reads it from <see cref="RunSettings.OpenValue"/>, and starts a program that receives it in its environment, with the
+    /// terminal of the caller. An encrypted file must have exactly the recipients of its creation rule. The program gets no other variable of the host than the settings name.
     /// </summary>
     /// <param name="settings">The value, the program and its environment.</param>
     /// <param name="error">Receives a refusal or failure, which never holds the value.</param>

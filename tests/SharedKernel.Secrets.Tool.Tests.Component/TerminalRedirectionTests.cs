@@ -62,4 +62,30 @@ public sealed class TerminalRedirectionTests
         }
         output.ShouldNotContain(example, StringComparison.Ordinal);
     }
+
+    [Fact(SkipUnless = nameof(Available), Skip = UnavailableReason)]
+    public async Task A_value_is_not_read_from_a_terminal_when_only_the_output_is_redirected()
+    {
+        // Arrange
+        using var root = MemoryRoot.Create();
+        var environment = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["SHELL"] = "/bin/sh",
+            ["HOME"] = root.Path,
+            ["TMPDIR"] = root.Path,
+            ["DOTNET_RUNNER"] = RealPrograms.Find("dotnet")!,
+            ["CLI_DLL"] = Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool.dll"),
+        };
+        const string command = "exec >\"$HOME/output\" 2>\"$HOME/error\"; test -t 0 && exec \"$DOTNET_RUNNER\" \"$CLI_DLL\" run --value-stdin --variable CLIENT_KEY -- /bin/sh";
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        // Act
+        using var result = await new SystemToolRunner().Run(new ToolRequest("/usr/bin/script", ["-qec", command, "/dev/null"], environment), timeout.Token);
+
+        // Assert
+        result.ExitCode.ShouldBe(RunExitCodes.NotStarted);
+        var error = await File.ReadAllTextAsync(Path.Combine(root.Path, "error"), TestContext.Current.CancellationToken);
+        error.ShouldContain("standard input is a terminal", StringComparison.Ordinal);
+    }
 }

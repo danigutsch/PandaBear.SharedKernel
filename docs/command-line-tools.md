@@ -397,7 +397,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
   Enterprise Server tokens `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, through
   `SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens`. `umami-retention` starts no child process and
   reads its connection string from a file or from `UMAMI_RETENTION_CONNECTION_STRING`, which container schedulers set from their secrets.
-  `dotnet secrets run` sets one variable for a program that accepts its credential in no other way, and passes on only listed variables.
+  `dotnet secrets run` sets one variable for a program that accepts its credential in no other way, and passes on only listed variables. It takes the
+  value from an encrypted file, or from a password vault through standard input with `--value-stdin`.
 - Do not use `SecureString` ([DE0001](https://github.com/dotnet/platform-compat/blob/master/docs/DE0001.md)).
   Keep secret bytes in arrays you own and clear them with
   [`CryptographicOperations.ZeroMemory`](https://learn.microsoft.com/dotnet/api/system.security.cryptography.cryptographicoperations.zeromemory).

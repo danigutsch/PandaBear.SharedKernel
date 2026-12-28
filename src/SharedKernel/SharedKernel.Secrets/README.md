@@ -124,13 +124,13 @@ runner:
 
 - the program path is absolute and arguments go one by one, without a shell;
 - plaintext, ciphertext, and documents go on standard input and come back on standard output, never in an argument. `SecretsRepository.Run` alone hands a
-  decrypted value to a program, in the variables of its environment that the settings name; a `ToolRequest` that carries `AGE-SECRET-KEY-` or `AGE-PLUGIN-` text in an argument or environment value is refused;
+  secret value, decrypted or read from the stream of `RunSettings.OpenValue`, to a program, in the variables of its environment that the settings name; a `ToolRequest` that carries `AGE-SECRET-KEY-` or `AGE-PLUGIN-` text in an argument or environment value is refused;
 - the child inherits **no** environment: it gets `LC_ALL=C` and the variables of the request, except a forge token (`GH_TOKEN`,
   `GITHUB_TOKEN`, `FORGEJO_TOKEN`, and the GitHub Enterprise tokens), which `ProcessEnvironment.RemoveForgeTokens` removes even when a
   request names it;
 - standard output is limited to 16 MiB and standard error to 64 KiB (more ends the process), a run has a two-minute limit, and
   `ProcessTree` ends the whole process tree on a failure or cancellation;
-- `RunAttached` runs a child on the caller's terminal with no time limit and without forcing `LC_ALL`, for the editor and for `Run`. A cancellation ends it at once, or, with `ToolRequest.EndsGracefully`, sends
+- `RunAttached` runs a child on the caller's terminal with no time limit and without forcing `LC_ALL`, for the editor and for `Run`. With `ToolRequest.HasEndedInput`, which `Run` sets for a value from a stream, the child's standard input has already ended. A cancellation ends it at once, or, with `ToolRequest.EndsGracefully`, sends
   a termination signal and ends the process tree after `AttachedGracePeriod` (10 seconds). SIGHUP counts as such a cancellation, and SIGINT and SIGQUIT, which the terminal delivers to the child itself, only start the grace period. A child that detached itself from the tree keeps running, with the environment it got;
 - nothing is logged. `ToolResult.Describe` is the failure line the providers use: the tool name, the exit code, and the first
   error line, cleaned of control characters and cut at 200 characters.

@@ -155,7 +155,7 @@ public sealed class SystemToolRunner : IToolRunner
     /// The child gets the variables of the request and nothing else, except a forge token, which never reaches it; unlike
     /// <see cref="Run"/>, <c>LC_ALL</c> is not set, so an editor shows text in the locale the request gives it. A cancellation of a request that
     /// <see cref="ToolRequest.EndsGracefully"/> sends SIGTERM to the child, and so does SIGHUP to this process. After SIGINT or SIGQUIT nothing is sent, because
-    /// the terminal delivers these signals to the child too. A child that is still there after <see cref="AttachedGracePeriod"/> is killed with its process tree.
+    /// the terminal delivers these signals to the child too. With <see cref="ToolRequest.HasEndedInput"/> the child reads the end of an empty input. A child that is still there after <see cref="AttachedGracePeriod"/> is killed with its process tree.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The request has standard input.</exception>
@@ -168,7 +168,7 @@ public sealed class SystemToolRunner : IToolRunner
             throw new ArgumentException("An attached process reads the caller's standard input; the request cannot carry any.", nameof(request));
         }
 
-        ProcessStartInfo startInfo = new(request.Executable) { UseShellExecute = false };
+        ProcessStartInfo startInfo = new(request.Executable) { UseShellExecute = false, RedirectStandardInput = request.HasEndedInput };
         if (request.WorkingDirectory is not null)
         {
             startInfo.WorkingDirectory = request.WorkingDirectory;
@@ -189,6 +189,11 @@ public sealed class SystemToolRunner : IToolRunner
 
         using AttachedSignals signals = new(request.EndsGracefully, cancellationToken);
         using var process = ProcessTree.Start(startInfo);
+        if (request.HasEndedInput)
+        {
+            process.StandardInput.Close();
+        }
+
         try
         {
             await process.WaitForExitAsync(signals.Token).ConfigureAwait(false);

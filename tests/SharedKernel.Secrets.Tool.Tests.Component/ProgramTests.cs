@@ -32,7 +32,7 @@ public sealed class ProgramTests
     public void Only_a_run_gets_time_to_end_its_program(string command, int seconds)
     {
         // Arrange
-        SecretsEnvironment environment = new(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false);
+        SecretsEnvironment environment = new(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
 
         // Act
         var configuration = Program.Configuration(SecretsCommandLine.Create(environment).Parse([command]));

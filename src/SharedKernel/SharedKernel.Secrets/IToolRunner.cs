@@ -11,7 +11,8 @@ public interface IToolRunner
 
     /// <summary>
     /// Runs the request with the caller's standard input, output, and error, such as a terminal, so a person can work with
-    /// the child, and waits for it to exit without a time limit. Nothing the child prints passes through the caller.
+    /// the child, and waits for it to exit without a time limit. With <see cref="ToolRequest.HasEndedInput"/> its standard input has already ended.
+    /// Nothing the child prints passes through the caller.
     /// </summary>
     /// <param name="request">The program, arguments, and environment. Its standard input must be empty.</param>
     /// <param name="cancellationToken">

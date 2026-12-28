@@ -3,11 +3,17 @@ namespace SharedKernel.Secrets;
 /// <summary>Which program <see cref="SecretsRepository.Run"/> starts, and which value it gets.</summary>
 public sealed record RunSettings
 {
-    /// <summary>Gets the value to decrypt, as <c>file#key.path</c>.</summary>
-    public required string Secret { get; init; }
+    /// <summary>Gets the value to decrypt, as <c>file#key.path</c>. Set this or <see cref="OpenValue"/>, never both.</summary>
+    public string? Secret { get; init; }
 
-    /// <summary>Gets the absolute path of an identity file that can decrypt the data key.</summary>
-    public required string IdentityPath { get; init; }
+    /// <summary>Gets the absolute path of an identity file that can decrypt the data key. <see cref="Secret"/> needs it, and it is refused with <see cref="OpenValue"/>.</summary>
+    public string? IdentityPath { get; init; }
+
+    /// <summary>
+    /// Gets the function that opens the plain value, such as standard input. It is called once, after the names and the program were checked. One line
+    /// end after the value is removed. The program gets a standard input that has already ended, so it cannot read the stream.
+    /// </summary>
+    public Func<Stream>? OpenValue { get; init; }
 
     /// <summary>Gets the names of the variables that receive the value.</summary>
     public required IReadOnlyList<string> VariableNames { get; init; }
@@ -18,6 +24,7 @@ public sealed record RunSettings
     /// <summary>
     /// Gets the absolute root, neither empty nor relative, whose <see cref="SecretsConfigurationFile.RelativePath"/> holds the creation rules, or <see langword="null"/> for the
     /// root of the encrypted files. With one root, whoever can change the encrypted file can also change the rule that it is checked against.
+    /// It is refused with <see cref="OpenValue"/>.
     /// </summary>
     public string? RulesRoot { get; init; }
 

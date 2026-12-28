@@ -6,7 +6,7 @@ namespace SharedKernel.Secrets;
 /// </summary>
 public static class RunExitCodes
 {
-    /// <summary>The program was not started, because the request was refused or the value could not be decrypted.</summary>
+    /// <summary>The program was not started, because the request was refused or the value could not be read or decrypted.</summary>
     public const int NotStarted = 125;
 
     /// <summary>The program was found but cannot be started.</summary>
