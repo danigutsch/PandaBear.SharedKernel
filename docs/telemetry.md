@@ -288,6 +288,7 @@ below for every event.
 | `SharedKernel.Mediator.EntityFrameworkCore` | 2000-2099 |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2100-2199 |
 | `SharedKernel.Scheduling` | 3000-3099 |
+| `SharedKernel.ChangeSignals` | 3100-3199 |
 | `SharedKernel.AspNetCore` | 4000-4099 |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4200-4299 |
 | `SharedKernel.AspNetCore.Authentication.Bff` | 4300-4399 |
@@ -316,6 +317,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2103 | `MessageHandlingDeferred` | Information | `ConsumerName`, `MessageId`, `ErrorType`, `Attempt`, `NextAttemptAt`; no exception is attached |
 | `SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore` | 2104 | `MessagePublishFailed` | Warning | `ContextName`, `MessageId`, `Attempt`, `ErrorType`; the exception is attached only with `StorePublishExceptionMessage` |
 | `SharedKernel.Scheduling` | 3001 | `PollingCycleFailed` | Error | `ServiceName`, `ErrorType` |
+| `SharedKernel.ChangeSignals` | 3101 | `ChangeSignalHandlerFailed` | Error | `ErrorType`; the exception is attached |
 | `SharedKernel.AspNetCore` | 4001 | `UnhandledException` | Error | `ErrorType`, `RouteTemplate`, `StatusCode`, `TraceId` |
 | `SharedKernel.AspNetCore` | 4004 | `UnsafeRedirectTargetIgnored` | Warning | none |
 | `SharedKernel.AspNetCore.WebAnalytics` | 4201 | `PageViewSendRejected` | Warning | `Target`, `StatusCode` |

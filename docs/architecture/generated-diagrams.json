@@ -25,6 +25,7 @@
             "SharedKernel.Branding*",
             "SharedKernel.BuildingBlocks",
             "SharedKernel.Caching",
+            "SharedKernel.ChangeSignals*",
             "SharedKernel.CodeAnalysis",
             "SharedKernel.CommandLine*",
             "SharedKernel.ConfigurationFiles",

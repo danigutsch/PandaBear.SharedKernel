@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.ChangeSignals</PackageId>
+        <Description>Change signals for live user interfaces and workers: subscribe to a channel and an optional key, and learn that data changed or that notices may have been missed.</Description>
+        <RootNamespace>SharedKernel.ChangeSignals</RootNamespace>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>change-signals;notifications;live-updates;pub-sub;shared-kernel;dotnet</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>
