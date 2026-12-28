@@ -21,7 +21,7 @@ public sealed class PublishCommandTests
         await repository.Commit("a.txt", "a\n", "feat: add a", ct);
 
         // Act
-        var result = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -46,7 +46,7 @@ public sealed class PublishCommandTests
         await repository.Commit("b.txt", "b\n", "feat: add b", ct);
 
         // Act
-        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", baseText.Trim(), "--head", "HEAD", "--force");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repository", "o/r", "--branch", "feature/a", "--base", baseText.Trim(), "--head", "HEAD", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -77,7 +77,7 @@ public sealed class PublishCommandTests
         await repository.RunGit(["merge", "--no-ff", "side", "-m", "merge"], ct);
 
         // Act
-        var result = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD", "--force");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -100,7 +100,7 @@ public sealed class PublishCommandTests
         await repository.Commit("b.txt", "b\n", "feat: add b", ct);
 
         // Act
-        var result = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD", "--force");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -123,7 +123,7 @@ public sealed class PublishCommandTests
         await repository.Commit("a.txt", "a\n", "feat: add a", ct);
 
         // Act
-        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~2", "--head", "HEAD");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -148,7 +148,7 @@ public sealed class PublishCommandTests
         var id = await repository.RunGit(["rev-parse", "HEAD"], ct);
 
         // Act
-        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -171,7 +171,7 @@ public sealed class PublishCommandTests
         await repository.Commit(".github/workflows/ci.yml", "on: push\n", "ci: add a workflow", ct);
 
         // Act
-        var result = await tool.Run("publish", "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
+        var result = await tool.Run("publish", "--directory", tool.Credentials, "--repository", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -194,8 +194,8 @@ public sealed class PublishCommandTests
         tool.Install();
 
         // Act
-        var empty = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD", "--force");
-        var bad = await tool.Run("publish", "--repo", "o/r", "--branch", "a..b", "--base", "HEAD", "--head", "HEAD", "--force");
+        var empty = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD", "--force");
+        var bad = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "a..b", "--base", "HEAD", "--head", "HEAD", "--force");
 
         // Assert
         empty.ExitCode.ShouldBe(0);
