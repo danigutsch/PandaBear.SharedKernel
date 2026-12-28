@@ -168,12 +168,12 @@ public sealed class LanRouteStepTests
     }
 
     [LinuxTheory]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.99.0.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"9","suppress_prefixlen":0}""")]
-    [InlineData("""{"priority":5000,"src":"10.1.0.0","srclen":16,"dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"fwmark":"0x1","table":"main","suppress_prefixlen":0}""")]
-    [InlineData("""{"priority":5000,"not":null,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":8}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.99.0.0","dstlen":24,"table":"main","suppress_prefixlen":23}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"9","suppress_prefixlen":23}""")]
+    [InlineData("""{"priority":5000,"src":"10.1.0.0","srclen":16,"dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":23}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"fwmark":"0x1","table":"main","suppress_prefixlen":23}""")]
+    [InlineData("""{"priority":5000,"not":null,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":23}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":"$(id)"}""")]
     [InlineData($"{LanRouteHost.Active},{LanRouteHost.Active}")]
     public async Task Another_active_rule_at_the_priority_is_never_overwritten(string rules)
     {
@@ -191,12 +191,12 @@ public sealed class LanRouteStepTests
     }
 
     [LinuxTheory]
-    [InlineData($"priority 5000 to {Other} suppress_prefixlength 0 table 254")]
+    [InlineData($"priority 5000 to {Other} suppress_prefixlength 23 table 254")]
     [InlineData($"priority 5000 to {Other} table 254")]
-    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 0 table 9")]
-    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 8 table 254")]
-    [InlineData($"priority 5000 not to {LanRouteHost.Prefix} suppress_prefixlength 0 table 254")]
-    [InlineData($"from 10.1.0.0/16 priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 0 table 254")]
+    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 23 table 9")]
+    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength $(id) table 254")]
+    [InlineData($"priority 5000 not to {LanRouteHost.Prefix} suppress_prefixlength 23 table 254")]
+    [InlineData($"from 10.1.0.0/16 priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 23 table 254")]
     [InlineData($"{LanRouteHost.Saved}, {LanRouteHost.Saved}")]
     public async Task Another_saved_rule_at_the_priority_is_never_overwritten(string rules)
     {
@@ -287,12 +287,38 @@ public sealed class LanRouteStepTests
         observation.ShouldBeSatisfied();
     }
 
-    [LinuxFact]
-    public async Task A_saved_rule_without_the_limit_blocks_with_the_commands_that_remove_it()
+    [LinuxTheory]
+    [InlineData("10.0.0.0/8", "10.20.30.7", 7)]
+    [InlineData("10.20.0.0/16", "10.20.30.7", 15)]
+    [InlineData("192.168.7.4/30", "192.168.7.5", 29)]
+    public async Task The_rule_skips_every_route_that_is_wider_than_the_prefix(string network, string address, int limit)
     {
         // Arrange
         using LanRouteScenario host = new();
-        host.Host.SavedRules = LanRouteHost.SavedWithoutLimit;
+        host.Deliver(network);
+        host.Host.Address = address;
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.Runner.Runs.First(static run => run.FileName == "/usr/bin/sudo").Arguments[^1].ShouldBe($"priority 5000 to {network} table 254 suppress_prefixlength {limit}");
+        observation.ShouldBeSatisfied();
+    }
+
+    [LinuxTheory]
+    [InlineData("table 254")]
+    [InlineData("suppress_prefixlength 0 table 254")]
+    [InlineData("table 254 suppress_prefixlength 0")]
+    [InlineData("suppress_prefixlength 22 table 254")]
+    [InlineData("suppress_prefixlength 24 table 254")]
+    public async Task A_saved_rule_with_another_limit_blocks_with_the_commands_that_remove_it(string end)
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+        host.Host.SavedRules = $"priority 5000 to {LanRouteHost.Prefix} {end}";
         host.Host.Rules = LanRouteHost.ActiveWithoutLimit;
 
         // Act
@@ -301,21 +327,24 @@ public sealed class LanRouteStepTests
         // Assert
         report.IsBlocked.ShouldBeTrue();
         report.Steps[0].Observed.Reason.ShouldBe(
-            "The connection of wlan0 stores the routing rule with the priority 5000 without suppress_prefixlength 0, so on another network it sends the traffic for the prefix to the gateway there. "
-            + $"Remove it with sudo nmcli connection modify uuid {LanRouteHost.Profile} -ipv4.routing-rules \"priority 5000 to <prefix> table 254\" and sudo nmcli device reapply wlan0, and run the command again.");
+            "The connection of wlan0 stores the routing rule with the priority 5000 without the suppress_prefixlength that the command sets, so it can send the traffic for the prefix to the gateway of another network. "
+            + $"Remove it with sudo nmcli connection modify uuid {LanRouteHost.Profile} -ipv4.routing-rules \"priority 5000 to <prefix> {end}\" and sudo nmcli device reapply wlan0, and run the command again.");
         host.Host.Changes.ShouldBeEmpty();
     }
 
     [LinuxTheory]
-    [InlineData("on the local network")]
-    [InlineData("on another network")]
-    [InlineData("without the overlay")]
-    [InlineData("without NetworkManager")]
-    public async Task An_active_rule_without_the_limit_blocks_on_every_network(string state)
+    [InlineData("on the local network", null)]
+    [InlineData("on the local network", 0)]
+    [InlineData("on the local network", 24)]
+    [InlineData("on another network", null)]
+    [InlineData("on another network", 0)]
+    [InlineData("without the overlay", null)]
+    [InlineData("without NetworkManager", null)]
+    public async Task An_active_rule_with_another_limit_blocks_on_every_network(string state, int? limit)
     {
         // Arrange
         using LanRouteScenario host = new();
-        host.Host.Rules = LanRouteHost.ActiveWithoutLimit;
+        host.Host.Rules = limit is null ? LanRouteHost.ActiveWithoutLimit : LanRouteHost.Active.Replace(":23}", $":{limit}}}", StringComparison.Ordinal);
         host.Host.LinkRoutes = state == "on another network" ? "[]" : host.Host.LinkRoutes;
         host.Host.OverlayRule = state == "without the overlay" ? string.Empty : host.Host.OverlayRule;
         host.Host.Connections = state == "without NetworkManager" ? new ProcessOutput(8, string.Empty) : host.Host.Connections;
@@ -326,10 +355,25 @@ public sealed class LanRouteStepTests
         // Assert
         report.IsBlocked.ShouldBeTrue();
         report.Steps[0].Observed.Reason.ShouldBe(
-            "The host has the routing rule with the priority 5000 without suppress_prefixlength 0, so on another network it sends the traffic for the prefix to the gateway there. "
+            "The host has the routing rule with the priority 5000 without the suppress_prefixlength that the command sets, so it can send the traffic for the prefix to the gateway of another network. "
             + "Find its connection with nmcli -g ipv4.routing-rules connection show uuid <uuid>, remove it with sudo nmcli connection modify uuid <uuid> -ipv4.routing-rules "
-            + "\"priority 5000 to <prefix> table 254\" and sudo nmcli device reapply <interface>, and run the command again.");
+            + $"\"priority 5000 to <prefix> table 254{(limit is null ? string.Empty : $" suppress_prefixlength {limit}")}\" and sudo nmcli device reapply <interface>, and run the command again.");
         host.Host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_prefix_that_is_delivered_after_the_plan_is_the_one_that_is_saved()
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+        host.Deliver("10.20.0.0/16");
+
+        // Act
+        var report = await StepRun.ApplyAfter(host.Step(), () => host.Deliver(LanRouteHost.Prefix));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.Host.SavedRules.ShouldBe(LanRouteHost.Saved);
     }
 
     [LinuxTheory]
@@ -406,7 +450,7 @@ public sealed class LanRouteStepTests
         var report = await StepRun.Apply(host.Step());
 
         // Assert
-        report.Failure().ShouldBe("error: nmcli connection modify failed with exit code 2. Error: failed to modify: 'priority 5000 to <prefix> table 254 suppress_prefixlength 0' is not allowed");
+        report.Failure().ShouldBe("error: nmcli connection modify failed with exit code 2. Error: failed to modify: 'priority 5000 to <prefix> table 254 suppress_prefixlength 23' is not allowed");
     }
 
     [LinuxTheory]

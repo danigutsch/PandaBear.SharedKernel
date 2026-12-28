@@ -29,7 +29,9 @@ internal static class PathHomeDescent
     private static HomeLocation? Descend(HomeDescent descent, Func<string, bool> tryCreate)
     {
         var path = descent.Target.ResolveUnder(descent.Home);
-        var current = descent.Home;
+
+        // WHY: The status of a link with a separator after it is the one of its directory.
+        var current = HomeDescent.Normalize(descent.Home);
         Require(descent, current);
         foreach (var name in descent.Directories)
         {

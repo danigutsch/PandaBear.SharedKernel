@@ -259,14 +259,19 @@ public sealed class HomeFilesSafetyTests
         find.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Symbolic links are not followed in repository paths.");
     }
 
-    [SymbolicLinkFact]
-    public void Without_open_directories_a_home_directory_that_is_a_link_is_refused()
+    [UnixTheory]
+    [UnsupportedOSPlatform("windows")]
+    [InlineData("")]
+    [InlineData("/")]
+    [InlineData("//")]
+    [InlineData("/.")]
+    public void Without_open_directories_a_home_directory_that_is_a_link_is_refused(string end)
     {
         // Arrange
         using HomeScenario home = new();
         var link = home.PathOf("link");
         Directory.CreateSymbolicLink(link, home.Home);
-        HomeDescent descent = new(link, RepositoryPath.Parse("target"), AllowsGroupWrite: true);
+        HomeDescent descent = new(link + end, RepositoryPath.Parse("target"), AllowsGroupWrite: true);
         Action find = () => PathHomeDescent.Find(descent)?.Dispose();
 
         // Act, Assert

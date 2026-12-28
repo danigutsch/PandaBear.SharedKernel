@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
@@ -8,7 +9,7 @@ namespace SharedKernel.Workstation;
 /// <param name="prefix">The local network.</param>
 /// <param name="device">The interface of the link.</param>
 /// <param name="profile">The UUID of the connection.</param>
-internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix prefix, string device, string profile)
+internal sealed partial class LanConnection(LanRouteDeclaration declaration, LanPrefix prefix, string device, string profile)
 {
     /// <summary>The path of <c>nmcli</c>.</summary>
     public const string Program = "/usr/bin/nmcli";
@@ -16,8 +17,7 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
     private const int NotRunning = 8;
     private const string Rules = "ipv4.routing-rules";
 
-    // WHY: The connection can serve other networks too. There only the default route of the main table matches the prefix, and the limit skips it.
-    private const string Limit = "suppress_prefixlength 0";
+    private const string Limit = "suppress_prefixlength";
 
     // WHY: NetworkManager stores the main table by its number.
     private const string MainTable = "table 254";
@@ -91,22 +91,20 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
         }
 
         // WHY: NetworkManager prints the limit before the table, and older versions print it after the table.
-        return (own is [["priority", _, "to", var to, .. var rest]] && to == prefix.Text ? string.Join(' ', rest) : null) switch
-        {
-            $"{Limit} {MainTable}" or $"{MainTable} {Limit}" => true,
-            MainTable => throw new InvalidOperationException(
-                $"The connection of {device} stores the routing rule with the priority {_priority} without {Limit}, so on another network it sends the traffic for the prefix to the gateway there. "
-                + $"Remove it with {RemovalOfUnlimited(declaration, profile, device)}, and run the command again."),
-            _ => throw new InvalidOperationException(
-                $"The connection of {device} stores another routing rule with the priority {_priority}, which was kept. Remove it, or declare another priority."),
-        };
+        var end = own is [["priority", _, "to", var to, .. var rest]] && to == prefix.Text ? string.Join(' ', rest) : string.Empty;
+        return end == $"{Limit} {prefix.Suppressed} {MainTable}" || end == $"{MainTable} {Limit} {prefix.Suppressed}"
+            ? true
+            : throw new InvalidOperationException(MainTableRule().IsMatch(end)
+                ? $"The connection of {device} stores {AnotherLimit(declaration)}Remove it with {Removal(declaration, end, profile, device)}, and run the command again."
+                : $"The connection of {device} stores another routing rule with the priority {_priority}, which was kept. Remove it, or declare another priority.");
     }
 
-    /// <summary>Creates the error for a rule of the kernel without the limit, whose connection is not known.</summary>
+    /// <summary>Creates the error for a rule of the kernel with another limit or none, whose connection is not known.</summary>
     /// <param name="declaration">The priority of the rule.</param>
-    public static InvalidOperationException ActiveWithoutLimit(LanRouteDeclaration declaration) => new(
-        $"The host has the routing rule with the priority {declaration.Priority} without {Limit}, so on another network it sends the traffic for the prefix to the gateway there. "
-        + $"Find its connection with nmcli -g {Rules} connection show uuid <uuid>, remove it with {RemovalOfUnlimited(declaration, "<uuid>", "<interface>")}, and run the command again.");
+    /// <param name="limit">The limit of the rule, or <see langword="null"/>.</param>
+    public static InvalidOperationException ActiveWithAnotherLimit(LanRouteDeclaration declaration, int? limit) => new(
+        $"The host has {AnotherLimit(declaration)}Find its connection with nmcli -g {Rules} connection show uuid <uuid>, remove it with "
+        + $"{Removal(declaration, limit is null ? MainTable : $"{MainTable} {Limit} {limit}", "<uuid>", "<interface>")}, and run the command again.");
 
     /// <summary>Stores the rule in the connection.</summary>
     /// <param name="privileged">Runs <c>nmcli</c> as root.</param>
@@ -116,7 +114,7 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
         privileged,
         "nmcli connection modify",
         Program,
-        ["connection", "modify", "uuid", profile, "+" + Rules, $"priority {_priority} to {prefix.Text} {MainTable} {Limit}"],
+        ["connection", "modify", "uuid", profile, "+" + Rules, $"priority {_priority} to {prefix.Text} {MainTable} {Limit} {prefix.Suppressed}"],
         cancellationToken).ConfigureAwait(false);
 
     /// <summary>Puts the stored rules of the connection into the kernel without ending the connection.</summary>
@@ -126,8 +124,14 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
     public async Task Reapply(IProcessRunner privileged, CancellationToken cancellationToken) => await prefix.Run(
         privileged, "nmcli device reapply", Program, ["device", "reapply", device], cancellationToken).ConfigureAwait(false);
 
-    private static string RemovalOfUnlimited(LanRouteDeclaration declaration, string profile, string device) =>
-        $"sudo nmcli connection modify uuid {profile} -{Rules} \"priority {declaration.Priority} to <prefix> {MainTable}\" and sudo nmcli device reapply {device}";
+    private static string AnotherLimit(LanRouteDeclaration declaration) =>
+        $"the routing rule with the priority {declaration.Priority} without the {Limit} that the command sets, so it can send the traffic for the prefix to the gateway of another network. ";
+
+    private static string Removal(LanRouteDeclaration declaration, string end, string profile, string device) =>
+        $"sudo nmcli connection modify uuid {profile} -{Rules} \"priority {declaration.Priority} to <prefix> {end}\" and sudo nmcli device reapply {device}";
+
+    [GeneratedRegex(@"\A(?:suppress_prefixlength [0-9]{1,3} )?table 254(?: suppress_prefixlength [0-9]{1,3})?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex MainTableRule();
 
     private bool HasPriority(string[] rule)
     {

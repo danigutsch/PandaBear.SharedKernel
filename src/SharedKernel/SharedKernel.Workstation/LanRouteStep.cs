@@ -60,30 +60,30 @@ public sealed class LanRouteStep : IConvergenceStep
     }).ConfigureAwait(false);
 
     /// <summary>Stores the rule and puts it into the kernel, then checks that both have it.</summary>
-    private async Task Apply(LanConnection connection, CancellationToken cancellationToken)
+    private async Task Apply(LanConnection planned, CancellationToken cancellationToken)
     {
         // WHY: Another run, another program, or a new network can change the host after the plan.
-        var before = await Find(cancellationToken).ConfigureAwait(false);
-        if (before.Connection?.Profile != connection.Profile || before.Connection?.Device != connection.Device)
+        var (current, isSaved, isActive) = await Find(cancellationToken).ConfigureAwait(false);
+        if (current is null || current.Profile != planned.Profile || current.Device != planned.Device)
         {
             throw new InvalidOperationException("The network changed meanwhile, and nothing was changed. Run the command again.");
         }
 
-        if (before is { IsSaved: true, IsActive: true })
+        if (isSaved && isActive)
         {
             return;
         }
 
-        if (!before.IsSaved)
+        if (!isSaved)
         {
-            await connection.Save(_privileged, cancellationToken).ConfigureAwait(false);
+            await current.Save(_privileged, cancellationToken).ConfigureAwait(false);
         }
 
-        await connection.Reapply(_privileged, cancellationToken).ConfigureAwait(false);
+        await current.Reapply(_privileged, cancellationToken).ConfigureAwait(false);
 
         // WHY: A host that left the local network meanwhile needs no change, which would hide that the rule was not checked.
         var after = await Find(cancellationToken).ConfigureAwait(false);
-        if (after is not { IsSaved: true, IsActive: true } || after.Connection?.Profile != connection.Profile)
+        if (after is not { IsSaved: true, IsActive: true } || after.Connection?.Profile != current.Profile)
         {
             throw new InvalidOperationException("NetworkManager did not keep the rule, or the network changed meanwhile. Run the command again.");
         }
@@ -107,8 +107,8 @@ public sealed class LanRouteStep : IConvergenceStep
         var rules = await routes.Rules(cancellationToken).ConfigureAwait(false);
         if (await Connection(prefix, routes, rules, cancellationToken).ConfigureAwait(false) is not { } connection)
         {
-            // WHY: The rule without its limit is a risk exactly on the networks where this host needs no rule.
-            routes.RefuseUnlimited(rules);
+            // WHY: The rule with another limit is a risk exactly on the networks where this host needs no rule.
+            routes.RefuseAnotherLimit(rules);
             return default;
         }
 

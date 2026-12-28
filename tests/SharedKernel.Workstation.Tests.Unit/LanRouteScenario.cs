@@ -43,6 +43,13 @@ internal sealed class LanRouteScenario : IDisposable
         File.SetUnixFileMode(file, HomeFileModes.OwnerOnly);
     }
 
+    /// <summary>Moves the host to a local network and delivers its prefix.</summary>
+    public void Deliver(string network)
+    {
+        Host.Network = network;
+        Write("lan/prefix", network);
+    }
+
     /// <summary>Removes a file below the root.</summary>
     public void Remove(string path) => File.Delete(Path.Join(_root.Path, path));
 

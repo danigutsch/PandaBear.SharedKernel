@@ -65,10 +65,10 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
 
     /// <summary>Reports whether the kernel has the rule.</summary>
     /// <param name="rules">The routing rules.</param>
-    /// <exception cref="InvalidOperationException">Another rule has the priority, the rule has no limit, or the overlay network comes first.</exception>
+    /// <exception cref="InvalidOperationException">Another rule has the priority, the rule has another limit, or the overlay network comes first.</exception>
     public bool IsActive(JsonElement[] rules)
     {
-        RefuseUnlimited(rules);
+        RefuseAnotherLimit(rules);
         JsonElement[] own = [.. rules.Where(rule => Priority(rule) == declaration.Priority)];
         if (own.Length > 1 || !own.All(IsOwn))
         {
@@ -81,14 +81,22 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
                 $"The table {_overlayTable} has a routing rule that comes before the priority {declaration.Priority}. Declare a lower priority.");
     }
 
-    /// <summary>Refuses the rule without its limit, which is a risk on every other network that its connection serves.</summary>
+    /// <summary>Refuses the rule with another limit or none, which is a risk on every other network that its connection serves.</summary>
     /// <param name="rules">The routing rules.</param>
-    /// <exception cref="InvalidOperationException">The kernel has the rule without its limit.</exception>
-    public void RefuseUnlimited(JsonElement[] rules)
+    /// <exception cref="InvalidOperationException">The kernel has such a rule.</exception>
+    public void RefuseAnotherLimit(JsonElement[] rules)
     {
-        if (rules.Any(rule => Priority(rule) == declaration.Priority && IsForPrefix(rule) && !rule.TryGetProperty(Limit, out _)))
+        foreach (var rule in rules.Where(rule => Priority(rule) == declaration.Priority && IsForPrefix(rule) && !IsOwn(rule)))
         {
-            throw LanConnection.ActiveWithoutLimit(declaration);
+            if (!rule.TryGetProperty(Limit, out var value))
+            {
+                throw LanConnection.ActiveWithAnotherLimit(declaration, null);
+            }
+
+            if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var limit))
+            {
+                throw LanConnection.ActiveWithAnotherLimit(declaration, limit);
+            }
         }
     }
 
@@ -104,7 +112,7 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
 
     private bool SelectsOverlay(JsonElement rule) => Text(rule, "table") == _overlayTable;
 
-    private bool IsOwn(JsonElement rule) => IsForPrefix(rule) && Text(rule, Limit) == "0";
+    private bool IsOwn(JsonElement rule) => IsForPrefix(rule) && Text(rule, Limit) == prefix.Suppressed.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>Reports whether a rule selects the main table for the prefix and for nothing else.</summary>
     private bool IsForPrefix(JsonElement rule) =>

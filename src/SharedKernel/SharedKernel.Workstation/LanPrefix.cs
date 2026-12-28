@@ -9,6 +9,10 @@ namespace SharedKernel.Workstation;
 /// <param name="Range">The network.</param>
 internal sealed record LanPrefix(string Text, Ipv4Range Range)
 {
+    /// <summary>Gets the length of the longest routes that the rule skips.</summary>
+    // WHY: The connection can serve other networks too. A route there that is wider than the prefix, such as the default route, must not take its traffic.
+    public int Suppressed => Range.Prefix - 1;
+
     /// <summary>Reads the prefix from the content of its file.</summary>
     /// <param name="content">The content.</param>
     /// <param name="file">The name of the file, for the message.</param>
