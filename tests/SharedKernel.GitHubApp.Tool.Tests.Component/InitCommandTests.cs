@@ -16,7 +16,7 @@ public sealed class InitCommandTests
         var key = tool.WriteKey();
 
         // Act
-        var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key);
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key);
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -34,7 +34,7 @@ public sealed class InitCommandTests
         var key = tool.WriteKey();
 
         // Act
-        var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force");
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -44,7 +44,7 @@ public sealed class InitCommandTests
         File.GetUnixFileMode(Path.Combine(tool.Credentials, "github-app.pem")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         File.GetUnixFileMode(Path.Combine(tool.Credentials, "github-app.json")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
         File.Exists(key).ShouldBeTrue();
-        var status = await tool.Run("status");
+        var status = await tool.Run("status", "--directory", tool.Credentials);
         status.ExitCode.ShouldBe(0);
     }
 
@@ -56,7 +56,7 @@ public sealed class InitCommandTests
         var key = tool.WriteKey();
 
         // Act
-        var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -73,7 +73,7 @@ public sealed class InitCommandTests
         var key = Path.Combine(tool.Credentials, "github-app.pem");
 
         // Act
-        var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force", "--move");
 
         // Assert
         result.ExitCode.ShouldBe(78);
@@ -89,7 +89,7 @@ public sealed class InitCommandTests
         await File.WriteAllTextAsync(key, "-----BEGIN PRIVATE KEY-----\nQUJDREVGRw==\n-----END PRIVATE KEY-----\n", TestContext.Current.CancellationToken);
 
         // Act
-        var result = await tool.Run("init", "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force");
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "11", "--installation-id", "22", "--private-key", key, "--force");
 
         // Assert
         result.ExitCode.ShouldBe(66);
@@ -110,7 +110,7 @@ public sealed class InitCommandTests
         var key = tool.WriteKey();
 
         // Act
-        var result = await tool.Run("init", "--app-id", id, "--installation-id", "22", "--private-key", key, "--force");
+        var result = await tool.Run("init", "--directory", tool.Credentials, "--app-id", id, "--installation-id", "22", "--private-key", key, "--force");
 
         // Assert
         result.ExitCode.ShouldNotBe(0);
@@ -126,8 +126,8 @@ public sealed class InitCommandTests
         var key = tool.WriteKey();
 
         // Act
-        var existing = await tool.Run("init", "--app-id", "1", "--installation-id", "2", "--private-key", key);
-        var missing = await tool.Run("init", "--app-id", "1", "--installation-id", "2", "--private-key", tool.InWork("none.pem"), "--force");
+        var existing = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "1", "--installation-id", "2", "--private-key", key);
+        var missing = await tool.Run("init", "--directory", tool.Credentials, "--app-id", "1", "--installation-id", "2", "--private-key", tool.InWork("none.pem"), "--force");
 
         // Assert
         existing.ExitCode.ShouldBe(78);
@@ -159,12 +159,12 @@ public sealed class InitCommandTests
     {
         // Arrange
         using var tool = new ToolHarness();
-        var missing = await tool.Run("status");
+        var missing = await tool.Run("status", "--directory", tool.Credentials);
         tool.Install();
         File.SetUnixFileMode(Path.Combine(tool.Credentials, "github-app.pem"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
 
         // Act
-        var wide = await tool.Run("status");
+        var wide = await tool.Run("status", "--directory", tool.Credentials);
 
         // Assert
         missing.ExitCode.ShouldBe(1);

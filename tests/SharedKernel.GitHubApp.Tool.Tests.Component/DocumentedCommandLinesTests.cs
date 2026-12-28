@@ -26,4 +26,22 @@ public sealed class DocumentedCommandLinesTests
         commandLines.ShouldNotBeEmpty();
         failures.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Every_readme_command_line_that_needs_a_credential_names_its_place()
+    {
+        // Arrange
+        var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme())
+            .Where(static commandLine => DocumentedCommandLines.Arguments(commandLine)[0] is "init" or "status" or "token" or "publish" or "merge" or "verify-live")
+            .ToArray();
+
+        // Act
+        var unnamed = commandLines
+            .Where(static commandLine => !DocumentedCommandLines.Arguments(commandLine).Any(static argument => argument is "--directory" or "--token-file"))
+            .ToArray();
+
+        // Assert
+        commandLines.ShouldNotBeEmpty();
+        unnamed.ShouldBeEmpty();
+    }
 }

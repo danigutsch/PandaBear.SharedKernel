@@ -11,7 +11,7 @@ internal static class InitCommand
         var appId = new PositiveIdOption("--app-id", "The id of the GitHub App.");
         var installationId = new PositiveIdOption("--installation-id", "The id of the installation of the App.");
         var privateKey = new Option<string>("--private-key") { Description = "The .pem file that GitHub offered when the App's private key was generated.", HelpName = "pem", Required = true };
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: false);
         var move = new Option<bool>("--move") { Description = "Delete the source key file after the credentials are written." };
         var force = new Option<bool>("--force") { Description = "Write the files and replace existing ones. Without it, init only previews." };
         var command = new Command("init", "Validate the key and the ids, then store them in a 0700 directory as 0600 files. A preview unless --force is given.")

@@ -119,16 +119,6 @@ public sealed class CredentialFilesTests
     }
 
     [Fact]
-    public void Default_directory_is_below_the_home_directory()
-    {
-        // Act
-        var directory = CredentialFiles.DefaultDirectory("/home/u");
-
-        // Assert
-        directory.ShouldBe("/home/u/.secrets/agent-vm");
-    }
-
-    [Fact]
     public void Reading_a_key_file_returns_its_text()
     {
         // Arrange

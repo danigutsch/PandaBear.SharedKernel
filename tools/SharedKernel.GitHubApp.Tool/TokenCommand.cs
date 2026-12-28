@@ -8,7 +8,7 @@ internal static class TokenCommand
     /// <summary>Creates the command.</summary>
     public static Command Create(GitHubAppEnvironment environment)
     {
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: false);
         var permissions = new Option<string>("--permissions")
         {
             Description = "The permissions of the token, such as contents=write,pull_requests=write,metadata=read. The token carries only these. Required without --config.",

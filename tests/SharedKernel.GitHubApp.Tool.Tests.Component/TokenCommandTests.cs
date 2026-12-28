@@ -15,7 +15,7 @@ public sealed class TokenCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=write,metadata=read", "--repository", "r");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=write,metadata=read", "--repository", "r");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -34,7 +34,7 @@ public sealed class TokenCommandTests
         tool.GitHub.TokenBody = $$"""{"message":"bad {{FakeGitHub.Secret}}"}""";
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(77);
@@ -48,12 +48,12 @@ public sealed class TokenCommandTests
     {
         // Arrange
         using var tool = new ToolHarness();
-        var missing = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var missing = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
         tool.Install();
         await File.WriteAllTextAsync(Path.Combine(tool.Credentials, "github-app.pem"), "garbage", TestContext.Current.CancellationToken);
 
         // Act
-        var malformed = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var malformed = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         missing.ExitCode.ShouldBe(66);
@@ -72,7 +72,7 @@ public sealed class TokenCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(78);
@@ -87,7 +87,7 @@ public sealed class TokenCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--repository", "a", "--repository", "b");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--repository", "a", "--repository", "b");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -102,7 +102,7 @@ public sealed class TokenCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -119,7 +119,7 @@ public sealed class TokenCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run(["token", "--permissions", "contents=read", .. scope]);
+        var result = await tool.Run(["token", "--directory", tool.Credentials, "--permissions", "contents=read", .. scope]);
 
         // Assert
         result.ExitCode.ShouldBe(78);

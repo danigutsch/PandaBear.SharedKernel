@@ -39,15 +39,6 @@ public sealed partial class CredentialFiles
     /// <summary>Gets the path of the settings file.</summary>
     public string SettingsPath { get; }
 
-    /// <summary>Returns the directory that the tools use when none is named: <c>.secrets/agent-vm</c> below the home directory.</summary>
-    /// <param name="home">The home directory.</param>
-    /// <exception cref="ArgumentException"><paramref name="home"/> is <see langword="null"/>, empty, or white space.</exception>
-    public static string DefaultDirectory(string home)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(home);
-        return Path.Combine(home, ".secrets", "agent-vm");
-    }
-
     /// <summary>Reads a private key file, such as the one downloaded when the App was created, up to 16 KiB.</summary>
     /// <param name="path">The path of the PEM file.</param>
     /// <returns>The PEM text. Pass it to <see cref="Plan"/> or <see cref="Install"/>; never print it.</returns>
