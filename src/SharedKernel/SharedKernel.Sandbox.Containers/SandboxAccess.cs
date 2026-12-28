@@ -11,4 +11,10 @@ public enum SandboxAccess
     /// command reaches the internet, the local network, and every service of this machine that listens on more than loopback.
     /// </summary>
     Setup,
+
+    /// <summary>
+    /// No network, except for HTTPS connections to the hosts that the command names in <see cref="SandboxCommand.RestoreHosts"/>.
+    /// They go through a proxy that the sandbox owns. The home directory keeps its changes, as with <see cref="Setup"/>.
+    /// </summary>
+    Restore,
 }

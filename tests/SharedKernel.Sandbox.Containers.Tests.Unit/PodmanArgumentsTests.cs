@@ -26,6 +26,106 @@ public sealed class PodmanArgumentsTests
         arguments.ShouldContain("--volume=/data/home:/home/agent:rw");
     }
 
+    [Fact]
+    public void A_restore_command_has_only_the_loopback_with_one_port_to_its_proxy_and_keeps_its_home()
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = SandboxAccess.Restore, RestoreHosts = ["api.example.org"] };
+
+        // Act
+        var arguments = PodmanArguments.Run(command, "box", "/tmp/hosts", 40123);
+
+        // Assert
+        arguments.ShouldContain("--network=pasta:--splice-only,-T,40123");
+        arguments.ShouldContain("--volume=/data/home:/home/agent:rw");
+        string[] variables = ["--env=HTTPS_PROXY=http://127.0.0.1:40123", "--env=https_proxy=http://127.0.0.1:40123", "--env=HTTP_PROXY=http://127.0.0.1:40123", "--env=http_proxy=http://127.0.0.1:40123"];
+        variables.Except(arguments).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(SandboxAccess.Isolated)]
+    [InlineData(SandboxAccess.Setup)]
+    public void Only_a_restore_command_gets_the_variables_of_a_proxy(SandboxAccess access)
+    {
+        // Act
+        var arguments = PodmanArguments.Run(TestCommands.Valid with { Access = access }, "box", "/tmp/hosts", 40123);
+
+        // Assert
+        arguments.Any(static argument => argument.StartsWith("--env=", StringComparison.Ordinal) && argument.Contains("PROXY", StringComparison.OrdinalIgnoreCase)).ShouldBeFalse();
+        arguments.Any(static argument => argument.Contains("40123", StringComparison.Ordinal)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(65536)]
+    public void A_restore_command_without_a_port_of_its_proxy_is_refused(int? port)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = SandboxAccess.Restore };
+
+        // Act
+        Action run = () => PodmanArguments.Run(command, "box", "/tmp/hosts", port);
+
+        // Assert
+        run.ShouldThrow<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData("1.2.3.4")]
+    [InlineData("localhost")]
+    [InlineData("*.example.org")]
+    [InlineData("api.example.org:443")]
+    [InlineData("https://api.example.org")]
+    [InlineData("api..example.org")]
+    [InlineData("-api.example.org")]
+    [InlineData("api.example.org.")]
+    [InlineData("")]
+    [InlineData("api.example.org,other.example.org")]
+    public void A_host_to_reach_is_a_plain_name(string host)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = SandboxAccess.Restore, RestoreHosts = [host] };
+
+        // Act
+        Action run = () => PodmanArguments.Run(command, "box", "/tmp/hosts", 40123);
+
+        // Assert
+        run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("A host to reach is a DNS name", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SandboxAccess.Isolated)]
+    [InlineData(SandboxAccess.Setup)]
+    public void Hosts_to_reach_on_another_command_are_refused(SandboxAccess access)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = access, RestoreHosts = ["api.example.org"] };
+
+        // Act
+        Action run = () => PodmanArguments.Run(command, "box", "/tmp/hosts");
+
+        // Assert
+        run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("Only a restore command can have hosts to reach.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("HTTPS_PROXY")]
+    [InlineData("http_proxy")]
+    [InlineData("Https_Proxy")]
+    public void A_restore_command_cannot_point_to_another_proxy(string variable)
+    {
+        // Arrange
+        var command = TestCommands.Valid with { Access = SandboxAccess.Restore, Variables = new Dictionary<string, string> { [variable] = "http://evil.test" } };
+
+        // Act
+        Action run = () => PodmanArguments.Run(command, "box", "/tmp/hosts", 40123);
+
+        // Assert
+        run.ShouldThrow<ArgumentException>().Message.ShouldStartWith("A restore command cannot set the variables of the proxy.", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(SandboxAccess.Isolated)]
     [InlineData(SandboxAccess.Setup)]

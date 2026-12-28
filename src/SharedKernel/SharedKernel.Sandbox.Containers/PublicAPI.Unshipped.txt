@@ -93,3 +93,22 @@ SharedKernel.Sandbox.Containers.SandboxLimits.FreeDisk.get -> long
 SharedKernel.Sandbox.Containers.SandboxLimits.FreeDisk.init -> void
 SharedKernel.Sandbox.Containers.SandboxResult.DiskLimitReached.get -> bool
 SharedKernel.Sandbox.Containers.SandboxResult.DiskLimitReached.init -> void
+SharedKernel.Sandbox.Containers.SandboxAccess.Restore = 2 -> SharedKernel.Sandbox.Containers.SandboxAccess
+SharedKernel.Sandbox.Containers.SandboxCommand.RestoreHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Sandbox.Containers.SandboxCommand.RestoreHosts.init -> void
+SharedKernel.Sandbox.Containers.SandboxDenial
+SharedKernel.Sandbox.Containers.SandboxDenial.<Clone>$() -> SharedKernel.Sandbox.Containers.SandboxDenial!
+SharedKernel.Sandbox.Containers.SandboxDenial.Deconstruct(out string! Target, out string! Reason) -> void
+SharedKernel.Sandbox.Containers.SandboxDenial.Equals(SharedKernel.Sandbox.Containers.SandboxDenial? other) -> bool
+SharedKernel.Sandbox.Containers.SandboxDenial.Reason.get -> string!
+SharedKernel.Sandbox.Containers.SandboxDenial.Reason.init -> void
+SharedKernel.Sandbox.Containers.SandboxDenial.SandboxDenial(string! Target, string! Reason) -> void
+SharedKernel.Sandbox.Containers.SandboxDenial.Target.get -> string!
+SharedKernel.Sandbox.Containers.SandboxDenial.Target.init -> void
+SharedKernel.Sandbox.Containers.SandboxResult.Denials.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Sandbox.Containers.SandboxDenial!>!
+SharedKernel.Sandbox.Containers.SandboxResult.Denials.init -> void
+override SharedKernel.Sandbox.Containers.SandboxDenial.Equals(object? obj) -> bool
+override SharedKernel.Sandbox.Containers.SandboxDenial.GetHashCode() -> int
+override SharedKernel.Sandbox.Containers.SandboxDenial.ToString() -> string!
+static SharedKernel.Sandbox.Containers.SandboxDenial.operator !=(SharedKernel.Sandbox.Containers.SandboxDenial? left, SharedKernel.Sandbox.Containers.SandboxDenial? right) -> bool
+static SharedKernel.Sandbox.Containers.SandboxDenial.operator ==(SharedKernel.Sandbox.Containers.SandboxDenial? left, SharedKernel.Sandbox.Containers.SandboxDenial? right) -> bool

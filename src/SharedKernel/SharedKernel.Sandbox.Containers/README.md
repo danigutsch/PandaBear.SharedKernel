@@ -26,15 +26,43 @@ The image must be pinned by a digest. `Prepare` downloads it when it is missing;
 
 ## What a command can do
 
-| | `Isolated` (default) | `Setup` |
-| --- | --- | --- |
-| Network | None | Internet, local network, and services of this machine that listen on more than loopback |
-| Workspace, at `/workspace` | Read and write | Read and write |
-| Home directory, at `/home/agent` | Read and write, but changes are thrown away | Read and write, and changes are kept |
-| Rest of the image | Read only, `/tmp` is in memory | Read only, `/tmp` is in memory |
+| | `Isolated` (default) | `Restore` | `Setup` |
+| --- | --- | --- | --- |
+| Network | None | Only HTTPS to the hosts in `RestoreHosts`, through a proxy | Internet, local network, and services of this machine that listen on more than loopback |
+| Workspace, at `/workspace` | Read and write | Read and write | Read and write |
+| Home directory, at `/home/agent` | Read and write, but changes are thrown away | Read and write, and changes are kept | Read and write, and changes are kept |
+| Rest of the image | Read only, `/tmp` is in memory | Read only, `/tmp` is in memory | Read only, `/tmp` is in memory |
 
-Use `Setup` only for trusted commands on trusted code, such as restoring the packages of the default branch before an agent
-starts. Everything an agent starts or influences runs `Isolated`.
+Use `Restore` to download packages, and `Setup` only for trusted commands on trusted code that need more than that. Everything
+an agent starts or influences runs `Isolated`.
+
+## Restore: a list of hosts
+
+```csharp
+var restore = new SandboxCommand(image, ["dotnet", "restore"], workspace, home)
+{
+    Access = SandboxAccess.Restore,
+    RestoreHosts = ["api.nuget.org"],
+};
+var result = await sandbox.Run(restore, cancellationToken);
+foreach (var denial in result.Denials)
+{
+    Console.WriteLine($"{denial.Target}: {denial.Reason}");
+}
+```
+
+- The container has only its loopback. No name resolves in it, and no address is reachable, also not this machine. One port
+  of its loopback leads to a proxy that the sandbox starts for this command on the loopback of this machine and stops afterwards.
+- The command gets the address of the proxy in `HTTPS_PROXY` and `HTTP_PROXY` (and in lower case), which package managers such as
+  NuGet, npm, pip and cargo follow. It cannot set these variables itself.
+- The proxy opens a tunnel (`CONNECT`) only to port 443 of a host on the list, by its exact name: no wildcards, no addresses. It
+  resolves the name itself and connects only to a public address, so a name that points to this machine or to a private network
+  is refused. Plain HTTP and every other port are refused.
+- Every refusal is in `Denials` of the result, each target and reason once and at most 100. The target is text of the command:
+  show it as untrusted.
+- The proxy does not look into the tunnel. A listed host can serve anything, so list only hosts that you trust to serve packages,
+  and still treat what was downloaded as untrusted.
+- It needs a `pasta` with the option `--splice-only` (passt 2025 or later). With an older one, Podman fails to start the command.
 
 Set `Assets` to show a command a directory that it can read and run programs from, but not change, at `/assets`.
 
