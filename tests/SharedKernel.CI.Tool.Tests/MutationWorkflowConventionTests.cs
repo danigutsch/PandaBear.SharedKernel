@@ -71,4 +71,22 @@ public static class MutationWorkflowConventionTests
             "Staging builds the tool of the pinned revision, so the tool source is not built a second time.");
         workflow.ShouldContain("tool=\"${SHAREDKERNEL_SOURCE:-tool-source}/tools/SharedKernel.CI.Tool\"\n", StringComparison.Ordinal);
     }
+
+    [Fact]
+    public static void The_reusable_mutation_workflow_lets_each_job_of_a_matrix_name_its_own_artifact()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+
+        // Act
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "mutation-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Assert
+        workflow.ShouldContain("      artifact-name:\n", StringComparison.Ordinal);
+        workflow.ShouldContain("        default: mutation-reports\n", StringComparison.Ordinal, "A caller with one job keeps the artifact name it downloads today.");
+        workflow.ShouldContain(
+            "          name: ${{ inputs.artifact-name }}\n",
+            StringComparison.Ordinal,
+            "Two jobs of one run cannot upload an artifact of the same name, so a caller that runs shards as a matrix names each.");
+    }
 }

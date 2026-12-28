@@ -23,6 +23,7 @@
 - [Warning policy](ci/warning-policy.md)
 - [Action and image pin review](ci/pin-update-review.md)
 - [Reusable workflows and actions](ci/reusable-workflows.md)
+- [Consumer recipe: bootstrap and CI](ci/consumer-recipe.md)
 
 Module README files beside source own consumer usage and examples. Samples and benchmarks remain under `samples/` and `benchmarks/`. The architecture diagrams are generated from this repository's code and workflow.
 

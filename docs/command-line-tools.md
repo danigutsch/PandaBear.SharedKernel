@@ -252,7 +252,8 @@ rules and their limits.
 
 A consumer job that runs before its pinned candidate is staged, such as the job that stages it, has no installed
 `dotnet ci`. On Linux x64 it stages with the prebuilt `ci` of a release, which also holds prebuilt `repo` and `secrets`
-executables. On every other platform it builds the tool from SharedKernel source.
+executables. On every other platform it builds the tool from SharedKernel source. The
+[consumer recipe](ci/consumer-recipe.md) shows where these steps sit in the bootstrap and the CI of an application.
 
 ### Staging with the prebuilt tool
 
