@@ -13,7 +13,7 @@ internal static class VerifyLiveCommand
         var repository = new RepositoryOption("The GitHub repository that the App is installed on.");
         repository.Aliases.Add("--repo");
         repository.Required = true;
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: true);
         var tokenFile = new TokenFileOption();
         var keep = new Option<bool>("--keep") { Description = "Leave the scratch branches in place instead of deleting them." };
         var force = new Option<bool>("--force") { Description = "Write to the remote. Without it, verify-live only previews." };
@@ -29,7 +29,7 @@ internal static class VerifyLiveCommand
 
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, VerifyOptions options, TextWriter output, CancellationToken cancellationToken)
     {
-        _ = options.Bearer.TokenFilePath(parseResult, environment);
+        options.Bearer.RequireSource(parseResult, environment);
         var repository = parseResult.GetRequiredValue(options.Repository);
         var keep = parseResult.GetValue(options.Keep);
         var now = environment.Time.GetUtcNow();
