@@ -458,3 +458,17 @@ const SharedKernel.Secrets.RunExitCodes.NotFound = 127 -> int
 const SharedKernel.Secrets.RunExitCodes.NotStarted = 125 -> int
 SharedKernel.Secrets.ToolRequest.EndsGracefully.get -> bool
 SharedKernel.Secrets.ToolRequest.EndsGracefully.init -> void
+SharedKernel.Secrets.SecretsRepository.RegistryStatus(SharedKernel.Secrets.RegistryStatusSettings! settings, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Secrets.RegistryStatusSettings
+SharedKernel.Secrets.RegistryStatusSettings.<Clone>$() -> SharedKernel.Secrets.RegistryStatusSettings!
+SharedKernel.Secrets.RegistryStatusSettings.DueWithinDays.get -> int
+SharedKernel.Secrets.RegistryStatusSettings.DueWithinDays.init -> void
+SharedKernel.Secrets.RegistryStatusSettings.TimeProvider.get -> System.TimeProvider!
+SharedKernel.Secrets.RegistryStatusSettings.TimeProvider.init -> void
+SharedKernel.Secrets.RegistryStatusSettings.Equals(SharedKernel.Secrets.RegistryStatusSettings? other) -> bool
+override SharedKernel.Secrets.RegistryStatusSettings.Equals(object? obj) -> bool
+override SharedKernel.Secrets.RegistryStatusSettings.GetHashCode() -> int
+override SharedKernel.Secrets.RegistryStatusSettings.ToString() -> string!
+SharedKernel.Secrets.RegistryStatusSettings.RegistryStatusSettings() -> void
+static SharedKernel.Secrets.RegistryStatusSettings.operator !=(SharedKernel.Secrets.RegistryStatusSettings? left, SharedKernel.Secrets.RegistryStatusSettings? right) -> bool
+static SharedKernel.Secrets.RegistryStatusSettings.operator ==(SharedKernel.Secrets.RegistryStatusSettings? left, SharedKernel.Secrets.RegistryStatusSettings? right) -> bool

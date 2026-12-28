@@ -7,6 +7,9 @@ namespace SharedKernel.Repositories.Forgejo.Tests.Unit;
 public sealed class ForgejoPullRequestMergeTests
 {
     private const string Head = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    /// <summary>The number of the pull request in every test.</summary>
+    private const int Number = 7;
     private static readonly ProductInfoHeaderValue UserAgent = new("sharedkernel-test", "1.0");
     private static readonly Uri Server = new("https://forge.example");
 
@@ -24,7 +27,7 @@ public sealed class ForgejoPullRequestMergeTests
         using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        await new ForgejoPullRequestStore(connection).MarkReady(7, TestContext.Current.CancellationToken);
+        await new ForgejoPullRequestStore(connection).MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         handler.Requests[0].PathAndQuery.ShouldBe("/api/v1/repos/owner/name/pulls/7");
@@ -41,7 +44,7 @@ public sealed class ForgejoPullRequestMergeTests
         using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        await new ForgejoPullRequestStore(connection).MarkReady(7, TestContext.Current.CancellationToken);
+        await new ForgejoPullRequestStore(connection).MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         handler.Requests.ShouldHaveSingleItem();
@@ -58,11 +61,11 @@ public sealed class ForgejoPullRequestMergeTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> mark = async () => await store.MarkReady(7, TestContext.Current.CancellationToken);
+        Func<Task> mark = async () => await store.MarkReady(Number, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await mark.ShouldThrow<InvalidOperationException>();
-        exception.Message.ShouldBe("Forgejo pull requests: pull request 7 of owner/name is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
+        exception.Message.ShouldBe($"Forgejo pull requests: pull request {Number} of owner/name is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
     }
 
     [Theory]
@@ -104,7 +107,7 @@ public sealed class ForgejoPullRequestMergeTests
 
         // Act
         Func<Task> read = async () => await store.ReadChecks(commit, TestContext.Current.CancellationToken);
-        Func<Task> merge = async () => await store.Merge(7, commit, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        Func<Task> merge = async () => await store.Merge(Number, commit, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         await read.ShouldThrow<ArgumentException>();
@@ -123,7 +126,7 @@ public sealed class ForgejoPullRequestMergeTests
         using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        var merge = await new ForgejoPullRequestStore(connection).Merge(7, Head, method, TestContext.Current.CancellationToken);
+        var merge = await new ForgejoPullRequestStore(connection).Merge(Number, Head, method, TestContext.Current.CancellationToken);
 
         // Assert
         merge.ShouldBe(new PullRequestMerge(PullRequestMergeOutcome.Merged, null));
@@ -148,7 +151,7 @@ public sealed class ForgejoPullRequestMergeTests
         using var connection = new ForgejoConnection(handler, Server, "owner/name", UserAgent, "secret");
 
         // Act
-        var merge = await new ForgejoPullRequestStore(connection).Merge(7, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        var merge = await new ForgejoPullRequestStore(connection).Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         merge.ShouldBe(new PullRequestMerge(outcome, reason));
@@ -167,7 +170,7 @@ public sealed class ForgejoPullRequestMergeTests
         var store = new ForgejoPullRequestStore(connection);
 
         // Act
-        Func<Task> merge = async () => await store.Merge(7, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
+        Func<Task> merge = async () => await store.Merge(Number, Head, PullRequestMergeMethod.Squash, TestContext.Current.CancellationToken);
 
         // Assert
         var exception = await merge.ShouldThrow<InvalidOperationException>();

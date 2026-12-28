@@ -59,7 +59,7 @@ var assignment = new AgentAssignment("review", instructions, task) { Tools = [..
 
 ## Dependency
 
-`ModelContextProtocol.Core` 1.4.1 (Apache-2.0), the official C# SDK. It is the reason that this is a package of its own:
+`ModelContextProtocol.Core` 1.4.2 (Apache-2.0), the official C# SDK. It is the reason that this is a package of its own:
 `SharedKernel.AI.Agents` does not reference it. It depends on `Microsoft.Extensions.AI.Abstractions` and
 `Microsoft.Extensions.Logging.Abstractions`. The version is the one that `Aspire.Hosting` brings in, so an application that
 uses both gets one version of the SDK.

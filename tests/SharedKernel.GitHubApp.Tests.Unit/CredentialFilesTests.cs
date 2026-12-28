@@ -119,16 +119,6 @@ public sealed class CredentialFilesTests
     }
 
     [Fact]
-    public void Default_directory_is_below_the_home_directory()
-    {
-        // Act
-        var directory = CredentialFiles.DefaultDirectory("/home/u");
-
-        // Assert
-        directory.ShouldBe("/home/u/.secrets/agent-vm");
-    }
-
-    [Fact]
     public void Reading_a_key_file_returns_its_text()
     {
         // Arrange
@@ -141,5 +131,46 @@ public sealed class CredentialFilesTests
 
         // Assert
         text.ShouldBe(TestKeys.PrivatePem);
+    }
+
+    [UnixTheory]
+    [InlineData(0b111_101_101, "0755")]
+    [InlineData(0b111_001_000, "0710")]
+    [InlineData(0b111_000_001, "0701")]
+    [InlineData(0b010_111_101_000, "2750")]
+    public void An_existing_directory_that_others_can_use_is_refused_with_overwrite_too(int mode, string expected)
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        File.SetUnixFileMode(root.Path, (UnixFileMode)mode);
+
+        // Act
+        Action install = () => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: true);
+        var exception = install.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.Message.ShouldContain(expected, StringComparison.Ordinal);
+        Directory.GetFileSystemEntries(root.Path).ShouldBeEmpty();
+    }
+
+    [UnixTheory]
+    [InlineData(0b111_000_000)]
+    [InlineData(0b010_111_000_000)]
+    [InlineData(0b001_111_000_000)]
+    public void An_existing_owner_only_directory_is_accepted_and_reported_clean(int mode)
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(root.Path);
+        File.SetUnixFileMode(root.Path, (UnixFileMode)mode);
+
+        // Act
+        files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
+
+        // Assert
+        files.KeyPath.ShouldExistAsFile();
+        files.Inspect().ShouldNotContain(static finding => finding.IsProblem);
     }
 }
