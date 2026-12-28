@@ -10,7 +10,7 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="jobs">What the declared backups read and leave out.</param>
 internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, BackupsConfiguration configuration, IReadOnlyList<BackupJob> jobs)
 {
-    private readonly (BackupCatalogEntry Entry, string[] Path)[] _entries = Resolve(catalog.Entries, configuration.Sources);
+    private readonly (BackupCatalogEntry Entry, BackupPath Path)[] _entries = Resolve(catalog.Entries, configuration.Sources);
 
     /// <summary>Returns every problem.</summary>
     public IEnumerable<BackupFinding> Problems() =>
@@ -21,28 +21,29 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         .. ProofProblems(),
     ];
 
-    /// <summary>Returns the entries with the segments of their paths.</summary>
-    /// <exception cref="InvalidOperationException">A path starts with <c>~</c>, and the sources do not declare exactly one home directory.</exception>
-    private static (BackupCatalogEntry Entry, string[] Path)[] Resolve(IReadOnlyList<BackupCatalogEntry> entries, IReadOnlyList<BackupSourceDeclaration> sources)
+    /// <summary>Returns the entries with their paths.</summary>
+    /// <exception cref="InvalidOperationException">A path starts with <c>~</c>, and not every source declares the same home directory.</exception>
+    private static (BackupCatalogEntry Entry, BackupPath Path)[] Resolve(IReadOnlyList<BackupCatalogEntry> entries, IReadOnlyList<BackupSourceDeclaration> sources)
     {
-        string[] homes = [.. sources.Select(static source => source.Home).OfType<string>().Distinct(StringComparer.Ordinal)];
-        return [.. entries.Select((entry, index) => (entry, BackupPlatform.Segments(entry.Platform, entry.Path[0] == '~' ? BackupRules.ResolveHome(entry.Path, Home(index)) : entry.Path)))];
+        string?[] homes = [.. sources.Select(static source => source.Home).Distinct(StringComparer.Ordinal)];
+        return [.. entries.Select((entry, index) => (entry, new BackupPath(entry.Platform, entry.Path[0] == '~' ? BackupRules.ResolveHome(entry.Path, Home(index)) : entry.Path)))];
 
-        string Home(int index) => homes.Length == 1 ? homes[0] : throw new InvalidOperationException(string.Create(
+        // WHY: An entry does not say which source it is for, so a source without a home directory makes ~ ambiguous too.
+        string Home(int index) => homes is [{ } home] ? home : throw new InvalidOperationException(string.Create(
             CultureInfo.InvariantCulture,
-            $"{BackupCatalog.RelativePath}: $.entries[{index}].path starts with ~, {(homes.Length == 0 ? $"so {BackupsConfiguration.RelativePath} needs home in a source." : "but the sources have different homes. Use an absolute path.")}"));
+            $"{BackupCatalog.RelativePath}: $.entries[{index}].path starts with ~, {(homes.Length == 0 || homes.Contains(null) ? $"so {BackupsConfiguration.RelativePath} needs the same home in every source." : "but the sources have different homes. Use an absolute path.")}"));
     }
 
     private static BackupFinding Failed(string name, string message) => new(name, BackupVerdict.Failed, message);
 
     /// <summary>Reports whether two entries cannot both be true: they give one path two sources, or a backup below something left out.</summary>
-    private static bool Contradicts((BackupCatalogEntry Entry, string[] Path) item, (BackupCatalogEntry Entry, string[] Path) other) =>
+    private static bool Contradicts((BackupCatalogEntry Entry, BackupPath Path) item, (BackupCatalogEntry Entry, BackupPath Path) other) =>
         item.Entry.Platform == other.Entry.Platform
         && item.Entry.Source != other.Entry.Source
-        && BackupPlatform.IsWithin(BackupPlatform.Compose(other.Path), BackupPlatform.Compose(item.Path))
-        && (item.Path.Length == other.Path.Length || (item.Entry.Source == BackupCatalogEntry.Backup && other.Entry.Source == BackupCatalogEntry.Excluded));
+        && item.Path.CanBeWithin(other.Path)
+        && (item.Path.Written.Length == other.Path.Written.Length || (item.Entry.Source == BackupCatalogEntry.Backup && other.Entry.Source == BackupCatalogEntry.Excluded));
 
-    private IEnumerable<string> EntryProblems(BackupCatalogEntry entry, string[] path)
+    private IEnumerable<string> EntryProblems(BackupCatalogEntry entry, BackupPath path)
     {
         var problem = entry.Source switch
         {
@@ -66,22 +67,26 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         }
     }
 
-    private string? BackupProblem(BackupCatalogEntry entry, string[] path)
+    private string? BackupProblem(BackupCatalogEntry entry, BackupPath path)
     {
-        var obstacles = jobs.Where(job => job.Platform == entry.Platform && job.Contains(path)).Select(job => job.Obstacle(path)).ToArray();
+        var obstacles = jobs.Where(job => job.Platform == entry.Platform && path.IsWithin(job.Root)).Select(job => job.Obstacle(path)).ToArray();
         return obstacles.Length == 0 ? "No backup of the platform has a root that holds the path."
             : obstacles.Contains(null) ? null
             : obstacles[0];
     }
 
-    private string? ExcludedProblem(BackupCatalogEntry entry, string[] path)
+    private string? ExcludedProblem(BackupCatalogEntry entry, BackupPath path)
     {
         var platformJobs = jobs.Where(job => job.Platform == entry.Platform).ToArray();
-        var readers = platformJobs.Where(job => job.Contains(path)).ToArray();
+        var readers = platformJobs.Where(job => path.CanBeWithin(job.Root)).ToArray();
 
         // WHY: Each backup that reads the path must leave it out. A path that no backup reads needs only one matching pattern.
-        var isOmitted = readers.Length > 0 ? readers.All(job => job.Omits(path)) : platformJobs.Any(job => job.Omits(path));
-        return isOmitted ? null : "No exclude of the backup matches the path.";
+        // The catalog does not show which form the file system has, so each form must be left out.
+        return !IsOmitted(path.Written) ? "No exclude of the backup matches the path."
+            : !path.Forms.All(IsOmitted) ? "The excludes of the backup match the path only in one Unicode form. Exclude the composed and the decomposed form."
+            : null;
+
+        bool IsOmitted(string[] form) => readers.Length > 0 ? readers.All(job => job.Omits(form)) : platformJobs.Any(job => job.Omits(form));
     }
 
     private string? DeclarationProblem(BackupCatalogEntry entry)
@@ -119,10 +124,10 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         var machines = (configuration.Fleet?.Proofs ?? []).Select(static machine => (Name: machine.Machine, machine.Root, Platform: BackupPlatform.Of(machine.Root), machine.Proofs));
         return sources.Concat(machines)
             .SelectMany(static owner => owner.Proofs, static (owner, proof) => (owner.Name, owner.Root, owner.Platform, proof.Path))
-            .Where(proof => !IsBackedUp(proof.Platform, BackupPlatform.Segments(proof.Platform, $"{proof.Root.TrimEnd('/', '\\')}/{proof.Path}")))
+            .Where(proof => !IsBackedUp(proof.Platform, new BackupPath(proof.Platform, $"{proof.Root.TrimEnd('/', '\\')}/{proof.Path}")))
             .Select(static proof => Failed(proof.Name, $"The proof {proof.Path} is in no backup entry of the platform {proof.Platform}."));
     }
 
-    private bool IsBackedUp(string platform, string[] path) =>
-        _entries.Any(item => item.Entry is { Source: BackupCatalogEntry.Backup } entry && entry.Platform == platform && BackupPlatform.IsWithin(item.Path, path));
+    private bool IsBackedUp(string platform, BackupPath path) =>
+        _entries.Any(item => item.Entry is { Source: BackupCatalogEntry.Backup } entry && entry.Platform == platform && path.IsWithin(item.Path));
 }

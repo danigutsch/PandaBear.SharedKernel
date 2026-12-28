@@ -26,6 +26,9 @@ internal sealed class CatalogScenario : IDisposable
     /// <summary>Gets the repository root.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
 
+    /// <summary>Gets or sets whether the process has the data to compare texts that are not ASCII.</summary>
+    public bool HasUnicodeData { get; set; } = true;
+
     /// <summary>Gets or sets the root of the source.</summary>
     public string SourceRoot { get; set; } = "~";
 
@@ -94,7 +97,7 @@ internal sealed class CatalogScenario : IDisposable
         Write(BackupCatalog.RelativePath, $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
         var configuration = await BackupsConfiguration.Read(Root, token);
         var catalog = await BackupCatalog.Read(Root, token);
-        return await catalog.Check(Root, configuration, token);
+        return await catalog.Compare(Root, configuration, HasUnicodeData, token);
     }
 
     /// <inheritdoc />

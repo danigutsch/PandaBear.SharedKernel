@@ -12,10 +12,10 @@ internal sealed class ExcludePattern
     private const string HomeVariable = "$HOME/";
 
     /// <summary>Stands for a child with any name. No path has this character.</summary>
-    private const string AnyChild = "\0";
+    private static readonly string[] AnyChild = ["\0"];
 
-    private readonly string[] _segments;
-    private readonly string[] _composed;
+    private readonly string[] _written;
+    private readonly string[][] _alternatives;
 
     /// <summary>Creates a pattern that has no <see cref="Problem"/>.</summary>
     /// <param name="text">The pattern as the backup has it.</param>
@@ -24,17 +24,9 @@ internal sealed class ExcludePattern
     public ExcludePattern(string text, string platform, string? home)
     {
         Text = text;
-        var isBelowHome = platform == BackupPlatform.Linux && NeedsHome(text);
-        var segments = Split(isBelowHome ? text[HomeVariable.Length..] : text, platform);
-
-        // WHY: A pattern matches at any depth unless it starts at the root, and then leaves out everything below the match too.
-        _segments =
-        [
-            .. isBelowHome ? BackupPlatform.Segments(platform, home!) : text[0] == '/' ? [] : [Many],
-            .. platform == BackupPlatform.Windows ? segments.Select(BackupPlatform.FoldCase) : segments,
-            Many,
-        ];
-        _composed = BackupPlatform.Compose(_segments);
+        string[][] forms = [.. BackupPath.FormsOf(text).Zip(BackupPath.FormsOf(home ?? string.Empty), (pattern, directory) => Segments(pattern, platform, directory))];
+        _written = forms[0];
+        _alternatives = BackupPath.AlternativesOf(forms);
     }
 
     /// <summary>Gets the pattern as the backup has it.</summary>
@@ -60,16 +52,32 @@ internal sealed class ExcludePattern
     }
 
     /// <summary>Reports whether restic leaves out a path, by itself or with a directory above it.</summary>
-    /// <param name="path">The segments of the path.</param>
-    public bool Matches(string[] path) => IsMatch(_segments, path, Many, IsSegmentMatch);
+    /// <param name="path">The segments of one form of the path, which is taken as the one that the file system has.</param>
+    public bool Matches(string[] path) => IsMatch(_written, path, static segment => segment == Many, IsSegmentMatch);
 
     /// <summary>
-    /// Reports whether nothing of a path would be in the backup: the pattern matches it or every possible child. A match counts also when only the form
-    /// of the characters differs, because the catalog does not show which form the file system has.
+    /// Reports whether nothing of a path would be in the backup in at least one form of its characters: the pattern matches it or every possible child.
     /// </summary>
-    /// <param name="path">The segments of the path.</param>
-    public bool Hides(string[] path) =>
-        IsMatch(_segments, [.. path, AnyChild], Many, IsSegmentMatch) || IsMatch(_composed, [.. BackupPlatform.Compose(path), AnyChild], Many, IsSegmentMatch);
+    /// <param name="path">The path.</param>
+    public bool Hides(BackupPath path) =>
+        IsMatch(_alternatives, [.. path.Alternatives, AnyChild], static segment => segment[0] == Many, static (pattern, segment) => segment == AnyChild
+            ? pattern[0].Contains('*', StringComparison.Ordinal) && pattern[0].All(static character => character is '*' or '?')
+            : pattern.Any(form => segment.Any(name => IsSegmentMatch(form, name))));
+
+    /// <summary>Returns the segments of one form of a pattern.</summary>
+    private static string[] Segments(string text, string platform, string home)
+    {
+        var isBelowHome = platform == BackupPlatform.Linux && NeedsHome(text);
+        var segments = Split(isBelowHome ? text[HomeVariable.Length..] : text, platform);
+
+        // WHY: A pattern matches at any depth unless it starts at the root, and then leaves out everything below the match too.
+        return
+        [
+            .. isBelowHome ? home[1..].Split('/') : text[0] == '/' ? [] : [Many],
+            .. platform == BackupPlatform.Windows ? segments.Select(BackupPlatform.FoldCase) : segments,
+            Many,
+        ];
+    }
 
     private static string? LinuxProblem(string text) => text switch
     {
@@ -106,18 +114,16 @@ internal sealed class ExcludePattern
         return path[start..end].Split('/');
     }
 
-    private static bool IsSegmentMatch(string pattern, string segment) => segment == AnyChild
-        ? pattern.Contains('*', StringComparison.Ordinal) && pattern.All(static character => character is '*' or '?')
-        : IsMatch([.. pattern.EnumerateRunes()], [.. segment.EnumerateRunes()], new Rune('*'), static (expected, actual) => expected.Value == '?' || expected == actual);
+    private static bool IsSegmentMatch(string pattern, string segment) =>
+        IsMatch([.. pattern.EnumerateRunes()], [.. segment.EnumerateRunes()], static rune => rune.Value == '*', static (Rune expected, Rune actual) => expected.Value == '?' || expected == actual);
 
-    /// <summary>Matches items against a pattern in which <paramref name="many"/> stands for any number of items, also none.</summary>
-    private static bool IsMatch<T>(ReadOnlySpan<T> pattern, ReadOnlySpan<T> items, T many, Func<T, T, bool> matches)
-        where T : IEquatable<T>
+    /// <summary>Matches items against a pattern in which <paramref name="isMany"/> finds what stands for any number of items, also none.</summary>
+    private static bool IsMatch<T>(ReadOnlySpan<T> pattern, ReadOnlySpan<T> items, Func<T, bool> isMany, Func<T, T, bool> matches)
     {
         var (position, item, lastMany, retry) = (0, 0, -1, 0);
         while (item < items.Length)
         {
-            if (position < pattern.Length && pattern[position].Equals(many))
+            if (position < pattern.Length && isMany(pattern[position]))
             {
                 (lastMany, retry) = (position++, item);
             }
@@ -137,6 +143,11 @@ internal sealed class ExcludePattern
             }
         }
 
-        return pattern[position..].IndexOfAnyExcept(many) < 0;
+        while (position < pattern.Length && isMany(pattern[position]))
+        {
+            position++;
+        }
+
+        return position == pattern.Length;
     }
 }

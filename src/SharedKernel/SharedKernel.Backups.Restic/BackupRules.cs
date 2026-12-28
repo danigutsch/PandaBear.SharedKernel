@@ -25,8 +25,8 @@ internal static class BackupRules
     /// <summary>Reports whether a value is a path of <see cref="IsHomePath"/> that restic cannot read as a pattern.</summary>
     public static bool IsHomeEntry(string? value) => IsHomePath(value) && SnapshotPath.Archive(ResolveHome(value!, "/home")) is not null;
 
-    /// <summary>Reports whether a value is an absolute Linux path that restic cannot read as a pattern.</summary>
-    public static bool IsLinuxPath(string? value) => IsHomeEntry(value) && value![0] == '/';
+    /// <summary>Reports whether a value is an absolute Linux path without the characters of a pattern or of a variable.</summary>
+    public static bool IsLinuxPath(string? value) => IsHomeEntry(value) && value![0] == '/' && value.AsSpan().IndexOfAny('[', '$') < 0;
 
     /// <summary>Returns a path of <see cref="IsHomePath"/> with the home directory in place of <c>~</c>.</summary>
     public static string ResolveHome(string path, string home) =>

@@ -36,7 +36,7 @@ public sealed record BackupSourceDeclaration(
             "root must be a directory without * ? \\ : as an absolute path or below ~/.",
         { MaxAgeDays: < 1 or > BackupsConfiguration.MaxAgeLimit } => "maxAgeDays must be from 1 to 36500.",
         { ExcludeFile: not null } when !RepositoryPath.IsValid(ExcludeFile) => "excludeFile must be a path relative to the repository root.",
-        { Home: not null } when !BackupRules.IsLinuxPath(Home) => "home must be an absolute Linux path without * ? \\ : characters.",
+        { Home: not null } when !BackupRules.IsLinuxPath(Home) => "home must be an absolute Linux path without * ? [ \\ : $ characters.",
         _ => BackupRules.ProofsProblem(Proofs),
     };
 }

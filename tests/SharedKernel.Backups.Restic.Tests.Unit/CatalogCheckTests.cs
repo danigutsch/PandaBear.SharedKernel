@@ -181,7 +181,7 @@ public sealed class CatalogCheckTests : IDisposable
     [Theory]
     [InlineData("~", "*.iso", "/home/example/notes", "sharedkernel-backups.json: $.sources[0].home is required, because root starts with ~.")]
     [InlineData("/home/example", "\n$HOME/.cache", "/home/example/notes", "config/excludes.txt line 2: The pattern starts with $HOME, so .config/sharedkernel-backups.json needs $.sources[0].home.")]
-    [InlineData("/home/example", "*.iso", "~/notes", "sharedkernel-backup-catalog.json: $.entries[0].path starts with ~, so .config/sharedkernel-backups.json needs home in a source.")]
+    [InlineData("/home/example", "*.iso", "~/notes", "sharedkernel-backup-catalog.json: $.entries[0].path starts with ~, so .config/sharedkernel-backups.json needs the same home in every source.")]
     public async Task A_home_that_is_needed_but_not_declared_is_refused(string root, string excludes, string path, string message)
     {
         // Arrange
@@ -229,6 +229,86 @@ public sealed class CatalogCheckTests : IDisposable
         // Assert
         var exception = await check.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("$.entries[0].path starts with ~, but the sources have different homes. Use an absolute path.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_entry_below_the_home_needs_the_home_of_every_source()
+    {
+        // Arrange
+        _scenario.MoreSources = """, { "name": "other", "environmentFile": "~/other.env", "root": "/srv" }""";
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldEndWith("$.entries[0].path starts with ~, so .config/sharedkernel-backups.json needs the same home in every source.", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("caf\u00e9")]
+    [InlineData("cafe\u0301")]
+    public async Task An_excluded_entry_is_not_proven_by_a_pattern_for_one_form_of_its_characters(string name)
+    {
+        // Arrange
+        _scenario.Write(CatalogScenario.ExcludeFile, $"$HOME/.cache\n*.iso\n$HOME/{name}\n");
+        _scenario.Exclusions.Add(("linux", $"$HOME/{name}"));
+        _scenario.AddLinux("Old", $"~/{name}", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("linux/Old", BackupVerdict.Failed, "The excludes of the backup match the path only in one Unicode form. Exclude the composed and the decomposed form.")]);
+    }
+
+    [Theory]
+    [InlineData("$HOME/caf\u00e9\n$HOME/cafe\u0301")]
+    [InlineData("$HOME/caf*")]
+    public async Task An_excluded_entry_is_proven_when_every_form_of_its_characters_is_left_out(string excludes)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(excludes);
+        _scenario.Write(CatalogScenario.ExcludeFile, $"$HOME/.cache\n*.iso\n{excludes}\n");
+        _scenario.Exclusions.AddRange(excludes.Split('\n').Select(static pattern => ("linux", pattern)));
+        _scenario.AddLinux("Old", "~/caf\u00e9", "excluded", """, "recovery": "download it" """);
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Theory]
+    [InlineData("*.iso", "~/caf\u00e9")]
+    [InlineData("caf\u00e9", "~/letters")]
+    public async Task Accented_text_is_refused_without_unicode_data(string exclude, string path)
+    {
+        // Arrange
+        _scenario.HasUnicodeData = false;
+        _scenario.Write(CatalogScenario.ExcludeFile, exclude);
+        _scenario.AddLinux("Letters", path, "backup");
+
+        // Act
+        var check = async () => await _scenario.Check();
+
+        // Assert
+        var exception = await check.ShouldThrow<InvalidOperationException>();
+        exception.Message.ShouldContain("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Unaccented_text_is_checked_without_unicode_data()
+    {
+        // Arrange
+        _scenario.HasUnicodeData = false;
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
     }
 
     [Fact]

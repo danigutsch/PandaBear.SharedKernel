@@ -46,13 +46,38 @@ public sealed class BackupCatalog
     /// <returns>Every problem, or one finding that the check passed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
-    /// An exclude file cannot be used, a pattern of a backup is not supported, or a path needs a home directory that no source declares.
+    /// An exclude file cannot be used, a pattern of a backup is not supported, a path needs a home directory that is not declared, or a path or pattern is not
+    /// ASCII and the process has no Unicode data.
     /// </exception>
     public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(configuration);
+        return await Compare(root, configuration, UnicodeData.IsAvailable, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Compares the catalog with the declared backups.</summary>
+    /// <param name="root">The repository root.</param>
+    /// <param name="configuration">The declared backups.</param>
+    /// <param name="hasUnicodeData">Whether this process can compare texts that are not ASCII.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <exception cref="InvalidOperationException">The declarations cannot be compared, as for <see cref="Check"/>.</exception>
+    internal async Task<IReadOnlyList<BackupFinding>> Compare(
+        string root, BackupsConfiguration configuration, bool hasUnicodeData, CancellationToken cancellationToken)
+    {
         var jobs = await BackupJob.Read(root, configuration, cancellationToken).ConfigureAwait(false);
+        if (!hasUnicodeData)
+        {
+            UnicodeData.RequireAscii(
+            [
+                .. Entries.Select(static entry => entry.Path),
+                .. configuration.Sources.SelectMany(static source => (string[])[source.Root, source.Home ?? string.Empty]),
+                .. configuration.WindowsTask is { } task ? (string[])[task.Root, task.CredentialFile] : [],
+                .. (configuration.Fleet?.Proofs ?? []).Select(static machine => machine.Root),
+                .. jobs.SelectMany(static job => job.Excludes).Select(static exclude => exclude.Text),
+            ]);
+        }
+
         var findings = new CatalogCheck(root, _document, configuration, jobs).Problems().ToArray();
         return findings.Length > 0 ? findings : [new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")];
     }

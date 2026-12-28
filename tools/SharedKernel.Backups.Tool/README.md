@@ -182,8 +182,8 @@ that runs it. `~` and `$HOME` stand for `sources[].home`:
 
 - In the `root` and the exclude file of a source they stand for the `home` of that source. Without it, the check is refused with exit code 2 and names the
   missing property.
-- In a `linux` entry of the catalog, `~` stands for the one home directory that the sources declare. The check is refused when they declare none or
-  different ones. An absolute path is always accepted.
+- In a `linux` entry of the catalog, `~` stands for the home directory of the sources. The check is refused unless every source declares the same one,
+  because an entry does not say which source it is for. An absolute path is always accepted.
 
 `status` and `restore-proof` run on the machine of the backup and use the home directory of the account that runs them, also for the restic program and the
 credential file. They do not read `sources[].home`. Run them as the account whose home directory is declared, or write `root` as an absolute path: otherwise
@@ -212,10 +212,15 @@ The check supports a subset of the [patterns of restic](https://restic.readthedo
 | `*`, `?` | Any characters, or one character, of one segment. |
 | `**` as a whole segment | Any number of segments, also none. |
 
-A `/` at the end is ignored. Case matters only on Linux. A character that Unicode can write in two forms, such as `é`, matches a `backup` entry in both
-forms, because the catalog does not show which one the file system has; an `excluded` entry needs the same form. Every other pattern is an error, because a wrong answer would report a file as backed up that is
-not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**` in a part of a segment or alone, and an empty, `.`, or `..` segment. On Windows also
-capital letters that are newer than Unicode 15, in a pattern or a path, because the lower case that restic compares depends on its version.
+A `/` at the end is ignored. Case matters only on Linux.
+
+Every other pattern is an error, because a wrong answer would report a file as backed up that is
+not: `!` at the start, `[`, `\` on Linux, other variables than `$HOME`, `~`, `**` in a part of a segment or alone, and an empty, `.`, or `..` segment. On Windows it is also
+an error when a pattern or a path has a capital letter that is newer than Unicode 15, because the lower case that restic compares depends on its version.
+
+Unicode can write a character such as `é` composed or decomposed, and the catalog does not show which form the file system has. An exclude that matches a `backup`
+entry in one form is therefore a problem, and an `excluded` entry needs excludes that match both forms. On a system without current Unicode data, such as
+with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`, a path or pattern that is not ASCII is refused with exit code 2.
 
 ### Credential file
 

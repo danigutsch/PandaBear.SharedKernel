@@ -33,6 +33,7 @@ public sealed class ExcludePatternTests
     [InlineData("linux", "/foo/**/bar", "/foo/bar/x", true)]
     [InlineData("linux", "cafe\u0301", "/dir/caf\u00e9", false)]
     [InlineData("linux", "**/foo_bar", "/a/b/foo_bar", true)]
+    [InlineData("linux", "foo/**", "/x/foo", true)]
     [InlineData("linux", "$HOME/.cache", "/home/example/.cache/x", true)]
     [InlineData("linux", "$HOME/.cache", "/home/other/.cache/x", false)]
     [InlineData("linux", "$HOME/.cache", "/srv/home/example/.cache", false)]
@@ -43,6 +44,7 @@ public sealed class ExcludePatternTests
     [InlineData("windows", "$Recycle.Bin", @"C:\$RECYCLE.BIN\x", true)]
     [InlineData("windows", "\u0130", @"C:\I", true)]
     [InlineData("windows", "\u212A", @"C:\k", true)]
+    [InlineData("windows", "k", "C:\\\u212A", true)]
     [InlineData("windows", "\u2126", "C:\\\u03C9", true)]
     [InlineData("windows", "\u212B", "C:\\\u00E5", true)]
     [InlineData("windows", "\u1E9E", "C:\\\u00DF", true)]
@@ -53,7 +55,7 @@ public sealed class ExcludePatternTests
     {
         // Arrange
         ExcludePattern exclude = new(pattern, platform, CatalogScenario.Home);
-        var segments = BackupPlatform.Segments(platform, path);
+        var segments = new BackupPath(platform, path).Written;
 
         // Act
         var isMatch = exclude.Matches(segments);
@@ -74,6 +76,13 @@ public sealed class ExcludePatternTests
     [InlineData("dir/*", "/a/other", false)]
     [InlineData("/dir/?", "/dir", false)]
     [InlineData("/cafe\u0301", "/caf\u00e9/x", true)]
+    [InlineData("/dir/*/", "/dir", true)]
+    [InlineData("/Bu*", "/B\u00fccher", true)]
+    [InlineData("/Bu*", "/Bu\u0308cher", true)]
+    [InlineData("/B?cher", "/Bu\u0308cher", true)]
+    [InlineData("/\u00fc/Bu*", "/\u00fc/B\u00fccher", true)]
+    [InlineData("/u\u0308/B\u00fc*", "/\u00fc/B\u00fccher", true)]
+    [InlineData("/Ba*", "/B\u00fccher", false)]
     [InlineData("/dir/*/*", "/dir", false)]
     [InlineData("/dir/*.txt", "/dir", false)]
     [InlineData("/dir/file", "/dir", false)]
@@ -83,7 +92,25 @@ public sealed class ExcludePatternTests
         ExcludePattern exclude = new(pattern, BackupPlatform.Linux, CatalogScenario.Home);
 
         // Act
-        var isHidden = exclude.Hides(BackupPlatform.Segments(BackupPlatform.Linux, path));
+        var isHidden = exclude.Hides(new BackupPath(BackupPlatform.Linux, path));
+
+        // Assert
+        isHidden.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("APPDATA/*", @"C:\Users\appdata", true)]
+    [InlineData(@"C:\users\?*", @"C:\Users", true)]
+    [InlineData("BU*", "C:\\B\u00dcCHER", true)]
+    [InlineData("i\u0307*", "C:\\\u0130stanbul", true)]
+    [InlineData("D:/users/*", @"C:\Users", false)]
+    public void A_directory_of_windows_is_hidden_without_regard_to_case(string pattern, string path, bool expected)
+    {
+        // Arrange
+        ExcludePattern exclude = new(pattern, BackupPlatform.Windows, null);
+
+        // Act
+        var isHidden = exclude.Hides(new BackupPath(BackupPlatform.Windows, path));
 
         // Assert
         isHidden.ShouldBe(expected);
@@ -110,6 +137,8 @@ public sealed class ExcludePatternTests
     [InlineData("windows", @"\Users", "start with a separator")]
     [InlineData("windows", "a/C:/b", "letter of a drive")]
     [InlineData("windows", "\uA7DC", "newer than Unicode 15")]
+    [InlineData("windows", "\U00016EA0", "newer than Unicode 15")]
+    [InlineData("windows", "\U00016EDF", "newer than Unicode 15")]
     [InlineData("windows", "\U00010D50", "newer than Unicode 15")]
     [InlineData("windows", "C:a", "letter of a drive")]
     [InlineData("linux", "a//b", "empty segment")]
