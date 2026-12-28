@@ -260,6 +260,35 @@ to the provider, for example `EF.Functions.Like(column, pattern, SqlLikePattern.
 PostgreSQL. Apply `SearchKey.Of` of `PandaBear.SharedKernel.InputNormalization` first when your query compares search keys. The
 pattern preserves the supplied text and returns `%%` for an empty string; the caller decides how to handle blank input.
 
+## Design-time context factories
+
+`DesignTimeDbContextFactory<TContext>` is an optional base class for the
+[design-time factory](https://learn.microsoft.com/ef/core/cli/dbcontext-creation#from-a-design-time-factory) that `dotnet ef` and
+migration bundles use to create a context without starting the application. The subclass gives three things: the connection string
+name, the provider call and the constructor call.
+
+```csharp
+internal sealed class OrdersDbContextFactory : DesignTimeDbContextFactory<OrdersDbContext>
+{
+    protected override string ConnectionStringName => "orders-db";
+
+    protected override void Configure(DbContextOptionsBuilder<OrdersDbContext> options, string connectionString) =>
+        options.UseNpgsql(connectionString);
+
+    protected override OrdersDbContext Create(DbContextOptions<OrdersDbContext> options) => new(options);
+}
+```
+
+The connection string comes from the environment variable `ConnectionStrings__{name}`, here `ConnectionStrings__orders-db`: the
+variable that the .NET configuration system reads as `ConnectionStrings:orders-db` and that an Aspire AppHost sets for a referenced
+database, so the tools and the application share one setting. To read it from somewhere else, such as the arguments after `--`,
+override `ReadConnectionString(args)` and, for the error message, `ConnectionStringSource`. When the value is missing, empty or
+white space, `CreateDbContext` throws an `InvalidOperationException` that names the context and the source, for example
+`No connection string is set to create 'OrdersDbContext' at design time. Set it in the environment variable
+'ConnectionStrings__orders-db'.` The class never logs the connection string and never puts it in a message. The package needs no
+`Microsoft.EntityFrameworkCore.Design` reference for this: `IDesignTimeDbContextFactory<TContext>` is part of
+`Microsoft.EntityFrameworkCore`.
+
 ## Package identity and availability
 
 Package ID: `PandaBear.SharedKernel.EntityFrameworkCore`. C# namespace: `SharedKernel.EntityFrameworkCore`. Assembly/project identity: `SharedKernel.EntityFrameworkCore`.

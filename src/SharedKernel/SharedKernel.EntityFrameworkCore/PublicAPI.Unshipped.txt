@@ -84,3 +84,12 @@ static SharedKernel.EntityFrameworkCore.RecordVersionBuilderExtensions.RaisesRec
 static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.MarkRecordChanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
 static SharedKernel.EntityFrameworkCore.RecordVersionEntryExtensions.RequireUnchanged(this Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry! record) -> void
 static SharedKernel.EntityFrameworkCore.RecordVersionOptionsExtensions.UseRecordVersions<TBuilder>(this TBuilder! optionsBuilder) -> TBuilder!
+SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>
+SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.CreateDbContext(string![]! args) -> TContext!
+SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.DesignTimeDbContextFactory() -> void
+abstract SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.ConnectionStringName.get -> string!
+abstract SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.Configure(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! options, string! connectionString) -> void
+abstract SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.Create(Microsoft.EntityFrameworkCore.DbContextOptions<TContext!>! options) -> TContext!
+const SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.EnvironmentVariablePrefix = "ConnectionStrings__" -> string!
+virtual SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.ConnectionStringSource.get -> string!
+virtual SharedKernel.EntityFrameworkCore.DesignTimeDbContextFactory<TContext>.ReadConnectionString(string![]! args) -> string?
