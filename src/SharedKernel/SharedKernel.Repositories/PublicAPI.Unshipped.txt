@@ -898,3 +898,14 @@ static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool a
 SharedKernel.Repositories.SigningKeyProvisioner
 const SharedKernel.Repositories.SigningKeyProvisioner.DefaultComment = "agent-signing" -> string!
 static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.RepositoryEcosystem
+SharedKernel.Repositories.RepositoryEcosystem.Id.get -> string!
+override SharedKernel.Repositories.RepositoryEcosystem.ToString() -> string!
+static SharedKernel.Repositories.RepositoryEcosystem.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
+static SharedKernel.Repositories.RepositoryEcosystem.Detect(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryEcosystem!>!
+static SharedKernel.Repositories.RepositoryEcosystem.TryParse(string? text, out SharedKernel.Repositories.RepositoryEcosystem? ecosystem) -> bool
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Dotnet -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Go -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Npm -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Python -> SharedKernel.Repositories.RepositoryEcosystem!
+static readonly SharedKernel.Repositories.RepositoryEcosystem.Rust -> SharedKernel.Repositories.RepositoryEcosystem!
