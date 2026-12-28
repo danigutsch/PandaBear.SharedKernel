@@ -8,7 +8,7 @@ internal static class TokenCommand
     /// <summary>Creates the command.</summary>
     public static Command Create(GitHubAppEnvironment environment)
     {
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: false);
         var permissions = new Option<string>("--permissions")
         {
             Description = "The permissions of the token, such as contents=write,pull_requests=write,metadata=read. The token carries only these. Required without --config.",
@@ -60,7 +60,7 @@ internal static class TokenCommand
 
     private static string FullPath(string? value, string option, GitHubAppEnvironment environment) => string.IsNullOrWhiteSpace(value)
         ? throw CommandRun.Invalid($"{option} requires a {(option == "--refuse-under" ? "directory" : "file")} path.")
-        : Path.GetFullPath(value, environment.WorkingDirectory);
+        : HomePath.Resolve(value, environment);
 
     private static TokenRequest FromOptions(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment)
     {

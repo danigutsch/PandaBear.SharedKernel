@@ -16,17 +16,19 @@ answer.
 using SharedKernel.GitHub;
 using SharedKernel.GitHubApp;
 
-var files = new CredentialFiles(CredentialFiles.DefaultDirectory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+var files = new CredentialFiles("/home/example/.local/share/github-app");
 using var identity = files.Load();
 using var client = GitHubApiClient.Create(new SocketsHttpHandler { AllowAutoRedirect = false }, new("my-agent", "1.0"), token: null);
 var token = await InstallationToken.Mint(client, identity, TokenPermissions.Parse("contents=write,metadata=read"), TimeProvider.System, repositories: null, cancellationToken);
 ```
 
-- `CredentialFiles` owns `github-app.pem` and `github-app.json` in one directory. `Plan` validates the ids and the key and
-  describes the writes; `Install` creates the directory with mode 0700 and each file with mode 0600, staged and published
-  whole through `SecureFile`, and removes a key it created when the second file fails. `Inspect` reports existence, modes
-  wider than 0700 or 0600, and whether the key and settings parse, without repeating key material. `Load` returns an
-  `AppIdentity` that disposes the key.
+- `CredentialFiles` owns `github-app.pem` and `github-app.json` in the directory that the caller names. `Plan` validates
+  the ids and the key and describes the writes; `Install` creates the directory with mode 0700 and each file with mode
+  0600, staged and published whole through `SecureFile`, and removes a key it created when the second file fails. `Plan`
+  and `Install` refuse an existing directory that gives group or others a permission (not checked on Windows) and a
+  directory that is a symbolic link. `Inspect` reports existence, a directory that is a symbolic link, such a
+  permission, a file mode wider than 0600, and whether the key and settings parse, without repeating key material.
+  `Load` returns an `AppIdentity` that disposes the key; it checks no mode and no link.
 - `InstallationToken.Mint` signs an RS256 token issued one minute in the past and valid for nine, requests an installation
   token that carries only the given permissions (and only the given repositories, when named), and returns it. Failures are
   `GitHubAppException` values whose messages hold a status code at most, never an answer body, a token, or key text.
