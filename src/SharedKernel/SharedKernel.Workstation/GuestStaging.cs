@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -16,7 +17,7 @@ internal static class GuestStaging
     public static async Task Use(string? runtimeDirectory, ReadOnlyMemory<byte> content, Func<string, Task> use, CancellationToken cancellationToken)
     {
         var directory = Path.Join(StagingDirectory.Require(runtimeDirectory), $"workstation-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory, HomeFileModes.OwnerOnlyDirectory);
+        PrivateDirectory.Create(directory);
         try
         {
             var file = Path.Join(directory, "content");

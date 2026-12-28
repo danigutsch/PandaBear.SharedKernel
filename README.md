@@ -31,7 +31,7 @@ Each package has its own README with requirements and examples.
 | Accept JPEG, PNG, WebP, and WOFF2 uploads by their bytes | [Upload sanitizing](src/SharedKernel/SharedKernel.UploadSanitizing/README.md) |
 | Derive and open Bitwarden-compatible vault keys (internal, not packed) | [Cryptography](src/SharedKernel/SharedKernel.Cryptography/README.md) |
 | Take homelab tool credentials from a site's encrypted store (not packed) | [Custody](src/SharedKernel/SharedKernel.Custody/README.md) |
-| Rewind bounded uploads for multiple passes, and write private files | [IO](src/SharedKernel/SharedKernel.IO/README.md) · [IO analyzers](src/SharedKernel/SharedKernel.IO.Analyzers/README.md) |
+| Rewind bounded uploads for multiple passes, write private files, and claim, create privately, copy and remove directories | [IO](src/SharedKernel/SharedKernel.IO/README.md) · [IO analyzers](src/SharedKernel/SharedKernel.IO.Analyzers/README.md) |
 | Hash ordered fields, fingerprint canonical JSON, and sign with rotating keys | [Integrity](src/SharedKernel/SharedKernel.Integrity/README.md) |
 | Decode Bech32 and encode Base32 | [Encodings](src/SharedKernel/SharedKernel.Encodings/README.md) |
 | Find secrets in text, and inspect and convert SSH private keys | [Secret scanning](src/SharedKernel/SharedKernel.SecretScanning/README.md) |

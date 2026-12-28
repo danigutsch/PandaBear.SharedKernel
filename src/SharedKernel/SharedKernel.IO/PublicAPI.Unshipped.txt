@@ -140,3 +140,13 @@ SharedKernel.IO.LinuxHeldDirectory.ReadStatus() -> SharedKernel.IO.UnixFileStatu
 SharedKernel.IO.LinuxHeldDirectory.TryLock() -> bool
 static SharedKernel.IO.LinuxHeldDirectory.Open(string! path) -> SharedKernel.IO.LinuxHeldDirectory!
 SharedKernel.IO.LinuxHeldDirectory.AnchorPath.get -> string!
+SharedKernel.IO.DirectoryClaim
+SharedKernel.IO.DirectoryClaim.DirectoryPath.get -> string!
+SharedKernel.IO.DirectoryClaim.Dispose() -> void
+const SharedKernel.IO.DirectoryClaim.MarkerName = ".directory-claim" -> string!
+static SharedKernel.IO.DirectoryClaim.Acquire(string! directory) -> SharedKernel.IO.DirectoryClaim!
+SharedKernel.IO.PrivateDirectory
+static SharedKernel.IO.PrivateDirectory.Create(string! path) -> System.IO.DirectoryInfo!
+SharedKernel.IO.DirectoryTree
+static SharedKernel.IO.DirectoryTree.Remove(string! path) -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.IO.DirectoryTree.Copy(string! source, string! destination, System.Threading.CancellationToken ct) -> void

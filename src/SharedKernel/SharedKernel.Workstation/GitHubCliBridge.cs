@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation;
@@ -116,7 +117,7 @@ public sealed class GitHubCliBridge
         var configuration = Path.Join(runtime, $"gh-bridge.{Guid.NewGuid():N}");
         try
         {
-            Directory.CreateDirectory(configuration, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            PrivateDirectory.Create(configuration);
             Directory.Delete(configuration);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

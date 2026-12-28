@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 using SharedKernel.Processes;
 
@@ -540,14 +541,7 @@ public static class IsolatedPodman
                 {
                     throw new IOException("The private runtime directory already exists.");
                 }
-                if (OperatingSystem.IsWindows())
-                {
-                    Directory.CreateDirectory(RuntimeRoot);
-                }
-                else
-                {
-                    Directory.CreateDirectory(RuntimeRoot, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                }
+                PrivateDirectory.Create(RuntimeRoot);
                 VerifyDirectory(RuntimeRoot);
                 RuntimeCreated = true;
             }
