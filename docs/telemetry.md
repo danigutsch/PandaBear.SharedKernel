@@ -365,6 +365,7 @@ is 4501, and 4102 and 4003 for `RateLimitRejection`, which is 4404, so reusing o
 | `SharedKernel.AspNetCore.Conversions` | 4802 | `ConversionSendFailed` | Warning | `Target`, `ErrorType` |
 | `SharedKernel.AspNetCore.Conversions` | 4803 | `ConversionsUnsentAtShutdown` | Warning | `Count`, `Target` |
 | `SharedKernel.Blazor` | 7001 | `HandledUiFailure` | Error | `Operation`, `ErrorType`, `TraceId` |
+| `SharedKernel.Blazor` | 7002 | `LiveRefreshFailed` | Error | `ErrorType`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Sqlite` | 9001 | `EphemeralDirectoryNotDeleted` | Warning | `Directory`; the exception is attached |
 | `SharedKernel.Aspire.Hosting.Umami` | 9101 | `WebsiteSetupStarted` | Information | `Endpoint`, `Username` |
 | `SharedKernel.Aspire.Hosting.Umami` | 9102 | `WebsiteCreated` | Information | `Website`, `Domain`, `WebsiteId` |

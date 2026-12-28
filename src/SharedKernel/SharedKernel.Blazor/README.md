@@ -397,7 +397,7 @@ A chosen key without an option (an image deleted since) is listed as `ImagePicke
 - Link targets in `ErrorSummary` are fragment links on the current page; browsers move focus to a focusable target of a fragment navigation.
 - `ErrorSummary` follows the GOV.UK error summary pattern. Server-authored validation text is never joined into a free-form message: RFC 9457 leaves `detail` to the server, and clients do not parse it.
 - The stack-trace screening of server messages uses the non-backtracking regex engine, which runs in linear time, so it needs no match timeout and a busy machine cannot turn a safe message into the fallback.
-- Depends on the `Microsoft.AspNetCore.Components.Web` package, `PandaBear.SharedKernel.HttpClients` and, for the image picker's `PageWindow` and thumbnail check, `PandaBear.SharedKernel.BuildingBlocks`, not on the ASP.NET Core shared framework; see the [package decision](../../../docs/adr/20261027-blazor-helpers-package.md).
+- Depends on the `Microsoft.AspNetCore.Components.Web` package, `PandaBear.SharedKernel.HttpClients`, for `LiveRefresh` `PandaBear.SharedKernel.ChangeSignals` and, for the image picker's `PageWindow` and thumbnail check, `PandaBear.SharedKernel.BuildingBlocks`, not on the ASP.NET Core shared framework; see the [package decision](../../../docs/adr/20261027-blazor-helpers-package.md).
 
 ## Package identity and availability
 
@@ -558,6 +558,57 @@ A page that bound `ServerValidationBinder` by hand therefore moves to `ServerFor
 <RepeatedCreateNotice Status="_create.Status" RecordName="tour" RecordHref="@($"/tours/{_tourId}")" CanSave="true" class="alert alert-danger" />
 <ChangedRecordNotice Show="_edit.ChangedByOthers" RecordName="tour" RecordHref="@($"/tours/{Id}")" class="alert alert-danger" />
 ```
+
+## Refreshing a static page when its data changed
+
+`LiveRefresh` is an island for a statically rendered page: it listens to the change signals of
+[`PandaBear.SharedKernel.ChangeSignals`](../SharedKernel.ChangeSignals/README.md) and calls `NavigationManager.Refresh()` when the data of the
+page changed. The refresh is an enhanced navigation, so the server renders the page again and Blazor patches the result into the document,
+without a full load and without losing the scroll position. The island renders nothing, so nothing is shown or announced.
+
+```razor
+@page "/orders"
+@inject IChangeSignals Signals
+@inject OrderReader Orders
+
+<LiveRefresh Topics="Topics" Position="_position" @rendermode="InteractiveServer" />
+
+@* the list of orders, rendered statically *@
+
+@code {
+    private static readonly ChangeTopic[] Topics = [new("orders")];
+    private long _position;
+    private IReadOnlyList<Order> _orders = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _position = Signals.Position;
+        _orders = await Orders.List();
+    }
+}
+```
+
+- Read `IChangeSignals.Position` before the query, never after it, and pass the topics the query read. Once subscribed, the island asks
+  `IChangeSignals.ChangedSince(Position, Topics)` and refreshes once when the answer is yes, so a change that arrives between the query and
+  the island's subscription is not lost. The check is per topic, with the matching rules of delivery: a signal of another channel or of
+  another key does not refresh the page, however busy the host is; a change without a key counts for every key of its channel, and a
+  catch-up counts for everything. A negative `Position` is refused.
+- A position is only valid in the host instance that gave it. When the page is rendered by one instance and the circuit of the island runs
+  in another, the check compares numbers that do not belong together; it can then refresh once without need or miss a change of the
+  first load, and the signals and the fallback still refresh the page afterwards.
+- `Topics` names what the page shows: `new("orders")` for every order, `new("orders", id)` for one. They are compared by value. A refresh
+  keeps the island and sets its parameters again: changed topics replace the subscription, and a changed `Position` is checked again.
+- The island needs an interactive render mode; the page itself stays static. Blazor sends the parameters of an interactive component to the
+  browser and back as JSON, which topics, the position and the two times survive. Prerendering may stay on: the island subscribes after
+  its first interactive render only. Enhanced navigation needs `blazor.web.js`; without it the refresh is a full page load.
+- The first signal refreshes at once and opens a window of `Coalesce` (500 ms by default). Signals inside the window give exactly one more
+  refresh at its end, which opens the next window. `TimeSpan.Zero` refreshes on every signal.
+- Without a signal the page is refreshed `FallbackInterval` after the last refresh (one minute by default), which covers a provider that
+  lost a notice. `Timeout.InfiniteTimeSpan` turns the fallback off.
+- The host registers the change signals (`AddInMemoryChangeSignals` in a single process, or a provider package) and a `TimeProvider`
+  (`builder.Services.TryAddSingleton(TimeProvider.System)`); the island registers nothing.
+- A refresh that fails because the circuit is gone is ignored. Any other failure is logged as event 7002 `LiveRefreshFailed` with the type
+  of the exception, and the island goes on. The subscription and the timers end when the island is disposed.
 
 ## Toasts and a confirmation dialog
 

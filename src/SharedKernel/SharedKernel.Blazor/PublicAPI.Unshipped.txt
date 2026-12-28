@@ -696,3 +696,14 @@ override SharedKernel.Blazor.ElapsedAgeTexts.GetHashCode() -> int
 override SharedKernel.Blazor.ElapsedAgeTexts.ToString() -> string!
 static SharedKernel.Blazor.ElapsedAgeTexts.operator !=(SharedKernel.Blazor.ElapsedAgeTexts? left, SharedKernel.Blazor.ElapsedAgeTexts? right) -> bool
 static SharedKernel.Blazor.ElapsedAgeTexts.operator ==(SharedKernel.Blazor.ElapsedAgeTexts? left, SharedKernel.Blazor.ElapsedAgeTexts? right) -> bool
+SharedKernel.Blazor.LiveRefresh
+SharedKernel.Blazor.LiveRefresh.Coalesce.get -> System.TimeSpan
+SharedKernel.Blazor.LiveRefresh.Coalesce.set -> void
+SharedKernel.Blazor.LiveRefresh.Dispose() -> void
+SharedKernel.Blazor.LiveRefresh.FallbackInterval.get -> System.TimeSpan
+SharedKernel.Blazor.LiveRefresh.FallbackInterval.set -> void
+SharedKernel.Blazor.LiveRefresh.LiveRefresh() -> void
+SharedKernel.Blazor.LiveRefresh.Position.get -> long
+SharedKernel.Blazor.LiveRefresh.Position.set -> void
+SharedKernel.Blazor.LiveRefresh.Topics.get -> System.Collections.Generic.IReadOnlyCollection<SharedKernel.ChangeSignals.ChangeTopic!>!
+SharedKernel.Blazor.LiveRefresh.Topics.set -> void
