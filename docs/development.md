@@ -179,7 +179,7 @@ For the files a branch changed, run the installed tool from the config directory
 
 Stryker's MTP runner keeps one test host across mutants, and a static initializer runs once in a host, so a mutant in one is active only in a host that has not yet run that initializer, and stays active there for later mutants. The report marks such a mutant `static`. Its result belongs to whichever static mutant the host met first, so `verify-mutation-score` leaves every static mutant out of the score and counts them under `Static, not judged`. The runner also leaves a mutant that every test must assess `Pending` while it discovers a test that never runs, so a config whose test project has an explicit test names it in `test-case-filter`; `MutationWorkflowConventionTests` fails otherwise.
 
-Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard of 1,736 mutants run to the end; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage; the two analyzer rows leave out static mutants, as `verify-mutation-score` does.
+Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under heavy load from other jobs, at `--concurrency 6`. Every config and one Inventory shard of 1,736 mutants run to the end; the duration includes the build, the initial test run, and the per-test coverage capture. The score counts killed and timed-out mutants over all mutants that were tested or lacked coverage; the two analyzer rows and the `SharedKernel.ChangeSignals.Npgsql.Tests.Unit` row leave out static mutants, as `verify-mutation-score` does.
 
 | Config | Score | Mutants | Minutes |
 | --- | --- | --- | --- |
@@ -187,6 +187,8 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 | `SharedKernel.AI.Agents.Tests.Unit` | 88.76% | 418 | 2.5 |
 | `SharedKernel.AI.Models.Tests.Unit` | 92.30% | 662 | 0.9 |
 | `SharedKernel.BuildingBlocks.Tests.Unit` | 66.84% | 2,355 | 11.5 |
+| `SharedKernel.ChangeSignals.Npgsql.Tests.Unit` | 100.00% | 141 | 0.4 |
+| `SharedKernel.ChangeSignals.Tests.Unit` | 96.39% | 83 | 2.6 |
 | `SharedKernel.Domain.Tests.Unit` | 84.00% | 25 | 2.0 |
 | `SharedKernel.EventSourcing.Tests.Unit` | 54.29% | 35 | 1.4 |
 | `SharedKernel.Idempotency.Abstractions.Tests.Unit` | 83.33% | 42 | 0.9 |
@@ -202,7 +204,7 @@ Reference figures with `dotnet-stryker` 5.2.0 on a 24-core workstation under hea
 | `SharedKernel.Testing.Analyzers.Tests.Unit` | 81.36% | 1,202 | 5.1 |
 | `SharedKernel.Inventory.Tool.Tests.Component`, one shard | 70.68% | 1,736 | 22.9 |
 
-The config of `SharedKernel.Sandbox.Containers.Tests.Unit` leaves out `PodmanEnvironment.cs` and `PodmanSandbox.cs`: only the integration tests run them, because they need Podman. The figures of this config and of the two `SharedKernel.AI` configs come from runs at their own `concurrency` of 2, as do those of the two analyzer configs, on a 16-core workstation. A test host of an analyzer config holds 1 to 2.5 GB.
+The config of `SharedKernel.Sandbox.Containers.Tests.Unit` leaves out `PodmanEnvironment.cs` and `PodmanSandbox.cs`: only the integration tests run them, because they need Podman. The config of `SharedKernel.ChangeSignals.Npgsql.Tests.Unit` leaves out `PostgreSqlChangeListener.cs` and `ChangeListenerConnection.cs`, because the connection, its `LISTEN` commands, and the reconnect loop need a PostgreSQL server and only the integration tests run them, and `FailureFilter.cs`, a source file linked from `SharedKernel.Scheduling` that only that loop calls. The figures of this config and of the two `SharedKernel.AI` configs come from runs at their own `concurrency` of 2, as do those of the two analyzer configs, on a 16-core workstation. The figures of the two `SharedKernel.ChangeSignals` configs come from runs at their own `concurrency` of 2 on a 24-core workstation that other jobs shared; 13 of the 83 mutants of `SharedKernel.ChangeSignals.Tests.Unit` end in a timeout, which takes most of its time. A test host of an analyzer config holds 1 to 2.5 GB.
 
 The whole Inventory tool scored 72.46% over 19,970 mutants in 90 minutes at 12 workers on the same machine class. A shard spends about 15 of its 23 minutes on the build, the initial test run of 4,120 tests, and the coverage capture, and 8 minutes testing mutants, so the shards cost about 15 minutes of fixed work each and run in parallel. A hosted runner has four cores and runs two workers: there a shard spends about 20 minutes on that fixed work and 2.5 to more than 5.5 seconds on each mutant, depending on the files. A shard of 2,000 source lines holds about 1,150 mutants and needs 1 to 2 hours there; a shard of 4,000 lines can pass the timeout. The job timeout is 240 minutes, inside the 6-hour limit. `mutation.shardSourceLines` is the only place to change the size of the shards.
 
