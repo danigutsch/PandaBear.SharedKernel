@@ -4,11 +4,28 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Reusable bUnit element assertions and privacy catalog assertions for SharedKernel web test suites.
+Reusable bUnit element assertions, style sheet assertions and privacy catalog assertions for SharedKernel web test suites.
 
 ## Usage
 
 Use `BunitElementAssertions.HasClass` with the element class list and expected class in bUnit component tests. The caller owns component rendering, service registration, and accessibility expectations.
+
+## Style sheet assertions
+
+`StyleSheetAssertions.AllWidthLimitsNamed(styleSheet, namedWidths)` fails when a `max-width` declaration of the CSS text has a value
+other than the named widths, and lists each such value once. Use it to keep the content widths of a site to the custom properties
+that name them:
+
+```csharp
+var css = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "wwwroot", "app.css"), cancellationToken);
+StyleSheetAssertions.AllWidthLimitsNamed(css, ["var(--page)", "var(--form)"]);
+```
+
+A value is compared as written, after trimming, so `none` or `100%` pass only when they are among the named widths. A `max-width` in
+the condition of a media or container query, such as `@media (max-width: 40rem)`, names a screen or a container and is not checked;
+neither are comments and custom properties such as `--max-width`. A style sheet without any `max-width` declaration fails, because
+then nothing was checked. Other properties that limit a width, such as `max-inline-size` and `width`, are not checked. The caller
+reads the file.
 
 ## Privacy assertions
 

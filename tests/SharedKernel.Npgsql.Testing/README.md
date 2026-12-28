@@ -35,6 +35,39 @@ cancellation-independent connection and forced database removal; failures retain
 final cleanup. The lease owns `DataSource`; additional sources returned by `CreateDataSource` belong to
 the caller and should be disposed before the lease. Never use production database credentials here.
 
+## Template databases
+
+A suite whose databases need a schema would apply its migrations to every leased database. Describe the preparation once as a
+`PostgreSqlTestDatabaseTemplate`, keep that instance for all tests that share the schema, and pass it to `Create`:
+
+```csharp
+private static readonly PostgreSqlTestDatabaseTemplate Migrated = new(async (connectionString, ct) =>
+{
+    await using var dataSource = NpgsqlDataSource.Create(connectionString);
+    await ApplyMigrations(dataSource, ct);
+});
+
+await using var database = await pool.Create(Migrated, cancellationToken);
+```
+
+The first `Create` for a template creates an empty database, runs the preparation on it, and leases a copy made with
+`CREATE DATABASE ... TEMPLATE`; later calls only copy. Each pool prepares one database for each template instance it is given, owns
+it like a leased database, and drops it when the pool is disposed. A failed or cancelled preparation drops the database, and the
+next `Create` prepares a new one. The preparation runs inside the pool's gate, so other `Create` calls of that pool wait for it.
+
+PostgreSQL copies only a database that no session is connected to. The preparation therefore receives a connection string with
+`Pooling=false`, so closing a connection ends its session instead of returning it to a pool; use that string for everything the
+preparation opens. After the preparation the pool makes the database refuse new connections (`ALLOW_CONNECTIONS false`) and ends
+the sessions still connected to it with `pg_terminate_backend`, so a connection that the preparation left in a pool of its own
+does not fail the copy, and nothing can change the template afterwards. Ending those sessions needs the pool's role to be a
+superuser or a member of the role that opened them. The copies accept connections and use the pool options of the pool, as every
+lease does. A copy takes the template's encoding, locale and contents, not database-level settings or privileges.
+
+[PostgreSQL template databases](https://www.postgresql.org/docs/current/manage-ag-templatedbs.html) ·
+[PostgreSQL `CREATE DATABASE`](https://www.postgresql.org/docs/current/sql-createdatabase.html) ·
+[PostgreSQL `pg_terminate_backend`](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADMIN-SIGNAL) ·
+[Npgsql `Pooling`](https://www.npgsql.org/doc/connection-string-parameters.html#pooling)
+
 ## Bounded and named pools
 
 Every leased database gets its own Npgsql pool, by default with up to 100 connections that stay open for 300 seconds of
