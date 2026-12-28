@@ -100,3 +100,5 @@ static SharedKernel.AspNetCore.ApiRequestLimits.AddMultipartUploadTimeout(this M
 static SharedKernel.AspNetCore.ApiRequestLimits.ConfigureApiRequestLimits(this Microsoft.AspNetCore.Hosting.IWebHostBuilder! webHost, System.Action<SharedKernel.AspNetCore.ApiRequestLimitsOptions!>? configure = null) -> Microsoft.AspNetCore.Hosting.IWebHostBuilder!
 static SharedKernel.AspNetCore.ApiRequestLimits.UseApiRequestTimeouts(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static SharedKernel.AspNetCore.HttpMaintenanceConfiguration.IsEnabled(string? value) -> bool
+SharedKernel.AspNetCore.ShowPageAgainExtensions
+static SharedKernel.AspNetCore.ShowPageAgainExtensions.UseShowPageAgain(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
