@@ -12,9 +12,9 @@ public static class PostgresContainerImageTags
     /// <summary>The image, <c>library/postgres</c>, the same as the Aspire PostgreSQL integration's default.</summary>
     public const string Image = "library/postgres";
 
-    /// <summary>The tag, <c>18.4</c>.</summary>
-    public const string Tag = "18.4";
+    /// <summary>The tag, <c>18.7</c>.</summary>
+    public const string Tag = "18.7";
 
-    /// <summary>The SHA-256 digest of <c>docker.io/library/postgres:18.4</c>, without the <c>sha256:</c> prefix.</summary>
-    public const string Digest = "4aabea78cf39b90e834caf3af7d602a18565f6fe2508705c8d01aa63245c2e20";
+    /// <summary>The SHA-256 digest of <c>docker.io/library/postgres:18.7</c>, without the <c>sha256:</c> prefix.</summary>
+    public const string Digest = "6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc";
 }
