@@ -172,6 +172,7 @@ internal static class SecretsCommandLine
         root.Subcommands.Add(run);
         RunCommand.GuardHelp(root, run);
         root.Subcommands.Add(RepositoryInspectionCommands.Verify(rootOption, environment));
+        root.Subcommands.Add(RegistryCommands.Create(rootOption, environment));
         return root;
     }
 

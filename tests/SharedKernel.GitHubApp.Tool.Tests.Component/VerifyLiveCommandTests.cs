@@ -15,7 +15,7 @@ public sealed class VerifyLiveCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("verify-live", "--repo", "o/r");
+        var result = await tool.Run("verify-live", "--directory", tool.Credentials, "--repo", "o/r");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -33,7 +33,7 @@ public sealed class VerifyLiveCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
+        var result = await tool.Run("verify-live", "--directory", tool.Credentials, "--repo", "o/r", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(0);
@@ -58,7 +58,7 @@ public sealed class VerifyLiveCommandTests
         tool.GitHub.Signed = false;
 
         // Act
-        var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
+        var result = await tool.Run("verify-live", "--directory", tool.Credentials, "--repo", "o/r", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(1);
@@ -75,7 +75,7 @@ public sealed class VerifyLiveCommandTests
         tool.GitHub.TokenStatus = HttpStatusCode.Forbidden;
 
         // Act
-        var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
+        var result = await tool.Run("verify-live", "--directory", tool.Credentials, "--repo", "o/r", "--force");
 
         // Assert
         result.ExitCode.ShouldBe(77);
@@ -94,8 +94,8 @@ public sealed class VerifyLiveCommandTests
         failing.GitHub.FailCommit = 1;
 
         // Act
-        var keep = await kept.Run("verify-live", "--repo", "o/r", "--force", "--keep");
-        var failure = await failing.Run("verify-live", "--repo", "o/r", "--force");
+        var keep = await kept.Run("verify-live", "--directory", kept.Credentials, "--repo", "o/r", "--force", "--keep");
+        var failure = await failing.Run("verify-live", "--directory", failing.Credentials, "--repo", "o/r", "--force");
 
         // Assert
         keep.Output.ShouldContain("branch kept: proof/github-app-20261223-103005", StringComparison.Ordinal);
@@ -135,7 +135,7 @@ public sealed class VerifyLiveCommandTests
         };
 
         // Act
-        var result = await tool.Run("verify-live", "--repo", "o/r", "--force");
+        var result = await tool.Run("verify-live", "--directory", tool.Credentials, "--repo", "o/r", "--force");
 
         // Assert
         result.ExitCode.ShouldNotBe(0);
