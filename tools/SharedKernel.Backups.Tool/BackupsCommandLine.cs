@@ -24,6 +24,7 @@ internal static class BackupsCommandLine
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(StatusCommand.Create(workingDirectory, host));
         root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(CatalogCommand.Create(workingDirectory));
         root.Subcommands.Add(TaskCommand.Create(workingDirectory, host));
         return root;
     }

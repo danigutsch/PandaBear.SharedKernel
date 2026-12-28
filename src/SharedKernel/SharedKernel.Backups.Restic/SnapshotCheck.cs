@@ -5,8 +5,9 @@ namespace SharedKernel.Backups.Restic;
 
 /// <summary>Checks the snapshots of one repository without a write to it.</summary>
 /// <param name="host">The host.</param>
+/// <param name="root">The repository root, which holds the files that restored files must equal.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class SnapshotCheck(BackupHost host)
+internal sealed class SnapshotCheck(BackupHost host, string root)
 {
     private const int MissingRepository = 10;
 
@@ -75,7 +76,7 @@ internal sealed class SnapshotCheck(BackupHost host)
         List<BackupFinding> findings = [finding];
         foreach (var proof in proofs)
         {
-            findings.Add(await RestoreProof.Check(destination.Path, proof, cancellationToken).ConfigureAwait(false));
+            findings.Add(await RestoreProof.Check(destination.Path, root, proof, cancellationToken).ConfigureAwait(false));
         }
 
         return findings;

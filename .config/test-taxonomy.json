@@ -343,7 +343,7 @@
       "path": "tests/SharedKernel.Backups.Restic.Tests.Unit/SharedKernel.Backups.Restic.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["BackupsConfiguration","BackupStatus","ResticInvocation","FleetStatus","RestoreProof","WindowsBackupTask","WindowsBackupWorker"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Backups.Restic/SharedKernel.Backups.Restic.csproj","type":"Unit","dependency":"temporary-files-and-in-process","capabilities":["BackupsConfiguration","BackupStatus","ResticInvocation","FleetStatus","RestoreProof","BackupCatalog","WindowsBackupTask","WindowsBackupWorker"],"lane":"library"}
       ]
     },
     {

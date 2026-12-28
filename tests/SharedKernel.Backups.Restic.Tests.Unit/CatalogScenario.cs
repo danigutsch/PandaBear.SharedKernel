@@ -1,0 +1,105 @@
+namespace SharedKernel.Backups.Restic.Tests.Unit;
+
+/// <summary>
+/// A repository whose catalog agrees with one Linux source, which has an exclude file, and with the Windows task. A test changes the part that its
+/// case is about.
+/// </summary>
+internal sealed class CatalogScenario : IDisposable
+{
+    /// <summary>The declared home directory, which does not have to exist.</summary>
+    public const string Home = "/home/example";
+
+    /// <summary>The path of the exclude file.</summary>
+    public const string ExcludeFile = "config/excludes.txt";
+
+    private const string Digest = "0000000000000000000000000000000000000000000000000000000000000000";
+
+    private readonly TemporaryDirectory _root = new();
+
+    /// <summary>Creates the scenario.</summary>
+    public CatalogScenario()
+    {
+        Write(ExcludeFile, "# large files\n\n$HOME/.cache\n*.iso\n");
+        Write("config/editor.json", "{}");
+    }
+
+    /// <summary>Gets the repository root.</summary>
+    public string Root => IO.FilePaths.ResolveLinks(_root.Path);
+
+    /// <summary>Gets or sets whether the process has the data to compare texts that are not ASCII.</summary>
+    public bool HasUnicodeData { get; set; } = true;
+
+    /// <summary>Gets or sets the root of the source.</summary>
+    public string SourceRoot { get; set; } = "~";
+
+    /// <summary>Gets or sets the home member of the source, as JSON.</summary>
+    public string HomeMember { get; set; } = $", \"home\": \"{Home}\"";
+
+    /// <summary>Gets or sets the other sources, as JSON that starts with a comma.</summary>
+    public string MoreSources { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the excludes of the Windows task, as JSON.</summary>
+    public string WindowsExcludes { get; set; } = """ "AppData/Local/Temp" """;
+
+    /// <summary>Gets or sets the proofs of the source, as JSON.</summary>
+    public string Proofs { get; set; } = """{ "path": "notes/kept.txt" }""";
+
+    /// <summary>Gets or sets the root of the proof of a machine, as JSON text.</summary>
+    public string MachineRoot { get; set; } = @"C:\\Users\\example";
+
+    /// <summary>Gets the entries, as JSON.</summary>
+    public List<string> Entries { get; } =
+    [
+        """{ "name": "Notes", "platform": "linux", "path": "~/notes", "source": "backup" }""",
+        """{ "name": "Editor", "platform": "linux", "path": "~/.config/editor.json", "source": "declared", "declaration": "config/editor.json" }""",
+        """{ "name": "Cache", "platform": "linux", "path": "~/.cache", "source": "excluded", "recovery": "programs fill it again" }""",
+        """{ "name": "Notes", "platform": "windows", "path": "C:\\Users\\example\\notes", "source": "backup" }""",
+        """{ "name": "Temp", "platform": "windows", "path": "C:\\Users\\Example\\appdata\\local\\temp", "source": "excluded", "recovery": "nothing to recover" }""",
+    ];
+
+    /// <summary>Gets the platform and the pattern of the exclusions.</summary>
+    public List<(string Platform, string Pattern)> Exclusions { get; } =
+        [("linux", "$HOME/.cache"), ("linux", "*.iso"), ("windows", "AppData/Local/Temp")];
+
+    /// <summary>Writes a file of the repository.</summary>
+    public void Write(string path, string content)
+    {
+        var file = Path.Join(Root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, content);
+    }
+
+    /// <summary>Adds an entry of Linux.</summary>
+    public void AddLinux(string name, string path, string source, string more = "") =>
+        Entries.Add($$"""{ "name": "{{name}}", "platform": "linux", "path": "{{path}}", "source": "{{source}}"{{more}} }""");
+
+    /// <summary>Adds a source with its own exclude file.</summary>
+    public void AddSource(string name, string root, string home, string excludes)
+    {
+        Write($"config/{name}.txt", excludes);
+        MoreSources += $$""", { "name": "{{name}}", "environmentFile": "~/{{name}}.env", "root": "{{root}}", "excludeFile": "config/{{name}}.txt", "home": "{{home}}" }""";
+    }
+
+    /// <summary>Writes both files and runs the check.</summary>
+    public async Task<IReadOnlyList<BackupFinding>> Check()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Write(BackupsConfiguration.RelativePath, $$"""
+            { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Digest}}" },
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "excludeFile": "{{ExcludeFile}}", "proofs": [{{Proofs}}]{{HomeMember}} }{{MoreSources}}],
+              "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "vault": { "program": "/usr/bin/vault" },
+                "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
+              "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
+                "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",
+                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}] } }
+            """);
+        var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
+        Write(BackupCatalog.RelativePath, $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
+        var configuration = await BackupsConfiguration.Read(Root, token);
+        var catalog = await BackupCatalog.Read(Root, token);
+        return await catalog.Compare(Root, configuration, HasUnicodeData, token);
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _root.Dispose();
+}

@@ -45,4 +45,21 @@ public sealed class DocumentedCommandLinesTests
         configuration.Fleet.ShouldNotBeNull();
         configuration.WindowsTask.ShouldNotBeNull();
     }
+
+    [Fact]
+    public async Task The_catalog_of_the_readme_agrees_with_its_configuration()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using TemporaryDirectory root = new();
+        ToolReadme.WriteExamples(root.Path);
+        var configuration = await BackupsConfiguration.Read(root.Path, token);
+        var catalog = await BackupCatalog.Read(root.Path, token);
+
+        // Act
+        var findings = await catalog.Check(root.Path, configuration, token);
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")]);
+    }
 }

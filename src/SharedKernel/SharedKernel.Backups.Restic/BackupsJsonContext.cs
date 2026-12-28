@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace SharedKernel.Backups.Restic;
 
 /// <summary>
-/// Source-generated metadata for <c>.config/sharedkernel-backups.json</c> the fleet inventory, and the settings of the Windows worker. Property names are camelCase and match
-/// exactly. A property that the format does not define, a repeated or missing required property, a <see langword="null"/> where a value is
+/// Source-generated metadata for <c>.config/sharedkernel-backups.json</c>, the catalog, the fleet inventory, and the settings of the Windows
+/// worker. Property names are camelCase and match exactly. A property that the format does not define, a repeated or missing required property, a <see langword="null"/> where a value is
 /// required, a comment, and a trailing comma fail reading.
 /// </summary>
 [JsonSourceGenerationOptions(
@@ -14,6 +14,7 @@ namespace SharedKernel.Backups.Restic;
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(BackupsDocument))]
+[JsonSerializable(typeof(BackupCatalogDocument))]
 [JsonSerializable(typeof(FleetInventoryDocument))]
 [JsonSerializable(typeof(WindowsJobDocument))]
 internal sealed partial class BackupsJsonContext : JsonSerializerContext;

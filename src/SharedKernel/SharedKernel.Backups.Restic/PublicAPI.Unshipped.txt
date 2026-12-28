@@ -1,4 +1,24 @@
 #nullable enable
+SharedKernel.Backups.Restic.BackupCatalog
+SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupCatalog.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupCatalogEntry!>!
+SharedKernel.Backups.Restic.BackupCatalogEntry
+SharedKernel.Backups.Restic.BackupCatalogEntry.<Clone>$() -> SharedKernel.Backups.Restic.BackupCatalogEntry!
+SharedKernel.Backups.Restic.BackupCatalogEntry.BackupCatalogEntry(string! Name, string! Platform, string! Path, string! Source, string? Recovery = null, string? Declaration = null) -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Declaration.get -> string?
+SharedKernel.Backups.Restic.BackupCatalogEntry.Declaration.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Deconstruct(out string! Name, out string! Platform, out string! Path, out string! Source, out string? Recovery, out string? Declaration) -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Equals(SharedKernel.Backups.Restic.BackupCatalogEntry? other) -> bool
+SharedKernel.Backups.Restic.BackupCatalogEntry.Name.get -> string!
+SharedKernel.Backups.Restic.BackupCatalogEntry.Name.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Path.get -> string!
+SharedKernel.Backups.Restic.BackupCatalogEntry.Path.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Platform.get -> string!
+SharedKernel.Backups.Restic.BackupCatalogEntry.Platform.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Recovery.get -> string?
+SharedKernel.Backups.Restic.BackupCatalogEntry.Recovery.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Source.get -> string!
+SharedKernel.Backups.Restic.BackupCatalogEntry.Source.init -> void
 SharedKernel.Backups.Restic.BackupFinding
 SharedKernel.Backups.Restic.BackupFinding.<Clone>$() -> SharedKernel.Backups.Restic.BackupFinding!
 SharedKernel.Backups.Restic.BackupFinding.BackupFinding(string! Name, SharedKernel.Backups.Restic.BackupVerdict Verdict, string! Message) -> void
@@ -22,11 +42,15 @@ SharedKernel.Backups.Restic.BackupHost.Time.get -> System.TimeProvider!
 SharedKernel.Backups.Restic.BackupHost.Time.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration
 SharedKernel.Backups.Restic.BackupSourceDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.BackupSourceDeclaration!
-SharedKernel.Backups.Restic.BackupSourceDeclaration.BackupSourceDeclaration(string! Name, string! EnvironmentFile, string! Root, int? MaxAgeDays = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs = null) -> void
-SharedKernel.Backups.Restic.BackupSourceDeclaration.Deconstruct(out string! Name, out string! EnvironmentFile, out string! Root, out int? MaxAgeDays, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs) -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.BackupSourceDeclaration(string! Name, string! EnvironmentFile, string! Root, int? MaxAgeDays = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs = null, string? ExcludeFile = null, string? Home = null) -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Deconstruct(out string! Name, out string! EnvironmentFile, out string! Root, out int? MaxAgeDays, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.RestoreProofDeclaration!>? Proofs, out string? ExcludeFile, out string? Home) -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.EnvironmentFile.get -> string!
 SharedKernel.Backups.Restic.BackupSourceDeclaration.EnvironmentFile.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.Equals(SharedKernel.Backups.Restic.BackupSourceDeclaration? other) -> bool
+SharedKernel.Backups.Restic.BackupSourceDeclaration.ExcludeFile.get -> string?
+SharedKernel.Backups.Restic.BackupSourceDeclaration.ExcludeFile.init -> void
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Home.get -> string?
+SharedKernel.Backups.Restic.BackupSourceDeclaration.Home.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.MaxAgeDays.get -> int?
 SharedKernel.Backups.Restic.BackupSourceDeclaration.MaxAgeDays.init -> void
 SharedKernel.Backups.Restic.BackupSourceDeclaration.Name.get -> string!
@@ -90,11 +114,15 @@ SharedKernel.Backups.Restic.ResticDeclaration.Sha256.get -> string!
 SharedKernel.Backups.Restic.ResticDeclaration.Sha256.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration
 SharedKernel.Backups.Restic.RestoreProofDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.RestoreProofDeclaration!
-SharedKernel.Backups.Restic.RestoreProofDeclaration.Deconstruct(out string! Path, out string? Sha256, out string? SyncthingDevice) -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.Content.get -> string?
+SharedKernel.Backups.Restic.RestoreProofDeclaration.Content.init -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.Deconstruct(out string! Path, out string? Sha256, out string? SyncthingDevice, out string? Content, out string? EqualsFile) -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Equals(SharedKernel.Backups.Restic.RestoreProofDeclaration? other) -> bool
+SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFile.get -> string?
+SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFile.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Path.get -> string!
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Path.init -> void
-SharedKernel.Backups.Restic.RestoreProofDeclaration.RestoreProofDeclaration(string! Path, string? Sha256 = null, string? SyncthingDevice = null) -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.RestoreProofDeclaration(string! Path, string? Sha256 = null, string? SyncthingDevice = null, string? Content = null, string? EqualsFile = null) -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Sha256.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Sha256.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.SyncthingDevice.get -> string?
@@ -141,8 +169,12 @@ SharedKernel.Backups.Restic.WindowsTaskDeclaration.StartTime.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.WindowsTaskDeclaration(string! Name, string! Source, string! Directory, string! WorkerSha256, string! ResticSha256, string! Repository, string! Account, string! CredentialFile, string! Root, System.Collections.Generic.IReadOnlyList<string!>? Excludes = null, string! StartTime = "12:00", int RandomDelayMinutes = 60) -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.WorkerSha256.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.WorkerSha256.init -> void
+const SharedKernel.Backups.Restic.BackupCatalog.RelativePath = ".config/sharedkernel-backup-catalog.json" -> string!
 const SharedKernel.Backups.Restic.BackupsConfiguration.MaxAgeLimit = 36500 -> int
 const SharedKernel.Backups.Restic.BackupsConfiguration.RelativePath = ".config/sharedkernel-backups.json" -> string!
+override SharedKernel.Backups.Restic.BackupCatalogEntry.Equals(object? obj) -> bool
+override SharedKernel.Backups.Restic.BackupCatalogEntry.GetHashCode() -> int
+override SharedKernel.Backups.Restic.BackupCatalogEntry.ToString() -> string!
 override SharedKernel.Backups.Restic.BackupFinding.Equals(object? obj) -> bool
 override SharedKernel.Backups.Restic.BackupFinding.GetHashCode() -> int
 override SharedKernel.Backups.Restic.BackupFinding.ToString() -> string!
@@ -167,6 +199,9 @@ override SharedKernel.Backups.Restic.VaultDeclaration.ToString() -> string!
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.Equals(object? obj) -> bool
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.GetHashCode() -> int
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.ToString() -> string!
+static SharedKernel.Backups.Restic.BackupCatalog.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
+static SharedKernel.Backups.Restic.BackupCatalogEntry.operator !=(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
+static SharedKernel.Backups.Restic.BackupCatalogEntry.operator ==(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
 static SharedKernel.Backups.Restic.BackupFinding.operator !=(SharedKernel.Backups.Restic.BackupFinding? left, SharedKernel.Backups.Restic.BackupFinding? right) -> bool
 static SharedKernel.Backups.Restic.BackupFinding.operator ==(SharedKernel.Backups.Restic.BackupFinding? left, SharedKernel.Backups.Restic.BackupFinding? right) -> bool
 static SharedKernel.Backups.Restic.BackupSourceDeclaration.operator !=(SharedKernel.Backups.Restic.BackupSourceDeclaration? left, SharedKernel.Backups.Restic.BackupSourceDeclaration? right) -> bool
