@@ -6,14 +6,11 @@ public sealed class ProcessGitAndPortHelperTests
     [Fact]
     public static void Loopback_port_returns_a_port_that_can_be_bound()
     {
-        // Arrange
-        const int attempts = 5;
-
         // Act
-        var bound = Enumerable.Range(0, attempts).Select(static _ => LoopbackPort.GetFree()).Any(PortBinding.Works);
+        int[] ports = [LoopbackPort.GetFree(), LoopbackPort.GetFree(), LoopbackPort.GetFree()];
 
         // Assert
-        bound.ShouldBeTrue();
+        ports.ShouldContain(static port => PortBinding.Works(port), "A parallel test process can take one found port before this test binds it, but not all three.");
     }
 
     [Fact]
