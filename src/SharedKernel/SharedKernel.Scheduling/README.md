@@ -8,8 +8,9 @@ Lightweight scheduling primitives for hosted .NET services.
 
 ## What it provides
 
-- `PollingBackgroundService`: drains available work in batches, then waits for the next poll.
+- `PollingBackgroundService`: drains available work in batches, then waits for the next poll or a `Wake()`.
 - `BatchDrain`: drains available work once under a caller-owned schedule and observation lifetime.
+- `Backoff`: calculates a capped exponential delay between attempts, with optional jitter.
 - OpenTelemetry source and meter named `SharedKernel.Scheduling`.
 - Stable low-cardinality telemetry tags for service name, outcome, item count, and error type.
 
@@ -17,6 +18,44 @@ Lightweight scheduling primitives for hosted .NET services.
 
 This package is not a durable scheduler, queue, or job store. Callers remain responsible for
 persistence, locking, idempotency, retries, and business-specific state.
+
+## Waking a polling service
+
+`PollingBackgroundService.Wake()` makes the service run a drain cycle now instead of waiting for the rest of the poll
+interval. Call it when something reports new work, such as a database change notification, after the work is visible to a
+batch. The interval stays as the fallback, so a lost wake only delays work until the next poll.
+
+- A wake while the service waits starts a cycle at once. The wait after that cycle is a full interval again.
+- A wake during a running cycle schedules exactly one more cycle right after it, because the running cycle may have looked
+  before the work arrived.
+- Several wakes before that next cycle starts count as one.
+- `Wake()` is thread-safe, never blocks, and does nothing for a service that is not running.
+
+The `PollingBackgroundService(logger, serviceName, pollInterval, meterFactory, timeProvider)` constructor takes the timer for
+the delay between cycles from a [`TimeProvider`](https://learn.microsoft.com/dotnet/standard/datetime/timeprovider-overview),
+so a test with
+[`FakeTimeProvider`](https://learn.microsoft.com/dotnet/core/extensions/timeprovider-testing) decides when the next poll is
+due. The other constructors use `TimeProvider.System`.
+
+## Backoff
+
+`Backoff.Delay(baseDelay, maxDelay, attempt)` returns the base delay doubled once for each attempt and limited to the cap.
+The attempt number is zero-based, such as the count of earlier failures: with a base of one second and a cap of five
+minutes, attempts 0, 1, 2 and 9 wait 1, 2, 4 and 300 seconds. The result is exact, and no attempt number overflows.
+
+Pass a jitter between zero and one to shorten the delay by a random share of at most that size, so that callers that failed
+together do not retry together, as the
+[transient fault guidance](https://learn.microsoft.com/azure/architecture/best-practices/transient-faults#general-guidelines)
+recommends for background work. With a jitter of 0.25 the result lies between 75% and 100% of the exact delay; with 1 it
+lies anywhere between zero and the exact delay.
+
+```csharp
+var delay = Backoff.Delay(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(5), attempt, jitter: 0.25);
+```
+
+That overload draws from the system's random number generator. A test, or a caller with its own generator, passes the
+source of random values between zero and one as the last argument, such as `() => 0.5` or `random.NextDouble`. `Backoff`
+only calculates the delay: the caller counts attempts and waits.
 
 ## Caller-owned scheduling
 
@@ -50,6 +89,7 @@ An override of `ExecuteDrainCycle` can wrap the entire cycle with a caller-owned
 Await the base implementation once to preserve batch draining and its telemetry. A returned cycle
 ends with an empty batch. A thrown exception or host cancellation remains visible to the wrapper.
 The polling delay starts after the wrapper returns or the polling loop handles its failure.
+A wake that arrives while the wrapper runs counts as arriving during the cycle.
 
 Both drain entry points emit the same batch, item, active age, and cycle instrumentation:
 
