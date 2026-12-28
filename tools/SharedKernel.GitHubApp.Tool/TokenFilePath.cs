@@ -167,7 +167,8 @@ internal static class TokenFilePath
             : new CredentialFinding(false, $"{what}: mode {Octal(mode)}");
     }
 
-    private static string Octal(UnixFileMode mode) => Convert.ToString((int)mode, 8).PadLeft(4, '0');
+    /// <summary>Writes a mode as four octal digits, such as <c>0700</c>.</summary>
+    public static string Octal(UnixFileMode mode) => Convert.ToString((int)mode, 8).PadLeft(4, '0');
 
     private static string Text(TimeSpan duration) =>
         TimeSpan.FromSeconds(Math.Max(0, Math.Floor(duration.TotalSeconds))).ToString("c", CultureInfo.InvariantCulture);

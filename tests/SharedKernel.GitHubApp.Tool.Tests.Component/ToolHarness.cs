@@ -21,6 +21,9 @@ internal sealed class ToolHarness : IDisposable
     /// <summary>Gets the home directory.</summary>
     public string Home => _home.Path;
 
+    /// <summary>Gets or sets the home directory that the tool is told, in place of <see cref="Home"/>. It is empty when the account has none.</summary>
+    public string? ToldHome { get; set; }
+
     /// <summary>Gets the working directory.</summary>
     public string WorkingDirectory { get; set; }
 
@@ -90,7 +93,7 @@ internal sealed class ToolHarness : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new GitHubAppEnvironment(WorkingDirectory, Home, GitHub.CreateClient, new FixedTime(Now));
+        var environment = new GitHubAppEnvironment(WorkingDirectory, ToldHome ?? Home, GitHub.CreateClient, new FixedTime(Now));
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)

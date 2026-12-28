@@ -101,7 +101,7 @@ internal static class TokenCommand
             TokenFilePath.Prepare(guarded, environment.HomeDirectory);
         }
 
-        using var identity = options.Directory.Resolve(parseResult, environment).Load();
+        using var identity = await CredentialDirectory.Load(options.Directory.Resolve(parseResult, environment), environment.HomeDirectory, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
         using var client = environment.CreateClient();
         var token = await InstallationToken.Mint(client, identity, request.Permissions, environment.Time, request.Repositories, cancellationToken).ConfigureAwait(false);
         if (request.OutputPath is not { } path)

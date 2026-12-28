@@ -64,10 +64,20 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
 `github-app status --directory <dir>`
 
 Reports whether the directory and both files exist, their modes, whether the key parses (with its size) and whether the
-settings parse. It exits 1 when the directory itself is a symbolic link (its parents are not checked), when the
-directory gives group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or
-when the key or the settings do not parse. Modes are not checked on Windows. `token`, `publish`, `merge` and
-`verify-live` read the two files without these checks of modes and links, so run `status` to find such a problem.
+settings parse. It exits 1 when a part of the path is a symbolic link, the directory included, when the directory gives
+group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or when the key or the
+settings do not parse. The parts of the path are the ones that [`init`](#init) checks. Modes are not checked on Windows.
+
+`token`, `publish`, `merge` and `verify-live` do not refuse such a directory. When they read the credential files, they
+write one warning line to standard error if a part of the path is a symbolic link or the directory gives group or others
+a permission, and go on with the same exit code and the same standard output:
+
+```text
+warning: the credential directory '/home/example/.local/share/github-app' has mode 0750, which lets group or others in. The command goes on. Run status --directory on it for every problem.
+```
+
+On Windows only the links are checked. A preview and a run with `--token-file` read no credential file and give no such
+warning. The warning does not cover the modes of the two files; `status` reports them.
 
 `github-app status --token-file <file> [--max-age <duration>]`
 
