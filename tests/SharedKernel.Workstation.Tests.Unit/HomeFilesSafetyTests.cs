@@ -277,4 +277,21 @@ public sealed class HomeFilesSafetyTests
         // Act, Assert
         find.ShouldThrow<IOException>().Message.ShouldBe($"{link} is not a directory.");
     }
+
+    [UnixFact]
+    [UnsupportedOSPlatform("windows")]
+    public void Without_open_directories_the_path_names_the_directory_that_was_checked()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("real/inner"));
+        Directory.CreateSymbolicLink(home.PathOf("link"), home.PathOf("real/inner"));
+        HomeDescent descent = new(Path.Join(home.Home, "link", ".."), RepositoryPath.Parse("target"), AllowsGroupWrite: true);
+
+        // Act
+        using var found = PathHomeDescent.Find(descent);
+
+        // Assert
+        found.ShouldNotBeNull().Path.ShouldBe(home.PathOf("target"));
+    }
 }
