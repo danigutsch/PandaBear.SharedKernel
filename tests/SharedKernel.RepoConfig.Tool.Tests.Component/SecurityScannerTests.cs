@@ -13,7 +13,7 @@ public sealed class SecurityScannerTests
         Directory.CreateSymbolicLink(Path.Combine(workspace.RootPath, "reports"), outside.RootPath);
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var process = new SecurityScannerTestProcess(0, """{"version":"2.1.0","runs":[{"results":[]}]}""");
+        var process = new SecurityScannerTestProcess(0, """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks"}},"results":[]}]}""");
 
         // Act
         var result = await SecurityScanner.Run(workspace.RootPath, Path.Combine(workspace.RootPath, "reports"), output, error,
@@ -46,11 +46,14 @@ public sealed class SecurityScannerTests
     }
 
     [Theory]
-    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[{\"results\":[]}]}", 0)]
-    [InlineData(10, "{\"version\":\"2.1.0\",\"runs\":[{\"results\":[{}]}]}", 1)]
+    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\"}},\"results\":[]}]}", 0)]
+    [InlineData(10, "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\"}},\"results\":[{}]}]}", 1)]
     [InlineData(0, null, 3)]
     [InlineData(0, "not-json", 3)]
-    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[{\"results\":[{}]}]}", 3)]
+    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[]}", 3)]
+    [InlineData(0, "{\"version\":\"2.0.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\"}},\"results\":[]}]}", 3)]
+    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\"}}}]}", 3)]
+    [InlineData(0, "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"name\":\"gitleaks\"}},\"results\":[{}]}]}", 3)]
     [InlineData(1, null, 3)]
     [InlineData(126, null, 3)]
     public async Task Scan_distinguishes_findings_from_scanner_and_report_failures(int scannerExit, string? report, int expected)
@@ -102,7 +105,7 @@ public sealed class SecurityScannerTests
         workspace.WriteFile("reports/gitleaks.sarif", "retained evidence");
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var process = new SecurityScannerTestProcess(0, """{"version":"2.1.0","runs":[{"results":[]}]}""");
+        var process = new SecurityScannerTestProcess(0, """{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"gitleaks"}},"results":[]}]}""");
 
         // Act
         var result = await SecurityScanner.Run(workspace.RootPath, Path.Combine(workspace.RootPath, "reports"), output, error,
