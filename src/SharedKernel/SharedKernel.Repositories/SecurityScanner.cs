@@ -71,24 +71,7 @@ public static class SecurityScanner
                 return 3;
             }
 
-            if (!File.Exists(report) || new FileInfo(report).Length > SarifReport.DefaultMaxBytes)
-            {
-                throw new InvalidOperationException("Missing or oversized scanner report.");
-            }
-
-            SarifReport sarif;
-            var reading = File.OpenRead(report);
-            await using (reading.ConfigureAwait(false))
-            {
-                sarif = await SarifReport.Read(reading, SarifReport.DefaultMaxBytes, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (sarif.Runs == 0)
-            {
-                throw new InvalidOperationException("Invalid scanner report.");
-            }
-
-            var findings = sarif.Results.Count;
+            var findings = await CountFindings(report, cancellationToken).ConfigureAwait(false);
             if ((exitCode == 0) != (findings == 0))
             {
                 throw new InvalidOperationException("Inconsistent scanner result.");
@@ -147,6 +130,22 @@ public static class SecurityScanner
             }
 
             throw new TimeoutException("Gitleaks timed out.", exception);
+        }
+    }
+
+    /// <summary>Reads the report of the scanner and counts its findings.</summary>
+    private static async Task<int> CountFindings(string report, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(report) || new FileInfo(report).Length > SarifReport.DefaultMaxBytes)
+        {
+            throw new InvalidOperationException("Missing or oversized scanner report.");
+        }
+
+        var reading = File.OpenRead(report);
+        await using (reading.ConfigureAwait(false))
+        {
+            var sarif = await SarifReport.Read(reading, SarifReport.DefaultMaxBytes, cancellationToken).ConfigureAwait(false);
+            return sarif.Runs == 0 ? throw new InvalidOperationException("Invalid scanner report.") : sarif.Results.Count;
         }
     }
 }
