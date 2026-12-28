@@ -76,7 +76,8 @@ a permission, and go on with the same exit code and the same standard output:
 warning: the credential directory '/home/example/.local/share/github-app' has mode 0750, which lets group or others in. The command goes on. Run status --directory on it for every problem.
 ```
 
-On Windows only the links are checked. A preview and a run with `--token-file` read no credential file and give no such
+A directory that cannot be checked gives such a warning too, and a warning that cannot be written is dropped: neither
+changes the exit code. On Windows only the links are checked. A preview and a run with `--token-file` read no credential file and give no such
 warning. The warning does not cover the modes of the two files; `status` reports them.
 
 `github-app status --token-file <file> [--max-age <duration>]`

@@ -17,43 +17,68 @@ internal static class CredentialDirectory
 
     /// <summary>
     /// Reads the credentials. Writes one warning line to <paramref name="error"/> first when a symbolic link is or leads to
-    /// the directory, or when group or others have a permission on it (not checked on Windows).
+    /// the directory, when group or others have a permission on it (not checked on Windows), or when that cannot be found
+    /// out. Neither the check nor the write of the warning changes the outcome.
     /// </summary>
     /// <param name="files">The credential files.</param>
     /// <param name="home">The home directory, or an empty text when it is unknown.</param>
     /// <param name="error">Receives the warning.</param>
     /// <param name="cancellationToken">Cancels the write of the warning.</param>
     /// <returns>The identity, which the caller disposes.</returns>
-    /// <exception cref="GitHubAppException">As <see cref="CredentialFiles.Load"/>. A warning is never a failure.</exception>
+    /// <exception cref="GitHubAppException">As <see cref="CredentialFiles.Load"/>.</exception>
     public static async Task<AppIdentity> Load(CredentialFiles files, string home, TextWriter error, CancellationToken cancellationToken)
     {
         if (Problem(files, home) is { } problem)
         {
-            await CommandRun.Line(error, $"warning: the credential directory '{files.Directory}' {problem}. The command goes on. Run status --directory on it for every problem.", cancellationToken).ConfigureAwait(false);
+            await Warn(error, $"warning: the credential directory '{files.Directory}' {problem}. The command goes on. Run status --directory on it for every problem.", cancellationToken).ConfigureAwait(false);
         }
 
         return files.Load();
     }
 
+    private static async Task Warn(TextWriter error, string text, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await CommandRun.Line(error, text, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // WHY: Standard error is closed or full, so there is no place left to say it, and a scheduled refresh of a
+            // token must not stop for a warning. status reports the same problem.
+        }
+    }
+
     private static string? Problem(CredentialFiles files, string home)
     {
-        var directory = Path.TrimEndingDirectorySeparator(files.Directory);
-        var link = Link(files, home);
-        if (link == directory)
-        {
-            // WHY: The mode that the file system reports here is the one of the link, which every user can read.
-            return "is a symbolic link";
-        }
-
         var problems = new List<string>();
-        if (link is not null)
+        try
         {
-            problems.Add($"is reached through the symbolic link '{link}'");
-        }
+            var directory = Path.TrimEndingDirectorySeparator(files.Directory);
+            var link = Link(files, home);
+            if (link == directory)
+            {
+                // WHY: The mode that the file system reports here is the one of the link, which every user can read.
+                return "is a symbolic link";
+            }
 
-        if (!OperatingSystem.IsWindows() && Directory.Exists(directory) && File.GetUnixFileMode(directory) is var mode && OwnerOnlyDirectory.LetsOthersIn(mode))
+            if (link is not null)
+            {
+                problems.Add($"is reached through the symbolic link '{link}'");
+            }
+
+            if (!OperatingSystem.IsWindows() && File.GetUnixFileMode(directory) is var mode && OwnerOnlyDirectory.LetsOthersIn(mode) && Directory.Exists(directory))
+            {
+                problems.Add($"has mode {TokenFilePath.Octal(mode)}, which lets group or others in");
+            }
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
-            problems.Add($"has mode {TokenFilePath.Octal(mode)}, which lets group or others in");
+            // WHY: A missing directory has no mode to warn about, and the read that follows fails and names what is missing.
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            problems.Add($"could not be checked ({exception.Message.TrimEnd('.')})");
         }
 
         return problems.Count > 0 ? string.Join(" and ", problems) : null;

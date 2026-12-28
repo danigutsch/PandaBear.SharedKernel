@@ -1,3 +1,4 @@
+using System.Net;
 using System.Runtime.Versioning;
 
 namespace SharedKernel.GitHubApp.Tool.Tests.Component;
@@ -142,7 +143,79 @@ public sealed class CredentialDirectoryTests
         // Assert
         token.ExitCode.ShouldBe(0, token.Error);
         token.Output.ShouldBe(FakeGitHub.Secret + "\n");
-        status.ExitCode.ShouldBe(0, status.Output + status.Error);
+        token.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(static line => !line.StartsWith("warning: ", StringComparison.Ordinal)).ShouldBeEmpty();
+        status.ExitCode.ShouldNotBe(78, "The temporary path may cross a link, which is a problem with exit code 1, but the unknown home directory is no error.");
+        status.Error.ShouldBeEmpty();
+    }
+
+    [AccessDenialFact]
+    public async Task A_directory_that_cannot_be_checked_is_a_warning_and_the_command_keeps_its_exit_code()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        using var closed = new ClosedDirectory(Path.GetDirectoryName(tool.Credentials)!);
+
+        // Act
+        var result = await CredentialDirectoryScenario.Run(tool, "token");
+
+        // Assert
+        result.ExitCode.ShouldBe(66, result.Error);
+        result.Output.ShouldBeEmpty();
+        result.Error.ShouldContain($"warning: the credential directory '{tool.Credentials}' could not be checked (", StringComparison.Ordinal);
+        result.Error.ShouldContain("github-app.json' does not exist.\n", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task A_warning_that_cannot_be_written_does_not_change_the_outcome()
+    {
+        // Arrange
+        using var scenario = await CredentialDirectoryScenario.Create();
+        scenario.LetTheGroupIn();
+        await using var error = new FailingErrorWriter();
+        scenario.Tool.ErrorWriter = error;
+
+        // Act
+        var result = await CredentialDirectoryScenario.Run(scenario.Tool, "token");
+
+        // Assert
+        result.ExitCode.ShouldBe(0);
+        result.Output.ShouldBe(FakeGitHub.Secret + "\n");
+        error.Attempts.ShouldBe(1);
+    }
+
+    [UnixFact]
+    public async Task A_missing_directory_gives_no_warning_and_the_exit_code_of_missing_credentials()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+
+        // Act
+        var result = await CredentialDirectoryScenario.Run(tool, "token");
+
+        // Assert
+        result.ExitCode.ShouldBe(66, result.Error);
+        result.Error.ShouldBe($"The settings file '{Path.Combine(tool.Credentials, "github-app.json")}' does not exist.\n");
+    }
+
+    [UnixFact]
+    public async Task A_refused_mint_keeps_its_exit_code_and_its_failure_line_after_the_warning()
+    {
+        // Arrange
+        using var scenario = await CredentialDirectoryScenario.Create();
+        scenario.LetTheGroupIn();
+        scenario.Tool.GitHub.TokenStatus = HttpStatusCode.Forbidden;
+        scenario.Clean.GitHub.TokenStatus = HttpStatusCode.Forbidden;
+        var clean = await CredentialDirectoryScenario.Run(scenario.Clean, "token");
+
+        // Act
+        var result = await CredentialDirectoryScenario.Run(scenario.Tool, "token");
+
+        // Assert
+        result.ExitCode.ShouldBe(77, result.Error);
+        result.Output.ShouldBeEmpty();
+        clean.Error.ShouldContain("HTTP 403", StringComparison.Ordinal);
+        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' has mode 0750, which lets group or others in. {Advice}{clean.Error}");
     }
 
     [SymbolicLinkFact]
