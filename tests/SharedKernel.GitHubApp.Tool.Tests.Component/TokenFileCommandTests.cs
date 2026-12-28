@@ -18,7 +18,7 @@ public sealed class TokenFileCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=write,metadata=read", "--repository", "r", "--output", "token");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=write,metadata=read", "--repository", "r", "--output", "token");
 
         var written = await File.ReadAllTextAsync(tool.InWork("token"), TestContext.Current.CancellationToken);
 
@@ -40,7 +40,7 @@ public sealed class TokenFileCommandTests
         tool.WriteTokenFile("ghs_old\n", OwnerOnly | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--output", tool.InWork("token"));
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories", "--output", tool.InWork("token"));
         var written = await File.ReadAllTextAsync(tool.InWork("token"), TestContext.Current.CancellationToken);
 
         // Assert
@@ -58,7 +58,7 @@ public sealed class TokenFileCommandTests
         tool.Install();
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--output", "missing/token");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories", "--output", "missing/token");
 
         // Assert
         result.ExitCode.ShouldBe(2);
@@ -75,7 +75,7 @@ public sealed class TokenFileCommandTests
         tool.Install();
 
         // Act
-        var output = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--output", " ");
+        var output = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories", "--output", " ");
         var tokenFile = await tool.Run("verify-live", "--repo", "o/r", "--token-file", " ", "--force");
 
         // Assert
@@ -135,6 +135,8 @@ public sealed class TokenFileCommandTests
     [Theory]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD")]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD", "--force")]
+    [InlineData("merge", "--branch", "feature/a", "--from", "feature/b")]
+    [InlineData("merge", "--branch", "feature/a", "--from", "feature/b", "--force")]
     [InlineData("verify-live")]
     [InlineData("verify-live", "--force")]
     public async Task A_token_file_together_with_a_directory_is_refused_before_any_request(string command, params string[] rest)
@@ -218,7 +220,7 @@ public sealed class TokenFileCommandTests
 
         // Act
         var withFile = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--token-file", tokenFile, "--force");
-        var minted = await tool.Run("publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
+        var minted = await tool.Run("publish", "--directory", tool.Credentials, "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force");
 
         // Assert
         withFile.ExitCode.ShouldBe(77);

@@ -9,7 +9,7 @@ internal static class StatusCommand
     /// <summary>Creates the command.</summary>
     public static Command Create(GitHubAppEnvironment environment)
     {
-        var directory = new DirectoryOption();
+        var directory = new DirectoryOption(hasAlternative: true);
         var tokenFile = new TokenFileOption();
         var maxAge = new MaxAgeOption();
         var command = new Command("status", "Report whether the credential files exist, their modes, and whether the key and settings parse. With --token-file, report instead whether that file exists, is the owner's alone, is reached through no symbolic link, and is newer than --max-age, without reading it. Exits 1 on a problem.")
