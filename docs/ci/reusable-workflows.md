@@ -8,6 +8,9 @@ secrets implicitly, and a called workflow cannot widen the permissions its calle
 Application policy stays in the caller: triggers, concurrency groups, the slices and selection rules of
 `.config/sharedkernel-ci.json`, and license allow-list values.
 
+The [consumer recipe](consumer-recipe.md) puts the pieces together for an application repository: local bootstrap, CI
+against a pinned candidate or a pinned commit, browsers, the secret scan, and mutation tests.
+
 ## PR Metadata
 
 `.github/workflows/pr-metadata-reusable.yml` runs the CI tool's `verify-commit-message --event` on a pull request
@@ -328,6 +331,28 @@ it from a `schedule` and a `workflow_dispatch` trigger, and run one config local
 | `shard` | empty | Run only this shard of `config`, as `index/count` from `plan-mutation-tests`. |
 | `stage-candidate` | `false` | Stage the candidate that `.config/sharedkernel-candidate.json` pins before the run, for a repository that restores SharedKernel packages from it, and run the tool built from the pinned revision. Set `source-ref` to that revision. |
 | `timeout-minutes` | `30` | Time limit of the job. |
+| `artifact-name` | `mutation-reports` | Name of the artifact that holds the reports. A caller that runs the workflow as a matrix gives each job its own name, because two jobs of one run cannot upload an artifact of the same name. |
+
+### What a caller of the mutation workflow provides
+
+The job has `contents: read` and receives no secrets. It needs a Linux runner with `bash` and `git`, and `jq` when it stages a
+candidate. The calling repository provides:
+
+- `.config/sharedkernel-ci.json` with `mutation.strykerVersion` and `mutation.configFiles`, each entry a Stryker.NET config
+  beside its test project, as [`run-mutation-tests`](../../tools/SharedKernel.CI.Tool/README.md#run-mutation-tests) describes.
+  `mutation.minimumScores` is optional.
+- A `NuGet.Config` whose sources serve `dotnet-stryker` and every package of the mutated projects on a clean runner. A
+  repository that restores SharedKernel packages from a local feed commits `.config/sharedkernel-candidate.json`, maps
+  `PandaBear.SharedKernel.*` to `.local/sharedkernel-feed`, and sets `stage-candidate: true`. A repository that packs
+  SharedKernel from a checkout with `pack-dev` has no such feed in this job and runs `run-mutation-tests` in a job of its own.
+- A `global.json` that accepts the SDK of the tool source. The job installs the SDK that the `global.json` of `source-ref`
+  pins, and no other.
+- No directory named `tool-source` at its root: the job checks the tool source out there.
+- Test projects that need nothing but the SDK. The job trusts no development certificate, starts no service, and installs
+  no browser, so list the configs of unit and component tests.
+
+The job finds the reports of every config under `**/StrykerOutput/**/reports`. The check of the calling workflow is named
+`<caller job name> / Mutation tests`. The [consumer recipe](consumer-recipe.md#mutation-tests) holds a caller to copy.
 
 ## Secret scan
 
