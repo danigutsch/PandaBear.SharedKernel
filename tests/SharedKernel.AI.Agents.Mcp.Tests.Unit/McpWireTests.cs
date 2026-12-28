@@ -34,10 +34,35 @@ public sealed class McpWireTests
 
         // Act
         var transport = McpWire.TransportTo(settings);
+        var process = McpWire.ProcessOf(settings, null);
 
         // Assert
         transport.ShouldBeOfType<StdioClientTransport>();
         transport.Name.ShouldBe("files");
+        process.Command.ShouldBe("mcp-server");
+        process.Arguments.ShouldNotBeNull().ToArray().ShouldBe(["--root", "/work"]);
+        process.InheritEnvironmentVariables.ShouldBeFalse();
+        process.EnvironmentVariables.ShouldNotBeNull().ToArray().ShouldBe([new KeyValuePair<string, string?>("MODE", "read")]);
+    }
+
+    [Fact]
+    public void A_server_in_a_container_is_reached_through_the_standard_streams_of_its_container()
+    {
+        // Arrange
+        var container = new McpContainer("localhost/docs:1") { Command = ["serve"] };
+        var settings = new McpServerSettings("docs") { Container = container };
+
+        // Act
+        var transport = McpWire.TransportTo(settings);
+        var process = McpWire.ProcessOf(settings, null);
+
+        // Assert
+        transport.ShouldBeOfType<StdioClientTransport>();
+        transport.Name.ShouldBe("docs");
+        process.Command.ShouldBe("podman");
+        process.Arguments.ShouldNotBeNull().ToArray().ShouldBe([.. container.Arguments(null)]);
+        process.InheritEnvironmentVariables.ShouldBeFalse();
+        process.EnvironmentVariables.ShouldNotBeNull().ShouldBeEmpty();
     }
 
     [Fact]

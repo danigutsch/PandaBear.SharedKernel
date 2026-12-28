@@ -45,9 +45,28 @@ var assignment = new AgentAssignment("review", instructions, task) { Tools = [..
 
 ## Local and remote servers
 
-- A **local** server is a command that this package starts and talks to through its standard streams. You decide where it runs:
-  pass the command line of a container without network to keep it away from your machine. It gets only the environment
-  variables in `McpServerSettings.Environment`, and none of your process.
+- A **local** server in a **container** is the safe way to run one. Set `McpServerSettings.Container`, and this package runs the
+  image with rootless Podman and talks to the server through its standard streams:
+
+  ```csharp
+  var settings = new McpServerSettings("docs")
+  {
+      Container = new McpContainer("ghcr.io/example/docs-server:1.2") { Memory = 512L * 1024 * 1024, Processes = 64, Hosts = ["api.example.org"] },
+  };
+  ```
+
+  - The container has no capabilities, cannot gain privileges, cannot change its files, and gets no directory of your machine.
+    The image must be on the machine already: it is never downloaded.
+  - `Memory` (1 GiB by default, without swap beside it) and `Processes` (256 by default) bound what it uses. Rootless Podman
+    needs cgroups v2 with the `memory` and `pids` controllers delegated to the user for that, which systemd does by default.
+    Without them Podman does not start the container, and opening the connection fails with `McpConnectionException`.
+  - Without `Hosts` the container has no network at all. With hosts, it reaches port 443 of exactly these names through a
+    `HostListProxy` of `SharedKernel.Sandbox.Containers`, and nothing else: no name resolves in it and no address is reachable.
+    The server finds the proxy in `HTTPS_PROXY` and `HTTP_PROXY`. `McpConnection.Denials` lists what the proxy refused; the
+    targets are text of the server, so show them as untrusted. The proxy ends with the connection.
+- A **local** server as a **command** is for a server that you start in another way. This package starts the command and talks to
+  it through its standard streams, and you decide where it runs. It gets only the environment variables in
+  `McpServerSettings.Environment`, and none of your process.
 - A **remote** server needs an `https://` address. `Authorization` is sent as the header of that name. It stays in your process:
   no model sees it, `McpServerSettings.ToString()` leaves it out, and this package writes no log.
 
@@ -58,6 +77,8 @@ var assignment = new AgentAssignment("review", instructions, task) { Tools = [..
 - It does not watch `notifications/tools/list_changed`. List the tools again for every session.
 
 ## Dependency
+
+`SharedKernel.Sandbox.Containers` comes with `SharedKernel.AI.Agents` and has the proxy for the hosts of a container.
 
 `ModelContextProtocol.Core` 1.4.2 (Apache-2.0), the official C# SDK. It is the reason that this is a package of its own:
 `SharedKernel.AI.Agents` does not reference it. It depends on `Microsoft.Extensions.AI.Abstractions` and

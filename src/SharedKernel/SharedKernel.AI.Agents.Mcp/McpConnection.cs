@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
+using SharedKernel.Sandbox.Containers;
 
 namespace SharedKernel.AI.Agents.Mcp;
 
@@ -10,12 +11,17 @@ public sealed class McpConnection : IAsyncDisposable
 {
     private readonly McpClient _client;
     private readonly McpServerSettings _settings;
+    private readonly HostListProxy? _proxy;
 
-    private McpConnection(McpClient client, McpServerSettings settings)
+    private McpConnection(McpClient client, McpServerSettings settings, HostListProxy? proxy)
     {
         _client = client;
         _settings = settings;
+        _proxy = proxy;
     }
+
+    /// <summary>Gets what the proxy of a container with a list of hosts refused so far, each target and reason once. Empty for every other server.</summary>
+    public IReadOnlyList<SandboxDenial> Denials => _proxy?.Denials ?? [];
 
     /// <summary>Starts a local server or connects to a remote one.</summary>
     /// <param name="settings">How to reach the server.</param>
@@ -32,17 +38,31 @@ public sealed class McpConnection : IAsyncDisposable
             throw new ArgumentException(problem, nameof(settings));
         }
 
-        return await Open(settings, McpWire.TransportTo(settings), ct).ConfigureAwait(false);
+        var proxy = settings.Container is { Hosts.Count: > 0 } container ? HostListProxy.Start(container.Hosts) : null;
+        try
+        {
+            return await Open(settings, McpWire.TransportTo(settings, proxy), ct, proxy).ConfigureAwait(false);
+        }
+        catch
+        {
+            // WHY: A server that did not start leaves no proxy behind.
+            if (proxy is not null)
+            {
+                await proxy.DisposeAsync().ConfigureAwait(false);
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Connects through a transport that the caller made.</summary>
     /// <exception cref="McpConnectionException">The server did not start or did not answer as a Model Context Protocol server.</exception>
-    internal static async Task<McpConnection> Open(McpServerSettings settings, IClientTransport transport, CancellationToken ct)
+    internal static async Task<McpConnection> Open(McpServerSettings settings, IClientTransport transport, CancellationToken ct, HostListProxy? proxy = null)
     {
         try
         {
             var client = await McpClient.CreateAsync(transport, new McpClientOptions { InitializationTimeout = settings.TimeLimit }, cancellationToken: ct).ConfigureAwait(false);
-            return new McpConnection(client, settings);
+            return new McpConnection(client, settings, proxy);
         }
         catch (Exception exception) when (IsFromServer(exception, ct))
         {
@@ -71,7 +91,21 @@ public sealed class McpConnection : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _client.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            // WHY: After the server, so that the proxy ends when nothing can use it anymore.
+            if (_proxy is not null)
+            {
+                await _proxy.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+    }
 
     private async ValueTask<McpToolAnswer> Call(string tool, AIFunctionArguments arguments, CancellationToken ct)
     {
