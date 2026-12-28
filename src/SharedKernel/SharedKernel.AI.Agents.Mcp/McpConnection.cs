@@ -2,7 +2,6 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
-using ModelContextProtocol.Protocol;
 
 namespace SharedKernel.AI.Agents.Mcp;
 
@@ -33,23 +32,7 @@ public sealed class McpConnection : IAsyncDisposable
             throw new ArgumentException(problem, nameof(settings));
         }
 
-        IClientTransport transport = settings.Address is { } address
-            ? new HttpClientTransport(new HttpClientTransportOptions
-            {
-                Endpoint = address,
-                Name = settings.Name,
-                ConnectionTimeout = settings.TimeLimit,
-                AdditionalHeaders = settings.Authorization is null ? null : new Dictionary<string, string>(StringComparer.Ordinal) { ["Authorization"] = settings.Authorization },
-            })
-            : new StdioClientTransport(new StdioClientTransportOptions
-            {
-                Command = settings.Command[0],
-                Arguments = [.. settings.Command.Skip(1)],
-                Name = settings.Name,
-                InheritEnvironmentVariables = false,
-                EnvironmentVariables = settings.Environment.ToDictionary(static variable => variable.Key, static variable => (string?)variable.Value, StringComparer.Ordinal),
-            });
-        return await Open(settings, transport, ct).ConfigureAwait(false);
+        return await Open(settings, McpWire.TransportTo(settings), ct).ConfigureAwait(false);
     }
 
     /// <summary>Connects through a transport that the caller made.</summary>
@@ -97,7 +80,7 @@ public sealed class McpConnection : IAsyncDisposable
         try
         {
             var result = await _client.CallToolAsync(tool, arguments.ToDictionary(StringComparer.Ordinal), cancellationToken: limit.Token).ConfigureAwait(false);
-            return new McpToolAnswer(TextOf(result), result.IsError is true);
+            return new McpToolAnswer(McpWire.TextOf(result), result.IsError is true);
         }
         catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
@@ -107,17 +90,6 @@ public sealed class McpConnection : IAsyncDisposable
         {
             throw new AgentToolException($"The tool {tool} of the server {_settings.Name} could not be called ({exception.GetType().Name}).", exception);
         }
-    }
-
-    private static string TextOf(CallToolResult result)
-    {
-        var parts = result.Content.Select(static block => block is TextContentBlock text ? text.Text : $"[Content of the type {block.Type} is left out.]").ToList();
-        if (parts.Count == 0 && result.StructuredContent is { } structured)
-        {
-            parts.Add($"{structured}");
-        }
-
-        return string.Join('\n', parts);
     }
 
     private static bool IsFromServer(Exception exception, CancellationToken ct) =>
