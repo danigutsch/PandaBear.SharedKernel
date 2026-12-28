@@ -28,7 +28,7 @@ internal static class TokenFilePath
     /// </exception>
     public static string Resolve(string tokenFile, string home, IReadOnlyList<string> refused)
     {
-        home = Home(home);
+        home = HomePath.Root(home);
         var path = tokenFile is ['~', '/', ..] ? Path.Combine(home, tokenFile[2..].Replace('/', Path.DirectorySeparatorChar)) : tokenFile;
         if (path.Contains('\0', StringComparison.Ordinal) || !Path.IsPathFullyQualified(path) || Path.GetFullPath(path) != path || Path.EndsInDirectorySeparator(path))
         {
@@ -52,7 +52,7 @@ internal static class TokenFilePath
     /// </summary>
     public static string? LinkedComponent(string path, string home)
     {
-        home = Home(home);
+        home = HomePath.Root(home);
         var current = IsUnder(path, home) ? home : Path.GetPathRoot(path)!;
         foreach (var part in Path.GetRelativePath(current, path).Split(Path.DirectorySeparatorChar))
         {
@@ -89,7 +89,7 @@ internal static class TokenFilePath
 
         Directory.CreateDirectory(directory, OwnerDirectory);
         var mode = File.GetUnixFileMode(directory);
-        if ((mode & ~OwnerDirectory) != 0)
+        if (OwnerOnlyDirectory.LetsOthersIn(mode))
         {
             throw CommandRun.Invalid($"The token file '{path}' is refused: its directory has mode {Octal(mode)}, which lets group or others in; expected mode 0700.");
         }
@@ -159,18 +159,18 @@ internal static class TokenFilePath
         }
     }
 
-    private static CredentialFinding Mode(string what, UnixFileMode mode, UnixFileMode allowed) => (mode & ~allowed) == 0
-        ? new CredentialFinding(false, $"{what}: mode {Octal(mode)}")
-        : new CredentialFinding(true, $"{what}: mode {Octal(mode)} is wider than {Octal(allowed)}");
+    private static CredentialFinding Mode(string what, UnixFileMode mode, UnixFileMode allowed)
+    {
+        var isWide = allowed == OwnerDirectory ? OwnerOnlyDirectory.LetsOthersIn(mode) : (mode & ~allowed) != 0;
+        return isWide
+            ? new CredentialFinding(true, $"{what}: mode {Octal(mode)} is wider than {Octal(allowed)}")
+            : new CredentialFinding(false, $"{what}: mode {Octal(mode)}");
+    }
 
     private static string Octal(UnixFileMode mode) => Convert.ToString((int)mode, 8).PadLeft(4, '0');
 
     private static string Text(TimeSpan duration) =>
         TimeSpan.FromSeconds(Math.Max(0, Math.Floor(duration.TotalSeconds))).ToString("c", CultureInfo.InvariantCulture);
-
-    private static string Home(string home) => Path.IsPathFullyQualified(home)
-        ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(home))
-        : throw CommandRun.Invalid("The home directory is unknown, so no token file can be placed under it.");
 
     private static bool IsUnder(string path, string directory) =>
         path.StartsWith(Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar, StringComparison.Ordinal);

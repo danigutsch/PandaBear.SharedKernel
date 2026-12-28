@@ -36,7 +36,7 @@ internal sealed class PublishScenario : IDisposable
 
     /// <summary>Publishes the commit with the token file or with a minted token.</summary>
     public async Task<ToolResult> Publish(bool withTokenFile, params string[] more) =>
-        await Tool.Run(["publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force", .. withTokenFile ? ["--token-file", TokenFile] : Array.Empty<string>(), .. more]).ConfigureAwait(false);
+        await Tool.Run(["publish", "--repo", "o/r", "--branch", "feature/a", "--base", "HEAD~1", "--head", "HEAD", "--force", .. withTokenFile ? ["--token-file", TokenFile] : new[] { "--directory", Tool.Credentials }, .. more]).ConfigureAwait(false);
 
     /// <inheritdoc />
     public void Dispose()
