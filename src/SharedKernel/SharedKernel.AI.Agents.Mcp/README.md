@@ -55,15 +55,15 @@ var assignment = new AgentAssignment("review", instructions, task) { Tools = [..
   };
   ```
 
-  - The container has no capabilities, cannot gain privileges, cannot change its files, and gets no directory of your machine.
-    The image must be on the machine already: it is never downloaded.
-  - `Memory` (1 GiB by default, without swap beside it) and `Processes` (256 by default) bound what it uses. Rootless Podman
-    needs cgroups v2 with the `memory` and `pids` controllers delegated to the user for that, which systemd does by default.
-    Without them Podman does not start the container, and opening the connection fails with `McpConnectionException`.
-  - Without `Hosts` the container has no network at all. With hosts, it reaches port 443 of exactly these names through a
-    `HostListProxy` of `SharedKernel.Sandbox.Containers`, and nothing else: no name resolves in it and no address is reachable.
-    The server finds the proxy in `HTTPS_PROXY` and `HTTP_PROXY`. `McpConnection.Denials` lists what the proxy refused; the
-    targets are text of the server, so show them as untrusted. The proxy ends with the connection.
+    - The container has no capabilities, cannot gain privileges, cannot change its files, and gets no directory of your machine.
+      The image must be on the machine already: it is never downloaded.
+    - `Memory` (1 GiB by default, without swap beside it) and `Processes` (256 by default) bound what it uses. Rootless Podman
+      needs cgroups v2 with the `memory` and `pids` controllers delegated to the user for that, which systemd does by default.
+      Without them Podman does not start the container, and opening the connection fails with `McpConnectionException`.
+    - Without `Hosts` the container has no network at all. With hosts, it reaches port 443 of exactly these names through a
+      `HostListProxy` of `SharedKernel.Sandbox.Containers`, and nothing else: no name resolves in it and no address is reachable.
+      The server finds the proxy in `HTTPS_PROXY` and `HTTP_PROXY`. `McpConnection.Denials` lists what the proxy refused; the
+      targets are text of the server, so show them as untrusted. The proxy ends with the connection.
 - A **local** server as a **command** is for a server that you start in another way. This package starts the command and talks to
   it through its standard streams, and you decide where it runs. It gets only the environment variables in
   `McpServerSettings.Environment`, and none of your process.
