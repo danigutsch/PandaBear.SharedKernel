@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -38,7 +39,7 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
     public async Task Apply(CancellationToken cancellationToken)
     {
         var staging = Path.Join(RequirePrivateDirectory(), $"workstation-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(staging, HomeFileModes.OwnerOnlyDirectory);
+        PrivateDirectory.Create(staging);
         try
         {
             await Stage(staging, cancellationToken).ConfigureAwait(false);

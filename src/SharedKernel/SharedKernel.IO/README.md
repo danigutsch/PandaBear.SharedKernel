@@ -75,6 +75,61 @@ For text files containing secrets, use `SecureFile.WriteAllText` for owner-only 
 
 Use a caller-controlled parent on one filesystem. The first creation reserves a persistent `.directory-publication-<hash>.lease` file containing the generation identity. An overlapping writer receives an I/O error. If the writer terminates while staging, retrying the same absent target reclaims the interrupted generation before invoking the callback. Leave the lease in place so retries can identify their own work. Linux and macOS use native exclusive renames. Windows uses a directory move and inherits access control from the parent. Linux and macOS working directories start with mode `0700`.
 
+## Claimed and private directories
+
+`DirectoryClaim.Acquire(directory)` keeps an existing directory to one owner, such as a service that removes every file in its
+working directory that it does not know. The claim is an exclusive lock (`FileShare.None`) on the empty marker file
+`.directory-claim` in the directory, held until the claim is disposed. A second claim, in the same process or in another
+one, throws an `IOException` that names the directory. The operating system releases the lock when the owning process ends,
+also when it crashes or is killed. The marker file stays after disposal and after a crash and never blocks the next claim:
+only the lock counts, and deleting the file would let two owners lock two files of the same name. A missing directory is a
+`DirectoryNotFoundException`; create it first. The lock binds programs that claim the directory through this type; on Unix it
+is advisory. `Acquire` also refuses a directory whose marker file can be opened twice, which is the case with
+`DOTNET_SYSTEM_IO_DISABLEFILELOCKING` and on file systems without locks.
+
+`PrivateDirectory.Create(path)` creates a directory with mode `0700` on Unix and returns it. Missing parents are created with
+the mode that the umask leaves, so only the named directory is private. An existing directory is verified and never changed:
+a symbolic link, a directory that grants the group or others anything or withholds a permission from its owner, and, on Linux
+and macOS, a directory of another user are an `IOException` that names the path. On Windows the directory is created without a
+mode and nothing is verified; the parent's ACL governs access.
+
+```csharp
+using SharedKernel.IO;
+
+PrivateDirectory.Create(workDirectory);
+using var claim = DirectoryClaim.Acquire(workDirectory);
+```
+
+## Removing and copying a directory tree
+
+`DirectoryTree.Remove(path)` removes a directory with everything in it as managed code, without starting a program, and
+returns the full paths of what is left; an empty list means that nothing is left. It makes every directory of the tree
+readable, writable and searchable for its owner first (`File.SetUnixFileMode`) and clears the read-only attribute on Windows,
+so trees that a tool left unwritable go away. A symbolic link or a junction is removed itself, at any depth and as the path
+itself: its target is neither entered, changed nor removed. A path where nothing exists returns an empty list, and a file at
+the path is removed. Nothing outside the tree changes, so a tree in a parent that forbids removal is returned. Entries are
+inspected by path: do not use it on a tree that another account can change during the removal. An entry whose name is not
+valid UTF-8 cannot be addressed by .NET and is returned with its directory.
+
+`DirectoryTree.Copy(source, destination, ct)` copies a directory to a path where nothing exists; an existing destination,
+even an empty directory, is an `IOException`. Missing parents of the destination are created. File and directory symbolic
+links are copied as links with their targets as written, so no link is followed, except a link as the source itself. On Unix
+every copied file and directory gets the permission bits of its original. A destination that is the source or lies in it,
+once the links in both paths are resolved and compared without regard to case, is an `ArgumentException`. Owners, times,
+extended attributes and hard links between files are not kept. A socket, a named pipe or a device fails the copy on Linux
+and macOS. A failed or cancelled copy leaves what it copied so far; remove it with `DirectoryTree.Remove`.
+
+```csharp
+using SharedKernel.IO;
+
+DirectoryTree.Copy(prepared, checkout, ct);
+var left = DirectoryTree.Remove(checkout);
+if (left.Count > 0)
+{
+    throw new IOException($"{left.Count} entries of {checkout} could not be removed.");
+}
+```
+
 ## Content-addressed files
 
 `ContentAddressedFileStore` keeps files in one directory under the lowercase hexadecimal SHA-256 of their bytes plus an

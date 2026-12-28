@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using SharedKernel.IO;
 
 namespace SharedKernel.Secrets;
 
@@ -30,7 +31,7 @@ internal static class MemoryBackedDirectory
         }
 
         var directory = Path.Combine(root, $"sharedkernel-secrets-{RandomNumberGenerator.GetHexString(32, lowercase: true)}");
-        Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        PrivateDirectory.Create(directory);
         return directory;
     }
 

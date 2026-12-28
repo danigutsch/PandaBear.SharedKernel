@@ -28,8 +28,7 @@ internal sealed class PrivateCopy : IDisposable
     public static PrivateCopy Create(string parent, ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken cancellationToken)
     {
         RestoreDestination.RequireSafeParent(parent, home: null);
-        PrivateCopy copy = new(Directory.CreateDirectory(
-            System.IO.Path.Join(parent, $"backups-{Guid.NewGuid():N}"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute), name);
+        PrivateCopy copy = new(PrivateDirectory.Create(System.IO.Path.Join(parent, $"backups-{Guid.NewGuid():N}")), name);
         try
         {
             SecureFile.WriteAllBytes(copy.Path, content, overwrite: false, cancellationToken);

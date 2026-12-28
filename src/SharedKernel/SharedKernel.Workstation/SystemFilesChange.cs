@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation;
 
@@ -29,7 +30,7 @@ internal sealed class SystemFilesChange(IReadOnlyList<SystemFile> files, SshList
     public async Task Apply(CancellationToken cancellationToken)
     {
         var staging = Path.Join(StagingDirectory.Require(runtimeDirectory), $"workstation-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(staging, HomeFileModes.OwnerOnlyDirectory);
+        PrivateDirectory.Create(staging);
         try
         {
             await Stage(staging, cancellationToken).ConfigureAwait(false);
