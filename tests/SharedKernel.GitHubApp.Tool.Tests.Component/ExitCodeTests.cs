@@ -19,7 +19,7 @@ public sealed class ExitCodeTests
         tool.Install();
 
         // Act
-        var result = await tool.Run(["token", .. arguments]);
+        var result = await tool.Run(["token", "--directory", tool.Credentials, .. arguments]);
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
@@ -31,12 +31,12 @@ public sealed class ExitCodeTests
     {
         // Arrange
         using var tool = new ToolHarness();
-        var missing = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var missing = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
         tool.Install();
         await File.WriteAllTextAsync(Path.Combine(tool.Credentials, "github-app.pem"), "garbage", TestContext.Current.CancellationToken);
 
         // Act
-        var malformed = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var malformed = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         missing.ExitCode.ShouldBe(66, missing.Error);
@@ -53,12 +53,12 @@ public sealed class ExitCodeTests
         tool.Install();
         var key = Path.Combine(tool.Credentials, "github-app.pem");
         File.SetUnixFileMode(key, UnixFileMode.None);
-        var lockedKey = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var lockedKey = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
         File.SetUnixFileMode(key, UnixFileMode.UserRead);
         File.SetUnixFileMode(Path.Combine(tool.Credentials, "github-app.json"), UnixFileMode.None);
 
         // Act
-        var lockedSettings = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var lockedSettings = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         lockedKey.ExitCode.ShouldBe(66, lockedKey.Error);
@@ -75,7 +75,7 @@ public sealed class ExitCodeTests
         tool.GitHub.TokenBody = """{"token":"  "}""";
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories", "--output", "token");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories", "--output", "token");
 
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
@@ -99,7 +99,7 @@ public sealed class ExitCodeTests
         tool.GitHub.TokenStatus = status;
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(expected, result.Error);
@@ -115,7 +115,7 @@ public sealed class ExitCodeTests
         tool.GitHub.Unreachable = true;
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(75, result.Error);
@@ -131,7 +131,7 @@ public sealed class ExitCodeTests
         tool.GitHub.TokenBody = "{}";
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.ExitCode.ShouldBe(2, result.Error);
@@ -203,7 +203,7 @@ public sealed class ExitCodeTests
         tool.GitHub.TokenStatus = status;
 
         // Act
-        var result = await tool.Run("token", "--permissions", "contents=read", "--all-repositories");
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--all-repositories");
 
         // Assert
         result.Error.ShouldContain($"HTTP {(int)status}", StringComparison.Ordinal);
