@@ -93,8 +93,34 @@ of an agent, because it decides what runs:
 }
 ```
 
-Every property is required; `setup` and `checks` may be empty. A command is a program and its arguments, and no shell
-interprets it. `testPaths` names directories and files, without wildcards.
+Every property above is required; `setup` and `checks` may be empty. A command is a program and its arguments, and no
+shell interprets it. `testPaths` names directories and files, without wildcards.
+
+Version 2 adds optional properties for what only the repository knows:
+
+```json
+{
+  "version": 2,
+  "ecosystems": ["dotnet"],
+  "riskPaths": { "auth": ["src/App/Auth/**", "**/*Token*.cs"] },
+  "scans": [{ "name": "analyzers", "command": ["dotnet", "build", "--no-restore"], "sarif": "artifacts/build.sarif" }],
+  "restoreHosts": ["packages.example.org"],
+  "skills": { "disabled": ["legacy-notes"] }
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `ecosystems` | The package ecosystems, in place of the ones that `RepositoryEcosystem.Detect` finds. |
+| `riskPaths` | Classes of files whose change needs more care, each with `RepositoryGlob` patterns. `AgentConfiguration.RiskClasses` returns the classes of a path. |
+| `scans` | Scanners that run on a change. Each command writes SARIF 2.1.0 to the path in `sarif`. |
+| `restoreHosts` | Hosts beside the registries of the ecosystems that restoring packages needs: DNS names in lower case, without a scheme, a port or a wildcard. |
+| `skills.disabled` | Names of skills that agents are not offered for this repository. |
+
+A version 1 file that uses one of them is refused. The file can only describe and narrow: `restoreHosts` is a request,
+and whoever runs the agents decides whether a host is allowed. A `RepositoryGlob` pattern is a relative path in which `*`
+stands for any characters of one segment, `?` for one character, and a segment `**` for any number of segments, with at
+least one at the end (`src/**` is everything below `src`). Patterns match whole paths without regard to case.
 
 ### Ecosystems
 
