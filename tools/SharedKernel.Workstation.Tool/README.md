@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Converges the parts of a workstation that a repository declares in `.config/sharedkernel-workstation.json`: systemd user
-units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, libvirt networks,
+units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL distribution, ufw rules, a routing rule for the local network, libvirt networks,
 files and links of the home directory, private files with values of a decrypted document, credentials that Git keeps with such values, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy. It also reports the health of a WSL distribution,
@@ -24,9 +24,10 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `power` | Windows; `apply` needs an elevated terminal |
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
+| `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
 | `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credentials` has an entry, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
-| `private-files` | Linux or Windows |
+| `private-files` | Nothing |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc |
@@ -76,6 +77,8 @@ dotnet workstation hyperv-firewall plan --distribution Example
 dotnet workstation hyperv-firewall apply --distribution Example
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
+dotnet workstation lan-route plan
+dotnet workstation lan-route apply --allow-elevation
 dotnet workstation libvirt-network plan
 dotnet workstation libvirt-network apply --allow-elevation
 dotnet workstation home-files plan
@@ -125,7 +128,7 @@ dotnet workstation gh-bridge -- pr list
 dotnet workstation --help
 ```
 
-`apply` of `ufw`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, `system-files`, `account`, `systemd-dropins`, `marker-files`, `cpu-packages`, and `guest-vm` needs `--allow-elevation`. `ufw plan` and `guest-vm plan` need it too, because ufw prints its rules and
+`apply` of `ufw`, `lan-route`, `libvirt-network`, `ssh-listener`, `wsl conf`, `wsl journal`, `system-files`, `account`, `systemd-dropins`, `marker-files`, `cpu-packages`, and `guest-vm` needs `--allow-elevation`. `ufw plan` and `guest-vm plan` need it too, because ufw prints its rules and
 the provider of the guest answers only to root. `libvirt-network plan` reads libvirt as the account; add `--allow-elevation` when the access rules of the host hide
 networks or guests from the account. A plan runs `sudo -n`, which fails instead of asking for a password, and an apply can ask
 for one. Each run that starts `sudo` ends with `sudo -k`, also after a failure or a cancellation, so no later program can elevate
@@ -144,7 +147,7 @@ that checkout. In a user namespace where `/` belongs to `nobody`, the configurat
 
 On Linux the directories stay open while the file is read. On macOS they are checked by path, so an exchange of a directory between the check
 and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
-`SharedKernel.Packages` on Linux.
+`SharedKernel.Packages` on Linux. On macOS the check sees only the owner and the permission bits, and not the entries of an access control list, which can let another account write.
 
 On Windows every command has a similar rule: only your account, the administrators, and the system may be able to change the file, `.config`,
 and the root, and none of them may be a link. The directories above the root are not checked there, because Windows lets every account create
@@ -168,7 +171,7 @@ root declare, in this order:
 
 | Order | Step | Section | Needs first | Runs on |
 | --- | --- | --- | --- | --- |
-| 1 | `private-files` | `privateFiles` | | Linux and Windows |
+| 1 | `private-files` | `privateFiles` | | Every system |
 | 2 | `ssh-client` | `sshClient` | | Linux and macOS |
 | 3 | `authorized-keys` | `authorizedKeys` | | Linux |
 | 4 | `home-files` | `homeFiles` | | Every system |
@@ -184,14 +187,15 @@ root declare, in this order:
 | 14 | `marker-files` | `markerFiles` | `externals-decoded` | Linux, as root |
 | 15 | `cpu-packages` | `cpuPackages` | `externals-decoded` | Linux, as root |
 | 16 | `ufw` | `ufw` | `externals-decoded` | Linux, as root |
-| 17 | `ssh-listener` | `sshListener` | `wsl-conf`, `externals-decoded` | Linux, as root |
-| 18 | `libvirt-network` | `libvirtNetworks` | `externals-decoded` | Linux, as root |
-| 19 | `dconf` | `dconf` | `externals-decoded` | Linux |
-| 20 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
-| 21 | `engine-server` | `engine.server` | | Linux |
-| 22 | `engine-client` | `engine.client` | | Every system |
-| 23 | `power` | `acPower` | | Windows, elevated |
-| 24 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+| 17 | `lan-route` | `lanRoute` | `private-files`, `externals-decoded` | Linux, as root |
+| 18 | `ssh-listener` | `sshListener` | `wsl-conf`, `externals-decoded` | Linux, as root |
+| 19 | `libvirt-network` | `libvirtNetworks` | `externals-decoded` | Linux, as root |
+| 20 | `dconf` | `dconf` | `externals-decoded` | Linux |
+| 21 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
+| 22 | `engine-server` | `engine.server` | | Linux |
+| 23 | `engine-client` | `engine.client` | | Every system |
+| 24 | `power` | `acPower` | | Windows, elevated |
+| 25 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -222,6 +226,8 @@ counts.
 - The sources of `home-files` are your own files, and nothing checks who can change them. What
   `homeFiles`, `privateFiles`, `sshClient`, or `authorizedKeys` writes must therefore not be a source of `systemFiles` or the `hardening` file of
   `sshListener` in the same configuration, also not through a link or another spelling: `system-files` or `ssh-listener` is blocked then, also as its own command.
+  One value is an exception: root gets the prefix in the `prefixFile` of `lanRoute`, which `privateFiles` can deliver, as an argument of `nmcli`. See
+  [the local network beside an overlay network](#the-local-network-beside-an-overlay-network) for why that is safe.
 - `--secrets-root` names the root of the encrypted files, `--identity` the age identity file of an apply, and `--device` this device; see
   [Documents](#documents).
 - Every program that runs as root gets `DEBIAN_FRONTEND=noninteractive`, which `cpu-packages` needs.
@@ -353,6 +359,12 @@ error. Every section is optional, and a command fails when its section is missin
       { "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] },
       { "port": "9000/tcp", "action": "allow", "from": "192.0.2.0/24" }
     ]
+  },
+  "lanRoute": {
+    "prefixFile": ".config/example/lan-prefix",
+    "overlayTable": 77,
+    "overlayDevice": "overlay0",
+    "priority": 5000
   },
   "libvirtNetworks": {
     "connection": "qemu:///system",
@@ -536,6 +548,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
 | `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
+| `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
 | `podmanPrune` | The least age, and the kinds in order: `container`, `image`, `network`, `volume`. |
 | `gitHubCliBridge` | `host` is the only host that is served. `credentialCli` holds the login and runs every `gh auth` command, and `cli` runs all others. `shim` is the script that starts the bridge, which neither program may be. Paths are absolute or start with `~/`. |
@@ -571,6 +584,59 @@ error. Every section is optional, and a command fails when its section is missin
 | `guestVm.access.directory` | Required, without a default. A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
 | `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
 | `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
+
+## The local network beside an overlay network
+
+An overlay network can advertise the prefix of the local network, so that devices elsewhere reach it. A host that is on the local network
+itself then sends its local traffic through the overlay network. `lan-route` adds a routing rule that prefers the main table for this prefix, so the
+traffic stays on the link. The rule is stored in the active NetworkManager connection of the link.
+
+A connection can serve several networks: the default wired connection matches every Ethernet network, and one Wi-Fi name can exist at several places. The
+rule is active on all of them. It therefore ends with `suppress_prefixlength` and the length of the prefix minus one, such as 23 for a `/24`. That skips every
+route of the main table that is wider than the prefix: the default route, and a route for `10.0.0.0/8` that a network hands out. On such a network the rule decides nothing, and
+the traffic still goes to the overlay network. Without that limit it would go unencrypted to the gateway of that network.
+
+What remains is a network that hands out a route for exactly the prefix or for a part of it. While the host is there, that network takes this traffic.
+
+The limit needs NetworkManager 1.20 or later. An older one refuses the rule: `nmcli connection modify` fails, `apply` exits with 1, and nothing is changed.
+
+`prefixFile` holds one line with the prefix, such as `192.168.7.0/24`, and nothing else. Deliver it with `privateFiles` in the format `raw`, so that the
+prefix is not in the repository. The command plans a change only when all of this is true:
+
+- A routing rule selects `overlayTable`, and that table has a route for exactly this prefix through `overlayDevice`.
+- The main table has exactly this prefix on the link of one other interface, and that interface has an address in it.
+- NetworkManager has an active connection for that interface.
+
+| State | `plan` | `apply` |
+| --- | --- | --- |
+| The host is not on the local network, or the overlay network does not advertise the prefix | 0 | 0 |
+| `prefixFile` does not exist, such as before the first delivery; a note says so | 0 | 0 |
+| `prefixFile` is empty or has only a line break: this host has no local network | 0 | 0 |
+| `nmcli` does not exist, NetworkManager does not run, or it has no active connection for the interface; a note says so | 0 | 0 |
+| The rule is missing in the connection or in the kernel | 1 | 0 after the change |
+| The network changed after the plan, or another rule took the `priority`; nothing is changed | | 1 |
+| NetworkManager refused the rule or did not keep it, or the network changed during the change | | 1 |
+| The rule exists without that `suppress_prefixlength` or with another number, stored in the connection or active in the kernel; the error names the commands that remove it | 2 | 2 |
+| Another rule has the `priority` in the kernel or in the connection, also one for another prefix | 2 | 2 |
+| A rule for `overlayTable` comes before the `priority`, or the prefix is on several links | 2 | 2 |
+| `prefixFile` is a link, is not private to your account, or holds something else than such a prefix | 2 | 2 |
+
+- The local network is recognized only by its prefix. An apply on another network with the same prefix stores the rule in the connection of that network too.
+- The rule is for the whole prefix. A wide one, such as `/8` or `/16`, also takes the traffic of more specific routes inside it from the overlay network while the host is on the local network.
+- The command never changes or removes another rule, and it does not remove its own. When the prefix or the `priority` changes, remove the old one with
+  `sudo nmcli connection modify uuid <uuid> -ipv4.routing-rules "<rule>"` and `sudo nmcli device reapply <interface>`. `nmcli -g ipv4.routing-rules connection show uuid <uuid>` prints the rules.
+- The rule with another `suppress_prefixlength` or none is found in the connection only while that connection is active on the local network. In the kernel it is found on every network, except when
+  this host has no `prefixFile` or an empty one.
+- Two runs at the same time are not locked against each other. `nmcli` replaces an equal rule instead of adding a second one, so they normally leave one rule. When a connection
+  has the rule twice in another way, both commands exit with 2: run the first command above once, which removes one of the two, and then the second one.
+- Everything is read as your account. Only two programs run as root: `nmcli connection modify uuid <uuid> +ipv4.routing-rules "priority <priority> to <prefix> table 254 suppress_prefixlength <length - 1>"`,
+  and `nmcli device reapply <interface>`.
+- The prefix is the only value from a delivered file that reaches root. No program starts before the file passes this check: a private IPv4 network of
+  RFC 1918 in canonical CIDR notation, from `/8` to `/30`, without host bits. The interface and the UUID are checked before they are used too. A program of your
+  account that changes the file can at most make root prefer the main table for another private network that this host is on and that the overlay network advertises.
+- The output and the errors do not show the prefix. It is in the arguments of `ip` and `nmcli`, which other accounts can see while the programs run, and `sudo` writes
+  its commands to the log of the system.
+- `overlayTable` must have no name in the `rt_tables` files of iproute2, because `ip` prints that name instead of the number, and the command then finds no rule for the table.
 
 ## Home files
 
@@ -878,6 +944,9 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
 - A value is never an argument, a variable, part of a message, or in the receipt. The plan names only the targets.
 - The files have the permissions `0600`, and missing directories get `0700`. On Windows only your account is in the access control list of a
   file, which is checked on the open file. A link, a file of another account, and a directory that others can write to stop the command.
+- On Linux and macOS a home directory that is itself a link stops the command too: set `HOME` to the real directory.
+- On macOS the command sets and checks the permissions, and not the access control lists that macOS has besides them. An entry of a directory
+  that new files inherit can give another account access to a file in spite of `0600`. `ls -led` on the directory shows such entries.
 - A target that changed after it was read is kept, and the command fails.
 - `plan` and `apply` need the document. `status` does not: it exits with 0 when the last delivery had the same `--revision` and declaration
   and no file changed since. Use it to skip a decryption. On Windows it does not check the access control lists and says so on the
@@ -1420,6 +1489,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
   for the port from anywhere or from an overlapping network. An earlier rule for a range or list with the port, for one interface, for one
   address of the host, or for one port of the source counts too, and so does a row that names the port in a way that the command does not
   understand. An application profile whose name does not contain the port is not recognised unless `aliases` names it.
+- `lan-route` adds one routing rule to the active connection of the local network, and stops before the first change when another rule has the same priority.
 - `libvirt-network` changes a network only while libvirt has no guest, running or not, and only when the network has a stored
   definition, which it keeps.
 - `podman prune` refuses an engine that is remote or not rootless, and ignores `CONTAINER_HOST` and `CONTAINER_CONNECTION`.

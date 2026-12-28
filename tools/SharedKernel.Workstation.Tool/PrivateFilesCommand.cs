@@ -40,11 +40,8 @@ internal static class PrivateFilesCommand
         return command;
     }
 
-    private static PrivateFilesDeclaration Declaration(WorkstationConfiguration configuration)
-    {
-        WorkstationCommandLine.RequirePlatform(OperatingSystem.IsLinux() || OperatingSystem.IsWindows(), "Linux or Windows");
-        return WorkstationCommandLine.Required(configuration.PrivateFiles, "privateFiles");
-    }
+    private static PrivateFilesDeclaration Declaration(WorkstationConfiguration configuration) =>
+        WorkstationCommandLine.Required(configuration.PrivateFiles, "privateFiles");
 
     private static Command CreateStatus(string workingDirectory, WorkstationHost host)
     {

@@ -11,7 +11,7 @@ public sealed class WorkstationConvergeTests
     private static readonly string[] LinuxOrder =
     [
         "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages",
-        "ufw", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client",
+        "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client",
     ];
 
     private static readonly string[] WindowsOrder = ["home-files", "engine-client", "power", "hyperv-firewall"];
@@ -211,6 +211,39 @@ public sealed class WorkstationConvergeTests
             "ssh-client: not run by converge, because it needs a decrypted document",
             "authorized-keys: not run by converge, because it needs a decrypted document",
         ]);
+    }
+
+    [LinuxFact]
+    public async Task The_prefix_that_private_files_delivers_is_used_in_the_same_apply()
+    {
+        // Arrange
+        FakeDocuments documents = new() { PrivateFiles = $$"""{ "token": "{{LanRouteHost.Prefix}}" }""" };
+        using var host = documents.Host(PrivateFiles, LanRouteHost.Section.Replace("lan/prefix", "new/token", StringComparison.Ordinal));
+        host.Write("usr/sbin/ip", string.Empty);
+        host.Write("usr/bin/nmcli", string.Empty);
+        host.Lan = new LanRouteHost();
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        Outcomes(report).ShouldBe(["private-files: Applied", "lan-route: Applied"]);
+        report.Verification.ShouldNotBeNull().IsComplete.ShouldBeTrue();
+        host.Lan.Changes.ShouldBe(["modify", "reapply"]);
+    }
+
+    [LinuxFact]
+    public async Task A_note_of_the_local_network_is_in_the_report()
+    {
+        // Arrange
+        using ConvergeScenario host = new(LanRouteHost.Section);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        Outcomes(report).ShouldBe(["lan-route: Satisfied"]);
+        report.Notes.ShouldBe(["lan-route: note: lan/prefix does not exist, so this host has no local network to keep on its link."]);
     }
 
     [LinuxFact]

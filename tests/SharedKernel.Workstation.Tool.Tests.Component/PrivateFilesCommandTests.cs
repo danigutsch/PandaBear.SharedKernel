@@ -73,6 +73,23 @@ public sealed class PrivateFilesCommandTests
         harness.Commands.ShouldBeEmpty();
     }
 
+    [LinuxFact]
+    public async Task A_host_that_is_neither_linux_nor_windows_gets_its_files()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(Section) { Input = Document, IsMacOS = true };
+
+        // Act
+        var apply = await harness.Run("private-files", "apply", "--revision", "one");
+        var status = await harness.Run("private-files", "status", "--revision", "one");
+
+        // Assert
+        apply.ShouldSucceed();
+        var content = await File.ReadAllTextAsync(Path.Join(harness.Root, "new/token"), TestContext.Current.CancellationToken);
+        content.ShouldBe("synthetic-secret");
+        (status.ExitCode, status.Output, status.Error).ShouldBe((ToolExitCodes.Success, "private-files: delivered\n", string.Empty));
+    }
+
     [LinuxTheory]
     [InlineData("{ \"synthetic-secret\"", "The decrypted document is not a JSON object with distinct member names.")]
     [InlineData("""{ "service": { "token": ["synthetic-secret"] } }""", "private-files: new/token: The member service.token of the decrypted document must be a text that is not empty.")]

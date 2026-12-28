@@ -48,6 +48,19 @@ SharedKernel.Workstation.IAcPowerStore.NeedsActivation(System.Guid scheme) -> bo
 SharedKernel.Workstation.IAcPowerStore.Read(System.Guid scheme, System.Guid setting) -> uint
 SharedKernel.Workstation.IAcPowerStore.SetPending(System.Guid scheme, bool pending) -> void
 SharedKernel.Workstation.IAcPowerStore.Write(System.Guid scheme, System.Guid setting, uint seconds) -> void
+SharedKernel.Workstation.LanRouteDeclaration
+SharedKernel.Workstation.LanRouteDeclaration.LanRouteDeclaration(string! prefixFile, int overlayTable, string! overlayDevice, int priority) -> void
+SharedKernel.Workstation.LanRouteDeclaration.OverlayDevice.get -> string!
+SharedKernel.Workstation.LanRouteDeclaration.OverlayTable.get -> int
+SharedKernel.Workstation.LanRouteDeclaration.PrefixFile.get -> string!
+SharedKernel.Workstation.LanRouteDeclaration.Priority.get -> int
+SharedKernel.Workstation.LanRouteStep
+SharedKernel.Workstation.LanRouteStep.LanRouteStep(SharedKernel.Workstation.LanRouteDeclaration! declaration, string! home, SharedKernel.Processes.IProcessRunner! runner, SharedKernel.Processes.IProcessRunner! privileged) -> void
+SharedKernel.Workstation.LanRouteStep.Name.get -> string!
+SharedKernel.Workstation.LanRouteStep.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.LanRouteStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.LanRouteStep.SystemRoot.get -> string!
+SharedKernel.Workstation.LanRouteStep.SystemRoot.init -> void
 SharedKernel.Workstation.LibvirtNetworksDeclaration
 SharedKernel.Workstation.LibvirtNetworksDeclaration.Connection.get -> string!
 SharedKernel.Workstation.LibvirtNetworksDeclaration.LibvirtNetworksDeclaration(string! connection, System.Collections.Generic.IReadOnlyList<string!>! stopped) -> void
@@ -108,6 +121,7 @@ SharedKernel.Workstation.WorkstationConfiguration
 SharedKernel.Workstation.WorkstationConfiguration.AcPower.get -> SharedKernel.Workstation.AcPowerDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.GitHubCliBridge.get -> SharedKernel.Workstation.GitHubCliBridgeDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.HyperVFirewall.get -> SharedKernel.Workstation.HyperVFirewallDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.LanRoute.get -> SharedKernel.Workstation.LanRouteDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.LibvirtNetworks.get -> SharedKernel.Workstation.LibvirtNetworksDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.PodmanPrune.get -> SharedKernel.Workstation.PodmanPruneDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.Ufw.get -> SharedKernel.Workstation.UfwDeclaration?
@@ -428,6 +442,7 @@ SharedKernel.Workstation.WorkstationSteps.EngineClient() -> SharedKernel.Converg
 SharedKernel.Workstation.WorkstationSteps.EngineServer() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.HomeFiles(string? assets = null) -> SharedKernel.Workstation.HomeFilesStep!
 SharedKernel.Workstation.WorkstationSteps.HyperVFirewall(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.LanRoute() -> SharedKernel.Workstation.LanRouteStep!
 SharedKernel.Workstation.WorkstationSteps.LibvirtNetworks() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.MarkerFiles() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.SshListener() -> SharedKernel.Convergence.IConvergenceStep!

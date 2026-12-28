@@ -16,6 +16,7 @@ public sealed class SudoStepCommandTests
     [InlineData("ufw", ".config/sharedkernel-workstation.json")]
     [InlineData("ufw", ".config")]
     [InlineData("ufw", "")]
+    [InlineData("lan-route", ".config")]
     [InlineData("libvirt-network", ".config")]
     [InlineData("ssh-listener", ".config")]
     [InlineData("wsl conf", ".config")]

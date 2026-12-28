@@ -6,6 +6,7 @@ namespace SharedKernel.Workstation;
 /// <param name="AcPower">The Windows timeouts on mains power.</param>
 /// <param name="HyperVFirewall">The Hyper-V firewall rules.</param>
 /// <param name="Ufw">The ufw rules.</param>
+/// <param name="LanRoute">The local network that the host reaches on its own link.</param>
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
 /// <param name="PodmanPrune">What <c>podman prune</c> removes.</param>
 /// <param name="GitHubCliBridge">The programs of the GitHub CLI bridge.</param>
@@ -31,6 +32,7 @@ internal sealed record WorkstationDocument(
     AcPowerDeclaration? AcPower = null,
     HyperVFirewallDeclaration? HyperVFirewall = null,
     UfwDeclaration? Ufw = null,
+    LanRouteDeclaration? LanRoute = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
     PodmanPruneDeclaration? PodmanPrune = null,
     GitHubCliBridgeDeclaration? GitHubCliBridge = null,
@@ -58,6 +60,7 @@ internal sealed record WorkstationDocument(
         ("acPower", AcPower?.Problem),
         ("hyperVFirewall", HyperVFirewall?.Problem),
         ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
+        ("lanRoute", LanRoute?.Problem),
         ("libvirtNetworks", LibvirtNetworks?.Problem),
         ("podmanPrune", PodmanPrune?.Problem),
         ("gitHubCliBridge", GitHubCliBridge?.Problem),

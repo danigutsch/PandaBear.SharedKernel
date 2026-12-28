@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
+using System.Runtime.Versioning;
 using SharedKernel.Secrets;
 using SharedKernel.Workstation.Tests.Unit;
 
@@ -28,6 +29,9 @@ internal sealed class WorkstationHarness : IDisposable
 
     /// <summary>Gets or sets whether the host runs Windows; it runs Linux otherwise.</summary>
     public bool IsWindows { get; set; }
+
+    /// <summary>Gets or sets whether the host runs macOS, which is neither Linux nor Windows.</summary>
+    public bool IsMacOS { get; set; }
 
     /// <summary>Gets or sets whether the process has administrator rights.</summary>
     public bool IsElevated { get; set; }
@@ -97,6 +101,23 @@ internal sealed class WorkstationHarness : IDisposable
         harness.Write("usr/sbin/ufw", string.Empty);
         harness.Write("etc/default/ufw", "IPV6=no\n");
         harness.Write("etc/ufw/ufw.conf", "ENABLED=yes\n");
+        return harness;
+    }
+
+    /// <summary>Creates a host with the <c>lanRoute</c> section, a delivered prefix, and the programs of <paramref name="host"/>.</summary>
+    [UnsupportedOSPlatform("windows")]
+    public static WorkstationHarness WithLanRoute(LanRouteHost host)
+    {
+        WorkstationHarness harness = new(LanRouteHost.Section, run => run switch
+        {
+            { FileName: "/usr/bin/stat" } or { FileName: "/usr/bin/sudo", Arguments: ["-k"] } => new ProcessOutput(0, "89ed\n"),
+            { FileName: "/usr/bin/sudo" } => host.Answer(string.Join(' ', run.Arguments.SkipWhile(static argument => argument != "LC_ALL=C").Skip(1)), isElevated: true),
+            _ => host.Answer($"{run.FileName} {string.Join(' ', run.Arguments)}", isElevated: false),
+        });
+        harness.Write("usr/sbin/ip", string.Empty);
+        harness.Write("usr/bin/nmcli", string.Empty);
+        harness.Write("lan/prefix", LanRouteHost.Prefix);
+        File.SetUnixFileMode(Path.Join(harness.Root, "lan/prefix"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
         return harness;
     }
 
@@ -209,7 +230,7 @@ internal sealed class WorkstationHarness : IDisposable
         {
             Observer = Runner,
             Changer = UnlimitedRunner ?? Runner,
-            IsLinux = !IsWindows,
+            IsLinux = !IsWindows && !IsMacOS,
             IsWindows = IsWindows,
             IsElevated = IsElevated,
             Home = Home ?? _root.Path,

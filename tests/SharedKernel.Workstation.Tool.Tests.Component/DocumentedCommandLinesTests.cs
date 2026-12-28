@@ -43,6 +43,7 @@ public sealed class DocumentedCommandLinesTests
         configuration.AcPower.ShouldNotBeNull();
         configuration.HyperVFirewall.ShouldNotBeNull();
         configuration.Ufw.ShouldNotBeNull();
+        configuration.LanRoute.ShouldNotBeNull();
         configuration.LibvirtNetworks.ShouldNotBeNull();
         configuration.PodmanPrune.ShouldNotBeNull();
         configuration.GitHubCliBridge.ShouldNotBeNull();

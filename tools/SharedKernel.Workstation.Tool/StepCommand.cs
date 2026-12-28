@@ -124,6 +124,18 @@ internal static class StepCommand
         }
     }
 
+    /// <summary>Prints what a step found that the user should know and that needs no change.</summary>
+    /// <param name="name">The name of the step.</param>
+    /// <param name="notes">The notes.</param>
+    /// <param name="request">The request.</param>
+    public static async Task WriteNotes(string name, IReadOnlyList<string> notes, ModeRequest request)
+    {
+        foreach (var note in notes)
+        {
+            await WorkstationCommandLine.WriteLines(request.Error, $"{name}: note: {note}").ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Prints the changes that an observation after an apply still plans.</summary>
     /// <param name="name">The name of the step.</param>
     /// <param name="observed">The observation, or <see langword="null"/>.</param>

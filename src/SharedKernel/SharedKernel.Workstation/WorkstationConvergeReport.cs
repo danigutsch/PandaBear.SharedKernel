@@ -24,7 +24,7 @@ public sealed class WorkstationConvergeReport
     /// </summary>
     public ConvergenceReport? Verification { get; }
 
-    /// <summary>Gets what the user should know: the notes of <see cref="HomeFilesStep.Notes"/>, and each declared section that did not take part.</summary>
+    /// <summary>Gets what the user should know: the notes of <see cref="HomeFilesStep.Notes"/> and <see cref="LanRouteStep.Notes"/>, and each declared section that did not take part.</summary>
     public IReadOnlyList<string> Notes { get; }
 
     /// <summary>Gets why <c>sudo</c> may still have cached credentials, or <see langword="null"/>. The run is not a success then.</summary>

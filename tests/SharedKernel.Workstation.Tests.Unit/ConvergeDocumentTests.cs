@@ -213,6 +213,23 @@ public sealed class ConvergeDocumentTests
     }
 
     [LinuxFact]
+    public async Task A_host_that_is_neither_linux_nor_windows_gets_its_private_files()
+    {
+        // Arrange
+        using var host = _documents.Host(PrivateFiles, AuthorizedKeys);
+        host.IsMacOS = true;
+
+        // Act
+        var report = await host.Apply();
+
+        // Assert
+        Outcomes(report).ShouldBe(["private-files: Applied"]);
+        report.Notes.ShouldBe(["authorized-keys: not run by converge, because it needs Linux"]);
+        var delivered = await File.ReadAllTextAsync(host.PrivateFile, TestContext.Current.CancellationToken);
+        delivered.ShouldBe(Secret);
+    }
+
+    [LinuxFact]
     public async Task A_run_without_a_section_that_needs_a_document_reads_none()
     {
         // Arrange

@@ -35,7 +35,7 @@ internal sealed record GuestNetwork(string HostAddress, string GuestAddress, str
     public static bool IsDeclarable(string address, int guestHostNumber) =>
         address.EndsWith("/24", StringComparison.Ordinal)
         && Ipv4Range.TryParse(address, out var range)
-        && (range.Address >> 24 == 10 || range.Address >> 20 == 0xAC1 || range.Address >> 16 == 0xC0A8)
+        && range.IsPrivate
         && (range.Address & LastNumber) is not (0 or LastNumber)
         && (range.Address & LastNumber) != (uint)guestHostNumber;
 }

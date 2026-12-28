@@ -10,6 +10,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `AcPowerStep` | the standby and hibernate timeouts of the active Windows power scheme on mains power |
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
 | `UfwStep` | ufw rules, and that ufw is enabled |
+| `LanRouteStep` | a routing rule that keeps the local network on the link while an overlay network has a route for the same prefix |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
 | `HomeFilesStep` | files and symbolic links of the home directory: copies, templates, merged JSON objects, settings of coding agents, single lines, Git configurations, a script that the PowerShell profile runs, and the settings of Windows Terminal |
 | `PrivateFilesStep` | files that only their owner can read, with values of a decrypted document |
@@ -163,10 +164,12 @@ redirects, cookies, and revocation itself; the default one follows no redirect.
 `SudoProcessRunner` of `SharedKernel.Processes`. A preview of `UfwStep` needs one with `NonInteractive`, because only root can
 read ufw; a preview of `LibvirtNetworksStep` can run as the account. Call `Forget` of the runner when either run ends, because
 even a preview extends credentials that `sudo` still has.
+`LanRouteStep` starts no program before it has checked the prefix in its private file, which is the only value from such a file that root gets. Print its `Notes`, which
+say why a host cannot have the rule although nothing is wrong. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#the-local-network-beside-an-overlay-network) has every state.
 The other steps that change the system read as the account through their own runner, and use the elevated one only for changes.
 `SshListenerStep`, `WslConfStep`, `WslJournalStep`, `SystemFilesStep`, `SystemdDropInsStep`, and `MarkerFilesStep` are each one change
 that is undone as a whole when a part fails, and they need the private runtime directory of the account to stage files. `AccountStep` and
-`CpuPackagesStep` run one program for each change and undo nothing. Give the `SudoProcessRunner` of `CpuPackagesStep` the variable
+`CpuPackagesStep` run one program for each change and undo nothing, and `LanRouteStep` undoes nothing either. Give the `SudoProcessRunner` of `CpuPackagesStep` the variable
 `DEBIAN_FRONTEND` with the value `noninteractive`, because a package could otherwise ask a question that nobody answers. `WorkstationConverge`
 uses one `SudoProcessRunner` with that variable for all steps.
 

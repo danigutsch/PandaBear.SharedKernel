@@ -28,8 +28,10 @@ internal static class PathHomeDescent
 
     private static HomeLocation? Descend(HomeDescent descent, Func<string, bool> tryCreate)
     {
-        var path = descent.Target.ResolveUnder(descent.Home);
-        var current = descent.Home;
+        // WHY: The status of a link with a separator after it is the one of its directory, and the path that is returned
+        // must name the directories that were checked.
+        var current = HomeDescent.Normalize(descent.Home);
+        var path = descent.Target.ResolveUnder(current);
         Require(descent, current);
         foreach (var name in descent.Directories)
         {
@@ -49,12 +51,21 @@ internal static class PathHomeDescent
     {
         if (!Directory.Exists(directory))
         {
-            throw new IOException($"{directory} is not a directory.");
+            throw NotADirectory(directory);
         }
 
         if (!OperatingSystem.IsWindows())
         {
-            descent.Require(UnixFileStatus.ReadPath(directory), directory);
+            // WHY: Directory.Exists follows links, and the owner and the mode of a link say nothing about the directory behind it.
+            var status = UnixFileStatus.ReadPath(directory);
+            if (status.Type != UnixFileType.Directory)
+            {
+                throw NotADirectory(directory);
+            }
+
+            descent.Require(status, directory);
         }
     }
+
+    private static IOException NotADirectory(string directory) => new($"{directory} is not a directory.");
 }
