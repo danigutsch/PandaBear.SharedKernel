@@ -147,7 +147,7 @@ that checkout. In a user namespace where `/` belongs to `nobody`, the configurat
 
 On Linux the directories stay open while the file is read. On macOS they are checked by path, so an exchange of a directory between the check
 and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
-`SharedKernel.Packages` on Linux.
+`SharedKernel.Packages` on Linux. On macOS the check sees only the owner and the permission bits, and not the entries of an access control list, which can let another account write.
 
 On Windows every command has a similar rule: only your account, the administrators, and the system may be able to change the file, `.config`,
 and the root, and none of them may be a link. The directories above the root are not checked there, because Windows lets every account create
@@ -589,7 +589,13 @@ error. Every section is optional, and a command fails when its section is missin
 
 An overlay network can advertise the prefix of the local network, so that devices elsewhere reach it. A host that is on the local network
 itself then sends its local traffic through the overlay network. `lan-route` adds a routing rule that prefers the main table for this prefix, so the
-traffic stays on the link. The rule belongs to the active NetworkManager connection of the link, and other networks do not get it.
+traffic stays on the link. The rule is stored in the active NetworkManager connection of the link.
+
+A connection can serve several networks: the default wired connection matches every Ethernet network, and one Wi-Fi name can exist at several places. The
+rule is active on all of them. It therefore ends with `suppress_prefixlength 0`, which skips the default route of the main table. On a network without a more
+specific route for the prefix, the rule decides nothing, and the traffic still goes to the overlay network. Without that limit it would go unencrypted to the gateway of that network.
+
+The limit needs NetworkManager 1.20 or later. An older one refuses the rule: `nmcli connection modify` fails, `apply` exits with 1, and nothing is changed.
 
 `prefixFile` holds one line with the prefix, such as `192.168.7.0/24`, and nothing else. Deliver it with `privateFiles` in the format `raw`, so that the
 prefix is not in the repository. The command plans a change only when all of this is true:
@@ -605,14 +611,22 @@ prefix is not in the repository. The command plans a change only when all of thi
 | `prefixFile` is empty or has only a line break: this host has no local network | 0 | 0 |
 | `nmcli` does not exist, NetworkManager does not run, or it has no active connection for the interface; a note says so | 0 | 0 |
 | The rule is missing in the connection or in the kernel | 1 | 0 after the change |
-| NetworkManager did not keep the rule, or the network changed during the apply | | 1 |
+| The network changed after the plan, or another rule took the `priority`; nothing is changed | | 1 |
+| NetworkManager refused the rule or did not keep it, or the network changed during the change | | 1 |
+| The rule exists without `suppress_prefixlength 0`, stored in the connection or active in the kernel; the error names the commands that remove it | 2 | 2 |
 | Another rule has the `priority` in the kernel or in the connection, also one for another prefix | 2 | 2 |
 | A rule for `overlayTable` comes before the `priority`, or the prefix is on several links | 2 | 2 |
 | `prefixFile` is a link, is not private to your account, or holds something else than such a prefix | 2 | 2 |
 
+- The local network is recognized only by its prefix. An apply on another network with the same prefix stores the rule in the connection of that network too.
+- The rule is for the whole prefix. A wide one, such as `/8` or `/16`, also takes the traffic of more specific routes inside it from the overlay network while the host is on the local network.
 - The command never changes or removes another rule, and it does not remove its own. When the prefix or the `priority` changes, remove the old one with
-  `nmcli connection modify uuid <uuid> -ipv4.routing-rules "<rule>"` and `nmcli device reapply <interface>`.
-- Everything is read as your account. Only two programs run as root: `nmcli connection modify uuid <uuid> +ipv4.routing-rules "priority <priority> to <prefix> table 254"`,
+  `sudo nmcli connection modify uuid <uuid> -ipv4.routing-rules "<rule>"` and `sudo nmcli device reapply <interface>`. `nmcli -g ipv4.routing-rules connection show uuid <uuid>` prints the rules.
+- The rule without `suppress_prefixlength 0` is found in the connection only while that connection is active on the local network. In the kernel it is found on every network, except when
+  this host has no `prefixFile` or an empty one.
+- Two runs at the same time are not locked against each other. `nmcli` replaces an equal rule instead of adding a second one, so they normally leave one rule. When a connection
+  has the rule twice in another way, both commands exit with 2: run the first command above once, which removes one of the two, and then the second one.
+- Everything is read as your account. Only two programs run as root: `nmcli connection modify uuid <uuid> +ipv4.routing-rules "priority <priority> to <prefix> table 254 suppress_prefixlength 0"`,
   and `nmcli device reapply <interface>`.
 - The prefix is the only value from a delivered file that reaches root. No program starts before the file passes this check: a private IPv4 network of
   RFC 1918 in canonical CIDR notation, from `/8` to `/30`, without host bits. The interface and the UUID are checked before they are used too. A program of your

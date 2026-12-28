@@ -38,7 +38,7 @@ public sealed class LanRouteStepTests
         report.IsComplete.ShouldBeTrue(report.Failure());
         host.Host.Changes.ShouldBe(["modify", "reapply"]);
         host.Runner.Runs.Where(static run => run.FileName == "/usr/bin/sudo").Select(static run => run.Arguments[^1])
-            .ShouldBe([LanRouteHost.Saved, "wlan0"]);
+            .ShouldBe([LanRouteHost.Given, "wlan0"]);
     }
 
     [LinuxFact]
@@ -168,11 +168,12 @@ public sealed class LanRouteStepTests
     }
 
     [LinuxTheory]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.99.0.0","dstlen":24,"table":"main"}""")]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"9"}""")]
-    [InlineData("""{"priority":5000,"src":"10.1.0.0","srclen":16,"dst":"10.20.30.0","dstlen":24,"table":"main"}""")]
-    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"fwmark":"0x1","table":"main"}""")]
-    [InlineData("""{"priority":5000,"not":null,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main"}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.99.0.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"9","suppress_prefixlen":0}""")]
+    [InlineData("""{"priority":5000,"src":"10.1.0.0","srclen":16,"dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"fwmark":"0x1","table":"main","suppress_prefixlen":0}""")]
+    [InlineData("""{"priority":5000,"not":null,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":0}""")]
+    [InlineData("""{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":8}""")]
     [InlineData($"{LanRouteHost.Active},{LanRouteHost.Active}")]
     public async Task Another_active_rule_at_the_priority_is_never_overwritten(string rules)
     {
@@ -190,10 +191,12 @@ public sealed class LanRouteStepTests
     }
 
     [LinuxTheory]
+    [InlineData($"priority 5000 to {Other} suppress_prefixlength 0 table 254")]
     [InlineData($"priority 5000 to {Other} table 254")]
-    [InlineData($"priority 5000 to {LanRouteHost.Prefix} table 9")]
-    [InlineData($"priority 5000 not to {LanRouteHost.Prefix} table 254")]
-    [InlineData($"from 10.1.0.0/16 priority 5000 to {LanRouteHost.Prefix} table 254")]
+    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 0 table 9")]
+    [InlineData($"priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 8 table 254")]
+    [InlineData($"priority 5000 not to {LanRouteHost.Prefix} suppress_prefixlength 0 table 254")]
+    [InlineData($"from 10.1.0.0/16 priority 5000 to {LanRouteHost.Prefix} suppress_prefixlength 0 table 254")]
     [InlineData($"{LanRouteHost.Saved}, {LanRouteHost.Saved}")]
     public async Task Another_saved_rule_at_the_priority_is_never_overwritten(string rules)
     {
@@ -217,6 +220,8 @@ public sealed class LanRouteStepTests
     [InlineData("an unsafe link", "ip printed a name that is not one of a network interface.")]
     [InlineData("two connections", "NetworkManager printed no single connection for wlan0.")]
     [InlineData("no UUID", "NetworkManager printed no single connection for wlan0.")]
+    [InlineData("a sign in the UUID", "NetworkManager printed no single connection for wlan0.")]
+    [InlineData("a space after the UUID", "NetworkManager printed no single connection for wlan0.")]
     [InlineData("a late priority", "The table 77 has a routing rule that comes before the priority 5000. Declare a lower priority.")]
     [InlineData("no JSON", "ip rule show printed something else than a JSON list.")]
     [InlineData("no ip", "/usr/sbin/ip does not exist, so the routes of the host cannot be read.")]
@@ -241,6 +246,12 @@ public sealed class LanRouteStepTests
             case "no UUID":
                 host.Host.Connections = new ProcessOutput(0, "--help:wlan0\n");
                 break;
+            case "a sign in the UUID":
+                host.Host.Connections = new ProcessOutput(0, "+1111111-2222-3333-4444-555555555555:wlan0\n");
+                break;
+            case "a space after the UUID":
+                host.Host.Connections = new ProcessOutput(0, $"{LanRouteHost.Profile} :wlan0\n");
+                break;
             case "a late priority":
                 host.Host.OverlayRule = """{"priority":4000,"src":"all","table":"77"}""";
                 break;
@@ -258,6 +269,105 @@ public sealed class LanRouteStepTests
         // Assert
         report.IsBlocked.ShouldBeTrue();
         report.Steps[0].Observed.Reason.ShouldBe(reason);
+        host.Host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_rule_that_an_older_network_manager_prints_in_another_order_is_recognized()
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+        host.Host.SavedRules = LanRouteHost.Given;
+        host.Host.Rules = LanRouteHost.Active;
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.ShouldBeSatisfied();
+    }
+
+    [LinuxFact]
+    public async Task A_saved_rule_without_the_limit_blocks_with_the_commands_that_remove_it()
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+        host.Host.SavedRules = LanRouteHost.SavedWithoutLimit;
+        host.Host.Rules = LanRouteHost.ActiveWithoutLimit;
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        report.Steps[0].Observed.Reason.ShouldBe(
+            "The connection of wlan0 stores the routing rule with the priority 5000 without suppress_prefixlength 0, so on another network it sends the traffic for the prefix to the gateway there. "
+            + $"Remove it with sudo nmcli connection modify uuid {LanRouteHost.Profile} -ipv4.routing-rules \"priority 5000 to <prefix> table 254\" and sudo nmcli device reapply wlan0, and run the command again.");
+        host.Host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("on the local network")]
+    [InlineData("on another network")]
+    [InlineData("without the overlay")]
+    [InlineData("without NetworkManager")]
+    public async Task An_active_rule_without_the_limit_blocks_on_every_network(string state)
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+        host.Host.Rules = LanRouteHost.ActiveWithoutLimit;
+        host.Host.LinkRoutes = state == "on another network" ? "[]" : host.Host.LinkRoutes;
+        host.Host.OverlayRule = state == "without the overlay" ? string.Empty : host.Host.OverlayRule;
+        host.Host.Connections = state == "without NetworkManager" ? new ProcessOutput(8, string.Empty) : host.Host.Connections;
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        report.Steps[0].Observed.Reason.ShouldBe(
+            "The host has the routing rule with the priority 5000 without suppress_prefixlength 0, so on another network it sends the traffic for the prefix to the gateway there. "
+            + "Find its connection with nmcli -g ipv4.routing-rules connection show uuid <uuid>, remove it with sudo nmcli connection modify uuid <uuid> -ipv4.routing-rules "
+            + "\"priority 5000 to <prefix> table 254\" and sudo nmcli device reapply <interface>, and run the command again.");
+        host.Host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("a saved rule", "The connection of wlan0 stores another routing rule with the priority 5000, which was kept. Remove it, or declare another priority.")]
+    [InlineData("an active rule", "Another routing rule of the host has the priority 5000, and was kept. Remove it, or declare another priority.")]
+    [InlineData("another connection", "The network changed meanwhile, and nothing was changed. Run the command again.")]
+    [InlineData("another network", "The network changed meanwhile, and nothing was changed. Run the command again.")]
+    public async Task A_host_that_changes_after_the_plan_is_not_changed(string state, string reason)
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+
+        // Act
+        var report = await StepRun.ApplyAfter(host.Step(), () =>
+        {
+            host.Host.SavedRules = state == "a saved rule" ? $"priority 5000 to {Other} table 254" : string.Empty;
+            host.Host.Rules = state == "an active rule" ? """{"priority":5000,"src":"all","table":"9"}""" : string.Empty;
+            host.Host.Connections = state == "another connection" ? new ProcessOutput(0, $"{LanRouteHost.OtherProfile}:wlan0\n") : host.Host.Connections;
+            host.Host.LinkRoutes = state == "another network" ? "[]" : host.Host.LinkRoutes;
+        });
+
+        // Assert
+        report.IsComplete.ShouldBeFalse();
+        report.Failure().ShouldBe($"error: {reason}");
+        host.Host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_rule_that_another_run_added_after_the_plan_needs_no_change()
+    {
+        // Arrange
+        using LanRouteScenario host = new();
+
+        // Act
+        var report = await StepRun.ApplyAfter(host.Step(), () => (host.Host.SavedRules, host.Host.Rules) = (LanRouteHost.Saved, LanRouteHost.Active));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
         host.Host.Changes.ShouldBeEmpty();
     }
 
@@ -290,13 +400,13 @@ public sealed class LanRouteStepTests
     {
         // Arrange
         using LanRouteScenario host = new();
-        host.Host.Refusal = new ProcessOutput(2, string.Empty, $"Error: failed to modify: '{LanRouteHost.Saved}' is not allowed");
+        host.Host.Refusal = new ProcessOutput(2, string.Empty, $"Error: failed to modify: '{LanRouteHost.Given}' is not allowed");
 
         // Act
         var report = await StepRun.Apply(host.Step());
 
         // Assert
-        report.Failure().ShouldBe("error: nmcli connection modify failed with exit code 2. Error: failed to modify: 'priority 5000 to <prefix> table 254' is not allowed");
+        report.Failure().ShouldBe("error: nmcli connection modify failed with exit code 2. Error: failed to modify: 'priority 5000 to <prefix> table 254 suppress_prefixlength 0' is not allowed");
     }
 
     [LinuxTheory]

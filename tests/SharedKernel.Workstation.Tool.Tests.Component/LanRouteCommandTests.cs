@@ -45,7 +45,7 @@ public sealed class LanRouteCommandTests
         const string prefix = "/usr/bin/sudo -- /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /usr/bin/nmcli";
         elevated.ShouldBe(
         [
-            $"{prefix} connection modify uuid {LanRouteHost.Profile} +ipv4.routing-rules {LanRouteHost.Saved}",
+            $"{prefix} connection modify uuid {LanRouteHost.Profile} +ipv4.routing-rules {LanRouteHost.Given}",
             $"{prefix} device reapply wlan0",
             "/usr/bin/sudo -k",
         ]);
@@ -97,6 +97,41 @@ public sealed class LanRouteCommandTests
         run.ShouldFail(
             ToolExitCodes.NoResult,
             "lan-route: The connection of wlan0 stores another routing rule with the priority 5000, which was kept. Remove it, or declare another priority.");
+    }
+
+    [LinuxTheory]
+    [InlineData("plan")]
+    [InlineData("apply", "--allow-elevation")]
+    public async Task A_saved_rule_without_the_limit_exits_2(params string[] command)
+    {
+        // Arrange
+        using var harness = WorkstationHarness.WithLanRoute(_host);
+        _host.SavedRules = LanRouteHost.SavedWithoutLimit;
+
+        // Act
+        var run = await harness.Run(["lan-route", .. command]);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain($"sudo nmcli connection modify uuid {LanRouteHost.Profile} -ipv4.routing-rules", StringComparison.Ordinal);
+        run.Error.ShouldNotContain(LanRouteHost.Prefix, StringComparison.Ordinal);
+        _host.Changes.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_refused_rule_exits_1()
+    {
+        // Arrange
+        using var harness = WorkstationHarness.WithLanRoute(_host);
+        _host.Refusal = new ProcessOutput(2, string.Empty, "Error: failed to modify ipv4.routing-rules: unsupported key");
+
+        // Act
+        var run = await harness.Run("lan-route", "apply", "--allow-elevation");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.Failed);
+        run.Error.ShouldContain("nmcli connection modify failed with exit code 2.", StringComparison.Ordinal);
+        _host.Changes.ShouldBeEmpty();
     }
 
     [LinuxFact]

@@ -14,6 +14,17 @@ internal static class StepRun
     public static async Task<ConvergenceReport> Apply(IConvergenceStep step) =>
         await new ConvergenceRun([step]).Run(apply: true, static (_, _) => true, TestContext.Current.CancellationToken);
 
+    /// <summary>Applies the step with elevation allowed, on a host that something else changes between the plan and the first change.</summary>
+    public static async Task<ConvergenceReport> ApplyAfter(IConvergenceStep step, Action change) =>
+        await new ConvergenceRun([step]).Run(
+            apply: true,
+            (_, _) =>
+            {
+                change();
+                return true;
+            },
+            TestContext.Current.CancellationToken);
+
     /// <summary>Checks that a plan finds nothing to change.</summary>
     public static async Task ShouldBeSatisfied(IConvergenceStep step)
     {

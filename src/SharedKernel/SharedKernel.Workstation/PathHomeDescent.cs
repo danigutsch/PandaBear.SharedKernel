@@ -49,12 +49,21 @@ internal static class PathHomeDescent
     {
         if (!Directory.Exists(directory))
         {
-            throw new IOException($"{directory} is not a directory.");
+            throw NotADirectory(directory);
         }
 
         if (!OperatingSystem.IsWindows())
         {
-            descent.Require(UnixFileStatus.ReadPath(directory), directory);
+            // WHY: Directory.Exists follows links, and the owner and the mode of a link say nothing about the directory behind it.
+            var status = UnixFileStatus.ReadPath(directory);
+            if (status.Type != UnixFileType.Directory)
+            {
+                throw NotADirectory(directory);
+            }
+
+            descent.Require(status, directory);
         }
     }
+
+    private static IOException NotADirectory(string directory) => new($"{directory} is not a directory.");
 }

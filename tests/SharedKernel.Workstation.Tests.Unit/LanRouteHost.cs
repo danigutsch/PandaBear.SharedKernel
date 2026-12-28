@@ -17,11 +17,20 @@ internal sealed class LanRouteHost
     /// <summary>A connection that stores the rule and is not active on <c>wlan0</c>.</summary>
     public const string OtherProfile = "99999999-2222-3333-4444-555555555555";
 
-    /// <summary>The rule as NetworkManager stores it.</summary>
-    public const string Saved = $"priority 5000 to {Prefix} table 254";
+    /// <summary>The rule as the command gives it to NetworkManager.</summary>
+    public const string Given = $"priority 5000 to {Prefix} table 254 suppress_prefixlength 0";
+
+    /// <summary>The rule as NetworkManager prints it.</summary>
+    public const string Saved = $"priority 5000 to {Prefix} suppress_prefixlength 0 table 254";
+
+    /// <summary>The rule without its limit, as NetworkManager prints it.</summary>
+    public const string SavedWithoutLimit = $"priority 5000 to {Prefix} table 254";
 
     /// <summary>The rule as the kernel has it.</summary>
-    public const string Active = """{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main"}""";
+    public const string Active = """{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main","suppress_prefixlen":0}""";
+
+    /// <summary>The rule without its limit, as the kernel has it.</summary>
+    public const string ActiveWithoutLimit = """{"priority":5000,"src":"all","dst":"10.20.30.0","dstlen":24,"table":"main"}""";
 
     /// <summary>Gets or sets the rule of the kernel that selects the table of the overlay network.</summary>
     public string OverlayRule { get; set; } = """{"priority":5100,"src":"all","table":"77"}""";
@@ -70,7 +79,7 @@ internal sealed class LanRouteHost
         ("/usr/bin/nmcli -t -f UUID,DEVICE connection show --active", false) => Connections,
         ($"/usr/bin/nmcli -g ipv4.routing-rules connection show uuid {Profile}", false) => new ProcessOutput(0, SavedRules + "\n"),
         ($"/usr/bin/nmcli -g ipv4.routing-rules connection show uuid {OtherProfile}", false) => new ProcessOutput(0, Saved + "\n"),
-        ($"/usr/bin/nmcli connection modify uuid {Profile} +ipv4.routing-rules {Saved}", true) => Change("modify", () => SavedRules += (SavedRules.Length > 0 ? ", " : string.Empty) + Saved),
+        ($"/usr/bin/nmcli connection modify uuid {Profile} +ipv4.routing-rules {Given}", true) => Change("modify", () => SavedRules += (SavedRules.Length > 0 ? ", " : string.Empty) + Saved),
         ("/usr/bin/nmcli device reapply wlan0", true) => Change("reapply", Reapplying ?? (() => Rules = Active)),
         _ => throw new InvalidOperationException($"The host got {command}{(isElevated ? " as root" : string.Empty)}."),
     };

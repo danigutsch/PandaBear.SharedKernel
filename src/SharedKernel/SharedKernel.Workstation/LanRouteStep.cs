@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SharedKernel.Convergence;
 using SharedKernel.IO;
 using SharedKernel.Processes;
@@ -55,13 +56,25 @@ public sealed class LanRouteStep : IConvergenceStep
             : StepObservation.Changes([StepGuard.Change(
                 $"keep the local network on the link of {connection.Device} with a routing rule of the priority {_declaration.Priority}",
                 ChangePrivilege.Elevated,
-                async stop => await Apply(connection, isSaved, stop).ConfigureAwait(false))]);
+                async stop => await Apply(connection, stop).ConfigureAwait(false))]);
     }).ConfigureAwait(false);
 
     /// <summary>Stores the rule and puts it into the kernel, then checks that both have it.</summary>
-    private async Task Apply(LanConnection connection, bool isSaved, CancellationToken cancellationToken)
+    private async Task Apply(LanConnection connection, CancellationToken cancellationToken)
     {
-        if (!isSaved)
+        // WHY: Another run, another program, or a new network can change the host after the plan.
+        var before = await Find(cancellationToken).ConfigureAwait(false);
+        if (before.Connection?.Profile != connection.Profile || before.Connection?.Device != connection.Device)
+        {
+            throw new InvalidOperationException("The network changed meanwhile, and nothing was changed. Run the command again.");
+        }
+
+        if (before is { IsSaved: true, IsActive: true })
+        {
+            return;
+        }
+
+        if (!before.IsSaved)
         {
             await connection.Save(_privileged, cancellationToken).ConfigureAwait(false);
         }
@@ -92,22 +105,32 @@ public sealed class LanRouteStep : IConvergenceStep
 
         LanRoutes routes = new(_declaration, prefix, _runner);
         var rules = await routes.Rules(cancellationToken).ConfigureAwait(false);
+        if (await Connection(prefix, routes, rules, cancellationToken).ConfigureAwait(false) is not { } connection)
+        {
+            // WHY: The rule without its limit is a risk exactly on the networks where this host needs no rule.
+            routes.RefuseUnlimited(rules);
+            return default;
+        }
+
+        return (connection, await connection.IsSaved(_runner, cancellationToken).ConfigureAwait(false), routes.IsActive(rules));
+    }
+
+    /// <summary>Returns the connection of the link to the local network, or <see langword="null"/> when the overlay network does not take its traffic or there is none.</summary>
+    private async Task<LanConnection?> Connection(LanPrefix prefix, LanRoutes routes, JsonElement[] rules, CancellationToken cancellationToken)
+    {
         if (!await routes.IsTakenByOverlay(rules, cancellationToken).ConfigureAwait(false)
             || await routes.Link(cancellationToken).ConfigureAwait(false) is not { } device)
         {
-            return default;
+            return null;
         }
 
         if (!Exists(LanConnection.Program))
         {
             _notes.Add($"{LanConnection.Program} does not exist, so nothing keeps the local network on the link of {device}.");
-            return default;
+            return null;
         }
 
-        var connection = await LanConnection.Find(_declaration, prefix, device, _runner, _notes.Add, cancellationToken).ConfigureAwait(false);
-        return connection is null
-            ? default
-            : (connection, await connection.IsSaved(_runner, cancellationToken).ConfigureAwait(false), routes.IsActive(rules));
+        return await LanConnection.Find(_declaration, prefix, device, _runner, _notes.Add, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Reads the prefix from its private file, or returns <see langword="null"/> when this host has none.</summary>

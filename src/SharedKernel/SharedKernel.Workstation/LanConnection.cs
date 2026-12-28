@@ -16,8 +16,11 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
     private const int NotRunning = 8;
     private const string Rules = "ipv4.routing-rules";
 
+    // WHY: The connection can serve other networks too. There only the default route of the main table matches the prefix, and the limit skips it.
+    private const string Limit = "suppress_prefixlength 0";
+
     // WHY: NetworkManager stores the main table by its number.
-    private const string MainTable = "254";
+    private const string MainTable = "table 254";
 
     private readonly string _priority = declaration.Priority.ToString(CultureInfo.InvariantCulture);
 
@@ -63,7 +66,8 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
             return null;
         }
 
-        return profiles is [var profile] && Guid.TryParseExact(profile, "D", out _)
+        // WHY: The parser also takes signs and white space, and the text becomes an argument of a root command.
+        return profiles is [var profile] && Guid.TryParseExact(profile, "D", out var id) && id.ToString("D") == profile
             ? new LanConnection(declaration, prefix, device, profile)
             : throw new InvalidOperationException($"NetworkManager printed no single connection for {device}.");
     }
@@ -81,11 +85,28 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
                 .Select(static rule => rule.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
                 .Where(HasPriority),
         ];
-        return own.Length == 0 || (own is [["priority", _, "to", var to, "table", MainTable or "main"]] && to == prefix.Text)
-            ? own.Length == 1
-            : throw new InvalidOperationException(
-                $"The connection of {device} stores another routing rule with the priority {_priority}, which was kept. Remove it, or declare another priority.");
+        if (own.Length == 0)
+        {
+            return false;
+        }
+
+        // WHY: NetworkManager prints the limit before the table, and older versions print it after the table.
+        return (own is [["priority", _, "to", var to, .. var rest]] && to == prefix.Text ? string.Join(' ', rest) : null) switch
+        {
+            $"{Limit} {MainTable}" or $"{MainTable} {Limit}" => true,
+            MainTable => throw new InvalidOperationException(
+                $"The connection of {device} stores the routing rule with the priority {_priority} without {Limit}, so on another network it sends the traffic for the prefix to the gateway there. "
+                + $"Remove it with {RemovalOfUnlimited(declaration, profile, device)}, and run the command again."),
+            _ => throw new InvalidOperationException(
+                $"The connection of {device} stores another routing rule with the priority {_priority}, which was kept. Remove it, or declare another priority."),
+        };
     }
+
+    /// <summary>Creates the error for a rule of the kernel without the limit, whose connection is not known.</summary>
+    /// <param name="declaration">The priority of the rule.</param>
+    public static InvalidOperationException ActiveWithoutLimit(LanRouteDeclaration declaration) => new(
+        $"The host has the routing rule with the priority {declaration.Priority} without {Limit}, so on another network it sends the traffic for the prefix to the gateway there. "
+        + $"Find its connection with nmcli -g {Rules} connection show uuid <uuid>, remove it with {RemovalOfUnlimited(declaration, "<uuid>", "<interface>")}, and run the command again.");
 
     /// <summary>Stores the rule in the connection.</summary>
     /// <param name="privileged">Runs <c>nmcli</c> as root.</param>
@@ -95,7 +116,7 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
         privileged,
         "nmcli connection modify",
         Program,
-        ["connection", "modify", "uuid", profile, "+" + Rules, $"priority {_priority} to {prefix.Text} table {MainTable}"],
+        ["connection", "modify", "uuid", profile, "+" + Rules, $"priority {_priority} to {prefix.Text} {MainTable} {Limit}"],
         cancellationToken).ConfigureAwait(false);
 
     /// <summary>Puts the stored rules of the connection into the kernel without ending the connection.</summary>
@@ -104,6 +125,9 @@ internal sealed class LanConnection(LanRouteDeclaration declaration, LanPrefix p
     /// <exception cref="InvalidOperationException">NetworkManager refused it.</exception>
     public async Task Reapply(IProcessRunner privileged, CancellationToken cancellationToken) => await prefix.Run(
         privileged, "nmcli device reapply", Program, ["device", "reapply", device], cancellationToken).ConfigureAwait(false);
+
+    private static string RemovalOfUnlimited(LanRouteDeclaration declaration, string profile, string device) =>
+        $"sudo nmcli connection modify uuid {profile} -{Rules} \"priority {declaration.Priority} to <prefix> {MainTable}\" and sudo nmcli device reapply {device}";
 
     private bool HasPriority(string[] rule)
     {
