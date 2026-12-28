@@ -122,3 +122,6 @@ SharedKernel.Sandbox.Containers.HostListProxy.Port.get -> int
 SharedKernel.Sandbox.Containers.HostListProxy.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 static SharedKernel.Sandbox.Containers.HostListProxy.IsHostName(string! host) -> bool
 static SharedKernel.Sandbox.Containers.HostListProxy.Start(System.Collections.Generic.IReadOnlyCollection<string!>! hosts) -> SharedKernel.Sandbox.Containers.HostListProxy!
+SharedKernel.Sandbox.Containers.PodmanEnvironment
+static SharedKernel.Sandbox.Containers.PodmanEnvironment.Kept.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Sandbox.Containers.PodmanEnvironment.OfThisProcess() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
