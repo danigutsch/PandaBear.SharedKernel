@@ -55,3 +55,12 @@ const Aspire.Hosting.AppHostStorageExtensions.PersistenceKey = "AppHost:Persiste
 static Aspire.Hosting.AppHostStorageExtensions.KeepsState(this Aspire.Hosting.IDistributedApplicationBuilder! builder) -> bool
 static Aspire.Hosting.AppHostStorageExtensions.WithPersistentState<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T>! builder, System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!>! configure) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T>!
 static Aspire.Hosting.AppHostStorageExtensions.WithCacheVolume<T>(this Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>! builder, string! name, string! target, bool isReadOnly = false) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<T!>!
+Aspire.Hosting.GeneratedSecretOptions
+Aspire.Hosting.GeneratedSecretOptions.GeneratedSecretOptions() -> void
+Aspire.Hosting.GeneratedSecretOptions.MinLength.get -> int
+Aspire.Hosting.GeneratedSecretOptions.MinLength.set -> void
+Aspire.Hosting.GeneratedSecretOptions.Persist.get -> bool?
+Aspire.Hosting.GeneratedSecretOptions.Persist.set -> void
+Aspire.Hosting.GeneratedSecretOptions.RandomByteCount.get -> int?
+Aspire.Hosting.GeneratedSecretOptions.RandomByteCount.set -> void
+static Aspire.Hosting.GeneratedSecretExtensions.AddGeneratedSecret(this Aspire.Hosting.IDistributedApplicationBuilder! builder, string! name, System.Action<Aspire.Hosting.GeneratedSecretOptions!>! configure) -> Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource!>!
