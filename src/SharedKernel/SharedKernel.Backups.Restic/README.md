@@ -12,7 +12,7 @@ declared files, and the scheduled backup task of Windows. It also compares a cat
 | Type | Does |
 | --- | --- |
 | `BackupsConfiguration` | reads and validates the declaration |
-| `BackupCatalog` | reads and validates the catalog, finds where it disagrees with the declared backups, and adds a private inventory of installed applications, of which no message has more than a position; it checks that each application has an entry for every platform of its packages, and that the vault can be opened without the vault |
+| `BackupCatalog` | reads and validates the catalog, finds where it disagrees with the declared backups, and adds a private inventory of installed applications, of which no message has more than a position; it checks that each application has an entry, or a reason to have none, for every platform of its packages, and that the vault can be opened without the vault |
 | `BackupVerifier` | checks snapshots and restores proofs, for this machine and for a fleet; Linux only |
 | `BackupCheckOptions` | chooses whether findings have details, and whether the fleet may use the vault |
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |

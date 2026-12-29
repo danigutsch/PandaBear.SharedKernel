@@ -347,7 +347,7 @@ Every property except `version` is optional, but `catalog check` needs `installe
 that passes prints how many packages and factors it compared.
 
 **`catalog check` prints only the position of a problem**, such as `inventory installed.android[3]`, and never a name, an ID, an address, or other text of the inventory, so its output can be
-in the log of a build server. When a private entry contradicts another one, the message for each says only that. A repeated name, a repeated package, and invalid JSON are refused with exit code 2, also
+in the log of a build server. When a private entry contradicts another one, only the private entry is reported, and the message says only that. A repeated name, a repeated package, and invalid JSON are refused with exit code 2, also
 with only their position. `catalog show` prints the chosen entry with its text, so do not run it there with a private inventory.
 
 ### Home directory

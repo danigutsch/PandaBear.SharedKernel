@@ -98,9 +98,10 @@ internal sealed class CatalogCheck(
             yield return "An excluded entry needs recovery.";
         }
 
-        // WHY: A message about a pair with a private entry would tell the path or the source of the private one.
-        foreach (var contradiction in _items.Where(other => Contradicts(item, other))
-            .Select(other => item.IsPrivate || other.IsPrivate
+        // WHY: A finding about the public entry of a pair would tell which path the private one has, so only the private entry has a finding.
+        foreach (var contradiction in _items
+            .Where(other => item.IsPrivate ? Contradicts(item, other) || Contradicts(other, item) : !other.IsPrivate && Contradicts(item, other))
+            .Select(other => item.IsPrivate
                 ? "The entry contradicts another entry."
                 : $"The entry {other.Entry.Name} has the source {other.Entry.Source} for the same path or a directory above it.")
             .Distinct())

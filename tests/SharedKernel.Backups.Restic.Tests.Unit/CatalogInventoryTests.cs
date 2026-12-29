@@ -56,7 +56,7 @@ public sealed class CatalogInventoryTests : IDisposable
         findings.ShouldBe(
         [
             message is null
-                ? new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups. Installed packages compared: 1. Factors compared: 1.")
+                ? new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups. Installed packages compared: 1. Factors compared: 1. Seeding rows compared: 0.")
                 : new BackupFinding("inventory factors[0]", BackupVerdict.Failed, message),
         ]);
     }
@@ -187,10 +187,25 @@ public sealed class CatalogInventoryTests : IDisposable
         // Assert
         findings.ShouldBe(
         [
-            new BackupFinding("linux/Notes", BackupVerdict.Failed, "The entry contradicts another entry."),
             new BackupFinding("inventory entries[0]", BackupVerdict.Failed, "The entry contradicts another entry."),
             new BackupFinding("inventory entries[1]", BackupVerdict.Failed, "The entry contradicts another entry."),
         ]);
+    }
+
+    [Fact]
+    public async Task A_private_directory_above_an_entry_of_the_catalog_is_the_one_that_is_reported()
+    {
+        // Arrange
+        _scenario.Inventory = """
+            "entries": [{ "name": "Secret", "platform": "linux", "path": "/home/example", "source": "excluded", "recovery": "Ask the owner." }]
+            """;
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldContain(new BackupFinding("inventory entries[0]", BackupVerdict.Failed, "The entry contradicts another entry."));
+        findings.ShouldNotContain(finding => finding.Name == "linux/Notes");
     }
 
     [Fact]

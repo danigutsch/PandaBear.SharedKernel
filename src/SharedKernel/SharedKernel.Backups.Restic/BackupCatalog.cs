@@ -88,7 +88,7 @@ public sealed class BackupCatalog
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// An exclude file cannot be used, a pattern of a backup is not supported, a path needs a home directory that is not declared, the inventory has no
-    /// installed packages, or a path, a pattern, or a vault term is not ASCII and the process has no Unicode data.
+    /// installed packages, or a path, a pattern, a vault term, or the recovery of a factor is not ASCII and the process has no Unicode data.
     /// </exception>
     public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
     {

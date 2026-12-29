@@ -23,10 +23,10 @@ internal sealed record CatalogInventoryDocument(
     IReadOnlyList<string>? Factors = null,
     IReadOnlyList<string>? VaultTerms = null)
 {
-    /// <summary>Gets a sentence with the number of the compared packages and factors, after a space.</summary>
+    /// <summary>Gets a sentence with the number of the compared packages, factors, and seeding rows, after a space.</summary>
     public string Comparison => string.Create(
         CultureInfo.InvariantCulture,
-        $" Installed packages compared: {Installed?.Values.Sum(static ids => ids.Count) ?? 0}. Factors compared: {Factors?.Count ?? 0}.");
+        $" Installed packages compared: {Installed?.Values.Sum(static ids => ids.Count) ?? 0}. Factors compared: {Factors?.Count ?? 0}. Seeding rows compared: {Seeding?.Count ?? 0}.");
 
     /// <summary>Reads the strict JSON of an inventory.</summary>
     /// <param name="inventory">The stream, which stays open.</param>
