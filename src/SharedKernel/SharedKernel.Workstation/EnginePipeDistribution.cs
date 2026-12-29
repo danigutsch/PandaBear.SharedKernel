@@ -101,6 +101,7 @@ internal sealed class EnginePipeDistribution(
             old=
             new=
             trap 'rm -f -- "$old" "$new"' EXIT
+            trap 'exit 1' HUP INT TERM
             old=$(mktemp .authorized_keys.XXXXXXXXXX)
             new=$(mktemp .authorized_keys.XXXXXXXXXX)
             if [ -e "$file" ]; then

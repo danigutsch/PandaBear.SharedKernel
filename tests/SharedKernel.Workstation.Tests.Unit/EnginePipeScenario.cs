@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace SharedKernel.Workstation.Tests.Unit;
 
@@ -68,6 +69,9 @@ internal sealed class EnginePipeScenario : IDisposable
 
     /// <summary>Gets or sets whether <c>wsl.exe</c> succeeds without running the script.</summary>
     public bool DropsScript { get; set; }
+
+    /// <summary>Gets or sets the signal that ends the script right before the new file takes its place, or <see langword="null"/>.</summary>
+    public string? EndingSignal { get; set; }
 
     /// <summary>Gets or sets how long a new helper may take. Only a test in which no engine answers waits that long.</summary>
     public TimeSpan Deadline { get; set; } = TimeSpan.FromMinutes(1);
@@ -173,6 +177,14 @@ internal sealed class EnginePipeScenario : IDisposable
         if (DropsScript)
         {
             return new ProcessOutput(0, string.Empty);
+        }
+
+        if (EndingSignal is not null)
+        {
+            const string LastStep = "sync -- \"$new\"";
+            var script = Encoding.ASCII.GetString(input.Span);
+            script.ShouldContain(LastStep, StringComparison.Ordinal);
+            input = Encoding.ASCII.GetBytes(script.Replace(LastStep, $"kill -{EndingSignal} $$", StringComparison.Ordinal));
         }
 
         ProcessStartInfo local = new(startInfo.ArgumentList[5], startInfo.ArgumentList.Skip(6));

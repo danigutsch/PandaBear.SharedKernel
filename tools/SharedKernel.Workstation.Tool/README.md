@@ -214,6 +214,8 @@ counts.
 - **`converge plan` runs programs that the packages file chooses**: the `unless` program of every entry of `setup.commands` in
   `.config/sharedkernel-packages.json`, as your account. An apply runs them too, and the `run` program of an entry that is needed. The
   [packages tool README](../SharedKernel.Packages.Tool/README.md#setup-commands) describes when that is, and who may be able to change these programs.
+- With `engine.pipe`, `converge plan` starts the WSL distribution when it is stopped, and can start `podman.service` in it. See
+  [below](#engine-pipe).
 - `converge` does not list available Homebrew upgrades, also with `brew.reportOutdated`: run `dotnet syspackages plan` for them.
   With a `serviceOwner` that is another account, only `dotnet syspackages apply --execute` lists them.
 - `--allow-elevation` allows `sudo` for the steps that run as root, and lets `packages` install apt sources, apt keys, and packages of apt, flatpak,
@@ -1230,6 +1232,7 @@ What the key and the pipe allow:
   [manual of sshd](https://man.openbsd.org/sshd.8) describes no option that names one socket.
 - `authorized-keys` and `engine pipe` can share the file. Each one keeps the lines of the other. A further line with the same key stops the command,
   because it could allow more.
+- A line that another program, such as `ssh-copy-id`, adds to `authorized_keys` in the moment between the last comparison and the replacement is lost.
 - Only your account, administrators, and the system can open the pipe.
 
 With another `name` than `docker_engine`, clients need `DOCKER_HOST`, and no spelling works for all of them. The command sets
@@ -1251,6 +1254,9 @@ What the helper needs:
 - A pipe that another program serves, such as Docker Desktop or a Podman machine, stops the command, and that program goes on. Only a
   `win-sshproxy.exe` with the state directory `%LOCALAPPDATA%\engine-pipe` and the declared pipe is restarted, also one of a former directory of Podman.
   After a change of `name`, the helper of the former name runs until you sign out.
+- Another local account can create the pipe before the helper does at sign-in, and Docker clients then talk to its program: `apply` detects that, the sign-in
+  does not.
+- When you disable the entry in the startup list of Task Manager, the value in `Run` can stay, and `plan` then still reports success.
 
 To undo everything, remove `engine.pipe` from the configuration, and then do this by hand:
 

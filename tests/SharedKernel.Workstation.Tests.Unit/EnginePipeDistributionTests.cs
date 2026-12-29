@@ -169,4 +169,23 @@ public sealed class EnginePipeDistributionTests
         // Assert
         exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldEndWith("did not run to its end.", StringComparison.Ordinal);
     }
+
+    [LinuxTheory]
+    [InlineData("HUP")]
+    [InlineData("INT")]
+    [InlineData("TERM")]
+    public async Task A_script_that_a_signal_ends_leaves_no_other_file(string signal)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new() { EndingSignal = signal };
+        _ = scenario.Authorizes(Other);
+
+        // Act
+        var exception = await Record.ExceptionAsync(async () => await scenario.RunScript("apply", Key));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>();
+        Directory.GetFiles(scenario.Linux.PathOf(".ssh")).ShouldBe([scenario.Linux.PathOf(EnginePipeScenario.AuthorizedKeys)]);
+        scenario.Linux.Installed(EnginePipeScenario.AuthorizedKeys).ShouldBe(Other);
+    }
 }
