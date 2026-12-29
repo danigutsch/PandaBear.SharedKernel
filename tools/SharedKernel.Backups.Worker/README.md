@@ -3,8 +3,7 @@
 The program of the scheduled backup task that `dotnet backups task apply` registers on Windows. It runs one restic backup of one directory with a
 snapshot of the volume. It is not a package: publish it from this repository on Windows x64 and declare the SHA-256 of the result.
 
-The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
-continuous integration of this repository. The calls that create protected files and that use Task Scheduler have no automated test.
+The calls that open Windows files and read their access rules have tests that run only on Windows. The calls that create protected files and that use Task Scheduler have no automated test.
 
 ```powershell
 dotnet publish tools/SharedKernel.Backups.Worker -c Release -p:PublishProfile=Native -o artifacts/backup-worker

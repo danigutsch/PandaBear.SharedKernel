@@ -189,7 +189,7 @@ the section that it needs is missing.
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `windowsTask.vault.distribution` | The name of the WSL distribution with the vault: up to 128 letters, digits, spaces, and `-_.` characters. |
-| `windowsTask.vault.program` | The Linux path of the vault program, absolute or below `~/`, the home directory of the default user of the distribution. It is called like `fleet.vault.program`. |
+| `windowsTask.vault.program` | The Linux path of the vault program, absolute or below `~/`, the home directory of the default user of the distribution, without quotes, backslashes, `:`, and `=`. It is called like `fleet.vault.program`. |
 | `windowsTask.vault.*Item` | The names of the vault items with the password of the account and of the repository, never the passwords. |
 | `windowsTask.vault.*Field` | The fields with these passwords, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
@@ -501,7 +501,7 @@ restic reports a failed snapshot of the volume only that way.
 differs. Run both as the account of the task. The address and the account always come from `windowsTask`, so a changed vault cannot send the passwords to another server.
 
 Unlock the vault in the distribution first; the tool never asks for a password. It starts `wsl.exe` in the system directory of Windows, never through `PATH`, with
-`--distribution NAME --exec PROGRAM` and at most one minute for each call. No shell takes part, `WSLENV` is removed, so it hands no Windows variable to the vault program, and the `PATH` of that program holds only its own directory and
+`--distribution NAME --exec`, the vault program through `/usr/bin/env`, and at most one minute for each call. No shell takes part, `WSLENV` is removed, so it hands no Windows variable to the vault program, and the `PATH` of that program holds only its own directory and
 `/usr/local/bin`, `/usr/bin`, and `/bin`. The program must
 have the commands `unlocked`, whose exit code is 0 only for an unlocked vault, and `get --field FIELD -- ITEM`, as rbw has them. A program that is not installed looks the same as a locked vault. The
 default user of the distribution must not be root.
