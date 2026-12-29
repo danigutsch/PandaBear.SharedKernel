@@ -100,7 +100,7 @@ internal static class UnixTrustedProgram
     private static void RequireEntry(string path, UnixFileStatus status, bool ownsEntry, string? homebrewPrefix)
     {
         var isInHomebrew = PackagePrograms.IsWithin(path, homebrewPrefix);
-        if (!IsTrusted(status.Type, status.IsOwnedByCurrentUser, status.Owner, status.Mode, ownsEntry, isInHomebrew))
+        if (!IsTrusted(status.Type, status.IsOwnedByCurrentUser, status.Owner, status.SharedMode, ownsEntry, isInHomebrew))
         {
             var owner = isInHomebrew && status.Type != UnixFileType.Directory ? "the running account" : "the running account or root";
             var permissions = status.Type == UnixFileType.SymbolicLink ? "." : ", and neither its group nor others may write to it.";

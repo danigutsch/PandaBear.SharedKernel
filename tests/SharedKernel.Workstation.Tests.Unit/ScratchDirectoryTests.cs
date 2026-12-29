@@ -34,9 +34,9 @@ public sealed class ScratchDirectoryTests
 
     [UnixTheory]
     [InlineData("777")]
-    [InlineData("775")]
-    [InlineData("770")]
-    [InlineData("720")]
+    [InlineData("757")]
+    [InlineData("707")]
+    [InlineData("702")]
     public async Task A_parent_that_others_can_change_is_refused(string mode)
     {
         // Arrange

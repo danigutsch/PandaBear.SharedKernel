@@ -202,7 +202,7 @@ public sealed class ExternalAssetsStepTests : IDisposable
         ConfigurationRepository.Write(repository.Path, ExternalsConfiguration.RelativePath, """{ "version": 1 }"""u8.ToArray());
         var trusted = await ExternalsConfiguration.ReadTrusted(repository.Path, TestContext.Current.CancellationToken);
         var changed = Path.Combine(repository.Path, path);
-        File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.OtherWrite);
         Func<Task> read = async () => _ = await ExternalsConfiguration.ReadTrusted(repository.Path, TestContext.Current.CancellationToken);
 
         // Act

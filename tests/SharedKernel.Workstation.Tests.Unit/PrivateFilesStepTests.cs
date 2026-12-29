@@ -173,7 +173,7 @@ public sealed class PrivateFilesStepTests
         // Arrange
         using PrivateScenario scenario = new();
         Directory.CreateDirectory(scenario.Home.PathOf(".config"));
-        File.SetUnixFileMode(scenario.Home.PathOf(".config"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(scenario.Home.PathOf(".config"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
 
         // Act
         var observation = await StepRun.Plan(scenario.Step(Raw));

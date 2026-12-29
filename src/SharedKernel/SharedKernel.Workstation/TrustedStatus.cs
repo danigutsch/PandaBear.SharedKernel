@@ -20,7 +20,7 @@ internal static class TrustedStatus
     /// <exception cref="InvalidOperationException">Another account can change it.</exception>
     public static void Require(UnixFileStatus status, string name, string use)
     {
-        if (!HasTrustedOwner(status) || (status.Mode & WritableByOthers) != 0)
+        if (!HasTrustedOwner(status) || (status.SharedMode & WritableByOthers) != 0)
         {
             throw new InvalidOperationException(
                 $"{use}, so {name} must belong to the running account or root, and neither its group nor others may write to it.");
@@ -38,7 +38,7 @@ internal static class TrustedStatus
         for (var path = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(root)); path is not null; path = Path.GetDirectoryName(path))
         {
             var status = UnixFileStatus.ReadPath(path);
-            if (status.Type != UnixFileType.Directory || !IsTrustedAncestor(HasTrustedOwner(status), status.Mode, ownsRoot))
+            if (status.Type != UnixFileType.Directory || !IsTrustedAncestor(HasTrustedOwner(status), status.SharedMode, ownsRoot))
             {
                 throw new InvalidOperationException(
                     $"{use}, so {path} above the root must be a directory of the running account or root that no other account can write to. "

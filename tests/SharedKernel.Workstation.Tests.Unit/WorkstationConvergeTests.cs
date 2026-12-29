@@ -57,7 +57,7 @@ public sealed class WorkstationConvergeTests
     {
         // Arrange
         using ConvergeScenario host = new(HomeFiles, Account);
-        File.SetUnixFileMode(Path.Join(host.Root, WorkstationConfiguration.RelativePath), HomeFileModes.OwnerOnly | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(host.Root, WorkstationConfiguration.RelativePath), HomeFileModes.OwnerOnly | UnixFileMode.OtherWrite);
 
         // Act
         var exception = await Record.ExceptionAsync(host.Apply);
