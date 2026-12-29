@@ -48,12 +48,13 @@ public sealed class WorkstationConfigurationTests
                 "client": {
                   "connection": "example",
                   "user": "example",
-                  "host": "server.example.invalid",
+                  "host": "127.0.0.1",
                   "port": 2222,
                   "socketPath": "/run/user/1234/podman/podman.sock",
                   "identityFile": "~/.ssh/id_example",
                   "makeDefault": true
-                }
+                },
+                "pipe": { "distribution": "Example", "name": "example_engine", "retiredDockerHosts": ["tcp://127.0.0.1:1234"] }
               },
               "wsl": {
                 "conf": { "boot": { "systemd": "true" } },
@@ -104,6 +105,8 @@ public sealed class WorkstationConfigurationTests
         configuration.Engine!.Server!.ForbiddenUnits.ShouldBe(["example-relay.service"]);
         configuration.Engine.Client!.Port.ShouldBe(2222);
         configuration.Engine.Client.MakeDefault.ShouldBeTrue();
+        (configuration.Engine.Pipe!.Distribution, configuration.Engine.Pipe.Name).ShouldBe(("Example", "example_engine"));
+        configuration.Engine.Pipe.RetiredDockerHosts.ShouldBe(["tcp://127.0.0.1:1234"]);
         configuration.Wsl!.Conf["boot"]["systemd"].ShouldBe("true");
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
         configuration.Wsl.Health!.NotifyUser.ShouldBe("example");
@@ -284,6 +287,10 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "engine": { "server": { "forbiddenUnits": ["-a"] } } }""", "$.engine.server.forbiddenUnits[0] must be")]
     [InlineData("""{ "version": 1, "engine": { "client": { "connection": "a", "user": "a", "host": "a", "socketPath": "a", "identityFile": "/a" } } }""", "$.engine.client.socketPath must be")]
     [InlineData("""{ "version": 1, "engine": { "client": { "connection": "a" } } }""", "is not valid at $.engine.client")]
+    [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "a" } } }""", "$.engine.pipe.distribution needs engine.client")]
+    [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "-a" } } }""", "$.engine.pipe.distribution must be")]
+    [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "a", "name": "a b" } } }""", "$.engine.pipe.name must be")]
+    [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "a", "retiredDockerHosts": [""] } } }""", "$.engine.pipe.retiredDockerHosts[0] must be")]
     [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
     [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
     [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]

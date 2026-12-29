@@ -270,8 +270,14 @@ SharedKernel.Workstation.EngineClientStep.SystemRoot.get -> string!
 SharedKernel.Workstation.EngineClientStep.SystemRoot.init -> void
 SharedKernel.Workstation.EngineDeclaration
 SharedKernel.Workstation.EngineDeclaration.Client.get -> SharedKernel.Workstation.EngineClientDeclaration?
-SharedKernel.Workstation.EngineDeclaration.EngineDeclaration(SharedKernel.Workstation.EngineServerDeclaration? server = null, SharedKernel.Workstation.EngineClientDeclaration? client = null) -> void
+SharedKernel.Workstation.EngineDeclaration.EngineDeclaration(SharedKernel.Workstation.EngineServerDeclaration? server = null, SharedKernel.Workstation.EngineClientDeclaration? client = null, SharedKernel.Workstation.EnginePipeDeclaration? pipe = null) -> void
+SharedKernel.Workstation.EngineDeclaration.Pipe.get -> SharedKernel.Workstation.EnginePipeDeclaration?
 SharedKernel.Workstation.EngineDeclaration.Server.get -> SharedKernel.Workstation.EngineServerDeclaration?
+SharedKernel.Workstation.EnginePipeDeclaration
+SharedKernel.Workstation.EnginePipeDeclaration.Distribution.get -> string!
+SharedKernel.Workstation.EnginePipeDeclaration.EnginePipeDeclaration(string! distribution, string! name = "docker_engine", System.Collections.Generic.IReadOnlyList<string!>? retiredDockerHosts = null) -> void
+SharedKernel.Workstation.EnginePipeDeclaration.Name.get -> string!
+SharedKernel.Workstation.EnginePipeDeclaration.RetiredDockerHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.EngineServerDeclaration
 SharedKernel.Workstation.EngineServerDeclaration.EngineServerDeclaration(System.Collections.Generic.IReadOnlyList<string!>? forbiddenUnits = null) -> void
 SharedKernel.Workstation.EngineServerDeclaration.ForbiddenUnits.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -440,6 +446,7 @@ SharedKernel.Workstation.WorkstationSteps.AcPower() -> SharedKernel.Convergence.
 SharedKernel.Workstation.WorkstationSteps.CpuPackages() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.Dconf() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.EngineClient() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.EnginePipe() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.EngineServer() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WorkstationSteps.HomeFiles(string? assets = null) -> SharedKernel.Workstation.HomeFilesStep!
 SharedKernel.Workstation.WorkstationSteps.HyperVFirewall(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!

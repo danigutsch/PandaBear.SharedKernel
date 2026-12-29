@@ -67,6 +67,11 @@ public sealed class WorkstationHost
         return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
     };
 
+    /// <summary>Gets what opens the parts of Windows that the pipe of the engine needs.</summary>
+    internal Func<IEnginePipeHost> OpenPipeHost { get; init; } = static () => OperatingSystem.IsWindows()
+        ? new WindowsEnginePipeHost()
+        : throw new InvalidOperationException("The pipe of the engine needs Windows.");
+
     /// <summary>Returns the host that runs this process.</summary>
     public static WorkstationHost Current() => new()
     {

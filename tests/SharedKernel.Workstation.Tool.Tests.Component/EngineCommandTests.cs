@@ -20,6 +20,19 @@ public sealed class EngineCommandTests
         }
         """;
 
+    private const string PipeSection = """
+        "engine": {
+          "client": {
+            "connection": "example",
+            "user": "example",
+            "host": "127.0.0.1",
+            "socketPath": "/run/user/1234/podman/podman.sock",
+            "identityFile": "~/id_example"
+          },
+          "pipe": { "distribution": "Example" }
+        }
+        """;
+
     private const string Installed = $$"""
         [{ "Name": "example", "URI": "{{Address}}", "Identity": "/example/id_example", "IsMachine": false, "Default": true, "ReadWrite": true }]
         """;
@@ -121,6 +134,37 @@ public sealed class EngineCommandTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "This command needs Linux.");
+        harness.Commands.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_pipe_outside_windows_exits_2()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(PipeSection);
+
+        // Act
+        var run = await harness.Run("engine", "pipe", "plan");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "This command needs Windows.");
+        harness.Commands.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task A_pipe_in_an_elevated_terminal_exits_2_and_starts_nothing(string command)
+    {
+        // Arrange
+        using WorkstationHarness harness = new(PipeSection) { IsWindows = true, IsElevated = true };
+
+        // Act
+        var run = await harness.Run("engine", "pipe", command);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("engine-pipe: The helper of the pipe comes from PATH", StringComparison.Ordinal);
         harness.Commands.ShouldBeEmpty();
     }
 }
