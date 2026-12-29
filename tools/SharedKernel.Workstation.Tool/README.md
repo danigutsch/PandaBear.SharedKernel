@@ -20,7 +20,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 
 | Command | Needs |
 | --- | --- |
-| `converge` | What the command of each declared section needs, `sops` on `PATH` for an `apply` with `documents`, and what the [packages tool](../SharedKernel.Packages.Tool/README.md) needs for declared packages |
+| `converge` | What the command of each declared section needs, `sops` on `PATH` for an `apply` with encrypted files in `documents`, the program of the [vault](#vault-items) for vault items, and what the [packages tool](../SharedKernel.Packages.Tool/README.md) needs for declared packages |
 | `units` | Linux with `/usr/bin/systemctl` and a running user manager |
 | `power` | Windows; `apply` needs an elevated terminal |
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
@@ -217,7 +217,7 @@ root declare, in this order:
 | 28 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
 | 29 | `tailscale` | `tailscale` | | Windows |
 
-The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
+The first three steps and `git-credentials` run only when `documents` names the encrypted file or the vault item of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
 
 A step that fails or is blocked holds back only the declared steps that need it. A change that a plan only lists holds back nothing.
@@ -236,7 +236,7 @@ counts.
   snap, and Nix as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
   blocks each of these steps and still runs the others.
 - `sudo` forgets its credentials before each step that runs as your account, so that no program there can elevate with them, and at the
-  end. An apply also runs `sudo -k` before it starts `sops`, and before and after each step of the packages, because Homebrew can start `sudo` itself, and after each setup command.
+  end. An apply also runs `sudo -k` before it starts `sops` or the program of the vault, and before and after each step of the packages, because Homebrew can start `sudo` itself, and after each setup command.
   When `sudo -k` fails, the steps of your account are blocked and `converge` exits with 2. This holds for `/usr/bin/sudo`. `sudo -k` does not run
   when that file does not exist, is a regular file without the set-user-ID bit, or no program can gain rights (`NoNewPrivs` in `/proc/self/status`),
   because it has nothing to forget then; a `sudo` that cannot be examined counts as one that can elevate. A `sudo` only in `/run/wrappers/bin`,
@@ -266,7 +266,7 @@ A section of another operating system, or of WSL on another Linux host, is named
 
 ### Documents
 
-`documents` maps `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials` to an encrypted SOPS file. The rules for its recipients come from
+`documents` maps `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials` to an encrypted SOPS file or to a [vault item](#vault-items). The rules for the recipients of a file come from
 `.config/sharedkernel-secrets.json` below the same `--secrets-root`, which is the root of the repository without the option. That file, each
 encrypted file, and every directory from the secrets root down to them must fulfil the same rule about owners and permissions as the
 configuration of this tool, because the recipients of a file do not tell who wrote it. On Windows nothing above the secrets root is checked, and
@@ -280,14 +280,15 @@ characters.
 | `private-files` | Compares the SHA-256 of the encrypted file, its `member`, and the delivered files with the last delivery | Compares every value |
 | `git-credentials` | Compares the SHA-256 of the encrypted file and its `member` with the last delivery, and asks Git whether it still has each credential | Compares every value |
 | `ssh-client`, `authorized-keys` | `not compared, needs the document` | Compares every value |
+| Any of them with a vault item | Compares every value | Compares every value |
 
 - A step that a plan does not compare counts as a difference, so the plan exits with 1.
 - An apply checks and decrypts every file, and reads every document, before the first step. When a file has other recipients, the identity does
   not match, the file changes meanwhile, or a document is not valid or lacks a value that `privateFiles` or `gitCredentials` declares, `converge` changes nothing and exits with 2.
 - The file of `--identity` must be a regular file of your account that no other account can use, and not a link. On Windows the administrators
   and the system may have access.
-- `converge` blocks the four steps in an elevated process and starts no `sops` there. Run it without administrator rights.
-- `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device.
+- `converge` blocks the four steps in an elevated process and starts neither `sops` nor the program of the vault there. Run it without administrator rights.
+- `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device, and so does a plan that reads it from the vault.
 - `member` has 1 to 8 names with `.` between them, and an empty name is refused. A `.` always separates two names, so a member whose own name
   has a `.` cannot be selected, also at the top level: rename it, or put it into its own file. A path that leads to nothing stops the apply with
   a message that has the declared path and nothing of the document.
@@ -623,7 +624,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
 | `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
 | `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
-| `documents` | Only for `converge` and `authorized-keys match`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` leads to the member whose value is the document, with `.` between the names of nested members, as in `machines.sshHosts`. Without `member` the whole file is. See [below](#documents). |
+| `documents` | Only for `converge` and `authorized-keys match`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` leads to the member whose value is the document, with `.` between the names of nested members, as in `machines.sshHosts`. Without `member` the whole file is. `vaultItem` names an item of the password vault instead of `file`, and `wholeItem` selects the whole item and not only its note. See [below](#documents). |
 | `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 | `guestVm.provider`, `name`, `cpus`, `memory` | `provider` is `incus`, the only one. Sizes are whole gibibytes, such as `8GiB`. |
 | `guestVm.storage` | `rootSize` is the disk of the system, and `persistentMount` the directory in the guest that survives when the guest is created again. Exactly one of two says where the disks are: `volume` is a logical volume that the command creates in an existing volume group and encrypts, and `source` an existing block device below `/dev` that nothing uses and that has no signature, which the command does not encrypt. `keyFile` is a file in a directory below `/etc`, and not in a place that `systemFiles` refuses. |
@@ -633,6 +634,51 @@ error. Every section is optional, and a command fails when its section is missin
 | `guestVm.access.directory` | Required, without a default. A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
 | `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
 | `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
+
+## Vault items
+
+A [document](#documents) can be the note of an item in the password vault of your account instead of an encrypted file. `.config/sharedkernel-vault.json` below the root
+of the repository names the program that reads the vault. It must have the commands `unlocked`, `list --fields id,name`, and `get` of
+[rbw](https://github.com/doy/rbw):
+
+```json
+{ "version": 1, "program": "~/.cargo/bin/rbw" }
+```
+
+On Windows the program runs in a distribution of the Windows Subsystem for Linux. `~/` is then the home directory of the default user of that
+distribution, who must not be root:
+
+```json
+{ "version": 1, "program": "~/.cargo/bin/rbw", "distribution": "Example" }
+```
+
+`documents` then names the items:
+
+```json
+"documents": {
+  "privateFiles": { "vaultItem": "private files example-desk" },
+  "gitCredentials": { "vaultItem": "example login", "wholeItem": true }
+}
+```
+
+- `vaultItem` is the exact name. The vault must have exactly one item with it, which is then read by its id. The document is the note of the item, or with `wholeItem` the JSON text
+  that `get --raw` prints, whose members, such as `data.password`, `gitCredentials` and `privateFiles` can name.
+- **A plan reads the vault too**, because the program tells no version of an item, so only the values show a change. The last delivery is recorded as
+  `vault`.
+- A locked vault, or one whose agent does not run, stops `converge` before the first step with [exit code](#exit-codes) 3 and changes nothing. The tool never
+  unlocks the vault. Run `rbw unlock` and start the command again.
+- A document that is not valid, lacks a declared value, or is for another device stops a plan too, with exit code 2.
+- `private-files status` and `git-credentials status` cannot tell that an item changed, because every delivery is recorded as `vault`. Use `converge plan`.
+- The tool asks `unlocked` before it reads each item, because the other commands of the program ask for the password of a locked vault. When the vault locks itself
+  between that question and the read, the program can still try to ask. It gets no standard input, display, or terminal to ask on, and ends after a minute.
+- The program gets to know every secret, so its configuration must fulfil the rule about owners and permissions of the encrypted files. The program starts by
+  its path, with a search path of its own directory, `/usr/local/bin`, `/usr/bin`, and `/bin`, where it must find its agent. On Linux and macOS it gets only `HOME`,
+  `XDG_RUNTIME_DIR`, and `TMPDIR` besides that, so `RBW_PROFILE` and `XDG_CONFIG_HOME` have no effect. Nothing checks who can change the program file itself:
+  keep it where no other account can write.
+- An apply runs `sudo -k` before the program starts. A plan and `authorized-keys match` do not, so run `sudo -k` yourself first when a program of your account must not find
+  cached credentials of `sudo`.
+- `--identity`, `--secrets-root`, and `.config/sharedkernel-secrets.json` are not needed when no section names an encrypted file.
+- The value goes through a pipe, never into an argument, an environment variable, or a file of its own.
 
 ## The local network beside an overlay network
 
@@ -1167,7 +1213,7 @@ behaves like this:
 - The file system must support an atomic exchange, as ext4, XFS, Btrfs, and tmpfs do.
 
 `authorized-keys match` answers whether another list of public keys, such as the one of a cloud image or of an inventory, is the declared
-one. It changes nothing. It decrypts the document that `documents.authorizedKeys` names, with the same checks of recipients, identity
+one. It changes nothing. It reads the document that `documents.authorizedKeys` names, with the same checks of recipients, identity
 file, and `device` as an apply of [`converge`](#documents), and reads a JSON object from standard input:
 
 ```sh
@@ -1187,8 +1233,9 @@ print-machine | dotnet workstation authorized-keys match --device example-desk -
   a terminal, which it refuses before it decrypts. No message shows a key or anything else of the input. The bytes of the input are
   overwritten after use. After a timeout or a cancellation one more part of the input can arrive: it is overwritten as soon as its read
   returns, but not when the process ends before that. The texts of the compared keys stay in memory until the process ends.
+- `--identity` is needed when `documents.authorizedKeys` names an encrypted file. A [vault item](#vault-items) needs none.
 - `--secrets-root` names the root of the encrypted files and of `.config/sharedkernel-secrets.json`, as for `converge`. Without it that is the root
-  of the repository. The configuration of this tool always comes from `--root`. In an elevated process it refuses to decrypt.
+  of the repository. The configuration of this tool always comes from `--root`. In an elevated process it refuses to read the document.
 
 `ssh-listener` installs the server settings and two systemd drop-ins, and then lets the socket `ssh.socket` listen. It needs the
 OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. Without an installed server it installs
@@ -1822,6 +1869,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` or `git-credentials status` found the delivery, or the command did its work. |
 | 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` or `git-credentials status` found no such delivery, `wsl health` found a problem, or `authorized-keys match` printed on standard output that the keys differ. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document that is not valid or cannot be verified or decrypted, or credentials of `sudo` that may still be cached. |
+| 3 | `converge` or `authorized-keys match` needs a vault item, and the vault is locked. Nothing changed. Unlock the vault and run the command again. |
 | 75 | Only `guest-vm token`: GitHub or the guest did not answer. A later run may pass. A connection that the host does not allow, a failure of TLS, and a refused host key exit with 2. |
 
 `guest-vm connect` exits with 0 when the connection ended, with 1 when the guest does not answer, and with 2 for an invalid target or a connection that the host does not allow. An apply of

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Runtime.Versioning;
 using SharedKernel.Secrets;
+using SharedKernel.Secrets.Tests.Unit;
 using SharedKernel.Workstation.Tests.Unit;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
@@ -79,6 +80,9 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets what runs the program of the keyring. A run that starts it fails the test without a value.</summary>
     public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; set; } =
         static (_, _, _) => throw new InvalidOperationException("The host has no keyring.");
+
+    /// <summary>Gets or sets the vault, which has no item without a value.</summary>
+    public IToolRunner Vault { get; set; } = new FakeVault();
 
     /// <summary>Gets the path of the program of the keyring, which is missing until a test writes it.</summary>
     public string SecretTool => Path.Join(_root.Path, "usr/bin/secret-tool");
@@ -269,6 +273,7 @@ internal sealed class WorkstationHarness : IDisposable
         GitHubHandler = GitHubHandler,
         SecretTool = SecretTool,
         SessionBus = SessionBus,
+        VaultRunner = Vault,
         RunKeyring = async (startInfo, input, cancellationToken) => await RunKeyring(startInfo, input, cancellationToken),
     };
 }

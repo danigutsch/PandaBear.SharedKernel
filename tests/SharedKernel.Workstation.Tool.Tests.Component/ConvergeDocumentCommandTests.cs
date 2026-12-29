@@ -227,7 +227,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
         var run = await _host.Harness.Run(["converge", mode, Device, Desk, .. identity]);
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "private-files: The section decrypts a document and writes files of your account. Run it without administrator rights.");
+        run.ShouldFail(ToolExitCodes.NoResult, "private-files: The section reads a private document and writes files of your account. Run it without administrator rights.");
         Outcomes(run)[..3].ShouldBe(["private-files: blocked", "ssh-client: blocked", "authorized-keys: blocked"]);
         _documents.Sops.Files.ShouldBeEmpty();
         PrivateFile.ShouldNotExistAsFile();

@@ -40,6 +40,17 @@ internal sealed class VerifiedDocumentScenario : IDisposable
         return scenario;
     }
 
+    /// <summary>Creates a repository like <see cref="OnlyForOwner"/> that also has the configuration of the vault.</summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public static async Task<VerifiedDocumentScenario> WithVault(string json)
+    {
+        var repository = OnlyForOwner();
+        var file = repository.PathOf(VaultConfiguration.RelativePath);
+        await File.WriteAllTextAsync(file, json, TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        return repository;
+    }
+
     /// <summary>A rule for the first two test recipients and a document encrypted to <paramref name="recipients"/>.</summary>
     public static VerifiedDocumentScenario Holding(params string[] recipients) =>
         new([TestRecipients.First, TestRecipients.Second], SopsSamples.Json(recipients));

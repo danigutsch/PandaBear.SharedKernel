@@ -146,7 +146,7 @@ public sealed class ConvergeDocumentTests
         var exception = await Record.ExceptionAsync(host.Apply);
 
         // Assert
-        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("The document of sshClient was not decrypted.");
+        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe("The document of sshClient was not read.");
         host.HomeFile.ShouldNotExistAsFile();
     }
 

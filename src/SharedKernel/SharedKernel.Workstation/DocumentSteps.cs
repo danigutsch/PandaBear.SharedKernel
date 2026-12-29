@@ -20,6 +20,7 @@ internal sealed class DocumentSteps : IDisposable
     /// <summary>The name of the step of <c>gitCredentials</c>.</summary>
     public const string GitCredentialsName = "git-credentials";
 
+    private readonly HashSet<string> _uncompared = [];
     private PrivateDocument? _privateDocument;
     private PrivateDocument? _credentialDocument;
 
@@ -47,7 +48,7 @@ internal sealed class DocumentSteps : IDisposable
     /// <param name="converge">The run, which has the device and what reads the documents.</param>
     /// <param name="configuration">The configuration.</param>
     /// <param name="host">The host.</param>
-    /// <param name="apply">Whether the run changes the host and therefore needs the decrypted text.</param>
+    /// <param name="apply">Whether the run changes the host and therefore needs the content of every document.</param>
     /// <param name="credentials">The credentials of <c>sudo</c>, which it forgets before the program that decrypts starts.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The device is not named, or a document is missing, not valid, or for another device. No message quotes a document. Or <c>sudo</c> does not forget its credentials.</exception>
@@ -83,12 +84,12 @@ internal sealed class DocumentSteps : IDisposable
         return Create(documents, declared, configuration, host.RequireHome(), apply, converge.Device);
     }
 
-    /// <summary>Returns the steps of a plan that found a difference or could not look for one.</summary>
+    /// <summary>Returns the steps of a plan that had no content and whose last delivery was not the same version of the document.</summary>
     /// <param name="report">The report of the plan.</param>
-    public static string[] NotCompared(ConvergenceReport report) =>
+    public string[] NotCompared(ConvergenceReport report) =>
     [
         .. report.Steps
-            .Where(static step => step.Name is PrivateFilesName or SshClientName or AuthorizedKeysName or GitCredentialsName && step.Observed.Kind == ObservationKind.Changes)
+            .Where(step => _uncompared.Contains(step.Name) && step.Observed.Kind == ObservationKind.Changes)
             .Select(static step => step.Name),
     ];
 
@@ -112,15 +113,10 @@ internal sealed class DocumentSteps : IDisposable
         DocumentSteps steps = new();
         try
         {
-            if (apply)
-            {
-                steps.Parse(documents, declared, configuration, home, device);
-            }
-            else
-            {
-                steps.Leave(documents, declared, configuration, home);
-            }
-
+            steps.CreatePrivateFiles(documents.PrivateFiles, declared, configuration, home, apply);
+            steps.CreateSshClient(documents.SshClient, declared, configuration, home, apply);
+            steps.CreateAuthorizedKeys(documents.AuthorizedKeys, declared, configuration, home, apply, device);
+            steps.CreateGitCredentials(documents.GitCredentials, declared, configuration, home, apply);
             return steps;
         }
         catch
@@ -130,68 +126,98 @@ internal sealed class DocumentSteps : IDisposable
         }
     }
 
-    /// <summary>Creates the steps of an apply from the decrypted text.</summary>
-    private void Parse(ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, string? device)
+    private void CreatePrivateFiles(ConvergeDocument? document, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply)
     {
-        if (declared.PrivateFiles is not null)
+        const string section = "privateFiles";
+        if (declared.PrivateFiles is null)
         {
-            const string section = "privateFiles";
-            _privateDocument = Parsed(section, documents.PrivateFiles, PrivateDocument.Parse);
-            PrivateFilesStep step = new(configuration.PrivateFiles!, _privateDocument, home, documents.PrivateFiles!.Revision);
-            Require(section, step.RequireValues);
-            PrivateFiles = step;
+            return;
         }
 
+        var revision = Revision(section, document);
+        if (IsUncompared(document, apply))
+        {
+            PrivateFiles = Leave(PrivateFilesName, async cancellationToken =>
+                await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, cancellationToken).ConfigureAwait(false));
+            return;
+        }
+
+        _privateDocument = Parsed(section, document, PrivateDocument.Parse);
+        PrivateFilesStep step = new(configuration.PrivateFiles!, _privateDocument, home, revision);
+        Require(section, step.RequireValues);
+        PrivateFiles = step;
+    }
+
+    private void CreateSshClient(ConvergeDocument? document, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply)
+    {
         if (declared.SshClient is not null)
         {
-            SshClient = new SshClientStep(configuration.SshClient!, Parsed("sshClient", documents.SshClient, SshHost.ParseDocument), home);
-        }
-
-        if (declared.AuthorizedKeys is not null)
-        {
-            var keys = Parsed("authorizedKeys", documents.AuthorizedKeys, InboundKeys.ParseDocument);
-            AuthorizedKeys = keys.Device == device
-                ? new AuthorizedKeysStep(configuration.AuthorizedKeys!, keys, device, home)
-                : throw new InvalidOperationException("The document of authorizedKeys is for another device than --device names.");
-        }
-
-        if (declared.GitCredentials is not null)
-        {
-            const string section = "gitCredentials";
-            _credentialDocument = Parsed(section, documents.GitCredentials, PrivateDocument.Parse);
-            GitCredentialsStep step = new(configuration.GitCredentials!, _credentialDocument, home, documents.GitCredentials!.Revision);
-            Require(section, step.RequireValues);
-            GitCredentials = step;
+            SshClient = IsUncompared(document, apply)
+                ? Leave(SshClientName, static _ => Task.FromResult(false))
+                : new SshClientStep(configuration.SshClient!, Parsed("sshClient", document, SshHost.ParseDocument), home);
         }
     }
 
-    /// <summary>Creates the steps of a plan, which has no decrypted text.</summary>
-    private void Leave(ConvergeDocuments documents, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home)
+    private void CreateAuthorizedKeys(
+        ConvergeDocument? document, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply, string? device)
     {
-        if (declared.PrivateFiles is not null)
+        if (declared.AuthorizedKeys is null)
         {
-            var revision = documents.PrivateFiles?.Revision ?? throw new InvalidOperationException("The document of privateFiles was not read.");
-            PrivateFiles = ConvergenceStep.From(PrivateFilesName, async cancellationToken =>
-                await PrivateFilesStep.IsDelivered(configuration.PrivateFiles!, home, revision, cancellationToken).ConfigureAwait(false)
-                    ? StepObservation.Satisfied()
-                    : Uncompared());
+            return;
         }
 
-        if (declared.GitCredentials is not null)
+        if (IsUncompared(document, apply))
         {
-            var revision = documents.GitCredentials?.Revision ?? throw new InvalidOperationException("The document of gitCredentials was not read.");
-            GitCredentials = ConvergenceStep.From(GitCredentialsName, async cancellationToken =>
-                await GitCredentialsStep.IsDelivered(configuration.GitCredentials!, home, revision, cancellationToken).ConfigureAwait(false)
-                    ? StepObservation.Satisfied()
-                    : Uncompared());
+            AuthorizedKeys = Leave(AuthorizedKeysName, static _ => Task.FromResult(false));
+            return;
         }
 
-        SshClient = declared.SshClient is null ? null : ConvergenceStep.From(SshClientName, static _ => Task.FromResult(Uncompared()));
-        AuthorizedKeys = declared.AuthorizedKeys is null ? null : ConvergenceStep.From(AuthorizedKeysName, static _ => Task.FromResult(Uncompared()));
+        var keys = Parsed("authorizedKeys", document, InboundKeys.ParseDocument);
+        AuthorizedKeys = keys.Device == device
+            ? new AuthorizedKeysStep(configuration.AuthorizedKeys!, keys, device, home)
+            : throw new InvalidOperationException("The document of authorizedKeys is for another device than --device names.");
+    }
+
+    private void CreateGitCredentials(ConvergeDocument? document, DocumentsDeclaration declared, WorkstationConfiguration configuration, string home, bool apply)
+    {
+        const string section = "gitCredentials";
+        if (declared.GitCredentials is null)
+        {
+            return;
+        }
+
+        var revision = Revision(section, document);
+        if (IsUncompared(document, apply))
+        {
+            GitCredentials = Leave(GitCredentialsName, async cancellationToken =>
+                await GitCredentialsStep.IsDelivered(configuration.GitCredentials!, home, revision, cancellationToken).ConfigureAwait(false));
+            return;
+        }
+
+        _credentialDocument = Parsed(section, document, PrivateDocument.Parse);
+        GitCredentialsStep step = new(configuration.GitCredentials!, _credentialDocument, home, revision)
+        {
+            ExpectedHelpers = apply ? [] : [.. (configuration.HomeFiles?.Git?.Credentials ?? []).Select(static credential => credential.Address)],
+        };
+        Require(section, step.RequireValues);
+        GitCredentials = step;
+    }
+
+    private static bool IsUncompared(ConvergeDocument? document, bool apply) => !apply && document?.Content is null;
+
+    private static string Revision(string section, ConvergeDocument? document) =>
+        document?.Revision ?? throw new InvalidOperationException($"The document of {section} was not read.");
+
+    /// <summary>Creates the step of a plan without the content, which knows at most whether the last delivery had the same version.</summary>
+    private IConvergenceStep Leave(string name, Func<CancellationToken, Task<bool>> isDelivered)
+    {
+        _uncompared.Add(name);
+        return ConvergenceStep.From(name, async cancellationToken =>
+            await isDelivered(cancellationToken).ConfigureAwait(false) ? StepObservation.Satisfied() : Uncompared());
     }
 
     private static IConvergenceStep Refused(string name) => ConvergenceStep.From(name, static _ => Task.FromResult(
-        StepObservation.Blocked("The section decrypts a document and writes files of your account. Run it without administrator rights.")));
+        StepObservation.Blocked("The section reads a private document and writes files of your account. Run it without administrator rights.")));
 
     private static StepObservation Uncompared() => StepObservation.Changes([new PlannedChange(
         "compare the host with the document, which a plan does not decrypt",
@@ -200,7 +226,7 @@ internal sealed class DocumentSteps : IDisposable
 
     private static T Parsed<T>(string section, ConvergeDocument? document, Func<ReadOnlySpan<byte>, T> parse)
     {
-        var content = document?.Content ?? throw new InvalidOperationException($"The document of {section} was not decrypted.");
+        var content = document?.Content ?? throw new InvalidOperationException($"The document of {section} was not read.");
         T? parsed = default;
         Require(section, () => parsed = parse(content));
         return parsed!;

@@ -498,3 +498,29 @@ override SharedKernel.Secrets.RegistrySetSettings.GetHashCode() -> int
 override SharedKernel.Secrets.RegistrySetSettings.ToString() -> string!
 static SharedKernel.Secrets.RegistrySetSettings.operator !=(SharedKernel.Secrets.RegistrySetSettings? left, SharedKernel.Secrets.RegistrySetSettings? right) -> bool
 static SharedKernel.Secrets.RegistrySetSettings.operator ==(SharedKernel.Secrets.RegistrySetSettings? left, SharedKernel.Secrets.RegistrySetSettings? right) -> bool
+const SharedKernel.Secrets.VaultConfiguration.RelativePath = ".config/sharedkernel-vault.json" -> string!
+override SharedKernel.Secrets.VaultConfiguration.Equals(object? obj) -> bool
+override SharedKernel.Secrets.VaultConfiguration.GetHashCode() -> int
+override SharedKernel.Secrets.VaultConfiguration.ToString() -> string!
+SharedKernel.Secrets.VaultClient
+SharedKernel.Secrets.VaultClient.ReadItem(string! name, bool wholeItem, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.SecretBytes!>!
+SharedKernel.Secrets.VaultClient.VaultClient(SharedKernel.Secrets.VaultConfiguration! configuration, string? home, string? systemDirectory, SharedKernel.Secrets.IToolRunner! runner) -> void
+SharedKernel.Secrets.VaultConfiguration
+SharedKernel.Secrets.VaultConfiguration.<Clone>$() -> SharedKernel.Secrets.VaultConfiguration!
+SharedKernel.Secrets.VaultConfiguration.Deconstruct(out int Version, out string! Program, out string? Distribution) -> void
+SharedKernel.Secrets.VaultConfiguration.Distribution.get -> string?
+SharedKernel.Secrets.VaultConfiguration.Distribution.init -> void
+SharedKernel.Secrets.VaultConfiguration.Equals(SharedKernel.Secrets.VaultConfiguration? other) -> bool
+SharedKernel.Secrets.VaultConfiguration.Program.get -> string!
+SharedKernel.Secrets.VaultConfiguration.Program.init -> void
+SharedKernel.Secrets.VaultConfiguration.VaultConfiguration(int Version, string! Program, string? Distribution = null) -> void
+SharedKernel.Secrets.VaultConfiguration.Version.get -> int
+SharedKernel.Secrets.VaultConfiguration.Version.init -> void
+SharedKernel.Secrets.VaultLockedException
+SharedKernel.Secrets.VaultLockedException.VaultLockedException() -> void
+SharedKernel.Secrets.VaultLockedException.VaultLockedException(string! message) -> void
+SharedKernel.Secrets.VaultLockedException.VaultLockedException(string! message, System.Exception! innerException) -> void
+static SharedKernel.Secrets.VaultClient.IsItemName(string? name) -> bool
+static SharedKernel.Secrets.VaultConfiguration.operator !=(SharedKernel.Secrets.VaultConfiguration? left, SharedKernel.Secrets.VaultConfiguration? right) -> bool
+static SharedKernel.Secrets.VaultConfiguration.operator ==(SharedKernel.Secrets.VaultConfiguration? left, SharedKernel.Secrets.VaultConfiguration? right) -> bool
+static SharedKernel.Secrets.VaultConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.VaultConfiguration!>!

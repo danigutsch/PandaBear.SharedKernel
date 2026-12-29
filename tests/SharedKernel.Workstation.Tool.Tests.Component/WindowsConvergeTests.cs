@@ -192,4 +192,22 @@ public sealed class WindowsConvergeTests : IDisposable
         _host.Documents.Sops.Files.ShouldBeEmpty();
         _host.Delivered.ShouldNotExistAsFile();
     }
+
+    [WindowsFact]
+    public async Task A_vault_item_delivers_the_identity_of_git_to_an_empty_home()
+    {
+        // Arrange
+        _host.UseVault("""{ "git": { "name": "Example", "email": "example@example.invalid" } }""");
+
+        // Act
+        var apply = await _host.Harness.Run("converge", "apply");
+        var plan = await _host.Harness.Run("converge", "plan");
+
+        // Assert
+        apply.ShouldSucceedQuietly();
+        var identity = await File.ReadAllTextAsync(_host.PathOf("new/git/identity"), TestContext.Current.CancellationToken);
+        identity.ShouldContain("example@example.invalid", StringComparison.Ordinal);
+        identity.ShouldContain("~/.ssh/example.pub", StringComparison.Ordinal);
+        plan.ExitCode.ShouldBe(ToolExitCodes.Success, plan.Error);
+    }
 }

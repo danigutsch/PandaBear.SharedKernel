@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets.Tests.Unit;
 
