@@ -131,6 +131,35 @@ public sealed class ApplicationReaderTests : IDisposable
             Settings, BackupVerdict.Refused, $"The private home {home} of the zoxide reader could not be removed. It can hold a copy of the restored file, so delete it."));
     }
 
+    [LinuxFact]
+    public async Task A_copy_that_is_not_removed_is_reported_also_after_a_cancellation()
+    {
+        // Arrange
+        _scenario.DeclareReader(Settings, "zoxide");
+        _scenario.Proofs += """, { "path": "notes/kept.txt", "content": "json" }""";
+        using CancellationTokenSource cancellation = new();
+        _scenario.OnRead = run =>
+        {
+            Directory.Move(run.StartInfo.WorkingDirectory, run.StartInfo.WorkingDirectory + ".moved");
+            Directory.CreateDirectory(run.StartInfo.WorkingDirectory);
+            cancellation.Cancel();
+            throw new OperationCanceledException(cancellation.Token);
+        };
+        var verifier = await _scenario.Verifier();
+
+        // Act
+        var findings = await verifier.ProveSource("home", null, cancellation.Token);
+
+        // Assert
+        var home = _scenario.ReaderRuns.ShouldHaveSingleItem().StartInfo.WorkingDirectory;
+        findings.Skip(1).ShouldBe(
+        [
+            new BackupFinding(
+                Settings, BackupVerdict.Refused, $"The private home {home} of the zoxide reader could not be removed. It can hold a copy of the restored file, so delete it."),
+            new BackupFinding("home", BackupVerdict.Refused, "The proof was canceled."),
+        ]);
+    }
+
     [LinuxTheory]
     [InlineData("zoxide", ".cargo/bin", true)]
     [InlineData("zoxide", ".local/bin", true)]

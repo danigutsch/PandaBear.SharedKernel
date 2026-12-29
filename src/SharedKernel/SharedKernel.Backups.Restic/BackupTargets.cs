@@ -15,7 +15,7 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
         var credentials = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), cancellationToken).ConfigureAwait(false);
         var root = SnapshotPath.Archive(BackupRules.ResolveHome(source.Root, host.Home))
             ?? throw new InvalidOperationException("The home directory has characters that restic reads as a pattern.");
-        return new BackupTarget(source.Name, credentials, root, source.MaxAgeDays ?? configuration.MaxAgeDays, IsLocal: true);
+        return new BackupTarget(source.Name, credentials, root, source.MaxAgeDays ?? configuration.MaxAgeDays);
     }
 
     /// <summary>Returns the target of a machine that makes a backup.</summary>
@@ -25,7 +25,7 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
         var repository = machine.Repository!;
         var credentials = await Local(inventory, repository, cancellationToken).ConfigureAwait(false)
             ?? await new Vault(fleet.Vault, host).Read(repository, cancellationToken).ConfigureAwait(false);
-        return new BackupTarget(machine.Name, credentials, root, configuration.MaxAgeDays, IsLocal: false);
+        return new BackupTarget(machine.Name, credentials, root, configuration.MaxAgeDays);
     }
 
     /// <summary>Returns the credentials of a declared source that belong to the account of a repository, or <see langword="null"/>.</summary>

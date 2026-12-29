@@ -6,8 +6,9 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>Checks the snapshots of one repository without a write to it.</summary>
 /// <param name="host">The host.</param>
 /// <param name="root">The repository root, which holds the files that restored files must equal.</param>
+/// <param name="sources">The roots of all declared sources, which must not hold files that are kept.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class SnapshotCheck(BackupHost host, string root)
+internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<string> sources)
 {
     private const int MissingRepository = 10;
 
@@ -75,7 +76,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
             return [finding];
         }
 
-        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root, target.IsLocal ? target.Root : null);
+        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root, sources);
         if (destination.IsKept && restoreOutput.OnKept is { } report)
         {
             // WHY: The path must be known also when the restore fails or the process is stopped.
@@ -93,6 +94,12 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
         foreach (var proof in proofs)
         {
             findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
+            if (cancellationToken.IsCancellationRequested && findings[^1].Verdict == BackupVerdict.Refused)
+            {
+                // WHY: The refusal can name a copy of a restored file that was not removed, and an exception would lose its path.
+                findings.Add(new BackupFinding(target.Name, BackupVerdict.Refused, "The proof was canceled."));
+                break;
+            }
         }
 
         return findings;

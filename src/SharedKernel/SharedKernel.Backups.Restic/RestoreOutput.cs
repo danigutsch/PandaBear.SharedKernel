@@ -8,7 +8,9 @@ public sealed class RestoreOutput
 {
     /// <summary>
     /// Gets the absolute path of the directory that gets the files and keeps them, or <see langword="null"/>. It is created, or it is an empty
-    /// directory of the account with mode 0700, and it is outside the home directory and the repository.
+    /// directory of the account with mode 0700. It is outside the home directory, the repository, and the root of every declared source, and it is
+    /// not a root that does not exist yet. The declared root of a machine of the fleet is not compared, even when that machine is the current
+    /// one, and neither is the root of a source that leads to <c>/</c>.
     /// </summary>
     public string? Target { get; init; }
 

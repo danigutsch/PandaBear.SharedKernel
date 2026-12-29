@@ -55,9 +55,10 @@ before the restore starts, and the directory stays also when the restore or a ch
 | `--target DIR` | `DIR`, an absolute path. It is created with mode 0700, or it is an empty directory of the account with that mode and not a link. The directory above it must exist. |
 | `--keep` | The directory for temporary files that is removed otherwise. It is refused together with `--target`, which always keeps the files. |
 
-A directory that keeps files must be outside the home directory, the repository, and the `root` of the source, also when it is reached through a link, because the next backup would
-contain it otherwise. No other account may be able to replace it. Two roots are not compared: that of a machine of the fleet, which is a directory of another machine, and one that is a
-link to `/`, which no directory is outside of. In the second case the next backup contains the directory, unless an exclude leaves it out or you delete it first.
+A directory that keeps files must be outside the home directory, the repository, and the `root` of every entry of `sources`, also when it is reached through a link, because the next
+backup would contain it otherwise. A target must not be a `root` that does not exist yet either. No other account may be able to replace the directory. Only the roots in `sources` are
+compared: the declared root of a machine of the fleet is not, even when that machine is the current one. A root that is a link to `/` is not compared either, because no directory is outside
+of it. The next backup of a root that is not compared can contain the directory, unless an exclude leaves it out or you delete it first.
 **It holds the restored files in plain text, also passwords and private keys. Delete it when you are done; the tool never does.**
 
 | Exit code | Meaning |

@@ -33,7 +33,7 @@ public sealed class BackupVerifier
         _configuration = configuration;
         _host = host;
         _targets = new BackupTargets(configuration, host);
-        _snapshots = new SnapshotCheck(host, root);
+        _snapshots = new SnapshotCheck(host, root, [.. configuration.Sources.Select(source => BackupRules.ResolveHome(source.Root, host.Home))]);
     }
 
     /// <summary>Checks the age of the latest snapshot of every declared source of the current machine.</summary>

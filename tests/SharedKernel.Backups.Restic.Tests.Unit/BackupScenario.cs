@@ -140,6 +140,9 @@ internal sealed class BackupScenario : IDisposable
     /// <summary>Gets or sets the declared root of the source.</summary>
     public string SourceRoot { get; set; } = "~";
 
+    /// <summary>Gets or sets the other sources, as JSON that starts with a comma.</summary>
+    public string MoreSources { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the declared root of the machine of the fleet, as JSON text.</summary>
     public string DeclaredMachineRoot { get; set; } = @"C:\\Users\\example";
 
@@ -224,7 +227,7 @@ internal sealed class BackupScenario : IDisposable
         WriteRepository(BackupsConfiguration.RelativePath, $$"""
             { "version": 1, "maxAgeDays": {{MaxAge}},
               "restic": { "path": "~/bin/restic", "sha256": "{{Digest}}"{{authority}} },
-              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "proofs": [{{Proofs}}] }],
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "proofs": [{{Proofs}}] }{{MoreSources}}],
               "fleet": { "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt",
                 "vault": { "program": "/usr/bin/vault", "accountPasswordField": "login", "repositoryPasswordField": "key" },
                 "proofs": [{ "machine": "desktop", "root": "{{DeclaredMachineRoot}}", "proofs": [{{(Proofs.Length == 0 ? """{ "path": "notes/kept.txt" }""" : Proofs)}}] },

@@ -149,7 +149,7 @@ public sealed class RestoreOutputTests : IDisposable
         var findings = await _scenario.ProveSource();
 
         // Assert
-        findings[^1].ShouldBe(new BackupFinding("home", BackupVerdict.Refused, "The target is the root of the backup or below it."));
+        findings[^1].ShouldBe(new BackupFinding("home", BackupVerdict.Refused, "The target is the root of a backup or below it."));
         _scenario.Destinations.ShouldBeEmpty();
     }
 
@@ -169,6 +169,55 @@ public sealed class RestoreOutputTests : IDisposable
         // Assert
         findings[^1].Verdict.ShouldBe(verdict);
         _scenario.Kept.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_target_that_is_the_missing_root_of_the_source_is_refused_before_it_is_created(bool throughLink)
+    {
+        // Arrange
+        var missing = Path.Join(Outside, "missing");
+        var link = Path.Join(Outside, "link");
+        File.CreateSymbolicLink(link, missing);
+        _scenario.SourceRoot = throughLink ? link : missing;
+        _scenario.Snapshots = BackupScenario.Snapshot(BackupScenario.Now, _scenario.SourceRoot);
+        _scenario.RestoreTo(missing);
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[^1].ShouldBe(new BackupFinding("home", BackupVerdict.Refused, "The target is the root of a backup or below it."));
+        Path.Exists(missing).ShouldBeFalse();
+    }
+
+    [LinuxTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Files_are_not_kept_below_the_root_of_another_source(bool provesMachine, bool keepsTemporaryFiles)
+    {
+        // Arrange
+        var other = keepsTemporaryFiles ? _scenario.Temporary : Directory.CreateDirectory(Path.Join(Outside, "data"), Private).FullName;
+        _scenario.MoreSources = $$""", { "name": "data", "environmentFile": "~/data.env", "root": "{{other}}" }""";
+        if (keepsTemporaryFiles)
+        {
+            _scenario.KeepFiles(true);
+        }
+        else
+        {
+            _scenario.RestoreTo(Path.Join(other, "restored"));
+        }
+
+        // Act
+        var findings = provesMachine ? await _scenario.ProveMachine() : await _scenario.ProveSource();
+
+        // Assert
+        findings[^1].Verdict.ShouldBe(BackupVerdict.Refused);
+        findings[^1].Message.ShouldContain("is the root of a backup or below it.", StringComparison.Ordinal);
+        _scenario.Destinations.ShouldBeEmpty();
     }
 
     [LinuxTheory]

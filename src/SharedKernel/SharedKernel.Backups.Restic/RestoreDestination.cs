@@ -29,28 +29,33 @@ internal sealed class RestoreDestination : IDisposable
     /// <param name="temporary">The directory for temporary files.</param>
     /// <param name="home">The home directory, which must not hold the restored files, because the next backup would then contain them.</param>
     /// <param name="root">The repository root, which must not hold files that are kept.</param>
-    /// <param name="source">
-    /// The root of the backup on this machine, which must not hold files that are kept, because the next backup would then contain them, or
-    /// <see langword="null"/>. A root that does not exist or that is <c>/</c> is not compared.
+    /// <param name="sources">
+    /// The roots of the backups of this machine, which must not hold files that are kept, because the next backup would then contain them. A
+    /// root that leads to <c>/</c> is not compared.
     /// </param>
     /// <exception cref="InvalidOperationException">The target or the directory for temporary files is not suitable.</exception>
     /// <exception cref="IOException">The target is not a private directory, or a directory above it does not exist.</exception>
-    public static RestoreDestination Create(RestoreOutput output, string temporary, string home, string root, string? source = null)
+    public static RestoreDestination Create(RestoreOutput output, string temporary, string home, string root, params IEnumerable<string> sources)
     {
         var (place, hint) = output.Target is null ? ("The directory for temporary files", " Set TMPDIR to a directory outside it.") : ("The target", string.Empty);
-        List<(string, string)> outside =
+        List<(string Directory, string Problem)> outside =
         [
             (home, $"{place} is the home directory or below it.{hint}"),
             (root, $"{place} is the repository or below it.{hint}"),
         ];
-        if (source is not null && FilePaths.ResolveLinks(source) is not "/" and var resolved && Directory.Exists(resolved))
+        List<(string Directory, string Problem)> missing = [];
+        if (output.Target is not null || output.KeepsTemporaryFiles)
         {
-            outside.Add((resolved, $"{place} is the root of the backup or below it.{hint}"));
+            var roots = sources.Select(static source => FilePaths.ResolveLinks(source)).Where(static source => source != "/");
+            foreach (var source in roots)
+            {
+                (Directory.Exists(source) ? outside : missing).Add((source, $"{place} is the root of a backup or below it.{hint}"));
+            }
         }
 
         if (output.Target is not null)
         {
-            return new RestoreDestination(CreateTarget(output.Target, outside), isKept: true);
+            return new RestoreDestination(CreateTarget(output.Target, outside, missing), isKept: true);
         }
 
         // WHY: The directory is created below the path that was checked, so a link that changes afterwards leads nowhere else.
@@ -96,7 +101,8 @@ internal sealed class RestoreDestination : IDisposable
     }
 
     /// <summary>Creates or takes the target and checks it again afterwards.</summary>
-    private static string CreateTarget(string target, IReadOnlyList<(string Directory, string Problem)> outside)
+    private static string CreateTarget(
+        string target, IReadOnlyList<(string Directory, string Problem)> outside, List<(string Directory, string Problem)> missing)
     {
         var path = System.IO.Path.TrimEndingDirectorySeparator(target);
         if (!BackupRules.IsText(target, 4096)
@@ -107,7 +113,15 @@ internal sealed class RestoreDestination : IDisposable
             throw new InvalidOperationException("The target must be the absolute path of a directory, without . and .. segments.");
         }
 
-        var created = PrivateDirectory.Create(System.IO.Path.Join(RequireSafeParent(directory, outside), System.IO.Path.GetFileName(path))).FullName;
+        var place = System.IO.Path.Join(RequireSafeParent(directory, outside), System.IO.Path.GetFileName(path));
+
+        // WHY: A directory that does not exist has no inode to compare, but the target would become it.
+        if (missing.Find(other => other.Directory == place).Problem is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
+
+        var created = PrivateDirectory.Create(place).FullName;
 
         // WHY: The entry could exist already or have changed since the parent was checked, so what is there now decides.
         if (RequireSafeParent(created, outside) != created || Directory.EnumerateFileSystemEntries(created).Any())
