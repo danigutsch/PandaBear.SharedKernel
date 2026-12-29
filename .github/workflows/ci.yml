@@ -81,8 +81,42 @@ jobs:
           TOOL: ${{ matrix.tool }}
         run: dotnet run --project "source-build/tools/$TOOL" -c Release --no-build -- --help
 
-  candidate:
+  # Only Windows can create the native program of the scheduled backup. The candidate packs it into the backups tool, so the digest of
+  # that package covers it and no consumer declares one.
+  backup-worker:
     needs: selection
+    # The condition of the candidate job.
+    if: >-
+      needs.selection.outputs.build_required == 'true' &&
+      (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
+      needs.selection.outputs.matrix != '[]' || needs.selection.outputs.candidate_required != 'false')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet-tool
+      - name: Publish the native backup worker
+        shell: pwsh
+        run: |
+          # The lock file has no NativeAOT packages, as for the native tools of the candidate.
+          dotnet publish tools/SharedKernel.Backups.Worker -c Release -r win-x64 -p:PublishProfile=Native -p:RestoreLockedMode=false -o artifacts/backup-worker
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          artifacts/backup-worker/SharedKernel.Backups.Worker.exe --identity
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-worker
+          path: artifacts/backup-worker/SharedKernel.Backups.Worker.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  candidate:
+    needs:
+      - selection
+      - backup-worker
     if: >-
       needs.selection.outputs.build_required == 'true' &&
       (github.event_name != 'pull_request' || needs.selection.outputs.full_validation != 'false' ||
@@ -104,8 +138,13 @@ jobs:
         env:
           VERSION_RUN: ${{ github.run_number }}.${{ github.run_attempt }}
         run: dotnet run --project tools/SharedKernel.Versioning.Tool -c Release --no-build --no-restore -- calculate --version-kind prerelease --run-number "$VERSION_RUN" --github-output "$GITHUB_OUTPUT" --github-summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backup-worker
+          path: artifacts/backup-worker
       - name: Create immutable package candidate
         env:
+          BackupWorkerDirectory: ${{ github.workspace }}/artifacts/backup-worker
           PACKAGE_VERSION: ${{ steps.version.outputs.package_version }}
           RECORD_SYMBOLS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'danigutsch/PandaBear.SharedKernel' }}
         shell: bash

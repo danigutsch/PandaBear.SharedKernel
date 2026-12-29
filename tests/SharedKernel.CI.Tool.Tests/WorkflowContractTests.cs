@@ -661,6 +661,26 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void The_candidate_packs_the_native_backup_worker_that_windows_built_under_its_condition()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci.yml"));
+
+        // Act
+        var worker = WorkflowJobs.Read(workflow, "backup-worker");
+        var candidate = WorkflowJobs.Read(workflow, "candidate");
+        var condition = candidate[candidate.IndexOf("    if: >-\n", StringComparison.Ordinal)..candidate.IndexOf("    runs-on:", StringComparison.Ordinal)];
+
+        // Assert
+        worker.ShouldContain(condition, StringComparison.Ordinal, "The candidate needs the worker, so both jobs run or neither does.");
+        worker.ShouldContain("runs-on: windows-latest", StringComparison.Ordinal);
+        worker.ShouldContain("-r win-x64 -p:PublishProfile=Native", StringComparison.Ordinal);
+        candidate.ShouldContain("    needs:\n      - selection\n      - backup-worker\n", StringComparison.Ordinal);
+        candidate.ShouldContain("BackupWorkerDirectory: ${{ github.workspace }}/artifacts/backup-worker", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Candidate_tools_are_packed_beside_the_candidate_under_its_condition_and_version()
     {
         // Arrange
