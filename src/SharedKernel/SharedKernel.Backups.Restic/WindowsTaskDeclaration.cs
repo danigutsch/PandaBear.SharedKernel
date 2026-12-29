@@ -16,6 +16,7 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Excludes">The patterns of what restic leaves out, without regard to case. The credential file is always left out.</param>
 /// <param name="StartTime">The local time of the backup, as <c>HH:mm</c>.</param>
 /// <param name="RandomDelayMinutes">The largest random delay in minutes.</param>
+/// <param name="Vault">The vault with the passwords of the credential file, or <see langword="null"/> when another program writes that file.</param>
 public sealed record WindowsTaskDeclaration(
     string Name,
     string Source,
@@ -28,14 +29,9 @@ public sealed record WindowsTaskDeclaration(
     string Root,
     IReadOnlyList<string>? Excludes = null,
     string StartTime = "12:00",
-    int RandomDelayMinutes = 60)
+    int RandomDelayMinutes = 60,
+    WindowsVaultDeclaration? Vault = null)
 {
-    /// <summary>Gets whether restic leaves out files that are only online, such as those of OneDrive Files On-Demand.</summary>
-    public bool ExcludeCloudFiles { get; init; }
-
-    /// <summary>Gets how many logs of restic are kept, or <see langword="null"/> for 14.</summary>
-    public int? KeptLogs { get; init; }
-
     /// <summary>Gets the parsed start time.</summary>
     [JsonIgnore]
     internal TimeOnly Start => TimeOnly.ParseExact(StartTime, "HH:mm", CultureInfo.InvariantCulture);
@@ -71,7 +67,7 @@ public sealed record WindowsTaskDeclaration(
         _ when !WindowsPath.IsAbsolute(CredentialFile) => "credentialFile must be an absolute Windows path.",
         _ when !WindowsPath.IsAbsolute(Root) => "root must be an absolute Windows path.",
         _ when Excludes?.Any(static exclude => !BackupRules.IsText(exclude, 1024)) == true => "excludes must hold patterns of one line.",
-        { KeptLogs: < 1 or > 1000 } => "keptLogs must be from 1 to 1000.",
+        { Vault.Problem: { } vault } => "vault." + vault,
         _ => null,
     };
 }
