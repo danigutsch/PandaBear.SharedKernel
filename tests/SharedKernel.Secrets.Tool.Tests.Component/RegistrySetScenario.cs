@@ -56,6 +56,9 @@ internal sealed class RegistrySetScenario : IDisposable
     /// <summary>Gets or sets what sops reports as its version.</summary>
     public string SopsVersion { get; set; } = "sops 3.13.0";
 
+    /// <summary>Gets or sets a value indicating whether <c>sops decrypt</c> fails.</summary>
+    public bool DecryptFails { get; set; }
+
     /// <summary>Gets or sets a value indicating whether <c>sops set</c> fails.</summary>
     public bool SetFails { get; set; }
 
@@ -88,6 +91,12 @@ internal sealed class RegistrySetScenario : IDisposable
 
     /// <summary>Writes <paramref name="content"/> to a file of the repository.</summary>
     public void Write(string relativePath, string content) => _repository.Write(relativePath, content);
+
+    /// <summary>Gets a document like the one of the scenario that is encrypted to <paramref name="recipients"/>.</summary>
+    public static string DocumentFor(params string[] recipients) => TestRecipients.Yaml(recipients, dataLines: $"{Key}: {TestRecipients.Encrypted}\n");
+
+    /// <summary>Gets a JSON document for the two recipients of the rule, with a map under <c>db</c>.</summary>
+    public static string JsonDocument => TestRecipients.Json(Recipients);
 
     /// <summary>Reads the encrypted file.</summary>
     public async Task<string> ReadFile() => await _repository.Read(File);
@@ -158,6 +167,8 @@ internal sealed class RegistrySetScenario : IDisposable
         {
             case "version":
                 return ScriptedToolRunner.Result(0, SopsVersion + "\n");
+            case "decrypt" when DecryptFails:
+                return ScriptedToolRunner.Result(1, string.Empty, "sops could not decrypt the value");
             case "decrypt":
                 return ScriptedToolRunner.Result(0, StoredValue);
             case "set" when SetFails:

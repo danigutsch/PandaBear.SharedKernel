@@ -348,4 +348,100 @@ public sealed class RegistrySetCommandTests
         run.ShouldSucceed();
         scenario.RegistryMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
+
+    [Fact]
+    public async Task A_key_of_a_JSON_file_that_holds_an_object_is_refused()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.Write("secrets/app.sops.json", RegistrySetScenario.JsonDocument);
+        scenario.Declare("""{"key":"db","file":"secrets/app.sops.json"}""");
+
+        // Act
+        var run = await scenario.Run(RegistrySetScenario.NewValue, "registry", "set", "db", "--identity", RegistrySetScenario.Identity);
+
+        // Assert
+        run.ShouldFail(2, "secrets/app.sops.json#db holds a list or a map, and one value would replace all of it.");
+        scenario.Sops.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_file_whose_recipients_are_not_those_of_its_rule_is_refused()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.Write(RegistrySetScenario.File, RegistrySetScenario.DocumentFor(TestRecipients.First, TestRecipients.Third));
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, $"{RegistrySetScenario.File}: its recipients are not exactly its rule's; run 'recipients update {RegistrySetScenario.File}' first.");
+        scenario.Sops.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_stored_value_that_sops_cannot_decrypt_stops_the_command_before_anything_is_written()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.DecryptFails = true;
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, "Nothing was written.");
+        scenario.SopsCommands.ShouldBe(["decrypt"]);
+        var file = await scenario.ReadFile();
+        file.ShouldBe(scenario.Original);
+        var registry = await scenario.ReadRegistry();
+        registry.ShouldBe(scenario.OriginalRegistry);
+    }
+
+    [Fact]
+    public async Task An_identity_path_that_looks_like_a_key_is_refused_and_not_repeated()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+
+        // Act
+        var run = await scenario.Run(RegistrySetScenario.NewValue, "registry", "set", RegistrySetScenario.Key, "--identity", "/keys/AGE-SECRET-KEY-1EXAMPLE");
+
+        // Assert
+        run.ShouldFail(2, "dentity");
+        run.Error.ShouldNotContain("AGE-SECRET-KEY-1EXAMPLE", StringComparison.Ordinal);
+        scenario.Sops.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_declared_file_that_no_creation_rule_matches_is_refused()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.Write("other/app.sops.yaml", scenario.Original);
+        scenario.Declare($$"""{"key":"{{RegistrySetScenario.Key}}","file":"other/app.sops.yaml"}""");
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, "No creation rule matches this file.");
+        scenario.Sops.Requests.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_declared_file_that_is_not_an_encrypted_document_is_refused()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.Write(RegistrySetScenario.File, $"{RegistrySetScenario.Key}: plain\n");
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, RegistrySetScenario.File + ": ");
+        scenario.Sops.Requests.ShouldBeEmpty();
+    }
 }
