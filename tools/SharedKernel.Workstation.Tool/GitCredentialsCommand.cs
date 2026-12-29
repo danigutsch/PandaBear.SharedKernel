@@ -24,7 +24,7 @@ internal static class GitCredentialsCommand
             {
                 WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
                 var declaration = WorkstationCommandLine.Required(request.Configuration.GitCredentials, "gitCredentials");
-                using var document = await ProtectedInput.Read(host, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
+                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
                 GitCredentialsStep step;
                 try
                 {

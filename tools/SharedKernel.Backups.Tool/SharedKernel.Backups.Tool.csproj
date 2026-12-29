@@ -26,6 +26,11 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.InputNormalization\SharedKernel.InputNormalization.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Sops\SharedKernel.Secrets.Sops.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Workstation\SharedKernel.Workstation.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Workstation.Tool\ProtectedInput.cs" Link="ProtectedInput.cs" />
     </ItemGroup>
 
     <ItemGroup>

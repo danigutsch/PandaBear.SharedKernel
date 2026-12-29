@@ -5,14 +5,14 @@ using System.Text;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Sends the problems of a <see cref="WslHealthCheck"/> to an HTTPS address. It follows no redirect, so the secret reaches only that address, and
+/// Sends the problems of a check to an HTTPS address, such as a topic of ntfy. It follows no redirect, so the secret reaches only that address, and
 /// no message names the address, the secret, or the answer.
 /// </summary>
-public sealed class WslHealthNotifier
+public sealed class HttpNotifier
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(15);
 
-    private readonly WslHealthRecipient _recipient;
+    private readonly NotificationRecipient _recipient;
     private readonly HttpMessageHandler? _handler;
 
     /// <summary>Creates the notifier.</summary>
@@ -22,7 +22,7 @@ public sealed class WslHealthNotifier
     /// cookie is kept.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="recipient"/> is <see langword="null"/>.</exception>
-    public WslHealthNotifier(WslHealthRecipient recipient, HttpMessageHandler? handler = null)
+    public HttpNotifier(NotificationRecipient recipient, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         _recipient = recipient;

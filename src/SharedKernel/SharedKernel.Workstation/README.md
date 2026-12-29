@@ -31,7 +31,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `GuestVmSteps` | a virtual machine whose network leaves the host only through an allowlist proxy, with its storage, bridge, firewall rules, and host key |
 
 `WslHealthCheck` compares the processors, the memory, and the journal limits of a WSL distribution with the declaration, and
-`WslHealthNotifier` sends its problems to an HTTPS address. Neither changes the host.
+`HttpNotifier` sends its problems to an HTTPS address. Neither changes the host.
 
 `PodmanPrune` removes unused resources of the local rootless Podman, and `GitHubCliBridge` prepares the GitHub CLI with the
 login that another installation keeps in its keyring. Neither is a step, because neither has a state to compare.
@@ -157,7 +157,7 @@ prerequisites, how to pin that key for Podman, and the limits.
 
 ## Notifications
 
-`WslHealthRecipient.ParseDocument` reads the address and the secret for a `WslHealthNotifier` from a protected document, and its messages
+`NotificationRecipient.ParseDocument` reads the address and the secret for a `HttpNotifier` from a protected document, and its messages
 quote nothing of it. Both stay in managed memory, which cannot be cleared. A handler that you pass decides about
 redirects, cookies, and revocation itself; the default one follows no redirect.
 
@@ -185,7 +185,7 @@ var configuration = await WorkstationConfiguration.ReadTrusted(FilePaths.Resolve
 ```
 
 Use it for the other steps too, because the configuration also decides which programs run, such as the one of `localAddressCommand` in
-`HyperVFirewallStep`, those of `GitHubCliBridge`, and what a dconf key starts, and where a secret goes, as for `WslHealthNotifier`. It works on
+`HyperVFirewallStep`, those of `GitHubCliBridge`, and what a dconf key starts, and where a secret goes, as for `HttpNotifier`. It works on
 Linux, macOS, and Windows. On macOS it checks the directories by path, so an exchange between the check and the opening of the file is not
 excluded. `FilePaths` is in `SharedKernel.IO`.
 

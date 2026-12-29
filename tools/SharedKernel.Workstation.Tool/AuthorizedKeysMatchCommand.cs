@@ -41,7 +41,7 @@ internal static class AuthorizedKeysMatchCommand
             var document = WorkstationCommandLine.Required(configuration.Documents?.AuthorizedKeys, "documents.authorizedKeys");
 
             // WHY: A terminal is refused here, before the program that decrypts starts.
-            var input = ProtectedInput.Open(host);
+            var input = ProtectedInput.Open(host.OpenInput);
             await using (input.ConfigureAwait(false))
             {
                 DocumentReader reader = new(

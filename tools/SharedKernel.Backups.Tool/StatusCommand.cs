@@ -15,7 +15,7 @@ internal static class StatusCommand
         Option<bool> fleet = new("--fleet") { Description = "Check every machine of the inventory instead of the sources of this machine." };
         Command command = new("status", "Check that the latest snapshot of every declared source is not older than its maximum age.") { root, fleet };
         CheckOptions options = new(command, fleet);
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Check(
+        command.SetAction(async (parseResult, cancellationToken) => await CheckCommandRun.Run(
             parseResult,
             root,
             host,

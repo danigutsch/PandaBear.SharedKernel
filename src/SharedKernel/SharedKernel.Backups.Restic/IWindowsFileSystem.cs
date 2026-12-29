@@ -22,6 +22,14 @@ internal interface IWindowsFileSystem
     /// <summary>Writes a file that only administrators and the system can change, and puts it in place at once.</summary>
     void Write(string path, ReadOnlySpan<byte> content);
 
+    /// <summary>Opens an empty file for reading and writing that only administrators and the system can change.</summary>
+    /// <param name="path">The file, which is replaced when it exists.</param>
+    /// <param name="reader">The only other account that may read it.</param>
+    Stream Create(string path, string reader);
+
+    /// <summary>Removes all but the last <paramref name="keep"/> files by name of a directory whose names match a pattern.</summary>
+    void Prune(string directory, string pattern, int keep);
+
     /// <summary>Reports whether a path is on a fixed local drive, and not on a removable or network one.</summary>
     bool IsOnFixedDrive(string path);
 }

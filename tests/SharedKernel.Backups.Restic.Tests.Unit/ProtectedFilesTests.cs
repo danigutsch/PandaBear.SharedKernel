@@ -326,4 +326,35 @@ public sealed class ProtectedFilesTests
         // Assert
         isFixed.ShouldBe(expected);
     }
+
+    [Fact]
+    public void A_report_is_readable_only_by_the_account_of_the_task_in_a_directory_that_is_created()
+    {
+        // Arrange
+        const string Report = FakeWindowsFileSystem.Directory + @"\last-run.json";
+
+        // Act
+        using var stream = _files.CreateReport(Report);
+
+        // Assert
+        stream.CanWrite.ShouldBeTrue();
+        _system.Directories.Keys.ShouldContain(FakeWindowsFileSystem.Directory);
+        _system.Readers[Report].ShouldBe(WindowsTaskScenario.Sid);
+    }
+
+    [Fact]
+    public void Only_a_directory_that_no_other_account_controls_is_pruned()
+    {
+        // Arrange
+        _system.CreateDirectory(FakeWindowsFileSystem.Directory, isPrivate: false);
+        _system.Directories["open"] = Open;
+        Action open = () => _files.Prune("open", "*.log", 2);
+
+        // Act
+        _files.Prune(FakeWindowsFileSystem.Directory, "*.log", 2);
+
+        // Assert
+        open.ShouldThrow<InvalidOperationException>();
+        _system.Pruned.ShouldBe([(FakeWindowsFileSystem.Directory, "*.log", 2)]);
+    }
 }
