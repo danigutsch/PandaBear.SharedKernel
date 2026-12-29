@@ -74,6 +74,13 @@ public abstract class AppBrowserTest : KestrelPageTest<WebMarker>
 `Services` is the started application's root service provider, so a test can seed data or read a `TimeProvider` through the application's
 own services; like `BaseUri`, it throws `InvalidOperationException` before the application starts.
 
+A test that started its own application closes the pages of its browser context before it stops that application. A page with an
+Interactive Server component reconnects the moment a stopping application closes its circuit, and an application that still accepts
+that connection waits for its shutdown timeout, 30 seconds by default, before it stops. Closing the pages first keeps the duration of
+a test independent of whether the application refuses such connections; the service defaults of
+[SharedKernel.ServiceDefaults](../SharedKernel.ServiceDefaults/README.md#stopping) do, for the visitors of a deployed application
+whose pages nobody closes. Pages of a context the test created itself are not closed; close them in the test.
+
 A class whose tests only read can share one application instead of starting one per test: derive a `KestrelHostFixture<TEntryPoint>`,
 arrange it with the same `EnvironmentName`, `Configuration` and `ConfigureServices` overrides (and `InitializeAsync`, to prepare a
 database before calling the base), and pass it to the test's constructor as an xUnit class fixture:

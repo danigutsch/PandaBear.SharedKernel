@@ -30,7 +30,8 @@ app.Run();
 | OpenTelemetry | `AddObservability()` (runtime metrics, service identity, log and span privacy processors), ASP.NET Core and `HttpClient` instrumentation, the application's own activity source, and every SharedKernel meter and source (`AddInstrumentation`) |
 | Privacy | The shared baseline, plus the attribute names in `SensitiveTelemetryAttributes`; exceptions are not recorded on request spans |
 | Export | The OTLP exporter, only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (Aspire sets it for every resource) |
-| Health | A liveness check named `self`, tagged `ServiceDefaultsExtensions.LiveTag` (`live`) |
+| Health | A liveness check named `self`, tagged `ServiceDefaultsExtensions.LiveTag` (`live`), and a readiness check named `stopping` that is unhealthy once the host is stopping |
+| Stopping | In a web host, a middleware in front of the application's own that refuses new long-lived connections with `503` once the host is stopping; see [Stopping](#stopping) |
 | Tracing filter | Requests to the health and liveness paths are not traced |
 
 The privacy processors are registered before the OTLP exporter, so they run first. A host that adds an exporter of its own adds it after
@@ -115,9 +116,68 @@ The deployment owns these values, so they are read from configuration; code can 
 ```
 
 Calling `MapHealthEndpoints` without `AddApplicationDefaults` throws `InvalidOperationException`. Paths that do not
-start with `/`, the same path for both endpoints, an empty health host, a health port outside 1 to 65535, a negative cache duration or an
-allowed service scheme that is not a scheme name throw `ArgumentException` from `AddApplicationDefaults`; a configuration value that cannot be read throws `InvalidOperationException`
+start with `/`, the same path for both endpoints, an empty health host, a health port outside 1 to 65535, a negative cache duration, an
+allowed service scheme that is not a scheme name or a refusal that is not a `StoppingRefusal` value throw `ArgumentException` from `AddApplicationDefaults`; a configuration value that cannot be read throws `InvalidOperationException`
 naming its key.
+
+## Stopping
+
+A web host that is told to stop first signals `IHostApplicationLifetime.ApplicationStopping` and only then stops its server. While the
+stopping callbacks run, Kestrel still accepts connections. One of those callbacks is SignalR's: it closes every connection it has, a
+Blazor Interactive Server circuit among them. The Blazor script and the SignalR clients reconnect at once, and a connection that
+arrives before the server stops listening is accepted after everything that would have closed it has already run. The server then waits
+for it until `HostOptions.ShutdownTimeout` (30 seconds by default) is over. One open browser tab is enough, and every other stopping
+callback makes the time in which this can happen longer.
+
+`AddApplicationDefaults` therefore registers a startup filter that puts one middleware in front of the application's own pipeline. It
+reads `RefusalWhileStopping`:
+
+| `RefusalWhileStopping` | Refused with `503` once `ApplicationStopping` is signalled | Health endpoints while stopping |
+| --- | --- | --- |
+| `NewConnections` (default) | Requests that start a long-lived connection: a request with an `Upgrade` header (a WebSocket handshake), an HTTP `CONNECT` (a WebSocket over HTTP/2), a `POST` to a path ending in `/negotiate` (the first request of a SignalR connection, `/_blazor/negotiate` for a circuit) and a request that accepts `text/event-stream` | `/health` answers `503 Unhealthy`, `/alive` is unchanged |
+| `AllRequests` | Every request | Both are refused with `503` |
+| `None` | Nothing | Unchanged |
+
+A refusal is an empty `503 Service Unavailable` with `Cache-Control: no-store` and, over HTTP/1.x, `Connection: close`, so the client
+opens a new connection for its next attempt and a load balancer can hand that to another instance. A request that is already in flight
+when the host starts to stop is never refused; it finishes as before, within the shutdown timeout. Before the stop the middleware costs
+one check of the stopping token per request.
+
+What a visitor sees: the Blazor script shows its reconnection display and retries with its usual delays; a refused attempt counts as a
+failed one, not as a rejected circuit. When the next instance answers, the circuit it asks for is not there, and the script resumes the
+circuit from persisted state where the application persists it and reloads the page otherwise. That is what happens today in a stop
+that does not hang.
+
+Choosing a value:
+
+- `NewConnections` changes nothing for ordinary requests, which the server answers until it stops listening. That matters where
+  requests still arrive after the stop signal: Kubernetes removes a pod from its endpoints at the same time as it sends `SIGTERM`, not
+  before, so a host that waits in a stopping callback to let that happen must keep answering. The readiness check tells whatever
+  probes the host that it is leaving. Requests that start a long-lived connection in a way the list above does not name, a streamed
+  download or a gRPC stream for example, are not refused.
+- `AllRequests` is what IIS does for an application that is shutting down. It covers every kind of late request and turns each one
+  into an error, so use it where the load balancer has stopped sending traffic before the host is told to stop, as the
+  [host shutdown guidance](https://learn.microsoft.com/dotnet/core/extensions/generic-host#host-shutdown-in-web-server-scenarios)
+  describes, or where a late `503` is better than a slow stop.
+- `None` restores the behaviour of a host without this package.
+
+The readiness check goes through `HealthCacheDuration` like every other check, so a cached report can say `Healthy` for that long
+after the stop began. No delay before the stop is added: how long traffic needs to drain depends on what is in front of the host, and
+a Kubernetes `preStop` hook or the platform's own drain setting does it without making every stop slower.
+
+The value is the deployment's to choose, in configuration or in the `AddApplicationDefaults` callback:
+
+```json
+{
+  "ServiceDefaults": {
+    "RefusalWhileStopping": "AllRequests"
+  }
+}
+```
+
+The middleware runs before the application's own because it is a startup filter. Startup filters that are registered before
+`AddApplicationDefaults` put their middleware in front of it; call `AddApplicationDefaults` first. A worker host has no request
+pipeline, so only the readiness check applies there.
 
 ## Planned maintenance
 
@@ -147,6 +207,7 @@ before the `AddApplicationDefaults` callback runs, so the callback sees and can 
 | `HealthHosts` | empty | Hosts the health endpoints match, as `RequireHost`; empty matches every host. Configuration: `ServiceDefaults:HealthHosts` |
 | `HealthCacheDuration` | `00:00:00` | How long one health report answers later requests; zero runs the checks for every request. Configuration: `ServiceDefaults:HealthCacheDuration` |
 | `AllowedServiceSchemes` | empty | URI schemes a service name may resolve to; empty allows every scheme in Development and `https` only elsewhere. Configuration: `ServiceDefaults:AllowedServiceSchemes` |
+| `RefusalWhileStopping` | `NewConnections` | What a web host refuses with `503` once it is stopping: `NewConnections`, `AllRequests` or `None`. Configuration: `ServiceDefaults:RefusalWhileStopping` |
 | `AddResilience` | `true` | Standard resilience handler on every `HttpClient` |
 | `ConfigureResilience` | `null` | Changes the shared standard resilience options; unsafe-method retries stay off |
 | `SensitiveTelemetryAttributes` | empty | Extra attribute names to remove from logs and spans, compared without case; they cannot permit a name the baseline removes |
