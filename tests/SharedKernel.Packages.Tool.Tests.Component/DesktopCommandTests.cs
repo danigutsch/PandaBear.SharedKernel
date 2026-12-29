@@ -137,4 +137,45 @@ public sealed class DesktopCommandTests
         error.ShouldBe(string.Empty);
         output.ShouldBe("brew: the excluded account example-service owns Homebrew; its packages are left out.\nAll 0 declared packages are installed.\n");
     }
+
+    [Fact]
+    public async Task Available_upgrades_are_lines_that_do_not_change_the_exit_code()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{"brew":["wget"]},"brew":{"reportOutdated":true}}""");
+        var tools = new FakeDesktopTools { Formulae = { "wget 1.24.0" }, Upgrades = { "wget", "example\u001b" } };
+        var host = tools.Host(repository.Path);
+        const string expected = """
+            brew: example\u001B has a newer version; it is not upgraded.
+            brew: wget has a newer version; it is not upgraded.
+            All 1 declared packages are installed.
+
+            """;
+
+        // Act
+        var plan = await RunOn(repository.Path, host, "plan");
+        var apply = await RunOn(repository.Path, host, "apply", "--execute");
+
+        // Assert
+        plan.ShouldBe((0, expected, string.Empty));
+        apply.ShouldBe((0, expected, string.Empty));
+    }
+
+    [Fact]
+    public async Task Upgrades_that_a_plan_does_not_read_are_a_notice()
+    {
+        // Arrange
+        using var repository = CreateRepository("""{"version":1,"packages":{},"brew":{"serviceOwner":"example-service","reportOutdated":true}}""");
+        var tools = new FakeDesktopTools { IsHomebrewOfService = true };
+
+        // Act
+        var result = await RunOn(repository.Path, tools.Host(repository.Path), "plan");
+
+        // Assert
+        result.ShouldBe((0, """
+            brew: the available upgrades are listed only after an apply, because brew outdated can update Homebrew when it runs as example-service.
+            All 0 declared packages are installed.
+
+            """, string.Empty));
+    }
 }

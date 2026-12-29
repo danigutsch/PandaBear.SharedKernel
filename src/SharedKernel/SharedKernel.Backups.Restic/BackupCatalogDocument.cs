@@ -1,37 +1,33 @@
-using System.Globalization;
-
 namespace SharedKernel.Backups.Restic;
 
 /// <summary>The JSON shape of <c>.config/sharedkernel-backup-catalog.json</c>.</summary>
 /// <param name="Version">Format version; only <c>1</c> is supported.</param>
 /// <param name="Entries">What a new machine needs.</param>
 /// <param name="Exclusions">What the backups leave out.</param>
+/// <param name="ReinstallOnly">The names whose packages have no settings to recover.</param>
 internal sealed record BackupCatalogDocument(
-    int Version, IReadOnlyList<BackupCatalogEntry> Entries, IReadOnlyList<BackupCatalogExclusion>? Exclusions = null)
+    int Version,
+    IReadOnlyList<BackupCatalogEntry> Entries,
+    IReadOnlyList<BackupCatalogExclusion>? Exclusions = null,
+    IReadOnlyList<BackupCatalogReinstall>? ReinstallOnly = null)
 {
-    /// <summary>Gets the first problem of the document, which starts with a JSON path, or <see langword="null"/>.</summary>
-    public string? Problem => Version != 1
-        ? "version must be 1."
-        : First("entries", Entries, static entry => entry.Problem, static entry => (entry.Platform, entry.Name), "name is used more than once for the platform.")
-            ?? First("exclusions", Exclusions ?? [], static exclusion => exclusion.Problem, static exclusion => (exclusion.Platform, exclusion.Pattern), "pattern is used more than once for the platform.");
+    /// <summary>Returns the first problem of the entries and of the names that are only reinstalled, or <see langword="null"/>.</summary>
+    /// <param name="entries">The entries.</param>
+    /// <param name="reinstalls">The names that are only reinstalled.</param>
+    /// <param name="names">The names so far, which get the new ones.</param>
+    public static string? NamesProblem(IReadOnlyList<BackupCatalogEntry>? entries, IReadOnlyList<BackupCatalogReinstall>? reinstalls, CatalogNames names) =>
+        BackupRules.FirstProblem("entries", entries, entry => entry.Problem ?? names.Add(entry.Name, [entry.Platform], entry.Packages, entry.AbsentOn?.Keys))
+            ?? BackupRules.FirstProblem("reinstallOnly", reinstalls, item => item.Problem ?? names.Add(item.Name, [.. item.Targets], item.Packages));
 
-    private static string? First<T>(
-        string section, IReadOnlyList<T> items, Func<T, string?> problemOf, Func<T, (string Platform, string Key)> keyOf, string repeated)
-        where T : class
+    /// <summary>Returns the first problem of the document, which starts with a JSON path, or <see langword="null"/>.</summary>
+    /// <param name="names">Gets the names of the document.</param>
+    public string? Problem(CatalogNames names)
     {
-        HashSet<(string Platform, string Key)> keys = [];
-        for (var index = 0; index < items.Count; index++)
-        {
-            // WHY: JSON can hold null entries in spite of the type.
-            var problem = (T?)items[index] is { } item
-                ? problemOf(item) ?? (keys.Add(keyOf(item)) ? null : repeated)
-                : "value must be an object.";
-            if (problem is not null)
-            {
-                return string.Create(CultureInfo.InvariantCulture, $"{section}[{index}].{problem}");
-            }
-        }
-
-        return null;
+        HashSet<(string Platform, string Pattern)> patterns = [];
+        return Version != 1
+            ? "version must be 1."
+            : NamesProblem(Entries, ReinstallOnly, names)
+                ?? BackupRules.FirstProblem(
+                    "exclusions", Exclusions, item => item.Problem ?? (patterns.Add((item.Platform, item.Pattern)) ? null : "pattern is used more than once for the platform."));
     }
 }

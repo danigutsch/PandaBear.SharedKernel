@@ -35,7 +35,8 @@ internal sealed class HomebrewServiceRunner(
         string[] arguments = [.. startInfo.ArgumentList];
         return arguments switch
         {
-            ["list", "--versions"] or ["list", "--formula" or "--cask", "-1"] or ["list", "--formula", "--installed-on-request", "-1"] or ["analytics"] =>
+            ["list", "--versions"] or ["list", "--formula" or "--cask", "-1"] or ["list", "--formula", "--installed-on-request", "-1"] or ["analytics"]
+                or ["outdated", "--quiet"] =>
                 await inner.Run(AsService(arguments), forward, cancellationToken).ConfigureAwait(false),
             ["analytics", "off"] => await runWithInput(AsService(arguments), ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false),
             ["install", "--formula", var name] when SystemPackageInstaller.ValidHomebrewName(name) => await Install(name, cancellationToken).ConfigureAwait(false),

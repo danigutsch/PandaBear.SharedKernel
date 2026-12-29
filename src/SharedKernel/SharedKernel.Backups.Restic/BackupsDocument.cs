@@ -7,7 +7,7 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Restic">The pinned restic of the checks.</param>
 /// <param name="MaxAgeDays">The largest age in days of a snapshot.</param>
 /// <param name="Sources">The backup sources of the current machine.</param>
-/// <param name="Fleet">The machines of an encrypted inventory.</param>
+/// <param name="Fleet">The machines of an inventory.</param>
 /// <param name="WindowsTask">The scheduled backup of a Windows machine.</param>
 /// <param name="Report">The report of a backup to check.</param>
 internal sealed record BackupsDocument(

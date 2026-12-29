@@ -22,14 +22,19 @@ internal static class IdentityCommands
     {
         var recipients = new Option<string[]>("--recipient")
         {
-            Description = "A public age recipient whose identity the file must hold. Repeatable. Without it the content is not read.",
+            Description = "A public age recipient whose identity the file must hold. Repeatable. Without it and --single the content is not read.",
             HelpName = "age1...",
             AllowMultipleArgumentsPerToken = false,
+        };
+        var single = new Option<bool>("--single")
+        {
+            Description = "Require that the file holds exactly one identity. The same identity twice counts as one.",
         };
         var check = new Command("check", "Check that the identity file exists as a regular file that only you can use, in a directory that only you can use, with no symbolic link in its path.")
         {
             identityOption,
             recipients,
+            single,
         };
         check.SetAction(async (parseResult, cancellationToken) =>
         {
@@ -37,7 +42,12 @@ internal static class IdentityCommands
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await Files(environment).Check(
-                    new CheckIdentitySettings { IdentityPath = identity, Recipients = parseResult.GetValue(recipients) ?? [] },
+                    new CheckIdentitySettings
+                    {
+                        IdentityPath = identity,
+                        Recipients = parseResult.GetValue(recipients) ?? [],
+                        RequireSingle = parseResult.GetValue(single),
+                    },
                     parseResult.InvocationConfiguration.Output,
                     parseResult.InvocationConfiguration.Error,
                     cancellationToken).ConfigureAwait(false);

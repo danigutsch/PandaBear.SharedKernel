@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using SharedKernel.IO;
@@ -26,27 +27,36 @@ internal static class IdentityCheckOperation
         }
 
         await EscapedOutput.Line(output, $"{path}: private identity file", cancellationToken).ConfigureAwait(false);
-        if (recipients.Length == 0)
+        if (recipients.Length == 0 && !settings.RequireSingle)
         {
             return ToolExitCodes.Success;
         }
 
-        var held = await Held(findAge(), path, cancellationToken).ConfigureAwait(false);
+        var held = await Held(findAge(), path, settings.RequireSingle, cancellationToken).ConfigureAwait(false);
         foreach (var recipient in recipients)
         {
             await EscapedOutput.Line(output, $"{path}: {(held.Contains(recipient) ? "holds" : "does not hold")} the identity of {recipient}", cancellationToken).ConfigureAwait(false);
         }
 
-        return recipients.All(held.Contains) ? ToolExitCodes.Success : ToolExitCodes.Failed;
+        var isCountAccepted = !settings.RequireSingle || held.Count == 1;
+        if (settings.RequireSingle)
+        {
+            var finding = isCountAccepted
+                ? "holds exactly one identity"
+                : string.Create(CultureInfo.InvariantCulture, $"holds {held.Count} different identities, but must hold exactly one");
+            await EscapedOutput.Line(output, $"{path}: {finding}", cancellationToken).ConfigureAwait(false);
+        }
+
+        return isCountAccepted && recipients.All(held.Contains) ? ToolExitCodes.Success : ToolExitCodes.Failed;
     }
 
     private static string? Problem(string path) =>
         IdentityLocation.DirectoryProblem(Path.GetDirectoryName(path)!)
         ?? (IdentityLocation.Status(path) is { } status ? IdentityLocation.FileProblem(path, status) : $"{path}: does not exist");
 
-    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, CancellationToken cancellationToken)
+    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, bool mayBeEmpty, CancellationToken cancellationToken)
     {
-        var content = await ReadPrivate(path, cancellationToken).ConfigureAwait(false);
+        var content = await ReadPrivate(path, mayBeEmpty, cancellationToken).ConfigureAwait(false);
         try
         {
             HashSet<AgeRecipient> held = [];
@@ -65,7 +75,7 @@ internal static class IdentityCheckOperation
     }
 
     /// <summary>Reads the file through one handle whose status is checked again, so that a file swapped in since the first check is not read.</summary>
-    private static async Task<byte[]> ReadPrivate(string path, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadPrivate(string path, bool mayBeEmpty, CancellationToken cancellationToken)
     {
         // WHY: The path is absolute, so the parent descriptor is not used.
         using var handle = MoveNative.OpenUnix(Libc.AT_FDCWD, path, directory: false);
@@ -78,6 +88,12 @@ internal static class IdentityCheckOperation
         var stream = new FileStream(handle, FileAccess.Read, bufferSize: 0);
         await using (stream.ConfigureAwait(false))
         {
+            // WHY: The number of identities in an empty file is known: none.
+            if (mayBeEmpty && stream.Length == 0)
+            {
+                return [];
+            }
+
             return await PlaintextInput.Read(stream, IdentityLocation.MaxBytes, $"{path}: must hold between 1 byte and 16 KiB.", cancellationToken).ConfigureAwait(false);
         }
     }

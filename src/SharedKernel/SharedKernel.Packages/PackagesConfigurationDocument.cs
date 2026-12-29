@@ -19,6 +19,7 @@ namespace SharedKernel.Packages;
 /// <param name="Brew">Optional. How Homebrew is used.</param>
 /// <param name="PowershellModules">Optional. The PowerShell modules of the account.</param>
 /// <param name="Nix">Optional. The Nix release that runs in multi-user daemon mode.</param>
+/// <param name="Setup">Optional. The commands that prepare what no package manager installs.</param>
 internal sealed record PackagesConfigurationDocument(
     int Version,
     Dictionary<string, string[]> Packages,
@@ -31,4 +32,5 @@ internal sealed record PackagesConfigurationDocument(
     MiseDocument? Mise = null,
     HomebrewDocument? Brew = null,
     PowerShellModule[]? PowershellModules = null,
-    NixDocument? Nix = null);
+    NixDocument? Nix = null,
+    PackageSetupDocument? Setup = null);

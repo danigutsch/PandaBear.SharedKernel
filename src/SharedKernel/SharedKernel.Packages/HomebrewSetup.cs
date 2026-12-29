@@ -9,8 +9,14 @@ namespace SharedKernel.Packages;
 /// <param name="programs">Finds <c>brew</c> in the declared prefix.</param>
 /// <param name="observer">Runs the read-only commands.</param>
 /// <param name="installer">Runs the command that turns the analytics off.</param>
+/// <param name="upgrades">Whether the available upgrades are read.</param>
 internal sealed class HomebrewSetup(
-    HomebrewDocument? section, IReadOnlyList<PackageRequirement> declared, PackagePrograms programs, IProcessRunner observer, IProcessRunner installer)
+    HomebrewDocument? section,
+    IReadOnlyList<PackageRequirement> declared,
+    PackagePrograms programs,
+    IProcessRunner observer,
+    IProcessRunner installer,
+    HomebrewUpgradeCheck upgrades)
 {
     private const string HomebrewCommand = "brew";
     private const string UnreadableAnalytics = "brew printed an analytics state that cannot be read.";
@@ -46,16 +52,36 @@ internal sealed class HomebrewSetup(
             .. requested.Value.Concat(casks.Value).Except(declared.Select(static package => package.Name.Value), StringComparer.Ordinal).Order(StringComparer.Ordinal),
         ];
         string[] problems = [.. Forbidden(formulae.Value, casks.Value), .. Contradicting(formulae.Value, casks.Value)];
-        return problems.Length > 0
-            ? new SetupObservation([], problems) { Undeclared = undeclared }
-            : await ObserveAnalytics(brew, cancellationToken).ConfigureAwait(false) with { Undeclared = undeclared };
+        var observation = problems.Length > 0 ? new SetupObservation([], problems) : await ObserveAnalytics(brew, cancellationToken).ConfigureAwait(false);
+        var (newer, notice) = await ReadUpgrades(brew, cancellationToken).ConfigureAwait(false);
+        return observation with { Undeclared = undeclared, Upgrades = newer, UpgradesNotice = notice };
     }
+
+    /// <summary>Returns the packages with a newer version, or why they are not known, which is no problem of the host.</summary>
+    private async Task<(IReadOnlyList<string> Names, string? Notice)> ReadUpgrades(string brew, CancellationToken cancellationToken)
+    {
+        if (!_section.ReportOutdated || upgrades == HomebrewUpgradeCheck.Skip)
+        {
+            return ([], null);
+        }
+
+        if (upgrades == HomebrewUpgradeCheck.WithoutChanges && programs.HomebrewService is { } service)
+        {
+            return ([], $"the available upgrades are listed only after an apply, because brew outdated can update Homebrew when it runs as {service}.");
+        }
+
+        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["outdated", "--quiet"], cancellationToken).ConfigureAwait(false);
+        return failure is null ? ([.. Lines(output!).Order(StringComparer.Ordinal)], null) : ([], $"the available upgrades could not be read: {failure}");
+    }
+
+    private static string[] Lines(ProcessOutput output) =>
+        output.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private async Task<Result<string[]>> List(string brew, string[] arguments, CancellationToken cancellationToken)
     {
         var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["list", .. arguments], cancellationToken).ConfigureAwait(false);
         return failure is null
-            ? Result.Ok(output!.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            ? Result.Ok(Lines(output!))
             : Result.Error<string[]>(failure);
     }
 
