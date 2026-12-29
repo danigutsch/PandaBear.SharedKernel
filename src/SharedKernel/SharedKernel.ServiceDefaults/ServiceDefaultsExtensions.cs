@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,8 +30,6 @@ public static class ServiceDefaultsExtensions
     public const string LiveTag = "live";
 
     private const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
-    private const string SelfCheckName = "self";
-    private const string StoppingCheckName = "stopping";
 
     /// <summary>
     /// Adds the service defaults: for every <see cref="HttpClient"/> the standard resilience handler, changed by
@@ -128,19 +125,7 @@ public static class ServiceDefaultsExtensions
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
-        var health = builder.Services.AddHealthChecks().AddCheck(SelfCheckName, static () => HealthCheckResult.Healthy(), [LiveTag]);
-        if (options.RefusalWhileStopping != StoppingRefusal.None)
-        {
-            var refusal = options.RefusalWhileStopping;
-            health.Add(new HealthCheckRegistration(
-                StoppingCheckName,
-                static services => new StoppingHealthCheck(services.GetRequiredService<IHostApplicationLifetime>()),
-                failureStatus: null,
-                tags: null));
-            builder.Services.AddSingleton<IStartupFilter>(services =>
-                new StoppingRefusalStartupFilter(services.GetRequiredService<IHostApplicationLifetime>(), refusal));
-        }
-
+        DefaultHealthChecks.Add(builder.Services, options.RefusalWhileStopping);
         return builder;
     }
 
@@ -247,14 +232,9 @@ public static class ServiceDefaultsExtensions
             return "An allowed service scheme must be a URI scheme name such as 'https'.";
         }
 
-        if (!Enum.IsDefined(options.RefusalWhileStopping))
-        {
-            return "The refusal while stopping must be a value of StoppingRefusal.";
-        }
-
         return string.Equals(options.HealthPath, options.AlivePath, StringComparison.OrdinalIgnoreCase)
             ? "The health and liveness paths must differ."
-            : null;
+            : DefaultHealthChecks.Problem(options.RefusalWhileStopping);
     }
 
     private static bool IsPath(string? path) => path is { Length: > 1 } && path[0] == '/' && !path.AsSpan().ContainsAnyWhiteSpace();
