@@ -46,6 +46,10 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         return ended.IsSuccess && host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : ended;
     }
 
+    /// <summary>Makes <c>sudo</c> forget the credentials that it still has after setup commands. Each command already ends its own, so this one repeats a failed end.</summary>
+    public async Task<Result> EndCommands(CancellationToken cancellationToken) =>
+        host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : Result.Ok();
+
     /// <summary>Makes <c>sudo</c> forget its cached credentials after work of a Homebrew that may start it. Another one cannot leave any.</summary>
     public async Task<Result> EndHomebrew(CancellationToken cancellationToken) =>
         configuration.Setup.Homebrew?.AllowSudo == true ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : Result.Ok();

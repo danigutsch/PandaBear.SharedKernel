@@ -211,6 +211,35 @@ public sealed class SetupCommandTests
     }
 
     [UnixFact]
+    public async Task An_inventory_without_its_program_is_unreadable_also_below_the_home_directory()
+    {
+        // Arrange
+        using var scenario = SetupCommandScenario.WithCondition(HasOutput);
+
+        // Act
+        var report = await scenario.Desktop.Apply();
+
+        // Assert
+        report.ShouldHaveFailedStep("state: ~/check does not exist, so the state cannot be read and nothing was run.");
+        scenario.Started.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    public async Task A_homebrew_that_a_command_installed_is_checked_before_a_package_is_installed()
+    {
+        // Arrange
+        using var scenario = SetupCommandScenario.WithHomebrewInstaller();
+
+        // Act
+        var report = await scenario.Desktop.Apply();
+
+        // Assert
+        scenario.Desktop.Host.Writes.ShouldBeEmpty();
+        report.Packages.ShouldHaveSingleItem().Outcome.ShouldBe(PackageChangeOutcome.Failed);
+        report.Remaining.Problems.ShouldHaveSingleItem().Message.ShouldBe("telnet is forbidden and installed; remove it before Homebrew is used.");
+    }
+
+    [UnixFact]
     public async Task A_condition_that_an_earlier_command_met_is_not_established_again()
     {
         // Arrange

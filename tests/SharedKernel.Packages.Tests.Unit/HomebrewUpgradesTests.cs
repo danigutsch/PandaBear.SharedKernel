@@ -80,4 +80,35 @@ public sealed class HomebrewUpgradesTests
         report.Remaining.HomebrewUpgrades.ShouldBe(["wget"]);
         scenario.Host.Commands.ShouldContain("/usr/bin/sudo -k -n -H -u example-service -- /opt/homebrew/bin/brew " + Outdated);
     }
+
+    [Fact]
+    public async Task A_convergence_run_has_no_place_for_the_upgrades_and_does_not_read_them()
+    {
+        // Arrange
+        using var scenario = DesktopScenario.ServiceOwned(""" "brew":{"serviceOwner":"example-service","reportOutdated":true}""", Packages);
+        PackagesStep step = new(await scenario.Setup(), allowElevation: false);
+
+        // Act
+        var report = await StepRuns.Apply(allowElevation: false, StepRuns.Idle("externals", static () => { }), step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue();
+        scenario.Host.Formulae.ShouldContain("example-tool");
+        scenario.Host.Commands.ShouldNotContain(static command => command.Contains("outdated", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_convergence_plan_does_not_read_the_upgrades()
+    {
+        // Arrange
+        using var scenario = new DesktopScenario(Packages, """ "brew":{"reportOutdated":true}""");
+        PackagesStep step = new(await scenario.Setup(), allowElevation: false);
+
+        // Act
+        var observation = await step.Observe(TestContext.Current.CancellationToken);
+
+        // Assert
+        observation.PlannedChanges.ShouldHaveSingleItem();
+        scenario.Host.Commands.ShouldNotContain(static command => command.Contains("outdated", StringComparison.Ordinal));
+    }
 }

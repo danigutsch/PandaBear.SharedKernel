@@ -103,6 +103,35 @@ internal sealed class SetupCommandScenario : IDisposable
         return scenario;
     }
 
+    /// <summary>Creates a desktop without Homebrew, on which a setup command installs it with the forbidden formula <c>telnet</c>.</summary>
+    public static SetupCommandScenario WithHomebrewInstaller()
+    {
+        SetupCommandScenario scenario = new(static _ => Command("homebrew", string.Empty), """{"brew":["example-tool"]}""", ",\"forbidden\":[\"telnet\"]");
+        var brew = scenario._prefix.Program("brew");
+        scenario.Desktop.Host.Owners.Remove(scenario.Prefix);
+        scenario.Desktop.Host.Owners.Remove(brew);
+        scenario.Provide(scenario.InHome("create"), _ =>
+        {
+            scenario.Desktop.InstallHomebrew(scenario.Prefix, scenario.Prefix);
+            scenario.Desktop.Host.Formulae.Add("telnet");
+            scenario.Provide(scenario.InHome("check"), static _ => new ProcessOutput(0, string.Empty));
+            return new ProcessOutput(0, string.Empty);
+        });
+        return scenario;
+    }
+
+    /// <summary>Gives the host a <c>sudo</c> that can elevate, and makes the program at <paramref name="path"/> leave credentials in it.</summary>
+    public void CacheCredentialsWith(string path)
+    {
+        Desktop.Host.Owners["/usr/bin/sudo"] = "89ed";
+        var run = Desktop.Host.Programs[path];
+        Desktop.Host.Programs[path] = arguments =>
+        {
+            Desktop.Host.CacheCredentials();
+            return run(arguments);
+        };
+    }
+
     /// <summary>Returns the path of a file in the home directory.</summary>
     public string InHome(string name) => Path.Combine(Desktop.Home, name);
 
