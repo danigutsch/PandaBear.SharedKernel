@@ -36,6 +36,9 @@ public sealed class BackupsConfiguration
     /// <summary>Gets the scheduled backup of a Windows machine, or <see langword="null"/> when the file has none.</summary>
     public WindowsTaskDeclaration? WindowsTask => _document.WindowsTask;
 
+    /// <summary>Gets the report of a backup to check, or <see langword="null"/> when the file has none.</summary>
+    public BackupReportDeclaration? Report => _document.Report;
+
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="cancellationToken">Cancels the read.</param>

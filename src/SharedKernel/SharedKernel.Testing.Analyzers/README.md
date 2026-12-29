@@ -42,6 +42,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
 | `SKTEST027` | Disabled; opt-in warning | Mark the Act phase of each xUnit test with `// Act` or `// Act, Assert`. |
 | `SKTEST028` | Warning | Set an environment variable in a disposable scope that restores it. |
+| `SKTEST029` | Warning | Share an exported key or bytes, not a static key or hash object. |
 
 See [test assertion conventions](../../../docs/TEST_GUIDELINES.md) for migrations, exception-testing
 exemptions, and the supported code-fix boundaries.
@@ -604,3 +605,25 @@ Not reported:
 
 There is no code fix: the scope has to live as long as the code that reads the variable. Tests that change the same
 variable also have to run in one serial collection.
+
+## SKTEST029
+
+The instance members of the key and hash types in `System.Security.Cryptography` are not thread-safe. On Windows,
+`RSA.Create(2048)` generates its key at the first use, so two threads that reach a shared instance at that moment can each see
+another key. Tests run in parallel, so such a test fails now and then. The rule reports a static field or automatic property
+whose type is an asymmetric algorithm, a symmetric algorithm, a hash algorithm or `IncrementalHash`, also inside a `Lazy<T>`,
+which makes only the creation safe.
+
+```csharp
+private static readonly Lazy<RSA> Key = new(() => RSA.Create(2048)); // SKTEST029
+
+private static readonly Lazy<string> Pem = new(() =>                 // compliant
+{
+    using var key = RSA.Create(2048);
+    return key.ExportPkcs8PrivateKeyPem();
+});
+```
+
+Import the text into a new object where it is used. For a hash, call a static method such as `SHA256.HashData`. A
+`[ThreadStatic]` field, an instance field and a property that creates an object for each call are not reported. There is no code
+fix, because the callers decide who disposes the object.

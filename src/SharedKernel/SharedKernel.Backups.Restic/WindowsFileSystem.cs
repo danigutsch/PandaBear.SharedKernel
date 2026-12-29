@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace SharedKernel.Backups.Restic;
 
@@ -61,6 +62,25 @@ internal sealed class WindowsFileSystem : IWindowsFileSystem
         finally
         {
             File.Delete(stage.FullName);
+        }
+    }
+
+    /// <inheritdoc />
+    public Stream Create(string path, string reader)
+    {
+        FileInfo file = new(path);
+        file.Delete();
+        var security = WindowsAccess.Protect(new FileSecurity(), InheritanceFlags.None, isPrivate: true);
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(reader), FileSystemRights.Read, AccessControlType.Allow));
+        return file.Create(FileMode.CreateNew, FileSystemRights.FullControl, FileShare.Read, 4096, FileOptions.None, security);
+    }
+
+    /// <inheritdoc />
+    public void Prune(string directory, string pattern, int keep)
+    {
+        foreach (var path in Directory.GetFiles(directory, pattern).Order(StringComparer.OrdinalIgnoreCase).SkipLast(keep))
+        {
+            File.Delete(path);
         }
     }
 

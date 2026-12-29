@@ -361,15 +361,13 @@ public sealed class ChangeSignalDeliveryTests
     public async Task The_hub_lets_go_of_a_subscriber_that_unsubscribed()
     {
         // Arrange
+        var ct = TestContext.Current.CancellationToken;
         var scenario = HubScenario.Started();
         var subscriber = scenario.SubscribedAndUnsubscribed();
         await scenario.Hub.DisposeAsync();
 
         // Act
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-        var held = subscriber.IsAlive;
+        var held = await HubScenario.StaysReachable(subscriber, WaitBound, ct);
 
         // Assert
         held.ShouldBeFalse("a hub that lives as long as its host must not keep every subscriber it ever had");

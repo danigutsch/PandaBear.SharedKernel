@@ -17,6 +17,9 @@
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeAnswer.cs" Link="ForgeApi\ForgeAnswer.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
         <Compile Include="..\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
+        <Compile Include="..\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
     </ItemGroup>
 
     <ItemGroup>

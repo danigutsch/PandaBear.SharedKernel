@@ -7,7 +7,7 @@ namespace SharedKernel.Workstation;
 /// <param name="minMemoryKiB">Optional. The least memory, as <c>MemTotal</c> of <c>/proc/meminfo</c>.</param>
 /// <param name="maxMemoryKiB">Optional. The most memory.</param>
 /// <param name="notifyAddress">
-/// Optional. The HTTPS address that gets the problems as text, without user information, query, or fragment. A <see cref="WslHealthRecipient"/>
+/// Optional. The HTTPS address that gets the problems as text, without user information, query, or fragment. A <see cref="NotificationRecipient"/>
 /// can have a confidential address instead.
 /// </param>
 /// <param name="notifyUser">Optional. The user name that a password is for.</param>

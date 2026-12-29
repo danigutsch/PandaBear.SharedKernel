@@ -28,7 +28,7 @@ internal static class AuthorizedKeysCommand
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var declaration = WorkstationCommandLine.Required(request.Configuration.AuthorizedKeys, "authorizedKeys");
-            var keys = await ProtectedInput.Read(host, InboundKeys.ParseDocument, cancellationToken).ConfigureAwait(false);
+            var keys = await ProtectedInput.Read(host.OpenInput, host.InputLimit, InboundKeys.ParseDocument, cancellationToken).ConfigureAwait(false);
             var selected = request.ParseResult.GetRequiredValue(device);
             if (keys.Device != selected)
             {

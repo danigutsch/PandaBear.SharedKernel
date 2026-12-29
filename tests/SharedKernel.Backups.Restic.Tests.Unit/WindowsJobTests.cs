@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text;
+using System.Text.Json;
 
 namespace SharedKernel.Backups.Restic.Tests.Unit;
 
@@ -21,7 +22,7 @@ public sealed class WindowsJobTests
         job.Runner.Runs.Select(static call => call.FileName).Distinct().ShouldBe([job.Restic.Path]);
         job.Runner.Runs[0].Arguments.ShouldBe(["--no-cache", "--no-lock", "cat", "config"]);
         job.Runner.Runs[1].Arguments.ShouldBe([
-            "--no-cache", "backup", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
+            "--no-cache", "backup", "--json", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
     }
 
     [Fact]
@@ -32,11 +33,11 @@ public sealed class WindowsJobTests
         ApprovedFile restic = new(@"C:\Tools\Backup\restic.exe", declaration.ResticSha256);
 
         // Act
-        var job = WindowsJob.Job(declaration with { Vault = WindowsCredentialScenario.Declare() }, restic);
+        var job = WindowsJobSettings.Create(declaration with { Vault = WindowsCredentialScenario.Declare() }, restic);
 
         // Assert
         job.Excludes.ShouldBe(["*.vhdx", ".ssh", "C:/Users/example/.restic.env.backups-pending", "C:/Users/example/.restic.env.backups-lock"]);
-        WindowsJob.Job(declaration, restic).Excludes.ShouldBe(["*.vhdx", ".ssh"]);
+        WindowsJobSettings.Create(declaration, restic).Excludes.ShouldBe(["*.vhdx", ".ssh"]);
     }
 
     [Fact]
@@ -350,5 +351,133 @@ public sealed class WindowsJobTests
         // Assert
         exitCode.ShouldBe(2);
         error.ToString().ShouldContain("needs Windows", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_declaration_that_excludes_cloud_files_tells_restic()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Install(JsonSerializer.SerializeToUtf8Bytes(
+            WindowsJobSettings.Create(WindowsTaskScenario.Declare() with { ExcludeCloudFiles = true }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Runner.Runs[1].Arguments.ShouldContain("--exclude-cloud-files");
+    }
+
+    [Fact]
+    public async Task A_declaration_sets_how_many_logs_are_kept()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Install(JsonSerializer.SerializeToUtf8Bytes(
+            WindowsJobSettings.Create(WindowsTaskScenario.Declare() with { KeptLogs = 3 }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Files.Pruned.ShouldBe([(@"C:\Tools\Backup\reports", "backup-*.log", 3)]);
+    }
+
+    [Theory]
+    [InlineData(0, "complete", 0)]
+    [InlineData(3, "incomplete", 3)]
+    [InlineData(1, "failed", 1)]
+    public async Task Every_backup_leaves_a_report(int restic, string result, int exitCode)
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, restic);
+
+        // Act
+        await job.Run();
+
+        // Assert
+        using var report = JsonDocument.Parse(job.Files.Report(WindowsJobScenario.ReportPath));
+        report.RootElement.GetProperty("result").GetString().ShouldBe(result);
+        report.RootElement.GetProperty("exitCode").GetInt32().ShouldBe(exitCode);
+        job.Files.Pruned.ShouldBe([(@"C:\Tools\Backup\reports", "backup-*.log", 14)]);
+    }
+
+    [Fact]
+    public async Task A_report_counts_the_errors_by_kind_and_names_their_paths()
+    {
+        // Arrange
+        const string Errors = """
+            {"message_type":"error","error":{"message":"read C:\\a: Access is denied."},"during":"archival","item":"C:\\a"}
+            {"message_type":"error","error":{"message":"read C:\\b: Access is denied."},"during":"archival","item":"C:\\b"}
+            {"message_type":"error","error":{"message":"read C:\\b: Access is denied."},"during":"scan","item":"C:\\b"}
+            {"message_type":"exit_error","code":3,"message":"Warning: at least one source file could not be read"}
+            """;
+        WindowsJobScenario job = new()
+        {
+            Runner = ScriptedProcessRunner.InOrder(
+                new ProcessOutput(0, string.Empty), new ProcessOutput(3, """{"message_type":"summary","snapshot_id":"0123abcd"}""", Errors)),
+        };
+
+        // Act
+        await job.Run();
+
+        // Assert
+        using var report = JsonDocument.Parse(job.Files.Report(WindowsJobScenario.ReportPath));
+        var root = report.RootElement;
+        root.GetProperty("snapshot").GetString().ShouldBe("0123abcd");
+        root.GetProperty("errors").GetInt32().ShouldBe(2);
+        root.GetProperty("kinds")[0].GetProperty("message").GetString().ShouldBe("read <path>: Access is denied.");
+        root.GetProperty("kinds")[0].GetProperty("count").GetInt32().ShouldBe(2);
+        root.GetProperty("paths").EnumerateArray().Select(static path => path.GetString()).ShouldBe([@"C:\a", @"C:\b"]);
+    }
+
+    [Fact]
+    public async Task A_refusal_replaces_the_report_of_an_earlier_run()
+    {
+        // Arrange
+        WindowsJobScenario job = new();
+        job.EditCredentials("laptop", "desktop");
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(2);
+        using var report = JsonDocument.Parse(job.Files.Report(WindowsJobScenario.ReportPath));
+        report.RootElement.GetProperty("result").GetString().ShouldBe("refused");
+    }
+
+    [Fact]
+    public async Task A_report_that_cannot_be_written_does_not_change_the_result_of_the_backup()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Files.ReplaceablePath = WindowsJobScenario.ReportPath;
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Files.Reports.Keys.ShouldNotContain(WindowsJobScenario.ReportPath);
+    }
+
+    [Fact]
+    public async Task A_directory_of_logs_that_another_account_can_change_fails_the_backup_and_closes_the_log()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Files.ReplaceablePath = @"C:\Tools\Backup\reports";
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        job.Runner.Runs.ShouldNotContain(static call => call.Arguments.Contains("backup"));
+        var log = job.Files.Reports.ShouldHaveSingleItem(static report => report.Key.EndsWith(".log", StringComparison.Ordinal));
+        log.Value.CanWrite.ShouldBeFalse();
     }
 }

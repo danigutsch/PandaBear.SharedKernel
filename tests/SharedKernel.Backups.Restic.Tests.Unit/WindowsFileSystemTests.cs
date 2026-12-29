@@ -68,6 +68,24 @@ public sealed class WindowsFileSystemTests : IDisposable
         read.ShouldThrow<InvalidOperationException>();
     }
 
+    [WindowsFact]
+    public void The_last_files_by_name_are_kept_and_others_do_not_match()
+    {
+        // Arrange
+        string[] names = ["backup-1.log", "backup-2.log", "backup-3.log", "last-run.json"];
+        foreach (var name in names)
+        {
+            File.WriteAllText(Path.Join(_directory.Path, name), name);
+        }
+
+        // Act
+        _system.Prune(_directory.Path, "backup-*.log", 2);
+
+        // Assert
+        string?[] kept = [.. Directory.GetFiles(_directory.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal)];
+        kept.ShouldBe(["backup-2.log", "backup-3.log", "last-run.json"]);
+    }
+
     /// <inheritdoc />
     public void Dispose() => _directory.Dispose();
 }

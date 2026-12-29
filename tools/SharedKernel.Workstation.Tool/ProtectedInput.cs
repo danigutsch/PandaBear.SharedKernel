@@ -9,24 +9,25 @@ internal static class ProtectedInput
     private const int MaxBytes = 1024 * 1024;
 
     /// <summary>Reads the document and clears the bytes afterwards.</summary>
-    /// <param name="host">The host.</param>
+    /// <param name="open">Opens standard input, or returns <see langword="null"/> for a terminal.</param>
+    /// <param name="limit">The longest time that the input may take to end.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, does not end in time, or has no valid document.</exception>
-    public static async Task<T> Read<T>(ToolHost host, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
+    public static async Task<T> Read<T>(Func<Stream?> open, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
     {
-        var input = Open(host);
+        var input = Open(open);
         await using (input.ConfigureAwait(false))
         {
-            return await Read(input, host.InputLimit, parse, cancellationToken).ConfigureAwait(false);
+            return await Read(input, limit, parse, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>Opens standard input, for a command that has other work before it reads.</summary>
-    /// <param name="host">The host.</param>
+    /// <param name="open">Opens standard input, or returns <see langword="null"/> for a terminal.</param>
     /// <exception cref="InvalidOperationException">Standard input is a terminal.</exception>
-    public static Stream Open(ToolHost host) =>
-        host.OpenInput() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
+    public static Stream Open(Func<Stream?> open) =>
+        open() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
 
     /// <summary>Reads the document from an open input and clears the bytes afterwards.</summary>
     /// <param name="input">The input, from <see cref="Open"/>.</param>

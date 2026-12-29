@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Backups.Restic;
@@ -12,7 +13,8 @@ internal sealed class BackupsHarness : IDisposable
 {
     private const string Program = "restic";
 
-    private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>The time of the fixed clock.</summary>
+    public static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
 
     private readonly TemporaryDirectory _root = new();
     private readonly TemporaryDirectory _temporary = new();
@@ -38,6 +40,15 @@ internal sealed class BackupsHarness : IDisposable
             """);
     }
 
+    /// <summary>Gets or sets the text of standard input, or <see langword="null"/> for a terminal.</summary>
+    public string? Input { get; set; }
+
+    /// <summary>Gets the notifications that were sent.</summary>
+    public List<string> Sent { get; } = [];
+
+    /// <summary>Gets or sets what the address of the notifications answers.</summary>
+    public HttpStatusCode NotificationAnswer { get; set; } = HttpStatusCode.OK;
+
     /// <summary>Gets or sets the home directory of the account that runs the tool, or <see langword="null"/> for <see cref="Root"/>.</summary>
     public string? CallerHome { get; set; }
 
@@ -59,9 +70,6 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets or sets what the task and credentials commands fail with.</summary>
     public Exception? TaskFailure { get; set; }
 
-    /// <summary>Gets or sets standard input, or <see langword="null"/> for a terminal.</summary>
-    public string? Input { get; set; }
-
     /// <summary>Gets the repository root and home directory.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
 
@@ -70,6 +78,21 @@ internal sealed class BackupsHarness : IDisposable
 
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
+
+    /// <summary>Writes a configuration with a report section and, unless <paramref name="report"/> is <see langword="null"/>, the report.</summary>
+    /// <param name="report">The content of the report.</param>
+    public void WriteReportConfiguration(string? report)
+    {
+        var path = Path.Join(Root, "last-run.json");
+        if (report is not null)
+        {
+            File.WriteAllText(path, report);
+        }
+
+        WriteConfiguration($$"""
+            { "version": 1, "report": { "path": "{{path.Replace("\\", "/", StringComparison.Ordinal)}}", "notifyAddress": "https://notify.example.invalid/topic" } }
+            """);
+    }
 
     /// <summary>
     /// Writes a configuration with a plain inventory of three machines: the credential file is for <c>laptop</c>, only the vault has the passwords of
@@ -121,8 +144,11 @@ internal sealed class BackupsHarness : IDisposable
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
+        using RecordingHandler handler = new(Sent, NotificationAnswer);
         BackupsHost host = new()
         {
+            OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),
+            NotificationHandler = handler,
             Checks = new BackupHost
             {
                 Home = CallerHome ?? Root,
@@ -131,7 +157,6 @@ internal sealed class BackupsHarness : IDisposable
                 Sops = static () => throw new InvalidOperationException("The host has no sops."),
                 Time = new FixedTimeProvider(Now),
             },
-            OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),
             RunTask = (request, _) =>
             {
                 TaskRequests.Add(request);

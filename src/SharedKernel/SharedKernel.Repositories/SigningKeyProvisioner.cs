@@ -14,7 +14,8 @@ public static class SigningKeyProvisioner
     /// <summary>
     /// Creates an Ed25519 key pair without a passphrase, or checks the pair that is already there. A private key is never
     /// replaced or changed. When only the public half is left, it is renamed and kept, because the signatures that it
-    /// verifies still exist. The path must not be a link, and only the user may be able to change its directory.
+    /// verifies still exist. The path must not be a link, and only the user may be able to change its directory. On Windows,
+    /// administrators and the system may also have access, and the directory must not be a link either.
     /// No program of a checkout around the current directory or the path runs.
     /// </summary>
     /// <param name="path">The fully qualified path of the private key. The public key gets the same path with <c>.pub</c>.</param>
@@ -22,7 +23,7 @@ public static class SigningKeyProvisioner
     /// <param name="output">Receives the path and the public key.</param>
     /// <param name="error">Receives why no key is ready.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    /// <returns>0 when the pair exists, matches and belongs only to the user, and 2 otherwise, also on Windows, which has no Unix permissions.</returns>
+    /// <returns>0 when the pair exists, matches and belongs only to the user, and 2 otherwise.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
     public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
@@ -39,11 +40,6 @@ public static class SigningKeyProvisioner
         ArgumentNullException.ThrowIfNull(error);
         return await SigningRefusal.Report(error, async () =>
         {
-            if (OperatingSystem.IsWindows())
-            {
-                throw new InvalidOperationException("A signing key for an agent needs Unix file permissions.");
-            }
-
             if (!Path.IsPathFullyQualified(path) || Path.EndsInDirectorySeparator(path) || path.Any(char.IsControl))
             {
                 throw new ArgumentException("The path of the key must be fully qualified and name a file.");

@@ -10,7 +10,7 @@ public sealed class TokenFileCommandTests
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    [Fact]
+    [UnixFact]
     public async Task Output_writes_an_owner_only_file_and_prints_no_token()
     {
         // Arrange
@@ -31,7 +31,7 @@ public sealed class TokenFileCommandTests
         File.GetUnixFileMode(tool.InWork("token")).ShouldBe(OwnerOnly);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Output_replaces_an_existing_file_whole_and_leaves_no_temporary_file()
     {
         // Arrange
@@ -86,7 +86,7 @@ public sealed class TokenFileCommandTests
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Publish_with_a_token_file_opens_no_credential_file_and_mints_nothing()
     {
         // Arrange
@@ -113,7 +113,7 @@ public sealed class TokenFileCommandTests
         tool.GitHub.Handler.Requests.ShouldAllSatisfy(static request => request.Message.Headers.Authorization!.Parameter.ShouldBe(FakeGitHub.Secret));
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Verify_live_with_a_token_file_opens_no_credential_file_and_mints_nothing()
     {
         // Arrange
@@ -132,7 +132,7 @@ public sealed class TokenFileCommandTests
         tool.GitHub.Handler.Requests.ShouldNotBeEmpty();
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD")]
     [InlineData("publish", "--branch", "feature/a", "--base", "HEAD", "--head", "HEAD", "--force")]
     [InlineData("merge", "--branch", "feature/a", "--from", "feature/b")]
@@ -156,7 +156,7 @@ public sealed class TokenFileCommandTests
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData(null, 0b110_000_000, "does not exist")]
     [InlineData("", 0b110_000_000, "does not hold one token")]
     [InlineData("\n \n", 0b110_000_000, "does not hold one token")]
@@ -180,7 +180,7 @@ public sealed class TokenFileCommandTests
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData(HttpStatusCode.Unauthorized, "HTTP 401")]
     [InlineData(HttpStatusCode.Forbidden, "HTTP 403")]
     [InlineData(HttpStatusCode.NotFound, "HTTP 404")]

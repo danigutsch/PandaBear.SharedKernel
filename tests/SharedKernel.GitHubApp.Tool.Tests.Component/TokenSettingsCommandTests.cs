@@ -278,7 +278,7 @@ public sealed class TokenSettingsCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(78, result.Error);
-        result.Error.ShouldContain(Path.Combine(tool.Home, link) + "' is a symbolic link", StringComparison.Ordinal);
+        result.Error.ShouldContain(Path.GetFullPath(link, tool.Home) + "' is a symbolic link", StringComparison.Ordinal);
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
         Directory.EnumerateFileSystemEntries(hidden).ShouldBeEmpty();
         new FileInfo(Path.Combine(elsewhere, "token")).Length.ShouldBe(0);

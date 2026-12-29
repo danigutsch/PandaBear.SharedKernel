@@ -65,6 +65,34 @@ internal sealed class HubScenario : IAsyncDisposable
         return new WeakReference(recorder);
     }
 
+    /// <summary>Collects garbage until nothing holds the target of <paramref name="reference"/> any more, or until <paramref name="bound"/> has passed.</summary>
+    /// <param name="reference">A weak reference to the object.</param>
+    /// <param name="bound">How long the object may stay reachable.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    /// <returns><see langword="true"/> when something still holds the object after <paramref name="bound"/>.</returns>
+    public static async Task<bool> StaysReachable(WeakReference reference, TimeSpan bound, CancellationToken ct)
+    {
+        var started = TimeProvider.System.GetTimestamp();
+        while (true)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            if (!reference.IsAlive)
+            {
+                return false;
+            }
+
+            if (TimeProvider.System.GetElapsedTime(started) > bound)
+            {
+                return true;
+            }
+
+            // WHY: The thread that ended the delivery can still have it on its stack for a moment after its task completed, and it can be this thread.
+            await Task.Delay(TimeSpan.FromMilliseconds(10), ct);
+        }
+    }
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync() => await Hub.DisposeAsync();
 

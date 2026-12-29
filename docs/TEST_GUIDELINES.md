@@ -76,7 +76,8 @@ SKTEST016 keeps explicitly named SUT construction out of a complete explicit AAA
 automatic move/inference fix. SKSTYLE014 requires TimeProvider for wall-clock reads and SKSTYLE028 for production
 delays; pass controlled providers for time-dependent assertions rather than depending on elapsed real time. SKTEST028
 requires an environment variable that a test sets to be restored: set it with `EnvironmentVariableScope`, in another
-disposable type, or before a `finally` block that sets it again.
+disposable type, or before a `finally` block that sets it again. SKTEST029 reports a static key or hash object: tests run in
+parallel, so share the exported key and create the object in each test.
 
 ## Scenario objects
 

@@ -19,7 +19,7 @@ internal sealed class SigningKeyDirectory : IDisposable
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         var host = searchPath is null ? SigningHost.Default : new SigningHost(
-            static directories => new PathExecutableResolver(directories, isWindows: false),
+            static directories => new PathExecutableResolver(directories, isWindows: OperatingSystem.IsWindows()),
             new Dictionary<string, string?>(StringComparer.Ordinal) { ["PATH"] = searchPath }, GitStartInfo.Timeout, GitStartInfo.Timeout);
         var exitCode = await SigningKeyProvisioner.Create(path, comment, host, ownsDirectory, output, error, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());

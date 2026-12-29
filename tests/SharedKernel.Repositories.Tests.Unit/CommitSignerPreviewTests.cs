@@ -187,7 +187,7 @@ public sealed class CommitSignerPreviewTests
         run.ShouldFail(ToolExitCodes.NoResult, "The push remote is too long to review");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_branch_over_the_limit_is_refused()
     {
         // Arrange

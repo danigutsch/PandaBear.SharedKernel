@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -24,11 +25,14 @@ internal sealed class WindowsJobScenario
         var declaration = WindowsTaskScenario.Declare();
         CredentialFile = declaration.CredentialFile;
         Files.Private[CredentialFile] = $"RESTIC_REPOSITORY=rest:{declaration.Repository}\r\nRESTIC_REST_USERNAME=laptop\r\nRESTIC_REST_PASSWORD=account-password-value\r\nRESTIC_PASSWORD={Password}\r\n";
-        Install(JsonSerializer.SerializeToUtf8Bytes(WindowsJob.Job(declaration, Restic), BackupsJsonContext.Default.WindowsJobDocument));
+        Install(JsonSerializer.SerializeToUtf8Bytes(WindowsJobSettings.Create(declaration, Restic), BackupsJsonContext.Default.WindowsJobDocument));
     }
 
     /// <summary>Gets the runner in place of restic.</summary>
     public ScriptedProcessRunner Runner { get; init; }
+
+    /// <summary>The path of the report.</summary>
+    public const string ReportPath = @"C:\Tools\Backup\reports\last-run.json";
 
     /// <summary>Gets the files.</summary>
     public FakeWindowsFiles Files { get; } = new();
@@ -59,13 +63,26 @@ internal sealed class WindowsJobScenario
     /// <summary>Runs the worker with the arguments of the task.</summary>
     public async Task<CommandRun> Run() => await Run("run", "--settings", SettingsPath, "--sha256", SettingsDigest);
 
+    /// <summary>Lets the runner stand in for the backup too, and writes its texts to the streams.</summary>
+    private async Task<int> Stream(ProcessStartInfo startInfo, Stream output, Stream error, CancellationToken cancellationToken)
+    {
+        var result = await Runner.Run(startInfo, null, cancellationToken);
+        await output.WriteAsync(Encoding.UTF8.GetBytes(result.StandardOutput), cancellationToken);
+        await error.WriteAsync(Encoding.UTF8.GetBytes(result.StandardError), cancellationToken);
+        return result.ExitCode;
+    }
+
     /// <summary>Runs the worker.</summary>
     public async Task<CommandRun> Run(params string[] arguments)
     {
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         var exitCode = await WindowsBackupWorker.Run(
-            arguments, () => new WindowsJob(Files, Runner, new WorkerHost(WorkerPath, @"C:\Windows\System32", @"C:\ProgramData", IsElevated)), output, error, TestContext.Current.CancellationToken);
+            arguments,
+            () => new WindowsJob(Files, Runner, Stream, new WorkerHost(WorkerPath, @"C:\Windows\System32", @"C:\ProgramData", IsElevated), TimeProvider.System),
+            output,
+            error,
+            TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 }
