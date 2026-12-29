@@ -53,6 +53,16 @@ internal static class WindowsAccess
         return security;
     }
 
+    /// <summary>Gives full access to one account, which also owns the object, and no access to anyone else.</summary>
+    public static T ProtectFor<T>(T security, InheritanceFlags inheritance, SecurityIdentifier account)
+        where T : FileSystemSecurity
+    {
+        security.SetOwner(account);
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.AddAccessRule(new FileSystemAccessRule(account, FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+        return security;
+    }
+
     private static AccessRule Read(AccessRule<FileSystemRights> rule) => new(
         rule.IdentityReference.Value,
         (int)rule.Rights,

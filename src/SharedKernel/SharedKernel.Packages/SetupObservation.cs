@@ -8,6 +8,12 @@ internal sealed record SetupObservation(IReadOnlyList<SetupStep> Steps, IReadOnl
     /// <summary>Gets the names of what is installed and not declared, which is information only.</summary>
     public IReadOnlyList<string> Undeclared { get; init; } = [];
 
+    /// <summary>Gets the names of the packages with a newer version, which is information only.</summary>
+    public IReadOnlyList<string> Upgrades { get; init; } = [];
+
+    /// <summary>Gets why the upgrades could not be read, which is not a problem.</summary>
+    public string? UpgradesNotice { get; init; }
+
     /// <summary>Gets the observation of a phase that needs nothing.</summary>
     public static SetupObservation Nothing { get; } = new([], []);
 

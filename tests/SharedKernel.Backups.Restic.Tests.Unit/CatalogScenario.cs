@@ -41,6 +41,9 @@ internal sealed class CatalogScenario : IDisposable
     /// <summary>Gets or sets the excludes of the Windows task, as JSON.</summary>
     public string WindowsExcludes { get; set; } = """ "AppData/Local/Temp" """;
 
+    /// <summary>Gets or sets the other members of the Windows task, as JSON that starts with a comma.</summary>
+    public string MoreOfWindows { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the proofs of the source, as JSON.</summary>
     public string Proofs { get; set; } = """{ "path": "notes/kept.txt" }""";
 
@@ -60,6 +63,15 @@ internal sealed class CatalogScenario : IDisposable
     /// <summary>Gets the platform and the pattern of the exclusions.</summary>
     public List<(string Platform, string Pattern)> Exclusions { get; } =
         [("linux", "$HOME/.cache"), ("linux", "*.iso"), ("windows", "AppData/Local/Temp")];
+
+    /// <summary>Gets the names that are only reinstalled, as JSON.</summary>
+    public List<string> Reinstalls { get; } = ["""{ "name": "Base", "packages": { "winget": ["Example.Base"] } }"""];
+
+    /// <summary>Gets or sets the private inventory, as the members of a JSON object, or <see langword="null"/>.</summary>
+    public string? Inventory { get; set; }
+
+    /// <summary>Gets or sets the installed packages that a check needs, as members of the inventory that start with a comma.</summary>
+    public string Installed { get; set; } = """, "installed": { "winget": ["Example.Base"] }""";
 
     /// <summary>Writes a file of the repository.</summary>
     public void Write(string path, string content)
@@ -87,17 +99,48 @@ internal sealed class CatalogScenario : IDisposable
         Write(BackupsConfiguration.RelativePath, $$"""
             { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Digest}}" },
               "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "excludeFile": "{{ExcludeFile}}", "proofs": [{{Proofs}}]{{HomeMember}} }{{MoreSources}}],
-              "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "vault": { "program": "/usr/bin/vault" },
+              "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "server": "https://backup.example.invalid", "vault": { "program": "/usr/bin/vault" },
                 "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
               "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
                 "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",
-                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}] } }
+                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}]{{MoreOfWindows}} } }
             """);
-        var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
-        Write(BackupCatalog.RelativePath, $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
         var configuration = await BackupsConfiguration.Read(Root, token);
-        var catalog = await BackupCatalog.Read(Root, token);
+        var catalog = await ReadCatalog(Installed);
         return await catalog.Compare(Root, configuration, HasUnicodeData, token);
+    }
+
+    /// <summary>Writes the catalog, and reads it with the inventory.</summary>
+    /// <param name="installed">More members of the inventory, which start with a comma.</param>
+    public async Task<BackupCatalog> ReadCatalog(string installed = "")
+    {
+        var token = TestContext.Current.CancellationToken;
+        var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
+        Write(
+            BackupCatalog.RelativePath,
+            $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "reinstallOnly": [{{string.Join(',', Reinstalls)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
+        var catalog = await BackupCatalog.Read(Root, token);
+        if (Inventory is null)
+        {
+            return catalog;
+        }
+
+        using MemoryStream inventory = new(System.Text.Encoding.UTF8.GetBytes($$"""{ "version": 1, {{Inventory}}{{installed}} }"""));
+        return await catalog.AddInventory(inventory, token);
+    }
+
+    /// <summary>Returns the message of the refusal of an action, or <see langword="null"/> when it is not refused.</summary>
+    public static async Task<string?> RefusalOf<T>(Func<Task<T>> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception.Message;
+        }
     }
 
     /// <inheritdoc />

@@ -18,6 +18,9 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     /// <summary>Gets the excluded account that owns the prefix, or <see langword="null"/>. Homebrew is then left out, which is not a problem of the host.</summary>
     public string? ExcludedOwner { get; private init; }
 
+    /// <summary>Gets the prefix, when the current account, the service account, or the excluded account owns it.</summary>
+    public string? Prefix { get; private init; }
+
     /// <summary>
     /// Checks that the prefix and <c>brew</c> belong to the declared service owner, or to the current account when none is declared, that
     /// the home directory, whose configuration <c>brew</c> reads, belongs to the current account, and that no account is root. It runs
@@ -65,11 +68,11 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
 
         if (owners is not [var first, var second] || first != owner || second != owner)
         {
-            return await Foreign(section, host, owned, brew, owners, cancellationToken).ConfigureAwait(false);
+            return await Foreign(section, host, owned, directory, owners, cancellationToken).ConfigureAwait(false);
         }
 
         return await Owners(host, ["-L", "--", host.HomeDirectory], cancellationToken).ConfigureAwait(false) is [var home] && home == account
-            ? new HomebrewProgram(brew, null) { Service = owner == account ? null : section.ServiceOwner }
+            ? new HomebrewProgram(brew, null) { Service = owner == account ? null : section.ServiceOwner, Prefix = directory }
             : Unusable($"The home directory {host.HomeDirectory} does not belong to the current account, so Homebrew is not used.");
     }
 
@@ -77,19 +80,19 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
 
     /// <summary>Reports a prefix that the expected account does not own, which only an excluded account may do without a problem.</summary>
     private static async Task<HomebrewProgram> Foreign(
-        HomebrewDocument section, PackageSetupHost host, string owned, string brew, string[] owners, CancellationToken cancellationToken)
+        HomebrewDocument section, PackageSetupHost host, string owned, string prefix, string[] owners, CancellationToken cancellationToken)
     {
         if (section.ExcludedOwner is { } excluded)
         {
             var (id, _) = await AccountId(host, excluded, excluded, cancellationToken).ConfigureAwait(false);
             if (id is not null && owners is [var first, var second] && first == id && second == id)
             {
-                return Unusable($"{owned} belongs to the excluded account {excluded}, so Homebrew is not used.") with { ExcludedOwner = excluded };
+                return Unusable($"{owned} belongs to the excluded account {excluded}, so Homebrew is not used.") with { ExcludedOwner = excluded, Prefix = prefix };
             }
         }
 
         var expected = section.ServiceOwner is { } service ? $"the declared owner {service}" : "the current account";
-        return Unusable($"{owned} or {brew} does not belong to {expected}, so Homebrew is not used.");
+        return Unusable($"{owned} or {prefix}/bin/brew does not belong to {expected}, so Homebrew is not used.");
     }
 
     /// <summary>Returns why the current account must not use Homebrew when <paramref name="excluded"/> is declared, or <see langword="null"/>.</summary>

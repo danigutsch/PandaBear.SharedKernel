@@ -108,6 +108,23 @@ internal sealed record RepositoryCredentials(Uri Repository, string Password, st
                 : null;
     }
 
+    /// <summary>Returns the lines of a credential file. The caller clears the array.</summary>
+    public byte[] Encode()
+    {
+        // WHY: The array is filled in place, so this method leaves no second copy of the lines.
+        var content = new byte[Variables.Sum(static variable => Encoding.UTF8.GetByteCount(variable.Key) + Encoding.UTF8.GetByteCount(variable.Value) + 2)];
+        var length = 0;
+        foreach (var (name, value) in Variables)
+        {
+            length += Encoding.UTF8.GetBytes(name, content.AsSpan(length));
+            content[length++] = (byte)'=';
+            length += Encoding.UTF8.GetBytes(value, content.AsSpan(length));
+            content[length++] = (byte)'\n';
+        }
+
+        return content;
+    }
+
     /// <summary>Returns nothing of the credentials, so that no message can repeat them.</summary>
     public override string ToString() => nameof(RepositoryCredentials);
 }

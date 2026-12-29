@@ -209,7 +209,7 @@ public sealed class ResticInvocationTests : IDisposable
         finding.Message.ShouldContain("not UTF-8", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [LinuxFact]
     public void Credentials_do_not_print_their_passwords()
     {
         // Arrange

@@ -178,6 +178,87 @@ public sealed class AgeIdentityFilesCheckTests
     }
 
     [UnixTheory]
+    [InlineData("")]
+    [InlineData(TestRecipients.First)]
+    public async Task Two_identities_in_a_file_that_must_hold_one_are_a_finding(string recipient)
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithContent($"{FakeKeys.Secret}\n{FakeKeys.Varied}\n");
+        string[] recipients = string.IsNullOrEmpty(recipient) ? [] : [recipient];
+
+        // Act
+        var run = await scenario.CheckSingle(recipients);
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldContain($"{scenario.FilePath}: holds 2 different identities, but must hold exactly one", StringComparison.Ordinal);
+        run.ShouldNotShowAKey();
+        scenario.ShouldHaveErasedIdentities(2);
+    }
+
+    [UnixFact]
+    public async Task The_same_identity_twice_is_one()
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithContent($"{FakeKeys.Secret}\n# copy\n{FakeKeys.Secret}\r\n");
+
+        // Act
+        var run = await scenario.CheckSingle();
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldContain($"{scenario.FilePath}: holds exactly one identity", StringComparison.Ordinal);
+        run.ShouldNotShowAKey();
+        scenario.ShouldHaveErasedIdentities(2);
+    }
+
+    [UnixFact]
+    public async Task The_single_identity_must_be_the_one_of_the_recipient()
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithIdentity();
+
+        // Act
+        var own = await scenario.CheckSingle(TestRecipients.First);
+        var other = await scenario.CheckSingle(TestRecipients.Second);
+
+        // Assert
+        own.ShouldSucceed();
+        other.ExitCode.ShouldBe(1);
+        other.Output.ShouldContain($"does not hold the identity of {TestRecipients.Second}", StringComparison.Ordinal);
+    }
+
+    [UnixFact]
+    public async Task An_empty_file_is_a_finding_only_when_a_single_identity_is_required()
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithContent(string.Empty);
+
+        // Act
+        var plain = await scenario.Check(TestRecipients.First);
+        var single = await scenario.CheckSingle(TestRecipients.First);
+
+        // Assert
+        plain.ShouldFail(2, "16 KiB");
+        scenario.ShouldHaveUnreadFinding(single, $"does not hold the identity of {TestRecipients.First}");
+    }
+
+    [UnixTheory]
+    [InlineData("")]
+    [InlineData("# laptop\n")]
+    public async Task A_file_without_an_identity_does_not_hold_a_single_one(string content)
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithContent(content);
+
+        // Act
+        var run = await scenario.CheckSingle();
+
+        // Assert
+        scenario.ShouldHaveUnreadFinding(run, "holds 0 different identities, but must hold exactly one");
+    }
+
+    [UnixTheory]
     [InlineData("AGE-PLUGIN-YUBIKEY-1QQQQQQQQQQQ\n", "not a native age identity", 0)]
     [InlineData("AGE-SECRET-KEY-1QQQQTRUNCATED\n", "not one identity", 1)]
     public async Task Content_that_cannot_be_judged_is_no_verdict_and_not_shown(string content, string problem, int handed)
