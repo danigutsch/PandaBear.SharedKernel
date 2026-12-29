@@ -47,7 +47,8 @@ var plan = await new TestSelector(machine).Select(
   `success` for every status that matches a context. The host passes the function that reads the statuses. A Git or request
   failure does not throw: it is a decision to run the job.
 - `CiConfigurationFile.Read`, `SolutionGraph.Load`, and `ProjectSelector` read the configuration and the solution and
-  select projects without Git, for repository convention tests. `SelectionPlanFile` reads and writes `selection.json`.
+  select projects without Git or MSBuild, for repository convention tests; there, only a project's own file makes it a
+  test project. `SelectionPlanFile` reads and writes `selection.json`.
 - Forge-specific parts are seams that provider packages implement: `IRunOutputs` (step outputs), `IStepSummary` (step
   summary Markdown), `IReleaseStore` (list and delete releases), and `IReleaseAssets` (public download addresses of
   release assets). `PandaBear.SharedKernel.CI.GitHub` implements them for GitHub and GitHub Actions. The engine emits

@@ -21,6 +21,7 @@
         <Compile Include="..\SharedKernel.CI.Tool.Tests\ProcessCall.cs" Link="Fixtures\ProcessCall.cs" />
         <Compile Include="..\SharedKernel.CI.Tool.Tests\ProcessLog.cs" Link="Fixtures\ProcessLog.cs" />
         <Compile Include="..\SharedKernel.CI.Tool.Tests\RepositoryTestScope.cs" Link="Fixtures\RepositoryTestScope.cs" />
+        <Compile Include="..\SharedKernel.CI.Tool.Tests\TestProjectAnswers.cs" Link="Fixtures\TestProjectAnswers.cs" />
         <Compile Include="..\SharedKernel.CI.Tool.Tests\TestShell.cs" Link="Fixtures\TestShell.cs" />
     </ItemGroup>
 

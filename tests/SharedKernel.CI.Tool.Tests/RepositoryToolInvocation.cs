@@ -26,9 +26,10 @@ internal static class RepositoryToolInvocation
     {
         // WHY: Only stage-candidate reaches the staging Git; OpenAPI generation reaches the same recorder, and its environment is tested on its own.
         var git = args is ["stage-candidate", ..] ? staging.Git : null;
-        var runner = new ScriptedProcessRunner(async (startInfo, _, token) => new ProcessOutput(0, await (git is not null && startInfo.FileName == "git"
-            ? git([.. startInfo.ArgumentList], startInfo.WorkingDirectory, token)
-            : run(startInfo.FileName, [.. startInfo.ArgumentList], startInfo.WorkingDirectory, token))));
+        var runner = new ScriptedProcessRunner(async (startInfo, _, token) => new ProcessOutput(0, TestProjectAnswers.Find(startInfo.FileName, [.. startInfo.ArgumentList])
+            ?? await (git is not null && startInfo.FileName == "git"
+                ? git([.. startInfo.ArgumentList], startInfo.WorkingDirectory, token)
+                : run(startInfo.FileName, [.. startInfo.ArgumentList], startInfo.WorkingDirectory, token))));
         var services = new CiToolServices(
             new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System),
             staging.CreateHttpHandler,

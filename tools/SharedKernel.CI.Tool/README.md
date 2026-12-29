@@ -477,7 +477,23 @@ the file and the JSON path of the problem.
 Paths are relative to the root, use `/`, and have no empty, `.`, or `..` segment; they resolve under the root without
 following symbolic links. Patterns match the whole repository-relative path with
 `FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false)`: `*` matches any characters, including `/`,
-and `?` matches one. A test project references `xunit.v3.mtp-v2` or sets `IsTestProject` to `true` in its project file.
+and `?` matches one.
+
+A test project references `xunit.v3.mtp-v2` or sets `IsTestProject` to `true`. `select` and `local-check` ask MSBuild about
+every project whose own file does not say so, so a `Directory.Build.props` file, an import and a condition count as they do
+in a build. A project with several target frameworks is a test project when it is one for any of them. A project that
+inherits the package and holds no tests removes it with `<PackageReference Remove="xunit.v3.mtp-v2" />`.
+
+The question is one `dotnet msbuild` process in the root, so it needs the SDK that `global.json` selects. It restores and
+compiles nothing, but it evaluates the projects and runs their `InitialTargets`, as every build does, so run it only on a
+revision whose code may run on the machine. MSBuild downloads a project SDK that comes from a NuGet package and is not in
+the package cache. The command fails when MSBuild cannot evaluate a project or a project does not import the common targets
+of MSBuild. The question differs from a build in three ways:
+
+- It leaves out what a restore generated, so a package that sets `IsTestProject`, such as `Microsoft.NET.Test.Sdk`, does
+  not count. Set the property in the repository.
+- It uses the default configuration, so a condition on `Release` does not hold.
+- It replaces `CustomAfterMicrosoftCommonTargets`, so a file that the repository names there does not count.
 
 ### select
 
@@ -514,8 +530,8 @@ Each changed path is classified in order:
    explicit `None`, `Content`, `EmbeddedResource`, or `AdditionalFiles` path (a linked fixture or data file), and by the
    solution project whose directory most closely contains it. A path without an owner selects every test project.
 
-Selection reads `ProjectReference`, `Compile`, and those data items from project files without evaluating MSBuild. A
-project file that cannot be read, imports anything other than `Sdk.props` or `Sdk.targets` of `Microsoft.NET.Sdk`, or has
+Selection asks MSBuild only which projects are test projects. It reads `ProjectReference`, `Compile`, and those data items
+from project files without evaluating MSBuild. A project file that cannot be read, imports anything other than `Sdk.props` or `Sdk.targets` of `Microsoft.NET.Sdk`, or has
 a reference or compile item with a property, an item, a metadata reference, a wildcard, or a list, or that resolves
 outside the solution, makes the references uncertain, and a change that needs them selects every test project. A data
 item with a wildcard or a list is uncertain only when it reaches outside its project directory, whose own files that

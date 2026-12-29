@@ -8,8 +8,8 @@ public sealed class TestSelector
 {
     private readonly CiMachine _machine;
 
-    /// <summary>Creates the selector from the machine that runs Git.</summary>
-    /// <param name="machine">Runs Git and times its commands.</param>
+    /// <summary>Creates the selector from the machine that runs Git and MSBuild.</summary>
+    /// <param name="machine">Runs Git and MSBuild, and times the Git commands.</param>
     /// <exception cref="ArgumentNullException"><paramref name="machine"/> is <see langword="null"/>.</exception>
     public TestSelector(CiMachine machine)
     {
@@ -30,9 +30,9 @@ public sealed class TestSelector
     /// <param name="outputs">The run outputs of the forge, or <see langword="null"/>.</param>
     /// <param name="output">Receives the selection reasons.</param>
     /// <param name="error">Receives warnings.</param>
-    /// <param name="ct">Cancels Git.</param>
+    /// <param name="ct">Cancels Git and MSBuild.</param>
     /// <returns>The plan that was written.</returns>
-    /// <exception cref="InvalidOperationException">The configuration or the solution is not valid.</exception>
+    /// <exception cref="InvalidOperationException">The configuration or the solution is not valid, or MSBuild cannot tell which projects are test projects.</exception>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     public async Task<SelectionPlan> Select(
         string root, string selectionDirectory, string? baseRevision, IRunOutputs? outputs, TextWriter output, TextWriter error, CancellationToken ct) =>
@@ -49,9 +49,9 @@ public sealed class TestSelector
     /// <param name="outputs">The run outputs of the forge, or <see langword="null"/>.</param>
     /// <param name="output">Receives the selection reasons.</param>
     /// <param name="error">Receives warnings.</param>
-    /// <param name="ct">Cancels Git.</param>
+    /// <param name="ct">Cancels Git and MSBuild.</param>
     /// <returns>The plan that was written.</returns>
-    /// <exception cref="InvalidOperationException">The configuration or solution is invalid, or a slice already uses the requested candidate output.</exception>
+    /// <exception cref="InvalidOperationException">The configuration or solution is invalid, MSBuild cannot tell which projects are test projects, or a slice already uses the requested candidate output.</exception>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public async Task<SelectionPlan> Select(
         string root, string selectionDirectory, string? baseRevision, string? candidateExcludedSource,

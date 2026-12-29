@@ -3,7 +3,10 @@ using SharedKernel.Processes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
-/// <summary>Records child process requests and answers them without starting processes.</summary>
+/// <summary>
+/// Records child process requests and answers them without starting processes. The question to MSBuild which projects are test
+/// projects is answered by <see cref="TestProjectAnswers"/> and not recorded.
+/// </summary>
 internal sealed class ProcessLog(Func<string, string[], CancellationToken, Task<string>> respond)
 {
     /// <summary>Answers <c>git rev-parse</c> with <c>fixture</c> and every other request with no output.</summary>
@@ -21,6 +24,11 @@ internal sealed class ProcessLog(Func<string, string[], CancellationToken, Task<
     /// <summary>Records the request and returns the answer that the response function gives for it.</summary>
     public async Task<string> Run(string fileName, string[] arguments, string workingDirectory, CancellationToken ct)
     {
+        if (TestProjectAnswers.Find(fileName, arguments) is { } answer)
+        {
+            return answer;
+        }
+
         Calls.Add(new ProcessCall(fileName, arguments, workingDirectory, ct));
         return await respond(fileName, arguments, ct);
     }
@@ -29,6 +37,11 @@ internal sealed class ProcessLog(Func<string, string[], CancellationToken, Task<
     public async Task<string> Run(ProcessStartInfo startInfo, CancellationToken ct)
     {
         string[] arguments = [.. startInfo.ArgumentList];
+        if (TestProjectAnswers.Find(startInfo.FileName, arguments) is { } answer)
+        {
+            return answer;
+        }
+
         var inherited = new ProcessStartInfo().Environment;
         var configured = inherited.Count != startInfo.Environment.Count
             || startInfo.Environment.Any(variable => !inherited.TryGetValue(variable.Key, out var value) || value != variable.Value);

@@ -384,7 +384,8 @@ permissions that a called job asks for before it evaluates the condition of the 
 Two workflows validate a change. `ci-selection-reusable.yml` runs `dotnet ci resolve-base` and `dotnet ci select` for the event:
 it compares a pull request with the first parent of its merge commit, a push with the commit before it and a merge group with its
 base, and selects every project for a scheduled or manual run. It uploads the selection as the `selection-and-reasons` artifact
-and the compiled CI tool as a second artifact, so the tool is built once for a run. Its outputs are `build_required`,
+and the compiled CI tool as a second artifact, so the tool is built once for a run. Selection asks MSBuild which projects are test
+projects, so the job also installs the SDK that `global.json` of the calling repository pins. Its outputs are `build_required`,
 `full_validation`, `matrix`, `candidate_required`, `base_sha` and `ci_tool_artifact_id`.
 
 `ci-reusable.yml` takes those outputs and runs these jobs in parallel:
