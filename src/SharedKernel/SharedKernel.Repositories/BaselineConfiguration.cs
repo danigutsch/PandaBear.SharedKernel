@@ -162,6 +162,13 @@ internal sealed record BaselineConfiguration(
             return path + ".path " + PathRule + " It is not the configuration file and not a JSON file, which has no comment for the managed-file marker.";
         }
 
+        if (file.Path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
+            || file.Path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+            || file.Path.EndsWith("proj", StringComparison.OrdinalIgnoreCase))
+        {
+            return path + ".path must not name a solution or project file, which tools rewrite, so every such rewrite would count as an edit by hand.";
+        }
+
         return FindSourceError(file.Profile, file.Source, file.Path, path);
     }
 
