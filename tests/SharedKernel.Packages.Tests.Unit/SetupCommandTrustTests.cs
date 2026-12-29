@@ -10,6 +10,9 @@ public sealed class SetupCommandTrustTests
 {
     private const UnixFileMode Account = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
+    /// <summary>Gets whether the account is not root and <c>/bin</c> is a link, as on a Linux distribution with a merged <c>/usr</c>.</summary>
+    public static bool HasLinkedBin => PlatformProbes.IsUnprivilegedUnix && new DirectoryInfo("/bin").LinkTarget is not null;
+
     [UnixTheory]
     [InlineData(".tool/bin/tool", UnixFileMode.GroupWrite)]
     [InlineData(".tool/bin/tool", UnixFileMode.OtherWrite)]
@@ -182,6 +185,20 @@ public sealed class SetupCommandTrustTests
         // Assert
         exception.Message.ShouldContain("must belong to the running account", StringComparison.Ordinal);
         UnixTrustedProgram.Require("/usr/bin/env", homebrewPrefix: null);
+    }
+
+    [Fact(SkipType = typeof(SetupCommandTrustTests), SkipUnless = nameof(HasLinkedBin), Skip = "The test needs an account other than root and a host where /bin is a link.")]
+    public void A_link_of_root_in_the_homebrew_prefix_is_refused_although_its_target_is_outside()
+    {
+        // Arrange
+        const string directory = "/bin";
+        Action inPrefix = static () => UnixTrustedProgram.Require("/bin/env", directory);
+
+        // Act
+        var exception = inPrefix.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldBe("/bin must belong to the running account.");
     }
 
     [UnixTheory]
