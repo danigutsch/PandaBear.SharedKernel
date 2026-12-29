@@ -132,6 +132,93 @@ public sealed class RestoreOutputTests : IDisposable
         Path.Exists(Path.Join(parent, "restored")).ShouldBeFalse();
     }
 
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_target_below_the_root_of_the_source_is_refused(bool throughLink)
+    {
+        // Arrange
+        var data = Directory.CreateDirectory(Path.Join(Outside, "data"), Private).FullName;
+        var link = Path.Join(Outside, "link");
+        File.CreateSymbolicLink(link, data);
+        _scenario.SourceRoot = throughLink ? link : data;
+        _scenario.Snapshots = BackupScenario.Snapshot(BackupScenario.Now, _scenario.SourceRoot);
+        _scenario.RestoreTo(Path.Join(data, "restored"));
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[^1].ShouldBe(new BackupFinding("home", BackupVerdict.Refused, "The target is the root of the backup or below it."));
+        _scenario.Destinations.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(false, BackupVerdict.Passed)]
+    [InlineData(true, BackupVerdict.Refused)]
+    public async Task Only_kept_temporary_files_must_be_outside_the_root_of_the_source(bool keeps, BackupVerdict verdict)
+    {
+        // Arrange
+        _scenario.SourceRoot = _scenario.Temporary;
+        _scenario.Snapshots = BackupScenario.Snapshot(BackupScenario.Now, _scenario.SourceRoot);
+        _scenario.KeepFiles(keeps);
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[^1].Verdict.ShouldBe(verdict);
+        _scenario.Kept.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("/")]
+    [InlineData("/missing/example")]
+    public async Task A_root_that_leads_to_everything_or_nowhere_is_not_compared(string leadsTo)
+    {
+        // Arrange
+        var root = Path.Join(Outside, "root");
+        File.CreateSymbolicLink(root, leadsTo);
+        _scenario.SourceRoot = root;
+        _scenario.Snapshots = BackupScenario.Snapshot(BackupScenario.Now, root);
+        _scenario.RestoreTo(Path.Join(Outside, "restored"));
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[^1].Verdict.ShouldBe(BackupVerdict.Passed, findings[^1].Message);
+    }
+
+    [LinuxFact]
+    public async Task The_root_of_a_machine_of_the_fleet_is_not_a_directory_of_this_machine()
+    {
+        // Arrange
+        _scenario.DeclaredMachineRoot = Outside;
+        _scenario.MachineSnapshots = BackupScenario.Snapshot(BackupScenario.Now, Outside);
+        _scenario.RestoreTo(Path.Join(Outside, "restored"));
+
+        // Act
+        var findings = await _scenario.ProveMachine();
+
+        // Assert
+        findings[^1].Verdict.ShouldBe(BackupVerdict.Passed, findings[^1].Message);
+    }
+
+    [LinuxFact]
+    public void The_temporary_directory_is_created_below_the_directory_that_was_checked()
+    {
+        // Arrange
+        var link = Path.Join(Outside, "link");
+        File.CreateSymbolicLink(link, _scenario.Temporary);
+
+        // Act
+        using var destination = RestoreDestination.Create(new RestoreOutput(), link, _scenario.Home, _scenario.Root);
+
+        // Assert
+        Path.GetDirectoryName(destination.Path).ShouldBe(_scenario.Temporary);
+    }
+
     [LinuxFact]
     public void The_home_directory_itself_is_no_target()
     {

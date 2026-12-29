@@ -29,29 +29,46 @@ internal sealed class RestoreDestination : IDisposable
     /// <param name="temporary">The directory for temporary files.</param>
     /// <param name="home">The home directory, which must not hold the restored files, because the next backup would then contain them.</param>
     /// <param name="root">The repository root, which must not hold files that are kept.</param>
+    /// <param name="source">
+    /// The root of the backup on this machine, which must not hold files that are kept, because the next backup would then contain them, or
+    /// <see langword="null"/>. A root that does not exist or that is <c>/</c> is not compared.
+    /// </param>
     /// <exception cref="InvalidOperationException">The target or the directory for temporary files is not suitable.</exception>
     /// <exception cref="IOException">The target is not a private directory, or a directory above it does not exist.</exception>
-    public static RestoreDestination Create(RestoreOutput output, string temporary, string home, string root)
+    public static RestoreDestination Create(RestoreOutput output, string temporary, string home, string root, string? source = null)
     {
+        var (place, hint) = output.Target is null ? ("The directory for temporary files", " Set TMPDIR to a directory outside it.") : ("The target", string.Empty);
+        List<(string, string)> outside =
+        [
+            (home, $"{place} is the home directory or below it.{hint}"),
+            (root, $"{place} is the repository or below it.{hint}"),
+        ];
+        if (source is not null && FilePaths.ResolveLinks(source) is not "/" and var resolved && Directory.Exists(resolved))
+        {
+            outside.Add((resolved, $"{place} is the root of the backup or below it.{hint}"));
+        }
+
         if (output.Target is not null)
         {
-            return new RestoreDestination(CreateTarget(output.Target, home, root), isKept: true);
+            return new RestoreDestination(CreateTarget(output.Target, outside), isKept: true);
         }
 
-        RequireSafeParent(temporary, home);
+        // WHY: The directory is created below the path that was checked, so a link that changes afterwards leads nowhere else.
+        var parent = RequireSafeParent(temporary, home);
         if (output.KeepsTemporaryFiles)
         {
-            RequireSafeParent(temporary, [(root, "The directory for temporary files is below the repository. Set TMPDIR to a directory outside it.")]);
+            RequireSafeParent(parent, outside);
         }
 
-        return new RestoreDestination(PrivateDirectory.Create(System.IO.Path.Join(temporary, $"restore-proof-{Guid.NewGuid():N}")).FullName, output.KeepsTemporaryFiles);
+        return new RestoreDestination(PrivateDirectory.Create(System.IO.Path.Join(parent, $"restore-proof-{Guid.NewGuid():N}")).FullName, output.KeepsTemporaryFiles);
     }
 
     /// <summary>Checks that nobody else can replace a directory in <paramref name="parent"/>, and that it is not below the home directory.</summary>
     /// <param name="parent">The directory.</param>
     /// <param name="home">The home directory, or <see langword="null"/> when the parent can be below it.</param>
+    /// <returns>The path of the parent without links.</returns>
     /// <exception cref="InvalidOperationException">The directory is not suitable.</exception>
-    public static void RequireSafeParent(string parent, string? home) =>
+    public static string RequireSafeParent(string parent, string? home) =>
         RequireSafeParent(parent, home is null ? [] : [(home, "The directory for temporary files is below the home directory. Set TMPDIR to a directory outside it.")]);
 
     /// <summary>Checks that nobody else can replace a directory in <paramref name="parent"/>, and that it is neither one of some directories nor below one.</summary>
@@ -79,7 +96,7 @@ internal sealed class RestoreDestination : IDisposable
     }
 
     /// <summary>Creates or takes the target and checks it again afterwards.</summary>
-    private static string CreateTarget(string target, string home, string root)
+    private static string CreateTarget(string target, IReadOnlyList<(string Directory, string Problem)> outside)
     {
         var path = System.IO.Path.TrimEndingDirectorySeparator(target);
         if (!BackupRules.IsText(target, 4096)
@@ -90,7 +107,6 @@ internal sealed class RestoreDestination : IDisposable
             throw new InvalidOperationException("The target must be the absolute path of a directory, without . and .. segments.");
         }
 
-        (string, string)[] outside = [(home, "The target is the home directory or below it."), (root, "The target is the repository or below it.")];
         var created = PrivateDirectory.Create(System.IO.Path.Join(RequireSafeParent(directory, outside), System.IO.Path.GetFileName(path))).FullName;
 
         // WHY: The entry could exist already or have changed since the parent was checked, so what is there now decides.

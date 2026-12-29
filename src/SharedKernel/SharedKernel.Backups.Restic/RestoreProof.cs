@@ -80,6 +80,7 @@ internal static class RestoreProof
         var member = proof switch
         {
             { MemberOrigin: not null } => " and has an address of the declared origin at the declared member",
+            { MemberEquals: not null } => " and has the declared text at the declared member",
             { Member: not null } => " and has a value at the declared member",
             _ => string.Empty,
         };
@@ -93,6 +94,11 @@ internal static class RestoreProof
         if (await ReadExpected(root, proof.EqualsFile!, cancellationToken).ConfigureAwait(false) is not { } expected)
         {
             return new BackupFinding(proof.Path, BackupVerdict.Refused, $"{proof.EqualsFile} is not a readable file of at most 16 MiB that is reached without links.");
+        }
+
+        if (expected.Length == 0)
+        {
+            return new BackupFinding(proof.Path, BackupVerdict.Refused, $"{proof.EqualsFile} is empty, so the restored file is not compared.");
         }
 
         var content = await BoundedReader.ReadToEnd(stream, expected.Length, cancellationToken).ConfigureAwait(false);

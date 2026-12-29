@@ -128,7 +128,7 @@ SharedKernel.Backups.Restic.RestoreProofDeclaration
 SharedKernel.Backups.Restic.RestoreProofDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.RestoreProofDeclaration!
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Content.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Content.init -> void
-SharedKernel.Backups.Restic.RestoreProofDeclaration.Deconstruct(out string! Path, out string? Sha256, out string? SyncthingDevice, out string? Content, out string? EqualsFile, out string? Member, out string? MemberOrigin, out bool? EqualsFileRequired, out string? SyncthingKey, out string? Reader) -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.Deconstruct(out string! Path, out string? Sha256, out string? SyncthingDevice, out string? Content, out string? EqualsFile, out string? Member, out string? MemberOrigin, out bool? EqualsFileRequired, out string? SyncthingKey, out string? Reader, out string? MemberEquals) -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Equals(SharedKernel.Backups.Restic.RestoreProofDeclaration? other) -> bool
 SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFile.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFile.init -> void
@@ -136,13 +136,15 @@ SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFileRequired.get -> bo
 SharedKernel.Backups.Restic.RestoreProofDeclaration.EqualsFileRequired.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Member.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Member.init -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.MemberEquals.get -> string?
+SharedKernel.Backups.Restic.RestoreProofDeclaration.MemberEquals.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.MemberOrigin.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.MemberOrigin.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Path.get -> string!
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Path.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Reader.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Reader.init -> void
-SharedKernel.Backups.Restic.RestoreProofDeclaration.RestoreProofDeclaration(string! Path, string? Sha256 = null, string? SyncthingDevice = null, string? Content = null, string? EqualsFile = null, string? Member = null, string? MemberOrigin = null, bool? EqualsFileRequired = null, string? SyncthingKey = null, string? Reader = null) -> void
+SharedKernel.Backups.Restic.RestoreProofDeclaration.RestoreProofDeclaration(string! Path, string? Sha256 = null, string? SyncthingDevice = null, string? Content = null, string? EqualsFile = null, string? Member = null, string? MemberOrigin = null, bool? EqualsFileRequired = null, string? SyncthingKey = null, string? Reader = null, string? MemberEquals = null) -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Sha256.get -> string?
 SharedKernel.Backups.Restic.RestoreProofDeclaration.Sha256.init -> void
 SharedKernel.Backups.Restic.RestoreProofDeclaration.SyncthingDevice.get -> string?

@@ -57,6 +57,11 @@ internal static class RestoredMember
             return values.Any(found => Origin(found.Text) == origin) ? null : "The restored file has no address of the declared origin at the declared member.";
         }
 
+        if (proof.MemberEquals is { } expected)
+        {
+            return values.Any(found => found.Text == expected) ? null : "The restored file does not have the declared text at the declared member.";
+        }
+
         return values.Any(static found => found.IsPresent) ? null : "The restored file has no value at the declared member.";
     }
 }

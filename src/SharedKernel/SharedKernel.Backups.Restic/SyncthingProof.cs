@@ -35,15 +35,8 @@ internal static class SyncthingProof
             return Found(BackupVerdict.Passed, "The restored certificate belongs to the declared device.");
         }
 
-        if (!HasSupportedKey(certificate))
-        {
-            // WHY: .NET has no Ed25519, which Syncthing can use too. Such a key is neither right nor wrong here.
-            return Found(BackupVerdict.Refused, "The certificate has a key that is neither ECDSA nor RSA, so the private key cannot be checked.");
-        }
-
-        return KeyProblem(pem, directory, proof.SyncthingKey) is { } problem
-            ? Found(BackupVerdict.Failed, problem)
-            : Found(BackupVerdict.Passed, "The restored certificate and private key belong to the declared device.");
+        var (verdict, message) = CheckKey(certificate, pem, directory, proof.SyncthingKey);
+        return Found(verdict, message);
 
         BackupFinding Found(BackupVerdict verdict, string message) => new(proof.Path, verdict, message);
     }
@@ -74,32 +67,36 @@ internal static class SyncthingProof
         }
     }
 
-    /// <summary>Returns the problem of the private key, or <see langword="null"/> when it is that of the certificate.</summary>
-    private static string? KeyProblem(string pem, string directory, string file)
+    private static (BackupVerdict Verdict, string Message) CheckKey(X509Certificate2 certificate, string pem, string directory, string file)
     {
         try
         {
             var path = RepositoryPath.Parse(file).ResolveUnder(directory);
             if (!Path.Exists(path))
             {
-                return "The snapshot does not hold the private key.";
+                return (BackupVerdict.Failed, "The snapshot does not hold the private key.");
             }
 
             using var handle = LinuxRegularFile.OpenRead(path);
             if (UnixFileStatus.Read(handle).Mode is not (Read or (Read | UnixFileMode.UserWrite)))
             {
-                return "The restored private key must have mode 0400 or 0600.";
+                return (BackupVerdict.Failed, "The restored private key must have mode 0400 or 0600.");
             }
 
             return RandomAccess.GetLength(handle) switch
             {
-                0 or > MaxPemBytes => "The restored private key is empty or larger than 64 KiB.",
-                var length => IsKeyOf(pem, handle, (int)length) ? null : "The restored private key does not belong to the restored certificate.",
+                0 or > MaxPemBytes => (BackupVerdict.Failed, "The restored private key is empty or larger than 64 KiB."),
+
+                // WHY: .NET has no Ed25519, which Syncthing can use too. Such a key is neither right nor wrong here.
+                _ when !HasSupportedKey(certificate) =>
+                    (BackupVerdict.Refused, "The certificate has a key that is neither ECDSA nor RSA, so the private key cannot be checked."),
+                var length when IsKeyOf(pem, handle, (int)length) => (BackupVerdict.Passed, "The restored certificate and private key belong to the declared device."),
+                _ => (BackupVerdict.Failed, "The restored private key does not belong to the restored certificate."),
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
-            return "The restored private key is not a readable regular file that is reached without links.";
+            return (BackupVerdict.Failed, "The restored private key is not a readable regular file that is reached without links.");
         }
     }
 

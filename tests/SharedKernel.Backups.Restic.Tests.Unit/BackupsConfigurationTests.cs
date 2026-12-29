@@ -77,6 +77,12 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "../b" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "b*" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "a" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "memberEquals": "b" }] }] }""", "$.sources[0].proofs[0].memberEquals needs member")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberEquals": " " }] }] }""", "$.sources[0].proofs[0].memberEquals must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberEquals": "a\nb" }] }] }""", "$.sources[0].proofs[0].memberEquals must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberEquals": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }] }] }""", "$.sources[0].proofs[0].memberEquals must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberEquals": "b", "memberOrigin": "https://git.example.invalid" }] }] }""", "memberOrigin and memberEquals exclude each other")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "org.example.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "reader": "cat" }] }] }""", "$.sources[0].proofs[0].reader must")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.example", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
@@ -130,6 +136,7 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData(""" "equalsFile": "a", "equalsFileRequired": false """)]
     [InlineData(""" "syncthingDevice": "DEVICE", "syncthingKey": "key.pem" """)]
     [InlineData(""" "reader": "nuget-sources" """)]
+    [InlineData(""" "content": "xml", "member": "configuration/device/@id", "memberEquals": "DEVICE" """)]
     [InlineData(""" "reader": "flatpak-override" """)]
     public async Task The_expectations_of_a_proof_are_read(string expectation)
     {
@@ -142,6 +149,19 @@ public sealed class BackupsConfigurationTests : IDisposable
 
         // Assert
         configuration.Sources.ShouldHaveSingleItem().Proofs.ShouldNotBeNull().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task An_application_ID_can_be_as_long_as_the_name_of_its_copy_allows()
+    {
+        // Arrange
+        var path = "org.example." + new string('a', 205);
+
+        // Act
+        var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "sources": [{ {{Source}}, "proofs": [{ "path": "{{path}}", "reader": "flatpak-override" }] }] }""");
+
+        // Assert
+        configuration.Sources.ShouldHaveSingleItem().Proofs.ShouldNotBeNull().ShouldHaveSingleItem().Path.ShouldBe(path);
     }
 
     /// <inheritdoc />

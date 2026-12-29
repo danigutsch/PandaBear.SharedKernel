@@ -32,6 +32,7 @@ namespace SharedKernel.Backups.Restic;
 /// The application whose own read command must accept a copy of the file: <c>nuget-sources</c>, <c>zoxide</c>, or
 /// <c>flatpak-override</c>, or <see langword="null"/>.
 /// </param>
+/// <param name="MemberEquals">The text that one value of <paramref name="Member"/> must be exactly, or <see langword="null"/>.</param>
 public sealed record RestoreProofDeclaration(
     string Path,
     string? Sha256 = null,
@@ -42,8 +43,10 @@ public sealed record RestoreProofDeclaration(
     string? MemberOrigin = null,
     bool? EqualsFileRequired = null,
     string? SyncthingKey = null,
-    string? Reader = null)
+    string? Reader = null,
+    string? MemberEquals = null)
 {
+    private const int MaxTextLength = 1024;
     private const string Punctuation = ".-_/ ";
 
     /// <summary>Gets the first problem of the entry, or <see langword="null"/>.</summary>
@@ -60,6 +63,9 @@ public sealed record RestoreProofDeclaration(
         { MemberOrigin: not null, Member: null } => "memberOrigin needs member.",
         { MemberOrigin: { } origin } when RestoredMember.Origin(origin) is null =>
             "memberOrigin must be an https origin without user information, a path, a query, and a fragment.",
+        { MemberEquals: not null, Member: null } => "memberEquals needs member.",
+        { MemberEquals: not null, MemberOrigin: not null } => "memberOrigin and memberEquals exclude each other.",
+        { MemberEquals: { } text } when !BackupRules.IsText(text, MaxTextLength) => "memberEquals must be one line of visible text of at most 1024 characters.",
         { SyncthingKey: not null, SyncthingDevice: null } => "syncthingKey needs syncthingDevice.",
         { SyncthingKey: { } key } when !IsIncludePath(key) || key == Path => "syncthingKey must be another relative path of letters, digits, spaces, and .-_/ characters.",
         { EqualsFileRequired: not null, EqualsFile: null } => "equalsFileRequired needs equalsFile.",

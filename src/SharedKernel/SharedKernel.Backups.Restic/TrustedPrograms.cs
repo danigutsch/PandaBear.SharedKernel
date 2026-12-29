@@ -6,14 +6,20 @@ using SharedKernel.Processes;
 namespace SharedKernel.Backups.Restic;
 
 /// <summary>
-/// Finds the programs that read restored files. It never searches <c>PATH</c>: it looks only in <c>/usr/bin</c>, and for <c>dotnet</c> first at
-/// the host of the running runtime, and accepts only a program that no other account can replace.
+/// Finds the programs that read restored files. It never searches <c>PATH</c>: it looks in <c>/usr/bin</c>, for <c>dotnet</c> first at
+/// the host of the running runtime, and for <c>zoxide</c> also where one account installs it, and accepts only a program that no other account can
+/// replace.
 /// </summary>
+/// <param name="home">The home directory of the account.</param>
+/// <param name="system">The directory of the programs of the system.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class TrustedPrograms : IExecutableResolver
+internal sealed class TrustedPrograms(string home, string system = "/usr/bin") : IExecutableResolver
 {
     /// <summary>The program that reads the package sources of NuGet.</summary>
     public const string Dotnet = "dotnet";
+
+    /// <summary>The program that keeps the directories of zoxide.</summary>
+    public const string Zoxide = "zoxide";
 
     private const UnixFileMode Execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
     private const UnixFileMode WriteByOthers = UnixFileMode.GroupWrite | UnixFileMode.OtherWrite;
@@ -22,12 +28,14 @@ internal sealed class TrustedPrograms : IExecutableResolver
     public string? Find(string command)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(command);
-        var installed = "/usr/bin/" + command;
-
-        // WHY: The directory of the runtime is shared/<framework>/<version> below the directory of its host.
-        return command == Dotnet
-            ? FindDotnet([Path.GetFullPath("../../../" + command, RuntimeEnvironment.GetRuntimeDirectory()), installed])
-            : Find([installed]);
+        var installed = Path.Join(system, command);
+        return command switch
+        {
+            // WHY: The directory of the runtime is shared/<framework>/<version> below the directory of its host.
+            Dotnet => FindDotnet([Path.GetFullPath("../../../" + command, RuntimeEnvironment.GetRuntimeDirectory()), installed]),
+            Zoxide => Find([installed, Path.Join(home, ".cargo/bin", command), Path.Join(home, ".local/bin", command)]),
+            _ => Find([installed]),
+        };
     }
 
     /// <summary>Returns the first of some absolute paths that is a program that only root and the account can replace, with its links resolved.</summary>
@@ -39,6 +47,11 @@ internal sealed class TrustedPrograms : IExecutableResolver
 
     private static string? Resolve(string candidate)
     {
+        if (!Path.IsPathFullyQualified(candidate))
+        {
+            return null;
+        }
+
         try
         {
             var path = FilePaths.ResolveLinks(candidate);

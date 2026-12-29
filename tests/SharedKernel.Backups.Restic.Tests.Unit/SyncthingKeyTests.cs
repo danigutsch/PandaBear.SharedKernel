@@ -101,6 +101,26 @@ public sealed class SyncthingKeyTests : IDisposable
             "sync/cert.pem", BackupVerdict.Refused, "The certificate has a key that is neither ECDSA nor RSA, so the private key cannot be checked."));
     }
 
+    [LinuxTheory]
+    [InlineData(false, NotPrivate)]
+    [InlineData(true, "The snapshot does not hold the private key.")]
+    public async Task A_key_that_is_missing_or_open_fails_whatever_its_algorithm_is(bool isMissing, string message)
+    {
+        // Arrange
+        var certificate = TestCertificate.CreateEd25519();
+        _scenario.RestoreDevice(certificate, certificate.Key, UnixFileMode.UserRead | UnixFileMode.OtherRead);
+        if (isMissing)
+        {
+            _scenario.OnRestore = static destination => File.Delete(Path.Join(destination, "sync/key.pem"));
+        }
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].ShouldBe(new BackupFinding("sync/cert.pem", BackupVerdict.Failed, message));
+    }
+
     [LinuxFact]
     public async Task The_key_of_a_certificate_of_another_device_is_not_checked()
     {

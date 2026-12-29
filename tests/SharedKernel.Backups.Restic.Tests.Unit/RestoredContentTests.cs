@@ -177,6 +177,26 @@ public sealed class RestoredContentTests : IDisposable
         finding.Verdict.ShouldBe(matches ? BackupVerdict.Passed : BackupVerdict.Failed);
     }
 
+    [LinuxTheory]
+    [InlineData("xml", "<a><b id=\"other\"/><b id=\"AB-1\"/></a>", "a/b/@id", true)]
+    [InlineData("xml", "<a><b id=\"ab-1\"/></a>", "a/b/@id", false)]
+    [InlineData("xml", "<a><b id=\"AB-1 \"/></a>", "a/b/@id", false)]
+    [InlineData("xml", "<a><b id=\"AB-12\"/></a>", "a/b/@id", false)]
+    [InlineData("json", "{ \"a\": [\"AB-1\"] }", "a/*", true)]
+    [InlineData("json", "{ \"a\": [\"AB-1\"] }", "a", false)]
+    [InlineData("yaml", "a: AB-1\n", "a", true)]
+    [InlineData("yaml", "b: AB-1\n", "a", false)]
+    public async Task One_text_at_the_member_must_be_the_declared_one(string format, string content, string member, bool matches)
+    {
+        // Act
+        var finding = await _scenario.ProveContent(content, $$""" "content": "{{format}}", "member": "{{member}}", "memberEquals": "AB-1" """);
+
+        // Assert
+        finding.ShouldBe(matches
+            ? new BackupFinding("notes/kept.txt", BackupVerdict.Passed, $"The restored file is valid {format} and has the declared text at the declared member.")
+            : new BackupFinding("notes/kept.txt", BackupVerdict.Failed, "The restored file does not have the declared text at the declared member."));
+    }
+
     [LinuxFact]
     public async Task A_member_of_many_wildcards_is_found_in_a_large_file()
     {

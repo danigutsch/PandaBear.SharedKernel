@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 using SharedKernel.IO;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Backups.Restic;
 
@@ -24,17 +23,55 @@ internal sealed class ApplicationReader(BackupHost host, string root)
     public async Task<BackupFinding> Check(byte[] content, RestoreProofDeclaration proof, CancellationToken cancellationToken)
     {
         var reader = proof.Reader!;
-        var command = reader switch { ApplicationReaders.NuGetSources => TrustedPrograms.Dotnet, ApplicationReaders.Zoxide => "zoxide", _ => "flatpak" };
-        if ((host.ReaderPrograms ?? new TrustedPrograms()).Find(command) is not { } program)
+        var command = reader switch { ApplicationReaders.NuGetSources => TrustedPrograms.Dotnet, ApplicationReaders.Zoxide => TrustedPrograms.Zoxide, _ => "flatpak" };
+        if ((host.ReaderPrograms ?? new TrustedPrograms(host.Home)).Find(command) is not { } program)
         {
             return Found(BackupVerdict.Refused, $"The {reader} reader has no trusted {command} program on this machine.");
         }
 
+        string? created = null;
         try
         {
             // WHY: Some applications keep a cache or write their file again, so each gets a copy and a home directory of its own.
             using var home = RestoreDestination.Create(new RestoreOutput(), host.TemporaryDirectory, host.Home, root);
-            var startInfo = StartInfo(program, home.Path, reader, Path.GetFileName(proof.Path), content, cancellationToken);
+            created = home.Path;
+            return await Read(created).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (created is not null && (exception is IOException or UnauthorizedAccessException))
+        {
+            // WHY: Read handles its own failures, so this is the removal, and the copy that is left can hold secrets.
+            return Found(BackupVerdict.Refused, $"The private home {created} of the {reader} reader could not be removed. It can hold a copy of the restored file, so delete it.");
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return NoCopy();
+        }
+
+        async Task<BackupFinding> Read(string directory)
+        {
+            ProcessStartInfo startInfo;
+            try
+            {
+                startInfo = StartInfo(program, directory, reader, Path.GetFileName(proof.Path), content, cancellationToken);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return NoCopy();
+            }
+
+            return await Run(startInfo, proof, cancellationToken).ConfigureAwait(false);
+        }
+
+        BackupFinding NoCopy() => Found(BackupVerdict.Refused, $"The {reader} reader has no private directory for a copy of the restored file.");
+        BackupFinding Found(BackupVerdict verdict, string message) => new(proof.Path, verdict, message);
+    }
+
+    /// <summary>Runs the application and judges its output.</summary>
+    private async Task<BackupFinding> Run(ProcessStartInfo startInfo, RestoreProofDeclaration proof, CancellationToken cancellationToken)
+    {
+        var reader = proof.Reader!;
+        try
+        {
             using CancellationTokenSource limit = new(TimeLimit, host.Time);
             using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
             var output = await host.Runner.Run(startInfo, null, execution.Token).ConfigureAwait(false);
@@ -52,13 +89,9 @@ internal sealed class ApplicationReader(BackupHost host, string root)
         {
             return NoAnswer();
         }
-        catch (Exception exception) when (exception is TimeoutException or ProcessStartException or ProcessLimitException)
+        catch (Exception exception) when (exception is TimeoutException or InvalidOperationException or IOException)
         {
             return NoAnswer();
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
-        {
-            return Found(BackupVerdict.Refused, $"The {reader} reader has no private directory for a copy of the restored file.");
         }
 
         BackupFinding NoAnswer() => Found(BackupVerdict.Refused, $"The {reader} reader did not start, did not end in time, or wrote too much.");
@@ -90,9 +123,14 @@ internal sealed class ApplicationReader(BackupHost host, string root)
                 environment["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false";
                 environment["DOTNET_NOLOGO"] = "1";
 
+                // WHY: The first run of an SDK otherwise checks its workloads, which can download packages from the sources of a NuGet.Config.
+                environment["DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK"] = "true";
+
                 // WHY: dotnet takes the SDK from the first global.json at or above the working directory, and another account can write one to /tmp.
                 SecureFile.WriteAllBytes(Path.Join(home, "global.json"), "{}"u8, overwrite: false, cancellationToken);
-                copy = Path.Join(home, "NuGet.Config");
+
+                // WHY: Only the command itself reads the copy: NuGet looks for a NuGet.Config by itself in the working directory and above it.
+                copy = Path.Join(Directory.CreateDirectory(Path.Join(home, "settings")).FullName, "NuGet.Config");
                 arguments = ["nuget", "list", "source", "--configfile", copy, "--format", "Short"];
                 break;
             case ApplicationReaders.Zoxide:
@@ -128,7 +166,7 @@ internal sealed class ApplicationReader(BackupHost host, string root)
 
     private static bool ShowsPermission(string[] lines)
     {
-        // WHY: Flatpak prints groups that it does not know unchanged, so only a permission that it knows shows that it understood the file.
+        // WHY: Flatpak prints the file without checking the permissions in it, so this looks for the name of a known permission in what it prints.
         var section = string.Empty;
         foreach (var line in lines)
         {

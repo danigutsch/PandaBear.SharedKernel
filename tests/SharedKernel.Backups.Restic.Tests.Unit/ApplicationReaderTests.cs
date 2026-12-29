@@ -45,12 +45,22 @@ public sealed class ApplicationReaderTests : IDisposable
     }
 
     [LinuxTheory]
-    [InlineData("nuget-sources", "dotnet", "NuGet.Config")]
-    [InlineData("zoxide", "zoxide", "db.zo")]
-    [InlineData("flatpak-override", "flatpak", ".local/share/flatpak/overrides/org.example.App")]
-    public async Task The_application_reads_a_copy_in_a_private_home_with_a_cleared_environment(string reader, string program, string copy)
+    [InlineData(
+        "nuget-sources",
+        "dotnet",
+        "settings/NuGet.Config",
+        "nuget list source --configfile HOME/settings/NuGet.Config --format Short",
+        "DOTNET_CLI_HOME=HOME DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_CLI_UI_LANGUAGE=en-US DOTNET_GENERATE_ASPNET_CERTIFICATE=false DOTNET_NOLOGO=1 DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK=true")]
+    [InlineData("zoxide", "zoxide", "db.zo", "query --all --list", "_ZO_DATA_DIR=HOME")]
+    [InlineData("flatpak-override", "flatpak", ".local/share/flatpak/overrides/org.example.App", "override --user --show org.example.App", "")]
+    public async Task The_application_reads_a_copy_in_a_private_home_with_only_its_own_variables(
+        string reader, string program, string copy, string arguments, string variables)
     {
         // Arrange
+        const string Common = "DBUS_SESSION_BUS_ADDRESS=unix:path=HOME/no-session-bus DBUS_SYSTEM_BUS_ADDRESS=unix:path=HOME/no-system-bus HOME=HOME LC_ALL=C "
+            + "PATH=/usr/bin:/bin TMPDIR=HOME XDG_DATA_HOME=HOME/.local/share XDG_RUNTIME_DIR=HOME ";
+        ArgumentNullException.ThrowIfNull(arguments);
+        ArgumentNullException.ThrowIfNull(variables);
         _scenario.DeclareReader(Settings, reader);
         var content = string.Empty;
         UnixFileMode? mode = null;
@@ -66,14 +76,94 @@ public sealed class ApplicationReaderTests : IDisposable
 
         // Assert
         var run = _scenario.ReaderRuns.ShouldHaveSingleItem();
+        var home = run.StartInfo.WorkingDirectory;
         run.FileName.ShouldBe("/readers/" + program);
+        run.Arguments.Select(argument => argument.Replace(home, "HOME", StringComparison.Ordinal)).ShouldBe(arguments.Split(' '));
+        run.StartInfo.Environment.Select(variable => $"{variable.Key}={variable.Value!.Replace(home, "HOME", StringComparison.Ordinal)}").Order(StringComparer.Ordinal)
+            .ShouldBe((Common + variables).Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
         content.ShouldBe("the settings");
         mode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        run.StartInfo.WorkingDirectory.ShouldNotBe(_scenario.Destinations[0]);
-        Path.Exists(run.StartInfo.WorkingDirectory).ShouldBeFalse();
-        run.StartInfo.Environment["HOME"].ShouldBe(run.StartInfo.WorkingDirectory);
-        run.StartInfo.Environment["PATH"].ShouldBe("/usr/bin:/bin");
-        run.StartInfo.Environment.Keys.Any(static name => name.StartsWith("RESTIC", StringComparison.Ordinal) || name == "USER").ShouldBeFalse();
+        home.ShouldNotBe(_scenario.Destinations[0]);
+        Path.Exists(home).ShouldBeFalse();
+    }
+
+    [LinuxTheory]
+    [InlineData(59, BackupVerdict.Passed)]
+    [InlineData(60, BackupVerdict.Refused)]
+    public async Task An_application_has_one_minute(int seconds, BackupVerdict verdict)
+    {
+        // Arrange
+        ManualTimeProvider clock = new(BackupScenario.Now);
+        _scenario.Time = clock;
+        _scenario.DeclareReader(Settings, "zoxide");
+        _scenario.OnRead = _ =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(seconds));
+            _scenario.RunToken.ThrowIfCancellationRequested();
+            return new ProcessOutput(0, "/home/example/notes\n");
+        };
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].Verdict.ShouldBe(verdict);
+    }
+
+    [LinuxFact]
+    public async Task A_copy_that_is_not_removed_is_reported_with_its_directory()
+    {
+        // Arrange
+        _scenario.DeclareReader(Settings, "zoxide");
+        _scenario.OnRead = static run =>
+        {
+            Directory.Move(run.StartInfo.WorkingDirectory, run.StartInfo.WorkingDirectory + ".moved");
+            Directory.CreateDirectory(run.StartInfo.WorkingDirectory);
+            return new ProcessOutput(0, "/home/example/notes\n");
+        };
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        var home = _scenario.ReaderRuns.ShouldHaveSingleItem().StartInfo.WorkingDirectory;
+        findings[1].ShouldBe(new BackupFinding(
+            Settings, BackupVerdict.Refused, $"The private home {home} of the zoxide reader could not be removed. It can hold a copy of the restored file, so delete it."));
+    }
+
+    [LinuxTheory]
+    [InlineData("zoxide", ".cargo/bin", true)]
+    [InlineData("zoxide", ".local/bin", true)]
+    [InlineData("zoxide", "bin", false)]
+    [InlineData("flatpak", ".local/bin", false)]
+    public void Only_zoxide_is_also_looked_up_in_the_home_directory(string command, string directory, bool isFound)
+    {
+        // Arrange
+        _scenario.WriteHome($"{directory}/{command}", "program");
+        File.SetUnixFileMode(Path.Join(_scenario.Home, directory, command), UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        TrustedPrograms programs = new(_scenario.Home, Path.Join(_scenario.Root, "system"));
+
+        // Act
+        var program = programs.Find(command);
+
+        // Assert
+        program.ShouldBe(isFound ? Path.Join(_scenario.Home, directory, command) : null);
+    }
+
+    [LinuxFact]
+    public void The_program_of_the_system_comes_first()
+    {
+        // Arrange
+        _scenario.WriteHome(".cargo/bin/zoxide", "program");
+        _scenario.WriteRepository("system/zoxide", "program");
+        File.SetUnixFileMode(Path.Join(_scenario.Home, ".cargo/bin/zoxide"), UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        File.SetUnixFileMode(Path.Join(_scenario.Root, "system/zoxide"), UnixFileMode.UserRead | UnixFileMode.UserExecute);
+
+        // Act
+        var program = new TrustedPrograms(_scenario.Home, Path.Join(_scenario.Root, "system")).Find("zoxide");
+
+        // Assert
+        program.ShouldBe(Path.Join(_scenario.Root, "system/zoxide"));
     }
 
     [LinuxFact]

@@ -42,7 +42,11 @@ internal sealed class BackupScenario : IDisposable
         Home = Directory.CreateDirectory(Path.Join(root, "home")).FullName;
         Root = Directory.CreateDirectory(Path.Join(root, "repository")).FullName;
         Temporary = Directory.CreateDirectory(Path.Join(root, "temporary")).FullName;
-        Runner = ScriptedProcessRunner.Answering(Answer);
+        Runner = new ScriptedProcessRunner((_, _, token) =>
+        {
+            RunToken = token;
+            return Task.FromResult(Answer(Runner!.Runs[^1]));
+        });
         Sops = new FakeSopsTool(_ => DecryptionFails ? Result.Invalid<SecretBytes>("no identity fits", "identity", "no identity fits") : Result.Ok(SecretBytes.CopyOf(Encoding.UTF8.GetBytes(InventoryJson))));
         WriteHome("bin/restic", Program);
         File.SetUnixFileMode(Path.Join(Home, "bin/restic"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -127,6 +131,18 @@ internal sealed class BackupScenario : IDisposable
     /// <summary>Gets or sets what a program that reads restored files answers.</summary>
     public Func<RecordedProcessRun, ProcessOutput> OnRead { get; set; } = static _ => new ProcessOutput(0, string.Empty);
 
+    /// <summary>Gets the token of the latest run.</summary>
+    public CancellationToken RunToken { get; private set; }
+
+    /// <summary>Gets or sets the clock.</summary>
+    public TimeProvider Time { get; set; } = new FixedTimeProvider(Now);
+
+    /// <summary>Gets or sets the declared root of the source.</summary>
+    public string SourceRoot { get; set; } = "~";
+
+    /// <summary>Gets or sets the declared root of the machine of the fleet, as JSON text.</summary>
+    public string DeclaredMachineRoot { get; set; } = @"C:\\Users\\example";
+
     /// <summary>Gets the runs of the programs that read restored files.</summary>
     public IReadOnlyList<RecordedProcessRun> ReaderRuns => [.. Runner.Runs.Where(IsReader)];
 
@@ -208,14 +224,14 @@ internal sealed class BackupScenario : IDisposable
         WriteRepository(BackupsConfiguration.RelativePath, $$"""
             { "version": 1, "maxAgeDays": {{MaxAge}},
               "restic": { "path": "~/bin/restic", "sha256": "{{Digest}}"{{authority}} },
-              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~", "proofs": [{{Proofs}}] }],
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "proofs": [{{Proofs}}] }],
               "fleet": { "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt",
                 "vault": { "program": "/usr/bin/vault", "accountPasswordField": "login", "repositoryPasswordField": "key" },
-                "proofs": [{ "machine": "desktop", "root": "C:\\Users\\example", "proofs": [{{(Proofs.Length == 0 ? """{ "path": "notes/kept.txt" }""" : Proofs)}}] },
+                "proofs": [{ "machine": "desktop", "root": "{{DeclaredMachineRoot}}", "proofs": [{{(Proofs.Length == 0 ? """{ "path": "notes/kept.txt" }""" : Proofs)}}] },
                            { "machine": "spare", "root": "/home/example", "proofs": [{ "path": "notes/kept.txt" }] }] } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, TestContext.Current.CancellationToken);
-        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, TemporaryDirectory = Temporary, Runner = Runner, Sops = () => Sops, RuntimeDirectory = RuntimeDirectory, ReaderPrograms = ReaderPrograms, Time = new FixedTimeProvider(Now) });
+        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, TemporaryDirectory = Temporary, Runner = Runner, Sops = () => Sops, RuntimeDirectory = RuntimeDirectory, ReaderPrograms = ReaderPrograms, Time = Time });
     }
 
     /// <summary>Checks the one declared source.</summary>

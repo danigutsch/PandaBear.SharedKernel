@@ -55,7 +55,9 @@ before the restore starts, and the directory stays also when the restore or a ch
 | `--target DIR` | `DIR`, an absolute path. It is created with mode 0700, or it is an empty directory of the account with that mode and not a link. The directory above it must exist. |
 | `--keep` | The directory for temporary files that is removed otherwise. It is refused together with `--target`, which always keeps the files. |
 
-A directory that keeps files must be outside the home directory and the repository, also when it is reached through a link, and no other account may be able to replace it.
+A directory that keeps files must be outside the home directory, the repository, and the `root` of the source, also when it is reached through a link, because the next backup would
+contain it otherwise. No other account may be able to replace it. Two roots are not compared: that of a machine of the fleet, which is a directory of another machine, and one that is a
+link to `/`, which no directory is outside of. In the second case the next backup contains the directory, unless an exclude leaves it out or you delete it first.
 **It holds the restored files in plain text, also passwords and private keys. Delete it when you are done; the tool never does.**
 
 | Exit code | Meaning |
@@ -91,6 +93,13 @@ the section that it needs is missing.
         { "path": "notes/fixed.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" },
         { "path": "notes/index.json", "content": "json", "member": "*" },
         { "path": "notes/logins.yaml", "content": "yaml", "member": "logins/*/url", "memberOrigin": "https://git.example.invalid" },
+        { "path": "notes/sync/cert.pem", "syncthingDevice": "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", "syncthingKey": "notes/sync/key.pem" },
+        {
+          "path": "notes/sync/config.xml",
+          "content": "xml",
+          "member": "configuration/device/@id",
+          "memberEquals": "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA"
+        },
         { "path": "notes/template.txt", "equalsFile": "config/template.txt", "equalsFileRequired": false },
         { "path": "notes/NuGet.Config", "reader": "nuget-sources" }
       ]
@@ -137,7 +146,8 @@ the section that it needs is missing.
 | `proofs[].content` | Instead of a digest: the format whose syntax the restored file must have, `json`, `jsonc` (comments and trailing commas are allowed), `xml`, or `yaml`. The file has at most 16 MiB. JSON is UTF-8 and at most 64 levels deep. XML is at most 256 levels deep and has no document type definition. See [YAML](#yaml) for its limits. |
 | `proofs[].member` | Only with `content`: a [member](#members) that must have a value. |
 | `proofs[].memberOrigin` | Only with `member`: an HTTPS origin such as `https://git.example.invalid`. One text at the member must be an address with this origin and nothing else but a `/` at the end. |
-| `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. |
+| `proofs[].memberEquals` | Only with `member`, and not with `memberOrigin`: a line of at most 1024 characters that one text at the member must equal exactly. It stands in the configuration in plain text, so never use a secret. |
+| `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. An empty one is refused with exit code 2. |
 | `proofs[].equalsFileRequired` | Only with `equalsFile`: `false` reports a difference and lets the proof pass. `true` without a value. |
 | `proofs[].reader` | Instead of a digest: the [application](#application-readers) that must read a copy of the restored file. |
 | `fleet.inventory` | The encrypted inventory, see below. |
@@ -164,7 +174,7 @@ an attribute, a child element, or a text that is not blank.
 | `member` | Passes when |
 | --- | --- |
 | `*` | a JSON or YAML file has a member with a value |
-| `configuration/device/@id` | the configuration of Syncthing has a device with an ID |
+| `configuration/device/@id` | the configuration of Syncthing has a device with an ID. With `memberEquals`, as in the example, that device is in it. |
 | `logins/*/url` | a login of a list has an address |
 
 ### YAML
@@ -179,11 +189,14 @@ what is wrong. `not valid YAML of the supported subset` can therefore also be re
 | --- | --- | --- |
 | `nuget-sources` | `dotnet` with an SDK | lists a package source of the `NuGet.Config` |
 | `zoxide` | `zoxide` | lists a directory of the `db.zo` |
-| `flatpak-override` | `flatpak` | shows a permission that it knows. The last segment of `path` must be the application ID, such as `org.example.App`. |
+| `flatpak-override` | `flatpak` | prints the name of a known permission. The last segment of `path` must be the application ID, such as `org.example.App`, of at most 217 characters. |
 
 Settings choose only one of these names, never a program or an argument. The program gets a copy of the file in a new private home directory, a cleared environment, and at most one minute.
-It is taken only from `/usr/bin`, and `dotnet` first from the host that runs the tool, never from `PATH`. Every directory above it and the file itself must be such that only root and the
-account can change them. A program that is missing, does not start, or does not end in time is refused with exit code 2. A file that the program does not read fails.
+Flatpak prints the file without checking the permissions in it, so this proof does not show that their values are valid.
+
+The program is taken from `/usr/bin`, never from `PATH`. `dotnet` is first taken from the host that runs the tool, and `zoxide` that is not in `/usr/bin` from `.cargo/bin` or `.local/bin`
+of the home directory. Every directory above it and the file itself must be such that only root and the account can change
+them. A program that is missing, does not start, or does not end in time is refused with exit code 2. A file that the program does not read fails.
 
 ### Catalog
 

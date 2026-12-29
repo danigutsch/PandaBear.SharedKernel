@@ -75,7 +75,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
             return [finding];
         }
 
-        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root);
+        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root, target.IsLocal ? target.Root : null);
         if (destination.IsKept && restoreOutput.OnKept is { } report)
         {
             // WHY: The path must be known also when the restore fails or the process is stopped.

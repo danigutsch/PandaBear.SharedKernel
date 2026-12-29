@@ -10,14 +10,15 @@ internal static class ApplicationReaders
     /// <summary>The reader of the permissions of a Flatpak application, whose ID is the name of the file.</summary>
     public const string FlatpakOverride = "flatpak-override";
 
-    private const int MaxApplicationIdLength = 255;
+    /// <summary>The longest name of 255 bytes less the 38 that <see cref="IO.SecureFile"/> adds to it while it writes the copy.</summary>
+    private const int MaxApplicationIdLength = 217;
 
     /// <summary>Reports whether a value is the name of a reader.</summary>
     public static bool IsName(string name) => name is NuGetSources or Zoxide or FlatpakOverride;
 
     /// <summary>
     /// Reports whether the last segment of a path is an application ID: at least three identifiers with dots between them, of which the last can
-    /// hold <c>-</c> too.
+    /// hold <c>-</c> too, and at most 217 characters.
     /// </summary>
     public static bool IsApplicationId(string path)
     {

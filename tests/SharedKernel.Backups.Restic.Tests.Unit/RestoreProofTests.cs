@@ -226,18 +226,21 @@ public sealed class RestoreProofTests : IDisposable
         findings[1].ShouldBe(new BackupFinding("notes/kept.txt", BackupVerdict.Passed, message));
     }
 
-    [LinuxFact]
-    public async Task An_empty_file_of_the_repository_is_not_equal_to_a_restored_file()
+    [LinuxTheory]
+    [InlineData("")]
+    [InlineData(""", "equalsFileRequired": true""")]
+    [InlineData(""", "equalsFileRequired": false""")]
+    public async Task An_empty_file_of_the_repository_cannot_be_compared(string required)
     {
         // Arrange
         _scenario.WriteRepository("config/kept.txt", string.Empty);
-        _scenario.Proofs = """{ "path": "notes/kept.txt", "equalsFile": "config/kept.txt" }""";
+        _scenario.Proofs = $$"""{ "path": "notes/kept.txt", "equalsFile": "config/kept.txt"{{required}} }""";
 
         // Act
         var findings = await _scenario.ProveSource();
 
         // Assert
-        findings[1].Verdict.ShouldBe(BackupVerdict.Failed);
+        findings[1].ShouldBe(new BackupFinding("notes/kept.txt", BackupVerdict.Refused, "config/kept.txt is empty, so the restored file is not compared."));
     }
 
     [LinuxTheory]
