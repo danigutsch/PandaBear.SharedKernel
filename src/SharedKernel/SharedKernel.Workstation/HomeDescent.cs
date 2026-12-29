@@ -6,7 +6,7 @@ namespace SharedKernel.Workstation;
 /// <param name="Home">The home directory.</param>
 /// <param name="Target">The entry.</param>
 /// <param name="AllowsGroupWrite">
-/// Whether the group may write to the directories on the way, as with a umask of 002. Files that decide who can log in or which server is
+/// Whether the group may write to the directories on the way even when it has other members. Files that decide who can log in or which server is
 /// trusted do not allow it.
 /// </param>
 internal sealed record HomeDescent(string Home, RepositoryPath Target, bool AllowsGroupWrite)
@@ -34,7 +34,7 @@ internal sealed record HomeDescent(string Home, RepositoryPath Target, bool Allo
         if (!OperatingSystem.IsWindows())
         {
             var refused = AllowsGroupWrite ? UnixFileMode.OtherWrite : HomeFileModes.WritableByOthers;
-            if (!directory.IsOwnedByCurrentUser || (directory.Mode & refused) != 0)
+            if (!directory.IsOwnedByCurrentUser || (directory.SharedMode & refused) != 0)
             {
                 throw new InvalidOperationException($"The directory {name} must belong to the account that runs the command, and no other account may write to it.");
             }

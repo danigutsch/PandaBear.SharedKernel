@@ -94,12 +94,12 @@ public sealed class SshClientStepTests
     }
 
     [UnixFact]
-    public async Task A_group_that_can_write_to_the_directory_blocks_the_step()
+    public async Task Others_that_can_write_to_the_directory_block_the_step()
     {
         // Arrange
         using HomeScenario home = new();
         home.WithInstalled(Config, string.Empty);
-        File.SetUnixFileMode(home.PathOf(".ssh"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(home.PathOf(".ssh"), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
 
         // Act
         var observation = await StepRun.Plan(new SshClientStep(Declaration, [TrialSshHost.Create()], home.Home));

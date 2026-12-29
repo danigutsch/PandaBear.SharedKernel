@@ -528,7 +528,7 @@ public sealed class LanRouteStepTests
                 File.SetUnixFileMode(host.PrefixFile, HomeFileModes.OwnerOnly | UnixFileMode.OtherRead);
                 break;
             default:
-                File.SetUnixFileMode(Path.GetDirectoryName(host.PrefixFile)!, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+                File.SetUnixFileMode(Path.GetDirectoryName(host.PrefixFile)!, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
                 break;
         }
 

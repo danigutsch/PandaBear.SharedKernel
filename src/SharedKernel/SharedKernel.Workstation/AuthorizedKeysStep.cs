@@ -54,7 +54,7 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         LinuxHeldDirectory ssh, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken cancellationToken)
     {
         var file = await read(ssh.PathOf(AuthorizedKeysText.FileName), cancellationToken).ConfigureAwait(false);
-        return file?.Mode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0
+        return file?.SharedMode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0
             ? throw new InvalidOperationException($"Other accounts can write to .ssh/{AuthorizedKeysText.FileName}. Check its entries, and limit it to its owner first.")
             : file;
     }

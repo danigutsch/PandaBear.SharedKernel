@@ -150,7 +150,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
             return;
         }
 
-        if ((File.GetUnixFileMode(_directory) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
+        if ((UnixFileStatus.ReadPath(FilePaths.ResolveLinks(_directory)).SharedMode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
         {
             throw new InvalidOperationException("The group or others can write to the directory of the private key, so they could replace it. Use a directory of your own.");
         }

@@ -139,8 +139,8 @@ public sealed class AuthorizedKeysStepTests
     [InlineData("link")]
     [InlineData("hard-link")]
     [InlineData("directory")]
-    [InlineData("group-writable-file")]
-    [InlineData("group-writable-directory")]
+    [InlineData("others-writable-file")]
+    [InlineData("others-writable-directory")]
     [InlineData("linked-directory")]
     public async Task A_file_that_another_account_or_name_could_change_is_refused(string problem)
     {
@@ -150,7 +150,7 @@ public sealed class AuthorizedKeysStepTests
         scenario.WithInstalled(Entry(1));
         var active = scenario.Home.PathOf(Active);
         var directory = scenario.Home.PathOf(".ssh");
-        if (problem is not ("group-writable-file" or "group-writable-directory"))
+        if (problem is not ("others-writable-file" or "others-writable-directory"))
         {
             File.Delete(active);
         }
@@ -166,11 +166,11 @@ public sealed class AuthorizedKeysStepTests
             case "directory":
                 Directory.CreateDirectory(active);
                 break;
-            case "group-writable-file":
-                File.SetUnixFileMode(active, HomeFileModes.OwnerOnly | UnixFileMode.GroupWrite);
+            case "others-writable-file":
+                File.SetUnixFileMode(active, HomeFileModes.OwnerOnly | UnixFileMode.OtherWrite);
                 break;
-            case "group-writable-directory":
-                File.SetUnixFileMode(directory, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+            case "others-writable-directory":
+                File.SetUnixFileMode(directory, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
                 break;
             default:
                 Directory.Delete(directory);

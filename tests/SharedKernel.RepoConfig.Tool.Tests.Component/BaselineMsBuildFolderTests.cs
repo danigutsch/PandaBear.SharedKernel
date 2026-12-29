@@ -54,7 +54,7 @@ public sealed class BaselineMsBuildFolderTests
     }
 
     [Fact]
-    public async Task MSBuild_evaluates_a_project_when_the_folder_and_the_file_above_do_not_exist()
+    public async Task MSBuild_evaluates_a_project_with_entry_files_at_the_root_and_without_the_folder()
     {
         // Arrange
         using var workspace = CreateWorkspace(
@@ -64,8 +64,14 @@ public sealed class BaselineMsBuildFolderTests
 
         // Act
         var properties = await EvaluateProperties(workspace, "App/App.csproj", "Own");
+        workspace.WriteFile("msbuild/notes.txt", "not imported\n");
+        var verification = await Run(workspace, "verify");
 
         // Assert
+        verification.Error.ShouldBe(
+            "Repository baseline verification failed:\n"
+            + "- msbuild/notes.txt: is not imported; the entry files import only the .props and .targets files directly in msbuild.\n",
+            "The folder beside an entry file at the root is checked too.");
         workspace.ReadFile("Directory.Build.props").ShouldContain("msbuild/*.props", StringComparison.Ordinal, "The entry file is written.");
         properties["Own"].ShouldBe("yes");
     }

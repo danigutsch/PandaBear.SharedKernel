@@ -25,7 +25,7 @@ public sealed class UntrustedRepositoryTests
     {
         // Arrange
         using SourceRepository repository = new();
-        repository.AllowGroup(place);
+        repository.AllowOthers(place);
 
         // Act
         var (exitCode, output, error) = await repository.Run(command);
@@ -43,7 +43,7 @@ public sealed class UntrustedRepositoryTests
     {
         // Arrange
         using SourceRepository repository = new();
-        repository.AllowGroup(place);
+        repository.AllowOthers(place);
 
         // Act
         var (exitCode, output, error) = await repository.Run(command);
@@ -81,7 +81,7 @@ public sealed class UntrustedRepositoryTests
     {
         // Arrange
         using SourceRepository repository = new();
-        repository.AllowGroup(Settings);
+        repository.AllowOthers(Settings);
         PackageReviewTerminal terminal = new(static () => true, static (_, _) => throw new InvalidOperationException("No review must open."));
 
         // Act

@@ -115,6 +115,7 @@ SharedKernel.IO.UnixFileStatus.IsOwnerOnly.get -> bool
 SharedKernel.IO.UnixFileStatus.LinkCount.get -> ulong
 SharedKernel.IO.UnixFileStatus.Mode.get -> System.IO.UnixFileMode
 SharedKernel.IO.UnixFileStatus.Owner.get -> uint
+SharedKernel.IO.UnixFileStatus.SharedMode.get -> System.IO.UnixFileMode
 SharedKernel.IO.UnixFileStatus.Type.get -> SharedKernel.IO.UnixFileType
 static SharedKernel.IO.UnixFileStatus.Read(Microsoft.Win32.SafeHandles.SafeFileHandle! handle) -> SharedKernel.IO.UnixFileStatus!
 static SharedKernel.IO.UnixFileStatus.ReadPath(string! path) -> SharedKernel.IO.UnixFileStatus!

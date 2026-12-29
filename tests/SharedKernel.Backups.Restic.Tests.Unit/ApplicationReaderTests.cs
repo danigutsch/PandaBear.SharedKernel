@@ -345,7 +345,7 @@ public sealed class ApplicationReaderTests : IDisposable
     {
         // Arrange
         _scenario.WriteHome("safe/zoxide", "program");
-        File.SetUnixFileMode(Path.Join(_scenario.Home, "safe/zoxide"), UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(_scenario.Home, "safe/zoxide"), UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var program = TrustedPrograms.Find([Path.Join(_scenario.Home, "safe/zoxide")]);

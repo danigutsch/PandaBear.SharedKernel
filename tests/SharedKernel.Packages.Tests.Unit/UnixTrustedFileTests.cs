@@ -25,10 +25,9 @@ public sealed class UnixTrustedFileTests
     }
 
     [LinuxTheory]
-    [InlineData("", UnixFileMode.GroupWrite, "the root of the repository")]
+    [InlineData("", UnixFileMode.OtherWrite, "the root of the repository")]
     [InlineData("one", UnixFileMode.OtherWrite, "one")]
-    [InlineData("one/two", UnixFileMode.GroupWrite, "one/two")]
-    [InlineData(Name, UnixFileMode.GroupWrite, Name)]
+    [InlineData("one/two", UnixFileMode.OtherWrite, "one/two")]
     [InlineData(Name, UnixFileMode.OtherWrite, Name)]
     public async Task A_path_that_another_account_can_change_is_refused(string path, UnixFileMode mode, string name)
     {
@@ -49,7 +48,7 @@ public sealed class UnixTrustedFileTests
     {
         // Arrange
         using UnixTrustedFileScenario scenario = new();
-        scenario.Allow(string.Empty, UnixFileMode.GroupWrite);
+        scenario.Allow(string.Empty, UnixFileMode.OtherWrite);
         Func<Task> read = async () =>
             _ = await UnixTrustedFile.Read(scenario.PathOf("one"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken);
 

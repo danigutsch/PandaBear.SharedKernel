@@ -125,7 +125,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     {
         // Arrange
         File.SetUnixFileMode(
-            Path.Join(_host.Harness.Root, SecretsConfigurationFile.RelativePath), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupWrite);
+            Path.Join(_host.Harness.Root, SecretsConfigurationFile.RelativePath), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
         string[] identity = mode == "apply" ? _documents.Identity : [];
 
         // Act
@@ -148,7 +148,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     {
         // Arrange
         var changed = Path.Join(_host.Harness.Root, path);
-        File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.OtherWrite);
         string[] identity = mode == "apply" ? _documents.Identity : [];
 
         // Act
@@ -447,7 +447,7 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
     {
         // Arrange
         var file = Path.Join(_host.Harness.Root, EncryptedDocuments.Hosts);
-        _documents.Decrypting = () => File.SetUnixFileMode(file, File.GetUnixFileMode(file) | UnixFileMode.GroupWrite);
+        _documents.Decrypting = () => File.SetUnixFileMode(file, File.GetUnixFileMode(file) | UnixFileMode.OtherWrite);
 
         // Act
         var run = await _host.Apply([Device, Desk, .. _documents.Identity]);

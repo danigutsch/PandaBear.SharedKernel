@@ -244,8 +244,7 @@ The settings, the apt key files, and a Nix archive of the repository decide what
 every directory from `/` down to it, must belong to the running account or root and must not be writable by the group or others. Above the root
 of the repository a sticky directory, such as `/tmp`, is accepted when the running account owns the root. `PackagesConfiguration.Read` and
 `PackageConfigurationEdit.Open` throw `InvalidOperationException` for the settings. `PackageSetup.Plan` and `Apply` do so for the other files,
-before they start a program, and each step reads its file under the rule again. A checkout made with a umask of 002 is refused: run
-`chmod g-w` on the named file or directory, and use a umask of 022.
+before they start a program, and each step reads its file under the rule again. A checkout made with a umask of 002 is accepted when its group holds only your account, as on Ubuntu, and no access list gives another account a right. A group with other members is refused.
 
 The path of the root must not lead through a symbolic link. Resolve it once, for example with `FilePaths.ResolveLinks` of
 `PandaBear.SharedKernel.IO`, and pass the result to `PackagesConfiguration.Read` or `PackageConfigurationEdit.Open` and to `PackageSetupHost`, so

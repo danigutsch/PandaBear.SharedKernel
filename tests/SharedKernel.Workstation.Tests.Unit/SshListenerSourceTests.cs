@@ -10,10 +10,8 @@ public sealed class SshListenerSourceTests
     private static readonly string Entry = $"ssh-ed25519 {SshKeys.Ed25519(1)} example\n";
 
     [LinuxTheory]
-    [InlineData("", UnixFileMode.GroupWrite)]
     [InlineData("", UnixFileMode.OtherWrite)]
-    [InlineData("ssh", UnixFileMode.GroupWrite)]
-    [InlineData("ssh/hardening.conf", UnixFileMode.GroupWrite)]
+    [InlineData("ssh", UnixFileMode.OtherWrite)]
     [InlineData("ssh/hardening.conf", UnixFileMode.OtherWrite)]
     public async Task Settings_that_another_account_can_change_are_not_installed(string path, UnixFileMode added)
     {
