@@ -83,6 +83,24 @@ public sealed class BaselineXmlMarkerTests
     }
 
     [Fact]
+    public async Task Apply_puts_the_marker_first_when_the_XML_declaration_of_the_source_does_not_end()
+    {
+        // Arrange
+        const string path = "build/Broken.props";
+        using var workspace = CreateWorkspaceWithOneSourcedFile(path, "<?xml version=\"1.0\"\n" + Project);
+
+        // Act
+        var (exitCode, _, error) = await Run(workspace, "apply", force: true);
+        var verification = await Run(workspace, "verify");
+
+        // Assert
+        error.ShouldBe(string.Empty);
+        exitCode.ShouldBe(0);
+        workspace.ReadFile(path).ShouldStartWith(Marker, StringComparison.Ordinal, "Without the end of a declaration nothing says where the marker could follow it.");
+        verification.ExitCode.ShouldBe(0, "The baseline reads the marker where it wrote it.");
+    }
+
+    [Fact]
     public async Task An_msbuild_file_without_the_marker_is_unmanaged()
     {
         // Arrange
@@ -100,6 +118,7 @@ public sealed class BaselineXmlMarkerTests
 
     [Theory]
     [InlineData("App.slnx")]
+    [InlineData("App.sln")]
     [InlineData("src/App/App.csproj")]
     [InlineData("src/App/App.CSPROJ")]
     public async Task Baseline_commands_reject_a_file_that_tools_rewrite(string path)
