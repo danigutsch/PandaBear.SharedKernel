@@ -90,14 +90,26 @@ public sealed class BackupVerifier
     /// <param name="cancellationToken">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> ProveSource(string name, string? snapshotId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> ProveSource(string name, string? snapshotId, CancellationToken cancellationToken) =>
+        await ProveSource(name, snapshotId, new RestoreOutput(), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Restores the declared files of a source and compares them.</summary>
+    /// <param name="name">The name of the source.</param>
+    /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
+    /// <param name="restoreOutput">Where the restored files go, and whether they are kept.</param>
+    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="restoreOutput"/> is <see langword="null"/>.</exception>
+    public async Task<IReadOnlyList<BackupFinding>> ProveSource(
+        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(restoreOutput);
         var source = _configuration.Sources.FirstOrDefault(source => source.Name == name);
         return source?.Proofs is { Count: > 0 } proofs
             ? await WithRestic(
                 name,
-                async restic => await _snapshots.Prove(restic, await _targets.Find(source, cancellationToken).ConfigureAwait(false), proofs, snapshotId, cancellationToken).ConfigureAwait(false),
+                async restic => await _snapshots.Prove(restic, await _targets.Find(source, cancellationToken).ConfigureAwait(false), proofs, snapshotId, restoreOutput, cancellationToken).ConfigureAwait(false),
                 cancellationToken).ConfigureAwait(false)
             : [Refused(name, $"{BackupsConfiguration.RelativePath} declares no source of this name with proofs.")];
     }
@@ -108,9 +120,21 @@ public sealed class BackupVerifier
     /// <param name="cancellationToken">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> ProveMachine(string name, string? snapshotId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> ProveMachine(string name, string? snapshotId, CancellationToken cancellationToken) =>
+        await ProveMachine(name, snapshotId, new RestoreOutput(), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Restores the declared files of a machine of the fleet and compares them.</summary>
+    /// <param name="name">The name of the machine.</param>
+    /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
+    /// <param name="restoreOutput">Where the restored files go, and whether they are kept.</param>
+    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="restoreOutput"/> is <see langword="null"/>.</exception>
+    public async Task<IReadOnlyList<BackupFinding>> ProveMachine(
+        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(restoreOutput);
         return _configuration.Fleet is { } fleet && fleet.Proofs?.FirstOrDefault(proofs => proofs.Machine == name) is { } declared
             ? await WithRestic(
                 name,
@@ -124,7 +148,7 @@ public sealed class BackupVerifier
                     }
 
                     var target = await _targets.Find(machine, inventory, fleet, SnapshotPath.Archive(declared.Root), cancellationToken).ConfigureAwait(false);
-                    return await _snapshots.Prove(restic, target, declared.Proofs, snapshotId, cancellationToken).ConfigureAwait(false);
+                    return await _snapshots.Prove(restic, target, declared.Proofs, snapshotId, restoreOutput, cancellationToken).ConfigureAwait(false);
                 },
                 cancellationToken).ConfigureAwait(false)
             : [Refused(name, $"{BackupsConfiguration.RelativePath} declares no proofs for this machine.")];

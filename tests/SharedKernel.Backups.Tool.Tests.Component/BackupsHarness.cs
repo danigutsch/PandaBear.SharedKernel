@@ -15,6 +15,7 @@ internal sealed class BackupsHarness : IDisposable
     private static readonly DateTimeOffset Now = new(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
 
     private readonly TemporaryDirectory _root = new();
+    private readonly TemporaryDirectory _temporary = new();
 
     /// <summary>Creates a home with one source, whose latest snapshot is <paramref name="ageDays"/> days old.</summary>
     public BackupsHarness(int ageDays = 0)
@@ -56,6 +57,9 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets the repository root and home directory.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
 
+    /// <summary>Gets the directory for temporary files.</summary>
+    public string Temporary => IO.FilePaths.ResolveLinks(_temporary.Path);
+
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
 
@@ -92,6 +96,7 @@ internal sealed class BackupsHarness : IDisposable
             Checks = new BackupHost
             {
                 Home = CallerHome ?? Root,
+                TemporaryDirectory = Temporary,
                 Runner = Runner,
                 Sops = static () => throw new InvalidOperationException("The host has no sops."),
                 Time = new FixedTimeProvider(Now),
@@ -109,7 +114,11 @@ internal sealed class BackupsHarness : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _root.Dispose();
+    public void Dispose()
+    {
+        _temporary.Dispose();
+        _root.Dispose();
+    }
 
     private void Write(string path, string content, string mode)
     {

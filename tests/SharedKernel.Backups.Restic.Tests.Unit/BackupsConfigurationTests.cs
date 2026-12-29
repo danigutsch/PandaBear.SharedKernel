@@ -57,7 +57,35 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "AAAAAAA" }] }] }""", "$.sources[0].proofs[0].syncthingDevice")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "sha256": "00", "syncthingDevice": "A" }] }] }""", "exclude each other")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "sha256": "00", "equalsFile": "a" }] }] }""", "exclude each other")]
-    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "yaml" }] }] }""", "$.sources[0].proofs[0].content")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "toml" }] }] }""", "$.sources[0].proofs[0].content")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "reader": "zoxide" }] }] }""", "exclude each other")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "member": "a" }] }] }""", "$.sources[0].proofs[0].member needs content")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a//b" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "/a" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "xml", "member": "@id" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "xml", "member": "a/@id/b" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "xml", "member": "a/@" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "xml", "member": "a/@*" }] }] }""", "$.sources[0].proofs[0].member must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "memberOrigin": "https://git.example.invalid" }] }] }""", "$.sources[0].proofs[0].memberOrigin needs member")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberOrigin": "http://git.example.invalid" }] }] }""", "$.sources[0].proofs[0].memberOrigin must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberOrigin": "https://git.example.invalid/path" }] }] }""", "$.sources[0].proofs[0].memberOrigin must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "content": "json", "member": "a", "memberOrigin": "https://user@git.example.invalid" }] }] }""", "$.sources[0].proofs[0].memberOrigin must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "equalsFileRequired": false }] }] }""", "$.sources[0].proofs[0].equalsFileRequired needs equalsFile")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingKey": "b" }] }] }""", "$.sources[0].proofs[0].syncthingKey needs syncthingDevice")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "../b" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "b*" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "syncthingDevice": "DEVICE", "syncthingKey": "a" }] }] }""", "$.sources[0].proofs[0].syncthingKey must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "reader": "cat" }] }] }""", "$.sources[0].proofs[0].reader must")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.example", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.1example.App", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.ex-ample.App", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org..App", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.example.App.", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.example.-App", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
+    [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "b/org.example.A pp", "reader": "flatpak-override" }] }] }""", "$.sources[0].proofs[0].path must end with an application ID")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "proofs": [{ "path": "a", "equalsFile": "../a" }] }] }""", "$.sources[0].proofs[0].equalsFile")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "excludeFile": "/etc/excludes" }] }""", "$.sources[0].excludeFile")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "home": "~/a" }] }""", "$.sources[0].home")]
@@ -85,7 +113,8 @@ public sealed class BackupsConfigurationTests : IDisposable
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(json);
-        var content = json.Replace("RESTIC", Restic, StringComparison.Ordinal).Replace("SOURCE", Source, StringComparison.Ordinal).Replace("VAULT", Vault, StringComparison.Ordinal);
+        var content = json.Replace("RESTIC", Restic, StringComparison.Ordinal).Replace("SOURCE", Source, StringComparison.Ordinal).Replace("VAULT", Vault, StringComparison.Ordinal)
+            .Replace("DEVICE", TestCertificate.Create().Device, StringComparison.Ordinal);
 
         // Act
         var read = async () => await _repository.Read(content);
@@ -93,6 +122,26 @@ public sealed class BackupsConfigurationTests : IDisposable
         // Assert
         var exception = await read.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(""" "content": "xml", "member": "configuration/device/@id" """)]
+    [InlineData(""" "content": "yaml", "member": "logins/*/url", "memberOrigin": "https://git.example.invalid/" """)]
+    [InlineData(""" "equalsFile": "a", "equalsFileRequired": false """)]
+    [InlineData(""" "syncthingDevice": "DEVICE", "syncthingKey": "key.pem" """)]
+    [InlineData(""" "reader": "nuget-sources" """)]
+    [InlineData(""" "reader": "flatpak-override" """)]
+    public async Task The_expectations_of_a_proof_are_read(string expectation)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(expectation);
+        var expected = expectation.Replace("DEVICE", TestCertificate.Create().Device, StringComparison.Ordinal);
+
+        // Act
+        var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "sources": [{ {{Source}}, "proofs": [{ "path": "apps/org.example_2.App-1", {{expected}} }] }] }""");
+
+        // Assert
+        configuration.Sources.ShouldHaveSingleItem().Proofs.ShouldNotBeNull().ShouldHaveSingleItem();
     }
 
     /// <inheritdoc />

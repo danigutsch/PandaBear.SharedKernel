@@ -50,13 +50,23 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
     private static string Describe(Snapshot snapshot) =>
         string.Create(CultureInfo.InvariantCulture, $"Snapshot {snapshot.Id} of {snapshot.Time:O}.");
 
-    /// <summary>Restores files of a snapshot into a new private directory, compares them, and removes the directory.</summary>
+    /// <summary>Restores files of a snapshot into a private directory, compares them, and removes the directory unless it is to be kept.</summary>
     public async Task<IReadOnlyList<BackupFinding>> Prove(
-        PinnedRestic restic, BackupTarget target, IReadOnlyList<RestoreProofDeclaration> proofs, string? snapshotId, CancellationToken cancellationToken)
+        PinnedRestic restic,
+        BackupTarget target,
+        IReadOnlyList<RestoreProofDeclaration> proofs,
+        string? snapshotId,
+        RestoreOutput restoreOutput,
+        CancellationToken cancellationToken)
     {
         if (snapshotId is not null && !BackupRules.IsSha256(snapshotId))
         {
             return [new BackupFinding(target.Name, BackupVerdict.Refused, "The snapshot must be a full ID of 64 hexadecimal digits.")];
+        }
+
+        if (restoreOutput is { Target: not null, KeepsTemporaryFiles: true })
+        {
+            return [new BackupFinding(target.Name, BackupVerdict.Refused, "A target is always kept, so it cannot be combined with keeping the temporary files.")];
         }
 
         var (finding, snapshot) = await Inspect(restic, target, snapshotId, cancellationToken).ConfigureAwait(false);
@@ -65,7 +75,13 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
             return [finding];
         }
 
-        using var destination = RestoreDestination.Create(host.Home);
+        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root);
+        if (destination.IsKept && restoreOutput.OnKept is { } report)
+        {
+            // WHY: The path must be known also when the restore fails or the process is stopped.
+            await report(destination.Path).ConfigureAwait(false);
+        }
+
         var output = await restic.Run(
             target.Credentials, RestoreProof.Arguments(snapshot.Id, target.Root!, destination.Path, proofs), cancellationToken).ConfigureAwait(false);
         if (output.ExitCode != 0)
@@ -76,7 +92,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
         List<BackupFinding> findings = [finding];
         foreach (var proof in proofs)
         {
-            findings.Add(await RestoreProof.Check(destination.Path, root, proof, cancellationToken).ConfigureAwait(false));
+            findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
         }
 
         return findings;

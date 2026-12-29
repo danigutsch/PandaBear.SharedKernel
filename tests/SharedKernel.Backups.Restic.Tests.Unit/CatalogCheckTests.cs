@@ -131,6 +131,19 @@ public sealed class CatalogCheckTests : IDisposable
         ]);
     }
 
+    [Fact]
+    public async Task The_private_key_of_a_proof_must_be_in_a_backup_entry_too()
+    {
+        // Arrange
+        _scenario.Proofs = $$"""{ "path": "notes/cert.pem", "syncthingDevice": "{{TestCertificate.Create().Device}}", "syncthingKey": "sync/key.pem" }""";
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("home", BackupVerdict.Failed, "The proof sync/key.pem is in no backup entry of the platform linux.")]);
+    }
+
     [Theory]
     [InlineData("/home/example/notes", "declared", """, "declaration": "config/editor.json" """, "linux/Other", "The entry Notes has the source backup for the same path or a directory above it.")]
     [InlineData("~/.cache/kept", "backup", "", "linux/Other", "The entry Cache has the source excluded for the same path or a directory above it.")]

@@ -209,6 +209,23 @@ public sealed class RestoreProofTests : IDisposable
         findings[1].ShouldBe(new BackupFinding("notes/kept.txt", verdict, message));
     }
 
+    [LinuxTheory]
+    [InlineData("kept", "The restored file is equal to config/kept.txt.")]
+    [InlineData("secret-text", "The restored file differs from config/kept.txt, which the proof allows.")]
+    public async Task A_difference_that_is_allowed_is_only_reported(string restored, string message)
+    {
+        // Arrange
+        _scenario.WriteRepository("config/kept.txt", "kept");
+        _scenario.Restored["notes/kept.txt"] = restored;
+        _scenario.Proofs = """{ "path": "notes/kept.txt", "equalsFile": "config/kept.txt", "equalsFileRequired": false }""";
+
+        // Act
+        var findings = await _scenario.ProveSource();
+
+        // Assert
+        findings[1].ShouldBe(new BackupFinding("notes/kept.txt", BackupVerdict.Passed, message));
+    }
+
     [LinuxFact]
     public async Task An_empty_file_of_the_repository_is_not_equal_to_a_restored_file()
     {
@@ -431,7 +448,7 @@ public sealed class RestoreProofTests : IDisposable
     public void A_replaced_destination_is_not_removed()
     {
         // Arrange
-        using var destination = RestoreDestination.Create(_scenario.Home);
+        using var destination = RestoreDestination.Create(new RestoreOutput(), _scenario.Temporary, _scenario.Home, _scenario.Root);
         Directory.Move(destination.Path, destination.Path + ".moved");
         Directory.CreateDirectory(destination.Path);
 
