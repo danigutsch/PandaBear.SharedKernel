@@ -62,10 +62,13 @@ internal sealed class CatalogScenario : IDisposable
         [("linux", "$HOME/.cache"), ("linux", "*.iso"), ("windows", "AppData/Local/Temp")];
 
     /// <summary>Gets the names that are only reinstalled, as JSON.</summary>
-    public List<string> Reinstalls { get; } = [];
+    public List<string> Reinstalls { get; } = ["""{ "name": "Base", "packages": { "winget": ["Example.Base"] } }"""];
 
     /// <summary>Gets or sets the private inventory, as the members of a JSON object, or <see langword="null"/>.</summary>
     public string? Inventory { get; set; }
+
+    /// <summary>Gets or sets the installed packages that a check needs, as members of the inventory that start with a comma.</summary>
+    public string Installed { get; set; } = """, "installed": { "winget": ["Example.Base"] }""";
 
     /// <summary>Writes a file of the repository.</summary>
     public void Write(string path, string content)
@@ -100,12 +103,13 @@ internal sealed class CatalogScenario : IDisposable
                 "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}] } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, token);
-        var catalog = await ReadCatalog();
+        var catalog = await ReadCatalog(Installed);
         return await catalog.Compare(Root, configuration, HasUnicodeData, token);
     }
 
     /// <summary>Writes the catalog, and reads it with the inventory.</summary>
-    public async Task<BackupCatalog> ReadCatalog()
+    /// <param name="installed">More members of the inventory, which start with a comma.</param>
+    public async Task<BackupCatalog> ReadCatalog(string installed = "")
     {
         var token = TestContext.Current.CancellationToken;
         var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
@@ -118,7 +122,7 @@ internal sealed class CatalogScenario : IDisposable
             return catalog;
         }
 
-        using MemoryStream inventory = new(System.Text.Encoding.UTF8.GetBytes($$"""{ "version": 1, {{Inventory}} }"""));
+        using MemoryStream inventory = new(System.Text.Encoding.UTF8.GetBytes($$"""{ "version": 1, {{Inventory}}{{installed}} }"""));
         return await catalog.AddInventory(inventory, token);
     }
 

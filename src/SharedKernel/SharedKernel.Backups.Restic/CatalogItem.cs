@@ -17,9 +17,6 @@ internal sealed record CatalogItem(BackupCatalogEntry Entry, int Index, bool IsP
     /// <summary>Gets the name of a finding about the entry.</summary>
     public string Name => IsPrivate ? $"inventory {Position}" : $"{Entry.Platform}/{Entry.Name}";
 
-    /// <summary>Gets what a finding about another entry calls it.</summary>
-    public string Reference => IsPrivate ? $"{Position} of the inventory" : Entry.Name;
-
     /// <summary>Gets the file and the JSON path of the entry.</summary>
     public string Location => $"{(IsPrivate ? BackupCatalog.InventoryName : BackupCatalog.RelativePath)}: $.{Position}";
 

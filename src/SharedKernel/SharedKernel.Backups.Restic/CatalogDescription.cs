@@ -35,6 +35,7 @@ internal sealed class CatalogDescription(BackupCatalogDocument catalog, CatalogI
         ("declaration", entry.Declaration),
         ("check", entry.Check),
         .. PackageProperties(entry.Platform, entry.Packages),
+        .. (entry.AbsentOn ?? new Dictionary<string, string>()).OrderBy(static reason => reason.Key, StringComparer.Ordinal).Select(static reason => ($"absentOn.{reason.Key}", (string?)reason.Value)),
     ];
 
     private static IEnumerable<(string Label, string? Value)> ReinstallProperties(string platform, BackupCatalogReinstall item) =>

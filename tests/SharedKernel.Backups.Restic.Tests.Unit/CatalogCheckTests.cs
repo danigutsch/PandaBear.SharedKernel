@@ -618,6 +618,52 @@ public sealed class CatalogCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("cargo", "", "", false)]
+    [InlineData("npm", "", "", false)]
+    [InlineData("pinned", "", "", true)]
+    [InlineData("snap", "", "", true)]
+    [InlineData("apt", "", "", true)]
+    [InlineData("cargo", """, "absentOn": { "macos": "The tool has no build for it." } """, "", true)]
+    [InlineData("cargo", """, "absentOn": { "windows": "The tool has no build for it." } """, "", false)]
+    [InlineData("cargo", "", """{ "name": "Tool", "platform": "macos", "path": "~/a", "source": "excluded", "recovery": "a" }""", true)]
+    [InlineData("cargo", "", """{ "name": "Tool", "platform": "wsl", "path": "~/a", "source": "backup" }""", false)]
+    public async Task A_name_needs_an_entry_or_a_reason_for_each_platform_of_its_package_managers(string manager, string more, string other, bool passes)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(other);
+        _scenario.AddLinux("Tool", "~/tool", "backup", $$""", "packages": { "{{manager}}": ["tool"] }{{more}}""");
+        if (other.Length > 0)
+        {
+            _scenario.Entries.Add(other);
+        }
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe(
+        [
+            passes
+                ? new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")
+                : new BackupFinding("linux/Tool", BackupVerdict.Failed, "A package manager of the entry also reaches macos. The name needs an entry for it, or a reason in absentOn."),
+        ]);
+    }
+
+    [Fact]
+    public async Task A_name_that_is_only_reinstalled_on_the_other_platform_needs_no_entry_there()
+    {
+        // Arrange
+        _scenario.Entries.Add("""{ "name": "Tool", "platform": "macos", "path": "~/tool", "source": "excluded", "recovery": "a", "packages": { "cargo": ["tool"] } }""");
+        _scenario.Reinstalls.Add("""{ "name": "Tool", "packages": { "cargo": ["tool"] }, "platforms": ["linux"] }""");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Theory]
     [InlineData("macos", "~/Library/app")]
     [InlineData("macos", "/Applications/app")]
     [InlineData("android", "In the settings of the app: caf\u00e9")]

@@ -87,8 +87,8 @@ public sealed class BackupCatalog
     /// <returns>Every problem, or one finding that the check passed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
-    /// An exclude file cannot be used, a pattern of a backup is not supported, a path needs a home directory that is not declared, or a path or pattern is not
-    /// ASCII and the process has no Unicode data.
+    /// An exclude file cannot be used, a pattern of a backup is not supported, a path needs a home directory that is not declared, the inventory has no
+    /// installed packages, or a path, a pattern, or a vault term is not ASCII and the process has no Unicode data.
     /// </exception>
     public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
     {
@@ -106,14 +106,16 @@ public sealed class BackupCatalog
     internal async Task<IReadOnlyList<BackupFinding>> Compare(
         string root, BackupsConfiguration configuration, bool hasUnicodeData, CancellationToken cancellationToken)
     {
+        if (_inventory is { Installed: null })
+        {
+            // WHY: The check would pass without a comparison, although the caller piped an inventory to it.
+            throw new InvalidOperationException($"{InventoryName}: $.installed is required for a check.");
+        }
+
         var jobs = await BackupJob.Read(root, configuration, cancellationToken).ConfigureAwait(false);
         if (!hasUnicodeData)
         {
-            foreach (var item in CatalogCheck.Items(_inventory?.Entries ?? [], isPrivate: true).Where(static item => item.Entry.Platform != BackupPlatform.Android))
-            {
-                UnicodeData.RequireAscii(item.Entry.Path, $"{item.Location}.path");
-            }
-
+            _inventory?.RequireAscii(Entries);
             UnicodeData.RequireAscii(
             [
                 .. Entries.Where(static entry => entry.Platform != BackupPlatform.Android).Select(static entry => entry.Path),
@@ -125,6 +127,6 @@ public sealed class BackupCatalog
         }
 
         var findings = new CatalogCheck(root, _document, _inventory, _names, configuration, jobs).Problems().ToArray();
-        return findings.Length > 0 ? findings : [new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")];
+        return findings.Length > 0 ? findings : [new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups." + _inventory?.Comparison)];
     }
 }

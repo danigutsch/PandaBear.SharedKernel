@@ -238,7 +238,7 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
       "source": "declared",
       "declaration": "config/editor.json",
       "check": "Open a file. The colors are dark.",
-      "packages": { "apt": ["example-editor"] }
+      "packages": { "apt": ["example-editor"], "npm": ["example-editor-plugins"] }
     },
     { "name": "Editor", "platform": "macos", "path": "~/Library/Editor/editor.json", "source": "excluded", "recovery": "Choose the dark colors.", "packages": { "brew_cask": ["example-editor"] } },
     { "name": "Cache", "platform": "linux", "path": "~/.cache", "source": "excluded", "recovery": "Programs fill it again." },
@@ -268,6 +268,7 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 | `entries[].declaration` | The file that declares the entry, relative to the repository root. Only for `declared`. |
 | `entries[].check` | How to verify the recovered settings. |
 | `entries[].packages` | The IDs of the [packages](#packages) of the entry by package manager. |
+| `entries[].absentOn` | Why the name has no entry for another platform: an object of `linux` (also for `wsl`), `windows`, `macos`, or `android` to one line of text. An error when the name is on that platform. |
 | `reinstallOnly[]` | A `name` whose `packages` are installed again and have no settings to recover. |
 | `reinstallOnly[].platforms` | Which of the platforms of its package managers have the name; all of them without a value. Required with `pinned`. |
 | `exclusions[].platform` | `linux` or `windows`. An exclusion for `linux` holds for `wsl` too. |
@@ -281,6 +282,8 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 - A `declared` entry has no `declaration`, or that file does not exist or is reached through a link.
 - `exclusions` lacks a pattern of a backup of the platform, or has one that no backup has. The text must be the same.
 - A path or a `syncthingKey` of `proofs`, also of `fleet.proofs`, is not in a `backup` entry of its platform.
+- A package manager of an entry also reaches another platform, for which the name has no entry, is not in `reinstallOnly`, and has no reason in `absentOn`. `linux` and
+  `wsl` count as one platform, and `pinned` and `snap` do not count.
 - Two entries have different sources for the same path, or a `backup` entry is below an `excluded` one. An `excluded` or `declared` entry can be below a `backup`
   one.
 
@@ -323,7 +326,10 @@ decrypts it. It is strict JSON of at most 1 MiB:
   ],
   "reinstallOnly": [{ "name": "Weather", "packages": { "android": ["org.example.weather"] } }],
   "installed": { "android": ["https://apps.example.invalid/authenticator", "org.example.weather"], "apt": ["example-editor"] },
-  "seeding": [{ "name": "Authenticator", "source": "https://apps.example.invalid/authenticator", "method": "artifact", "note": "Take the file without services." }],
+  "seeding": [
+    { "name": "Authenticator", "source": "https://apps.example.invalid/authenticator", "method": "artifact", "note": "Take the file without services." },
+    { "name": "Weather", "source": "https://apps.example.invalid/weather", "method": "server" }
+  ],
   "factors": ["Authenticator"],
   "vaultTerms": ["vault", "password manager"]
 }
@@ -332,14 +338,17 @@ decrypts it. It is strict JSON of at most 1 MiB:
 | Property | Meaning |
 | --- | --- |
 | `entries`, `reinstallOnly` | The same as in the catalog. Both files together must follow its rules, also that a name and a package appear once. |
-| `installed` | The IDs of what is installed by package manager. `catalog check` reports each one that is in no `packages` of the catalog or the inventory. |
-| `seeding[]` | Where a new device gets an app from: a unique `name`, the HTTPS address `source`, the `method` `server`, `artifact`, or `manual`, and an optional `note`. `catalog show` prints it with the entry of this name. |
-| `factors` | The names of the applications that open the vault. One entry with each name must have a `recovery` without any of `vaultTerms`, because the recovery must not need the vault. |
-| `vaultTerms` | The words that show that a recovery needs the vault, in any case. Required with `factors`. |
+| `installed` | The IDs of what is installed by package manager. `catalog check` needs it, and reports each one that is in no `packages` of the catalog or the inventory. |
+| `seeding[]` | Where a new device gets an app from: a unique `name`, the HTTPS address `source`, also unique, the `method` `server`, `artifact`, or `manual`, and an optional `note`. `catalog show` prints it with the entry of this name. With `seeding`, `catalog check` reports each app of `installed.android` whose name has no row, and each row whose name has no `android` package. |
+| `factors` | The names of the applications that open the vault. At least one entry with each name must have a `recovery`, and none of them may have one of `vaultTerms`, because the recovery must not need the vault on any platform. |
+| `vaultTerms` | The words that show that a recovery needs the vault, without white space at their ends. Case and the composed or decomposed form of a character make no difference. Required with `factors`. |
 
-Every property except `version` is optional, and a list of IDs must not be empty. **`catalog check` prints only the position of a problem**, such as `inventory installed.android[3]`, and never a
-name, an ID, an address, or other text of the inventory, so its output can be in the log of a build server. A repeated name, a repeated package, and invalid JSON are refused with
-exit code 2 and only their position too. `catalog show` prints the chosen entry with its text, so do not run it there with a private inventory.
+Every property except `version` is optional, but `catalog check` needs `installed`, so that it cannot pass without a comparison. A list of IDs and `factors` must not be empty. A check
+that passes prints how many packages and factors it compared.
+
+**`catalog check` prints only the position of a problem**, such as `inventory installed.android[3]`, and never a name, an ID, an address, or other text of the inventory, so its output can be
+in the log of a build server. When a private entry contradicts another one, the message for each says only that. A repeated name, a repeated package, and invalid JSON are refused with exit code 2, also
+with only their position. `catalog show` prints the chosen entry with its text, so do not run it there with a private inventory.
 
 ### Home directory
 

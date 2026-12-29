@@ -95,15 +95,25 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
         List<BackupFinding> findings = [finding];
         foreach (var proof in proofs)
         {
-            findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
-            if (cancellationToken.IsCancellationRequested && findings[^1].Verdict == BackupVerdict.Refused)
+            try
             {
-                // WHY: The refusal can name a copy of a restored file that was not removed, and an exception would lose its path.
+                findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
+            }
+            catch (OperationCanceledException) when (IsCanceledAfterRefusal())
+            {
+                // WHY: The findings so far are returned below.
+            }
+
+            if (IsCanceledAfterRefusal())
+            {
+                // WHY: A refusal can name a copy of a restored file that was not removed, and an exception would lose its path.
                 findings.Add(new BackupFinding(target.Name, BackupVerdict.Refused, "The proof was canceled."));
                 break;
             }
         }
 
         return findings;
+
+        bool IsCanceledAfterRefusal() => cancellationToken.IsCancellationRequested && findings.Any(static item => item.Verdict == BackupVerdict.Refused);
     }
 }

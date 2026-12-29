@@ -170,4 +170,18 @@ public sealed class CatalogCommandTests
         // Assert
         run.ShouldFail(2, "has no entry My notes for windows.");
     }
+
+    [Fact]
+    public async Task An_unknown_entry_with_an_inventory_is_missing_in_both()
+    {
+        // Arrange
+        using BackupsHarness harness = new() { Input = """{ "version": 1 }""" };
+        harness.WriteCatalog("~/kept.txt");
+
+        // Act
+        var run = await harness.Run("catalog", "show", "windows", "My notes", "--inventory-stdin");
+
+        // Assert
+        run.ShouldFail(2, "The catalog and the inventory have no entry My notes for windows.");
+    }
 }

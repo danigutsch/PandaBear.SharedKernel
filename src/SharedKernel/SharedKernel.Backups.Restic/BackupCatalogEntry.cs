@@ -11,9 +11,11 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Declaration">The file that declares the entry, relative to the repository root, or <see langword="null"/>.</param>
 /// <param name="Check">How to verify what was recovered, or <see langword="null"/>.</param>
 /// <param name="Packages">The IDs of the packages of the entry by package manager, or <see langword="null"/>.</param>
+/// <param name="AbsentOn">Why the name has no entry for a platform, by platform, or <see langword="null"/>. The reason for <c>linux</c> is that for <c>wsl</c> too.</param>
 public sealed record BackupCatalogEntry(
     string Name, string Platform, string Path, string Source, string? Recovery = null, string? Declaration = null,
-    string? Check = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? Packages = null)
+    string? Check = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? Packages = null,
+    IReadOnlyDictionary<string, string>? AbsentOn = null)
 {
     /// <summary>The source of an entry that the backup holds.</summary>
     internal const string Backup = "backup";
@@ -37,10 +39,20 @@ public sealed record BackupCatalogEntry(
         { Source: Backup } when BackupPlatform.OfBackup(Platform) is null => "source must be declared or excluded, because no backup can be declared for macos and android.",
         { Recovery: not null } when !BackupRules.IsText(Recovery, 1024) => "recovery must be one line of text.",
         { Declaration: not null, Source: not Declared } => "declaration needs the source declared.",
-        { Declaration: not null } when !RepositoryPath.IsValid(Declaration) => "declaration must be a path relative to the repository root.",
+        { Declaration: not null } when !BackupRules.IsText(Declaration, 1024) || !RepositoryPath.IsValid(Declaration) => "declaration must be a path relative to the repository root.",
         { Check: not null } when !BackupRules.IsText(Check, 1024) => "check must be one line of text.",
-        { Packages: not null } => PackageManagers.Problem("packages", Packages)
-            ?? (Packages.Keys.FirstOrDefault(manager => !PackageManagers.Reaches(manager, Platform)) is { } manager ? $"packages.{manager} does not exist on the platform." : null),
-        _ => null,
+        _ => PackagesProblem ?? AbsentOnProblem,
+    };
+
+    private string? PackagesProblem => Packages is null ? null
+        : PackageManagers.Problem("packages", Packages)
+            ?? (Packages.Keys.FirstOrDefault(manager => !PackageManagers.Reaches(manager, Platform)) is { } manager ? $"packages.{manager} does not exist on the platform." : null);
+
+    private string? AbsentOnProblem => AbsentOn switch
+    {
+        null => null,
+        { Count: 0 } => "absentOn must have a platform.",
+        _ when !AbsentOn.Keys.All(static platform => platform != BackupPlatform.Wsl && BackupPlatform.All.Contains(platform)) => "absentOn must have only linux, windows, macos, or android.",
+        _ => AbsentOn.Where(static reason => !BackupRules.IsText(reason.Value, 1024)).Select(static reason => $"absentOn.{reason.Key} must be one line of text.").FirstOrDefault(),
     };
 }

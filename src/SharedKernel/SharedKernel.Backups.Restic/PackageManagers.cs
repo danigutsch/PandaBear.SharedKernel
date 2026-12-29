@@ -18,6 +18,12 @@ internal static class PackageManagers
         _ => false,
     };
 
+    /// <summary>
+    /// Reports whether a package on one platform means that the others of the package manager need an entry too. A pinned package says itself where it
+    /// is, and snap is only on Linux.
+    /// </summary>
+    public static bool SharesSettings(string manager) => manager is not (Pinned or "snap");
+
     /// <summary>Returns the text that two spellings of one ID share. The ID of an Android app can be the address that it is installed from.</summary>
     public static string Normalize(string manager, string id) =>
         manager == BackupPlatform.Android && Uri.TryCreate(id, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri.AbsoluteUri.TrimEnd('/') : id;

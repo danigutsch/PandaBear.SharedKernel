@@ -25,6 +25,7 @@ internal sealed class CatalogCheck(
         .. ExclusionProblems(BackupPlatform.Windows),
         .. ProofProblems(),
         .. InstalledProblems(),
+        .. SeedingProblems(),
         .. FactorProblems(),
     ];
 
@@ -67,6 +68,9 @@ internal sealed class CatalogCheck(
 
     private static BackupFinding Failed(string name, string message) => new(name, BackupVerdict.Failed, message);
 
+    private static BackupFinding InventoryProblem(string section, int index, string message) =>
+        Failed(string.Create(CultureInfo.InvariantCulture, $"{BackupCatalog.InventoryName} {section}[{index}]"), message);
+
     /// <summary>Reports whether two entries cannot both be true: they give one path two sources, or a backup below something left out.</summary>
     private static bool Contradicts(CatalogItem item, CatalogItem other) =>
         item.Entry.Platform == other.Entry.Platform
@@ -94,11 +98,27 @@ internal sealed class CatalogCheck(
             yield return "An excluded entry needs recovery.";
         }
 
-        foreach (var other in _items.Where(other => Contradicts(item, other)))
+        // WHY: A message about a pair with a private entry would tell the path or the source of the private one.
+        foreach (var contradiction in _items.Where(other => Contradicts(item, other))
+            .Select(other => item.IsPrivate || other.IsPrivate
+                ? "The entry contradicts another entry."
+                : $"The entry {other.Entry.Name} has the source {other.Entry.Source} for the same path or a directory above it.")
+            .Distinct())
         {
-            yield return $"The entry {other.Reference} has the source {other.Entry.Source} for the same path or a directory above it.";
+            yield return contradiction;
+        }
+
+        foreach (var platform in BackupPlatform.All.Where(platform => NeedsReason(item.Entry, platform)))
+        {
+            yield return $"A package manager of the entry also reaches {platform}. The name needs an entry for it, or a reason in absentOn.";
         }
     }
+
+    /// <summary>Reports whether a package manager of an entry reaches a platform for which nothing says what becomes of the settings.</summary>
+    private bool NeedsReason(BackupCatalogEntry entry, string platform) =>
+        platform != BackupPlatform.Wsl
+        && entry.Packages?.Keys.Any(manager => PackageManagers.SharesSettings(manager) && PackageManagers.Reaches(manager, platform)) == true
+        && !names.IsExplained(platform, entry.Name);
 
     private string? BackupProblem(CatalogItem item, BackupPath path)
     {
@@ -163,25 +183,47 @@ internal sealed class CatalogCheck(
             .Select(static proof => Failed(proof.Name, $"The proof {proof.Path} is in no backup entry of the platform {proof.Platform}."));
     }
 
+    /// <summary>Returns the installed packages that belong to no name.</summary>
     private IEnumerable<BackupFinding> InstalledProblems() =>
         from manager in (inventory?.Installed ?? new Dictionary<string, IReadOnlyList<string>>()).OrderBy(static pair => pair.Key, StringComparer.Ordinal)
         from id in manager.Value.Index()
-        where !names.HasPackage(manager.Key, id.Item)
-        select Failed(
-            string.Create(CultureInfo.InvariantCulture, $"{BackupCatalog.InventoryName} installed.{manager.Key}[{id.Index}]"),
-            "No entry of the catalog or the inventory has it in packages.");
+        where names.OwnerOf(manager.Key, id.Item) is null
+        select InventoryProblem($"installed.{manager.Key}", id.Index, "No entry of the catalog or the inventory has it in packages.");
 
-    /// <summary>Returns the applications that open the vault and whose own recovery needs it.</summary>
+    /// <summary>Returns the installed Android apps without a row in <c>seeding</c>, and the rows without an Android app.</summary>
+    private IEnumerable<BackupFinding> SeedingProblems()
+    {
+        if (inventory?.Seeding is not { } seeding)
+        {
+            return [];
+        }
+
+        var seeded = seeding.Select(static row => row.Name).ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. (inventory.Installed?.GetValueOrDefault(BackupPlatform.Android) ?? []).Index()
+                .Where(id => names.OwnerOf(BackupPlatform.Android, id.Item) is { } name && !seeded.Contains(name))
+                .Select(static id => InventoryProblem($"installed.{BackupPlatform.Android}", id.Index, "The name that has it in packages has no row in seeding.")),
+            .. seeding.Index()
+                .Where(row => !names.HasPackage(BackupPlatform.Android, row.Item.Name))
+                .Select(static row => InventoryProblem("seeding", row.Index, "No entry with this name has an android package.")),
+        ];
+    }
+
+    /// <summary>Returns the applications that open the vault and have no recovery, or one that needs the vault.</summary>
     private IEnumerable<BackupFinding> FactorProblems()
     {
         foreach (var (index, factor) in (inventory?.Factors ?? []).Index())
         {
+            // WHY: The reader can be on any of the platforms, so one good text does not make up for another that leads to the vault.
             var recoveries = _items.Where(item => item.Entry.Name == factor).Select(static item => item.Entry.Recovery).OfType<string>().ToArray();
-            if (recoveries.All(recovery => inventory!.VaultTerms!.Any(term => recovery.Contains(term, StringComparison.OrdinalIgnoreCase))))
+            if (recoveries.Length == 0)
             {
-                yield return Failed(
-                    string.Create(CultureInfo.InvariantCulture, $"{BackupCatalog.InventoryName} factors[{index}]"),
-                    recoveries.Length == 0 ? "No entry with this name has recovery." : "The recovery of every entry with this name needs the vault.");
+                yield return InventoryProblem("factors", index, "No entry with this name has recovery.");
+            }
+            else if (recoveries.Any(recovery => inventory!.NeedsVault(recovery)))
+            {
+                yield return InventoryProblem("factors", index, "A recovery of an entry with this name needs the vault.");
             }
         }
     }

@@ -22,6 +22,7 @@ public sealed class BackupCatalogTests
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "recovery": "" }] }""", "$.entries[0].recovery")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "declaration": "a" }] }""", "$.entries[0].declaration needs")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "declared", "declaration": "../a" }] }""", "$.entries[0].declaration must")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "declared", "declaration": "a\nb" }] }""", "$.entries[0].declaration must be a path relative to the repository root.")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup" }, { ENTRY, "source": "backup" }] }""", "$.entries[1].name is used more than once")]
     [InlineData("""{ "version": 1, "entries": [], "exclusions": [{ "platform": "linux", "pattern": "!a", "reason": "a", "recovery": "a" }] }""", "$.exclusions[0].pattern must not start with !")]
     [InlineData("""{ "version": 1, "entries": [], "exclusions": [{ "platform": "bsd", "pattern": "a", "reason": "a", "recovery": "a" }] }""", "$.exclusions[0].platform")]
@@ -42,6 +43,12 @@ public sealed class BackupCatalogTests
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "packages": { "apt": ["a", " "] } }] }""", "$.entries[0].packages.apt[1] must be one line of text.")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "packages": { "apt": ["a"], "apt": ["b"] } }] }""", "sharedkernel-backup-catalog.json is not valid")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "packages": { "apt": ["a"] } }, { "name": "Other", "platform": "wsl", "path": "~/a", "source": "backup", "packages": { "apt": ["a"] } }] }""", "$.entries[1].packages.apt[0] belongs to another name already.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": {} }] }""", "$.entries[0].absentOn must have a platform.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": { "wsl": "a" } }] }""", "$.entries[0].absentOn must have only linux, windows, macos, or android.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": { "macos": " " } }] }""", "$.entries[0].absentOn.macos must be one line of text.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": { "macos": null } }] }""", "$.entries[0].absentOn.macos must be one line of text.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": { "linux": "a" } }] }""", "$.entries[0].absentOn.linux contradicts an entry with the name.")]
+    [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "absentOn": { "windows": "a" } }], "reinstallOnly": [{ "name": "Notes", "packages": { "winget": ["a"] } }] }""", "$.reinstallOnly[0].name is absent on the platform, says absentOn of an entry with the name.")]
     [InlineData("""{ "version": 1, "entries": [], "reinstallOnly": [null] }""", "$.reinstallOnly[0].value")]
     [InlineData("""{ "version": 1, "entries": [], "reinstallOnly": [{ "name": "a" }] }""", "sharedkernel-backup-catalog.json is not valid at $.reinstallOnly[0]")]
     [InlineData("""{ "version": 1, "entries": [], "reinstallOnly": [{ "name": "", "packages": { "apt": ["a"] } }] }""", "$.reinstallOnly[0].name")]
@@ -89,7 +96,7 @@ public sealed class BackupCatalogTests
         {
             scenario.Entries.Clear();
             scenario.Entries.Add($$"""{ "name": "App", "platform": "{{platform}}", "path": "{{(platform == "windows" ? @"C:\\app" : "/app")}}", "source": "declared", "packages": { "{{manager}}": ["app"] } }""");
-            if (await CatalogScenario.RefusalOf(scenario.ReadCatalog) is not { } refusal)
+            if (await CatalogScenario.RefusalOf(async () => await scenario.ReadCatalog()) is not { } refusal)
             {
                 accepted.Add(platform);
             }

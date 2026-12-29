@@ -16,8 +16,8 @@ internal sealed record BackupCatalogDocument(
     /// <param name="reinstalls">The names that are only reinstalled.</param>
     /// <param name="names">The names so far, which get the new ones.</param>
     public static string? NamesProblem(IReadOnlyList<BackupCatalogEntry>? entries, IReadOnlyList<BackupCatalogReinstall>? reinstalls, CatalogNames names) =>
-        BackupRules.FirstProblem("entries", entries, entry => entry.Problem ?? names.Add(entry.Name, [entry.Platform], entry.Packages))
-            ?? BackupRules.FirstProblem("reinstallOnly", reinstalls, item => item.Problem ?? names.Add(item.Name, item.Targets, item.Packages));
+        BackupRules.FirstProblem("entries", entries, entry => entry.Problem ?? names.Add(entry.Name, [entry.Platform], entry.Packages, entry.AbsentOn?.Keys))
+            ?? BackupRules.FirstProblem("reinstallOnly", reinstalls, item => item.Problem ?? names.Add(item.Name, [.. item.Targets], item.Packages));
 
     /// <summary>Returns the first problem of the document, which starts with a JSON path, or <see langword="null"/>.</summary>
     /// <param name="names">Gets the names of the document.</param>

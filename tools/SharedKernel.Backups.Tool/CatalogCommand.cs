@@ -48,12 +48,13 @@ internal static class CatalogCommand
             parseResult,
             async output =>
             {
-                var catalog = await Read(root.GetExistingDirectory(parseResult), host, parseResult.GetValue(inventory), cancellationToken).ConfigureAwait(false);
+                var hasInventory = parseResult.GetValue(inventory);
+                var catalog = await Read(root.GetExistingDirectory(parseResult), host, hasInventory, cancellationToken).ConfigureAwait(false);
                 var (wantedPlatform, wantedName) = (parseResult.GetRequiredValue(platform), parseResult.GetRequiredValue(name));
                 var properties = catalog.Describe(wantedPlatform, wantedName);
                 if (properties.Count == 0)
                 {
-                    throw new InvalidOperationException($"{BackupCatalog.RelativePath} has no entry {wantedName} for {wantedPlatform}.");
+                    throw new InvalidOperationException($"{(hasInventory ? "The catalog and the inventory have" : $"{BackupCatalog.RelativePath} has")} no entry {wantedName} for {wantedPlatform}.");
                 }
 
                 foreach (var (label, value) in properties)
