@@ -29,6 +29,8 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   directory that is a symbolic link. `Inspect` reports existence, a directory that is a symbolic link, such a
   permission, a file mode wider than 0600, and whether the key and settings parse, without repeating key material.
   `Load` returns an `AppIdentity` that disposes the key; it checks no mode and no link.
+- `AppInstallation.Find` authenticates as the App with its App id or client id and returns the App id and the installation id,
+  for the only installation or for the one that the caller names.
 - `InstallationToken.Mint` signs an RS256 token issued one minute in the past and valid for nine, requests an installation
   token that carries only the given permissions (and only the given repositories, when named), and returns it. Failures are
   `GitHubAppException` values whose messages hold a status code at most, never an answer body, a token, or key text.

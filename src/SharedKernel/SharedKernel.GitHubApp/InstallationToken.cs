@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 
 namespace SharedKernel.GitHubApp;
@@ -27,7 +28,7 @@ public static class InstallationToken
         ArgumentNullException.ThrowIfNull(time);
         ArgumentOutOfRangeException.ThrowIfZero(permissions.Count);
 
-        var jwt = AppJwt.Create(identity.Key, identity.Credentials.AppId, time.GetUtcNow());
+        var jwt = AppJwt.Create(identity.Key, identity.Credentials.AppId.ToString(CultureInfo.InvariantCulture), time.GetUtcNow());
         var request = GitHubCall.Request(HttpMethod.Post, $"app/installations/{identity.Credentials.InstallationId}/access_tokens", HttpStatusCode.Created, Body(permissions, repositories));
         var answer = await GitHubCall.Send(client, "token minting", request, jwt, cancellationToken).ConfigureAwait(false);
         using var document = JsonText.Parse(answer.Content);
