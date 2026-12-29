@@ -17,7 +17,7 @@ public sealed class AppJwtTests
         var now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
 
         // Act
-        var parts = AppJwt.Create(key, 12345, now).Split('.');
+        var parts = AppJwt.Create(key, "12345", now).Split('.');
 
         // Assert
         parts.Length.ShouldBe(3);
@@ -34,7 +34,7 @@ public sealed class AppJwtTests
         // Arrange
         using var key = GitHubAppKey.Parse(TestKeys.PrivatePem);
         using var publicKey = TestKeys.PublicKey;
-        var parts = AppJwt.Create(key, 1, DateTimeOffset.UnixEpoch).Split('.');
+        var parts = AppJwt.Create(key, "1", DateTimeOffset.UnixEpoch).Split('.');
 
         // Act
         var valid = publicKey.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), Base64Url.DecodeFromChars(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);

@@ -53,6 +53,9 @@ internal sealed class FakeGitHub
     /// <summary>Part of the fake: what it answers or records.</summary>
     public HttpStatusCode? Refusal { get; set; }
 
+    /// <summary>Part of the fake: the installations of the App.</summary>
+    public string InstallationsAnswer { get; set; } = """[{"id":22,"app_id":11}]""";
+
     /// <summary>Part of the fake: whether every request fails in the transport, before any answer.</summary>
     public bool Unreachable { get; set; }
 
@@ -122,6 +125,11 @@ internal sealed class FakeGitHub
         if (Refusal is { } refusal)
         {
             return HttpResponseFactory.Json($$"""{"message":"bad {{Secret}}"}""", refusal);
+        }
+
+        if (path.StartsWith("/app/installations", StringComparison.Ordinal))
+        {
+            return HttpResponseFactory.Json(InstallationsAnswer);
         }
 
         if (path.Contains("/git/ref/heads/", StringComparison.Ordinal))
