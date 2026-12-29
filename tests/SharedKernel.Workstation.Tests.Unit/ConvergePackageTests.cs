@@ -30,7 +30,7 @@ public sealed class ConvergePackageTests
     {
         // Arrange
         using ConvergeScenario host = new(HomeFiles, Account, Dconf, UserUnits, EngineClient);
-        host.Write(".ssh/known_hosts", $"server.example.invalid ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        host.Write(".ssh/known_hosts", $"127.0.0.1 ssh-ed25519 {SshKeys.Ed25519(1)}\n");
         FakePackageStep externals = new("externals", null, "broken tool", "other tool");
         FakePackageStep packages = new("packages", ["externals"], "package");
         host.PackageSteps.AddRange([externals, packages]);
@@ -88,7 +88,7 @@ public sealed class ConvergePackageTests
     {
         // Arrange
         using ConvergeScenario host = new(EngineClient);
-        host.Write(".ssh/known_hosts", $"server.example.invalid ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        host.Write(".ssh/known_hosts", $"127.0.0.1 ssh-ed25519 {SshKeys.Ed25519(1)}\n");
         List<string?> before = [];
         host.PackageSteps.AddRange(
         [

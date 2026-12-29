@@ -14,7 +14,7 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
+The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
 `hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
 
 | Command | Needs |
@@ -34,6 +34,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
 | `engine server` | Linux, also inside WSL, with a running user manager and a rootless Podman with its unit `podman.socket` |
 | `engine client` | Linux, macOS, or Windows with `podman` on `PATH`, and the key of the SSH server in `~/.ssh/known_hosts`; not in an elevated terminal |
+| `engine pipe` | Windows with the OpenSSH client of Windows and Podman, whose installer puts `win-sshproxy.exe` beside the `podman` of `PATH`, and a WSL distribution with OpenSSH, its ECDSA host key, `flock`, and the engine of `engine server`; not in an elevated terminal |
 | `wsl conf` | A WSL distribution with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
 | `wsl journal` | The same, with systemd |
 | `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
@@ -101,6 +102,8 @@ dotnet workstation engine server plan
 dotnet workstation engine server apply
 dotnet workstation engine client plan
 dotnet workstation engine client apply
+dotnet workstation engine pipe plan
+dotnet workstation engine pipe apply
 dotnet workstation wsl conf plan
 dotnet workstation wsl conf apply --allow-elevation
 dotnet workstation wsl journal plan
@@ -195,9 +198,10 @@ root declare, in this order:
 | 20 | `dconf` | `dconf` | `externals-decoded` | Linux |
 | 21 | `units` | `userUnits` | `home-files`, `externals-decoded` | Linux |
 | 22 | `engine-server` | `engine.server` | | Linux |
-| 23 | `engine-client` | `engine.client` | | Every system |
-| 24 | `power` | `acPower` | | Windows, elevated |
-| 25 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+| 23 | `engine-pipe` | `engine.pipe` | | Windows |
+| 24 | `engine-client` | `engine.client` | `engine-pipe` | Every system |
+| 25 | `power` | `acPower` | | Windows, elevated |
+| 26 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -223,8 +227,8 @@ counts.
   `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
   An apply can therefore ask for the password again when it reads `ufw` the second time.
 - `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
-- Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-client`
-  refuses one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
+- Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
+  refuse one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
   The option changes no other step: `system-files` and `ssh-listener` take their sources from the root.
@@ -445,11 +449,16 @@ error. Every section is optional, and a command fails when its section is missin
     "client": {
       "connection": "example",
       "user": "example",
-      "host": "server.example.invalid",
+      "host": "127.0.0.1",
       "port": 2222,
       "socketPath": "/run/user/1234/podman/podman.sock",
       "identityFile": "~/.ssh/id_example",
       "makeDefault": true
+    },
+    "pipe": {
+      "distribution": "Example",
+      "name": "docker_engine",
+      "retiredDockerHosts": ["tcp://127.0.0.1:1234"]
     }
   },
   "wsl": {
@@ -573,6 +582,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `sshListener` | `port` is the TCP port, and `account` the account that runs the command and may log in. `hardening` is a file of server settings below the root, in which `{account}` and `{port}` get the declared values. |
 | `engine.server` | `forbiddenUnits` names the units of the user manager, with their suffix, that must neither run nor start by themselves, such as one that offers the engine on the network. Optional. |
 | `engine.client` | `connection` is the name of the Podman connection. `user`, `host`, and `port` (default: 22) reach the SSH server; `host` is a name or an address without brackets. `socketPath` is the absolute path of the API socket there, and `identityFile` the private key, as an absolute path or one that starts with `~/`. With `makeDefault` Podman uses the connection without a selection. |
+| `engine.pipe` | `distribution` is the WSL distribution of the same host that has the engine. `name` is the name of the pipe (default: `docker_engine`, which the Docker CLI and Testcontainers use without a setting). `retiredDockerHosts` lists the exact former values of your variable `DOCKER_HOST` that `apply` removes. The section needs `engine.client` with `host` `127.0.0.1` or `::1` and a `user` other than root, and uses its `user`, `host`, `port`, `socketPath`, and `identityFile`. |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
 | `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
 | `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
@@ -1147,7 +1157,8 @@ engine and `engine client` at each client.
   home directory. Podman asks for the passphrase of an encrypted key, and also offers the keys of a running SSH agent.
 - `podman` comes from the absolute directories of `PATH`, on Linux too, so the command refuses to run with administrator rights: use an ordinary terminal. `CONTAINER_HOST` and
   `CONTAINER_CONNECTION` are ignored for the command, but they still win over the default connection when you run Podman yourself.
-- The connection is for Podman. Programs that need `DOCKER_HOST`, such as Testcontainers, get no setting.
+- The connection is for Podman and for programs that start `podman`. Programs that speak the Docker API themselves, such as the Docker CLI and
+  Testcontainers, cannot use it. On Windows [`engine pipe`](#engine-pipe) is for them.
 - The command does not connect to the engine. Test the result with `podman --connection example info`.
 
 Pin the key of the SSH server before the first connection. Podman reaches a connection with its own SSH client, which
@@ -1160,6 +1171,8 @@ without a question, and refuses a server whose key changed. Let `home-files` add
 ```text
 [server.example.invalid]:2222 ssh-ed25519 <Base64 of the host's public key>
 ```
+
+For a WSL distribution of the same Windows host, `engine pipe` adds this pin and creates the key, so nothing else is needed.
 
 With the port 22 the name stands without brackets and port.
 
@@ -1189,7 +1202,51 @@ Podman starts, when one of these files could do that:
 - `User`, `Port`, and `IdentityFile` do not matter, because the connection has all three.
 - Podman takes the home directory from the account, and the command from `HOME`. Do not run it with another `HOME`.
 
-The tests use fake versions of `systemctl` and `podman`. No test runs a real Podman or an SSH connection between the two ends.
+### Engine pipe
+
+`engine pipe` offers the engine of a WSL distribution at a named pipe of your Windows account, for programs that speak the Docker API. One `apply`
+does everything on a new host, and a further one finds nothing to change:
+
+1. It creates the `identityFile` of `engine.client` with `ssh-keygen.exe` of Windows: an ed25519 key without a passphrase, which only your account,
+   administrators, and the system can read. A present key is never replaced. One with a passphrase, of another type, or with wider access stops the command.
+2. It adds the ECDSA key of the SSH server to `~/.ssh/known_hosts`. The key comes from `/etc/ssh/ssh_host_ecdsa_key.pub` in the distribution, not from the
+   network.
+3. It adds the public key to `~/.ssh/authorized_keys` of `user` in the distribution, for forwarding only.
+4. It starts `win-sshproxy.exe`, the program that Podman itself uses for its machines, and waits until the engine answers `GET /_ping` at the pipe.
+5. It registers that program for your next sign-in, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
+6. It removes your variable `DOCKER_HOST` when `retiredDockerHosts` has its value, and sets `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` to `socketPath` and
+   `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED` to `true`. Another value of these variables, and a `DOCKER_HOST` of the whole host, stop the command
+   before a change. Open terminals keep their old variables.
+
+> **The key gives full control of the engine, and so of the files of the account in the distribution.** A program that reads the key or opens the pipe
+> can start a container that mounts them. Every program of your Windows account can do both.
+
+What the key and the pipe allow:
+
+- The line in `authorized_keys` permits no terminal and no command, opens no TCP port in the distribution, and works only for connections from the loopback
+  address there. It can reach every TCP address and every Unix socket that the account in the distribution can reach, and create a socket there, because sshd
+  documents no option that names one socket.
+- `authorized-keys` and `engine pipe` can share the file. Each one keeps the lines of the other. A further line with the same key stops the command,
+  because it could allow more.
+- Only your account, administrators, and the system can open the pipe.
+
+What the helper needs:
+
+- **It accepts every server when `~/.ssh/known_hosts` has no line for it**
+  ([source](https://github.com/containers/gvisor-tap-vsock/blob/main/pkg/sshclient/bastion.go)). `apply` checks the line right before it starts the helper.
+  At sign-in Windows starts the helper without that check, so do not remove the line. `plan` reports a missing one, and `apply` then restarts the helper.
+- It uses only the first line that names the server in plain text. When that line has another key, the command stops and changes nothing. After you
+  create new host keys in the distribution, remove the old line.
+- At sign-in it tries to reach the SSH server for about a minute and then ends. The distribution must run by then. Otherwise run `engine pipe apply` again.
+- Windows allows 260 characters for the command at sign-in. The command stops when the paths are longer.
+- A pipe that another program serves, such as Docker Desktop or a Podman machine, stops the command, and that program goes on. Only a helper with the state
+  directory `%LOCALAPPDATA%\engine-pipe` is restarted. After a change of `name`, the helper of the former name runs until you sign out.
+
+In `converge` the section `engine-pipe` runs before `engine-client`, which needs its key and its pin. Before the first apply, a plan therefore reports that
+`engine-client` misses the pin, and exits with 2.
+
+The tests use fake versions of `systemctl`, `podman`, `wsl.exe`, and `ssh-keygen.exe`. The script for `authorized_keys` runs in a real shell. No test runs a
+real Podman, `win-sshproxy.exe`, or an SSH connection between the two ends.
 
 ## WSL
 

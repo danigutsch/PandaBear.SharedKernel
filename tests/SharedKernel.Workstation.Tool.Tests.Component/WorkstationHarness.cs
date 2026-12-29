@@ -238,6 +238,7 @@ internal sealed class WorkstationHarness : IDisposable
             RuntimeDirectory = _root.Path,
             OpenPowerStore = _ => PowerStore ?? throw new InvalidOperationException("The host has no power schemes."),
             FindPodman = static () => "/example/podman",
+            OpenPipeHost = () => new FakeEnginePipeHost { StateDirectory = Path.Join(_root.Path, "state") },
             AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
             SystemRoot = _root.Path,
             InterfaceAddresses = name => InterfaceAddresses(name),
