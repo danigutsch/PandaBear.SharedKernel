@@ -94,7 +94,7 @@ internal static class BaselineMarker
         }
 
         var after = end + DeclarationEnd.Length;
-        return after < text.Length && text[after] == '\n' ? after + 1 : after;
+        return text.AsSpan(after).StartsWith("\n", StringComparison.Ordinal) ? after + 1 : after;
     }
 
     private static string Line(string path, string hash) =>
