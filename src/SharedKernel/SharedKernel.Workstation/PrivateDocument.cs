@@ -24,7 +24,11 @@ public sealed class PrivateDocument : IDisposable
     /// <param name="json">The UTF-8 text of a JSON object without a repeated member.</param>
     /// <returns>The document, which the caller disposes.</returns>
     /// <exception cref="InvalidOperationException">The text is not such an object. The message never quotes it.</exception>
-    public static PrivateDocument Parse(ReadOnlySpan<byte> json)
+    public static PrivateDocument Parse(ReadOnlySpan<byte> json) => Parse(json, "The decrypted document");
+
+    /// <summary>Reads a document that a message calls <paramref name="name"/>.</summary>
+    /// <exception cref="InvalidOperationException">The text is not a JSON object without a repeated member. The message never quotes it.</exception>
+    internal static PrivateDocument Parse(ReadOnlySpan<byte> json, string name)
     {
         // WHY: The garbage collector does not move a pinned array, so no copy of it stays behind.
         var bytes = GC.AllocateUninitializedArray<byte>(json.Length, pinned: true);
@@ -39,13 +43,13 @@ public sealed class PrivateDocument : IDisposable
 
             document.Dispose();
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // WHY: The message of the parser can quote the document.
+            // WHY: The message of the parser can quote the document. A name with an unpaired surrogate is an InvalidOperationException.
         }
 
         CryptographicOperations.ZeroMemory(bytes);
-        throw new InvalidOperationException("The decrypted document is not a JSON object with distinct member names.");
+        throw new InvalidOperationException($"{name} is not a JSON object with distinct member names.");
     }
 
     /// <inheritdoc />
@@ -54,6 +58,9 @@ public sealed class PrivateDocument : IDisposable
         _document.Dispose();
         CryptographicOperations.ZeroMemory(_bytes);
     }
+
+    /// <summary>Gets the object.</summary>
+    internal JsonElement Root => _document.RootElement;
 
     /// <summary>Returns the value at a path of member names.</summary>
     /// <exception cref="InvalidOperationException">The document has no such value.</exception>

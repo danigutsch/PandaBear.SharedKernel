@@ -73,6 +73,9 @@ internal sealed class EncryptedDocuments
         { "applications": { "token": "{{Secret}}" }, "sshHosts": { "version": 1, "hosts": [{ "alias": "example", "ed25519HostKeys": ["{{SshKeys.Ed25519(1)}}"] }] } }
         """;
 
+    /// <summary>Gets or sets the decrypted text of <see cref="Keys"/>.</summary>
+    public string KeysText { get; set; } = $$"""{ "version": 1, "device": "example-desk", "authorizedKeys": ["ssh-ed25519 {{SshKeys.Ed25519(2)}} example"] }""";
+
     /// <summary>Gets or sets why the program decrypts nothing.</summary>
     public string? Refusal { get; set; }
 
@@ -90,6 +93,15 @@ internal sealed class EncryptedDocuments
 
     /// <summary>Encrypts a file to one recipient, which its rule does not allow.</summary>
     public void WriteForOtherRecipients(string path) => Write(path, SopsSamples.Json([TestRecipients.First]));
+
+    /// <summary>Moves the hosts of the decrypted text below the objects that a path with <c>.</c> between the names leads through.</summary>
+    public void NestHosts(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var parents = path.Split('.')[..^1];
+        var opened = string.Concat(parents.Select(static name => $"\"{name}\": {{ "));
+        HostsText = HostsText.Replace("\"sshHosts\"", $"{opened}\"sshHosts\"", StringComparison.Ordinal).TrimEnd() + string.Concat(parents.Select(static _ => " }"));
+    }
 
     /// <summary>Makes a file, the identity, or the decrypted text one that <c>converge</c> refuses.</summary>
     public void Break(string problem)
@@ -151,7 +163,7 @@ internal sealed class EncryptedDocuments
         }
 
         var text = File.ReadAllText(file).Contains($"\"{KeysMember}\"", StringComparison.Ordinal)
-            ? $$"""{ "version": 1, "device": "example-desk", "authorizedKeys": ["ssh-ed25519 {{SshKeys.Ed25519(2)}} example"] }"""
+            ? KeysText
             : HostsText;
         var decrypted = SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(text));
         Decrypted.Add(decrypted);

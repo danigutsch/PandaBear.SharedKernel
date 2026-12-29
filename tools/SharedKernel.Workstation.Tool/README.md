@@ -30,7 +30,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `private-files` | Nothing |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `ssh-client` | Linux or macOS |
-| `authorized-keys` | Linux with glibc |
+| `authorized-keys` | Linux with glibc; `match` needs `sops` on `PATH` |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
 | `engine server` | Linux, also inside WSL, with a running user manager and a rootless Podman with its unit `podman.socket` |
 | `engine client` | Linux, macOS, or Windows with `podman` on `PATH`, and the key of the SSH server in `~/.ssh/known_hosts`; not in an elevated terminal |
@@ -93,6 +93,7 @@ dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
 dotnet workstation authorized-keys apply --device example-desk
+dotnet workstation authorized-keys match --device example-desk --member sshKeys --identity /home/example/.config/age/work.txt
 dotnet workstation ssh-listener plan
 dotnet workstation ssh-listener apply --allow-elevation
 dotnet workstation engine server plan
@@ -261,6 +262,9 @@ characters.
   and the system may have access.
 - `converge` blocks the four steps in an elevated process and starts no `sops` there. Run it without administrator rights.
 - `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device.
+- `member` has 1 to 8 names with `.` between them, and an empty name is refused. A `.` always separates two names, so a member whose own name
+  has a `.` cannot be selected, also at the top level: rename it, or put it into its own file. A path that leads to nothing stops the apply with
+  a message that has the declared path and nothing of the document.
 - The decrypted text goes only to the steps, never to an argument, an environment variable, or a temporary file. `converge` overwrites
   the decrypted bytes before the first step, except the documents of `privateFiles` and `gitCredentials`, whose bytes it overwrites when the run ends, also after a
   failure or a cancellation. The parsed hosts and public keys stay in memory until the process ends. No message quotes a value of a document. The .NET runtime can still hold
@@ -574,7 +578,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
 | `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
 | `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |
-| `documents` | Only for `converge`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` the top-level member whose value is the document. Without `member` the whole file is. |
+| `documents` | Only for `converge` and `authorized-keys match`. For `privateFiles`, `sshClient`, `authorizedKeys`, and `gitCredentials`: `file` is the path of an encrypted `.json` file below `--secrets-root`, and `member` leads to the member whose value is the document, with `.` between the names of nested members, as in `machines.sshHosts`. Without `member` the whole file is. See [below](#documents). |
 | `cpuPackages.vendors` | `intel-microcode` or `amd64-microcode` by the `vendor_id` of `/proc/cpuinfo`. |
 | `guestVm.provider`, `name`, `cpus`, `memory` | `provider` is `incus`, the only one. Sizes are whole gibibytes, such as `8GiB`. |
 | `guestVm.storage` | `rootSize` is the disk of the system, and `persistentMount` the directory in the guest that survives when the guest is created again. Exactly one of two says where the disks are: `volume` is a logical volume that the command creates in an existing volume group and encrypts, and `source` an existing block device below `/dev` that nothing uses and that has no signature, which the command does not encrypt. `keyFile` is a file in a directory below `/etc`, and not in a place that `systemFiles` refuses. |
@@ -1040,6 +1044,26 @@ behaves like this:
   shows which keys had access earlier. Remove old files yourself, but no `pending.*` file before you
   compared it with `authorized_keys`.
 - The file system must support an atomic exchange, as ext4, XFS, Btrfs, and tmpfs do.
+
+`authorized-keys match` answers whether another list of public keys, such as the one of a cloud image or of an inventory, is the declared
+one. It changes nothing. It decrypts the document that `documents.authorizedKeys` names, with the same checks of recipients, identity
+file, and `device` as an apply of [`converge`](#documents), and reads a JSON object from standard input:
+
+```sh
+print-machine | dotnet workstation authorized-keys match --device example-desk --member sshKeys --identity /home/example/.config/age/work.txt
+```
+
+- `--member` is the name of a top-level member whose value is a text with one key or a list of such texts. It is a name and no path, so a
+  `.` in it is a part of the name.
+- The keys are compared as sets by their type and key material. The order, a repetition, and the comment do not count. A key of another type
+  than ed25519 can be in the list and is always a difference.
+- It exits with 0 when the sets are equal, with 1 when they differ, also for an empty list, and with 2 when it cannot compare them.
+- An entry with login options, such as `from=` or `command=`, is refused with 2, because the options change what the key may do. So is an entry
+  that is no well-formed key on one line, without a space or a line end around it.
+- It also exits with 2 without the member, for text that is no JSON object, for a property that any object repeats, for more than 1 MiB, and for
+  a terminal, which it refuses before it decrypts. No message shows a key or anything else of the input, and the bytes of the input are
+  overwritten after use. The texts of the compared keys stay in memory until the process ends.
+- The encrypted files and `.config/sharedkernel-secrets.json` are below `--root`. In an elevated process it refuses to decrypt.
 
 `ssh-listener` installs the server settings and two systemd drop-ins, and then lets the socket `ssh.socket` listen. It needs the
 OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. Without an installed server it installs

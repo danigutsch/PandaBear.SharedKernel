@@ -294,6 +294,45 @@ public sealed class ConvergeDocumentCommandTests : IDisposable
         Outcomes(plan)[0].ShouldBe("private-files: not compared, needs the document");
     }
 
+    [LinuxTheory]
+    [InlineData("darwin.sshHosts")]
+    [InlineData("machines.darwin.sshHosts")]
+    public async Task A_member_with_dots_selects_a_nested_member(string member)
+    {
+        // Arrange
+        _documents.NestHosts(member);
+        _host.Harness.Configure(EncryptedDocuments.Sections, EncryptedDocuments.Declaration.Replace("\"sshHosts\"", $"\"{member}\"", StringComparison.Ordinal));
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        Outcomes(run).ShouldContain("ssh-client: applied");
+        var pins = await File.ReadAllTextAsync(Path.Join(_host.Harness.Root, ".ssh/example_hosts"), TestContext.Current.CancellationToken);
+        pins.ShouldContain("example ssh-ed25519", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("applications.sshHosts")]
+    [InlineData("applications.token.sshHosts")]
+    [InlineData("others.sshHosts")]
+    [InlineData("dotted.sshHosts")]
+    public async Task A_nested_member_that_is_missing_names_the_declared_path_and_no_content(string member)
+    {
+        // Arrange
+        _documents.HostsText = _documents.HostsText.Replace("\"applications\"", "\"dotted.sshHosts\": {}, \"applications\"", StringComparison.Ordinal);
+        _host.Harness.Configure(EncryptedDocuments.Sections, EncryptedDocuments.Declaration.Replace("\"sshHosts\"", $"\"{member}\"", StringComparison.Ordinal));
+
+        // Act
+        var run = await _host.Apply([Device, Desk, .. _documents.Identity]);
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldBe($"hosts/example.sops.json: The decrypted document has no member {member}.\n");
+        PrivateFile.ShouldNotExistAsFile();
+    }
+
     [LinuxFact]
     public async Task The_errors_of_the_program_that_decrypts_are_one_short_escaped_line()
     {

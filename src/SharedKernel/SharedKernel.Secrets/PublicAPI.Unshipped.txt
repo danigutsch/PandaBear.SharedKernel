@@ -431,6 +431,8 @@ SharedKernel.Secrets.CheckIdentitySettings.IdentityPath.get -> string!
 SharedKernel.Secrets.CheckIdentitySettings.IdentityPath.init -> void
 SharedKernel.Secrets.CheckIdentitySettings.Recipients.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Secrets.CheckIdentitySettings.Recipients.init -> void
+SharedKernel.Secrets.CheckIdentitySettings.RequireSingle.get -> bool
+SharedKernel.Secrets.CheckIdentitySettings.RequireSingle.init -> void
 SharedKernel.Secrets.RestoreIdentitySettings
 SharedKernel.Secrets.RestoreIdentitySettings.<Clone>$() -> SharedKernel.Secrets.RestoreIdentitySettings!
 SharedKernel.Secrets.RestoreIdentitySettings.RestoreIdentitySettings() -> void

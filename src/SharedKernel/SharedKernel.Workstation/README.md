@@ -62,7 +62,8 @@ section and whether the run is an apply. It runs once, before the first observat
 run reads all of them before the first step and refuses keys for another `Device`. It overwrites its copies before the first step, except the
 ones of `privateFiles` and `gitCredentials`, which it overwrites when it ends. An apply first makes `sudo` forget its credentials, and an elevated process never calls
 the function and blocks the four sections. A plan gets no
-text, and `NotCompared` names the steps whose difference it cannot know. Without `ReadDocuments` these sections do not run and are in `Notes`.
+text, and `NotCompared` names the steps whose difference it cannot know. `DocumentDeclaration.Member` can lead through nested members: the
+caller splits it at each `.`, which is never a part of a name. Without `ReadDocuments` these sections do not run and are in `Notes`.
 
 `PackageSteps` takes steps of the caller that install programs, such as `ExternalAssetsStep` and `PackagesStep` of
 `PandaBear.SharedKernel.Packages`. They run before the sections of root, which need the last of them. An apply runs `sudo -k` around each of
@@ -107,6 +108,8 @@ the `HomeLink` has `mayBeMissing`.
 
 `SshHost.ParseDocument` and `InboundKeys.ParseDocument` read the protected documents of `SshClientStep` and `AuthorizedKeysStep`. Their
 messages name a line or a property, and never a value. A parsed document stays in managed memory, which cannot be cleared.
+`InboundKeys.HasSameKeys` compares the declared keys with those in a member of another JSON object, as sets of type and key without the
+comments. It refuses an entry with login options instead of ignoring them.
 
 These steps and `SshListenerStep` follow no link below the home directory. On Linux they also hold the directories open and take one
 lock on the home directory for each change. Another program that does not take the lock can still change a target of

@@ -84,6 +84,39 @@ public sealed class IdentityCheckCommandTests
         third.ShouldHaveFinding($"does not hold the identity of {TestRecipients.Third}");
     }
 
+    [UnixFact]
+    public async Task A_second_identity_is_a_finding_only_with_the_option_for_a_single_one()
+    {
+        // Arrange
+        using var scenario = IdentityScenario.WithContent($"{FakeKeys.Secret}\n{FakeKeys.Varied}\n");
+
+        // Act
+        var plain = await scenario.Check();
+        var single = await scenario.Check("--single");
+
+        // Assert
+        plain.ShouldSucceed();
+        single.ShouldHaveFinding("holds 2 different identities, but must hold exactly one");
+        single.ShouldNotShowAKey();
+    }
+
+    [UnixFact]
+    public async Task A_single_identity_passes_alone_and_with_its_recipient()
+    {
+        // Arrange
+        using var scenario = IdentityScenario.WithIdentity();
+
+        // Act
+        var alone = await scenario.Check("--single");
+        var own = await scenario.Check("--single", "--recipient", TestRecipients.First);
+        var other = await scenario.Check("--single", "--recipient", TestRecipients.Second);
+
+        // Assert
+        alone.ShouldSucceed();
+        own.ShouldSucceed();
+        other.ShouldHaveFinding($"does not hold the identity of {TestRecipients.Second}");
+    }
+
     [UnixTheory]
     [InlineData("AGE-PLUGIN-YUBIKEY-1QQQQQQQQQQQ\n", "not a native age identity")]
     [InlineData("AGE-SECRET-KEY-1TRUNCATED\n", "Could not derive")]

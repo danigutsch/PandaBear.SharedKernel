@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using SharedKernel.IO;
@@ -26,7 +27,7 @@ internal static class IdentityCheckOperation
         }
 
         await EscapedOutput.Line(output, $"{path}: private identity file", cancellationToken).ConfigureAwait(false);
-        if (recipients.Length == 0)
+        if (recipients.Length == 0 && !settings.RequireSingle)
         {
             return ToolExitCodes.Success;
         }
@@ -37,7 +38,16 @@ internal static class IdentityCheckOperation
             await EscapedOutput.Line(output, $"{path}: {(held.Contains(recipient) ? "holds" : "does not hold")} the identity of {recipient}", cancellationToken).ConfigureAwait(false);
         }
 
-        return recipients.All(held.Contains) ? ToolExitCodes.Success : ToolExitCodes.Failed;
+        var isCountAccepted = !settings.RequireSingle || held.Count == 1;
+        if (settings.RequireSingle)
+        {
+            var finding = isCountAccepted
+                ? "holds exactly one identity"
+                : string.Create(CultureInfo.InvariantCulture, $"holds {held.Count} different identities, but must hold exactly one");
+            await EscapedOutput.Line(output, $"{path}: {finding}", cancellationToken).ConfigureAwait(false);
+        }
+
+        return isCountAccepted && recipients.All(held.Contains) ? ToolExitCodes.Success : ToolExitCodes.Failed;
     }
 
     private static string? Problem(string path) =>
