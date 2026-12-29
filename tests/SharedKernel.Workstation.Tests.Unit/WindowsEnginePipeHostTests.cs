@@ -57,7 +57,6 @@ public sealed class WindowsEnginePipeHostTests
         WindowsEnginePipeHost host = new();
         var name = $"sk-{Guid.NewGuid():N}";
         var script = $"$first, $second = 1..2 | ForEach-Object {{ [IO.Pipes.NamedPipeServerStream]::new('{name}', 'InOut', 2) }}; Start-Sleep -Seconds 120";
-        await using NamedPipeClientStream client = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
 
         // Act
         using var started = host.Start(new ProcessStartInfo(
@@ -67,7 +66,12 @@ public sealed class WindowsEnginePipeHostTests
             CreateNoWindow = true,
             InheritedHandles = [],
         });
-        await client.ConnectAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        await using (NamedPipeClientStream client = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous))
+        {
+            await client.ConnectAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        }
+
+        // WHY: Windows keeps a pipe while a client holds it, also after the end of its server, so the client above is closed before the stop.
         var owner = await host.Owner(name, TestContext.Current.CancellationToken);
         await host.Stop(owner!, TestContext.Current.CancellationToken);
         var after = await host.Owner(name, TestContext.Current.CancellationToken);

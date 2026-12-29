@@ -45,7 +45,8 @@ internal sealed partial class WindowsPipeProcesses
             }
             catch (TimeoutException)
             {
-                return new PipeOwner(0, IsBusy: true);
+                // WHY: .NET waits for a missing pipe as for a busy one, and the pipe of a process that just ended can still be listed at first.
+                return PipeNames.Has(Directory.EnumerateFiles(PipeNames.Directory), pipe) ? new PipeOwner(0, IsBusy: true) : null;
             }
             catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
             {
