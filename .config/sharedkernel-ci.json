@@ -157,6 +157,9 @@
       "name": "windows",
       "runner": "windows-latest",
       "projects": [
+        "tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj",
+        "tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.Repositories.Tests.Unit/SharedKernel.Repositories.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
       ]

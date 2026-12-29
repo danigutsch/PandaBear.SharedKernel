@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 [UnsupportedOSPlatform("windows")]
 public sealed class AddCommitCommandTests
 {
-    [Fact]
+    [UnixFact]
     public async Task Hooks_that_the_remote_branch_published_do_not_run()
     {
         // Arrange
@@ -23,7 +23,7 @@ public sealed class AddCommitCommandTests
         scenario.Repository.BranchProgramRan.ShouldBeFalse();
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("filter=own", "filter.own.clean", "./tools/run")]
     [InlineData("filter=own", "filter.own.smudge", "./tools/run")]
     [InlineData("merge=own", "merge.own.driver", "./tools/run %O %A %B")]
@@ -45,7 +45,7 @@ public sealed class AddCommitCommandTests
         merged.ShouldBe("A\nb\nc\nd\nE");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Only_the_fetch_and_push_hooks_of_the_maintainer_run()
     {
         // Arrange
@@ -81,7 +81,7 @@ public sealed class AddCommitCommandTests
         committer.ShouldBe("Test Author <test@example.invalid>");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_signature_that_cannot_be_read_does_not_fail_a_push_that_succeeded()
     {
         // Arrange
@@ -146,7 +146,7 @@ public sealed class AddCommitCommandTests
         result.Output.ShouldContain($"added {second} as {history[0]}\n", StringComparison.Ordinal);
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("GOODSIG 1234567890ABCDEF Test Signer\\n[GNUPG:] TRUST_FULLY 0 pgp", "good, by Test Signer")]
     [InlineData("GOODSIG 1234567890ABCDEF Test Signer", "good, of unknown validity, by Test Signer")]
     [InlineData("BADSIG 1234567890ABCDEF Test Signer", "bad, by Test Signer")]
@@ -259,7 +259,7 @@ public sealed class AddCommitCommandTests
         after.ShouldBe(before);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_git_without_the_needed_merge_tree_options_is_named_as_the_reason()
     {
         // Arrange
@@ -277,7 +277,7 @@ public sealed class AddCommitCommandTests
         tip.ShouldBe(oldTip);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_branch_that_was_rewound_after_the_fetch_does_not_get_its_commits_back()
     {
         // Arrange
@@ -296,7 +296,7 @@ public sealed class AddCommitCommandTests
         tip.ShouldBe(history[1]);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_branch_that_was_deleted_after_the_fetch_is_not_created_again()
     {
         // Arrange
@@ -331,7 +331,7 @@ public sealed class AddCommitCommandTests
         workflow.ShouldBe("on: pull_request");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_branch_that_moved_forward_after_the_fetch_keeps_the_other_commit()
     {
         // Arrange

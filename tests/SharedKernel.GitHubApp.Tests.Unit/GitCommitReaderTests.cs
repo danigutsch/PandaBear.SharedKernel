@@ -177,7 +177,7 @@ public sealed class GitCommitReaderTests
         exception.Message.ShouldContain("submodule", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task An_executable_file_and_an_executable_bit_change_are_refused()
     {
         // Arrange
@@ -204,7 +204,7 @@ public sealed class GitCommitReaderTests
         second.Message.ShouldContain("'run.sh'", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Deleting_an_executable_file_is_allowed()
     {
         // Arrange
