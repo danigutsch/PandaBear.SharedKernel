@@ -1,16 +1,22 @@
 #nullable enable
 SharedKernel.Backups.Restic.BackupCatalog
+SharedKernel.Backups.Restic.BackupCatalog.AddInventory(System.IO.Stream! inventory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
 SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupCatalog.Describe(string! platform, string! name) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
 SharedKernel.Backups.Restic.BackupCatalog.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupCatalogEntry!>!
 SharedKernel.Backups.Restic.BackupCatalogEntry
 SharedKernel.Backups.Restic.BackupCatalogEntry.<Clone>$() -> SharedKernel.Backups.Restic.BackupCatalogEntry!
-SharedKernel.Backups.Restic.BackupCatalogEntry.BackupCatalogEntry(string! Name, string! Platform, string! Path, string! Source, string? Recovery = null, string? Declaration = null) -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.BackupCatalogEntry(string! Name, string! Platform, string! Path, string! Source, string? Recovery = null, string? Declaration = null, string? Check = null, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>? Packages = null) -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Check.get -> string?
+SharedKernel.Backups.Restic.BackupCatalogEntry.Check.init -> void
 SharedKernel.Backups.Restic.BackupCatalogEntry.Declaration.get -> string?
 SharedKernel.Backups.Restic.BackupCatalogEntry.Declaration.init -> void
-SharedKernel.Backups.Restic.BackupCatalogEntry.Deconstruct(out string! Name, out string! Platform, out string! Path, out string! Source, out string? Recovery, out string? Declaration) -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Deconstruct(out string! Name, out string! Platform, out string! Path, out string! Source, out string? Recovery, out string? Declaration, out string? Check, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>? Packages) -> void
 SharedKernel.Backups.Restic.BackupCatalogEntry.Equals(SharedKernel.Backups.Restic.BackupCatalogEntry? other) -> bool
 SharedKernel.Backups.Restic.BackupCatalogEntry.Name.get -> string!
 SharedKernel.Backups.Restic.BackupCatalogEntry.Name.init -> void
+SharedKernel.Backups.Restic.BackupCatalogEntry.Packages.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>?
+SharedKernel.Backups.Restic.BackupCatalogEntry.Packages.init -> void
 SharedKernel.Backups.Restic.BackupCatalogEntry.Path.get -> string!
 SharedKernel.Backups.Restic.BackupCatalogEntry.Path.init -> void
 SharedKernel.Backups.Restic.BackupCatalogEntry.Platform.get -> string!

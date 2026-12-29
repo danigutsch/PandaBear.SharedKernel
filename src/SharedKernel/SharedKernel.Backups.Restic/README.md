@@ -12,7 +12,7 @@ declared files, and the scheduled backup task of Windows. It also compares a cat
 | Type | Does |
 | --- | --- |
 | `BackupsConfiguration` | reads and validates the declaration |
-| `BackupCatalog` | reads and validates the catalog, and finds where it disagrees with the declared backups |
+| `BackupCatalog` | reads and validates the catalog, finds where it disagrees with the declared backups, and adds a private inventory of installed applications, of which no message has more than a position |
 | `BackupVerifier` | checks snapshots and restores proofs, for this machine and for a fleet; Linux only |
 | `BackupCheckOptions` | chooses whether findings have details, and whether the fleet may use the vault |
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |
@@ -34,6 +34,17 @@ var verifier = new BackupVerifier(root, configuration, new BackupHost
     Sops = () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
 });
 foreach (var finding in await verifier.CheckSources(cancellationToken))
+{
+    Console.WriteLine($"{finding.Verdict} {finding.Name} {finding.Message}");
+}
+```
+
+The check of the catalog with a private inventory such as `{ "version": 1, "installed": { "android": ["https://apps.example.invalid/notes"] } }` in a stream:
+
+```csharp
+var catalog = await BackupCatalog.Read(root, cancellationToken);
+catalog = await catalog.AddInventory(inventory, cancellationToken);
+foreach (var finding in await catalog.Check(root, configuration, cancellationToken))
 {
     Console.WriteLine($"{finding.Verdict} {finding.Name} {finding.Message}");
 }

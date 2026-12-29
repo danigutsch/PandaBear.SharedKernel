@@ -47,8 +47,10 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
         Excludes.Any(pattern => pattern.Matches(path)) || (CredentialFile is not null && path.AsSpan().SequenceEqual(CredentialFile.Written));
 
     /// <summary>Returns what prevents a path from being in the backup, or <see langword="null"/>.</summary>
-    public string? Obstacle(BackupPath path) =>
-        Excludes.FirstOrDefault(pattern => pattern.Hides(path)) is { } pattern ? $"The exclude {pattern.Text} leaves it out of the backup."
+    /// <param name="path">The path.</param>
+    /// <param name="isPrivate">Whether the answer must not have the text of an exclude, which would tell a part of the path.</param>
+    public string? Obstacle(BackupPath path, bool isPrivate) =>
+        Excludes.FirstOrDefault(pattern => pattern.Hides(path)) is { } pattern ? (isPrivate ? "An exclude leaves it out of the backup." : $"The exclude {pattern.Text} leaves it out of the backup.")
         : CredentialFile?.CanBeWithin(path) == true && path.CanBeWithin(CredentialFile) ? "The backup always leaves out its credential file."
         : null;
 

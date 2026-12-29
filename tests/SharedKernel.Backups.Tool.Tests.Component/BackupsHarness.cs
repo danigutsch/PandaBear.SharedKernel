@@ -56,6 +56,9 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets or sets what the task commands fail with.</summary>
     public Exception? TaskFailure { get; set; }
 
+    /// <summary>Gets or sets standard input, or <see langword="null"/> for a terminal.</summary>
+    public string? Input { get; set; }
+
     /// <summary>Gets the repository root and home directory.</summary>
     public string Root => IO.FilePaths.ResolveLinks(_root.Path);
 
@@ -125,6 +128,7 @@ internal sealed class BackupsHarness : IDisposable
                 Sops = static () => throw new InvalidOperationException("The host has no sops."),
                 Time = new FixedTimeProvider(Now),
             },
+            OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),
             RunTask = (request, _) =>
             {
                 TaskRequests.Add(request);

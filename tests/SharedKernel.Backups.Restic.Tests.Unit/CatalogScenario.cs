@@ -61,6 +61,12 @@ internal sealed class CatalogScenario : IDisposable
     public List<(string Platform, string Pattern)> Exclusions { get; } =
         [("linux", "$HOME/.cache"), ("linux", "*.iso"), ("windows", "AppData/Local/Temp")];
 
+    /// <summary>Gets the names that are only reinstalled, as JSON.</summary>
+    public List<string> Reinstalls { get; } = [];
+
+    /// <summary>Gets or sets the private inventory, as the members of a JSON object, or <see langword="null"/>.</summary>
+    public string? Inventory { get; set; }
+
     /// <summary>Writes a file of the repository.</summary>
     public void Write(string path, string content)
     {
@@ -93,11 +99,41 @@ internal sealed class CatalogScenario : IDisposable
                 "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",
                 "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}] } }
             """);
-        var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
-        Write(BackupCatalog.RelativePath, $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
         var configuration = await BackupsConfiguration.Read(Root, token);
-        var catalog = await BackupCatalog.Read(Root, token);
+        var catalog = await ReadCatalog();
         return await catalog.Compare(Root, configuration, HasUnicodeData, token);
+    }
+
+    /// <summary>Writes the catalog, and reads it with the inventory.</summary>
+    public async Task<BackupCatalog> ReadCatalog()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var exclusions = Exclusions.Select(static item => $$"""{ "platform": "{{item.Platform}}", "pattern": "{{item.Pattern}}", "reason": "large", "recovery": "download it" }""");
+        Write(
+            BackupCatalog.RelativePath,
+            $$"""{ "version": 1, "entries": [{{string.Join(',', Entries)}}], "reinstallOnly": [{{string.Join(',', Reinstalls)}}], "exclusions": [{{string.Join(',', exclusions)}}] }""");
+        var catalog = await BackupCatalog.Read(Root, token);
+        if (Inventory is null)
+        {
+            return catalog;
+        }
+
+        using MemoryStream inventory = new(System.Text.Encoding.UTF8.GetBytes($$"""{ "version": 1, {{Inventory}} }"""));
+        return await catalog.AddInventory(inventory, token);
+    }
+
+    /// <summary>Returns the message of the refusal of an action, or <see langword="null"/> when it is not refused.</summary>
+    public static async Task<string?> RefusalOf<T>(Func<Task<T>> action)
+    {
+        try
+        {
+            await action();
+            return null;
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception.Message;
+        }
     }
 
     /// <inheritdoc />
