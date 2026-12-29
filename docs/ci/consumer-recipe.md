@@ -276,6 +276,10 @@ touch, `tests/msbuild/50-tests.props`, with the root namespace of the applicatio
 </Project>
 ```
 
+`dotnet ci select` asks MSBuild which projects are test projects, so the project files need not repeat the package. A project
+below `tests/` that holds no tests, such as a library of fixtures or a service host, removes it with
+`<PackageReference Remove="xunit.v3.mtp-v2" />`.
+
 List `tests/testconfig.json` and `*.props` under `selection.fullValidation` of `.config/sharedkernel-ci.json`, so a change
 to either runs every test project.
 

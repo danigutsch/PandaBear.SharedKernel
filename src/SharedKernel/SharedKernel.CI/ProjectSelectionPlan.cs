@@ -23,7 +23,7 @@ internal static class ProjectSelectionPlan
     /// With <c>includeWorkingTree</c>, the changed paths also include the uncommitted changes of the working tree and its untracked,
     /// not ignored files, as a local check needs them; a failed listing selects every test project. The method returns the plan it wrote.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">The configuration or solution is invalid, or a test slice conflicts with the additional candidate output.</exception>
+    /// <exception cref="InvalidOperationException">The configuration or solution is invalid, MSBuild cannot tell the test projects, or a test slice conflicts with the additional candidate output.</exception>
     public static async Task<SelectionPlan> Write(
         string root,
         string directory,
@@ -39,7 +39,7 @@ internal static class ProjectSelectionPlan
     {
         var time = timeProvider ?? TimeProvider.System;
         var configuration = await CiConfigurationFile.Read(root, ct).ConfigureAwait(false);
-        var graph = SolutionGraph.Load(root, configuration.Solution, configuration.QualityBuild?.GovernedPackageIdPrefix);
+        var graph = await SolutionGraph.Load(root, configuration.Solution, configuration.QualityBuild?.GovernedPackageIdPrefix).WithEvaluatedTests(root, run, ct).ConfigureAwait(false);
         ProjectSelector.Validate(configuration, graph);
         if (outputs is not null && candidateExcludedSource is not null && configuration.Slices.Any(static slice => slice.Name == "candidate"))
         {

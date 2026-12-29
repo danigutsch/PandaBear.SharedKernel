@@ -120,6 +120,13 @@ jobs:
             find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
           ) > "$RUNNER_TEMP/sharedkernel-ci-tool.sha256"
           mv "$RUNNER_TEMP/sharedkernel-ci-tool.sha256" "$directory/checksums.sha256"
+      # Selection asks MSBuild which projects are test projects, and global.json of the calling repository selects its SDK, which
+      # can be another one than the CI tool source pins.
+      - name: Set up the SDK of the calling repository
+        if: hashFiles('global.json') != ''
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5.2.0
+        with:
+          global-json-file: global.json
       - name: Select affected test projects
         id: selection
         env:
