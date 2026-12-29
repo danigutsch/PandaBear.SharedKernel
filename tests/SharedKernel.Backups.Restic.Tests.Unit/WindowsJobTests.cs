@@ -33,11 +33,11 @@ public sealed class WindowsJobTests
         ApprovedFile restic = new(@"C:\Tools\Backup\restic.exe", declaration.ResticSha256);
 
         // Act
-        var job = WindowsJob.Job(declaration with { Vault = WindowsCredentialScenario.Declare() }, restic);
+        var job = WindowsJobSettings.Create(declaration with { Vault = WindowsCredentialScenario.Declare() }, restic);
 
         // Assert
         job.Excludes.ShouldBe(["*.vhdx", ".ssh", "C:/Users/example/.restic.env.backups-pending", "C:/Users/example/.restic.env.backups-lock"]);
-        WindowsJob.Job(declaration, restic).Excludes.ShouldBe(["*.vhdx", ".ssh"]);
+        WindowsJobSettings.Create(declaration, restic).Excludes.ShouldBe(["*.vhdx", ".ssh"]);
     }
 
     [Fact]

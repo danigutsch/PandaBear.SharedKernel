@@ -11,7 +11,9 @@ internal static class WindowsJobSettings
 
     /// <summary>Returns the job of a declaration.</summary>
     public static WindowsJobDocument Create(WindowsTaskDeclaration declaration, ApprovedFile restic) => new(
-        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root, declaration.Excludes ?? [], declaration.ExcludeCloudFiles, declaration.KeptLogs);
+        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root,
+        [.. declaration.Excludes ?? [], .. declaration.Vault is null ? [] : WindowsCredentialFile.Companions(declaration.CredentialFile).Select(WindowsJob.Literal)],
+        declaration.ExcludeCloudFiles, declaration.KeptLogs);
 
     /// <summary>Reads the approved settings.</summary>
     /// <param name="files">The installed files.</param>
