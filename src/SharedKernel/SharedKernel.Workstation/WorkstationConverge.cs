@@ -192,7 +192,10 @@ public sealed class WorkstationConverge
             (configuration.Dconf is not null, OfAccount("dconf", steps.Dconf, Linux, programs)),
             (configuration.UserUnits is not null, OfAccount("units", steps.UserUnits, Linux, ["home-files", .. programs])),
             (configuration.Engine?.Server is not null, OfAccount("engine-server", steps.EngineServer, Linux)),
-            (configuration.Engine?.Client is not null, OfAccount("engine-client", steps.EngineClient, null)),
+            (configuration.Engine?.Pipe is not null, OfAccount("engine-pipe", steps.EnginePipe, Windows)),
+
+            // WHY: engine-pipe creates the key and pins the server that this step needs.
+            (configuration.Engine?.Client is not null, OfAccount("engine-client", steps.EngineClient, null, "engine-pipe")),
             (configuration.AcPower is not null, OfWindows("power", steps.AcPower)),
             (configuration.HyperVFirewall is not null, OfWindows("hyperv-firewall", () => HyperVFirewall(steps))),
         ];

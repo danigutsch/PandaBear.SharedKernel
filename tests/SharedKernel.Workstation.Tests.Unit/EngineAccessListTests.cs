@@ -139,4 +139,23 @@ public sealed class EngineAccessListTests
         // Assert
         isClosed.ShouldBe(expected);
     }
+
+    [Theory]
+    [InlineData("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464", true)]
+    [InlineData(Administrators, true)]
+    [InlineData(Users, false)]
+    [InlineData("S-1-5-80-1", false)]
+    public void Only_a_program_may_also_belong_to_the_installer_of_windows(string account, bool expected)
+    {
+        // Arrange
+        EngineAccessList list = new(account, IsProtected: false, IsLink: false, [Own, new EngineAccessRule(account, FullControl, IsAllowed: true, IsForContentOnly: false)]);
+
+        // Act
+        var isProgram = list.IsTrustedProgram(Account);
+        var isAncestor = list.IsTrustedAncestor(Account);
+
+        // Assert
+        isProgram.ShouldBe(expected);
+        isAncestor.ShouldBe(account == Administrators);
+    }
 }
