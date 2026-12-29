@@ -1164,8 +1164,9 @@ dotnet repo signing import-web-flow-key --file web-flow.gpg --force
   and prints the public key. Whoever can read the file can sign with it. The command never replaces a private key: a run
   with an existing key checks it and its `.pub` file, which it derives when it is missing. A `.pub` file whose private key
   is gone is kept under another name. The key must be a regular file of yours with mode 0600, not a link, in a directory of
-  yours that neither the group nor others can write. On macOS, root passes the check of the directory's owner. The command needs Unix
-  file permissions.
+  yours that neither the group nor others can write. On macOS, root passes the check of the directory's owner. On Windows, access control lists stand in for the modes: no account
+  besides yours, administrators, and the system may have access to the key or change its directory, and the directory must not
+  be a link.
 - `create-key` and `import-web-flow-key` start no program of a checkout around the current directory or the path that you name.
 - `verify-key` compares the public key with the
   [public signing keys](https://docs.github.com/en/rest/users/ssh-signing-keys) of a GitHub account and sends no token. The

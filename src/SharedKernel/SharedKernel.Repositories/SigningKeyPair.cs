@@ -9,7 +9,6 @@ namespace SharedKernel.Repositories;
 /// <param name="host">Starts <c>ssh-keygen</c>.</param>
 /// <param name="path">The fully qualified path of the private key.</param>
 /// <param name="ownsDirectory">Returns whether the user owns a directory.</param>
-[UnsupportedOSPlatform("windows")]
 internal sealed class SigningKeyPair(SigningHost host, string path, Func<string, bool> ownsDirectory)
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -31,17 +30,18 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
             throw NotRegular();
         }
 
-        Directory.CreateDirectory(_directory, OwnerOnly | UnixFileMode.UserExecute);
+        CreateDirectory(_directory);
         RequireOwnDirectory();
         if (File.Exists(path))
         {
             return null;
         }
 
-        var staging = Directory.CreateDirectory(Path.Join(_directory, $".signing-key-{Guid.NewGuid():N}"), OwnerOnly | UnixFileMode.UserExecute);
+        var staging = Path.Join(_directory, $".signing-key-{Guid.NewGuid():N}");
+        CreatePrivateDirectory(staging);
         try
         {
-            var draft = Path.Join(staging.FullName, "key");
+            var draft = Path.Join(staging, "key");
             await Keygen(["-q", "-t", "ed25519", "-N", "", "-C", comment, "-f", draft], cancellationToken).ConfigureAwait(false);
             var retained = RetainPublicKey();
             await PublishUnlessPresent(draft, cancellationToken).ConfigureAwait(false);
@@ -49,13 +49,19 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
         }
         finally
         {
-            staging.Delete(recursive: true);
+            Directory.Delete(staging, recursive: true);
         }
     }
 
-    /// <summary>Returns whether the user owns a directory, or the directory that a link leads to.</summary>
+    /// <summary>
+    /// Returns whether the user owns a directory, or the directory that a link leads to. Windows reads the owner from the
+    /// access control list instead, so it does not call this.
+    /// </summary>
     /// <exception cref="IOException">The owner of the directory cannot be read.</exception>
-    public static bool OwnsDirectory(string directory) =>
+    public static bool OwnsDirectory(string directory) => OperatingSystem.IsWindows() || OwnsUnixDirectory(directory);
+
+    [UnsupportedOSPlatform("windows")]
+    private static bool OwnsUnixDirectory(string directory) =>
         OperatingSystem.IsLinux() ? LinuxDirectory.IsOwnedByCurrentUser(FilePaths.ResolveLinks(directory)) : AcceptsItsOwnMode(directory);
 
     /// <summary>Checks the pair, after it derived the public key when that is absent, and returns the public key.</summary>
@@ -65,12 +71,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     /// <exception cref="InvalidDataException">The public key belongs to another private key.</exception>
     public async Task<string> ReadPublicKey(CancellationToken cancellationToken)
     {
-        if (File.GetUnixFileMode(path) != OwnerOnly)
-        {
-            throw new InvalidOperationException("The private key exists, but it is not readable and writable by only its owner (mode 0600). Check who could read it before you use it.");
-        }
-
-        RequireOwnFile();
+        RequirePrivateFile();
         var derived = await Keygen(["-y", "-P", "", "-f", path], cancellationToken).ConfigureAwait(false);
         await AtomicFile.CreateIfAbsent(
             PublicPath, async (stream, ct) => await stream.WriteAsync(Encoding.UTF8.GetBytes(derived + "\n"), ct).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
@@ -83,6 +84,46 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     private static InvalidOperationException NotRegular() =>
         new("The private key must be a regular file that belongs to you, not a link or a file with another name.");
 
+    private static void CreateDirectory(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+            return;
+        }
+
+        Directory.CreateDirectory(directory, OwnerOnly | UnixFileMode.UserExecute);
+    }
+
+    /// <summary>Creates the directory in which <c>ssh-keygen</c> writes the new key, closed to other accounts.</summary>
+    private static void CreatePrivateDirectory(string directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            SigningKeyWindowsAccess.CreatePrivateDirectory(directory);
+            return;
+        }
+
+        Directory.CreateDirectory(directory, OwnerOnly | UnixFileMode.UserExecute);
+    }
+
+    private void RequirePrivateFile()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            SigningKeyWindowsAccess.RequirePrivateFile(path);
+            return;
+        }
+
+        if (File.GetUnixFileMode(path) != OwnerOnly)
+        {
+            throw new InvalidOperationException("The private key exists, but it is not readable and writable by only its owner (mode 0600). Check who could read it before you use it.");
+        }
+
+        RequireOwnFile();
+    }
+
+    [UnsupportedOSPlatform("windows")]
     private void RequireOwnFile()
     {
         if (!OperatingSystem.IsLinux())
@@ -103,6 +144,12 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
 
     private void RequireOwnDirectory()
     {
+        if (OperatingSystem.IsWindows())
+        {
+            SigningKeyWindowsAccess.RequireTrustedDirectory(_directory);
+            return;
+        }
+
         if ((File.GetUnixFileMode(_directory) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
         {
             throw new InvalidOperationException("The group or others can write to the directory of the private key, so they could replace it. Use a directory of your own.");
@@ -123,6 +170,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     /// Sets the mode that the entry already has, which the system allows only to its owner and to root. It stands in where no
     /// API tells the owner.
     /// </summary>
+    [UnsupportedOSPlatform("windows")]
     private static bool AcceptsItsOwnMode(string entry)
     {
         try
@@ -141,6 +189,12 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     /// <summary>Publishes the new key, unless another run published its key first. That key wins, and the caller checks it.</summary>
     private async Task PublishUnlessPresent(string draft, CancellationToken cancellationToken)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            MoveUnlessPresent(draft);
+            return;
+        }
+
         var key = await File.ReadAllBytesAsync(draft, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -153,6 +207,19 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
         finally
         {
             CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    /// <summary>A move within a volume keeps the access control list that the draft got in its private directory.</summary>
+    private void MoveUnlessPresent(string draft)
+    {
+        try
+        {
+            File.Move(draft, path, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            // Another run published its key first. That key wins, and the caller checks it.
         }
     }
 

@@ -68,6 +68,11 @@ public static class TokenFile
     {
         if (OperatingSystem.IsWindows())
         {
+            if (!WindowsOwnerOnly.IsClosed(stream))
+            {
+                throw new GitHubAppException($"The token file '{path}' {WindowsOwnerOnly.Refusal}.") { Failure = GitHubAppFailure.Credentials };
+            }
+
             return;
         }
 

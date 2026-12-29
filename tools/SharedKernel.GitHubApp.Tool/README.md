@@ -53,7 +53,7 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
   partial secret, and a second file that fails removes the key the first one created.
 - Refuses, in the preview too and with `--force`, an existing directory that gives group or others a permission, with
   exit code 78. The set-group-ID and sticky bits give none and are accepted. It changes no mode; run `chmod 700` on the
-  directory first. Windows has no such modes, so who can read the directory there is up to its access control list.
+  directory first. On Windows, a directory whose access control list lets an account other than yours, administrators, or the system in is refused, and a new one gets a list for your account only.
 - Refuses in the same way a path with a symbolic link in it, the directory included. The parts checked are those below
   the home directory, or below the root for a directory outside it and for the home directory itself.
 - Never replaces an existing file without `--force`.
@@ -66,7 +66,7 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
 Reports whether the directory and both files exist, their modes, whether the key parses (with its size) and whether the
 settings parse. It exits 1 when a part of the path is a symbolic link, the directory included, when the directory gives
 group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or when the key or the
-settings do not parse. The parts of the path are the ones that [`init`](#init) checks. Modes are not checked on Windows.
+settings do not parse. The parts of the path are the ones that [`init`](#init) checks. On Windows, the access control lists stand in for the modes.
 
 `token`, `publish`, `merge` and `verify-live` do not refuse such a directory. When they read the credential files, they
 write one warning line to standard error if a part of the path is a symbolic link or the directory gives group or others
@@ -77,7 +77,7 @@ warning: the credential directory '/home/example/.local/share/github-app' has mo
 ```
 
 A directory that cannot be checked gives such a warning too, and a warning that cannot be written is dropped: neither
-changes the exit code. On Windows only the links are checked. A preview and a run with `--token-file` read no credential file and give no such
+changes the exit code. On Windows, the links and the access control list are checked. A preview and a run with `--token-file` read no credential file and give no such
 warning. The warning does not cover the modes of the two files; `status` reports them.
 
 `github-app status --token-file <file> [--max-age <duration>]`
@@ -87,7 +87,7 @@ Judges a token file from its metadata and never opens it. It exits 1 and names t
 - the file does not exist;
 - a part of its path is a symbolic link, the file included. The parts are those below the home directory, or below the
   root for a file outside it;
-- the mode of the file is wider than 0600 or its directory gives group or others a permission (not checked on Windows);
+- the mode of the file is wider than 0600 or its directory gives group or others a permission (on Windows, when either lets another account in);
 - the file was last written longer ago than `--max-age`, or in the future.
 
 The verdict rests on the path, the modes and the modification time. It does not check who owns the file, and whoever
@@ -158,7 +158,7 @@ The token file must be the owner's alone, and the tool checks that before it sen
 - It is not an existing directory.
 - No existing part of the path below the home directory is a symbolic link, the file included.
 - The directory is created with mode 0700 when it is missing, together with its missing parents. A directory that exists
-  and gives group or others a permission is refused (not checked on Windows).
+  and gives group or others a permission is refused (on Windows, one that lets another account in).
 
 The tool checks the path for a symbolic link again right before the write. After the write it reads the file back and requires that no symbolic link leads to it, that its mode is 0600 or
 narrower, and that it holds the token of this run. Only then does it report success, so exit code 0 proves a newly
@@ -265,7 +265,7 @@ with an installation token of `contents=write,metadata=read` that it mints for t
 `--token-file`.
 
 - With `--token-file <file>` it reads no credential directory and mints nothing. The file must have mode 0600 or narrower
-  (not checked on Windows) and hold one token; white space around the token is ignored. A file that is missing,
+  (on Windows, closed to other accounts) and hold one token; white space around the token is ignored. A file that is missing,
   unreadable, empty, or readable by the group or by others fails with exit code 66 before any request. `--token-file`
   together with `--directory` is refused, and so is a command line with neither, in the preview too.
 - A token file that GitHub refuses with status 401, 403, or 404 is reported by the status code and the path of the
