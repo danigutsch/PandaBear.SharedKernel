@@ -1205,18 +1205,20 @@ Podman starts, when one of these files could do that:
 ### Engine pipe
 
 `engine pipe` offers the engine of a WSL distribution at a named pipe of your Windows account, for programs that speak the Docker API. One `apply`
-does everything on a new host, and a further one finds nothing to change:
+does everything on a new host, and a further one finds nothing to change. **`plan`, also the one of `converge`, starts the distribution when it is stopped**,
+because it reads files there, and its question to the engine can start `podman.service`. `apply` does these things:
 
 1. It creates the `identityFile` of `engine.client` with `ssh-keygen.exe` of Windows: an ed25519 key without a passphrase, which only your account,
    administrators, and the system can read. A present key is never replaced. One with a passphrase, of another type, or with wider access stops the command.
 2. It adds the ECDSA key of the SSH server to `~/.ssh/known_hosts`. The key comes from `/etc/ssh/ssh_host_ecdsa_key.pub` in the distribution, not from the
    network.
 3. It adds the public key to `~/.ssh/authorized_keys` of `user` in the distribution, for forwarding only.
-4. It starts `win-sshproxy.exe`, the program that Podman itself uses for its machines, and waits until the engine answers `GET /_ping` at the pipe.
+4. It starts `win-sshproxy.exe`, the program that Podman itself uses for its machines, and waits up to 75 seconds until the engine answers `GET /_ping` at
+   the pipe. When another account can change the program or its directory, or when `USERPROFILE` names another home directory, it starts nothing.
 5. It registers that program for your next sign-in, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 6. It removes your variable `DOCKER_HOST` when `retiredDockerHosts` has its value, and sets `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` to `socketPath` and
    `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED` to `true`. Another value of these variables, and a `DOCKER_HOST` of the whole host, stop the command
-   before a change. Open terminals keep their old variables.
+   before a change. So does any value of `DOCKER_CONTEXT`, `DOCKER_TLS`, or `DOCKER_TLS_VERIFY`. Open terminals keep their old variables.
 
 > **The key gives full control of the engine, and so of the files of the account in the distribution.** A program that reads the key or opens the pipe
 > can start a container that mounts them. Every program of your Windows account can do both.
@@ -1224,11 +1226,17 @@ does everything on a new host, and a further one finds nothing to change:
 What the key and the pipe allow:
 
 - The line in `authorized_keys` permits no terminal and no command, opens no TCP port in the distribution, and works only for connections from the loopback
-  address there. It can reach every TCP address and every Unix socket that the account in the distribution can reach, and create a socket there, because sshd
-  documents no option that names one socket.
+  address there. It can reach every TCP address and every Unix socket that the account in the distribution can reach, and create a socket there, because the
+  [manual of sshd](https://man.openbsd.org/sshd.8) describes no option that names one socket.
 - `authorized-keys` and `engine pipe` can share the file. Each one keeps the lines of the other. A further line with the same key stops the command,
   because it could allow more.
 - Only your account, administrators, and the system can open the pipe.
+
+With another `name` than `docker_engine`, clients need `DOCKER_HOST`, and no spelling works for all of them. The command sets
+`npipe://./pipe/<name>`, because Testcontainers for .NET 4.17.0
+[refuses the other one](https://github.com/testcontainers/Docker.DotNet/blob/v4.3.3/src/Docker.DotNet.NPipe/DockerHandlerFactory.cs). The Docker CLI needs
+`npipe:////./pipe/<name>`: give it that with `--host`. A variable that already has one of the two spellings for the declared pipe stays. With the default name
+neither client needs a variable.
 
 What the helper needs:
 
@@ -1237,10 +1245,21 @@ What the helper needs:
   At sign-in Windows starts the helper without that check, so do not remove the line. `plan` reports a missing one, and `apply` then restarts the helper.
 - It uses only the first line that names the server in plain text. When that line has another key, the command stops and changes nothing. After you
   create new host keys in the distribution, remove the old line.
-- At sign-in it tries to reach the SSH server for about a minute and then ends. The distribution must run by then. Otherwise run `engine pipe apply` again.
+- At sign-in it tries 60 times to reach the SSH server and then ends. That takes about a minute when the server refuses at once, and several minutes when
+  each try waits. The distribution must run by then. Otherwise run `engine pipe apply` again.
 - Windows allows 260 characters for the command at sign-in. The command stops when the paths are longer.
-- A pipe that another program serves, such as Docker Desktop or a Podman machine, stops the command, and that program goes on. Only a helper with the state
-  directory `%LOCALAPPDATA%\engine-pipe` is restarted. After a change of `name`, the helper of the former name runs until you sign out.
+- A pipe that another program serves, such as Docker Desktop or a Podman machine, stops the command, and that program goes on. Only a
+  `win-sshproxy.exe` with the state directory `%LOCALAPPDATA%\engine-pipe` and the declared pipe is restarted, also one of a former directory of Podman.
+  After a change of `name`, the helper of the former name runs until you sign out.
+
+To undo everything, remove `engine.pipe` from the configuration, and then do this by hand:
+
+1. In the distribution, remove the line that ends with `sharedkernel-engine-pipe` from `~/.ssh/authorized_keys`. From then on the key opens no new connection.
+2. End the `win-sshproxy.exe` whose command line has `%LOCALAPPDATA%\engine-pipe`. A Podman machine has others.
+3. Remove the value `SharedKernel engine pipe` from `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
+4. Remove your variables `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` and `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED`, and `DOCKER_HOST` when it names the pipe.
+5. Delete the directory `%LOCALAPPDATA%\engine-pipe`.
+6. When `engine client` does not use them either, remove the key files of `identityFile` and the line of the server in `~/.ssh/known_hosts` on Windows.
 
 In `converge` the section `engine-pipe` runs before `engine-client`, which needs its key and its pin. Before the first apply, a plan therefore reports that
 `engine-client` misses the pin, and exits with 2.

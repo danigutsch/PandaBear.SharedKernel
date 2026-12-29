@@ -154,4 +154,19 @@ public sealed class EnginePipeDistributionTests
         keys.Published.ShouldBe($"{Other}\n{AuthorizedKeysScenario.Managed(4)}{EnginePipeScenario.LineOf(2)}");
         await StepRun.ShouldBeSatisfied(keys.Step(4));
     }
+
+    [LinuxTheory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task A_success_without_the_final_word_of_the_script_is_a_failure(string mode)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new() { DropsScript = true };
+
+        // Act
+        var exception = await Record.ExceptionAsync(async () => await scenario.RunScript(mode, Key));
+
+        // Assert
+        exception.ShouldBeOfType<InvalidOperationException>().Message.ShouldEndWith("did not run to its end.", StringComparison.Ordinal);
+    }
 }

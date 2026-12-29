@@ -31,7 +31,7 @@ internal sealed partial class WindowsPipeProcesses
     /// <summary>Returns the process that serves a named pipe, or <see langword="null"/> when no pipe has the name.</summary>
     public async Task<PipeOwner?> Owner(string pipe, CancellationToken cancellationToken)
     {
-        if (!Directory.EnumerateFiles(@"\\.\pipe\").Any(path => string.Equals(Path.GetFileName(path), pipe, StringComparison.OrdinalIgnoreCase)))
+        if (!PipeNames.Has(Directory.EnumerateFiles(PipeNames.Directory), pipe))
         {
             return null;
         }
@@ -43,7 +43,11 @@ internal sealed partial class WindowsPipeProcesses
             {
                 await stream.ConnectAsync(Limit, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception exception) when (exception is TimeoutException or UnauthorizedAccessException or IOException)
+            catch (TimeoutException)
+            {
+                return new PipeOwner(0, IsBusy: true);
+            }
+            catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
             {
                 // WHY: The pipe is there, but does not let the account in, so it is not that of the account.
                 return new PipeOwner(0);
@@ -55,17 +59,21 @@ internal sealed partial class WindowsPipeProcesses
         }
     }
 
-    /// <summary>Starts a program that outlives this process.</summary>
-    public static void Start(string program, string arguments)
+    /// <summary>Describes a process that existed at a time, or returns <see langword="null"/> when it has ended.</summary>
+    public async Task<PipeOwner?> Existing(int id, DateTime since, CancellationToken cancellationToken)
     {
-        // WHY: Only the shell starts a program without the inheritable handles of this process. With them, a caller that reads the output of
-        // this command would wait until the helper ends.
-        using var process = Process.Start(new ProcessStartInfo(program, arguments)
+        try
         {
-            UseShellExecute = true,
-            WindowStyle = ProcessWindowStyle.Hidden,
-            WorkingDirectory = Environment.SystemDirectory,
-        });
+            using var process = Process.GetProcessById(id);
+
+            // WHY: Windows gives the number of an ended process to a new one, which is younger. The handle keeps the number.
+            _ = process.SafeHandle;
+            return process.StartTime.ToUniversalTime() <= since ? await Describe(id, cancellationToken).ConfigureAwait(false) : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Ends a process that still is the described one, and waits for its end.</summary>

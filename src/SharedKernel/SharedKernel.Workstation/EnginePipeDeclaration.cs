@@ -13,8 +13,11 @@ namespace SharedKernel.Workstation;
 /// Optional. The exact former values of the user variable <c>DOCKER_HOST</c>, which are removed. Any other value stops the step.
 /// </param>
 /// <exception cref="ArgumentNullException"><paramref name="distribution"/> or <paramref name="name"/> is <see langword="null"/>.</exception>
-public sealed class EnginePipeDeclaration(string distribution, string name = "docker_engine", IReadOnlyList<string>? retiredDockerHosts = null)
+public sealed class EnginePipeDeclaration(string distribution, string name = EnginePipeDeclaration.DefaultName, IReadOnlyList<string>? retiredDockerHosts = null)
 {
+    /// <summary>The name that clients use without <c>DOCKER_HOST</c>.</summary>
+    internal const string DefaultName = "docker_engine";
+
     private const int MaxNameLength = 64;
     private const string Punctuation = "._-";
 
@@ -27,6 +30,13 @@ public sealed class EnginePipeDeclaration(string distribution, string name = "do
     /// <summary>Gets the former values of <c>DOCKER_HOST</c> that are removed.</summary>
     public IReadOnlyList<string> RetiredDockerHosts { get; } = retiredDockerHosts ?? [];
 
+    /// <summary>
+    /// Gets the value of <c>DOCKER_HOST</c> that names the pipe. No spelling works for every client: Testcontainers for .NET 4.17.0 refuses
+    /// <c>npipe:////./pipe/</c>, and the Docker CLI opens the text after <c>npipe://</c>, so it needs that form. The variable is for
+    /// Testcontainers, because the Docker CLI can take <c>--host</c>.
+    /// </summary>
+    internal string DockerHost => $"npipe://./pipe/{Name}";
+
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem => this switch
     {
@@ -37,6 +47,10 @@ public sealed class EnginePipeDeclaration(string distribution, string name = "do
     };
 
     private static string NameRule => "a name of at most 64 ASCII letters, digits, ., _, and - that does not start with -.";
+
+    /// <summary>Reports whether a value of <c>DOCKER_HOST</c> names the pipe in one of its two spellings.</summary>
+    internal bool IsDockerHost(string value) =>
+        value.Equals(DockerHost, StringComparison.OrdinalIgnoreCase) || value.Equals($"npipe:////./pipe/{Name}", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Returns why the pipe cannot use a client, or <see langword="null"/>.</summary>
     /// <param name="client">The client beside the pipe.</param>

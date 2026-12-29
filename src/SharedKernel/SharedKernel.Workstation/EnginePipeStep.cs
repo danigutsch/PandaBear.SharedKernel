@@ -14,6 +14,7 @@ internal sealed class EnginePipeStep : IConvergenceStep
     private const string SignInName = "SharedKernel engine pipe";
 
     private readonly EnginePipeDeclaration _declaration;
+    private readonly string _home;
     private readonly IEnginePipeHost _host;
     private readonly EnginePipeDistribution _distribution;
     private readonly EnginePipeKey _key;
@@ -44,6 +45,7 @@ internal sealed class EnginePipeStep : IConvergenceStep
         var root = HomeDescent.Normalize(home);
         var identity = client.IdentityBelow(root);
         _declaration = declaration;
+        _home = root;
         _host = host;
         _distribution = new EnginePipeDistribution(declaration.Distribution, client.User, runner, sendInput);
         _key = new EnginePipeKey(identity, host, runner);
@@ -61,8 +63,8 @@ internal sealed class EnginePipeStep : IConvergenceStep
     /// <summary>Gets whether the process has administrator rights.</summary>
     public required bool IsElevated { get; init; }
 
-    /// <summary>Gets how often a new helper is asked for the engine. It tries to reach the SSH server for about a minute.</summary>
-    public int Attempts { get; init; } = 60;
+    /// <summary>Gets how long all questions together may take.</summary>
+    public TimeSpan Deadline { get; init; } = TimeSpan.FromSeconds(75);
 
     /// <summary>Gets the time between two questions.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(1);
@@ -79,6 +81,7 @@ internal sealed class EnginePipeStep : IConvergenceStep
             throw new InvalidOperationException("The helper of the pipe comes from PATH, so this command does not run with administrator rights. Use an ordinary terminal.");
         }
 
+        RequireProfile();
         var helper = RequireHelper();
         await _distribution.Require(cancellationToken).ConfigureAwait(false);
         var owner = await Owner(helper, cancellationToken).ConfigureAwait(false);
@@ -89,6 +92,17 @@ internal sealed class EnginePipeStep : IConvergenceStep
 
     private static PlannedChange Change(string description, Func<CancellationToken, Task> apply) => StepGuard.Change(description, ChangePrivilege.Unprivileged, apply);
 
+    /// <summary>Checks that the helper, which reads <c>USERPROFILE</c>, finds the file in which this command pins the server.</summary>
+    private void RequireProfile()
+    {
+        if (_host.Profile is not { Length: > 0 } profile
+            || !string.Equals(Path.TrimEndingDirectorySeparator(profile), Path.TrimEndingDirectorySeparator(_home), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "USERPROFILE does not name the home directory of the account, so the helper would read other known servers. Start the command in an ordinary terminal.");
+        }
+    }
+
     private EnginePipeHelper RequireHelper()
     {
         var helper = _helper ?? throw new InvalidOperationException("podman was not found on PATH.");
@@ -98,6 +112,7 @@ internal sealed class EnginePipeStep : IConvergenceStep
         }
 
         helper.Require();
+        _host.RequireProgram(helper.Program);
         return helper;
     }
 
@@ -148,6 +163,7 @@ internal sealed class EnginePipeStep : IConvergenceStep
         {
             changes.Add(Change($"start {EnginePipeHelper.FileName} when the account signs in", _ =>
             {
+                _host.RequireProgram(helper.Program);
                 _host.SetSignInCommand(SignInName, helper.CommandLine);
                 return Task.CompletedTask;
             }));
@@ -170,31 +186,54 @@ internal sealed class EnginePipeStep : IConvergenceStep
         }
 
         _host.EnsureDirectory(_host.StateDirectory);
-        _host.Start(helper.Program, helper.Arguments);
-        for (var attempt = 0; attempt < Attempts; attempt++)
+        _host.RequireProgram(helper.Program);
+        using var started = _host.Start(helper.StartInfo(_home));
+        await WaitForEngine(started, cancellationToken).ConfigureAwait(false);
+
+        // WHY: Another program can have taken the name between the check and the start.
+        _ = await Owner(helper, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task WaitForEngine(StartedProgram started, CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource deadline = new(Deadline, Time);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
+        try
         {
-            if (await _host.Answers(_declaration.Name, cancellationToken).ConfigureAwait(false))
+            while (!await _host.Answers(_declaration.Name, either.Token).ConfigureAwait(false))
             {
-                // WHY: Another program can have taken the name between the check and the start.
-                _ = await Owner(helper, cancellationToken).ConfigureAwait(false);
-                return;
+                if (started.HasEnded)
+                {
+                    throw new InvalidOperationException(
+                        $"{EnginePipeHelper.FileName} ended before an engine answered. The event log Application has its messages under the source .NET Runtime.");
+                }
+
+                await Task.Delay(Interval, Time, either.Token).ConfigureAwait(false);
             }
-
-            await Task.Delay(Interval, Time, cancellationToken).ConfigureAwait(false);
         }
-
-        throw new InvalidOperationException(
-            $"No engine answers at the pipe {_declaration.Name}. Check that the SSH server and the Podman socket of the account run in the WSL distribution {_declaration.Distribution}.");
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new InvalidOperationException(
+                $"No engine answers at the pipe {_declaration.Name}. Check that the SSH server and the Podman socket of the account run in the WSL distribution {_declaration.Distribution}.");
+        }
     }
 
     private async Task<string> RequireKey(CancellationToken cancellationToken) =>
         await _key.Read(cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException("The SSH key of the pipe does not exist.");
 
     /// <summary>Returns the own helper that serves the pipe, or <see langword="null"/> when nothing does.</summary>
+    /// <remarks>The helper accepts no connection until it reached the SSH server, and Windows names the process of a pipe only through a connection.</remarks>
     /// <exception cref="InvalidOperationException">Another program serves it, and is never stopped.</exception>
     private async Task<PipeOwner?> Owner(EnginePipeHelper helper, CancellationToken cancellationToken)
     {
         var owner = await _host.Owner(_declaration.Name, cancellationToken).ConfigureAwait(false);
+        if (owner is { IsBusy: true })
+        {
+            return await _host.Recorded(cancellationToken).ConfigureAwait(false) is { } recorded && helper.IsOwn(recorded)
+                ? recorded
+                : throw new InvalidOperationException($"The pipe {_declaration.Name} is busy, so its program is not known. Run the command again.");
+        }
+
         return owner is null || helper.IsOwn(owner)
             ? owner
             : throw new InvalidOperationException(

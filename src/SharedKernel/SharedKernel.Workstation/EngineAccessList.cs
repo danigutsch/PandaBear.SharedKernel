@@ -9,6 +9,10 @@ internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool Is
 {
     private const string Administrators = "S-1-5-32-544";
     private const string LocalSystem = "S-1-5-18";
+
+    /// <summary>The service <c>TrustedInstaller</c>, which owns <c>Program Files</c>. See https://learn.microsoft.com/windows/win32/secauthz/well-known-sids.</summary>
+    private const string TrustedInstaller = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+
     private const uint ReadData = 0x00000001;
 
     /// <summary>To write, delete, or replace the object or its content, to change its rules or owner, and the generic rights that include these.</summary>
@@ -26,10 +30,11 @@ internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool Is
 
     /// <summary>Reports whether only the account, the administrators, and the system can change a directory on the way to a file, or a trusted file.</summary>
     /// <param name="account">The security identifier of the account.</param>
-    public bool IsTrustedAncestor(string account) =>
-        !IsLink
-        && IsTrusted(Owner, account)
-        && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || (rule.Rights & Change) == 0 || IsTrusted(rule.Account, account));
+    public bool IsTrustedAncestor(string account) => IsChangedOnlyBy(identifier => IsTrusted(identifier, account));
+
+    /// <summary>Reports whether only the account, the administrators, the system, and the installer of Windows can change a program or its directory.</summary>
+    /// <param name="account">The security identifier of the account.</param>
+    public bool IsTrustedProgram(string account) => IsChangedOnlyBy(identifier => identifier == TrustedInstaller || IsTrusted(identifier, account));
 
     /// <summary>Reports whether no account besides the account, the administrators, and the system has any access to a file.</summary>
     /// <param name="account">The security identifier of the account.</param>
@@ -37,6 +42,11 @@ internal sealed record EngineAccessList(string? Owner, bool IsProtected, bool Is
         !IsLink
         && IsTrusted(Owner, account)
         && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || IsTrusted(rule.Account, account));
+
+    private bool IsChangedOnlyBy(Func<string?, bool> isTrusted) =>
+        !IsLink
+        && isTrusted(Owner)
+        && Rules.All(rule => !rule.IsAllowed || rule.IsForContentOnly || (rule.Rights & Change) == 0 || isTrusted(rule.Account));
 
     private static bool IsTrusted(string? identifier, string account) => identifier is Administrators or LocalSystem || identifier == account;
 }

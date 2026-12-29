@@ -30,7 +30,7 @@ internal sealed class EnginePipeScenario : IDisposable
     public EnginePipeScenario(HomeScenario? linux = null)
     {
         Linux = linux ?? new HomeScenario();
-        Host = new FakeEnginePipeHost { StateDirectory = Windows.PathOf("state") };
+        Host = new FakeEnginePipeHost { StateDirectory = Windows.PathOf("state"), Profile = Windows.Home };
         Runner = ScriptedProcessRunner.Answering(Answer);
         _ = Windows.WithInstalled(Program, string.Empty);
         Podman = Windows.PathOf("podman/podman.exe");
@@ -66,6 +66,12 @@ internal sealed class EnginePipeScenario : IDisposable
     /// <summary>Gets or sets whether <c>ssh-keygen</c> cannot open the private key without a passphrase.</summary>
     public bool HasPassphrase { get; set; }
 
+    /// <summary>Gets or sets whether <c>wsl.exe</c> succeeds without running the script.</summary>
+    public bool DropsScript { get; set; }
+
+    /// <summary>Gets or sets how long a new helper may take. Only a test in which no engine answers waits that long.</summary>
+    public TimeSpan Deadline { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>Gets or sets whether the process has administrator rights.</summary>
     public bool IsElevated { get; set; }
 
@@ -80,6 +86,9 @@ internal sealed class EnginePipeScenario : IDisposable
 
     /// <summary>Returns a declaration.</summary>
     public static EnginePipeDeclaration Declaration(params string[] retired) => new("Example", retiredDockerHosts: retired);
+
+    /// <summary>Returns a declaration with another name of the pipe.</summary>
+    public static EnginePipeDeclaration Named(string name, params string[] retired) => new("Example", name, retired);
 
     /// <summary>Returns a client that belongs to the pipe.</summary>
     public static EngineClientDeclaration Client(string host = "127.0.0.1", string user = "example") =>
@@ -109,6 +118,9 @@ internal sealed class EnginePipeScenario : IDisposable
         return this;
     }
 
+    /// <summary>Lets other accounts change the helper.</summary>
+    public void ExposeProgram() => Host.Exposed = Windows.PathOf(Program);
+
     /// <summary>Brings the account to the state after one apply, and forgets what happened.</summary>
     public async Task<EnginePipeScenario> Converged()
     {
@@ -123,8 +135,8 @@ internal sealed class EnginePipeScenario : IDisposable
         new(declaration ?? Declaration(), Client(), Windows.Home, Podman, Host, Runner, SendInput)
         {
             IsElevated = IsElevated,
-            Attempts = 2,
-            Interval = TimeSpan.Zero,
+            Deadline = Deadline,
+            Interval = TimeSpan.FromMilliseconds(1),
         };
 
     /// <summary>Creates the pin of the server.</summary>
@@ -158,6 +170,11 @@ internal sealed class EnginePipeScenario : IDisposable
     private async Task<ProcessOutput> SendInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
     {
         Scripts.Add(startInfo);
+        if (DropsScript)
+        {
+            return new ProcessOutput(0, string.Empty);
+        }
+
         ProcessStartInfo local = new(startInfo.ArgumentList[5], startInfo.ArgumentList.Skip(6));
         local.Environment["HOME"] = Linux.Home;
         var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(local, input, 4096, 4096, cancellationToken);

@@ -254,7 +254,7 @@ public sealed class EnginePipeStepTests
     public async Task A_pipe_without_an_engine_fails_before_the_sign_in_and_the_variables()
     {
         // Arrange
-        using EnginePipeScenario scenario = new();
+        using EnginePipeScenario scenario = new() { Deadline = TimeSpan.FromMilliseconds(50) };
         scenario.Host.HasEngine = false;
 
         // Act
@@ -405,5 +405,242 @@ public sealed class EnginePipeStepTests
 
         // Assert
         exception.Message.ShouldContain(reason, StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task An_own_helper_that_accepts_nothing_yet_is_restarted()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        _ = await scenario.Converged();
+        scenario.Host.IsBusy = true;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        scenario.Host.Events.ShouldBe(["stop", "start"]);
+    }
+
+    [LinuxTheory]
+    [InlineData(null)]
+    [InlineData("win-sshproxy.exe podman-machine C:\\other npipe:////./pipe/docker_engine")]
+    public async Task A_busy_pipe_of_an_unknown_program_blocks(string? recorded)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.Serving = new PipeOwner(9, "/example/other.exe", "other.exe");
+        scenario.Host.IsBusy = true;
+        scenario.Host.Record = recorded is null ? null : new PipeOwner(8, scenario.Windows.PathOf(EnginePipeScenario.Program), recorded);
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Steps[0].Observed.Reason.ShouldBe("The pipe docker_engine is busy, so its program is not known. Run the command again.");
+        scenario.Host.Events.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_busy_pipe_is_not_that_of_an_own_helper_with_another_name()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        _ = await scenario.Converged();
+        scenario.Host.IsBusy = true;
+
+        // Act
+        var plan = await StepRun.Plan(scenario.Step(EnginePipeScenario.Named("other_engine")));
+
+        // Assert
+        plan.Reason.ShouldStartWith("The pipe other_engine is busy", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_pipe_that_refuses_the_account_belongs_to_another_program()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        _ = await scenario.Converged();
+        scenario.Host.Serving = new PipeOwner(0);
+
+        // Act
+        var plan = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        plan.Reason.ShouldStartWith("Another program serves the pipe docker_engine", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task An_own_helper_of_a_former_podman_is_replaced()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        _ = await scenario.Converged();
+        var serving = scenario.Host.Serving!;
+        scenario.Host.Serving = serving with { Program = "/former/win-sshproxy.exe", CommandLine = serving.CommandLine!.Replace(serving.Program!, "/former/win-sshproxy.exe", StringComparison.Ordinal) };
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        scenario.Host.Events.ShouldBe(["stop", "start"]);
+    }
+
+    [LinuxFact]
+    public async Task A_helper_that_other_accounts_can_change_blocks()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.ExposeProgram();
+
+        // Act
+        var plan = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        plan.Reason.ShouldEndWith("is exposed.", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_helper_that_becomes_changeable_is_neither_started_nor_registered(bool afterStart)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.AfterPlan = afterStart ? null : scenario.ExposeProgram;
+        scenario.Host.AfterStart = afterStart ? scenario.ExposeProgram : null;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Failure().ShouldEndWith("is exposed.", StringComparison.Ordinal);
+        scenario.Host.Events.ShouldBe(afterStart ? ["start"] : []);
+        scenario.Host.SignIn.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData(null)]
+    [InlineData("/another/home")]
+    public async Task Another_home_directory_of_the_process_blocks(string? profile)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.Profile = profile;
+
+        // Act
+        var plan = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        plan.Reason.ShouldBe("USERPROFILE does not name the home directory of the account, so the helper would read other known servers. Start the command in an ordinary terminal.");
+    }
+
+    [LinuxFact]
+    public async Task The_helper_gets_the_home_directory_and_nothing_else_of_this_process()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.Profile = scenario.Windows.Home.ToUpperInvariant() + "/";
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        var started = scenario.Host.Started.ShouldNotBeNull();
+        started.Environment["USERPROFILE"].ShouldBe(scenario.Windows.Home);
+        started.StartDetached.ShouldBeTrue();
+        started.InheritedHandles.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_helper_that_ends_fails_the_change_at_once()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.EndsAtOnce = true;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.Failure().ShouldStartWith("error: win-sshproxy.exe ended before an engine answered.", StringComparison.Ordinal);
+    }
+
+    [LinuxFact]
+    public async Task A_question_without_an_answer_ends_at_the_deadline()
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new() { Deadline = TimeSpan.FromMilliseconds(50) };
+        scenario.Host.Hangs = true;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step()).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        // Assert
+        report.Failure().ShouldStartWith("error: No engine answers at the pipe docker_engine.", StringComparison.Ordinal);
+    }
+
+    [LinuxTheory]
+    [InlineData("npipe://./pipe/other_engine")]
+    [InlineData("npipe:////./pipe/other_engine")]
+    public async Task A_docker_host_variable_that_names_the_pipe_is_kept(string value)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.Variables[DockerHost] = value;
+        var step = scenario.Step(EnginePipeScenario.Named("other_engine"));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        scenario.Host.Variables[DockerHost].ShouldBe(value);
+        await StepRun.ShouldBeSatisfied(step);
+    }
+
+    [LinuxTheory]
+    [InlineData(null)]
+    [InlineData("tcp://127.0.0.1:1234")]
+    public async Task A_pipe_with_another_name_needs_the_docker_host_variable(string? former)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        if (former is not null)
+        {
+            scenario.Host.Variables[DockerHost] = former;
+        }
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step(EnginePipeScenario.Named("other_engine", "tcp://127.0.0.1:1234")));
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        scenario.Host.Variables[DockerHost].ShouldBe("npipe://./pipe/other_engine");
+    }
+
+    [LinuxTheory]
+    [InlineData("DOCKER_TLS", false)]
+    [InlineData("DOCKER_TLS_VERIFY", false)]
+    [InlineData("DOCKER_CONTEXT", false)]
+    [InlineData("DOCKER_TLS", true)]
+    [InlineData("DOCKER_TLS_VERIFY", true)]
+    [InlineData("DOCKER_CONTEXT", true)]
+    public async Task A_variable_that_leads_programs_past_the_pipe_blocks(string name, bool isOfMachine)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        (isOfMachine ? scenario.Host.MachineVariables : scenario.Host.Variables)[name] = "example-value";
+
+        // Act
+        var plan = await StepRun.Plan(scenario.Step());
+
+        // Assert
+        plan.Reason.ShouldStartWith($"The variable {name} ", StringComparison.Ordinal);
+        plan.Reason.ShouldNotContain("example-value", StringComparison.Ordinal);
     }
 }

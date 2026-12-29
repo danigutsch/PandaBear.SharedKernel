@@ -20,13 +20,18 @@ internal sealed class EnginePipeDistribution(
     public const string Comment = "sharedkernel-engine-pipe";
 
     /// <summary>
-    /// What the key may do. <c>permitlisten</c> names an address that nothing serves, so the key opens no TCP port in the distribution. There is
-    /// no <c>permitopen</c>, because sshd then refuses every socket too, and https://man.openbsd.org/sshd.8 describes no form that names one.
+    /// What the key may do. <c>permitlisten</c> names an address that nothing serves, so the key opens no TCP port in the distribution. There is no
+    /// <c>permitopen</c>: with only a TCP address in it, sshd refuses every socket too. sshd also accepts the path of a socket in brackets with the
+    /// port <c>*</c>, but https://man.openbsd.org/sshd.8 describes only hosts and ports, so nothing here relies on that.
     /// </summary>
     public const string Options =
         "restrict,port-forwarding,command=\"/bin/false\",from=\"127.0.0.1,::1\",permitlisten=\"127.0.0.1:1\"";
 
     private const string NeedsChange = "3";
+
+    /// <summary>The last line of the script. Without it, a success of <c>wsl.exe</c> says nothing about the file.</summary>
+    private const string FinalWord = "sharedkernel-engine-pipe-finished";
+
     private const string ServerKeyFile = "/etc/ssh/ssh_host_ecdsa_key.pub";
 
     /// <summary>
@@ -43,6 +48,11 @@ internal sealed class EnginePipeDistribution(
         fail() {
             printf '%s\n' "$1" >&2
             exit 1
+        }
+
+        finish() {
+            printf '%s\n' {{FinalWord}} >&2
+            exit "$1"
         }
 
         check() {
@@ -69,7 +79,7 @@ internal sealed class EnginePipeDistribution(
 
             [ ! -L .ssh ] || fail '.ssh is a link.'
             if [ ! -e .ssh ]; then
-                [ "$1" = apply ] || exit {{NeedsChange}}
+                [ "$1" = apply ] || finish {{NeedsChange}}
                 mkdir -m 700 .ssh
             fi
 
@@ -84,10 +94,10 @@ internal sealed class EnginePipeDistribution(
                 [ -r "$file" ] || fail ".ssh/$file cannot be read."
                 [ -z "$(select_lines -v -E -- "$own" "$file" | select_lines -F -- "$2")" ] ||
                     fail ".ssh/$file has the key of the pipe in another line, which can allow more. Remove that line."
-                [ "$(select_lines -E -- "$own" "$file")" != "$line" ] || exit 0
+                [ "$(select_lines -E -- "$own" "$file")" != "$line" ] || finish 0
             fi
 
-            [ "$1" = apply ] || exit {{NeedsChange}}
+            [ "$1" = apply ] || finish {{NeedsChange}}
             old=
             new=
             trap 'rm -f -- "$old" "$new"' EXIT
@@ -107,6 +117,8 @@ internal sealed class EnginePipeDistribution(
             else
                 ln -T -- "$new" "$file" || fail ".ssh/$file appeared after it was read, and was kept. Run the command again."
             fi
+
+            finish 0
         }
 
         main "$@"
@@ -158,10 +170,12 @@ internal sealed class EnginePipeDistribution(
     {
         // WHY: Windows and wsl.exe both take a command line apart, so the script goes to standard input, and the arguments need no quotes.
         var output = await sendInput(Start("/bin/sh", "-s", "--", mode, key), ScriptBytes, cancellationToken).ConfigureAwait(false);
+        var isWhole = HostProgram.Lines(output.StandardError) is [.., FinalWord];
         return output.ExitCode switch
         {
-            0 => true,
-            3 when mode == "plan" => false,
+            0 when isWhole => true,
+            3 when isWhole && mode == "plan" => false,
+            0 or 3 => throw new InvalidOperationException($"The script for authorized_keys in the WSL distribution {distribution} did not run to its end."),
             _ => throw HostProgram.Failed($"The {mode} of authorized_keys in the WSL distribution {distribution}", output),
         };
     }

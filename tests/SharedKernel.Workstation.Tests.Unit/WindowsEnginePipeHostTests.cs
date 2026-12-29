@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
@@ -59,7 +60,12 @@ public sealed class WindowsEnginePipeHostTests
         await using NamedPipeClientStream client = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
 
         // Act
-        host.Start(Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), $"-NoProfile -NonInteractive -Command \"{script}\"");
+        using var started = host.Start(new ProcessStartInfo(
+            Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), $"-NoProfile -NonInteractive -Command \"{script}\"")
+        {
+            StartDetached = true,
+            InheritedHandles = [],
+        });
         await client.ConnectAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
         var owner = await host.Owner(name, TestContext.Current.CancellationToken);
         await host.Stop(owner!, TestContext.Current.CancellationToken);
@@ -68,6 +74,7 @@ public sealed class WindowsEnginePipeHostTests
         // Assert
         owner.ShouldNotBeNull().CommandLine.ShouldNotBeNull().ShouldContain(name, StringComparison.Ordinal);
         after.ShouldBeNull();
+        started.HasEnded.ShouldBeTrue();
     }
 
     [WindowsFact]
@@ -117,5 +124,56 @@ public sealed class WindowsEnginePipeHostTests
         missing.ShouldBe((null, null, null));
         stored.ShouldBe(("value", "%command%"));
         removed.ShouldBeNull();
+    }
+
+    [WindowsFact]
+    public async Task A_pipe_without_a_free_instance_is_busy()
+    {
+        // Arrange
+        WindowsEnginePipeHost host = new();
+        var name = $"sk-{Guid.NewGuid():N}";
+        await using NamedPipeServerStream server = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        await using NamedPipeClientStream client = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await client.ConnectAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var owner = await host.Owner(name, TestContext.Current.CancellationToken);
+
+        // Assert
+        owner.ShouldBe(new PipeOwner(0, IsBusy: true));
+    }
+
+    [WindowsFact]
+    public async Task A_recorded_process_counts_only_while_it_is_older_than_the_file()
+    {
+        // Arrange
+        using TemporaryDirectory directory = new();
+        WindowsEnginePipeHost host = new() { StateDirectory = directory.Path };
+        var file = Path.Join(directory.Path, "win-sshproxy.tid");
+        var missing = await host.Recorded(TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(file, $"{Environment.ProcessId}:1", TestContext.Current.CancellationToken);
+
+        // Act
+        var recorded = await host.Recorded(TestContext.Current.CancellationToken);
+        File.SetLastWriteTimeUtc(file, DateTime.UnixEpoch);
+        var reused = await host.Recorded(TestContext.Current.CancellationToken);
+
+        // Assert
+        missing.ShouldBeNull();
+        recorded.ShouldNotBeNull().Id.ShouldBe(Environment.ProcessId);
+        reused.ShouldBeNull();
+    }
+
+    [WindowsFact]
+    public void A_program_of_windows_is_trusted()
+    {
+        // Arrange
+        WindowsEnginePipeHost host = new();
+
+        // Act
+        var exception = Record.Exception(() => host.RequireProgram(Path.Join(Environment.SystemDirectory, "OpenSSH", "ssh-keygen.exe")));
+
+        // Assert
+        exception.ShouldBeNull();
     }
 }

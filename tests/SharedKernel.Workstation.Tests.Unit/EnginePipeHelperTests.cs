@@ -24,7 +24,7 @@ public sealed class EnginePipeHelperTests
     [Theory]
     [InlineData($"\"{Program}\" pipe \"{State}\" {Rest}", true, true)]
     [InlineData($"\"{Program}\"  pipe \"{State}\" {Rest} ", true, true)]
-    [InlineData($"\"{Program}\" pipe \"{State}\" npipe:////./pipe/other", true, false)]
+    [InlineData($"\"{Program}\" pipe \"{State}\" npipe:////./pipe/other", false, false)]
     [InlineData($"\"{Program}\" -debug \"{State}\" {Rest}", true, false)]
     [InlineData($"\"{Program}\" pipe C:\\other {Rest}", false, false)]
     [InlineData("", false, false)]
@@ -56,5 +56,37 @@ public sealed class EnginePipeHelperTests
 
         // Assert
         exception.Message.ShouldEndWith(reason, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(@"D:\Former\WIN-SSHPROXY.EXE", true)]
+    [InlineData(@"D:\Former\other.exe", false)]
+    [InlineData(null, false)]
+    public void A_helper_of_a_former_podman_is_an_own_process(string? program, bool expected)
+    {
+        // Arrange
+        EnginePipeHelper helper = new(Program, State, "docker_engine", "ssh://example@127.0.0.1:2222/a.sock", @"C:\Users\Some One\id");
+        PipeOwner owner = new(1, program, $"\"{program}\" pipe \"{State}\" {Rest}");
+
+        // Act
+        var result = (helper.IsOwn(owner), helper.IsCurrent(owner));
+
+        // Assert
+        result.ShouldBe((expected, false));
+    }
+
+    [Fact]
+    public void The_helper_gets_no_forge_token()
+    {
+        // Arrange
+        using EnvironmentVariableScope token = new("FORGEJO_TOKEN", "example");
+        EnginePipeHelper helper = new(Program, State, "docker_engine", "ssh://example@127.0.0.1:2222/a.sock", @"C:\Users\Some One\id");
+
+        // Act
+        var startInfo = helper.StartInfo(@"C:\Users\Some One");
+
+        // Assert
+        startInfo.Environment.ContainsKey("FORGEJO_TOKEN").ShouldBeFalse();
+        startInfo.UseShellExecute.ShouldBeFalse();
     }
 }

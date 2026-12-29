@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 
@@ -16,7 +17,7 @@ internal sealed class WindowsEnginePipeHost : IEnginePipeHost
     public string SignInKey { get; init; } = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <inheritdoc />
-    public string StateDirectory { get; } = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "engine-pipe");
+    public string StateDirectory { get; init; } = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "engine-pipe");
 
     /// <inheritdoc />
     public void EnsureDirectory(string path)
@@ -28,6 +29,22 @@ internal sealed class WindowsEnginePipeHost : IEnginePipeHost
         else
         {
             _files.CreateDirectory(path);
+        }
+    }
+
+    /// <inheritdoc />
+    public string? Profile => Environment.GetEnvironmentVariable("USERPROFILE");
+
+    /// <inheritdoc />
+    public void RequireProgram(string path)
+    {
+        var account = WindowsAccess.CurrentAccount().Value;
+        FileInfo file = new(path);
+        var directory = file.Directory!;
+        if (!WindowsAccess.Describe(directory.GetAccessControl(), directory.Attributes).IsTrustedProgram(account)
+            || !WindowsAccess.Describe(file.GetAccessControl(), file.Attributes).IsTrustedProgram(account))
+        {
+            throw new InvalidOperationException($"{path} and its directory must not be links, and only the account, administrators, and the system may change them.");
         }
     }
 
@@ -64,7 +81,26 @@ internal sealed class WindowsEnginePipeHost : IEnginePipeHost
     public async Task<PipeOwner?> Owner(string pipe, CancellationToken cancellationToken) => await _processes.Owner(pipe, cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public void Start(string program, string arguments) => WindowsPipeProcesses.Start(program, arguments);
+    public async Task<PipeOwner?> Recorded(CancellationToken cancellationToken)
+    {
+        FileInfo file = new(Path.Join(StateDirectory, "win-sshproxy.tid"));
+        if (!file.Exists)
+        {
+            return null;
+        }
+
+        var text = await File.ReadAllTextAsync(file.FullName, cancellationToken).ConfigureAwait(false);
+        return PipeNames.RecordedProcess(text) is { } id
+            ? await _processes.Existing(id, file.LastWriteTimeUtc, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public StartedProgram Start(ProcessStartInfo startInfo)
+    {
+        var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"{startInfo.FileName} did not start.");
+        return new StartedProgram(() => process.HasExited, process.Dispose);
+    }
 
     /// <inheritdoc />
     public async Task Stop(PipeOwner owner, CancellationToken cancellationToken) => await _processes.Stop(owner, cancellationToken).ConfigureAwait(false);

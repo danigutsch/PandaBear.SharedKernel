@@ -203,7 +203,7 @@ internal sealed class ConvergeScenario : IDisposable
         RuntimeDirectory = Root,
         OpenPowerStore = _ => PowerStore,
         FindPodman = static () => "/example/podman",
-        OpenPipeHost = () => new FakeEnginePipeHost { StateDirectory = Path.Join(Root, "state") },
+        OpenPipeHost = () => new FakeEnginePipeHost { StateDirectory = Path.Join(Root, "state"), Profile = Home ?? Root },
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = Root,
     };

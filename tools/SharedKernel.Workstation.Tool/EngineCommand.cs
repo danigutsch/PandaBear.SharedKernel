@@ -27,7 +27,7 @@ internal static class EngineCommand
                 await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, cancellationToken).ConfigureAwait(false),
             maySkipAccessCheck: !host.IsElevated),
         StepCommand.Create(
-            new Command("pipe", "Offer the Podman of a WSL distribution at the declared named pipe of this Windows account."),
+            new Command("pipe", "Offer the Podman of a WSL distribution at the declared named pipe of this Windows account. A plan also starts a stopped distribution, and can start its podman.service."),
             workingDirectory,
             [],
             async (request, cancellationToken) =>

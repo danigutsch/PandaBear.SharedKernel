@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace SharedKernel.Workstation;
 
 /// <summary>
@@ -11,6 +13,14 @@ internal interface IEnginePipeHost
 
     /// <summary>Creates a missing directory that only the account can use. A present one must be changeable only by the account, administrators, and the system.</summary>
     void EnsureDirectory(string path);
+
+    /// <summary>Gets the variable <c>USERPROFILE</c> of this process, below which the helper looks for the known servers, or <see langword="null"/>.</summary>
+    string? Profile { get; }
+
+    /// <summary>
+    /// Checks that only the account, administrators, the system, and the installer of Windows can change a program and its directory.
+    /// </summary>
+    void RequireProgram(string path);
 
     /// <summary>Checks that only the account, administrators, and the system can change a file and its directory. A missing one passes.</summary>
     void RequireTrusted(string path);
@@ -36,8 +46,14 @@ internal interface IEnginePipeHost
     /// <summary>Returns the process that serves a named pipe, or <see langword="null"/> when no pipe has the name.</summary>
     Task<PipeOwner?> Owner(string pipe, CancellationToken cancellationToken);
 
-    /// <summary>Starts a program that outlives this process and takes nothing over from its streams.</summary>
-    void Start(string program, string arguments);
+    /// <summary>
+    /// Returns the process that wrote its number into the state directory when it started, or <see langword="null"/> when it has ended. A younger
+    /// process with the same number does not count.
+    /// </summary>
+    Task<PipeOwner?> Recorded(CancellationToken cancellationToken);
+
+    /// <summary>Starts a program that outlives this process.</summary>
+    StartedProgram Start(ProcessStartInfo startInfo);
 
     /// <summary>Ends a process and waits for its end.</summary>
     Task Stop(PipeOwner owner, CancellationToken cancellationToken);
