@@ -31,11 +31,11 @@ public sealed class EnginePipeDeclaration(string distribution, string name = Eng
     public IReadOnlyList<string> RetiredDockerHosts { get; } = retiredDockerHosts ?? [];
 
     /// <summary>
-    /// Gets the value of <c>DOCKER_HOST</c> that names the pipe. No spelling works for every client: Testcontainers for .NET 4.17.0 refuses
+    /// Gets the needed value of <c>DOCKER_HOST</c>, or <see langword="null"/> for the default name, which needs none. No spelling works for every client: Testcontainers for .NET 4.17.0 refuses
     /// <c>npipe:////./pipe/</c>, and the Docker CLI opens the text after <c>npipe://</c>, so it needs that form. The variable is for
     /// Testcontainers, because the Docker CLI can take <c>--host</c>.
     /// </summary>
-    internal string DockerHost => $"npipe://./pipe/{Name}";
+    internal string? DockerHost => Name == DefaultName ? null : $"npipe://./pipe/{Name}";
 
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem => this switch
@@ -48,9 +48,10 @@ public sealed class EnginePipeDeclaration(string distribution, string name = Eng
 
     private static string NameRule => "a name of at most 64 ASCII letters, digits, ., _, and - that does not start with -.";
 
-    /// <summary>Reports whether a value of <c>DOCKER_HOST</c> names the pipe in one of its two spellings.</summary>
+    /// <summary>Reports whether a value of <c>DOCKER_HOST</c> may stay: it names a pipe that needs the variable, in one of the two spellings.</summary>
     internal bool IsDockerHost(string value) =>
-        value.Equals(DockerHost, StringComparison.OrdinalIgnoreCase) || value.Equals($"npipe:////./pipe/{Name}", StringComparison.OrdinalIgnoreCase);
+        DockerHost is { } needed
+        && (value.Equals(needed, StringComparison.OrdinalIgnoreCase) || value.Equals($"npipe:////./pipe/{Name}", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Returns why the pipe cannot use a client, or <see langword="null"/>.</summary>
     /// <param name="client">The client beside the pipe.</param>

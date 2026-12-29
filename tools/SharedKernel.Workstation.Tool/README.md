@@ -1238,8 +1238,11 @@ What the key and the pipe allow:
 With another `name` than `docker_engine`, clients need `DOCKER_HOST`, and no spelling works for all of them. The command sets
 `npipe://./pipe/<name>`, because Testcontainers for .NET 4.17.0
 [refuses the other one](https://github.com/testcontainers/Docker.DotNet/blob/v4.3.3/src/Docker.DotNet.NPipe/DockerHandlerFactory.cs). The Docker CLI needs
-`npipe:////./pipe/<name>`: give it that with `--host`. A variable that already has one of the two spellings for the declared pipe stays. With the default name
-neither client needs a variable.
+`npipe:////./pipe/<name>`: give it that with `--host`. A variable that already has one of the two spellings for the declared pipe stays, unless
+`retiredDockerHosts` lists it. After a change of `name`, list the value that the command set for the former name in `retiredDockerHosts`, or remove the variable.
+
+With the default name neither client needs a variable, and a `DOCKER_HOST` that `retiredDockerHosts` does not list stops the command, also when it names the
+pipe. `docker context use` stores its choice in `~/.docker/config.json`, which also wins over the default pipe, and the command does not notice it.
 
 What the helper needs:
 

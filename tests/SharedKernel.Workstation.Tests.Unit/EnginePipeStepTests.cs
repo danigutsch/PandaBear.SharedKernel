@@ -643,4 +643,45 @@ public sealed class EnginePipeStepTests
         plan.Reason.ShouldStartWith($"The variable {name} ", StringComparison.Ordinal);
         plan.Reason.ShouldNotContain("example-value", StringComparison.Ordinal);
     }
+
+    [LinuxTheory]
+    [InlineData("npipe://./pipe/docker_engine", false)]
+    [InlineData("npipe:////./pipe/docker_engine", false)]
+    [InlineData("npipe://./pipe/docker_engine", true)]
+    [InlineData("npipe:////./pipe/docker_engine", true)]
+    public async Task A_docker_host_variable_that_names_the_default_pipe_blocks(string value, bool isOfMachine)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        (isOfMachine ? scenario.Host.MachineVariables : scenario.Host.Variables)[DockerHost] = value;
+
+        // Act
+        var report = await StepRun.Apply(scenario.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        report.Steps[0].Observed.Reason.ShouldNotBeNull().ShouldContain(DockerHost, StringComparison.Ordinal);
+        scenario.Host.Events.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("docker_engine", "npipe://./pipe/docker_engine", null)]
+    [InlineData("docker_engine", "npipe:////./pipe/docker_engine", null)]
+    [InlineData("other_engine", "npipe:////./pipe/other_engine", "npipe://./pipe/other_engine")]
+    [InlineData("other_engine", "npipe://./pipe/other_engine", "npipe://./pipe/other_engine")]
+    public async Task A_retired_docker_host_variable_goes_also_when_it_names_the_pipe(string name, string retired, string? expected)
+    {
+        // Arrange
+        using EnginePipeScenario scenario = new();
+        scenario.Host.Variables[DockerHost] = retired;
+        var step = scenario.Step(EnginePipeScenario.Named(name, retired));
+
+        // Act
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
+        scenario.Host.UserVariable(DockerHost).ShouldBe(expected);
+        await StepRun.ShouldBeSatisfied(step);
+    }
 }

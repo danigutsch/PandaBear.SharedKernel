@@ -59,20 +59,19 @@ internal sealed class EnginePipeVariables(EnginePipeDeclaration declaration, str
     private IEnumerable<PlannedChange> PlanDockerHost()
     {
         var former = host.UserVariable(DockerHost);
-        if (former is not null && declaration.IsDockerHost(former))
+        var needed = declaration.DockerHost;
+        if (former == needed)
         {
             return [];
         }
 
-        if (former is not null && !declaration.RetiredDockerHosts.Contains(former, StringComparer.Ordinal))
+        // WHY: The list comes before the spelling, so that it can also retire a spelling of the declared pipe.
+        if (former is null || declaration.RetiredDockerHosts.Contains(former, StringComparer.Ordinal))
         {
-            throw Conflict(DockerHost, "Remove it, or add its value to retiredDockerHosts.");
+            return [Change(needed is null ? $"remove the user variable {DockerHost}" : $"set the user variable {DockerHost} to {needed}", DockerHost, former, needed)];
         }
 
-        var needed = declaration.Name == EnginePipeDeclaration.DefaultName ? null : declaration.DockerHost;
-        return former == needed
-            ? []
-            : [Change(needed is null ? $"remove the user variable {DockerHost}" : $"set the user variable {DockerHost} to {needed}", DockerHost, former, needed)];
+        return declaration.IsDockerHost(former) ? [] : throw Conflict(DockerHost, "Remove it, or add its value to retiredDockerHosts.");
     }
 
     private PlannedChange Change(string description, string name, string? planned, string? value) => StepGuard.Change(description, ChangePrivilege.Unprivileged, _ =>
