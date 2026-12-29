@@ -29,3 +29,4 @@ SKTEST025 | Testing | Warning | Skip a test or data row only under a SkipUnless 
 SKTEST026 | Testing | Warning | Wait for a condition instead of a fixed Thread.Sleep or Task.Delay in test code
 SKTEST027 | Testing | Disabled | xUnit test methods should mark their Act phase
 SKTEST028 | Testing | Warning | Test code should set an environment variable only where it is restored: in a disposable type or before a finally block that sets it again
+SKTEST029 | Testing | Warning | Do not share a key or hash object between threads
