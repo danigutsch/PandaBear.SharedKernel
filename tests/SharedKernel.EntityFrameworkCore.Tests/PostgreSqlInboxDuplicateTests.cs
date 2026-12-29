@@ -1,3 +1,5 @@
+using System.Data;
+using Npgsql;
 using SharedKernel.Idempotency;
 using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 
@@ -85,6 +87,36 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         halfWritten.ShouldBeTrue("the second observation must start between the two unique index entries of the first");
         firstRecorded.ShouldBeTrue();
         secondRecorded.ShouldBeTrue("the primary key of the observation is not the conflict target of its insert");
+        page.Rows.ShouldHaveSingleItem().ShouldBe(new IntegrationEventInboxDuplicateRow(eventId, 2, latest));
+    }
+
+    [Theory]
+    [InlineData(IsolationLevel.RepeatableRead)]
+    [InlineData(IsolationLevel.Serializable)]
+    public async Task An_observation_whose_snapshot_is_older_than_a_concurrent_one_fails_to_serialize_and_counts_when_retried(IsolationLevel isolation)
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
+        var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
+        await scenario.PauseBetweenUniqueIndexEntries(ct);
+        var latest = CompletedAt.AddMinutes(2);
+        await using var snapshot = await scenario.BeginSnapshot(isolation, ct);
+        var first = scenario.Record(operation.Scope, eventId, CompletedAt.AddMinutes(1), ct);
+        var halfWritten = await scenario.IsWritePaused(ct);
+        Func<Task> second = async () => await snapshot.Record(operation.Scope, eventId, latest, ct);
+
+        // Act
+        var failure = await second.ShouldThrow<PostgresException>();
+        var firstRecorded = await first;
+        var retried = await scenario.Record(operation.Scope, eventId, latest, ct);
+        var page = await scenario.ReadPage(Consumer, ct);
+
+        // Assert
+        halfWritten.ShouldBeTrue("the second observation must start between the two unique index entries of the first");
+        failure.SqlState.ShouldBe(PostgresErrorCodes.SerializationFailure, "the snapshot cannot see the row that the insert conflicts with, which is not a unique violation");
+        firstRecorded.ShouldBeTrue();
+        retried.ShouldBeTrue("a new transaction sees the first observation and updates it");
         page.Rows.ShouldHaveSingleItem().ShouldBe(new IntegrationEventInboxDuplicateRow(eventId, 2, latest));
     }
 

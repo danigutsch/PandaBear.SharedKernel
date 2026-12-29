@@ -194,6 +194,62 @@ public sealed class SecretProtectorTests
     }
 
     [Fact]
+    public void An_altered_value_that_names_the_current_key_passes_the_header_check_and_is_refused_when_read_or_protected_again()
+    {
+        // Arrange
+        using var provider = SecretRings.AfterRotation();
+        var protector = provider.CreateProtector(SecretRings.Purpose);
+        var altered = protector.Protect("abc"u8);
+        altered[^1] ^= 1;
+
+        // Act
+        var namesCurrentKey = protector.UsesCurrentKey(altered);
+
+        // Assert
+        namesCurrentKey.ShouldBeTrue("the check reads the key ID in the header and never authenticates the value");
+        protector.UsesCurrentKey(Convert.ToBase64String(altered)).ShouldBeTrue("the text form reads the same header");
+        Action read = () => protector.Unprotect(altered);
+        read.ShouldBeRefused();
+        Action renew = () => protector.Reprotect(altered);
+        renew.ShouldBeRefused();
+    }
+
+    [Fact]
+    public void A_value_under_another_key_with_the_current_ID_passes_the_header_check_and_is_refused_when_read()
+    {
+        // Arrange
+        using var before = SecretRings.BeforeRotation();
+        using var replaced = SecretRings.Provider(SecretRings.Old, (SecretRings.Old, SecretRings.Key(8)));
+        var payload = before.CreateProtector(SecretRings.Purpose).Protect("abc"u8);
+        var protector = replaced.CreateProtector(SecretRings.Purpose);
+
+        // Act
+        var namesCurrentKey = protector.UsesCurrentKey(payload);
+
+        // Assert
+        namesCurrentKey.ShouldBeTrue("the check compares the key ID, not the key");
+        Action read = () => protector.Unprotect(payload);
+        read.ShouldBeRefused();
+    }
+
+    [Fact]
+    public void A_value_for_another_purpose_passes_the_header_check_and_is_refused_when_read()
+    {
+        // Arrange
+        using var provider = SecretRings.BeforeRotation();
+        var payload = provider.CreateProtector(SecretRings.Purpose).Protect("abc"u8);
+        var other = provider.CreateProtector(SecretRings.Purpose + "2");
+
+        // Act
+        var namesCurrentKey = other.UsesCurrentKey(payload);
+
+        // Assert
+        namesCurrentKey.ShouldBeTrue("the header holds no purpose");
+        Action read = () => other.Unprotect(payload);
+        read.ShouldBeRefused();
+    }
+
+    [Fact]
     public void After_a_rotation_old_values_are_read_and_new_values_use_the_current_key()
     {
         // Arrange

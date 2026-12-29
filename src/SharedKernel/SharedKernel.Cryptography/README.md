@@ -65,7 +65,7 @@ openssl rand -base64 32
 
 1. Generate a key and add it to `Keys` under a new id. Keep every older key.
 2. Set `CurrentKeyId` to the new id and restart every instance. Old values are still read; new values use the new key.
-3. Protect the stored values again: for each value where `UsesCurrentKey` is `false`, store the result of `ReprotectText` (or `Reprotect`). `UsesCurrentKey` reads the header only and does not authenticate the value; `Reprotect` does.
+3. Protect the stored values again: for each value where `UsesCurrentKey` is `false`, store the result of `ReprotectText` (or `Reprotect`). `UsesCurrentKey` reads the key id in the header only and does not authenticate the value; `Reprotect` does. `true` therefore does not mean that a value can be read: an altered value, a value for another purpose and a value protected under another key with the same id all answer `true`, and only `Unprotect` or `Reprotect` refuses them. Use the answer to choose what to protect again, never to decide that a value is intact.
 4. Remove an old key from `Keys` only when no stored value, backup that you may restore, or replica names it. A value that names a removed key cannot be read.
 
 Never reuse an id for another key.

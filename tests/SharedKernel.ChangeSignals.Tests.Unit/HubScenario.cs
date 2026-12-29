@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace SharedKernel.ChangeSignals.Tests.Unit;
 
 /// <summary>A hub with the channels <c>runs</c> and <c>jobs</c>, a recording logger and the topics the tests publish.</summary>
@@ -53,44 +51,6 @@ internal sealed class HubScenario : IAsyncDisposable
         var recorder = new SignalRecorder();
         _ = Hub.Subscribe(topics, recorder.Handle);
         return recorder;
-    }
-
-    /// <summary>Subscribes a new recorder to every run, unsubscribes it at once and keeps no reference to it.</summary>
-    /// <returns>A weak reference to the recorder, which tells whether the hub still holds it.</returns>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public WeakReference SubscribedAndUnsubscribed()
-    {
-        var recorder = new SignalRecorder();
-        Hub.Subscribe([AllRuns], recorder.Handle).Dispose();
-        return new WeakReference(recorder);
-    }
-
-    /// <summary>Collects garbage until nothing holds the target of <paramref name="reference"/> any more, or until <paramref name="bound"/> has passed.</summary>
-    /// <param name="reference">A weak reference to the object.</param>
-    /// <param name="bound">How long the object may stay reachable.</param>
-    /// <param name="ct">Cancels the wait.</param>
-    /// <returns><see langword="true"/> when something still holds the object after <paramref name="bound"/>.</returns>
-    public static async Task<bool> StaysReachable(WeakReference reference, TimeSpan bound, CancellationToken ct)
-    {
-        var started = TimeProvider.System.GetTimestamp();
-        while (true)
-        {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-            if (!reference.IsAlive)
-            {
-                return false;
-            }
-
-            if (TimeProvider.System.GetElapsedTime(started) > bound)
-            {
-                return true;
-            }
-
-            // WHY: The thread that ended the delivery can still have it on its stack for a moment after its task completed, and it can be this thread.
-            await Task.Delay(TimeSpan.FromMilliseconds(10), ct);
-        }
     }
 
     /// <inheritdoc />

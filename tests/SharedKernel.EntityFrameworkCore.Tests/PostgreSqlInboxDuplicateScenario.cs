@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SharedKernel.Idempotency;
@@ -196,6 +198,37 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         var recorded = await recorder.Record(inboxScope, eventId, observedAt, ct);
         await transaction.RollbackAsync(ct);
         return recorded;
+    }
+
+    /// <summary>
+    /// Begins a transaction of a snapshot isolation level in a separate scoped context and reads the observations once,
+    /// which takes the snapshot that every later statement of the transaction sees.
+    /// </summary>
+    /// <param name="isolation">REPEATABLE READ or SERIALIZABLE.</param>
+    /// <param name="ct">Cancels the read.</param>
+    public async Task<PostgreSqlInboxDuplicateSnapshot> BeginSnapshot(IsolationLevel isolation, CancellationToken ct)
+    {
+        var scope = provider.CreateAsyncScope();
+        IDbContextTransaction? transaction = null;
+        try
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
+            transaction = await context.Database.BeginTransactionAsync(isolation, ct);
+            _ = await context.Database.SqlQuery<long>($"""
+                SELECT count(*) AS "Value" FROM custom_inbox.observations
+                """).SingleAsync(ct);
+            return new PostgreSqlInboxDuplicateSnapshot(scope, transaction);
+        }
+        catch
+        {
+            if (transaction is not null)
+            {
+                await transaction.DisposeAsync();
+            }
+
+            await scope.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Cancels an observation after PostgreSQL has blocked its write on the retained parent row.</summary>
