@@ -162,8 +162,8 @@ file does not leave an entry behind.
 
 ## Not established
 
-- Whether every extension that reads `testconfig.json` uses the platform's parser. The measured application had the coverage
-  extension's section in its file and no section of the test framework.
+- Whether every extension that reads `testconfig.json` uses the platform's parser. A test runs a test application on a marked
+  file with a section of xUnit and one of the coverage extension; other extensions are not checked.
 - Whether Visual Studio or another editor moves or removes a comment before the root element of a `.props` file. `dotnet format`
   of SDK 11 does not: it left a marked `Directory.Build.props` with uneven indentation byte for byte as it was, while it
   formatted the C# file beside it.
