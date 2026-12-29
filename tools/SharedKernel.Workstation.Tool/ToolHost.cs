@@ -16,7 +16,7 @@ internal sealed class ToolHost
     /// <summary>Gets how long standard input may take until it ends, which only a test changes.</summary>
     public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Gets what finds the program that decrypts. It is called only by an apply, and throws <see cref="InvalidOperationException"/> without one.</summary>
+    /// <summary>Gets what finds the program that decrypts. It is called only by an apply and by <c>authorized-keys match</c>, and throws <see cref="InvalidOperationException"/> without one.</summary>
     public required Func<ISopsTool> FindSops { get; init; }
 
     /// <summary>Gets what finds the programs of the declared packages.</summary>

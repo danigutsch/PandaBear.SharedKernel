@@ -48,19 +48,35 @@ internal static class BackupRules
             ? uri
             : null;
 
+    /// <summary>Reports whether two addresses of <see cref="Endpoint"/> are the same. A <c>/</c> at the end makes no difference.</summary>
+    public static bool IsSameEndpoint(Uri first, Uri second) =>
+        string.Equals(first.AbsoluteUri.TrimEnd('/'), second.AbsoluteUri.TrimEnd('/'), StringComparison.Ordinal);
+
     /// <summary>Returns the problem of the proofs of a declaration, or <see langword="null"/>.</summary>
     public static string? ProofsProblem(IReadOnlyList<RestoreProofDeclaration>? proofs)
     {
         HashSet<string> paths = new(StringComparer.Ordinal);
-        for (var index = 0; index < (proofs?.Count ?? 0); index++)
+        return FirstProblem("proofs", proofs, proof => proof.Problem ?? (paths.Add(proof.Path) ? null : "path is declared more than once."));
+    }
+
+    /// <summary>Returns the problem of the first text that is not one line, or <see langword="null"/>.</summary>
+    public static string? TextsProblem(string section, IReadOnlyList<string>? texts) =>
+        FirstProblem(section, texts, static text => IsText(text, 1024) ? null : "must be one line of text.", " ");
+
+    /// <summary>Returns the first problem of the items of a list with its position, or <see langword="null"/>.</summary>
+    /// <param name="section">The property with the list.</param>
+    /// <param name="items">The list, or <see langword="null"/>.</param>
+    /// <param name="problemOf">Returns the problem of an item, or <see langword="null"/>.</param>
+    /// <param name="separator">What is between the position and the problem.</param>
+    public static string? FirstProblem<T>(string section, IReadOnlyList<T>? items, Func<T, string?> problemOf, string separator = ".")
+        where T : class
+    {
+        foreach (var (index, item) in (items ?? []).Index())
         {
             // WHY: JSON can hold null entries in spite of the type.
-            var problem = (RestoreProofDeclaration?)proofs![index] is { } proof
-                ? proof.Problem ?? (paths.Add(proof.Path) ? null : "path is declared more than once.")
-                : "value must be an object.";
-            if (problem is not null)
+            if (((T?)item is null ? "value must not be null." : problemOf(item)) is { } problem)
             {
-                return string.Create(CultureInfo.InvariantCulture, $"proofs[{index}].{problem}");
+                return string.Create(CultureInfo.InvariantCulture, $"{section}[{index}]{separator}{problem}");
             }
         }
 

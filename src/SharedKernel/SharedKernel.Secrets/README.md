@@ -79,7 +79,7 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
   it still holds the bytes it was read with: on Linux by swapping names with a flushed temporary file in one step and undoing
   the swap if another writer got there first, elsewhere by a comparison just before a rename. The directory is flushed to disk.
 - `AgeIdentityFiles` is separate, because an identity lies outside every repository: `Check` reports whether an age identity file is a private regular file in a private directory, with no symbolic link in its path,
-  and which of the given recipients' identities it holds. `Restore` writes one native identity from a stream to a new private file,
+  which of the given recipients' identities it holds, and with `RequireSingle` whether it holds exactly one identity. `Restore` writes one native identity from a stream to a new private file,
   previews without `Force`, and returns `AgeIdentityFiles.AlreadyExists` (3) when the path is taken. The directories above
   the file are checked by path, at one moment: each must not be a symbolic link, and the last one must also be private and yours. Both need Linux or macOS; no test runs on macOS.
 - `Verify` judges every file named `*.sops.*` against its rule, rejects every other file in a rule's scope, and with a base

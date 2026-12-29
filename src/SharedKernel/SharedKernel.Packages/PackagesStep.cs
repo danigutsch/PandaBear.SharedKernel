@@ -48,7 +48,8 @@ public sealed class PackagesStep : IConvergenceStep
         PackageSetupPlan plan;
         try
         {
-            plan = await _setup.Plan(cancellationToken).ConfigureAwait(false);
+            // WHY: A step reports changes and problems only, and reading the upgrades can update Homebrew.
+            plan = await _setup.Plan(HomebrewUpgradeCheck.Skip, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -72,7 +73,7 @@ public sealed class PackagesStep : IConvergenceStep
     {
         var pending = PackageStepText.Pending(plan);
         PackageStepRun run = new(
-            async (mayElevate, cancellationToken) => await _setup.Apply(mayElevate, cancellationToken).ConfigureAwait(false),
+            async (mayElevate, cancellationToken) => await _setup.Apply(mayElevate, HomebrewUpgradeCheck.Skip, cancellationToken).ConfigureAwait(false),
             [.. pending.Select(static change => change.Description)]);
         return
         [

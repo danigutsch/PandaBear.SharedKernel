@@ -30,6 +30,9 @@ public enum PackageSetupPhase
     /// <summary>The tools that mise selects for the account.</summary>
     Tools,
 
+    /// <summary>The setup commands that run before the packages of the account, such as the installer of a language toolchain.</summary>
+    BeforePackages,
+
     /// <summary>The state of Homebrew itself: what is forbidden, the kind of each package, and the analytics setting.</summary>
     Homebrew,
 
@@ -38,4 +41,7 @@ public enum PackageSetupPhase
 
     /// <summary>The PowerShell modules of the account, which need the installed PowerShell.</summary>
     Modules,
+
+    /// <summary>The setup commands that need the installed packages.</summary>
+    AfterPackages,
 }

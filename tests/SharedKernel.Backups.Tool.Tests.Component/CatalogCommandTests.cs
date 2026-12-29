@@ -103,6 +103,61 @@ public sealed class CatalogCommandTests
     }
 
     [Fact]
+    public async Task The_inventory_of_standard_input_is_checked_without_its_content()
+    {
+        // Arrange
+        using BackupsHarness harness = new() { Input = """{ "version": 1, "installed": { "android": ["org.example.secret"] } }""" };
+        harness.WriteCatalog("~/kept.txt");
+
+        // Act
+        var run = await harness.Run("catalog", "check", "--inventory-stdin");
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldBe("failed   inventory installed.android[0]  No entry of the catalog or the inventory has it in packages.\n");
+        run.Error.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("check")]
+    [InlineData("show", "linux", "My notes")]
+    public async Task An_inventory_from_a_terminal_is_refused_with_exit_code_2(params string[] arguments)
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+        harness.WriteCatalog("~/kept.txt");
+
+        // Act
+        var run = await harness.Run(["catalog", .. arguments, "--inventory-stdin"]);
+
+        // Assert
+        run.ShouldFail(2, "--inventory-stdin reads a JSON document from standard input. Pipe it to the command.");
+    }
+
+    [Fact]
+    public async Task A_name_of_the_inventory_is_printed_with_escaped_text()
+    {
+        // Arrange
+        using BackupsHarness harness = new()
+        {
+            Input = """
+                { "version": 1, "reinstallOnly": [{ "name": "App\u202E", "packages": { "android": ["org.example.app"] } }],
+                  "seeding": [{ "name": "App\u202E", "source": "https://app.example.invalid/", "method": "server" }] }
+                """,
+        };
+        harness.WriteCatalog("~/kept.txt");
+
+        // Act
+        var run = await harness.Run("catalog", "show", "android", "App\u202E", "--inventory-stdin");
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldBe(
+            "name: App\\u202E\nplatform: android\nrecovery: Reinstall the package. It has no settings to recover.\npackages.android: org.example.app\n"
+            + "seeding.source: https://app.example.invalid/\nseeding.method: server\n");
+    }
+
+    [Fact]
     public async Task An_unknown_entry_is_refused_with_exit_code_2()
     {
         // Arrange
@@ -114,5 +169,19 @@ public sealed class CatalogCommandTests
 
         // Assert
         run.ShouldFail(2, "has no entry My notes for windows.");
+    }
+
+    [Fact]
+    public async Task An_unknown_entry_with_an_inventory_is_missing_in_both()
+    {
+        // Arrange
+        using BackupsHarness harness = new() { Input = """{ "version": 1 }""" };
+        harness.WriteCatalog("~/kept.txt");
+
+        // Act
+        var run = await harness.Run("catalog", "show", "windows", "My notes", "--inventory-stdin");
+
+        // Assert
+        run.ShouldFail(2, "The catalog and the inventory have no entry My notes for windows.");
     }
 }

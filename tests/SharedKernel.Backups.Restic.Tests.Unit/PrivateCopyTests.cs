@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Backups.Restic.Tests.Unit;
 
@@ -19,6 +20,21 @@ public sealed class PrivateCopyTests : IDisposable
         File.GetUnixFileMode(Path.GetDirectoryName(copy.Path)!).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         copy.Dispose();
         Directory.EnumerateFileSystemEntries(_directory.Path).ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public void A_copy_stays_in_the_checked_directory_when_a_link_to_it_changes()
+    {
+        // Arrange
+        var target = Directory.CreateDirectory(Path.Join(FilePaths.ResolveLinks(_directory.Path), "target"));
+        var link = Path.Join(_directory.Path, "link");
+        Directory.CreateSymbolicLink(link, target.FullName);
+
+        // Act
+        using var copy = PrivateCopy.Create(link, [1], "program", UnixFileMode.UserRead, TestContext.Current.CancellationToken);
+
+        // Assert
+        Path.GetDirectoryName(Path.GetDirectoryName(copy.Path)).ShouldBe(target.FullName);
     }
 
     [LinuxFact]
