@@ -638,7 +638,7 @@ error. Every section is optional, and a command fails when its section is missin
 ## Vault items
 
 A [document](#documents) can be the note of an item in the password vault of your account instead of an encrypted file. `.config/sharedkernel-vault.json` below the root
-of the repository names the program that reads the vault. It must have the commands `unlocked`, `list --fields name`, and `get` of
+of the repository names the program that reads the vault. It must have the commands `unlocked`, `list --fields id,name`, and `get` of
 [rbw](https://github.com/doy/rbw):
 
 ```json
@@ -661,7 +661,7 @@ distribution, who must not be root:
 }
 ```
 
-- `vaultItem` is the exact name. The vault must have exactly one item with it. The document is the note of the item, or with `wholeItem` the JSON text
+- `vaultItem` is the exact name. The vault must have exactly one item with it, which is then read by its id. The document is the note of the item, or with `wholeItem` the JSON text
   that `get --raw` prints, whose members, such as `data.password`, `gitCredentials` and `privateFiles` can name.
 - **A plan reads the vault too**, because the program tells no version of an item, so only the values show a change. The last delivery is recorded as
   `vault`.

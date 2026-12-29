@@ -8,7 +8,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Secrets;
 
 /// <summary>
-/// Reads items of a password vault with the declared program, which has the commands <c>unlocked</c>, <c>list --fields name</c>, and <c>get</c>
+/// Reads items of a password vault with the declared program, which has the commands <c>unlocked</c>, <c>list --fields id,name</c>, and <c>get</c>
 /// of rbw. It never unlocks the vault. No message has an output of the program.
 /// </summary>
 /// <param name="configuration">The program.</param>
@@ -49,21 +49,32 @@ public sealed class VaultClient(
         // WHY: The other commands ask for the master password when the vault is locked. It can lock itself between two items.
         await RequireUnlocked(cancellationToken).ConfigureAwait(false);
 
-        // WHY: Without an item of exactly this name, rbw returns one whose name only contains it.
-        var names = await Vault(["list", "--fields", "name"], cancellationToken).ConfigureAwait(false);
+        // WHY: rbw also reads a name as an address, as an id, or as a part of a longer name. Only the id reads the item that was counted here.
+        var names = await Vault(["list", "--fields", "id,name"], cancellationToken).ConfigureAwait(false);
         if (names.ExitCode != 0)
         {
             throw new InvalidOperationException("The vault program did not list the names of the items.");
         }
 
-        var count = Encoding.UTF8.GetString(names.StandardOutput.Span).Split('\n').Count(line => line.TrimEnd('\r') == name);
-        if (count != 1)
+        string[] ids =
+        [
+            .. Encoding.UTF8.GetString(names.StandardOutput.Span).Split('\n')
+                .Select(static line => line.TrimEnd('\r').Split('\t', 2))
+                .Where(fields => fields.Length == 2 && fields[1] == name)
+                .Select(static fields => fields[0]),
+        ];
+        if (ids.Length != 1)
         {
             throw new InvalidOperationException(string.Create(
-                CultureInfo.InvariantCulture, $"The vault has {count} items with the exact name \"{name}\", and exactly one is needed."));
+                CultureInfo.InvariantCulture, $"The vault has {ids.Length} items with the exact name \"{name}\", and exactly one is needed."));
         }
 
-        var item = await Vault(["get", .. wholeItem ? (string[])["--raw"] : ["--field", "notes"], "--", name], cancellationToken).ConfigureAwait(false);
+        if (!Guid.TryParseExact(ids[0], "D", out _))
+        {
+            throw new InvalidOperationException("The vault program did not list the ids of the items.");
+        }
+
+        var item = await Vault(["get", .. wholeItem ? (string[])["--raw"] : ["--field", "notes"], "--", ids[0]], cancellationToken).ConfigureAwait(false);
         try
         {
             return item.ExitCode == 0 && !item.StandardOutput.Span.Trim(" \t\r\n"u8).IsEmpty

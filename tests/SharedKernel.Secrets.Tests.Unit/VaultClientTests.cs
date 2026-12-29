@@ -16,7 +16,7 @@ public sealed class VaultClientTests
 
         // Assert
         note.RevealUtf8().ShouldBe(Note + "\n");
-        _vault.Commands.ShouldBe(["unlocked", "list --fields name", $"get --field notes -- {Item}"]);
+        _vault.Commands.ShouldBe(["unlocked", "list --fields id,name", $"get --field notes -- {FakeVault.Id(0)}"]);
         _vault.Returned.ShouldHaveSingleItem().ShouldAllSatisfy(static value => value.ShouldBe((byte)0));
     }
 
@@ -28,7 +28,7 @@ public sealed class VaultClientTests
 
         // Assert
         item.RevealUtf8().ShouldBe($$"""{ "data": { "password": "{{Note}}" } }""");
-        _vault.Commands[^1].ShouldBe($"get --raw -- {Item}");
+        _vault.Commands[^1].ShouldBe($"get --raw -- {FakeVault.Id(0)}");
     }
 
     [Fact]
@@ -96,8 +96,8 @@ public sealed class VaultClientTests
     }
 
     [Theory]
-    [InlineData("list --fields name", "The vault program did not list the names of the items.")]
-    [InlineData("get --field notes -- files (desk)", "The vault returned nothing for the item \"files (desk)\".")]
+    [InlineData("list --fields id,name", "The vault program did not list the names of the items.")]
+    [InlineData("get --field notes -- 00000001-0000-0000-0000-000000000000", "The vault returned nothing for the item \"files (desk)\".")]
     public async Task A_command_that_fails_is_refused_without_its_output(string command, string message)
     {
         // Arrange
@@ -109,6 +109,22 @@ public sealed class VaultClientTests
 
         // Assert
         exception.Message.ShouldBe(message);
+    }
+
+    [Theory]
+    [InlineData("https://example.invalid/")]
+    [InlineData("00000002-0000-0000-0000-000000000000")]
+    public async Task A_name_that_the_program_reads_as_an_address_or_an_ID_returns_the_item_with_that_name(string name)
+    {
+        // Arrange
+        _vault.Items.Add((name, "named"));
+
+        // Act
+        using var note = await _vault.Client().ReadItem(name, wholeItem: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        note.RevealUtf8().ShouldBe("named\n");
+        _vault.Commands[^1].ShouldBe($"get --field notes -- {FakeVault.Id(2)}");
     }
 
     [Theory]
@@ -145,8 +161,8 @@ public sealed class VaultClientTests
             ["/usr/bin/id", "-u"],
             ["/usr/bin/printenv", "HOME"],
             [.. program, "unlocked"],
-            [.. program, "list", "--fields", "name"],
-            [.. program, "get", "--field", "notes", "--", Item],
+            [.. program, "list", "--fields", "id,name"],
+            [.. program, "get", "--field", "notes", "--", FakeVault.Id(0)],
         ]);
         _vault.Runs.ShouldAllSatisfy(static run =>
         {

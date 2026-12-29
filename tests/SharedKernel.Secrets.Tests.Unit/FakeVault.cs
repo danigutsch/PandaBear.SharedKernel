@@ -33,6 +33,9 @@ internal sealed class FakeVault
     /// <summary>Gets the bytes of every item that was returned, as the caller got them.</summary>
     public List<byte[]> Returned { get; } = [];
 
+    /// <summary>Returns the id of the item at a position.</summary>
+    public static string Id(int index) => new Guid(index + 1, 0, 0, new byte[8]).ToString();
+
     /// <summary>Creates an answer.</summary>
     public static CapturedProcessOutput Answer(int exitCode, string text) => new(exitCode, Encoding.UTF8.GetBytes(text), string.Empty);
 
@@ -84,12 +87,12 @@ internal sealed class FakeVault
             throw new InvalidOperationException("The locked vault would ask for the master password.");
         }
 
-        if (arguments is ["list", "--fields", "name"])
+        if (arguments is ["list", "--fields", "id,name"])
         {
-            return Answer(0, string.Concat(Items.Select(static item => item.Name + "\n")));
+            return Answer(0, string.Concat(Items.Select(static (item, index) => $"{Id(index)}\t{item.Name}\n")));
         }
 
-        var (_, note) = Items.First(item => item.Name == arguments[^1]);
+        var (_, note) = Items[Enumerable.Range(0, Items.Count).Single(index => Id(index) == arguments[^1])];
         IsLocked |= --ReadsUntilLocked == 0;
         var bytes = Encoding.UTF8.GetBytes(arguments[1] == "--raw" ? $$"""{ "data": { "password": "{{note}}" } }""" : note + "\n");
         Returned.Add(bytes);
