@@ -143,7 +143,7 @@ could avoid.
 
 `PackageSetup` brings a host to the whole declaration of `PackagesConfiguration`, in the order of `PackageSetupPhase`: vendor apt
 repositories and their index, prerequisite apt packages, system Flatpak remotes, the apt, Flatpak, and snap packages, snap connections, and Nix;
-then, after `sudo -k`, mise tools, the state of Homebrew, the other packages, and PowerShell modules. `PackageSetup.PhaseOf` names the phase of a manager's packages.
+then, after `sudo -k`, mise tools, the setup commands of `beforePackages`, the state of Homebrew, the other packages, PowerShell modules, and the setup commands of `afterPackages`. `PackageSetup.PhaseOf` names the phase of a manager's packages.
 
 ```csharp
 var setup = new PackageSetup(configuration, new PackageSetupHost(
@@ -154,7 +154,7 @@ var report = await setup.Apply(allowElevation: approved, ct);
 
 - `Plan` reads only, never through `sudo`, and creates no HTTP client. `PackageSetupPlan.Steps` lists the pending steps with their
   privilege, `Problems` what a phase could not determine, and `Packages` the package plan.
-  `UndeclaredHomebrewPackages` is information and never counts as pending. `Plan` with a `PackageManagerKind` covers one manager and the
+  `UndeclaredHomebrewPackages` is information and never counts as pending. So are `HomebrewUpgrades` of `brew.reportOutdated` and `HomebrewUpgradesNotice`, which says why they could not be read. `Plan` with a `PackageManagerKind` covers one manager and the
   phases that prepare or use it.
 - `PackageSetupHost.Platform` and `IsElevated` default to the current process. They select the Homebrew prefix and refuse WinGet outside
   Windows, and WinGet and Homebrew in an elevated process. A refused manager is in `MissingTools` with a `Detail`.
@@ -173,6 +173,10 @@ var report = await setup.Apply(allowElevation: approved, ct);
   installation, and enables the daemon socket and the declared experimental features. It supports only Linux x64 with systemd; elsewhere a
   declared release is a problem of the plan. The installer inherits the standard streams of the host process and starts `sudo` itself. The
   [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#nix) describes its files and limits.
+- `setup.commands` runs declared programs as the account, never elevated. `Plan` and `Apply` run the program of `unless`, which the configuration
+  chooses, and only `Apply` runs the one of `run`. Both must be programs that only the account or root can change. A check that cannot be read is a problem of the plan.
+  `Plan` with a `PackageManagerKind` leaves them out. The
+  [tool README](../../../tools/SharedKernel.Packages.Tool/README.md#setup-commands) describes when a command is needed.
 - Elevated programs have fixed paths under `/usr/bin` and run through `/usr/bin/sudo` with a fixed environment. Root installs files only from a
   directory that it owns, after it verified there that they are regular files with the expected digest.
   `PackageInstallationPolicy.SearchPaths` applies to unprivileged programs only, never to `dpkg-query`, `flatpak`, and `snap`, which come

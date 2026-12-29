@@ -32,6 +32,15 @@ public sealed class PackageSetupPlan
     /// </summary>
     public string? ExcludedHomebrewOwner { get; internal init; }
 
+    /// <summary>
+    /// Gets the installed Homebrew packages with a newer version, ordered by name, when <c>brew.reportOutdated</c> is set. They are information:
+    /// nothing upgrades them, and they do not count as pending.
+    /// </summary>
+    public IReadOnlyList<string> HomebrewUpgrades { get; internal init; } = [];
+
+    /// <summary>Gets why <see cref="HomebrewUpgrades"/> could not be read, or <see langword="null"/>. It is a notice, not a problem of the host.</summary>
+    public string? HomebrewUpgradesNotice { get; internal init; }
+
     /// <summary>Gets whether every phase and every installed list was read, so the pending changes are the whole answer.</summary>
     public bool IsComplete => Problems.Count == 0 && Packages.IsComplete;
 

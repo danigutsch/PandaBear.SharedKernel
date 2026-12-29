@@ -80,6 +80,12 @@ internal sealed class FakeDesktop : IProcessRunner
     /// <summary>Gets the programs besides <c>brew</c> that ran from <c>PATH</c> while <c>sudo</c> had credentials.</summary>
     public List<string> StartedWithCredentials { get; } = [];
 
+    /// <summary>Gets the programs of the setup commands by absolute path: what each one does with its arguments.</summary>
+    public Dictionary<string, Func<string[], ProcessOutput>> Programs { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the names of the formulae with a newer version.</summary>
+    public List<string> Upgrades { get; } = [];
+
     /// <summary>Gets the installed crates.</summary>
     public SortedSet<string> Crates { get; } = new(StringComparer.Ordinal);
 
@@ -104,7 +110,7 @@ internal sealed class FakeDesktop : IProcessRunner
 
         return Task.FromResult(Failing is not null && command.Contains(Failing, StringComparison.Ordinal)
             ? new ProcessOutput(1, string.Empty, "synthetic failure")
-            : Answer(Path.GetFileName(startInfo.FileName), arguments));
+            : Programs.TryGetValue(startInfo.FileName, out var program) ? program(arguments) : Answer(Path.GetFileName(startInfo.FileName), arguments));
     }
 
     /// <summary>Runs a program that reads <paramref name="standardInput"/>.</summary>
@@ -175,6 +181,8 @@ internal sealed class FakeDesktop : IProcessRunner
                 return Added(Casks, name);
             case ["bundle", "install", "--no-upgrade", "--file=-"]:
                 return Added(Formulae, Inputs[^1].Split('"')[1]);
+            case ["outdated", "--quiet"]:
+                return Lines(Upgrades);
             case ["analytics", "off"]:
                 Analytics = KeepsAnalytics ? Analytics : "InfluxDB analytics are disabled.\n";
                 return Lines([]);

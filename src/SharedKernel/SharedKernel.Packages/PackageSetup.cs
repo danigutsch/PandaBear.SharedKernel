@@ -58,7 +58,7 @@ public sealed class PackageSetup
     public async Task<PackageSetupPlan> Plan(CancellationToken cancellationToken)
     {
         await RequireTrustedFiles(cancellationToken).ConfigureAwait(false);
-        return await PlanAll(cancellationToken).ConfigureAwait(false);
+        return await PlanAll(HomebrewUpgradeCheck.WithoutChanges, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lists the pending steps and package changes of one manager, and only of the phases that prepare or use it.</summary>
@@ -73,7 +73,7 @@ public sealed class PackageSetup
     {
         await RequireTrustedFiles(cancellationToken).ConfigureAwait(false);
         return await Plan(
-            _configuration.Packages.Only(manager), phase => phase.Prepares == manager || phase.Uses == manager, cancellationToken).ConfigureAwait(false);
+            _configuration.Packages.Only(manager), phase => phase.Prepares == manager || phase.Uses == manager, HomebrewUpgradeCheck.WithoutChanges, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ public sealed class PackageSetup
             run.Executions,
             packages.AsReadOnly(),
             await ApplyForAccount(run, packages, cancellationToken).ConfigureAwait(false)
-                ? await PlanAll(cancellationToken).ConfigureAwait(false)
+                ? await PlanAll(HomebrewUpgradeCheck.AfterApply, cancellationToken).ConfigureAwait(false)
                 : await PlanElevated(run, cancellationToken).ConfigureAwait(false));
     }
 
@@ -134,8 +134,8 @@ public sealed class PackageSetup
         }
     }
 
-    private async Task<PackageSetupPlan> PlanAll(CancellationToken cancellationToken) =>
-        await Plan(_configuration.Packages, static _ => true, cancellationToken).ConfigureAwait(false);
+    private async Task<PackageSetupPlan> PlanAll(HomebrewUpgradeCheck upgrades, CancellationToken cancellationToken) =>
+        await Plan(_configuration.Packages, static _ => true, upgrades, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Runs the phases after <see cref="PackageSetupPhase.Elevation"/>. The programs are selected again before the packages, because
@@ -161,7 +161,7 @@ public sealed class PackageSetup
             _phases.EndHomebrew).ConfigureAwait(false);
         if (ended)
         {
-            await ApplyPhases(run, programs, PackageSetupPhase.Modules, PackageSetupPhase.Modules, cancellationToken).ConfigureAwait(false);
+            await ApplyPhases(run, programs, PackageSetupPhase.Modules, PackageSetupPhase.AfterPackages, cancellationToken).ConfigureAwait(false);
         }
 
         return ended;
@@ -174,7 +174,7 @@ public sealed class PackageSetup
         try
         {
             var plan = await Plan(
-                _phases.SystemPrograms, _configuration.Packages.In(PackageSetupPhase.SystemPackages), static phase => phase.Kind < PackageSetupPhase.Elevation, cancellationToken).ConfigureAwait(false);
+                _phases.SystemPrograms, _configuration.Packages.In(PackageSetupPhase.SystemPackages), static phase => phase.Kind < PackageSetupPhase.Elevation, HomebrewUpgradeCheck.Skip, cancellationToken).ConfigureAwait(false);
             var unread = new PackageSetupProblem(PackageSetupPhase.Elevation, "the tools and packages of the account were not read, because sudo still has its cached credentials.");
             return new PackageSetupPlan([.. plan.Steps], [.. plan.Problems, unread], plan.Packages);
         }
@@ -186,7 +186,7 @@ public sealed class PackageSetup
 
     private async Task ApplyPhases(SetupPhaseRun run, PackagePrograms programs, PackageSetupPhase first, PackageSetupPhase last, CancellationToken cancellationToken)
     {
-        foreach (var phase in _phases.Phases(programs).Where(phase => phase.Kind >= first && phase.Kind <= last))
+        foreach (var phase in _phases.Phases(programs, HomebrewUpgradeCheck.Skip).Where(phase => phase.Kind >= first && phase.Kind <= last))
         {
             cancellationToken.ThrowIfCancellationRequested();
             await run.Apply(phase, cancellationToken).ConfigureAwait(false);
@@ -205,32 +205,39 @@ public sealed class PackageSetup
         return report.Changes;
     }
 
-    private async Task<PackageSetupPlan> Plan(DeclaredPackages declared, Func<SetupPhase, bool> selected, CancellationToken cancellationToken) =>
-        await Plan(await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false), declared, selected, cancellationToken).ConfigureAwait(false);
+    private async Task<PackageSetupPlan> Plan(
+        DeclaredPackages declared, Func<SetupPhase, bool> selected, HomebrewUpgradeCheck upgrades, CancellationToken cancellationToken) =>
+        await Plan(await _phases.SelectPrograms(cancellationToken).ConfigureAwait(false), declared, selected, upgrades, cancellationToken).ConfigureAwait(false);
 
     private async Task<PackageSetupPlan> Plan(
-        PackagePrograms programs, DeclaredPackages declared, Func<SetupPhase, bool> selected, CancellationToken cancellationToken)
+        PackagePrograms programs, DeclaredPackages declared, Func<SetupPhase, bool> selected, HomebrewUpgradeCheck upgrades, CancellationToken cancellationToken)
     {
         List<PackageSetupStep> steps = [];
         List<PackageSetupProblem> problems = [];
-        List<string> undeclared = [];
+        var homebrew = SetupObservation.Nothing;
         string? excludedOwner = null;
         if (programs.SearchPathProblem is { } searchPaths)
         {
             problems.Add(new PackageSetupProblem(PackageSetupPhase.Tools, searchPaths));
         }
 
-        foreach (var phase in _phases.Phases(programs).Where(selected))
+        foreach (var phase in _phases.Phases(programs, upgrades).Where(selected))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var observation = await phase.Observe(cancellationToken).ConfigureAwait(false);
             steps.AddRange(observation.Steps.Select(phase.Describe));
-            undeclared.AddRange(observation.Undeclared);
+            homebrew = phase.Kind == PackageSetupPhase.Homebrew ? observation : homebrew;
             excludedOwner ??= phase.Kind == PackageSetupPhase.Homebrew ? programs.ExcludedHomebrewOwner : null;
             problems.AddRange(observation.Problems.Select(problem => new PackageSetupProblem(phase.Kind, problem)));
         }
 
         var packages = await _phases.Inventory(programs).Plan(programs.Applicable(declared), cancellationToken).ConfigureAwait(false);
-        return new PackageSetupPlan(steps, problems, packages) { UndeclaredHomebrewPackages = undeclared.AsReadOnly(), ExcludedHomebrewOwner = excludedOwner };
+        return new PackageSetupPlan(steps, problems, packages)
+        {
+            UndeclaredHomebrewPackages = homebrew.Undeclared,
+            HomebrewUpgrades = homebrew.Upgrades,
+            HomebrewUpgradesNotice = homebrew.UpgradesNotice,
+            ExcludedHomebrewOwner = excludedOwner,
+        };
     }
 }

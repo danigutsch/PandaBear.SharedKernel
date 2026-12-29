@@ -43,6 +43,15 @@ internal sealed class PackagePrograms : IExecutableResolver
     /// <summary>Gets the excluded account that owns the declared Homebrew prefix, or <see langword="null"/>.</summary>
     public string? ExcludedHomebrewOwner => _homebrew?.ExcludedOwner;
 
+    /// <summary>Gets the prefix of <see cref="ExcludedHomebrewOwner"/>, or <see langword="null"/>.</summary>
+    public string? ExcludedHomebrewPrefix => ExcludedHomebrewOwner is null ? null : _homebrew?.Prefix;
+
+    /// <summary>Gets the Homebrew prefix that the current account owns and uses, or <see langword="null"/>.</summary>
+    public string? AccountHomebrewPrefix => _homebrew is { Path: not null, Service: null } ? _homebrew.Prefix : null;
+
+    /// <summary>Gets the service account that runs <c>brew</c>, or <see langword="null"/>.</summary>
+    public string? HomebrewService => _homebrew?.Service;
+
     /// <summary>
     /// Creates the resolver of the programs that apt, Flatpak, and snap packages need. It runs no lookup and uses no search path, so
     /// no program that the account can change starts between elevated ones.
@@ -139,6 +148,10 @@ internal sealed class PackagePrograms : IExecutableResolver
             _ => selected,
         };
     }
+
+    /// <summary>Reports whether a path is <paramref name="directory"/> or below it.</summary>
+    public static bool IsWithin(string path, string? directory) =>
+        directory is not null && (path == directory || path.StartsWith(directory + "/", StringComparison.Ordinal));
 
     private static string? FindIn(string? searchPath, string command) =>
         string.IsNullOrEmpty(searchPath) ? null : new PathExecutableResolver(searchPath, OperatingSystem.IsWindows()).Find(command);

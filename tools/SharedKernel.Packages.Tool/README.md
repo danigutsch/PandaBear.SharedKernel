@@ -17,7 +17,7 @@ only from the absolute directories of `PATH` and from the declared `searchPaths`
 and `snap` always run from `/usr/bin`, and `brew` comes only from its declared prefix. PowerShell modules need `pwsh` 7.4 or later; with a `brew` section it is also
 looked up in `<prefix>/bin`. A manager with no declared package needs no tool. A
 missing tool is reported, and the other managers are still planned. The setup steps read the host with `/usr/bin/stat`, `sha256sum`, `cat`,
-`dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew and PowerShell modules also run on macOS, WinGet needs Windows, and [Nix](#nix) needs Linux x64 with systemd. `externals --execute` needs `xz`
+`dpkg-query`, `flatpak` and `snap`, and need Linux; those of Homebrew, PowerShell modules, and [setup commands](#setup-commands) also run on macOS, WinGet needs Windows, and [Nix](#nix) needs Linux x64 with systemd. `externals --execute` needs `xz`
 for a `tar.xz` archive and `bzip2` for a `tar.bz2` archive or a `bz2` executable, and no other program.
 
 ## Installation
@@ -193,9 +193,11 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 | `nix` | `nix` | Installs Nix in daemon mode, or enables its daemon socket or its experimental features. | Elevated |
 | `elevation` | Always | Runs `sudo -k` when an elevated program ran. It is listed only when it fails, and then no later phase is started or read. | Unprivileged |
 | `tools` | `mise.tools` | Runs `mise use --global <name>@<version>` when no installed, active version matches. Node downloads are verified. | Unprivileged |
+| `beforePackages` | `setup.commands` | Runs a [setup command](#setup-commands) whose condition does not hold, such as the installer of a language toolchain. | Unprivileged |
 | `homebrew` | `brew` | Runs `brew analytics off` when `disableAnalytics` is set and the analytics are on, and reads the state again. A forbidden or contradicting package is an error instead, and then nothing of Homebrew is changed. | Unprivileged |
 | Packages of the account | `packages` | Installs the `cargo`, `npm`, `brew`, and `winget` packages. | Unprivileged |
 | `modules` | `powershellModules` | Installs a module for the account when no installed version is at least the minimum. | Unprivileged |
+| `afterPackages` | `setup.commands` | Runs a setup command that needs the installed packages, such as one that creates a virtual machine. | Unprivileged |
 
 - A signing key is a file of the repository. One that is larger than 64 KiB or differs from `keySha256` is refused, and then nothing of its
   repository is written. One behind a symbolic link, or that [another account can change](#who-may-change-the-repository), stops the command.
@@ -213,6 +215,10 @@ for Ctrl+C or 143 for SIGTERM, and `sudo -k` may not have run, so run it yoursel
 - Sources, prerequisites, remotes, and connections that are no longer declared stay on the host.
 - Homebrew formulae installed on request and casks that are not declared are listed as information. They are never removed and do not
   change the exit code.
+- With `brew.reportOutdated`, `plan` and `apply` list the packages that `brew outdated --quiet` prints, as information. Nothing is upgraded, and
+  the exit code does not change, also when the list cannot be read: one line then says why. The tool keeps `brew` from updating itself, so the
+  list is as new as the last `brew update`. With a `serviceOwner` that is another account, `sudo` drops the variable that prevents the update. The list is
+  then read only after `apply --execute`, and `plan` says so.
 - A PowerShell module is installed with `Install-PSResource -Scope CurrentUser -TrustRepository`. The script is fixed text, and the name,
   the version range, and the repository are separate arguments.
 - With a `brew` section, `pwsh` is searched in `installation.searchPaths`, then in `<prefix>/bin`, then on `PATH`, so a `pwsh` that Homebrew
@@ -264,6 +270,45 @@ without removals.
 
 A run that is killed can leave the directory `/var/tmp/apt-bootstrap.<id>`, which belongs to root, and a directory
 `sharedkernel-packages-<id>` under the system temporary directory. Both are safe to delete when no run is active.
+
+### Setup commands
+
+An entry of `setup.commands` runs a program once for a state that no package manager owns. `unless` is the check: the command is needed until
+its condition holds.
+
+- **`plan`, `apply` without `--execute`, and a `review` that prints a plan run the program of `unless`.** The configuration chooses that
+  program, so it must only read. They never run the program of `run`.
+- `apply --execute` runs `beforePackages` after everything elevated and after the mise tools, before the packages of the account. It runs
+  `afterPackages` at the end. The check runs again directly before `run`, which is skipped when the condition holds by then, and again after it.
+  The step fails when the condition still does not hold.
+- A failed command does not stop the later steps and packages.
+- `--manager` leaves setup commands out, like the mise tools and the PowerShell modules.
+
+| Result of `unless` | No condition | `outputStartsWith` | `hasOutput` |
+| --- | --- | --- | --- |
+| Exit code 0 | Not needed | Needed unless the standard output starts with the text | Needed unless the standard output holds more than white space |
+| Another exit code | Needed | Needed | Error |
+| The program does not exist | Needed | Needed | Needed |
+| It cannot start, a signal ends it, or it exceeds two minutes or the output limit | Error | Error | Error |
+
+- An error means that the state cannot be read: `run` is not started, and the exit code is 2. An inventory that fails says nothing about what
+  exists, and an initializer could then damage it. A check of the exit code or of the printed text is different: an incomplete tool fails
+  such a check, and `run` completes it. Use `hasOutput` for every inventory.
+- An exit code from 129 to 159 counts as the end by a signal.
+- A missing program with an absolute path is expected from a package. When it is still missing directly before `run`, the step fails and `run` is not started. A missing program below `~/` is
+  expected from `run` itself.
+- Both programs run as the current account in the home directory, with the search paths of `installation` before `PATH`, with an empty
+  standard input, and without the forge tokens of the caller. No shell reads the arguments, and nothing in them is expanded, also not `~`.
+  The tool starts neither through `sudo`, but it cannot keep a program from starting `sudo` itself.
+- A run that is elevated refuses setup commands, and so does Windows. Both are errors.
+- Only your account or root may be able to change a program: the file, every link to it, and every directory from `/` down to them, under the rule of
+  [Who may change the repository](#who-may-change-the-repository). In a Homebrew prefix that your account owns and that the declaration uses,
+  the group may have write permission, because Homebrew sets the prefix up so. This is checked before each start.
+- With `brew.excludedOwner`, a command with a program below the prefix of that account is left out like its packages.
+- `run` has no time limit, like every installer. Ctrl+C stops it. The step ends only when every program that holds its output has ended, so a
+  background program must not keep the output of `run` open.
+- The output is not printed. A failure shows the exit code and the first line of the standard error, without control characters.
+- `externals --execute` can provide the program of `run`. Run it before `apply`.
 
 ### Nix
 
@@ -411,6 +456,7 @@ this platform is installed as pinned.
     "casks": ["firefox-esr"],
     "forbidden": ["telnet"],
     "disableAnalytics": true,
+    "reportOutdated": true,
     "allowSudo": false
   },
   "powershellModules": [{ "name": "Pester", "minimumVersion": "5.7.1", "repository": "PSGallery" }],
@@ -421,6 +467,22 @@ this platform is installed as pinned.
     "experimentalFeatures": ["nix-command", "flakes"],
     "stateName": "sharedkernel",
     "archiveDirectory": ".cache/downloads"
+  },
+  "setup": {
+    "commands": [
+      {
+        "name": "toolchain",
+        "phase": "beforePackages",
+        "unless": { "program": "~/.toolchain/bin/compiler", "arguments": ["--version"], "outputStartsWith": "compiler " },
+        "run": { "program": "~/.local/share/bootstrap/toolchain-init", "arguments": ["-y"] }
+      },
+      {
+        "name": "machine",
+        "phase": "afterPackages",
+        "unless": { "program": "/opt/homebrew/bin/vm", "arguments": ["list", "--quiet"], "hasOutput": true },
+        "run": { "program": "/opt/homebrew/bin/vm", "arguments": ["init"] }
+      }
+    ]
   }
 }
 ```
@@ -473,6 +535,7 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `brew.casks` | The entries of `packages.brew` that are casks. The others are formulae. A package that is installed as the other kind is an error. |
 | `brew.forbidden` | Names that must be neither declared nor installed, also as a dependency. One that is stops every change of Homebrew. |
 | `brew.disableAnalytics` | Whether `apply` turns the Homebrew analytics off; `false` by default. Without it they are not read. |
+| `brew.reportOutdated` | Whether `plan` and `apply` list the installed packages with a newer version; `false` by default. |
 | `brew.allowSudo` | Whether Homebrew itself may start `sudo`, which the installer of some casks needs; `false` by default. |
 | `brew.serviceOwner` | Optional: the account that owns the prefix and as which `brew` runs. An account name has at most 64 ASCII letters, digits, `_`, and `-`, and starts with a letter or `_`. `casks` must then be empty, and `allowSudo` false. |
 | `brew.excludedOwner` | Optional: the account whose prefix is left alone. It cannot be combined with `serviceOwner`. |
@@ -485,6 +548,12 @@ holds at most 2048 printable ASCII characters, without spaces, backslashes, and 
 | `nix.experimentalFeatures` | Optional: names of lower-case letters, digits, and `-` that the system configuration must enable. Without it no feature is checked. |
 | `nix.stateName` | Optional: a plain identifier in the paths of the saved configuration and the lock; `sharedkernel` by default. An interrupted installation is found only under the name that it started with. |
 | `nix.archiveDirectory` | Optional: a directory, relative to the repository root with `/` separators, that is searched for the archive before a download. Nothing is written there, and an archive with another digest is an error. |
+| `setup.commands[].name` | A plain identifier. At most 32 commands, each with its own name. |
+| `setup.commands[].phase` | `beforePackages` or `afterPackages`. |
+| `setup.commands[].unless.program`, `run.program` | An absolute path, or one that starts with `~/` for the home directory. At most 1024 characters, without empty, `.`, or `..` segments. |
+| `setup.commands[].unless.arguments`, `run.arguments` | Optional: at most 64 texts of at most 4096 characters, without control characters. |
+| `setup.commands[].unless.outputStartsWith` | Optional: 1 to 256 characters that the standard output must start with, compared exactly. |
+| `setup.commands[].unless.hasOutput` | Optional: `true` when the standard output must hold more than white space. It cannot be combined with `outputStartsWith`. |
 
 ### External asset configuration
 
@@ -541,7 +610,7 @@ Control characters are not allowed in `target`, `url`, `localSource`, `ignoredFi
 | --- | --- |
 | 0 | Every declared package is installed, and no setup step is pending. |
 | 1 | A setup step is pending, or a declared package is missing or at another version. Nothing else is wrong. |
-| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, another account can change it or a repository file that root installs, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, a declared Nix cannot be installed or used on this host, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
+| 2 | The result cannot be known: a package has more than one owner, the configuration is invalid or missing, another account can change it or a repository file that root installs, a tool is not on `PATH` or cannot be used on this host, WinGet or Homebrew would run elevated, Homebrew is not as declared, a signing key does not match its pin, a Flatpak remote has another address or no signature verification, a declared Nix cannot be installed or used on this host, the check of a setup command cannot be read or its program can be changed by another account, search paths are declared and the home directory is unknown, `--root` is not an existing directory, or a tool failed, ran too long, wrote too much, or printed something unreadable. |
 
 For `apply` without `--execute` the codes are those of `plan`. With `--execute`, 0 means the second read found every
 declared package and no pending step, and 2 means a step or change failed, was refused or is unsupported, or something is still
@@ -566,5 +635,5 @@ or `Hold` decision is information, not a failure.
 
 - A tool that leaves a background process holding its output open after it exits is an error; that background process is
   not stopped.
-- `plan` reads the installed state and nothing else. A package that is installed by a second manager and not declared
+- `plan` reads the installed state and runs the checks of setup commands, and nothing else. A package that is installed by a second manager and not declared
   for it is not reported.
