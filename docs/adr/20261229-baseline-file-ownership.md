@@ -42,7 +42,16 @@ The formats in question already have a way to layer settings, so a second file c
 - **MSBuild.** The search stops at the first `Directory.Build.props`. A file imports another one explicitly, also only when it
   exists, and `Directory.Build.targets` is imported late and can override
   ([customize by directory](https://learn.microsoft.com/visualstudio/msbuild/customize-by-directory),
-  [customize your local build](https://learn.microsoft.com/visualstudio/msbuild/customize-your-local-build)).
+  [customize your local build](https://learn.microsoft.com/visualstudio/msbuild/customize-your-local-build)). An import can name
+  files with a wildcard. The matches are imported in sorted order, and the documentation gives this as the way to offer an extension
+  point without naming the files ([Import element](https://learn.microsoft.com/visualstudio/msbuild/import-element-msbuild#wildcards)).
+  MSBuild's own `Microsoft.Common.props` imports the folders `ImportBefore` and `ImportAfter` this way
+  ([source](https://github.com/dotnet/msbuild/blob/main/src/Tasks/Microsoft.Common.props)). The Arcade SDK takes the other way:
+  the repository's part is in files with fixed names and one purpose each, such as `eng/Versions.props` and `eng/Build.props`
+  ([Arcade SDK](https://github.com/dotnet/arcade/blob/main/Documentation/ArcadeSdk.md)).
+- **A NuGet package.** A package's `build/<id>.props` and `build/<id>.targets` are imported without any file in the repository,
+  but they must not set what affects restore, such as package references or the target framework
+  ([MSBuild props and targets in a package](https://learn.microsoft.com/nuget/concepts/msbuild-props-and-targets)).
 - **`testconfig.json`.** Microsoft.Testing.Platform reads one file and merges none. The command line wins over environment
   variables, which win over the file, and a project can set command-line defaults from MSBuild
   ([configuration](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-config)). The documentation does not
@@ -76,9 +85,16 @@ managed regions.
 - **A record for strict JSON, later.** A file whose reader refuses comments would get an entry of its path and the same hash in
   `.config/sharedkernel-repo.lock.json`, written by `repo baseline apply` in the same batch as the files and never edited by hand.
   No file that the baseline is to manage today needs it, so it is not built now.
-- **Whole files, with an extension point where the format has one.** A managed file is still owned as a whole. The template of a
-  managed MSBuild file ends with an import of a named sibling file that is used only when it exists. The consumer owns that file
-  and tracks it. Its name carries neither `.user` nor `.local`, because those names mean "not in source control".
+- **Whole files, with an extension point where the format has one.** A managed file is still owned as a whole. For MSBuild the
+  extension point is a folder:
+    - The managed `Directory.Build.props` holds only the import of the file above it and a wildcard import of the `.props` files of
+      one folder beside it. The managed `Directory.Build.targets` does the same for the `.targets` files.
+    - Each shared concern is one managed file in that folder, owned as a whole with its marker, so a repository takes the profiles
+      it wants and the entry files stay the same text for every repository.
+    - A repository's own settings are further files in the same folder. The baseline never touches a file it did not write, and
+      nothing in this repository names them.
+    - A number at the start of each file name sets the order, with a documented range for a repository's own files. Each file has
+      one documented purpose.
 - **Not managed.** `.slnx` and `.csproj` files, because tools rewrite them, and a hash of the whole file would report every such
   rewrite as a hand edit.
 
@@ -96,8 +112,8 @@ file does not leave an entry behind.
 
 ### How a consumer adds settings of its own
 
-- **`tests/Directory.Build.props`.** In the imported sibling file. A setting that has to win over a package's targets goes into a
-  `Directory.Build.targets` of the consumer, which the baseline does not own.
+- **`tests/Directory.Build.props`.** In a `.props` file of its own in the imported folder. A setting that has to win over a
+  package's targets goes into a `.targets` file of its own there.
 - **`tests/testconfig.json`.** Not in the file: the platform merges no second file. A consumer overrides a value through the
   platform's own order, with a command-line default set in its MSBuild file or with an environment variable. A consumer that needs
   a different file as a whole names its own template as the `source` of the baseline entry, as today.
@@ -113,6 +129,11 @@ file does not leave an entry behind.
   option. A comment is not content.
 - **Three states for JSON, as the write-once files have**: "outdated" and "modified" then look the same, so `verify` cannot say
   whether a difference is safe to overwrite.
+- **One sibling file with a fixed name that the managed file imports when it exists**: it allows exactly one extra file, and the
+  baseline's own settings could not be split by concern without listing each file in the entry file, whose text would then depend
+  on the profiles a repository chose.
+- **The shared settings in a NuGet package**: no file would need an owner, but the test settings include package references, which
+  a package's files must not set.
 - **Replaying local edits as a diff, as Copier and Cruft do**: it needs the old rendering of every template and a clean working
   tree, and it turns an update into a merge. The baseline's files are short and change rarely.
 
@@ -122,16 +143,18 @@ file does not leave an entry behind.
   a reader can change that. An editor or a strict JSON tool that opens `testconfig.json` reports the comment as an error.
 - If the record for strict JSON is built later, a second mechanism exists beside the marker, with its own file, schema and
   stale-entry check, and it conflicts when two branches apply the baseline to such a file.
-- A consumer has one more file per managed MSBuild file that it extends, and a reader of the managed file has to follow the import
-  to see every setting. `repo verify-target-frameworks` follows only imports of the file above and skips conditional ones, so it
-  does not read a property from the sibling file until its evaluator follows that import.
+- The settings of a folder are spread over several files, and their order depends on the file names, which become part of the
+  contract. A file with another extension or in another folder is not imported, and nothing fails; `repo baseline verify` has to
+  report such a file. `repo verify-target-frameworks` follows only imports of the file above, so it does not read a property from
+  the folder until its evaluator follows the wildcard import.
+- A repository that already has a `Directory.Build.props` of its own moves its content into the folder when it takes a profile.
 - A value of `testconfig.json` that the platform reads only from the file cannot be changed without replacing the file as a whole.
 
 ## Order of work
 
 1. The comment form by extension, with the declaration-aware placement for XML. Files that carry today's marker need no change.
-2. The import of the sibling file in the templates of managed MSBuild files, and the same import in the evaluator of
-   `verify-target-frameworks`.
+2. The entry files with the wildcard imports, the folder with its naming rule, the report of files the imports do not pick up,
+   and the same imports in the evaluator of `verify-target-frameworks`.
 3. The `//` marker for `testconfig.json`, with a test that runs a test application on a marked file.
 4. The test-props profile: `tests/Directory.Build.props` after step 2, `tests/testconfig.json` after step 3.
 5. `repo new` uses the same engine and gets the marker forms with it.
