@@ -83,11 +83,17 @@ internal sealed class IdentityFileScenario : IDisposable
     }
 
     /// <summary>Checks the file for the identities of <paramref name="recipients"/>.</summary>
-    public async Task<CommandRun> Check(params string[] recipients)
+    public async Task<CommandRun> Check(params string[] recipients) =>
+        await Check(new CheckIdentitySettings { IdentityPath = FilePath, Recipients = recipients });
+
+    /// <summary>Checks that the file holds exactly one identity, and that it is the one of <paramref name="recipients"/>.</summary>
+    public async Task<CommandRun> CheckSingle(params string[] recipients) =>
+        await Check(new CheckIdentitySettings { IdentityPath = FilePath, Recipients = recipients, RequireSingle = true });
+
+    private async Task<CommandRun> Check(CheckIdentitySettings settings)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var settings = new CheckIdentitySettings { IdentityPath = FilePath, Recipients = recipients };
         var exitCode = await new AgeIdentityFiles(FindAge).Check(settings, output, error, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }

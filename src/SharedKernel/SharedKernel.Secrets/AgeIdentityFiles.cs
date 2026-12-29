@@ -25,8 +25,9 @@ public sealed class AgeIdentityFiles
     /// <summary>
     /// Checks that an age identity file exists as a regular file with one name, belongs to the current user, and gives nobody
     /// else a permission, in a directory with the same properties, and that no component of its path is a symbolic link. With
-    /// <see cref="CheckIdentitySettings.Recipients"/> it also derives the recipients of the file's native identities with
-    /// <see cref="IAgeTool.ReadRecipient"/>. It changes nothing and never reports key material.
+    /// <see cref="CheckIdentitySettings.Recipients"/> or <see cref="CheckIdentitySettings.RequireSingle"/> it also derives the
+    /// recipients of the file's native identities with <see cref="IAgeTool.ReadRecipient"/>. It changes nothing and never reports
+    /// key material.
     /// </summary>
     /// <param name="settings">The identity file and the recipients to look for.</param>
     /// <param name="output">Receives each finding, or that the file is private, and what it holds.</param>

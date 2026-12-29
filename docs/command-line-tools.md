@@ -175,9 +175,10 @@ non-interactive commands and to how they start a UI.
   and `sudo` forgets its cached credentials before an installer of the account starts. Homebrew and WinGet packages
   install without elevation, and WinGet is refused in an elevated process. A declared `brew.serviceOwner` runs `brew` as that account
   through `sudo` without a password, which needs its own sudoers rule and no `--allow-elevation`. The optional sections `sources`,
-  `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, `powershellModules`, and `nix` declare what `apply` prepares around the
+  `prerequisites`, `downloads`, `snapConnections`, `mise`, `brew`, `powershellModules`, `nix`, and `setup` declare what `apply` prepares around the
   packages: vendor apt repositories, Flatpak remotes, packages that provide package managers, pinned `.deb` files, snap connections,
-  mise tools, the use of Homebrew, PowerShell modules, and the Nix release. `dotnet syspackages externals` reads
+  mise tools, the use of Homebrew, PowerShell modules, the Nix release, and
+  [setup commands](../tools/SharedKernel.Packages.Tool/README.md#setup-commands), whose checks `plan` and the preview run too. `dotnet syspackages externals` reads
   `.config/sharedkernel-externals.json`: release archives and executables, each with an HTTPS address, the SHA-256 of the
   download, and the digest of the installed content. An archive can list further digests in `acceptedTreeSha256` for a tool that
   rearranges its own installed directory; they never apply to a fresh extraction. It previews by default and downloads and installs only with `--execute`.
@@ -185,6 +186,7 @@ non-interactive commands and to how they start a UI.
   recipients, and the least number of recipients. The tool hard-codes no policy, so the minimum is the consumer's. It
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it
   creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext and identities only on standard input.
+  `dotnet secrets identity check --single` exits 1 when the identity file does not hold exactly one identity,
   `dotnet secrets identity restore` exits 3 when the identity file already exists, and `dotnet secrets run` exits 125, 126 or 127 when
   it did not start the program.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
@@ -195,11 +197,14 @@ non-interactive commands and to how they start a UI.
   `private-files`, `git-credentials`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
   `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
   the documents of `private-files`, `ssh-client`, `authorized-keys`, and `git-credentials` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
+  `authorized-keys match` decrypts the declared keys in the same way, also with the root of the encrypted files that `--secrets-root` names, and compares them with the keys of a JSON object on standard input: it exits 0
+  when both are the same set, 1 when they differ, which it also prints on standard output, and 2 when it cannot compare them.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
-- `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the fleet with its encrypted
-  inventory, and the scheduled task of Windows. `catalog` also reads `.config/sharedkernel-backup-catalog.json`. Only `task apply` changes the machine. The
+- `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the list of the
+  fleet's machines, plain or encrypted, and the scheduled task of Windows with the vault of its credential file. `catalog` also reads `.config/sharedkernel-backup-catalog.json`, and with `--inventory-stdin` a
+  private inventory from standard input, of which `catalog check` prints only positions. Only `task apply` and `credentials apply` change the machine; each has a `plan` that shows what it would do. The
   [backups tool README](../tools/SharedKernel.Backups.Tool/README.md#configuration) describes the format.
 - `phone` reads the optional `.config/sharedkernel-android.json`: the adb endpoints, the hardware serial, protected packages, the paths of Obtainium, the encrypted documents, and the
   exports of other apps. The [Android tool README](../tools/SharedKernel.Android.Tool/README.md#configuration) describes the format.

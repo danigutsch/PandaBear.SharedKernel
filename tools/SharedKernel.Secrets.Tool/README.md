@@ -40,6 +40,7 @@ dotnet secrets keygen --output ~/.config/age/work.txt
 dotnet secrets keygen --output ~/.config/age/work.txt --force
 dotnet secrets identity check --identity ~/.config/age/work.txt
 dotnet secrets identity check --identity ~/.config/age/work.txt --recipient <age-public-key>
+dotnet secrets identity check --identity ~/.config/age/work.txt --single
 dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key>
 dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key> --force
 dotnet secrets encrypt secrets/app.sops.yaml
@@ -79,9 +80,11 @@ dotnet secrets registry status --due-within 14
   overwrites a file. Back the file up; the tool cannot recover a lost key.
 - `identity check` checks the identity file of `--identity` or `SOPS_AGE_KEY_FILE`: a regular file with one name (no second hard link) that
   belongs to you and gives nobody else a permission, in a directory that is private in the same way, with no symbolic link anywhere in
-  the path. Without `--recipient` it does not read the content and starts no program. Each `--recipient` (repeatable) asks whether
+  the path. Without `--recipient` and `--single` it does not read the content and starts no program. Each `--recipient` (repeatable) asks whether
   the file holds the identity of that public key; the tool derives the public keys with `age-keygen -y`. The content of a file that is
-  not private is not read. A file with a plugin or SSH identity cannot be judged against a recipient (exit 2).
+  not private is not read. `--single` requires that the file holds exactly one identity (exit 1 for several and for none). The same identity
+  twice is one, and with `--recipient` that identity must also be the one of the recipient. A file with a plugin or SSH identity cannot be
+  judged by either option (exit 2).
 - `identity restore` reads one age identity (up to 16 KiB of UTF-8 text, comments allowed) from standard input, never from an argument or a
   variable, and writes it unchanged to a new file with mode 0600, in one step. Pipe it from the program that keeps your backup, for example
   `<command that prints the identity> | dotnet secrets identity restore --identity ~/.config/age/work.txt --recipient <age-public-key> --force`.
@@ -276,7 +279,7 @@ The codes mean the same in every tool (`ToolExitCodes` in SharedKernel.Processes
 | Code | Meaning |
 | --- | --- |
 | 0 | Success (for a check: labels consistent, and any requested proof or base comparison passed), or a preview that changed nothing. |
-| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, an identity to restore that belongs to another recipient, (for `verify`) a file that no rule covers or a label that changed since `--base`, or (for `registry status`) a credential that is missing, overdue, due, or has an age that cannot be judged, or a stored key that is not declared; or a command-line parse error. |
+| 1 | A check ran and found a file whose recipients are not exactly its rule's recipients, a weakened file, a failed proof, an identity file that is missing, not private, or without the identity of a `--recipient`, one that does not hold exactly one identity for `--single`, an identity to restore that belongs to another recipient, (for `verify`) a file that no rule covers or a label that changed since `--base`, or (for `registry status`) a credential that is missing, overdue, due, or has an age that cannot be judged, or a stored key that is not declared; or a command-line parse error. |
 | 2 | The result cannot be known or the request was refused: invalid or missing configuration, a `--root` that is not an existing directory, no matching rule, a missing program, a failed program, `--output` without `--force` or outside the root, an existing output file, `verify` with nothing to verify, a file, link, or directory that cannot be read, understood, or judged, an unusable `--base`, `--prove-absent-identity` without `--prove-with-identity`, a weakened file or a new version that is not exactly the rule's, a file that changed while it was rewritten, an identity file whose content cannot be judged, input of `identity restore` that is not one native identity, a directory that is not private for `identity restore`, `edit` without a terminal, an editor, a memory-backed temporary root, or a file that matches its rule, or `registry status` without a valid registry file that declares a credential. |
 | 3 | `identity restore` only: something already exists at the path. It was not changed. |
 | 125 | `run` only: the program was not started, for example because a name, the value, the file, the recipients, the identity or the program was refused, `--value-stdin` met a terminal, or the command was canceled. |

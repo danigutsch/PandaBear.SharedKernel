@@ -44,7 +44,7 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, Wor
 
         using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), cancellationToken).ConfigureAwait(false);
         files.PreparePrivateDirectory(TemporaryDirectory(job));
-        var credentials = await ReadCredentials(job, cancellationToken).ConfigureAwait(false);
+        var credentials = await ReadCredentials(files.OpenPrivate(job.CredentialFile), job.CredentialFile, job.Repository, job.Account, cancellationToken).ConfigureAwait(false);
         try
         {
             return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
@@ -60,7 +60,20 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, Wor
 
     /// <summary>Returns the job of a declaration.</summary>
     public static WindowsJobDocument Job(WindowsTaskDeclaration declaration, ApprovedFile restic) => new(
-        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root, declaration.Excludes ?? []);
+        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root,
+        [.. declaration.Excludes ?? [], .. declaration.Vault is null ? [] : WindowsCredentialFile.Companions(declaration.CredentialFile).Select(Literal)]);
+
+    /// <summary>Reads and closes a credential file, and accepts only the credentials of a repository and an account.</summary>
+    /// <exception cref="InvalidOperationException">The content is not valid, or it is for another repository or account.</exception>
+    public static async Task<RepositoryCredentials> ReadCredentials(
+        Stream stream, string path, string repository, string account, CancellationToken cancellationToken)
+    {
+        await using var scope = stream.ConfigureAwait(false);
+        var credentials = await RepositoryCredentials.Read(stream, path, cancellationToken).ConfigureAwait(false);
+        return credentials.AccountPassword is not null && credentials.Account == account && credentials.Repository == BackupRules.Endpoint(repository)
+            ? credentials
+            : throw new InvalidOperationException($"{path} is for another repository or account than the task.");
+    }
 
     private static InvalidOperationException Invalid() => new("The settings of the job are not the approved ones.");
 
@@ -87,15 +100,6 @@ internal sealed class WindowsJob(IWindowsFiles files, IProcessRunner runner, Wor
         {
             throw Invalid();
         }
-    }
-
-    private async Task<RepositoryCredentials> ReadCredentials(WindowsJobDocument job, CancellationToken cancellationToken)
-    {
-        using var stream = files.OpenPrivate(job.CredentialFile);
-        var credentials = await RepositoryCredentials.Read(stream, job.CredentialFile, cancellationToken).ConfigureAwait(false);
-        return credentials.AccountPassword is not null && credentials.Account == job.Account && credentials.Repository == BackupRules.Endpoint(job.Repository)
-            ? credentials
-            : throw new InvalidOperationException($"{job.CredentialFile} is for another repository or account than the task.");
     }
 
     /// <summary>Creates the repository when the server has none, and returns the problem that prevents a backup, or <see langword="null"/>.</summary>

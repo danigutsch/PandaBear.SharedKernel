@@ -22,6 +22,9 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>Gets the home directory.</summary>
     public string Home => _home.Path;
 
+    /// <summary>Gets or sets the home directory that the host names, or <see langword="null"/> for <see cref="Home"/>.</summary>
+    public string? HostHome { get; set; }
+
     /// <summary>Gets or sets the platform of the host.</summary>
     public string Platform { get; set; } = "osx-arm64";
 
@@ -94,7 +97,7 @@ internal sealed class DesktopScenario : IDisposable
     /// <summary>Describes the fake host to the setup.</summary>
     public PackageSetupHost CreateHost() => new(
         new ExecutableMap(command => NotOnPath.Contains(command) ? null : "/fake/" + command),
-        Host, Host, static () => throw new InvalidOperationException("Nothing is downloaded."), Home, _repository.Path)
+        Host, Host, static () => throw new InvalidOperationException("Nothing is downloaded."), HostHome ?? Home, _repository.Path)
     {
         Platform = Platform,
         IsElevated = IsElevated,

@@ -22,8 +22,20 @@ internal static class UnicodeData
     {
         if (texts.FirstOrDefault(static text => !Ascii.IsValid(text)) is { } text)
         {
+            RequireAscii(text, text);
+        }
+    }
+
+    /// <summary>Refuses a text that is not ASCII, without its content in the message.</summary>
+    /// <param name="text">The path.</param>
+    /// <param name="name">What the message calls it.</param>
+    /// <exception cref="InvalidOperationException">The text is not ASCII.</exception>
+    public static void RequireAscii(string text, string name)
+    {
+        if (!Ascii.IsValid(text))
+        {
             throw new InvalidOperationException(
-                $"{text} has characters that are not ASCII, and this process has no Unicode data to compare them. Install a current ICU library, and do not set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT.");
+                $"{name} has characters that are not ASCII, and this process has no Unicode data to compare them. Install a current ICU library, and do not set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT.");
         }
     }
 }
