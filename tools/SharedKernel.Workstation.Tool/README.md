@@ -1351,14 +1351,17 @@ order. A program that listens only on `::1` is still found, after `127.0.0.1` re
 **When Windows has one stored row, it starts with the stored rows alone**, and a new Windows has none. So `apply` works in this order:
 
 1. It stores every row in use that is not stored yet, unchanged, also one that you changed or added. A stored row keeps its own values.
+   The row for `::1/128` comes last, and a cancellation waits until all rows are stored.
 2. It adds its row to the table in use. New connections use it at once.
 3. It stores its row, when all others are stored.
 
-When an apply fails or is interrupted in the first step, only some rows are stored. Run it again before you restart Windows.
+**When an apply fails or is interrupted in the first step, only some rows are stored: do not restart Windows, and run `apply` again.** After a restart in
+that state the other rows are gone, and the command stops until you [restore them](#restore-the-prefix-policies-of-windows).
 
-The command stops before a change when the table in use has no row for `::1/128`, `::/0`, or `::ffff:0:0/96`, because it would store a damaged table,
+The command stops before a change when the table in use lacks one of the nine prefixes of a new Windows 11, because it would store a damaged table,
 and when `::1/128` has a precedence of 60 or more. A later `plan` reports when the row of the command is missing or different in one of the two tables, and
-when a row in use is not stored.
+when a row in use is not stored. It does not report another row whose stored values differ from the values in use. The stored table can also keep
+a later change of the defaults of Windows, or the Windows setting that prefers IPv4 to IPv6, from having an effect.
 
 Only a restart proves that the rows are stored correctly. Restart Windows after the first `apply`. Then `loopback-order plan` must find nothing to
 change, and `netsh interface ipv6 show prefixpolicies` must still list the other rows.
@@ -1375,6 +1378,34 @@ When the first command removes the row from both tables, the second one reports 
 `netsh interface ipv6 reset` removes them too, but it also removes every other IPv6 setting of the host.
 
 The tests use a fake `netsh`. One test reads the tables of a real Windows, and no test writes to one.
+
+### Restore the prefix policies of Windows
+
+A new Windows 11 has these rows:
+
+| Prefix | Precedence | Label |
+| --- | --- | --- |
+| `::1/128` | 50 | 0 |
+| `::/0` | 40 | 1 |
+| `::ffff:0:0/96` | 35 | 4 |
+| `2002::/16` | 30 | 2 |
+| `2001::/32` | 5 | 5 |
+| `fc00::/7` | 3 | 13 |
+| `3ffe::/16` | 1 | 12 |
+| `fec0::/10` | 1 | 11 |
+| `::/96` | 1 | 3 |
+
+`netsh interface ipv6 show prefixpolicies` lists the rows in use. In an elevated terminal, run these two commands for each row that is missing there, with
+its own values, and also for a missing row that you added yourself. The first command restores the row in use, and the second one stores it:
+
+```powershell
+netsh interface ipv6 add prefixpolicy ::1/128 50 0 store=active
+netsh interface ipv6 set prefixpolicy ::1/128 50 0 store=persistent
+```
+
+Do not restart Windows before `netsh interface ipv6 show prefixpolicies store=persistent` lists all rows too. Then run `loopback-order apply` again. Microsoft documents
+[the commands](https://learn.microsoft.com/windows-server/administration/windows-commands/netsh-interface), but nobody has tested this restore on a damaged
+table.
 
 ## System files
 

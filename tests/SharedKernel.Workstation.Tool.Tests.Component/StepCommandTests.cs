@@ -237,7 +237,7 @@ public sealed class StepCommandTests
     {
         // Arrange
         using WorkstationHarness harness = new(LoopbackOrder, static run => run.Arguments.Contains("store=active")
-            ? new ProcessOutput(0, "50 0 ::1/128\n40 1 ::/0\n35 4 ::ffff:0:0/96\n")
+            ? new ProcessOutput(0, "50 0 ::1/128\n40 1 ::/0\n35 4 ::ffff:0:0/96\n30 2 2002::/16\n5 5 2001::/32\n3 13 fc00::/7\n1 12 3ffe::/16\n1 11 fec0::/10\n1 3 ::/96\n")
             : new ProcessOutput(0, "\n"))
         {
             IsWindows = true,

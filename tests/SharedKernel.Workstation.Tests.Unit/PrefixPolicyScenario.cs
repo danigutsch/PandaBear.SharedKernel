@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 
 namespace SharedKernel.Workstation.Tests.Unit;
@@ -13,7 +14,11 @@ internal sealed class PrefixPolicyScenario
     /// <summary>Creates a host with the rows of a new Windows.</summary>
     public PrefixPolicyScenario()
     {
-        Runner = ScriptedProcessRunner.Answering(Answer);
+        Runner = new ScriptedProcessRunner(async (startInfo, _, cancellationToken) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await Task.FromResult(Answer(startInfo));
+        });
     }
 
     /// <summary>Gets the rows of a new Windows.</summary>
@@ -40,6 +45,9 @@ internal sealed class PrefixPolicyScenario
     /// <summary>Gets or sets whether Windows reports success for a write that it does not keep in the persistent table.</summary>
     public bool LosesPersistentWrites { get; set; }
 
+    /// <summary>Gets or sets what happens after each write.</summary>
+    public Action AfterWrite { get; set; } = static () => { };
+
     /// <summary>Gets the runner of the host.</summary>
     public ScriptedProcessRunner Runner { get; }
 
@@ -64,16 +72,17 @@ internal sealed class PrefixPolicyScenario
 
     private static string Row(string row) => string.Create(CultureInfo.InvariantCulture, $"{row.Split(' ')[0],10}  {row.Split(' ')[1],5}  {Prefix(row)}\r\n");
 
-    private ProcessOutput Answer(RecordedProcessRun run)
+    private ProcessOutput Answer(ProcessStartInfo startInfo)
     {
-        Path.GetFileName(run.FileName).ShouldBe("netsh.exe");
-        return run.Arguments switch
+        string[] arguments = [.. startInfo.ArgumentList];
+        Path.GetFileName(startInfo.FileName).ShouldBe("netsh.exe");
+        return arguments switch
         {
             ["interface", "ipv6", "show", "prefixpolicies", "store=active"] => new ProcessOutput(0, Headings + string.Concat(Active.Select(Row))),
             ["interface", "ipv6", "show", "prefixpolicies", "store=persistent"] => new ProcessOutput(0, Headings + string.Concat(Persistent.Select(Row))),
             ["interface", "ipv6", var action, "prefixpolicy", var prefix, var precedence, var label, var store] =>
                 Write(action, $"{precedence} {label} {prefix}", store == "store=persistent"),
-            _ => throw new InvalidOperationException($"The host got {string.Join(' ', run.Arguments)}."),
+            _ => throw new InvalidOperationException($"The host got {string.Join(' ', arguments)}."),
         };
     }
 
@@ -92,6 +101,7 @@ internal sealed class PrefixPolicyScenario
             Put(Persistent, row);
         }
 
+        AfterWrite();
         return new ProcessOutput(0, "OK.\r\n");
     }
 }

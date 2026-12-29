@@ -14,8 +14,16 @@ public sealed class LoopbackOrderStep : IConvergenceStep
 
     private static readonly PrefixPolicy Loopback = PrefixPolicy.Create("::1/128", 50, 0);
 
-    /// <summary>The rows without which the table of Windows is damaged. Their values can differ, because an administrator can change them.</summary>
-    private static readonly PrefixPolicy[] Essential = [Loopback, PrefixPolicy.Create("::/0", 40, 1), PrefixPolicy.Create("::ffff:0:0/96", 35, 4)];
+    /// <summary>
+    /// The prefixes of a new Windows 11. A table without one of them lost rows, for example at a restart after an interrupted apply. The values of a row
+    /// can differ, because an administrator can change them.
+    /// </summary>
+    private static readonly PrefixPolicy[] Defaults =
+    [
+        Loopback, PrefixPolicy.Create("::/0", 40, 1), PrefixPolicy.Create("::ffff:0:0/96", 35, 4), PrefixPolicy.Create("2002::/16", 30, 2),
+        PrefixPolicy.Create("2001::/32", 5, 5), PrefixPolicy.Create("fc00::/7", 3, 13), PrefixPolicy.Create("3ffe::/16", 1, 12),
+        PrefixPolicy.Create("fec0::/10", 1, 11), PrefixPolicy.Create("::/96", 1, 3),
+    ];
 
     private readonly PrefixPolicies _policies;
 
@@ -69,7 +77,10 @@ public sealed class LoopbackOrderStep : IConvergenceStep
 
     /// <summary>Returns the rows in use, other than the one of this step, whose prefix is not stored. A stored one keeps its values.</summary>
     private static PrefixPolicy[] Missing(PrefixPolicy[] active, PrefixPolicy[] persistent) =>
-        [.. active.Where(row => row.Prefix != Wanted.Prefix && Find(persistent, row) is null)];
+    [
+        // WHY: With ::1 last, a restart after an interruption leaves a table without it, which Read refuses, also when only a row of an administrator was lost.
+        .. active.Where(row => row.Prefix != Wanted.Prefix && Find(persistent, row) is null).OrderBy(static row => row.Prefix == Loopback.Prefix),
+    ];
 
     /// <summary>Reads both tables, and refuses those that the policy would damage further or that keep ::1 first.</summary>
     /// <exception cref="InvalidOperationException">A table is refused or cannot be read.</exception>
@@ -77,10 +88,11 @@ public sealed class LoopbackOrderStep : IConvergenceStep
     {
         var active = await _policies.Read(PrefixPolicies.Active, cancellationToken).ConfigureAwait(false);
         var persistent = await _policies.Read(PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
-        if (Array.Find(Essential, row => Find(active, row) is null) is { } absent)
+        string[] absent = [.. Defaults.Where(row => Find(active, row) is null).Select(static row => row.Text)];
+        if (absent.Length > 0)
         {
             throw new InvalidOperationException(
-                $"The prefix policies of Windows in use have no row {absent.Text}, so nothing was stored. Restore the rows that Windows starts with first.");
+                $"The prefix policies of Windows in use have no row for {string.Join(", ", absent)}, so nothing was stored. Do not restart Windows. The README of this tool has the commands that restore the rows, under \"The order of localhost on Windows\".");
         }
 
         return (Find(active, Loopback) is { } used && used.Precedence >= Wanted.Precedence ? used : Find(persistent, Loopback)) is { } first
@@ -98,14 +110,20 @@ public sealed class LoopbackOrderStep : IConvergenceStep
             throw new InvalidOperationException("The prefix policies changed after they were read, and nothing was changed. Run the command again.");
         }
 
-        var missing = Missing(active, persistent);
-        foreach (var row in missing)
+        try
         {
-            // WHY: The row is in use, and Windows refuses to add a prefix that it has.
-            await _policies.Write("set", row, PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
-        }
+            foreach (var row in Missing(active, persistent))
+            {
+                // WHY: The row is in use, and Windows refuses to add a prefix that it has. A cancellation must not leave only some rows for the next restart.
+                await _policies.Write("set", row, PrefixPolicies.Persistent, CancellationToken.None).ConfigureAwait(false);
+            }
 
-        await RequireStored(missing, cancellationToken).ConfigureAwait(false);
+            await RequireStored(Missing(active, persistent), CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (StepGuard.IsHostFailure(exception))
+        {
+            throw new InvalidOperationException($"{exception.Message} Do not restart Windows, and run apply again.", exception);
+        }
     }
 
     private async Task StoreWanted(CancellationToken cancellationToken)
@@ -125,7 +143,7 @@ public sealed class LoopbackOrderStep : IConvergenceStep
         var persistent = await _policies.Read(PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
         if (Array.Find(rows, row => Find(persistent, row)?.Matches(row) != true) is { } lost)
         {
-            throw new InvalidOperationException($"Windows did not store the prefix policy {lost}. Do not restart before an apply succeeds.");
+            throw new InvalidOperationException($"Windows did not store the prefix policy {lost}.");
         }
     }
 }

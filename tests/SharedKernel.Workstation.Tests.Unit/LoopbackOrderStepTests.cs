@@ -17,7 +17,8 @@ public sealed class LoopbackOrderStepTests
         report.IsComplete.ShouldBeTrue(report.Failure() ?? report.Steps[0].Observed.Reason);
         host.Writes.ShouldBe(
         [
-            .. PrefixPolicyScenario.Defaults.Select(static row => $"set {row} persistent"),
+            .. PrefixPolicyScenario.Defaults.Skip(1).Select(static row => $"set {row} persistent"),
+            "set 50 0 ::1/128 persistent",
             $"add {PrefixPolicyScenario.Own} active",
             $"set {PrefixPolicyScenario.Own} persistent",
         ]);
@@ -84,6 +85,103 @@ public sealed class LoopbackOrderStepTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    [InlineData(5, true)]
+    [InlineData(6, true)]
+    [InlineData(7, true)]
+    [InlineData(8, true)]
+    [InlineData(9, false)]
+    [InlineData(10, false)]
+    public async Task A_restart_after_an_interrupted_apply_never_ends_in_success_with_fewer_rows(int writes, bool isBlocked)
+    {
+        // Arrange
+        PrefixPolicyScenario host = new() { AllowedWrites = writes };
+        _ = await StepRun.Apply(host.Step());
+        host.AllowedWrites = int.MaxValue;
+        host.Restart();
+        var plan = await StepRun.Plan(host.Step());
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        plan.Kind.ShouldBe(isBlocked ? ObservationKind.Blocked : ObservationKind.Changes);
+        report.IsBlocked.ShouldBe(isBlocked);
+        report.IsComplete.ShouldBe(!isBlocked);
+        host.Active.Order(StringComparer.Ordinal).SequenceEqual(PrefixPolicyScenario.Complete).ShouldBe(!isBlocked);
+    }
+
+    [Fact]
+    public async Task A_restart_that_lost_only_a_row_of_an_administrator_blocks()
+    {
+        // Arrange
+        PrefixPolicyScenario host = new() { AllowedWrites = 8 };
+        host.Active.Add("45 14 2001:db8::/32");
+        _ = await StepRun.Apply(host.Step());
+        host.AllowedWrites = int.MaxValue;
+        host.Restart();
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        host.Active.ShouldNotContain("45 14 2001:db8::/32");
+    }
+
+    [Fact]
+    public async Task A_restart_with_only_some_stored_defaults_blocks()
+    {
+        // Arrange
+        PrefixPolicyScenario host = new();
+        host.Persistent.AddRange(PrefixPolicyScenario.Defaults[..3]);
+        host.Restart();
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsBlocked.ShouldBeTrue();
+        host.Writes.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_cancellation_after_the_first_stored_row_still_stores_the_others()
+    {
+        // Arrange
+        using CancellationTokenSource source = new();
+        PrefixPolicyScenario host = new() { AfterWrite = source.Cancel };
+        ConvergenceRun run = new([host.Step()]);
+
+        // Act
+        var exception = await Record.ExceptionAsync(async () => await run.Run(apply: true, static (_, _) => true, source.Token));
+
+        // Assert
+        exception.ShouldBeAssignableTo<OperationCanceledException>();
+        host.Persistent.Order(StringComparer.Ordinal).ToArray().ShouldBe([.. PrefixPolicyScenario.Defaults.Order(StringComparer.Ordinal)]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    [InlineData(8)]
+    public async Task A_failure_while_the_rows_are_stored_warns_about_a_restart(int writes)
+    {
+        // Arrange
+        PrefixPolicyScenario host = new() { AllowedWrites = writes };
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.Failure().ShouldNotBeNull().ShouldEndWith("Zugriff verweigert. Do not restart Windows, and run apply again.", StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData(true, "use the prefix policy ::ffff:127.0.0.0/104 60 4")]
     [InlineData(false, "store the prefix policy ::ffff:127.0.0.0/104 60 4 for the next restart")]
     public async Task A_policy_with_other_values_in_one_table_is_drift(bool isActive, string change)
@@ -144,6 +242,12 @@ public sealed class LoopbackOrderStepTests
     [InlineData(0, "::1/128")]
     [InlineData(1, "::/0")]
     [InlineData(2, "::ffff:0:0/96")]
+    [InlineData(3, "2002::/16")]
+    [InlineData(4, "2001::/32")]
+    [InlineData(5, "fc00::/7")]
+    [InlineData(6, "3ffe::/16")]
+    [InlineData(7, "fec0::/10")]
+    [InlineData(8, "::/96")]
     public async Task A_damaged_table_is_never_stored(int index, string prefix)
     {
         // Arrange
@@ -156,7 +260,7 @@ public sealed class LoopbackOrderStepTests
         // Assert
         report.IsBlocked.ShouldBeTrue();
         report.Steps[0].Observed.Reason.ShouldBe(
-            $"The prefix policies of Windows in use have no row {prefix}, so nothing was stored. Restore the rows that Windows starts with first.");
+            $"The prefix policies of Windows in use have no row for {prefix}, so nothing was stored. Do not restart Windows. The README of this tool has the commands that restore the rows, under \"The order of localhost on Windows\".");
         host.Writes.ShouldBeEmpty();
     }
 
@@ -191,7 +295,7 @@ public sealed class LoopbackOrderStepTests
         PrefixPolicyScenario host = new();
 
         // Act
-        var report = await StepRun.ApplyAfter(host.Step(), () => host.Active.Remove("30 2 2002::/16"));
+        var report = await StepRun.ApplyAfter(host.Step(), () => host.Active[3] = "31 2 2002::/16");
 
         // Assert
         report.Failure().ShouldBe("error: The prefix policies changed after they were read, and nothing was changed. Run the command again.");
@@ -208,7 +312,7 @@ public sealed class LoopbackOrderStepTests
         var report = await StepRun.Apply(host.Step());
 
         // Assert
-        report.Failure().ShouldBe("error: Windows did not store the prefix policy ::1/128 50 0. Do not restart before an apply succeeds.");
+        report.Failure().ShouldBe("error: Windows did not store the prefix policy ::/0 40 1. Do not restart Windows, and run apply again.");
         host.Active.ShouldNotContain(PrefixPolicyScenario.Own);
     }
 
