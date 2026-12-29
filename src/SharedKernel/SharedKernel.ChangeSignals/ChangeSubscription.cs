@@ -34,12 +34,7 @@ internal sealed class ChangeSubscription : IDisposable
         this.handler = handler;
         this.logger = logger;
         this.unsubscribe = unsubscribe;
-        queue = Channel.CreateBounded<ChangeSignal>(new BoundedChannelOptions(queueCapacity)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false,
-        });
+        queue = Channel.CreateBounded<ChangeSignal>(new BoundedChannelOptions(queueCapacity) { SingleReader = true });
         endingToken = ending.Token;
         Completion = Task.Run(Deliver);
     }

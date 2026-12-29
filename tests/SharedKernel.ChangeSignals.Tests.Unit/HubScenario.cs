@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace SharedKernel.ChangeSignals.Tests.Unit;
 
 /// <summary>A hub with the channels <c>runs</c> and <c>jobs</c>, a recording logger and the topics the tests publish.</summary>
@@ -53,16 +51,6 @@ internal sealed class HubScenario : IAsyncDisposable
         var recorder = new SignalRecorder();
         _ = Hub.Subscribe(topics, recorder.Handle);
         return recorder;
-    }
-
-    /// <summary>Subscribes a new recorder to every run, unsubscribes it at once and keeps no reference to it.</summary>
-    /// <returns>A weak reference to the recorder, which tells whether the hub still holds it.</returns>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public WeakReference SubscribedAndUnsubscribed()
-    {
-        var recorder = new SignalRecorder();
-        Hub.Subscribe([AllRuns], recorder.Handle).Dispose();
-        return new WeakReference(recorder);
     }
 
     /// <inheritdoc />

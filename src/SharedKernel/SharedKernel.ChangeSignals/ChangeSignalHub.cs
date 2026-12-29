@@ -58,6 +58,9 @@ public sealed class ChangeSignalHub : IChangeSignals, IDisposable, IAsyncDisposa
     /// <inheritdoc />
     public long Position => Interlocked.Read(ref position);
 
+    /// <summary>Gets how many subscriptions the hub holds.</summary>
+    internal int SubscriptionCount => Volatile.Read(ref subscriptions).Length;
+
     /// <inheritdoc />
     /// <remarks>
     /// The hub remembers the topics of its newest signals, <see cref="DefaultSignalHistoryCapacity"/> unless the host set
