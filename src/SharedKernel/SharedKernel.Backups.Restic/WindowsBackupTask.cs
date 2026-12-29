@@ -43,7 +43,7 @@ public static class WindowsBackupTask
     {
         var program = ApprovedFile.In(declaration.Directory, "restic", declaration.ResticSha256, ".exe");
         var workerFile = ApprovedFile.In(declaration.Directory, TaskDefinition.WorkerName, declaration.WorkerSha256, ".exe");
-        var settings = JsonSerializer.SerializeToUtf8Bytes(WindowsJob.Job(declaration, program), BackupsJsonContext.Default.WindowsJobDocument);
+        var settings = JsonSerializer.SerializeToUtf8Bytes(WindowsJobSettings.Create(declaration, program), BackupsJsonContext.Default.WindowsJobDocument);
         var settingsFile = ApprovedFile.In(declaration.Directory, "job", Convert.ToHexString(SHA256.HashData(settings)), ".json");
         return new TaskPlan(
             new TaskDefinition(declaration, sid, userName, workerFile, settingsFile),

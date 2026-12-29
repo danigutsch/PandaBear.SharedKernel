@@ -88,7 +88,7 @@ public sealed class TokenFileStatusCommandTests
         result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
     }
 
-    [SymbolicLinkTheory]
+    [UnixTheory]
     [InlineData(".cache", "elsewhere")]
     [InlineData(".cache/github-app", "elsewhere/github-app")]
     [InlineData(".cache/github-app/token", "elsewhere/github-app/token")]

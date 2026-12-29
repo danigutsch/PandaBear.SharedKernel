@@ -222,7 +222,7 @@ public sealed class BranchCommitAdderTests
         tip.ShouldBe(oldTip);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Add_reports_a_signing_program_that_fails_and_pushes_nothing()
     {
         // Arrange
@@ -241,7 +241,7 @@ public sealed class BranchCommitAdderTests
         tip.ShouldBe(oldTip);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Add_keeps_the_commit_that_another_writer_pushed_after_the_fetch()
     {
         // Arrange
@@ -294,7 +294,7 @@ public sealed class BranchCommitAdderTests
         signature.ShouldBe("none");
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("GOODSIG 1234567890ABCDEF Test Signer\\n[GNUPG:] TRUST_FULLY 0 pgp", "good, by Test Signer")]
     [InlineData("GOODSIG 1234567890ABCDEF Test Signer", "good, of unknown validity, by Test Signer")]
     [InlineData("BADSIG 1234567890ABCDEF Test Signer", "bad, by Test Signer")]

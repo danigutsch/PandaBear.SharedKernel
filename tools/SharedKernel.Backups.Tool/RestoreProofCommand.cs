@@ -25,7 +25,7 @@ internal static class RestoreProofCommand
             name, root, fleet, snapshot, target, keep,
         };
         CheckOptions options = new(command, fleet);
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Check(
+        command.SetAction(async (parseResult, cancellationToken) => await CheckCommandRun.Run(
             parseResult,
             root,
             host,

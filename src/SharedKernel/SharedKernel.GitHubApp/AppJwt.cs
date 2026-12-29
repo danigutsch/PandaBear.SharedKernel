@@ -17,10 +17,13 @@ internal static class AppJwt
     /// Creates a token issued <see cref="ClockDriftSeconds"/> before <paramref name="now"/>, which tolerates a slow clock, and
     /// valid for <see cref="LifetimeSeconds"/> after it: inside the ten minutes that GitHub allows.
     /// </summary>
-    public static string Create(RSA key, long appId, DateTimeOffset now)
+    /// <param name="key">The private key of the App.</param>
+    /// <param name="issuer">The App id or the client id, which has no character that JSON escapes.</param>
+    /// <param name="now">The current time.</param>
+    public static string Create(RSA key, string issuer, DateTimeOffset now)
     {
         var seconds = now.ToUnixTimeSeconds();
-        var payload = string.Create(CultureInfo.InvariantCulture, $$"""{"iat":{{seconds - ClockDriftSeconds}},"exp":{{seconds + LifetimeSeconds}},"iss":"{{appId}}"}""");
+        var payload = string.Create(CultureInfo.InvariantCulture, $$"""{"iat":{{seconds - ClockDriftSeconds}},"exp":{{seconds + LifetimeSeconds}},"iss":"{{issuer}}"}""");
         var unsigned = Encode("""{"alg":"RS256","typ":"JWT"}""") + "." + Encode(payload);
         var signature = key.SignData(Encoding.ASCII.GetBytes(unsigned), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         return unsigned + "." + Base64Url.EncodeToString(signature);

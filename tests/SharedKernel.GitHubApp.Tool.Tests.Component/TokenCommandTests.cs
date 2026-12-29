@@ -19,7 +19,7 @@ public sealed class TokenCommandTests
 
         // Assert
         result.ExitCode.ShouldBe(0);
-        result.Output.ShouldBe(FakeGitHub.Secret + Environment.NewLine);
+        result.Output.ShouldBe(FakeGitHub.Secret + "\n");
         result.Error.ShouldBeEmpty();
         tool.GitHub.Handler.Requests.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/app/installations/22/access_tokens");
     }

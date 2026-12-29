@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tests.Unit;
 [UnsupportedOSPlatform("windows")]
 public sealed class CredentialFilesTests
 {
-    [Fact]
+    [UnixFact]
     public void Install_creates_a_private_directory_and_private_files()
     {
         // Arrange
@@ -44,7 +44,7 @@ public sealed class CredentialFilesTests
         Directory.Exists(files.Directory).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public void Existing_files_are_kept_without_overwrite_and_replaced_with_it()
     {
         // Arrange
@@ -124,13 +124,14 @@ public sealed class CredentialFilesTests
         // Arrange
         using var root = new TemporaryDirectory();
         var path = Path.Combine(root.Path, "k.pem");
-        File.WriteAllText(path, TestKeys.PrivatePem);
+        var pem = TestKeys.PrivatePem;
+        File.WriteAllText(path, pem);
 
         // Act
         var text = CredentialFiles.ReadKeyFile(path);
 
         // Assert
-        text.ShouldBe(TestKeys.PrivatePem);
+        text.ShouldBe(pem);
     }
 
     [UnixTheory]

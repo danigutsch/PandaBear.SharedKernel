@@ -1685,4 +1685,7 @@ public static class RuleIds
 
     /// <summary>Test code should set an environment variable only where it is restored: in a disposable type or before a finally block that sets it again.</summary>
     public const string SKTEST028 = "SKTEST028";
+
+    /// <summary>Do not share a key or hash object between threads.</summary>
+    public const string SKTEST029 = "SKTEST029";
 }

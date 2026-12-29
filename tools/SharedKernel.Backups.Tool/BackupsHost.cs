@@ -17,6 +17,12 @@ internal sealed class BackupsHost
     /// <summary>Gets what compares or changes the scheduled task.</summary>
     public required Func<TaskRequest, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; }
 
+    /// <summary>Gets the longest time that standard input may take to end.</summary>
+    public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Gets what sends a notification, or <see langword="null"/> for the network. Only a test sets it.</summary>
+    public HttpMessageHandler? NotificationHandler { get; init; }
+
     /// <summary>Gets what compares the credential file of the scheduled task with the vault, or writes it when the flag is set.</summary>
     public required Func<WindowsTaskDeclaration, bool, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunCredentials { get; init; }
 

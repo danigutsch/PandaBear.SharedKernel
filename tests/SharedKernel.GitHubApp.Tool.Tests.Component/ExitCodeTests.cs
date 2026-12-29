@@ -171,7 +171,7 @@ public sealed class ExitCodeTests
         result.Error.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     [UnsupportedOSPlatform("windows")]
     public async Task Publish_exits_66_for_an_unusable_token_file_and_78_for_a_token_file_with_a_directory()
     {
