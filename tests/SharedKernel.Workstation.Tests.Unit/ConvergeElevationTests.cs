@@ -161,7 +161,7 @@ public sealed class ConvergeElevationTests
     {
         // Arrange
         using ConvergeScenario host = new(Ufw, EngineClient);
-        host.Write(".ssh/known_hosts", $"server.example.invalid ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        host.Write(".ssh/known_hosts", $"127.0.0.1 ssh-ed25519 {SshKeys.Ed25519(1)}\n");
 
         // Act
         var report = await host.Apply();

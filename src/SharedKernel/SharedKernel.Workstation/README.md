@@ -19,6 +19,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `AuthorizedKeysStep` | public keys that may log in to the account, beside the entries that it does not manage |
 | `SshListenerStep` | the OpenSSH server of Debian or Ubuntu, which listens only while the account has an authorized key |
 | `EngineServerStep` | the private API socket of a rootless Podman, and units that must be off, such as one that offers it on the network |
+| `WorkstationSteps.EnginePipe` | the Windows named pipe of the engine of a WSL distribution, for programs that speak the Docker API |
 | `EngineClientStep` | one named Podman connection that reaches such an engine through SSH |
 | `WslConfStep` | keys of `/etc/wsl.conf` |
 | `WslJournalStep` | limits of systemd-journald in a WSL distribution |
@@ -152,7 +153,13 @@ not prevent.
 `EngineServerStep` enables `podman.socket`, which Podman ships, and stops and disables the units that the declaration forbids. `EngineClientStep` runs
 `podman system connection` with the absolute path that it gets. It refuses to run elevated, without a pinned key of the SSH server in
 `.ssh/known_hosts`, or when the SSH configuration can give that server another name. Neither opens a connection, reads a private key, or
-pins the key of the server itself. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
+pins the key of the server itself.
+
+The step of `WorkstationSteps.EnginePipe` does these things on Windows for an engine in a WSL distribution of the same host. It creates a key without a
+passphrase, reads the key of the SSH server from the file system of the distribution, authorizes its own key for forwarding only, and runs
+`win-sshproxy.exe` of Podman now and at sign-in. It never replaces a key, a pin, an unknown value of a variable, or the pipe of another program.
+
+The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#container-engine) has the
 prerequisites, how to pin that key for Podman, and the limits.
 
 ## Notifications
@@ -206,7 +213,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the step of `WorkstationSteps.EnginePipe` on Windows, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

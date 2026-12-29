@@ -70,7 +70,7 @@ internal sealed class ConvergeScenario : IDisposable
 
     private const string Connection = """
         {
-          "connection": "example", "user": "example", "host": "server.example.invalid",
+          "connection": "example", "user": "example", "host": "127.0.0.1",
           "socketPath": "/run/user/1234/podman/podman.sock", "identityFile": "/example/id_example"
         }
         """;
@@ -106,7 +106,7 @@ internal sealed class ConvergeScenario : IDisposable
         """ "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } } """,
         LanRouteHost.Section,
         """ "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] } """,
-        $$""" "engine": { "server": { "forbiddenUnits": ["example-relay.service"] }, "client": {{Connection}} } """,
+        $$""" "engine": { "server": { "forbiddenUnits": ["example-relay.service"] }, "client": {{Connection}}, "pipe": { "distribution": "Example" } } """,
     ];
 
     /// <summary>Gets the root of the repository, which is the home directory and the root of the system too.</summary>
@@ -203,6 +203,7 @@ internal sealed class ConvergeScenario : IDisposable
         RuntimeDirectory = Root,
         OpenPowerStore = _ => PowerStore,
         FindPodman = static () => "/example/podman",
+        OpenPipeHost = () => new FakeEnginePipeHost { StateDirectory = Path.Join(Root, "state"), Profile = Home ?? Root },
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = Root,
     };
@@ -297,7 +298,7 @@ internal sealed class ConvergeScenario : IDisposable
                 0, $"LoadState=loaded\nUnitFileState={(_done.Contains("systemctl") ? "enabled" : "disabled")}\nActiveState=active\nNeedDaemonReload=no\n"),
             ("systemctl", ["--user", "daemon-reload"]) => new ProcessOutput(0, string.Empty),
             ("podman", _) => new ProcessOutput(0, """
-                [{ "Name": "example", "URI": "ssh://example@server.example.invalid:22/run/user/1234/podman/podman.sock", "Identity": "/example/id_example", "IsMachine": false, "Default": true, "ReadWrite": true }]
+                [{ "Name": "example", "URI": "ssh://example@127.0.0.1:22/run/user/1234/podman/podman.sock", "Identity": "/example/id_example", "IsMachine": false, "Default": true, "ReadWrite": true }]
                 """),
             (var name and ("usermod" or "ufw" or "dconf" or "systemctl"), _) => Change(name),
             _ => throw new InvalidOperationException($"The host got {string.Join(' ', command)}."),
