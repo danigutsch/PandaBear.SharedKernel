@@ -126,13 +126,13 @@ internal sealed class ImagePublishScenario : IDisposable
     /// <summary>
     /// Runs <c>ci publish-image</c> as <see cref="Publish"/> does, with <paramref name="user"/> as the registry user and
     /// <see cref="PasswordVariable"/> as the variable of the password. The variable holds <paramref name="password"/> for
-    /// the run, or is not set when it is <see langword="null"/>.
+    /// the run, or is not set when it is <see langword="null"/>. <paramref name="image"/> is the image to push.
     /// </summary>
-    public async Task<CommandRun> PublishWithLogin(string? password = Password, string user = User)
+    public async Task<CommandRun> PublishWithLogin(string? password = Password, string user = User, string image = Image)
     {
         using var variable = new EnvironmentVariableScope(PasswordVariable, password);
         return await Run(
-            "publish-image", "--commit", Commit, "--recipe", Recipe, "--inputs", Inputs, "--image", Image, "--registry-user", user, "--registry-password-variable", PasswordVariable,
+            "publish-image", "--commit", Commit, "--recipe", Recipe, "--inputs", Inputs, "--image", image, "--registry-user", user, "--registry-password-variable", PasswordVariable,
             "--", "rehearse", "--image", "{image}", "--");
     }
 

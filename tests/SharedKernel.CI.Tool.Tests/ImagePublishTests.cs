@@ -417,6 +417,35 @@ public sealed class ImagePublishTests
         scenario.Steps.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task A_password_longer_than_the_limit_is_refused_before_the_build()
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin(new string('p', 4097));
+
+        // Assert
+        result.ShouldFail(2, $"The variable {scenario.PasswordVariable} holds a control character or more than 4096 characters.");
+        scenario.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_login_of_an_image_on_a_registry_port_names_the_repository_with_the_port()
+    {
+        // Arrange
+        using var scenario = await ImagePublishScenario.Create(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await scenario.PublishWithLogin(image: "registry.example.test:5000/team/ci:2.0.0");
+
+        // Assert
+        result.ShouldSucceed();
+        scenario.AuthFileContent.ShouldStartWith("{\"auths\":{\"registry.example.test:5000/team/ci\":{", StringComparison.Ordinal);
+        scenario.Arguments["pull"][^1].ShouldBe("registry.example.test:5000/team/ci@" + ImagePublishScenario.Digest);
+    }
+
     [Theory]
     [InlineData("--registry-user", "publisher", "--registry-user and --registry-password-variable are given together or not at all.")]
     [InlineData("--registry-password-variable", "REGISTRY_PASSWORD", "--registry-user and --registry-password-variable are given together or not at all.")]

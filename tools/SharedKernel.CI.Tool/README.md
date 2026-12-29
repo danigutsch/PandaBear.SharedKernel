@@ -212,11 +212,14 @@ Without login options the command reads no credential: `podman` uses the login t
   anything is built, and the message names the variable, never the value.
 - The command removes the variable from its own environment before it starts a program, so `git`, `podman` and the
   rehearsal do not inherit it. The value is never an argument and never part of the output.
+  This keeps the value out of what a program is handed, not away from the account: on Linux a program of the same
+  user can still read the environment that this command and its callers were started with, so rehearse only with a
+  program that you trust with the password.
 - After the rehearsal the command writes the login for the repository of `--image`, and for nothing else, to a file
   that only the current user can read, in its temporary directory. `podman push` and `podman pull` get the file with
-  `--authfile`. The file is removed after the read back, also when the push or the read back fails. `podman` reads
-  the credentials of the registry from that file and, as `containers-auth.json(5)` describes, from the user's other
-  files when it holds none.
+  `--authfile`. The file is removed after the read back, also when the push or the read back fails or the command
+  is interrupted or asked to end. A command that is killed, or whose terminal closes, cannot remove it: delete the
+  `ci-publish-image-*` directory in the temporary directory then.
 - Standard error names the source of the login: the user and the variable, or the login that `podman` already has.
 - The file is on disk in plaintext for the time of the push and the read back, as the file of `podman login` is for as
   long as the login lasts. Point `TMPDIR` at a directory in memory when that matters.
