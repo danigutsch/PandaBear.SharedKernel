@@ -42,6 +42,14 @@ public sealed class UnixFileStatus
     /// <summary>Gets the permission bits, including the set-user, set-group and sticky bits.</summary>
     public UnixFileMode Mode { get; }
 
+    /// <summary>
+    /// Gets <see cref="Mode"/> as it concerns other accounts: without the right of the group to write when the running account owns the entry
+    /// and is the only one in its group. Linux distributions such as Ubuntu give each account such a group and a umask of 002. A check of who can
+    /// change an entry uses this value, and a check of the exact permissions uses <see cref="Mode"/>. An access list, a group of a directory
+    /// service, and macOS keep the right.
+    /// </summary>
+    public UnixFileMode SharedMode => HasPrivateGroup ? Mode & ~UnixFileMode.GroupWrite : Mode;
+
     /// <summary>Gets the numeric user that owns the entry.</summary>
     public uint Owner { get; }
 
@@ -62,6 +70,9 @@ public sealed class UnixFileStatus
     /// it, and a program that sets the time of the last write back moves this one. The clock of the file system can be coarser.
     /// </summary>
     public DateTimeOffset ChangeTime { get; internal init; }
+
+    /// <summary>Gets a value indicating whether the group can write but holds only the running account, which owns the entry.</summary>
+    internal bool HasPrivateGroup { get; init; }
 
     /// <summary>Gets a value indicating whether <see cref="Mode"/> gives the group and others no permission.</summary>
     public bool IsOwnerOnly => (Mode & GroupAndOthers) == 0;

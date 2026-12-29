@@ -58,7 +58,7 @@ internal sealed class TrustedPrograms(string home, string system = "/usr/bin") :
             var status = UnixFileStatus.ReadPath(path);
             if (status.Type != UnixFileType.RegularFile
                 || (status.Mode & Execute) == 0
-                || (status.Mode & WriteByOthers) != 0
+                || (status.SharedMode & WriteByOthers) != 0
                 || (status.Owner != 0 && !status.IsOwnedByCurrentUser))
             {
                 return null;

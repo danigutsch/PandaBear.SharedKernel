@@ -47,7 +47,7 @@ public sealed class GitCredentialsCommandTests
         harness.Input = Document;
         File.SetUnixFileMode(
             Path.Join(harness.Root, ".config/sharedkernel-workstation.json"),
-            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupWrite);
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
 
         // Act
         var run = await harness.Run("git-credentials", command, "--revision", "one");

@@ -317,7 +317,7 @@ public sealed class RunTests : IDisposable
     public async Task A_program_that_becomes_changeable_during_the_decryption_is_not_started()
     {
         // Arrange
-        _scenario.Sops.Decrypting = () => File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        _scenario.Sops.Decrypting = () => File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var exitCode = await _scenario.Run();
@@ -415,7 +415,6 @@ public sealed class RunTests : IDisposable
     }
 
     [UnixTheory]
-    [InlineData(UnixFileMode.GroupWrite)]
     [InlineData(UnixFileMode.OtherWrite)]
     [UnsupportedOSPlatform("windows")]
     public async Task A_program_that_others_can_change_is_refused(UnixFileMode extra)

@@ -28,7 +28,7 @@ public sealed class TrustedConfigurationTests
     {
         // Arrange
         using var repository = VerifiedDocumentScenario.OnlyForOwner();
-        File.SetUnixFileMode(repository.PathOf(path), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(repository.PathOf(path), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.OtherWrite);
         Func<Task> read = async () => _ = await SecretsConfigurationFile.ReadTrusted(repository.Root, TestContext.Current.CancellationToken);
 
         // Act
@@ -80,7 +80,7 @@ public sealed class TrustedConfigurationTests
     {
         // Arrange
         using var repository = VerifiedDocumentScenario.OnlyForOwner();
-        File.SetUnixFileMode(repository.PathOf(path), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(repository.PathOf(path), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.OtherWrite);
 
         // Act
         var result = await repository.ReadTrusted();

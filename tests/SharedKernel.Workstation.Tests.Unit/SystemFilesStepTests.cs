@@ -174,7 +174,7 @@ public sealed class SystemFilesStepTests
         switch (kind)
         {
             case "writable":
-                File.SetUnixFileMode(source, HomeFileModes.OwnerOnly | UnixFileMode.GroupWrite);
+                File.SetUnixFileMode(source, HomeFileModes.OwnerOnly | UnixFileMode.OtherWrite);
                 break;
             case "writable-root":
                 File.SetUnixFileMode(system.Home.Assets, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);

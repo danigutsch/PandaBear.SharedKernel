@@ -23,7 +23,7 @@ internal static class KnownHosts
     public static async Task RequirePin(string home, string name, CancellationToken cancellationToken)
     {
         var file = await HomeWrite.Observe(new HomeDescent(home, TargetPath, AllowsGroupWrite: false), cancellationToken).ConfigureAwait(false);
-        if (file?.Mode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0)
+        if (file?.SharedMode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0)
         {
             throw new InvalidOperationException($"Other accounts can write to {Target}, so its keys are not trusted. Allow only its owner to write to it.");
         }

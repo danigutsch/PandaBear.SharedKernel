@@ -254,7 +254,6 @@ public sealed class EngineClientStepTests
     }
 
     [UnixTheory]
-    [InlineData(UnixFileMode.GroupWrite, false)]
     [InlineData(UnixFileMode.OtherWrite, false)]
     [InlineData(UnixFileMode.GroupRead | UnixFileMode.OtherRead, true)]
     [UnsupportedOSPlatform("windows")]

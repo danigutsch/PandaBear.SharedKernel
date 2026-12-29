@@ -70,7 +70,7 @@ public sealed class PackageConfigurationEditTests
         var edit = await PackageConfigurationEdit.Open(repository.Path, ct);
         var proposed = edit.Prepare(PackageManagerKind.Cargo, ["ripgrep"]).ShouldNotBeNull();
         var path = Path.Combine(repository.Path, place);
-        File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.OtherWrite);
         Func<Task> save = async () => await edit.Save(proposed, ct);
 
         // Act

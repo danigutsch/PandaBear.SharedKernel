@@ -71,7 +71,7 @@ internal static class RunProgram
             return (RunExitCodes.CannotStart, NotRegular);
         }
 
-        if (!IsTrusted(status.IsOwnedByCurrentUser, status.Owner, status.Mode))
+        if (!IsTrusted(status.IsOwnedByCurrentUser, status.Owner, status.SharedMode))
         {
             return (RunExitCodes.NotStarted, "The program is a file that others can change: it must belong to you or root, and neither its group nor others may write to it.");
         }

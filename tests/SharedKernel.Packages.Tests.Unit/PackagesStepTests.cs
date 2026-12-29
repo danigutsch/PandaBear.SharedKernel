@@ -133,7 +133,7 @@ public sealed class PackagesStepTests
         // Arrange
         using var scenario = PackageSetupScenario.WithVendorSource();
         var step = await scenario.Step();
-        File.SetUnixFileMode(scenario.KeyFile, File.GetUnixFileMode(scenario.KeyFile) | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(scenario.KeyFile, File.GetUnixFileMode(scenario.KeyFile) | UnixFileMode.OtherWrite);
 
         // Act
         var observation = await step.Observe(TestContext.Current.CancellationToken);

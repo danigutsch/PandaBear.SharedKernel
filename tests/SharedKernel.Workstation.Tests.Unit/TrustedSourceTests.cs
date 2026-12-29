@@ -9,7 +9,7 @@ public sealed class TrustedSourceTests
 {
     [LinuxTheory]
     [InlineData("0777")]
-    [InlineData("0775")]
+    [InlineData("0757")]
     public async Task A_directory_above_the_root_that_another_account_can_change_is_not_trusted(string mode)
     {
         // Arrange
