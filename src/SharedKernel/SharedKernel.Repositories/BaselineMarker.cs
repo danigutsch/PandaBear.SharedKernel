@@ -4,8 +4,9 @@ using System.Text;
 namespace SharedKernel.Repositories;
 
 /// <summary>
-/// The first line of a managed file: a comment that holds the SHA-256 of the content after it. Markdown files use an
-/// HTML comment and every other file a <c>#</c> comment.
+/// The first line of a managed file: a comment that holds the SHA-256 of the content after it. Markdown and MSBuild files
+/// (<c>.props</c>, <c>.targets</c>) use an XML comment and every other file a <c>#</c> comment. A shebang line and an XML
+/// declaration stay first, and the marker follows them.
 /// </summary>
 internal static class BaselineMarker
 {
@@ -16,7 +17,7 @@ internal static class BaselineMarker
     /// <summary>Returns <paramref name="body"/> preceded by its marker line.</summary>
     public static string Compose(string path, string body)
     {
-        var at = MarkerStart(body);
+        var at = MarkerStart(path, body);
         return body[..at] + Line(path, Hash(body)) + "\n" + body[at..];
     }
 
@@ -28,7 +29,7 @@ internal static class BaselineMarker
     public static bool TryRead(string path, string text, out string hash, out string body)
     {
         hash = body = string.Empty;
-        var start = MarkerStart(text);
+        var start = MarkerStart(path, text);
         var lineEnd = start < 0 ? -1 : text.IndexOf('\n', start, StringComparison.Ordinal);
         if (start < 0 || lineEnd < 0)
         {
@@ -56,9 +57,18 @@ internal static class BaselineMarker
         return true;
     }
 
-    // A script keeps its shebang on the first line, so the marker follows it.
-    private static int MarkerStart(string text)
+    /// <summary>Tells whether <paramref name="path"/> names an MSBuild file that the baseline can own.</summary>
+    public static bool IsMsBuildFile(string path) =>
+        path.EndsWith(".props", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".targets", StringComparison.OrdinalIgnoreCase);
+
+    // A script keeps its shebang on the first line, and nothing may precede an XML declaration, so the marker follows them.
+    private static int MarkerStart(string path, string text)
     {
+        if (IsMsBuildFile(path))
+        {
+            return AfterXmlDeclaration(text);
+        }
+
         if (!text.StartsWith("#!", StringComparison.Ordinal))
         {
             return 0;
@@ -68,8 +78,27 @@ internal static class BaselineMarker
         return end < 0 ? -1 : end + 1;
     }
 
+    // The declaration can share its line with the root element, so the marker follows the declaration, not the line.
+    private static int AfterXmlDeclaration(string text)
+    {
+        const string DeclarationEnd = "?>";
+        if (!text.StartsWith("<?xml", StringComparison.Ordinal))
+        {
+            return 0;
+        }
+
+        var end = text.IndexOf(DeclarationEnd, StringComparison.Ordinal);
+        if (end < 0)
+        {
+            return 0;
+        }
+
+        var after = end + DeclarationEnd.Length;
+        return after < text.Length && text[after] == '\n' ? after + 1 : after;
+    }
+
     private static string Line(string path, string hash) =>
-        path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+        path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || IsMsBuildFile(path)
             ? $"<!-- {Prefix}{hash}{Suffix} -->"
             : $"# {Prefix}{hash}{Suffix}";
 }

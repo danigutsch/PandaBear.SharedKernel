@@ -646,7 +646,9 @@ content the configuration produces. The tool names no forge, owner, or host; the
   `source` is a repository-relative template file of at most 1 MiB that supplies the content, as for `CODEOWNERS`
   and CI workflow wrappers. `overwriteExisting` (default `false`) allows replacing an existing file that is
   unmanaged or edited by hand.
-- Every written file starts with a marker comment (`#`, or `<!-- -->` for `.md`) that holds the SHA-256 of the rest.
+- Every written file carries a marker comment that holds the SHA-256 of the rest: `<!-- -->` for `.md`, `.props` and
+  `.targets`, and `#` for every other file. It is the first line, except after a shebang line or an XML declaration,
+  which stay first. A solution or project file (`.sln`, `.slnx`, `*proj`) is refused, because tools rewrite it.
   A file is `current`, `missing`, `outdated` (marked, unedited, desired content changed), `modified` (marked, edited
   by hand), or `unmanaged` (no marker, different content). Line-ending differences are not drift; files are written
   with LF.
