@@ -18,6 +18,9 @@ internal sealed class FakeDesktopTools : IProcessRunner
     /// <summary>Gets the names and versions of the installed formulae.</summary>
     public List<string> Formulae { get; } = [];
 
+    /// <summary>Gets the names of the formulae with a newer version.</summary>
+    public List<string> Upgrades { get; } = [];
+
     /// <summary>Gets or sets whether the Homebrew analytics are on.</summary>
     public bool Analytics { get; set; }
 
@@ -76,6 +79,8 @@ internal sealed class FakeDesktopTools : IProcessRunner
                 return string.Concat(Formulae.Select(static formula => formula + "\n"));
             case ("brew", ["list", "--formula", ..]):
                 return string.Concat(Formulae.Select(static formula => formula.Split(' ')[0] + "\n"));
+            case ("brew", ["outdated", "--quiet"]):
+                return string.Concat(Upgrades.Select(static formula => formula + "\n"));
             case ("pwsh", [.., "[5.7.1,)", _]):
                 Module = "5.7.1";
                 return string.Empty;

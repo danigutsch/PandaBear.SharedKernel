@@ -61,6 +61,57 @@ public sealed class CheckCommandTests
     }
 
     [LinuxFact]
+    public async Task A_restore_proof_into_a_target_prints_the_directory_that_stays()
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+        using TemporaryDirectory outside = new();
+        var target = Path.Join(IO.FilePaths.ResolveLinks(outside.Path), "restored");
+
+        // Act
+        var run = await harness.Run("restore-proof", "home", "--target", target);
+
+        // Assert
+        run.ShouldSucceed();
+        run.Output.ShouldStartWith($"kept     {target}  The directory holds restored files, also secrets. Delete it when you are done.", StringComparison.Ordinal);
+        Path.Join(target, "kept.txt").ShouldExistAsFile();
+    }
+
+    [LinuxFact]
+    public async Task A_restore_proof_that_keeps_its_files_prints_their_directory()
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+
+        // Act
+        var run = await harness.Run("restore-proof", "home", "--keep");
+
+        // Assert
+        run.ShouldSucceed();
+        var directory = Directory.GetDirectories(harness.Temporary, "restore-proof-*").ShouldHaveSingleItem();
+        run.Output.ShouldStartWith($"kept     {directory}  ", StringComparison.Ordinal);
+        Path.Join(directory, "kept.txt").ShouldExistAsFile();
+    }
+
+    [LinuxTheory]
+    [InlineData("--target", "/restored", "--keep")]
+    [InlineData("--target", "restored")]
+    [InlineData("--target", "")]
+    public async Task An_unsuitable_place_for_the_restored_files_is_refused(params string[] options)
+    {
+        // Arrange
+        using BackupsHarness harness = new();
+
+        // Act
+        var run = await harness.Run(["restore-proof", "home", .. options]);
+
+        // Assert
+        run.ExitCode.ShouldBe(2);
+        run.Output.ShouldContain("refused  home", StringComparison.Ordinal);
+        harness.Runner.Runs.Any(static process => process.Arguments.Contains("restore")).ShouldBeFalse();
+    }
+
+    [LinuxFact]
     public async Task A_restore_proof_of_an_undeclared_machine_is_refused()
     {
         // Arrange

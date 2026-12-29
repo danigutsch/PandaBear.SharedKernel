@@ -8,6 +8,11 @@ namespace SharedKernel.Backups.Restic.Tests.Unit;
 [SupportedOSPlatform("linux")]
 public sealed class FleetStatusTests : IDisposable
 {
+    private const string DeskInventory = """
+        { "version": 1, "server": "https://backup.example.invalid/", "machines": {
+          "desk": { "repository": "desk", "accountPasswordItem": "desk account", "repositoryPasswordItem": "desk repository" } } }
+        """;
+
     private readonly BackupScenario _scenario = new();
 
     [LinuxFact]
@@ -226,7 +231,13 @@ public sealed class FleetStatusTests : IDisposable
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": {} } }""")]
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": null } }""")]
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "dormantReason": "x", "repository": "a/b" } } }""")]
-    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a", "accountPasswordItem": "x", "repositoryPasswordItem": "x" }, "b": { "repository": "a", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x", "repositoryPasswordItem": "x", "blockedBy": "y" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "dormantReason": "x", "blockedBy": " " } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "dormantReason": "x", "blockedBy": "y\n" } } }""")]
+    [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "blockedBy": "y" } } }""")]
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/../b", "accountPasswordItem": "x", "repositoryPasswordItem": "x" } } }""")]
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x" } } }""")]
     [InlineData("""{ "version": 1, "server": "https://backup.example.invalid/", "machines": { "a": { "repository": "a/b", "accountPasswordItem": "x\n", "repositoryPasswordItem": "x" } } }""")]
@@ -246,6 +257,46 @@ public sealed class FleetStatusTests : IDisposable
         finding.Message.ShouldContain(BackupScenario.Inventory, StringComparison.Ordinal);
         finding.Message.Contains("secret-word", StringComparison.Ordinal).ShouldBeFalse();
         _scenario.Runner.Runs.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("https://backup.example.invalid/desk")]
+    [InlineData("https://backup.example.invalid/desk/")]
+    [InlineData("https://backup.example.invalid/desk/files")]
+    public async Task A_repository_at_the_path_of_the_account_uses_the_local_credentials(string repository)
+    {
+        // Arrange
+        _scenario.InventoryJson = DeskInventory;
+        _scenario.WriteEnvironment($"RESTIC_REPOSITORY=rest:{repository}\nRESTIC_PASSWORD=local-value\nRESTIC_REST_USERNAME=desk\nRESTIC_REST_PASSWORD=local-value\n");
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+        var environment = _scenario.ResticRuns.ShouldHaveSingleItem().StartInfo.Environment;
+        environment["RESTIC_REPOSITORY"].ShouldBe("rest:https://backup.example.invalid/desk");
+        environment["RESTIC_REST_USERNAME"].ShouldBe("desk");
+        environment["RESTIC_PASSWORD"].ShouldBe("local-value");
+        _scenario.VaultRuns.ShouldBeEmpty();
+    }
+
+    [LinuxTheory]
+    [InlineData("https://backup.example.invalid/desktop")]
+    [InlineData("https://backup.example.invalid/desktop/desk")]
+    [InlineData("https://backup.example.invalid/")]
+    public async Task An_account_does_not_own_an_address_that_only_starts_like_its_path(string repository)
+    {
+        // Arrange
+        _scenario.InventoryJson = DeskInventory;
+        _scenario.WriteEnvironment($"RESTIC_REPOSITORY=rest:{repository}\nRESTIC_PASSWORD=local-value\nRESTIC_REST_USERNAME=desk\nRESTIC_REST_PASSWORD=local-value\n");
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+        _scenario.ResticRuns.ShouldHaveSingleItem().StartInfo.Environment["RESTIC_PASSWORD"].ShouldBe("key of desk repository");
     }
 
     /// <inheritdoc />

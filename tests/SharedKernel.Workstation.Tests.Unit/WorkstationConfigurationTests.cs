@@ -280,6 +280,11 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "hosts/a.json" } } }""", "$.documents.sshClient.file must be the path of a JSON file whose name matches *.sops.*,")]
     [InlineData("""{ "version": 1, "documents": { "privateFiles": { "file": "a.sops.x/.sops.json" } } }""", "$.documents.privateFiles.file must be")]
     [InlineData("""{ "version": 1, "documents": { "authorizedKeys": { "file": "a.sops.json", "member": " " } } }""", "$.documents.authorizedKeys.member must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": "a..b" } } }""", "$.documents.sshClient.member must be 1 to 8 member names with . between them.")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": ".a" } } }""", "$.documents.sshClient.member must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": "a." } } }""", "$.documents.sshClient.member must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": "a. .b" } } }""", "$.documents.sshClient.member must be")]
+    [InlineData("""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": "a.b.c.d.e.f.g.h.i" } } }""", "$.documents.sshClient.member must be")]
     [InlineData("""{ "version": 1, "documents": { "sshClient": { "member": "a" } } }""", "is not valid at $.documents.sshClient")]
     [InlineData("""{ "version": 1, "documents": { "homeFiles": { "file": "a.sops.json" } } }""", "homeFiles")]
     [InlineData("""{ "version": 1, "podmanMachine": { "program": "/opt/example/bin/podman" } }""", "podmanMachine")]
@@ -297,6 +302,22 @@ public sealed class WorkstationConfigurationTests
         // Assert
         exception.Message.ShouldContain(".config/sharedkernel-workstation.json", StringComparison.Ordinal);
         exception.Message.ShouldContain(problem, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("ssh hosts")]
+    [InlineData("darwin.sshHosts")]
+    [InlineData("a.b.c.d.e.f.g.h")]
+    public async Task The_member_of_a_document_is_a_name_or_a_path_of_at_most_8_names(string member)
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create($$"""{ "version": 1, "documents": { "sshClient": { "file": "a.sops.json", "member": "{{member}}" } } }""");
+
+        // Act
+        var configuration = await WorkstationConfiguration.Read(root.Path, TestContext.Current.CancellationToken);
+
+        // Assert
+        configuration.Documents!.SshClient!.Member.ShouldBe(member);
     }
 
     [Theory]
