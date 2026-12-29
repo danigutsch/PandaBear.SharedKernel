@@ -121,6 +121,51 @@ public sealed class AccountStepTests
         observation.Reason.ShouldBe(expected);
     }
 
+    [LinuxTheory]
+    [InlineData("Example", "Example,,,,umask=022")]
+    [InlineData("", ",,,,umask=022")]
+    [InlineData("Example,1,2,3", "Example,1,2,3,umask=022")]
+    [InlineData("Example,1,2,3,other", "Example,1,2,3,other,umask=022")]
+    [InlineData("Example,,,,umask=002,nice=5", "Example,,,,nice=5,umask=022")]
+    [InlineData("Example,,,,umask=022,umask=002", "Example,,,,umask=022")]
+    public async Task A_umask_joins_the_comment_of_the_account_and_keeps_its_other_fields(string present, string expected)
+    {
+        // Arrange
+        using AccountScenario host = new() { Comment = present };
+        var step = host.Step(umask: "022");
+
+        // Act
+        var plan = await StepRun.Plan(step);
+        var report = await StepRun.Apply(step);
+
+        // Assert
+        plan.Descriptions().ShouldBe(["set the umask of example to 022 from its next login on"]);
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.System.Commands.ShouldBe([$"usermod -c {expected} example"]);
+        await StepRun.ShouldBeSatisfied(step);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("22")]
+    [InlineData("0022")]
+    [InlineData("002")]
+    [InlineData("020")]
+    [InlineData("122")]
+    [InlineData("028")]
+    [InlineData("022,pri=1")]
+    public void A_umask_that_lets_others_write_or_is_no_mask_is_refused(string umask)
+    {
+        // Arrange
+        Action create = () => _ = IdleStep.Of(new AccountDeclaration(umask: umask));
+
+        // Act
+        var exception = create.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.Message.ShouldStartWith("umask must be three octal digits", StringComparison.Ordinal);
+    }
+
     [LinuxFact]
     public async Task A_failure_of_usermod_is_reported()
     {
@@ -214,6 +259,6 @@ public sealed class AccountStepTests
         var exception = empty.ShouldThrow<ArgumentException>();
 
         // Assert
-        exception.Message.ShouldStartWith("groups must have at least one name when loginShell is missing.", StringComparison.Ordinal);
+        exception.Message.ShouldStartWith("groups must have at least one name when loginShell and umask are missing.", StringComparison.Ordinal);
     }
 }

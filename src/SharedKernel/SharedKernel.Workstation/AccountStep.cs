@@ -5,8 +5,8 @@ using SharedKernel.Processes;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Gives the account that runs the step the declared login shell and adds it to the declared groups. It never removes the account from a
-/// group. A shell that <c>/etc/shells</c> does not list and a group that does not exist stop it before the first change.
+/// Gives the account that runs the step the declared login shell and umask, and adds it to the declared groups. It never removes the account
+/// from a group. A shell that <c>/etc/shells</c> does not list and a group that does not exist stop it before the first change.
 /// </summary>
 public sealed class AccountStep : IConvergenceStep
 {
@@ -15,7 +15,7 @@ public sealed class AccountStep : IConvergenceStep
     private readonly IProcessRunner _privileged;
 
     /// <summary>Creates the step.</summary>
-    /// <param name="declaration">The shell and the groups. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
+    /// <param name="declaration">The shell, the groups, and the umask. From a file they must come from <see cref="WorkstationConfiguration.ReadTrusted"/>, because root acts on them.</param>
     /// <param name="observer">Runs the programs that only read, as the account.</param>
     /// <param name="privileged">Runs <c>usermod</c>: a <see cref="SudoProcessRunner"/>, whose elevation the caller ends.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
@@ -46,12 +46,17 @@ public sealed class AccountStep : IConvergenceStep
     [SupportedOSPlatform("linux")]
     private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
     {
-        var (name, presentShell) = await ReadAccount(cancellationToken).ConfigureAwait(false);
+        var (name, presentShell, comment) = await ReadAccount(cancellationToken).ConfigureAwait(false);
         List<PlannedChange> changes = [];
         if (_declaration.LoginShell is { } shell && shell != presentShell)
         {
             await RequireShell(shell, cancellationToken).ConfigureAwait(false);
             changes.Add(Change($"set the login shell of {name} from {presentShell} to {shell}", "-s", shell, name));
+        }
+
+        if (_declaration.Umask is { } umask && WithUmask(comment, umask) is var expected && expected != comment)
+        {
+            changes.Add(Change($"set the umask of {name} to {umask} from its next login on", "-c", expected, name));
         }
 
         // WHY: With the name, id reads the database of the host. Without it, it would report the groups of this session.
@@ -69,20 +74,36 @@ public sealed class AccountStep : IConvergenceStep
         return StepGuard.Planned(changes);
     }
 
+    // WHY: pam_umask reads the comment field before the default of the distribution, and it runs for logins and for the systemd manager of the
+    // account. A UMask of user@.service is replaced by pam_umask, and a file of the shell does not reach the services of the account.
+    private static string WithUmask(string comment, string umask)
+    {
+        const string Key = "umask=";
+        const int NamedFields = 4;
+        List<string> fields = [.. comment.Split(',').Where(static field => !field.StartsWith(Key, StringComparison.Ordinal))];
+        while (fields.Count < NamedFields)
+        {
+            fields.Add(string.Empty);
+        }
+
+        return string.Join(',', [.. fields, Key + umask]);
+    }
+
     private static string Warning(string group) => PrivilegedGroups.IsHarmless(group)
         ? string.Empty
         : PrivilegedGroups.Reason(group) is { } reason ? $", which {reason}" : ", whose rights this command does not know";
 
     private PlannedChange Change(string description, string option, string value, string name)
     {
-        // WHY: usermod reads a word that starts with - as an option. The checks of the shell, the group, and the account name refuse one.
+        // WHY: usermod reads a word that starts with - as an option. The checks of the shell, the group, and the account name refuse one,
+        // and the comment field is the value of -c in any case.
         SshListenerPrograms programs = new(_observer, _privileged, SshListenerPrograms.DefaultLimit);
         return StepGuard.Change(
             description, ChangePrivilege.Elevated, async token => await programs.Run(["/usr/sbin/usermod", option, value, name], token).ConfigureAwait(false));
     }
 
-    /// <summary>Reads the name and the login shell of the account that runs the step from the database of the host, not from the environment.</summary>
-    private async Task<(string Name, string Shell)> ReadAccount(CancellationToken cancellationToken)
+    /// <summary>Reads the name, the login shell, and the comment field of the account that runs the step from the database of the host, not from the environment.</summary>
+    private async Task<(string Name, string Shell, string Comment)> ReadAccount(CancellationToken cancellationToken)
     {
         var output = await Output("/usr/bin/id", "id", cancellationToken, "-u").ConfigureAwait(false);
         var number = output.Trim();
@@ -97,8 +118,8 @@ public sealed class AccountStep : IConvergenceStep
         }
 
         var row = await Output("/usr/bin/getent", "getent passwd", cancellationToken, "passwd", number).ConfigureAwait(false);
-        return row.TrimEnd('\n').Split(':') is [var name, _, var owner, _, _, _, var shell] && owner == number && DeclarationRules.IsName(name, "_.-")
-            ? (name, shell)
+        return row.TrimEnd('\n').Split(':') is [var name, _, var owner, _, var comment, _, var shell] && owner == number && DeclarationRules.IsName(name, "_.-")
+            ? (name, shell, comment)
             : throw new InvalidOperationException($"getent does not report the account {number}.");
     }
 

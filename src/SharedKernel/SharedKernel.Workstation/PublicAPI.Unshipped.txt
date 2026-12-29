@@ -340,10 +340,11 @@ SharedKernel.Workstation.WorkstationConfiguration.Dconf.get -> SharedKernel.Work
 SharedKernel.Workstation.WorkstationConfiguration.MarkerFiles.get -> SharedKernel.Workstation.MarkerFilesDeclaration?
 SharedKernel.Workstation.WorkstationConfiguration.SystemdDropIns.get -> SharedKernel.Workstation.SystemdDropInsDeclaration?
 SharedKernel.Workstation.AccountDeclaration
-SharedKernel.Workstation.AccountDeclaration.AccountDeclaration(string? loginShell = null, System.Collections.Generic.IReadOnlyList<string!>? groups = null, System.Collections.Generic.IReadOnlyList<string!>? acknowledgedGroups = null) -> void
+SharedKernel.Workstation.AccountDeclaration.AccountDeclaration(string? loginShell = null, System.Collections.Generic.IReadOnlyList<string!>? groups = null, System.Collections.Generic.IReadOnlyList<string!>? acknowledgedGroups = null, string? umask = null) -> void
 SharedKernel.Workstation.AccountDeclaration.AcknowledgedGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.AccountDeclaration.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.AccountDeclaration.LoginShell.get -> string?
+SharedKernel.Workstation.AccountDeclaration.Umask.get -> string?
 SharedKernel.Workstation.AccountStep
 SharedKernel.Workstation.AccountStep.AccountStep(SharedKernel.Workstation.AccountDeclaration! declaration, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
 SharedKernel.Workstation.AccountStep.Name.get -> string!

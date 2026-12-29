@@ -473,7 +473,8 @@ error. Every section is optional, and a command fails when its section is missin
   "account": {
     "loginShell": "/usr/bin/zsh",
     "groups": ["render", "docker"],
-    "acknowledgedGroups": ["docker"]
+    "acknowledgedGroups": ["docker"],
+    "umask": "022"
   },
   "systemdDropIns": {
     "files": [
@@ -580,7 +581,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `wsl.health` | `processors` is the exact number, and the memory is compared with `MemTotal` of `/proc/meminfo`. `notifyAddress` is an `https` address without user information, query, and fragment. It must not name an address of a loopback, private, shared, or link-local range, or one that NAT64 or 6to4 translates. A name must have a dot and must not end in `.localhost`, `.local`, `.internal`, or `.home.arpa`. `notifyUser` is the user that a password is for. Both are optional, because [the document on standard input](#wsl) can have them. |
 | `systemFiles` | `source` is a path below the root, and `target` a path below `/etc`. `updateDconf` runs `dconf update` after a change, which keyfiles below `/etc/dconf/db` need. `otherTargets` names the exact targets that do not belong to dconf. |
 | `dconf.settings` | The value of each key in the text form that `dconf read` prints. A text keeps its quotes, as in `"'dark'"`. |
-| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `acknowledgedGroups` repeats each of them except for two that are harmless. |
+| `account` | `loginShell` is an absolute path that `/etc/shells` lists, and `groups` are groups that your account becomes a member of. `acknowledgedGroups` repeats each of them except for two that are harmless. `umask` is the umask of your logins and user services from the next login on, which needs `pam_umask`, as on Debian and Ubuntu. It goes into the comment field of the account and does not change the mode of a directory that exists. |
 | `systemdDropIns.files` | `unit` is the exact name of a unit, `name` a file name that ends with `.conf`, and `settings` the values by section and key. |
 | `systemdDropIns.acknowledgedUnits` | Repeats each unit of `files` that can lock you out or switch a protection off. |
 | `markerFiles.paths` | `/etc/containers/nodocker`, `/etc/cloud/cloud-init.disabled`, or both. |

@@ -20,7 +20,7 @@ namespace SharedKernel.Workstation;
 /// <param name="PrivateFiles">Which values of a decrypted document go into which files.</param>
 /// <param name="GitCredentials">Which values of a decrypted document Git keeps as credentials.</param>
 /// <param name="Dconf">The dconf keys of the account.</param>
-/// <param name="Account">The login shell and the groups of the account.</param>
+/// <param name="Account">The login shell, the groups, and the umask of the account.</param>
 /// <param name="SystemdDropIns">The drop-in files of units of the system manager.</param>
 /// <param name="MarkerFiles">The empty files whose presence is a setting.</param>
 /// <param name="CpuPackages">The microcode package for the processor.</param>

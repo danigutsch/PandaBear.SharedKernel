@@ -24,7 +24,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `WslJournalStep` | limits of systemd-journald in a WSL distribution |
 | `SystemFilesStep` | files below `/etc` that root installs from the repository |
 | `DconfStep` | dconf keys of the account |
-| `AccountStep` | the login shell of the account, and groups that it is a member of |
+| `AccountStep` | the login shell and the umask of the account, and groups that it is a member of |
 | `SystemdDropInsStep` | drop-in files with limits, times, and tmpfs options for units of the system manager |
 | `MarkerFilesStep` | empty files whose presence is a setting |
 | `CpuPackagesStep` | the microcode package for the processor of a physical host |

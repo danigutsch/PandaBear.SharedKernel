@@ -62,7 +62,7 @@ public sealed class WorkstationConfigurationTests
               },
               "systemFiles": { "files": [{ "source": "policy.json", "target": "/etc/example/policy.json" }], "updateDconf": true, "otherTargets": ["/etc/example/policy.json"] },
               "dconf": { "settings": { "/org/example/theme": "'dark'" } },
-              "account": { "loginShell": "/usr/bin/example-shell", "groups": ["docker"], "acknowledgedGroups": ["docker"] },
+              "account": { "loginShell": "/usr/bin/example-shell", "groups": ["docker"], "acknowledgedGroups": ["docker"], "umask": "022" },
               "systemdDropIns": { "files": [{ "unit": "a.slice", "name": "a.conf", "settings": { "Slice": { "MemoryMax": "1G" } } }], "acknowledgedUnits": ["a.slice"] },
               "markerFiles": { "paths": ["/etc/containers/nodocker"] },
               "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } },
@@ -114,6 +114,7 @@ public sealed class WorkstationConfigurationTests
         configuration.GitCredentials!.Credentials[0].Address.ShouldBe("https://forge.example.invalid:8443");
         configuration.Dconf!.Settings["/org/example/theme"].ShouldBe("'dark'");
         configuration.Account!.AcknowledgedGroups.ShouldBe(["docker"]);
+        configuration.Account.Umask.ShouldBe("022");
         configuration.SystemdDropIns!.Files.ShouldHaveSingleItem().Settings["Slice"]["MemoryMax"].ShouldBe("1G");
         configuration.SystemdDropIns.AcknowledgedUnits.ShouldBe(["a.slice"]);
         configuration.MarkerFiles!.Paths.ShouldBe(["/etc/containers/nodocker"]);
