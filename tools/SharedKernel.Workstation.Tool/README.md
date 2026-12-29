@@ -1370,14 +1370,14 @@ To undo it, remove `loopbackOrder` from the configuration, and run these command
 
 ```powershell
 netsh interface ipv6 delete prefixpolicy ::ffff:127.0.0.0/104 store=persistent
-netsh interface ipv6 delete prefixpolicy ::ffff:127.0.0.0/104 store=active
 netsh interface ipv6 show prefixpolicies
 ```
 
-When the first command removes the row from both tables, the second one reports that it does not exist. The other rows stay stored with the values that they had.
+On Windows 11 the first command removes the row from both tables. The other rows stay stored with the values that they had.
 `netsh interface ipv6 reset` removes them too, but it also removes every other IPv6 setting of the host.
 
-The tests use a fake `netsh`. One test reads the tables of a real Windows, and no test writes to one.
+The tests use a fake `netsh`. One test reads the tables of a real Windows, and no test writes to one. A trial by hand in a Windows
+Sandbox of Windows 11 stored the table, and all ten rows were in use after a restart. After six rows were deleted, the command stopped as described.
 
 ### Restore the prefix policies of Windows
 
@@ -1404,8 +1404,8 @@ netsh interface ipv6 set prefixpolicy ::1/128 50 0 store=persistent
 ```
 
 Do not restart Windows before `netsh interface ipv6 show prefixpolicies store=persistent` lists all rows too. Then run `loopback-order apply` again. Microsoft documents
-[the commands](https://learn.microsoft.com/windows-server/administration/windows-commands/netsh-interface), but nobody has tested this restore on a damaged
-table.
+[the commands](https://learn.microsoft.com/windows-server/administration/windows-commands/netsh-interface). They restored a table with only three default
+rows in a Windows Sandbox of Windows 11, also after a restart.
 
 ## System files
 
