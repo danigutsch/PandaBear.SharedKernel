@@ -69,16 +69,21 @@ internal static class BackupsCommandLine
 
                 var directory = root.GetExistingDirectory(parseResult);
                 var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
-                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks), request, output, cancellationToken).ConfigureAwait(false);
+                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks, request.Options), request, output, cancellationToken).ConfigureAwait(false);
                 return await Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
-    /// <summary>Writes a line for each finding and returns the exit code of the worst one.</summary>
+    /// <summary>Writes a line for each finding and each of its details, and returns the exit code of the worst one.</summary>
     public static async Task<int> Report(TextWriter output, IReadOnlyList<BackupFinding> findings)
     {
         foreach (var finding in findings)
         {
             await WriteLines(output, $"{Label(finding.Verdict),-7}  {finding.Name}  {finding.Message}").ConfigureAwait(false);
+            foreach (var detail in finding.Details ?? [])
+            {
+                // WHY: A detail can hold text from the server. Its line breaks are escaped too, so it cannot look like another finding.
+                await WriteLines(output, $"{"detail",-7}  {finding.Name}  {ControlCharacters.Escape(detail)}").ConfigureAwait(false);
+            }
         }
 
         return ExitCode(findings);

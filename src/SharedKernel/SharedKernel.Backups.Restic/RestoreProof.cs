@@ -91,7 +91,7 @@ internal static class RestoreProof
 
     private static async Task<BackupFinding> CheckEquality(Stream stream, string root, RestoreProofDeclaration proof, CancellationToken cancellationToken)
     {
-        if (await ReadExpected(root, proof.EqualsFile!, cancellationToken).ConfigureAwait(false) is not { } expected)
+        if (await RepositoryFile.Read(root, proof.EqualsFile!, MaxContentBytes, cancellationToken).ConfigureAwait(false) is not { } expected)
         {
             return new BackupFinding(proof.Path, BackupVerdict.Refused, $"{proof.EqualsFile} is not a readable file of at most 16 MiB that is reached without links.");
         }
@@ -110,19 +110,5 @@ internal static class RestoreProof
         return proof.EqualsFileRequired == false
             ? new BackupFinding(proof.Path, BackupVerdict.Passed, $"The restored file differs from {proof.EqualsFile}, which the proof allows.")
             : new BackupFinding(proof.Path, BackupVerdict.Failed, $"The restored file is not equal to {proof.EqualsFile}.");
-    }
-
-    /// <summary>Returns the file of the repository that a restored file must equal, or <see langword="null"/> when it cannot be used.</summary>
-    private static async Task<byte[]?> ReadExpected(string root, string path, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var stream = new FileStream(LinuxRegularFile.OpenRead(RepositoryPath.Parse(path).ResolveUnder(root)), FileAccess.Read);
-            return await BoundedReader.ReadToEnd(stream, MaxContentBytes, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException)
-        {
-            return null;
-        }
     }
 }

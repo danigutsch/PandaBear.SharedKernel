@@ -14,6 +14,7 @@ declared files, and the scheduled backup task of Windows. It also compares a cat
 | `BackupsConfiguration` | reads and validates the declaration |
 | `BackupCatalog` | reads and validates the catalog, and finds where it disagrees with the declared backups |
 | `BackupVerifier` | checks snapshots and restores proofs, for this machine and for a fleet; Linux only |
+| `BackupCheckOptions` | chooses whether findings have details, and whether the fleet may use the vault |
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |
 | `WindowsBackupWorker` | is the program that the task runs |
 
@@ -42,7 +43,12 @@ foreach (var finding in await verifier.CheckSources(cancellationToken))
 directory, and `OnKept` gets its path before the restore starts. A directory that is kept holds restored secrets, and the caller deletes it. `BackupHost.TemporaryDirectory`
 is the directory for temporary files, that of the process by default.
 
+`CheckFleet` and `ProveMachine` read the machines from an encrypted or a plain inventory. `CheckFleet` uses the credential files of this machine where they
+belong to the account of a repository, and else the vault. `ProveMachine` uses only the vault. `BackupCheckOptions` limits both to the credential files, or fills
+`BackupFinding.Details`. The details hold paths from the server, so escape them before they are written to a terminal, for example with
+`ControlCharacters.Escape`.
+
 An expected failure of one source or machine becomes a `Refused` finding, so it does not hide the others. No finding and no exception message
-holds a password, the content of a file, or the output of restic or the vault.
+holds a password, the content of a file, or the output of restic or the vault, except for the paths of a snapshot in the details.
 
 The library uses source-generated JSON and no reflection, so it supports trimming and NativeAOT.

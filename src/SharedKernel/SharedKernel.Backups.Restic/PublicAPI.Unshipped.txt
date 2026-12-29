@@ -19,10 +19,18 @@ SharedKernel.Backups.Restic.BackupCatalogEntry.Recovery.get -> string?
 SharedKernel.Backups.Restic.BackupCatalogEntry.Recovery.init -> void
 SharedKernel.Backups.Restic.BackupCatalogEntry.Source.get -> string!
 SharedKernel.Backups.Restic.BackupCatalogEntry.Source.init -> void
+SharedKernel.Backups.Restic.BackupCheckOptions
+SharedKernel.Backups.Restic.BackupCheckOptions.BackupCheckOptions() -> void
+SharedKernel.Backups.Restic.BackupCheckOptions.IncludesDetails.get -> bool
+SharedKernel.Backups.Restic.BackupCheckOptions.IncludesDetails.init -> void
+SharedKernel.Backups.Restic.BackupCheckOptions.UsesOnlyCredentialFiles.get -> bool
+SharedKernel.Backups.Restic.BackupCheckOptions.UsesOnlyCredentialFiles.init -> void
 SharedKernel.Backups.Restic.BackupFinding
 SharedKernel.Backups.Restic.BackupFinding.<Clone>$() -> SharedKernel.Backups.Restic.BackupFinding!
-SharedKernel.Backups.Restic.BackupFinding.BackupFinding(string! Name, SharedKernel.Backups.Restic.BackupVerdict Verdict, string! Message) -> void
-SharedKernel.Backups.Restic.BackupFinding.Deconstruct(out string! Name, out SharedKernel.Backups.Restic.BackupVerdict Verdict, out string! Message) -> void
+SharedKernel.Backups.Restic.BackupFinding.BackupFinding(string! Name, SharedKernel.Backups.Restic.BackupVerdict Verdict, string! Message, System.Collections.Generic.IReadOnlyList<string!>? Details = null) -> void
+SharedKernel.Backups.Restic.BackupFinding.Deconstruct(out string! Name, out SharedKernel.Backups.Restic.BackupVerdict Verdict, out string! Message, out System.Collections.Generic.IReadOnlyList<string!>? Details) -> void
+SharedKernel.Backups.Restic.BackupFinding.Details.get -> System.Collections.Generic.IReadOnlyList<string!>?
+SharedKernel.Backups.Restic.BackupFinding.Details.init -> void
 SharedKernel.Backups.Restic.BackupFinding.Equals(SharedKernel.Backups.Restic.BackupFinding? other) -> bool
 SharedKernel.Backups.Restic.BackupFinding.Message.get -> string!
 SharedKernel.Backups.Restic.BackupFinding.Message.init -> void
@@ -68,7 +76,7 @@ SharedKernel.Backups.Restic.BackupVerdict.Passed = 0 -> SharedKernel.Backups.Res
 SharedKernel.Backups.Restic.BackupVerdict.Pending = 2 -> SharedKernel.Backups.Restic.BackupVerdict
 SharedKernel.Backups.Restic.BackupVerdict.Refused = 4 -> SharedKernel.Backups.Restic.BackupVerdict
 SharedKernel.Backups.Restic.BackupVerifier
-SharedKernel.Backups.Restic.BackupVerifier.BackupVerifier(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, SharedKernel.Backups.Restic.BackupHost! host) -> void
+SharedKernel.Backups.Restic.BackupVerifier.BackupVerifier(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, SharedKernel.Backups.Restic.BackupHost! host, SharedKernel.Backups.Restic.BackupCheckOptions? options = null) -> void
 SharedKernel.Backups.Restic.BackupVerifier.CheckFleet(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 SharedKernel.Backups.Restic.BackupVerifier.CheckSources(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 SharedKernel.Backups.Restic.BackupVerifier.ProveMachine(string! name, string? snapshotId, SharedKernel.Backups.Restic.RestoreOutput! restoreOutput, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
@@ -83,15 +91,17 @@ SharedKernel.Backups.Restic.BackupsConfiguration.Sources.get -> System.Collectio
 SharedKernel.Backups.Restic.BackupsConfiguration.WindowsTask.get -> SharedKernel.Backups.Restic.WindowsTaskDeclaration?
 SharedKernel.Backups.Restic.FleetDeclaration
 SharedKernel.Backups.Restic.FleetDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.FleetDeclaration!
-SharedKernel.Backups.Restic.FleetDeclaration.AgeIdentityFile.get -> string!
+SharedKernel.Backups.Restic.FleetDeclaration.AgeIdentityFile.get -> string?
 SharedKernel.Backups.Restic.FleetDeclaration.AgeIdentityFile.init -> void
-SharedKernel.Backups.Restic.FleetDeclaration.Deconstruct(out string! Inventory, out string! AgeIdentityFile, out SharedKernel.Backups.Restic.VaultDeclaration! Vault, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs) -> void
+SharedKernel.Backups.Restic.FleetDeclaration.Deconstruct(out string! Inventory, out SharedKernel.Backups.Restic.VaultDeclaration! Vault, out string? AgeIdentityFile, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs, out string? Server) -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Equals(SharedKernel.Backups.Restic.FleetDeclaration? other) -> bool
-SharedKernel.Backups.Restic.FleetDeclaration.FleetDeclaration(string! Inventory, string! AgeIdentityFile, SharedKernel.Backups.Restic.VaultDeclaration! Vault, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs = null) -> void
+SharedKernel.Backups.Restic.FleetDeclaration.FleetDeclaration(string! Inventory, SharedKernel.Backups.Restic.VaultDeclaration! Vault, string? AgeIdentityFile = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs = null, string? Server = null) -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Inventory.get -> string!
 SharedKernel.Backups.Restic.FleetDeclaration.Inventory.init -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Proofs.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>?
 SharedKernel.Backups.Restic.FleetDeclaration.Proofs.init -> void
+SharedKernel.Backups.Restic.FleetDeclaration.Server.get -> string?
+SharedKernel.Backups.Restic.FleetDeclaration.Server.init -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Vault.get -> SharedKernel.Backups.Restic.VaultDeclaration!
 SharedKernel.Backups.Restic.FleetDeclaration.Vault.init -> void
 SharedKernel.Backups.Restic.MachineProofsDeclaration

@@ -13,7 +13,7 @@ internal static class RestoreProofCommand
     {
         RootOption root = new(workingDirectory);
         Argument<string> name = new("name") { Description = "The declared source, or with --fleet the machine of the inventory." };
-        Option<bool> fleet = new("--fleet") { Description = "Restore from the backup of a machine of the encrypted inventory." };
+        Option<bool> fleet = new("--fleet") { Description = "Restore from the backup of a machine of the inventory, with the passwords of the vault." };
         Option<string?> snapshot = new("--snapshot") { Description = "The full ID of the snapshot to restore. Defaults to the latest." };
         Option<string?> target = new("--target")
         {
@@ -24,12 +24,18 @@ internal static class RestoreProofCommand
         {
             name, root, fleet, snapshot, target, keep,
         };
+        CheckOptions options = new(command, fleet);
         command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Check(
             parseResult,
             root,
             host,
             new CheckRequest(
-                parseResult.GetValue(fleet), parseResult.GetRequiredValue(name), parseResult.GetValue(snapshot), parseResult.GetValue(target), parseResult.GetValue(keep)),
+                parseResult.GetValue(fleet),
+                parseResult.GetRequiredValue(name),
+                parseResult.GetValue(snapshot),
+                parseResult.GetValue(target),
+                parseResult.GetValue(keep),
+                options.Read(parseResult)),
             cancellationToken).ConfigureAwait(false));
         return command;
     }

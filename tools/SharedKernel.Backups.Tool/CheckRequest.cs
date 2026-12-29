@@ -1,3 +1,5 @@
+using SharedKernel.Backups.Restic;
+
 namespace SharedKernel.Backups.Tool;
 
 /// <summary>Which check a command line asks for.</summary>
@@ -6,4 +8,6 @@ namespace SharedKernel.Backups.Tool;
 /// <param name="Snapshot">The full ID of the snapshot to restore, or <see langword="null"/> for the latest.</param>
 /// <param name="Target">The directory that gets the restored files and keeps them, or <see langword="null"/>.</param>
 /// <param name="KeepsFiles">Whether the temporary directory with the restored files stays.</param>
-internal sealed record CheckRequest(bool IsFleet, string? Name = null, string? Snapshot = null, string? Target = null, bool KeepsFiles = false);
+/// <param name="Options">What the check reports, and where it looks for credentials.</param>
+internal sealed record CheckRequest(
+    bool IsFleet, string? Name = null, string? Snapshot = null, string? Target = null, bool KeepsFiles = false, BackupCheckOptions? Options = null);

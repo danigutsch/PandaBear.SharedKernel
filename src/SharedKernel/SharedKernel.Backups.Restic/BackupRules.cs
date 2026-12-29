@@ -48,6 +48,10 @@ internal static class BackupRules
             ? uri
             : null;
 
+    /// <summary>Reports whether two addresses of <see cref="Endpoint"/> are the same. A <c>/</c> at the end makes no difference.</summary>
+    public static bool IsSameEndpoint(Uri first, Uri second) =>
+        string.Equals(first.AbsoluteUri.TrimEnd('/'), second.AbsoluteUri.TrimEnd('/'), StringComparison.Ordinal);
+
     /// <summary>Returns the problem of the proofs of a declaration, or <see langword="null"/>.</summary>
     public static string? ProofsProblem(IReadOnlyList<RestoreProofDeclaration>? proofs)
     {
