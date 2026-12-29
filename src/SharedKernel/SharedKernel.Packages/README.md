@@ -165,7 +165,7 @@ var report = await setup.Apply(allowElevation: approved, ct);
   complete and empty. A failed step does not stop later ones, but packages of apt, Flatpak, and Homebrew are not attempted while the
   declared sources of that manager are not in place, or Homebrew is not as declared. When `sudo -k` fails, the report has a failed step of the
   `Elevation` phase, no later program of the account is started, and `Remaining` covers only the phases before `Elevation`. With
-  `brew.allowSudo` this also holds for the `sudo -k` after the Homebrew phase and after the packages of the account.
+  `brew.allowSudo` this also holds for the `sudo -k` after the Homebrew phase and after the packages of the account, and always for the one after each setup command.
   A canceled run also runs `sudo -k` before it throws `OperationCanceledException`; when that fails, it throws `InvalidOperationException` instead.
   Give the process enough time to end after a signal, because the cleanup starts only when the running program stopped.
 - `PackagesConfiguration.Nix` is the declared `NixDaemonDeclaration`, or `null`. The `Nix` phase installs the pinned upstream release in
@@ -234,7 +234,7 @@ var run = new ConvergenceRun([externals, new PackagesStep(setup, allowElevation:
 ```
 
 `PackagesStep` needs a step named `externals` before it. `AfterPackages` returns the step `externals-decoded`, which installs the assets whose
-content needs `xz` or `bzip2` while the program is missing (`ExternalAssetOutcome.WaitsForDecoder`); without it they fail in `externals`. The changes of a step share one run of the installer or the setup.
+content needs `xz` or `bzip2` while the program is missing (`ExternalAssetOutcome.WaitsForDecoder`); without it they fail in `externals`. The changes of a step share one run of the installer or the setup. `PackagesStep` runs the `unless` programs of `setup.commands` when it observes, and never reads the Homebrew upgrades.
 
 The CLI offers `plan`, `apply`, `updates`, and a terminal `review` view with confirmed changes to the package declaration.
 

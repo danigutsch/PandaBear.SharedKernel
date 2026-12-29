@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.Packages.Tests.Unit;
 
@@ -150,5 +151,54 @@ public sealed class SetupCommandTrustTests
         // Assert
         plan.Problems.ShouldHaveSingleItem().Message.ShouldContain($"{scenario.Prefix} must belong", StringComparison.Ordinal);
         scenario.Started.ShouldBeEmpty();
+    }
+
+    [UnixFact]
+    public async Task The_group_may_not_write_to_a_program_of_the_homebrew_prefix()
+    {
+        // Arrange
+        using var scenario = SetupCommandScenario.WithMachine();
+        scenario.ProvideMachineProgram();
+        scenario.Desktop.Host.Formulae.Add("vm");
+        File.SetUnixFileMode(scenario.Machine, Account | UnixFileMode.GroupWrite);
+
+        // Act
+        var plan = await scenario.Desktop.Plan();
+
+        // Assert
+        plan.ShouldBeBlocked($"machine: {scenario.Machine} is not started: {scenario.Machine} must belong to the running account, and neither its group nor others may write to it.");
+        scenario.Started.ShouldBeEmpty();
+    }
+
+    [UnprivilegedUnixFact]
+    public void A_program_or_link_of_root_is_trusted_outside_the_homebrew_prefix_only()
+    {
+        // Arrange
+        Action inPrefix = static () => UnixTrustedProgram.Require("/usr/bin/env", "/usr/bin");
+
+        // Act
+        var exception = inPrefix.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("must belong to the running account", StringComparison.Ordinal);
+        UnixTrustedProgram.Require("/usr/bin/env", homebrewPrefix: null);
+    }
+
+    [UnixTheory]
+    [InlineData(UnixFileType.SymbolicLink, 501u, false, false)]
+    [InlineData(UnixFileType.SymbolicLink, 0u, false, true)]
+    [InlineData(UnixFileType.SymbolicLink, 501u, true, false)]
+    [InlineData(UnixFileType.SymbolicLink, 0u, true, false)]
+    [InlineData(UnixFileType.RegularFile, 501u, true, false)]
+    [InlineData(UnixFileType.RegularFile, 0u, true, false)]
+    [InlineData(UnixFileType.Directory, 501u, true, false)]
+    [InlineData(UnixFileType.Directory, 0u, true, true)]
+    public void What_another_account_owns_is_never_trusted_and_the_prefix_accepts_only_directories_of_root(UnixFileType type, uint owner, bool isInHomebrew, bool expected)
+    {
+        // Act
+        var isTrusted = UnixTrustedProgram.IsTrusted(type, isOwned: false, owner, Account, ownsEntry: true, isInHomebrew);
+
+        // Assert
+        isTrusted.ShouldBe(expected);
     }
 }

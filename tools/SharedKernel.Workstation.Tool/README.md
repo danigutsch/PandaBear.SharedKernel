@@ -207,11 +207,15 @@ After an apply without a failure, `converge` reads every section again. When a l
 it names those sections and exits with 1. The output ends with the outcome of each section, and the highest [exit code](#exit-codes)
 counts.
 
+- **`converge plan` runs programs that the packages file chooses**: the `unless` program of every entry of `setup.commands` in
+  `.config/sharedkernel-packages.json`, as your account. An apply runs them too, and the `run` program of an entry that is needed. The
+  [packages tool README](../SharedKernel.Packages.Tool/README.md#setup-commands) describes when that is, and who may be able to change these programs.
+- `converge` does not list available Homebrew upgrades, also with `brew.reportOutdated`: run `dotnet syspackages plan` for them.
 - `--allow-elevation` allows `sudo` for the steps that run as root, and lets `packages` install apt sources, apt keys, and packages of apt, flatpak,
   snap, and Nix as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
   blocks each of these steps and still runs the others.
 - `sudo` forgets its credentials before each step that runs as your account, so that no program there can elevate with them, and at the
-  end. An apply also runs `sudo -k` before it starts `sops`, and before and after each step of the packages, because Homebrew can start `sudo` itself.
+  end. An apply also runs `sudo -k` before it starts `sops`, and before and after each step of the packages, because Homebrew can start `sudo` itself, and after each setup command.
   When `sudo -k` fails, the steps of your account are blocked and `converge` exits with 2. This holds for `/usr/bin/sudo`. `sudo -k` does not run
   when that file does not exist, is a regular file without the set-user-ID bit, or no program can gain rights (`NoNewPrivs` in `/proc/self/status`),
   because it has nothing to forget then; a `sudo` that cannot be examined counts as one that can elevate. A `sudo` only in `/run/wrappers/bin`,

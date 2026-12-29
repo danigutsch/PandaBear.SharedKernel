@@ -66,9 +66,14 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
             : null;
     }
 
-    /// <summary>Runs a command once and requires that its condition then holds.</summary>
+    /// <summary>Runs a command once and requires that its condition then holds. Nothing starts while <c>sudo</c> keeps the credentials of an earlier command.</summary>
     private async Task<Result> Apply(SetupCommand command, CancellationToken cancellationToken)
     {
+        if (host.HomebrewSudo.MayHaveCredentials && await host.HomebrewSudo.End(CancellationToken.None).ConfigureAwait(false) is { IsFailure: true } kept)
+        {
+            return kept;
+        }
+
         // WHY: An earlier command or package can have met the condition since the phase was read, and a second initializer could do harm.
         var state = await Check(command, cancellationToken).ConfigureAwait(false);
         if (state is { Problem: not null } or { IsMet: true })
@@ -76,7 +81,8 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
             return state.Problem is null ? Result.Ok() : Result.Error(state.Problem);
         }
 
-        if (state.IsMissing && !IsBelowHome(command.Unless.Program))
+        // WHY: The command itself can bring a program below the home directory, but an inventory without its program says nothing about what exists.
+        if (state.IsMissing && (command.Unless.HasOutput == true || !IsBelowHome(command.Unless.Program)))
         {
             return Result.Error($"{command.Name}: {command.Unless.Program} does not exist, so the state cannot be read and nothing was run.");
         }
@@ -87,16 +93,36 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
             return Result.Error(failure ?? $"{command.Name}: {command.Run.Program} does not exist.");
         }
 
-        (_, failure) = await PackageReaderSupport.Run(_installer, Describe(path, command.Run.Arguments), command.Run.Program, cancellationToken).ConfigureAwait(false);
-        if (failure is not null)
+        var run = await Run(path, command.Run, cancellationToken).ConfigureAwait(false);
+        if (run.IsFailure)
         {
-            return Result.Error(failure);
+            return run;
         }
 
         state = await Check(command, cancellationToken).ConfigureAwait(false);
         return state.IsMet
             ? Result.Ok()
             : Result.Error(state.Problem ?? $"{command.Run.Program} ended successfully, but the condition of {command.Name} is still not met.");
+    }
+
+    /// <summary>Starts a command, and then makes <c>sudo</c> forget the credentials that it can have cached, also when it failed or the run is canceled.</summary>
+    private async Task<Result> Run(string path, SetupCommandProgram program, CancellationToken cancellationToken)
+    {
+        var ended = Result.Ok();
+        string? failure;
+        host.HomebrewSudo.Started();
+        try
+        {
+            (_, failure) = await PackageReaderSupport.Run(_installer, Describe(path, program.Arguments), program.Program, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            // WHY: The canceled token of the run would stop sudo -k too. After an exception, the end of the phase reports credentials that stay.
+            ended = await host.HomebrewSudo.End(CancellationToken.None).ConfigureAwait(false);
+        }
+
+        string[] failures = [.. new[] { failure, ended.ErrorDetails?.Detail }.OfType<string>()];
+        return failures.Length == 0 ? Result.Ok() : Result.Error(string.Join(' ', failures));
     }
 
     /// <summary>

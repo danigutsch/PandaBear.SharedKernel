@@ -63,7 +63,7 @@ public sealed class PackageSetupHost
     /// <summary>Gets the directory that holds the files of the system, which only a test changes.</summary>
     internal string SystemRoot { get; init; } = "/";
 
-    /// <summary>Gets the credentials that Homebrew can have made <c>sudo</c> cache.</summary>
+    /// <summary>Gets the credentials that Homebrew or a setup command can have made <c>sudo</c> cache.</summary>
     internal HomebrewSudo HomebrewSudo { get; }
 
     /// <summary>Gets the lookup of unprivileged programs.</summary>

@@ -6,8 +6,9 @@ namespace SharedKernel.Packages;
 
 /// <summary>
 /// Requires that only the running account or root can change a program, under the rule of <see cref="TrustedStatus"/>: the file, every link to it,
-/// and every directory above them. The group may write to the Homebrew prefix that the account owns, because Homebrew sets it up so. The
-/// check is by path at one moment, so it is made directly before each start.
+/// and every directory above them. The group may write to the directories of the Homebrew prefix that the account owns, because Homebrew sets
+/// them up so. The file and the links there must belong to the running account itself, so a member of the group can put only something of the account in their place.
+/// The check is by path at one moment, so it is made directly before each start.
 /// </summary>
 [UnsupportedOSPlatform("windows")]
 internal static class UnixTrustedProgram
@@ -32,17 +33,37 @@ internal static class UnixTrustedProgram
                     throw new InvalidOperationException($"{path} is not a regular file.");
                 }
 
-                RequireOwner(path, status, ownsEntry: false, homebrewPrefix);
+                RequireEntry(path, status, ownsEntry: false, homebrewPrefix);
                 RequireDirectories(path, status, homebrewPrefix);
                 return;
             }
 
             // WHY: Whoever can exchange a link decides what starts.
-            RequireDirectories(link, UnixFileStatus.ReadPath(link), homebrewPrefix);
+            var linkStatus = UnixFileStatus.ReadPath(link);
+            RequireEntry(link, linkStatus, ownsEntry: false, homebrewPrefix);
+            RequireDirectories(link, linkStatus, homebrewPrefix);
             path = Follow(path, link);
         }
 
         throw new InvalidOperationException("its path holds more than 40 links.");
+    }
+
+    /// <summary>Decides whether no other account can change one part of the path of a program.</summary>
+    /// <param name="type">What it is.</param>
+    /// <param name="isOwned">Whether it belongs to the running account.</param>
+    /// <param name="owner">The number of the account that owns it.</param>
+    /// <param name="mode">Its permissions. Those of a link have no meaning.</param>
+    /// <param name="ownsEntry">Whether the running account owns the entry below a directory, for which a sticky directory is enough.</param>
+    /// <param name="isInHomebrew">Whether it is in the Homebrew prefix of the running account.</param>
+    public static bool IsTrusted(UnixFileType type, bool isOwned, uint owner, UnixFileMode mode, bool ownsEntry, bool isInHomebrew)
+    {
+        const uint root = 0;
+        return type switch
+        {
+            UnixFileType.Directory => TrustedStatus.IsTrustedAncestor(isOwned || owner == root, isInHomebrew ? mode & ~UnixFileMode.GroupWrite : mode, ownsEntry),
+            UnixFileType.SymbolicLink => isOwned || (owner == root && !isInHomebrew),
+            _ => TrustedStatus.IsTrustedAncestor(isOwned || (owner == root && !isInHomebrew), mode, ownsRoot: false),
+        };
     }
 
     private static string Follow(string path, string link)
@@ -72,17 +93,18 @@ internal static class UnixTrustedProgram
     {
         for (var directory = Path.GetDirectoryName(path); directory is not null; directory = Path.GetDirectoryName(directory))
         {
-            RequireOwner(directory, UnixFileStatus.ReadPath(directory), entry.IsOwnedByCurrentUser, homebrewPrefix);
+            RequireEntry(directory, UnixFileStatus.ReadPath(directory), entry.IsOwnedByCurrentUser, homebrewPrefix);
         }
     }
 
-    private static void RequireOwner(string path, UnixFileStatus status, bool ownsEntry, string? homebrewPrefix)
+    private static void RequireEntry(string path, UnixFileStatus status, bool ownsEntry, string? homebrewPrefix)
     {
-        const uint root = 0;
-        var mode = PackagePrograms.IsWithin(path, homebrewPrefix) ? status.Mode & ~UnixFileMode.GroupWrite : status.Mode;
-        if (!TrustedStatus.IsTrustedAncestor(status.IsOwnedByCurrentUser || status.Owner == root, mode, ownsEntry))
+        var isInHomebrew = PackagePrograms.IsWithin(path, homebrewPrefix);
+        if (!IsTrusted(status.Type, status.IsOwnedByCurrentUser, status.Owner, status.Mode, ownsEntry, isInHomebrew))
         {
-            throw new InvalidOperationException($"{path} must belong to the running account or root, and neither its group nor others may write to it.");
+            var owner = isInHomebrew && status.Type != UnixFileType.Directory ? "the running account" : "the running account or root";
+            var permissions = status.Type == UnixFileType.SymbolicLink ? "." : ", and neither its group nor others may write to it.";
+            throw new InvalidOperationException($"{path} must belong to {owner}{permissions}");
         }
     }
 }

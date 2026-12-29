@@ -77,7 +77,10 @@ internal sealed class FakeDesktop : IProcessRunner
     /// <summary>Gets or sets what happens when <c>brew</c> installs a package.</summary>
     public Action Installing { get; set; } = static () => { };
 
-    /// <summary>Gets the programs besides <c>brew</c> that ran from <c>PATH</c> while <c>sudo</c> had credentials.</summary>
+    /// <summary>Makes <c>sudo</c> cache credentials, as a program that starts it does.</summary>
+    public void CacheCredentials() => HasCredentials = true;
+
+    /// <summary>Gets the programs of the account besides <c>brew</c> that ran while <c>sudo</c> had credentials.</summary>
     public List<string> StartedWithCredentials { get; } = [];
 
     /// <summary>Gets the programs of the setup commands by absolute path: what each one does with its arguments.</summary>
@@ -97,7 +100,7 @@ internal sealed class FakeDesktop : IProcessRunner
         string[] arguments = [.. startInfo.ArgumentList];
         var command = string.Join(' ', [startInfo.FileName, .. arguments]);
         _commands.Add(command);
-        if (HasCredentials && command.StartsWith("/fake/", StringComparison.Ordinal))
+        if (HasCredentials && (command.StartsWith("/fake/", StringComparison.Ordinal) || Programs.ContainsKey(startInfo.FileName)))
         {
             StartedWithCredentials.Add(command);
         }

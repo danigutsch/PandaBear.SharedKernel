@@ -288,26 +288,34 @@ its condition holds.
 | --- | --- | --- | --- |
 | Exit code 0 | Not needed | Needed unless the standard output starts with the text | Needed unless the standard output holds more than white space |
 | Another exit code | Needed | Needed | Error |
-| The program does not exist | Needed | Needed | Needed |
+| The program does not exist | Needed | Needed | Listed as needed; an error when it is still missing directly before `run` |
 | It cannot start, a signal ends it, or it exceeds two minutes or the output limit | Error | Error | Error |
 
 - An error means that the state cannot be read: `run` is not started, and the exit code is 2. An inventory that fails says nothing about what
   exists, and an initializer could then damage it. A check of the exit code or of the printed text is different: an incomplete tool fails
   such a check, and `run` completes it. Use `hasOutput` for every inventory.
 - An exit code from 129 to 159 counts as the end by a signal.
-- A missing program with an absolute path is expected from a package. When it is still missing directly before `run`, the step fails and `run` is not started. A missing program below `~/` is
-  expected from `run` itself.
+- A missing program with an absolute path is expected from a package. When it is still missing directly before `run`, the step fails and `run`
+  is not started. A missing program below `~/` is expected from `run` itself, except with `hasOutput`: an inventory without its program says
+  nothing about what exists, so the step fails too.
 - Both programs run as the current account in the home directory, with the search paths of `installation` before `PATH`, with an empty
-  standard input, and without the forge tokens of the caller. No shell reads the arguments, and nothing in them is expanded, also not `~`.
+  standard input. They get the environment of the caller, without its forge tokens. No shell reads the arguments, and nothing in them is expanded, also not `~`.
   The tool starts neither through `sudo`, but it cannot keep a program from starting `sudo` itself.
+- `sudo -k` therefore runs after each started `run`, also after a failure or Ctrl+C. When it fails, no later program of the account is started, and
+  the exit code is 2. It does not run when `/usr/bin/sudo` does not exist or cannot elevate. It does not follow `unless`, which must only read.
 - A run that is elevated refuses setup commands, and so does Windows. Both are errors.
 - Only your account or root may be able to change a program: the file, every link to it, and every directory from `/` down to them, under the rule of
   [Who may change the repository](#who-may-change-the-repository). In a Homebrew prefix that your account owns and that the declaration uses,
-  the group may have write permission, because Homebrew sets the prefix up so. This is checked before each start.
+  the group may write to directories, because Homebrew sets them up so, but never to the program. The program and every link to it must there
+  belong to your account itself, not to root. This is checked before each start.
+- That exception trusts the group in part. Who can write to such a directory cannot make the tool start a file of another account, but can still
+  replace an entry with something else that your account owns, such as another program or an older version. The check is by path, so an exchange between the check and
+  the start is not excluded either. Keep only administrators in that group.
 - With `brew.excludedOwner`, a command with a program below the prefix of that account is left out like its packages.
 - `run` has no time limit, like every installer. Ctrl+C stops it. The step ends only when every program that holds its output has ended, so a
   background program must not keep the output of `run` open.
 - The output is not printed. A failure shows the exit code and the first line of the standard error, without control characters.
+- Put no secret in the arguments: `plan` and `apply` print those of `run`. Do not run a program that writes a secret to the first line of its standard error.
 - `externals --execute` can provide the program of `run`. Run it before `apply`.
 
 ### Nix
