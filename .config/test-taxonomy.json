@@ -1330,7 +1330,7 @@
       "path": "tests/SharedKernel.ServiceDefaults.Tests.Component/SharedKernel.ServiceDefaults.Tests.Component.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj","type":"Component","dependency":"test-server","capabilities":["HealthEndpoint","HttpClientDefaults"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj","type":"Component","dependency":"test-server","capabilities":["HealthEndpoint","HttpClientDefaults","RefusalWhileStopping"],"lane":"browser"}
       ]
     },
     {
