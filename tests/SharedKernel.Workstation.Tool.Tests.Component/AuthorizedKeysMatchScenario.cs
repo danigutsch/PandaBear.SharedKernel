@@ -16,11 +16,12 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
     public const string Private = "private-comment";
 
     /// <summary>Creates the device.</summary>
-    /// <param name="sections">The sections of the configuration.</param>
-    public AuthorizedKeysMatchScenario(params string[] sections)
+    /// <param name="sections">The sections of the configuration, as JSON properties.</param>
+    /// <param name="secretsRoot">The root of the encrypted files, relative to the root of the host.</param>
+    public AuthorizedKeysMatchScenario(string sections = "", string secretsRoot = "")
     {
-        Harness = new WorkstationHarness(string.Join(',', sections));
-        Documents = new EncryptedDocuments(Harness);
+        Harness = new WorkstationHarness(sections);
+        Documents = new EncryptedDocuments(Harness, secretsRoot);
         Offer(Declared);
     }
 
@@ -39,6 +40,9 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
     /// <summary>Creates a device with the declaration of the documents and nothing else.</summary>
     public static AuthorizedKeysMatchScenario WithDocuments() => new(EncryptedDocuments.Declaration);
 
+    /// <summary>Creates a device whose encrypted files and their rules are only below another root.</summary>
+    public static AuthorizedKeysMatchScenario WithDocumentsBelow(string secretsRoot) => new(EncryptedDocuments.Declaration, secretsRoot);
+
     /// <summary>Puts a list with the entries on standard input.</summary>
     public void Offer(params string[] entries) =>
         Harness.Input = $$"""{ "other": "{{Private}}", "{{Member}}": [{{string.Join(", ", entries.Select(static entry => $"\"{entry}\""))}}] }""";
@@ -54,6 +58,14 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
     /// <summary>Compares the keys for a device.</summary>
     public async Task<CommandRun> Match(string device = Desk, string member = Member) =>
         await Harness.Run(["authorized-keys", "match", "--device", device, "--member", member, .. Documents.Identity]);
+
+    /// <summary>Compares the keys for the device in a run that can be canceled.</summary>
+    public async Task<CommandRun> Match(CancellationToken cancellationToken) =>
+        await Harness.Run(cancellationToken, ["authorized-keys", "match", "--device", Desk, "--member", Member, .. Documents.Identity]);
+
+    /// <summary>Compares the keys for the device with the encrypted files below another root.</summary>
+    public async Task<CommandRun> MatchBelow(string secretsRoot) => await Harness.Run(
+        ["authorized-keys", "match", "--device", Desk, "--member", Member, "--secrets-root", secretsRoot, .. Documents.Identity]);
 
     /// <inheritdoc />
     public void Dispose() => Harness.Dispose();

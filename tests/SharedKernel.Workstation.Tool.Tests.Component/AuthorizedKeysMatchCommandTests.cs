@@ -167,6 +167,45 @@ public sealed class AuthorizedKeysMatchCommandTests
         isOverwritten.ShouldBeTrue();
     }
 
+    [LinuxTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_read_that_was_left_behind_stops_at_the_next_part_and_overwrites_it(bool isCanceled)
+    {
+        // Arrange
+        using var device = WithDocuments();
+        using var input = device.KeepBuffers();
+        using CancellationTokenSource cancellation = new();
+        TaskCompletionSource arrival = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        input.ChunkSize = 16;
+        input.Reading = async () =>
+        {
+            if (input.Filled.Count > 0)
+            {
+                if (isCanceled)
+                {
+                    // WHY: The end of the run continues on the thread that cancels, so this read must not wait for it.
+                    cancellation.CancelAfter(TimeSpan.Zero);
+                }
+
+                await arrival.Task;
+            }
+        };
+        device.Harness.InputLimit = isCanceled ? TimeSpan.FromMinutes(10) : TimeSpan.FromMilliseconds(200);
+
+        // Act
+        var exception = await Record.ExceptionAsync(async () => await device.Match(cancellation.Token));
+        arrival.SetResult();
+        var isOverwritten = SpinWait.SpinUntil(
+            () => input.Filled is [_, var last] && last.Span.IndexOfAnyExcept((byte)0) < 0, TimeSpan.FromSeconds(5));
+
+        // Assert
+        var wasCanceled = exception is OperationCanceledException;
+        wasCanceled.ShouldBe(isCanceled);
+        isOverwritten.ShouldBeTrue();
+        input.Filled.Count.ShouldBe(2);
+    }
+
     [LinuxFact]
     public async Task A_document_for_another_device_is_refused()
     {
@@ -193,6 +232,55 @@ public sealed class AuthorizedKeysMatchCommandTests
 
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "The file does not carry exactly the recipients of its creation rule");
+        device.Documents.Sops.Files.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task The_encrypted_files_can_have_their_own_root()
+    {
+        // Arrange
+        using var device = WithDocumentsBelow("secrets");
+
+        // Act
+        var other = await device.MatchBelow("secrets");
+        var repository = await device.Match();
+
+        // Assert
+        other.ShouldSucceedQuietly();
+        repository.ShouldFail(ToolExitCodes.NoResult, "sharedkernel-secrets.json");
+        device.Documents.Sops.Files.Count.ShouldBe(1);
+    }
+
+    [LinuxFact]
+    public async Task The_recipient_rules_of_the_other_root_apply()
+    {
+        // Arrange
+        using var device = WithDocuments();
+        EncryptedDocuments other = new(device.Harness, "secrets");
+        other.WriteForOtherRecipients(EncryptedDocuments.Keys);
+
+        // Act
+        var run = await device.MatchBelow("secrets");
+        other.AllowOnlyFirstRecipient();
+        var allowed = await device.MatchBelow("secrets");
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "The file does not carry exactly the recipients of its creation rule");
+        allowed.ShouldSucceedQuietly("The rules of the root of the repository do not allow this file.");
+        other.Sops.Files.Count.ShouldBe(1);
+    }
+
+    [LinuxFact]
+    public async Task Another_root_that_does_not_exist_is_refused()
+    {
+        // Arrange
+        using var device = WithDocuments();
+
+        // Act
+        var run = await device.MatchBelow("missing");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult, run.Output);
         device.Documents.Sops.Files.ShouldBeEmpty();
     }
 

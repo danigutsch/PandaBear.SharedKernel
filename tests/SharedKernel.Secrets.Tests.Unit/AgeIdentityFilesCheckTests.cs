@@ -229,10 +229,27 @@ public sealed class AgeIdentityFilesCheckTests
     }
 
     [UnixFact]
-    public async Task A_file_without_an_identity_does_not_hold_a_single_one()
+    public async Task An_empty_file_is_a_finding_only_when_a_single_identity_is_required()
     {
         // Arrange
-        using var scenario = IdentityFileScenario.WithContent("# laptop\n");
+        using var scenario = IdentityFileScenario.WithContent(string.Empty);
+
+        // Act
+        var plain = await scenario.Check(TestRecipients.First);
+        var single = await scenario.CheckSingle(TestRecipients.First);
+
+        // Assert
+        plain.ShouldFail(2, "16 KiB");
+        scenario.ShouldHaveUnreadFinding(single, $"does not hold the identity of {TestRecipients.First}");
+    }
+
+    [UnixTheory]
+    [InlineData("")]
+    [InlineData("# laptop\n")]
+    public async Task A_file_without_an_identity_does_not_hold_a_single_one(string content)
+    {
+        // Arrange
+        using var scenario = IdentityFileScenario.WithContent(content);
 
         // Act
         var run = await scenario.CheckSingle();

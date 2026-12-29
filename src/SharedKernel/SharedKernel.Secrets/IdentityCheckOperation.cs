@@ -32,7 +32,7 @@ internal static class IdentityCheckOperation
             return ToolExitCodes.Success;
         }
 
-        var held = await Held(findAge(), path, cancellationToken).ConfigureAwait(false);
+        var held = await Held(findAge(), path, settings.RequireSingle, cancellationToken).ConfigureAwait(false);
         foreach (var recipient in recipients)
         {
             await EscapedOutput.Line(output, $"{path}: {(held.Contains(recipient) ? "holds" : "does not hold")} the identity of {recipient}", cancellationToken).ConfigureAwait(false);
@@ -54,9 +54,9 @@ internal static class IdentityCheckOperation
         IdentityLocation.DirectoryProblem(Path.GetDirectoryName(path)!)
         ?? (IdentityLocation.Status(path) is { } status ? IdentityLocation.FileProblem(path, status) : $"{path}: does not exist");
 
-    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, CancellationToken cancellationToken)
+    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, bool mayBeEmpty, CancellationToken cancellationToken)
     {
-        var content = await ReadPrivate(path, cancellationToken).ConfigureAwait(false);
+        var content = await ReadPrivate(path, mayBeEmpty, cancellationToken).ConfigureAwait(false);
         try
         {
             HashSet<AgeRecipient> held = [];
@@ -75,7 +75,7 @@ internal static class IdentityCheckOperation
     }
 
     /// <summary>Reads the file through one handle whose status is checked again, so that a file swapped in since the first check is not read.</summary>
-    private static async Task<byte[]> ReadPrivate(string path, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadPrivate(string path, bool mayBeEmpty, CancellationToken cancellationToken)
     {
         // WHY: The path is absolute, so the parent descriptor is not used.
         using var handle = MoveNative.OpenUnix(Libc.AT_FDCWD, path, directory: false);
@@ -88,6 +88,12 @@ internal static class IdentityCheckOperation
         var stream = new FileStream(handle, FileAccess.Read, bufferSize: 0);
         await using (stream.ConfigureAwait(false))
         {
+            // WHY: The number of identities in an empty file is known: none.
+            if (mayBeEmpty && stream.Length == 0)
+            {
+                return [];
+            }
+
             return await PlaintextInput.Read(stream, IdentityLocation.MaxBytes, $"{path}: must hold between 1 byte and 16 KiB.", cancellationToken).ConfigureAwait(false);
         }
     }

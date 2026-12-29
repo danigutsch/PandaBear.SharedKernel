@@ -14,6 +14,7 @@ internal static class AuthorizedKeysMatchCommand
     public static Command Create(string workingDirectory, ToolHost host)
     {
         RootOption root = new(workingDirectory);
+        var secretsRoot = SecretsRoot.Option(workingDirectory);
         var device = AuthorizedKeysCommand.Device();
         Option<string> member = new("--member")
         {
@@ -29,7 +30,7 @@ internal static class AuthorizedKeysMatchCommand
         };
         Command command = new("match", "Compare the public keys of a JSON object on standard input with the declared document of authorizedKeys. Changes nothing.")
         {
-            root, device, member, identity,
+            root, secretsRoot, device, member, identity,
         };
         command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
         {
@@ -43,7 +44,8 @@ internal static class AuthorizedKeysMatchCommand
             var input = ProtectedInput.Open(host);
             await using (input.ConfigureAwait(false))
             {
-                DocumentReader reader = new(directory, parseResult.GetRequiredValue(identity), host.FindSops);
+                DocumentReader reader = new(
+                    SecretsRoot.Resolve(parseResult.GetValue(secretsRoot), directory), parseResult.GetRequiredValue(identity), host.FindSops);
                 var keys = await reader.Read(document, Declared, cancellationToken).ConfigureAwait(false);
                 if (keys.Device != selected)
                 {

@@ -196,8 +196,8 @@ non-interactive commands and to how they start a UI.
   `private-files`, `git-credentials`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
   `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
   the documents of `private-files`, `ssh-client`, `authorized-keys`, and `git-credentials` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
-  `authorized-keys match` decrypts the declared keys in the same way and compares them with the keys of a JSON object on standard input: it exits 0
-  when both are the same set, 1 when they differ, and 2 when it cannot compare them.
+  `authorized-keys match` decrypts the declared keys in the same way, also with the root of the encrypted files that `--secrets-root` names, and compares them with the keys of a JSON object on standard input: it exits 0
+  when both are the same set, 1 when they differ, which it also prints on standard output, and 2 when it cannot compare them.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.

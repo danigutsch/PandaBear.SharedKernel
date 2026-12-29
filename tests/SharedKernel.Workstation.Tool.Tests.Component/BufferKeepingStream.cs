@@ -9,6 +9,9 @@ internal sealed class BufferKeepingStream(byte[] content) : MemoryStream
     /// <summary>Gets the filled parts of the buffers.</summary>
     public List<Memory<byte>> Filled { get; } = [];
 
+    /// <summary>Gets or sets the most bytes that one read returns.</summary>
+    public int ChunkSize { get; set; } = int.MaxValue;
+
     /// <summary>Gets or sets what happens before each read, such as the wait for a slow program.</summary>
     public Func<Task> Reading { get; set; } = static () => Task.CompletedTask;
 
@@ -21,7 +24,7 @@ internal sealed class BufferKeepingStream(byte[] content) : MemoryStream
         await Reading();
 
         // WHY: The content is no part of the base stream, because a read of a pipe can end after the stream was closed.
-        var count = Math.Min(buffer.Length, content.Length - _position);
+        var count = Math.Min(Math.Min(buffer.Length, ChunkSize), content.Length - _position);
         if (count > 0)
         {
             content.AsSpan(_position, count).CopyTo(buffer.Span);

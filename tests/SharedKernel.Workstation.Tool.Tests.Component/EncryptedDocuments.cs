@@ -59,7 +59,7 @@ internal sealed class EncryptedDocuments
             SecretsConfigurationFile.RelativePath,
             $$"""{ "version": 1, "creationRules": [{ "pathRegex": "^hosts/", "recipients": ["{{TestRecipients.First}}", "{{TestRecipients.Second}}"], "minimumRecipients": 2 }] }""");
         Write(Hosts, SopsSamples.Json([TestRecipients.First, TestRecipients.Second]));
-        Write(Keys, SopsSamples.Json([TestRecipients.First, TestRecipients.Second], dataMembers: $",\"{KeysMember}\":\"{SopsSamples.Encrypted}\""));
+        Write(Keys, KeysFile([TestRecipients.First, TestRecipients.Second]));
     }
 
     /// <summary>Gets the program that decrypts.</summary>
@@ -93,6 +93,15 @@ internal sealed class EncryptedDocuments
 
     /// <summary>Encrypts a file to one recipient, which its rule does not allow.</summary>
     public void WriteForOtherRecipients(string path) => Write(path, SopsSamples.Json([TestRecipients.First]));
+
+    /// <summary>Encrypts <see cref="Keys"/> to the first recipient, and writes a rule that allows exactly the first recipient.</summary>
+    public void AllowOnlyFirstRecipient()
+    {
+        Write(Keys, KeysFile([TestRecipients.First]));
+        Write(
+            SecretsConfigurationFile.RelativePath,
+            $$"""{ "version": 1, "creationRules": [{ "pathRegex": "^hosts/", "recipients": ["{{TestRecipients.First}}"], "minimumRecipients": 1 }] }""");
+    }
 
     /// <summary>Moves the hosts of the decrypted text below the objects that a path with <c>.</c> between the names leads through.</summary>
     public void NestHosts(string path)
@@ -153,6 +162,8 @@ internal sealed class EncryptedDocuments
             _ = Directory.CreateDirectory(IdentityFile);
         }
     }
+
+    private static string KeysFile(string[] recipients) => SopsSamples.Json(recipients, dataMembers: $",\"{KeysMember}\":\"{SopsSamples.Encrypted}\"");
 
     private Result<SecretBytes> Decrypt(string file)
     {

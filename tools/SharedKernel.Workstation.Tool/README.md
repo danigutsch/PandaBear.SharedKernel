@@ -94,6 +94,7 @@ dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
 dotnet workstation authorized-keys apply --device example-desk
 dotnet workstation authorized-keys match --device example-desk --member sshKeys --identity /home/example/.config/age/work.txt
+dotnet workstation authorized-keys match --device example-desk --member sshKeys --identity /home/example/.config/age/work.txt --secrets-root ../secrets
 dotnet workstation ssh-listener plan
 dotnet workstation ssh-listener apply --allow-elevation
 dotnet workstation engine server plan
@@ -1057,13 +1058,17 @@ print-machine | dotnet workstation authorized-keys match --device example-desk -
   `.` in it is a part of the name.
 - The keys are compared as sets by their type and key material. The order, a repetition, and the comment do not count. A key of another type
   than ed25519 can be in the list and is always a difference.
-- It exits with 0 when the sets are equal, with 1 when they differ, also for an empty list, and with 2 when it cannot compare them.
+- It exits with 0 when the sets are equal, with 1 when they differ, also for an empty list, and with 2 when it cannot compare them. A command
+  line that does not parse and a canceled run exit with 1 too, so only 1 together with the line `the keys on standard input differ from
+  the declared keys` on standard output is the result of a comparison.
 - An entry with login options, such as `from=` or `command=`, is refused with 2, because the options change what the key may do. So is an entry
   that is no well-formed key on one line, without a space or a line end around it.
 - It also exits with 2 without the member, for text that is no JSON object, for a property that any object repeats, for more than 1 MiB, and for
-  a terminal, which it refuses before it decrypts. No message shows a key or anything else of the input, and the bytes of the input are
-  overwritten after use. The texts of the compared keys stay in memory until the process ends.
-- The encrypted files and `.config/sharedkernel-secrets.json` are below `--root`. In an elevated process it refuses to decrypt.
+  a terminal, which it refuses before it decrypts. No message shows a key or anything else of the input. The bytes of the input are
+  overwritten after use. After a timeout or a cancellation one more part of the input can arrive: it is overwritten as soon as its read
+  returns, but not when the process ends before that. The texts of the compared keys stay in memory until the process ends.
+- `--secrets-root` names the root of the encrypted files and of `.config/sharedkernel-secrets.json`, as for `converge`. Without it that is the root
+  of the repository. The configuration of this tool always comes from `--root`. In an elevated process it refuses to decrypt.
 
 `ssh-listener` installs the server settings and two systemd drop-ins, and then lets the socket `ssh.socket` listen. It needs the
 OpenSSH packages of Debian or Ubuntu, and it does not install them or open a firewall. Without an installed server it installs
@@ -1523,14 +1528,14 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | Code | Meaning |
 | --- | --- |
 | 0 | The host matches the declaration, `wsl health` found no problem, `private-files status` or `git-credentials status` found the delivery, or the command did its work. |
-| 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` or `git-credentials status` found no such delivery, or `wsl health` found a problem. |
+| 1 | `plan` found a difference or could not compare a document, a change failed, the host still differs after `apply`, `private-files status` or `git-credentials status` found no such delivery, `wsl health` found a problem, or `authorized-keys match` printed on standard output that the keys differ. |
 | 2 | The request was refused or the state cannot be known: a missing section, another operating system, missing elevation, a conflict, a document that is not valid or cannot be verified or decrypted, or credentials of `sudo` that may still be cached. |
 | 75 | Only `guest-vm token`: GitHub or the guest did not answer. A later run may pass. A connection that the host does not allow, a failure of TLS, and a refused host key exit with 2. |
 
 `guest-vm connect` exits with 0 when the connection ended, with 1 when the guest does not answer, and with 2 for an invalid target or a connection that the host does not allow. An apply of
 `guest-vm` exits with the code of the first step that did not succeed.
 
-A command line that does not parse exits with 1. `gh-bridge` exits with the code of the program that it becomes.
+A command line that does not parse exits with 1, and so does a canceled run. `gh-bridge` exits with the code of the program that it becomes.
 
 ## Package identity
 

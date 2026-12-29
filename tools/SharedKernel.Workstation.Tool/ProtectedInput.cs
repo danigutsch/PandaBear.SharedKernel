@@ -38,9 +38,9 @@ internal static class ProtectedInput
     {
         // WHY: One buffer that never grows or moves leaves no other copy of the input behind. Its last byte shows an input over the limit.
         var buffer = GC.AllocateUninitializedArray<byte>(MaxBytes + 1, pinned: true);
-        var read = Task.Run(
-            async () => await input.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false),
-            CancellationToken.None);
+        using CancellationTokenSource abandoned = new();
+        var token = abandoned.Token;
+        var read = Task.Run(async () => await Fill(input, buffer, token).ConfigureAwait(false), CancellationToken.None);
         try
         {
             // WHY: A read of a pipe can neither be canceled nor end while the other program keeps the pipe open. So the read gets a thread of
@@ -54,12 +54,26 @@ internal static class ProtectedInput
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(buffer);
+            await abandoned.CancelAsync().ConfigureAwait(false);
 
-            // WHY: A read that was left behind can still fill the buffer.
-            _ = read.IsCompleted
-                ? read
-                : read.ContinueWith(_ => CryptographicOperations.ZeroMemory(buffer), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            // WHY: A read that was left behind can still fill the buffer once more, before or after the line that clears it here. Attached in
+            // every case, the continuation clears it after that read, whenever it ends.
+            _ = read.ContinueWith(_ => CryptographicOperations.ZeroMemory(buffer), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            CryptographicOperations.ZeroMemory(buffer);
         }
+    }
+
+    /// <summary>Fills the buffer until the input ends or the buffer is full, and stops after the read during which it was abandoned.</summary>
+    private static async Task<int> Fill(Stream input, Memory<byte> buffer, CancellationToken abandoned)
+    {
+        var length = 0;
+        int count;
+        while (length < buffer.Length && (count = await input.ReadAsync(buffer[length..], abandoned).ConfigureAwait(false)) > 0)
+        {
+            abandoned.ThrowIfCancellationRequested();
+            length += count;
+        }
+
+        return length;
     }
 }
