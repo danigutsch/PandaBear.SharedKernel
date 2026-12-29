@@ -62,6 +62,18 @@ internal sealed class EncryptedDocuments
         Write(Keys, KeysFile([TestRecipients.First, TestRecipients.Second]));
     }
 
+    /// <summary>Configures private files from the vault item <c>files (desk)</c> and SSH hosts from an encrypted file.</summary>
+    public static EncryptedDocuments BesideVault(WorkstationHarness harness)
+    {
+        ArgumentNullException.ThrowIfNull(harness);
+        harness.Configure("""
+            "privateFiles": { "receipt": "receipt", "files": [{ "target": "new/token", "format": "raw", "member": "token" }] },
+            "sshClient": { "fragment": "example.conf", "knownHosts": "example_hosts" },
+            "documents": { "privateFiles": { "vaultItem": "files (desk)" }, "sshClient": { "file": "hosts/example.sops.json", "member": "sshHosts" } }
+            """);
+        return new EncryptedDocuments(harness);
+    }
+
     /// <summary>Gets the program that decrypts.</summary>
     public FakeSopsTool Sops { get; }
 

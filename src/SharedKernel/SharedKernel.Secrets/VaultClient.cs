@@ -1,9 +1,4 @@
-using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Secrets;
 
@@ -13,15 +8,21 @@ namespace SharedKernel.Secrets;
 /// </summary>
 /// <param name="configuration">The program.</param>
 /// <param name="home">The home directory of the account, which is not used on Windows.</param>
-/// <param name="isWindows">Whether this process runs on Windows, where the program is in a distribution.</param>
-/// <param name="run">Runs a program without a standard input, with a limit on its time and its output.</param>
-public sealed class VaultClient(
-    VaultConfiguration configuration, string? home, bool isWindows, Func<ProcessStartInfo, CancellationToken, Task<CapturedProcessOutput>> run)
+/// <param name="systemDirectory">The system directory of Windows, where the program is in a distribution, or <see langword="null"/> on another system.</param>
+/// <param name="runner">Runs a program, such as <see cref="SystemToolRunner"/>, which hands over no other variable and overwrites the output.</param>
+public sealed class VaultClient(VaultConfiguration configuration, string? home, string? systemDirectory, IToolRunner runner)
 {
     private const int MaxNameLength = 256;
     private const int CannotStart = 126;
     private const int NotFound = 127;
 
+    /// <summary>The variables of the caller that lead to the running agent of rbw: its directory, and on macOS the one for temporary files.</summary>
+    private static readonly string[] AgentVariables = ["XDG_RUNTIME_DIR", "TMPDIR"];
+
+    // WHY: The agent asks for a password on the display or terminal that these name, also when nobody expects a question.
+    private static readonly string[] WithoutPrompt = ["-u", "DISPLAY", "-u", "WAYLAND_DISPLAY", "-u", "DBUS_SESSION_BUS_ADDRESS", "-u", "RBW_TTY"];
+
+    private readonly bool _isWindows = systemDirectory is not null;
     private string? _program;
 
     /// <summary>Reports whether a value can be the name of an item: one line of text without quotes and backslashes.</summary>
@@ -50,7 +51,7 @@ public sealed class VaultClient(
         await RequireUnlocked(cancellationToken).ConfigureAwait(false);
 
         // WHY: rbw also reads a name as an address, as an id, or as a part of a longer name. Only the id reads the item that was counted here.
-        var names = await Vault(["list", "--fields", "id,name"], cancellationToken).ConfigureAwait(false);
+        using var names = await Vault(["list", "--fields", "id,name"], cancellationToken).ConfigureAwait(false);
         if (names.ExitCode != 0)
         {
             throw new InvalidOperationException("The vault program did not list the names of the items.");
@@ -58,7 +59,7 @@ public sealed class VaultClient(
 
         string[] ids =
         [
-            .. Encoding.UTF8.GetString(names.StandardOutput.Span).Split('\n')
+            .. names.StandardOutput.RevealUtf8().Split('\n')
                 .Select(static line => line.TrimEnd('\r').Split('\t', 2))
                 .Where(fields => fields.Length == 2 && fields[1] == name)
                 .Select(static fields => fields[0]),
@@ -74,28 +75,18 @@ public sealed class VaultClient(
             throw new InvalidOperationException("The vault program did not list the ids of the items.");
         }
 
-        var item = await Vault(["get", .. wholeItem ? (string[])["--raw"] : ["--field", "notes"], "--", ids[0]], cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return item.ExitCode == 0 && !item.StandardOutput.Span.Trim(" \t\r\n"u8).IsEmpty
-                ? SecretBytes.CopyOf(item.StandardOutput.Span)
-                : throw new InvalidOperationException($"The vault returned nothing for the item \"{name}\".");
-        }
-        finally
-        {
-            if (MemoryMarshal.TryGetArray(item.StandardOutput, out var output))
-            {
-                CryptographicOperations.ZeroMemory(output);
-            }
-        }
+        using var item = await Vault(["get", .. wholeItem ? (string[])["--raw"] : ["--field", "notes"], "--", ids[0]], cancellationToken).ConfigureAwait(false);
+        return item.ExitCode == 0 && !item.StandardOutput.AsSpan().Trim(" \t\r\n"u8).IsEmpty
+            ? SecretBytes.CopyOf(item.StandardOutput.AsSpan())
+            : throw new InvalidOperationException($"The vault returned nothing for the item \"{name}\".");
     }
 
     private async Task RequireUnlocked(CancellationToken cancellationToken)
     {
-        var state = await Vault(["unlocked"], cancellationToken).ConfigureAwait(false);
-        if (isWindows && state.ExitCode is CannotStart or NotFound)
+        using var state = await Vault(["unlocked"], cancellationToken).ConfigureAwait(false);
+        if (state.ExitCode is CannotStart or NotFound)
         {
-            throw new InvalidOperationException("The WSL distribution cannot start the declared vault program.");
+            throw new InvalidOperationException("The declared vault program cannot start.");
         }
 
         if (state.ExitCode != 0)
@@ -104,26 +95,28 @@ public sealed class VaultClient(
         }
     }
 
-    private async Task<CapturedProcessOutput> Vault(string[] arguments, CancellationToken cancellationToken)
+    private async Task<ToolResult> Vault(string[] arguments, CancellationToken cancellationToken)
     {
-        _program ??= isWindows ? await ProgramOfDistribution(cancellationToken).ConfigureAwait(false) : Program(home);
+        _program ??= _isWindows ? await ProgramOfDistribution(cancellationToken).ConfigureAwait(false) : Program(home);
 
         // WHY: rbw starts its agent through the search path, which can begin with directories that other programs fill.
         var path = $"{_program[..Math.Max(_program.LastIndexOf('/', StringComparison.Ordinal), 1)]}:/usr/local/bin:/usr/bin:/bin";
-        if (isWindows)
+        if (_isWindows)
         {
-            return await InDistribution(["/usr/bin/env", $"PATH={path}", _program, .. arguments], cancellationToken).ConfigureAwait(false);
+            return await InDistribution(["/usr/bin/env", .. WithoutPrompt, $"PATH={path}", _program, .. arguments], cancellationToken).ConfigureAwait(false);
         }
 
-        ProcessStartInfo startInfo = new(_program, arguments) { UseShellExecute = false };
-        startInfo.Environment["PATH"] = path;
-        return await Run(startInfo, cancellationToken).ConfigureAwait(false);
+        // WHY: Any other variable could move the configuration of the vault, name another agent, or lead to a hidden question for the password.
+        var environment = Variables(AgentVariables);
+        environment["HOME"] = home ?? string.Empty;
+        environment["PATH"] = path;
+        return await Run(new ToolRequest(_program, arguments, environment), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the path of the program for a home directory.</summary>
     private string Program(string? directory)
     {
-        if (!isWindows && configuration.Distribution is not null)
+        if (!_isWindows && configuration.Distribution is not null)
         {
             throw new InvalidOperationException($"{VaultConfiguration.RelativePath}: distribution applies only on Windows.");
         }
@@ -151,34 +144,39 @@ public sealed class VaultClient(
 
     private async Task<string> Query(string[] command, CancellationToken cancellationToken)
     {
-        var output = await InDistribution(command, cancellationToken).ConfigureAwait(false);
+        using var output = await InDistribution(command, cancellationToken).ConfigureAwait(false);
         return output.ExitCode == 0
-            ? Encoding.UTF8.GetString(output.StandardOutput.Span).TrimEnd('\r', '\n')
+            ? output.StandardOutput.RevealUtf8().TrimEnd('\r', '\n')
             : throw new InvalidOperationException("The WSL distribution of the vault cannot be used. Check its name and that it starts.");
     }
 
-    private async Task<CapturedProcessOutput> InDistribution(string[] command, CancellationToken cancellationToken)
+    private async Task<ToolResult> InDistribution(string[] command, CancellationToken cancellationToken)
     {
         var distribution = configuration.Distribution
             ?? throw new InvalidOperationException($"{VaultConfiguration.RelativePath}: Windows needs distribution, the WSL distribution that has the program.");
 
         // WHY: The path is that of Windows. A program of the same name that the PATH finds first would get to know the secrets.
-        ProcessStartInfo startInfo = new(Path.Join(Environment.SystemDirectory, "wsl.exe"), ["--distribution", distribution, "--exec", .. command]) { UseShellExecute = false };
-
-        // WHY: WSLENV names Windows variables that wsl.exe hands to the Linux program, which could move the configuration of the vault.
-        startInfo.Environment.Remove("WSLENV");
-        return await Run(startInfo, cancellationToken).ConfigureAwait(false);
+        // It does not get WSLENV, which names variables that wsl.exe hands to the Linux program.
+        ToolRequest request = new(
+            Path.Join(systemDirectory, "wsl.exe"), ["--distribution", distribution, "--exec", .. command], Variables("SystemRoot"));
+        return await Run(request, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<CapturedProcessOutput> Run(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    private async Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken)
     {
         try
         {
-            return await run(startInfo, cancellationToken).ConfigureAwait(false);
+            return await runner.Run(request, cancellationToken).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
             throw new InvalidOperationException("The vault program did not answer in time.");
         }
     }
+
+    /// <summary>Returns the variables of the caller that are set.</summary>
+    private static Dictionary<string, string> Variables(params string[] names) => names
+        .Select(static name => (Name: name, Value: Environment.GetEnvironmentVariable(name)))
+        .Where(static variable => variable.Value is not null)
+        .ToDictionary(static variable => variable.Name, static variable => variable.Value!, StringComparer.Ordinal);
 }

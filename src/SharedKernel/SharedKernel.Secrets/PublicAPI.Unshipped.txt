@@ -504,7 +504,7 @@ override SharedKernel.Secrets.VaultConfiguration.GetHashCode() -> int
 override SharedKernel.Secrets.VaultConfiguration.ToString() -> string!
 SharedKernel.Secrets.VaultClient
 SharedKernel.Secrets.VaultClient.ReadItem(string! name, bool wholeItem, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Secrets.SecretBytes!>!
-SharedKernel.Secrets.VaultClient.VaultClient(SharedKernel.Secrets.VaultConfiguration! configuration, string? home, bool isWindows, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!>! run) -> void
+SharedKernel.Secrets.VaultClient.VaultClient(SharedKernel.Secrets.VaultConfiguration! configuration, string? home, string? systemDirectory, SharedKernel.Secrets.IToolRunner! runner) -> void
 SharedKernel.Secrets.VaultConfiguration
 SharedKernel.Secrets.VaultConfiguration.<Clone>$() -> SharedKernel.Secrets.VaultConfiguration!
 SharedKernel.Secrets.VaultConfiguration.Deconstruct(out int Version, out string! Program, out string? Distribution) -> void

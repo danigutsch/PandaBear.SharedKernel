@@ -288,7 +288,7 @@ characters.
 - The file of `--identity` must be a regular file of your account that no other account can use, and not a link. On Windows the administrators
   and the system may have access.
 - `converge` blocks the four steps in an elevated process and starts neither `sops` nor the program of the vault there. Run it without administrator rights.
-- `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device.
+- `authorizedKeys` needs `--device`, also for a plan. An apply refuses the document of another device, and so does a plan that reads it from the vault.
 - `member` has 1 to 8 names with `.` between them, and an empty name is refused. A `.` always separates two names, so a member whose own name
   has a `.` cannot be selected, also at the top level: rename it, or put it into its own file. A path that leads to nothing stops the apply with
   a message that has the declared path and nothing of the document.
@@ -667,10 +667,16 @@ distribution, who must not be root:
   `vault`.
 - A locked vault, or one whose agent does not run, stops `converge` before the first step with [exit code](#exit-codes) 3 and changes nothing. The tool never
   unlocks the vault. Run `rbw unlock` and start the command again.
+- A document that is not valid, lacks a declared value, or is for another device stops a plan too, with exit code 2.
+- `private-files status` and `git-credentials status` cannot tell that an item changed, because every delivery is recorded as `vault`. Use `converge plan`.
 - The tool asks `unlocked` before it reads each item, because the other commands of the program ask for the password of a locked vault. When the vault locks itself
-  between that question and the read, the program can still ask. It gets no standard input and ends after a minute.
+  between that question and the read, the program can still try to ask. It gets no standard input, display, or terminal to ask on, and ends after a minute.
 - The program gets to know every secret, so its configuration must fulfil the rule about owners and permissions of the encrypted files. The program starts by
-  its path, with a search path of its own directory, `/usr/local/bin`, `/usr/bin`, and `/bin`, where it must find its agent.
+  its path, with a search path of its own directory, `/usr/local/bin`, `/usr/bin`, and `/bin`, where it must find its agent. On Linux and macOS it gets only `HOME`,
+  `XDG_RUNTIME_DIR`, and `TMPDIR` besides that, so `RBW_PROFILE` and `XDG_CONFIG_HOME` have no effect. Nothing checks who can change the program file itself:
+  keep it where no other account can write.
+- An apply runs `sudo -k` before the program starts. A plan and `authorized-keys match` do not, so run `sudo -k` yourself first when a program of your account must not find
+  cached credentials of `sudo`.
 - `--identity`, `--secrets-root`, and `.config/sharedkernel-secrets.json` are not needed when no section names an encrypted file.
 - The value goes through a pipe, never into an argument, an environment variable, or a file of its own.
 

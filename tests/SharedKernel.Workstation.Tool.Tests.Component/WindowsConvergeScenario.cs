@@ -2,6 +2,9 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using SharedKernel.Packages;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Tests.Unit;
+using SharedKernel.Workstation.Tests.Unit;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
 
@@ -35,6 +38,18 @@ internal sealed class WindowsConvergeScenario : IDisposable
 
     /// <summary>Runs <c>converge plan</c> or <c>converge apply</c>, the latter with the identity file.</summary>
     public async Task<CommandRun> Run(string mode) => await Harness.Run(["converge", mode, .. mode == "apply" ? Documents.Identity : []]);
+
+    /// <summary>Declares only the identity of Git, from the item of a vault in a distribution.</summary>
+    public void UseVault(string note)
+    {
+        Harness.Configure("""
+            "privateFiles": { "receipt": "new/receipt", "files": [{ "target": "new/git/identity", "format": "git-identity", "member": "git", "signingKeys": ["~/.ssh/example.pub"] }] },
+            "documents": { "privateFiles": { "vaultItem": "files" } }
+            """);
+        Harness.Write(VaultConfiguration.RelativePath, """{ "version": 1, "program": "~/.cargo/bin/rbw", "distribution": "Example" }""");
+        Harness.Write(".ssh/example.pub", $"ssh-ed25519 {SshKeys.Ed25519(1)} example\n");
+        Harness.Vault = new FakeVault { Items = { ("files", note) } };
+    }
 
     /// <summary>Adds an entry to the access control list of a file.</summary>
     public void AddToFile(string path, WellKnownSidType account, FileSystemRights rights, AccessControlType type)

@@ -17,7 +17,7 @@ public sealed class VaultClientTests
         // Assert
         note.RevealUtf8().ShouldBe(Note + "\n");
         _vault.Commands.ShouldBe(["unlocked", "list --fields id,name", $"get --field notes -- {FakeVault.Id(0)}"]);
-        _vault.Returned.ShouldHaveSingleItem().ShouldAllSatisfy(static value => value.ShouldBe((byte)0));
+        _vault.Returned.ShouldHaveSingleItem().IsDisposed.ShouldBeTrue();
     }
 
     [Fact]
@@ -31,21 +31,28 @@ public sealed class VaultClientTests
         _vault.Commands[^1].ShouldBe($"get --raw -- {FakeVault.Id(0)}");
     }
 
-    [Fact]
-    public async Task The_program_starts_by_its_path_and_finds_its_agent_beside_it()
+    [LinuxFact]
+    public async Task The_program_starts_by_its_path_and_gets_only_the_variables_that_lead_to_its_agent()
     {
+        // Arrange
+        using EnvironmentVariableScope runtime = new("XDG_RUNTIME_DIR", "/run/user/1000");
+        using EnvironmentVariableScope temporary = new("TMPDIR", null);
+        using EnvironmentVariableScope agent = new("RBW_AGENT", "/tmp/agent");
+        using EnvironmentVariableScope display = new("DISPLAY", ":0");
+
         // Act
         using var note = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Assert
         _vault.Runs.ShouldAllSatisfy(static run =>
         {
-            run.FileName.ShouldBe(FakeVault.Program);
-            run.Environment["PATH"].ShouldBe("/home/example/.cargo/bin:/usr/local/bin:/usr/bin:/bin");
+            run.Executable.ShouldBe(FakeVault.Program);
+            run.Environment.OrderBy(static variable => variable.Key, StringComparer.Ordinal).Select(static variable => $"{variable.Key}={variable.Value}").ShouldBe(
+                ["HOME=/home/example", "PATH=/home/example/.cargo/bin:/usr/local/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR=/run/user/1000"]);
         });
     }
 
-    [Theory]
+    [LinuxTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task A_locked_vault_is_told_apart_and_gets_no_other_command(bool isWindows)
@@ -101,7 +108,7 @@ public sealed class VaultClientTests
     public async Task A_command_that_fails_is_refused_without_its_output(string command, string message)
     {
         // Arrange
-        _vault.Answers[command] = FakeVault.Answer(1, $"{Item}\n{Note}");
+        _vault.Answers[command] = (1, $"{Item}\n{Note}");
         Func<Task> read = async () => _ = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
@@ -155,8 +162,8 @@ public sealed class VaultClientTests
         using var note = await _vault.Client(isWindows: true).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Assert
-        string[] program = ["/usr/bin/env", "PATH=/home/example/.cargo/bin:/usr/local/bin:/usr/bin:/bin", FakeVault.Program];
-        _vault.Runs.Select(static run => run.ArgumentList.Skip(3)).ShouldBe(
+        string[] program = ["/usr/bin/env", "-u", "DISPLAY", "-u", "WAYLAND_DISPLAY", "-u", "DBUS_SESSION_BUS_ADDRESS", "-u", "RBW_TTY", "PATH=/home/example/.cargo/bin:/usr/local/bin:/usr/bin:/bin", FakeVault.Program];
+        _vault.Runs.Select(static run => run.Arguments.Skip(3)).ShouldBe(
         [
             ["/usr/bin/id", "-u"],
             ["/usr/bin/printenv", "HOME"],
@@ -166,8 +173,8 @@ public sealed class VaultClientTests
         ]);
         _vault.Runs.ShouldAllSatisfy(static run =>
         {
-            run.FileName.ShouldBe(Path.Join(Environment.SystemDirectory, "wsl.exe"));
-            run.ArgumentList.Take(3).ShouldBe(["--distribution", "Example", "--exec"]);
+            run.Executable.ShouldBe(Path.Join(FakeVault.SystemDirectory, "wsl.exe"));
+            run.Arguments.Take(3).ShouldBe(["--distribution", "Example", "--exec"]);
             run.Environment.ContainsKey("WSLENV").ShouldBeFalse();
         });
     }
@@ -177,11 +184,11 @@ public sealed class VaultClientTests
     [InlineData("/usr/bin/id -u", 0, "0", "must be an account other than root")]
     [InlineData("/usr/bin/printenv HOME", 0, "/", "is not a usable path")]
     [InlineData("/usr/bin/printenv HOME", 0, "/home/a:/tmp", "is not a usable path")]
-    [InlineData("unlocked", 127, "", "The WSL distribution cannot start the declared vault program.")]
+    [InlineData("unlocked", 127, "", "The declared vault program cannot start.")]
     public async Task A_distribution_that_cannot_serve_the_vault_is_refused(string command, int exitCode, string text, string message)
     {
         // Arrange
-        _vault.Answers[command] = FakeVault.Answer(exitCode, text);
+        _vault.Answers[command] = (exitCode, text);
         Func<Task> read = async () => _ = await _vault.Client(isWindows: true).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
@@ -198,7 +205,7 @@ public sealed class VaultClientTests
     public async Task A_distribution_is_needed_on_one_system_only(bool isWindows, string? distribution, string message)
     {
         // Arrange
-        VaultClient client = new(new VaultConfiguration(1, "~/.cargo/bin/rbw", distribution), "/home/example", isWindows, _vault.Run);
+        VaultClient client = new(new VaultConfiguration(1, "~/.cargo/bin/rbw", distribution), "/home/example", isWindows ? FakeVault.SystemDirectory : null, _vault);
         Func<Task> read = async () => _ = await client.ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act

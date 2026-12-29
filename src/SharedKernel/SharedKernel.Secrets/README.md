@@ -205,12 +205,12 @@ name. A locked vault is a `VaultLockedException`, and the client never unlocks i
 
 ```csharp
 var configuration = await VaultConfiguration.ReadTrusted("/repo", ct);
-var vault = new VaultClient(configuration, home, OperatingSystem.IsWindows(), async (start, token) =>
-    await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(start, default, 1024 * 1024, 64 * 1024, token));
+var vault = new VaultClient(
+    configuration, home, OperatingSystem.IsWindows() ? Environment.SystemDirectory : null, new SystemToolRunner(TimeSpan.FromMinutes(1)));
 using var note = await vault.ReadItem("example item", wholeItem: false, ct);
 ```
 
-The caller runs the programs, so it sets the limits and must give them no standard input. The program is asked `unlocked` before each item, because its
+The program gets no standard input, and of the variables of the caller only the ones that lead to its running agent. It is asked `unlocked` before each item, because its
 other commands ask for the password of a locked vault.
 
 ## What .NET cannot guarantee

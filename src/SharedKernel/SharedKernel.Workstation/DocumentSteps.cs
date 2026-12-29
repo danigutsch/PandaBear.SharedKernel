@@ -195,7 +195,10 @@ internal sealed class DocumentSteps : IDisposable
         }
 
         _credentialDocument = Parsed(section, document, PrivateDocument.Parse);
-        GitCredentialsStep step = new(configuration.GitCredentials!, _credentialDocument, home, revision);
+        GitCredentialsStep step = new(configuration.GitCredentials!, _credentialDocument, home, revision)
+        {
+            ExpectedHelpers = apply ? [] : [.. (configuration.HomeFiles?.Git?.Credentials ?? []).Select(static credential => credential.Address)],
+        };
         Require(section, step.RequireValues);
         GitCredentials = step;
     }

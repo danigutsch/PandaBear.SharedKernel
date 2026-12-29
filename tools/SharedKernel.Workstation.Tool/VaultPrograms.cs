@@ -19,5 +19,5 @@ internal static class VaultPrograms
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The configuration is missing, not valid, or one that another account can change.</exception>
     public static async Task<VaultClient> Open(string root, ToolHost host, CancellationToken cancellationToken) => new(
-        await VaultConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false), host.Workstation.Home, host.Workstation.IsWindows, host.RunVault);
+        await VaultConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false), host.Workstation.Home, host.Workstation.IsWindows ? Environment.SystemDirectory : null, host.VaultRunner);
 }
