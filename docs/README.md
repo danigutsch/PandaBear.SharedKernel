@@ -55,3 +55,4 @@ An architecture decision record names a choice between real alternatives, the al
 - [Document workflow lifecycle](adr/20261212-document-workflow-lifecycle.md)
 - [Repository split by logic and usage](adr/20261227-repository-split.md)
 - [Forge model: neutral contracts and no default forge](adr/20261227-forge-model.md)
+- [Ownership of baseline files that cannot carry the marker line](adr/20261229-baseline-file-ownership.md) (proposed)
