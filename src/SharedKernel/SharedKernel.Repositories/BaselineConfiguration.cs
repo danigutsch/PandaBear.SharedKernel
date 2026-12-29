@@ -176,6 +176,11 @@ internal sealed record BaselineConfiguration(
             return path + $".path must name a file called {required} for the profile {file.Profile}, because MSBuild finds only that name.";
         }
 
+        if (BaselineTestProfiles.FindPathError(file.Profile, file.Path) is { } pathError)
+        {
+            return path + ".path " + pathError;
+        }
+
         return FindSourceError(file.Profile, file.Source, file.Path, path);
     }
 

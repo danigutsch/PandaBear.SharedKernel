@@ -681,6 +681,33 @@ folder `msbuild` beside it, in the order of the file names:
 - `baseline verify` reports what lies in that folder without being imported: a file with another extension and a
   directory. When only one of the two entry files is managed, the files for the other one are reported too.
 
+The profiles `test-props` and `test-config` give every test project the same runner and coverage filters. They work
+together with the entry file:
+
+```json
+"files": [
+  { "path": "tests/Directory.Build.props", "profile": "msbuild-entry-props" },
+  { "path": "tests/msbuild/10-tests.props", "profile": "test-props" },
+  { "path": "tests/testconfig.json", "profile": "test-config" }
+]
+```
+
+- `test-props` selects the Microsoft.Testing.Platform runner of xUnit.net and links the `testconfig.json` beside the
+  entry file into every test project. The entry must name a `.props` file directly in a folder `msbuild`. A build fails
+  when that `testconfig.json` is missing.
+- `test-config` holds the `Coverlet` section with a Cobertura report and without test assemblies, migrations and generated
+  code. It names no application: without an `include` filter Coverlet covers every assembly whose sources it finds, so
+  the assemblies of packages stay out. The entry must name a file called `testconfig.json`.
+- A repository's own settings go into a file such as `tests/msbuild/50-tests.props`: the package references of its test
+  projects with their versions, `OutputType`, or another file to link, such as `xunit.runner.json`.
+- Microsoft.Testing.Platform reads one configuration file, so a coverage filter of a repository is an argument in that
+  file: `<TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --coverlet-include "[Example.*]*"</TestingPlatformCommandLineArguments>`.
+  An argument replaces the value of `testconfig.json`, so `--coverlet-exclude` repeats the shared filters it keeps. A
+  test application without `coverlet.MTP` rejects these arguments. `dotnet test` and `dotnet run` pass them; a test
+  application that is started directly does not get them.
+- Do not set a filter with a `TestingPlatformCommandLineOptionDefault` item, and do not put a second `testconfig.json`
+  into a test project: either one makes the build write `<name>.testconfig.json`, which is read instead of the shared file.
+
 `gitConfig` is an array of `{key, value, overwriteExisting}` repository-local Git settings, set with
 `git config --local` and never by editing `.git/config`. Only these keys are accepted: `init.defaultBranch`,
 `pull.ff`, `pull.rebase`, `push.autoSetupRemote`, `push.default`, `fetch.prune`, `rebase.autoStash`,
