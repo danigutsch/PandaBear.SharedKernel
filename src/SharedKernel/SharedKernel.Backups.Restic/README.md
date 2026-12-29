@@ -38,6 +38,10 @@ foreach (var finding in await verifier.CheckSources(cancellationToken))
 }
 ```
 
+`ProveSource` and `ProveMachine` restore the declared files into a new private directory and remove it. With a `RestoreOutput` the files stay in a target or in the temporary
+directory, and `OnKept` gets its path before the restore starts. A directory that is kept holds restored secrets, and the caller deletes it. `BackupHost.TemporaryDirectory`
+is the directory for temporary files, that of the process by default.
+
 An expected failure of one source or machine becomes a `Refused` finding, so it does not hide the others. No finding and no exception message
 holds a password, the content of a file, or the output of restic or the vault.
 

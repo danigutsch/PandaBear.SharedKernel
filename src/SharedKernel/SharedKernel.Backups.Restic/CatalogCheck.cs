@@ -131,7 +131,7 @@ internal sealed class CatalogCheck(string root, BackupCatalogDocument catalog, B
         var sources = configuration.Sources.Select(static source => (source.Name, Root: BackupRules.ResolveHome(source.Root, source.Home!), Platform: BackupPlatform.Linux, Proofs: source.Proofs ?? []));
         var machines = (configuration.Fleet?.Proofs ?? []).Select(static machine => (Name: machine.Machine, machine.Root, Platform: BackupPlatform.Of(machine.Root), machine.Proofs));
         return sources.Concat(machines)
-            .SelectMany(static owner => owner.Proofs, static (owner, proof) => (owner.Name, owner.Root, owner.Platform, proof.Path))
+            .SelectMany(static owner => owner.Proofs.SelectMany(static proof => proof.Files), static (owner, path) => (owner.Name, owner.Root, owner.Platform, Path: path))
             .Where(proof => !IsBackedUp(proof.Platform, new BackupPath(proof.Platform, $"{proof.Root.TrimEnd('/', '\\')}/{proof.Path}")))
             .Select(static proof => Failed(proof.Name, $"The proof {proof.Path} is in no backup entry of the platform {proof.Platform}."));
     }

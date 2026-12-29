@@ -69,7 +69,7 @@ internal static class BackupsCommandLine
 
                 var directory = root.GetExistingDirectory(parseResult);
                 var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
-                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks), request, cancellationToken).ConfigureAwait(false);
+                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks), request, output, cancellationToken).ConfigureAwait(false);
                 return await Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
@@ -95,12 +95,20 @@ internal static class BackupsCommandLine
     }
 
     [SupportedOSPlatform("linux")]
-    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, CancellationToken cancellationToken) => request switch
+    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, TextWriter output, CancellationToken cancellationToken) => request switch
     {
         { Name: null, IsFleet: true } => await verifier.CheckFleet(cancellationToken).ConfigureAwait(false),
         { Name: null } => await verifier.CheckSources(cancellationToken).ConfigureAwait(false),
-        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, cancellationToken).ConfigureAwait(false),
-        _ => await verifier.ProveSource(request.Name, request.Snapshot, cancellationToken).ConfigureAwait(false),
+        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
+        _ => await verifier.ProveSource(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
+    };
+
+    private static RestoreOutput Output(CheckRequest request, TextWriter output) => new()
+    {
+        Target = request.Target,
+        KeepsTemporaryFiles = request.KeepsFiles,
+        OnKept = async directory => await WriteLines(
+            output, $"{"kept",-7}  {directory}  The directory holds restored files, also secrets. Delete it when you are done.").ConfigureAwait(false),
     };
 
     private static string Label(BackupVerdict verdict) => verdict switch

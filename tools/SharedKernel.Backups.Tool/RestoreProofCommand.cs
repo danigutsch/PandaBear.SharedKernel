@@ -15,15 +15,21 @@ internal static class RestoreProofCommand
         Argument<string> name = new("name") { Description = "The declared source, or with --fleet the machine of the inventory." };
         Option<bool> fleet = new("--fleet") { Description = "Restore from the backup of a machine of the encrypted inventory." };
         Option<string?> snapshot = new("--snapshot") { Description = "The full ID of the snapshot to restore. Defaults to the latest." };
-        Command command = new("restore-proof", "Restore the declared files of a snapshot into a new private directory, compare them, and remove the directory.")
+        Option<string?> target = new("--target")
         {
-            name, root, fleet, snapshot,
+            Description = "The absolute path of a new or empty private directory that keeps the restored files, also secrets, until you delete it.",
+        };
+        Option<bool> keep = new("--keep") { Description = "Keep the temporary directory with the restored files, also secrets, until you delete it. Not with --target." };
+        Command command = new("restore-proof", "Restore the declared files of a snapshot into a private directory, compare them, and remove the directory unless it is to be kept.")
+        {
+            name, root, fleet, snapshot, target, keep,
         };
         command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Check(
             parseResult,
             root,
             host,
-            new CheckRequest(parseResult.GetValue(fleet), parseResult.GetRequiredValue(name), parseResult.GetValue(snapshot)),
+            new CheckRequest(
+                parseResult.GetValue(fleet), parseResult.GetRequiredValue(name), parseResult.GetValue(snapshot), parseResult.GetValue(target), parseResult.GetValue(keep)),
             cancellationToken).ConfigureAwait(false));
         return command;
     }

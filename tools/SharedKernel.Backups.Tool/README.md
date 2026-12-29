@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Checks the [restic](https://restic.net/) backups that a repository declares in `.config/sharedkernel-backups.json`. `status` reports whether the
-latest snapshots are recent enough, `restore-proof` restores declared files and compares them, `catalog` checks that a list of what a new machine needs
+latest snapshots are recent enough, `restore-proof` restores declared files and checks them, `catalog` checks that a list of what a new machine needs
 agrees with the backups, and `task` installs a scheduled backup on Windows.
 
 ## Prerequisites
@@ -13,6 +13,7 @@ agrees with the backups, and `task` installs a scheduled backup on Windows.
 | Command | Needs |
 | --- | --- |
 | `status`, `restore-proof` | Linux and a restic program with the declared SHA-256 |
+| a proof with a `reader` | also the program of the [reader](#application-readers) |
 | the same with `--fleet` | also `sops`, an age identity file, and an unlocked vault program |
 | `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
 | `task plan` | Windows x64 with Windows PowerShell |
@@ -34,6 +35,8 @@ dotnet backups status
 dotnet backups status --fleet
 dotnet backups restore-proof home
 dotnet backups restore-proof home --snapshot 0000000000000000000000000000000000000000000000000000000000000000
+dotnet backups restore-proof home --target /srv/restored
+dotnet backups restore-proof home --keep
 dotnet backups restore-proof desktop --fleet --root ../machine-config
 dotnet backups catalog check
 dotnet backups catalog show linux Notes
@@ -43,6 +46,20 @@ dotnet backups --help
 ```
 
 Each line of the output has a verdict, a name, and an explanation. `catalog show` instead prints one `property: value` line for each property of the entry.
+
+`restore-proof` removes the restored files, unless one of these options keeps them. It then prints a line with the verdict `kept` and the path of the directory
+before the restore starts, and the directory stays also when the restore or a check fails:
+
+| Option | Keeps the files in |
+| --- | --- |
+| `--target DIR` | `DIR`, an absolute path. It is created with mode 0700, or it is an empty directory of the account with that mode and not a link. The directory above it must exist. |
+| `--keep` | The directory for temporary files that is removed otherwise. It is refused together with `--target`, which always keeps the files. |
+
+A directory that keeps files must be outside the home directory, the repository, and the `root` of every entry of `sources`, also when it is reached through a link, because the next
+backup would contain it otherwise. A target must not be a `root` that does not exist yet either. No other account may be able to replace the directory. Only the roots in `sources` are
+compared: the declared root of a machine of the fleet is not, even when that machine is the current one. A root that is a link to `/` is not compared either, because no directory is outside
+of it. The next backup of a root that is not compared can contain the directory, unless an exclude leaves it out or you delete it first.
+**It holds the restored files in plain text, also passwords and private keys. Delete it when you are done; the tool never does.**
 
 | Exit code | Meaning |
 | --- | --- |
@@ -75,8 +92,17 @@ the section that it needs is missing.
       "proofs": [
         { "path": "notes/kept.txt" },
         { "path": "notes/fixed.txt", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" },
-        { "path": "notes/index.json", "content": "json" },
-        { "path": "notes/template.txt", "equalsFile": "config/template.txt" }
+        { "path": "notes/index.json", "content": "json", "member": "*" },
+        { "path": "notes/logins.yaml", "content": "yaml", "member": "logins/*/url", "memberOrigin": "https://git.example.invalid" },
+        { "path": "notes/sync/cert.pem", "syncthingDevice": "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", "syncthingKey": "notes/sync/key.pem" },
+        {
+          "path": "notes/sync/config.xml",
+          "content": "xml",
+          "member": "configuration/device/@id",
+          "memberEquals": "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA"
+        },
+        { "path": "notes/template.txt", "equalsFile": "config/template.txt", "equalsFileRequired": false },
+        { "path": "notes/NuGet.Config", "reader": "nuget-sources" }
       ]
     }
   ],
@@ -117,16 +143,61 @@ the section that it needs is missing.
 | `proofs[].path` | A file below the root that must be in the snapshot. |
 | `proofs[].sha256` | The digest that the restored file must have. |
 | `proofs[].syncthingDevice` | Instead of a digest: the Syncthing device ID that the restored certificate must have. |
-| `proofs[].content` | Instead of a digest: the format whose syntax the restored file must have, `json`, `jsonc` (comments and trailing commas are allowed), or `xml`. The file has at most 16 MiB. JSON is UTF-8 and at most 64 levels deep. XML is at most 256 levels deep and has no document type definition. |
-| `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. |
+| `proofs[].syncthingKey` | Only with `syncthingDevice`: another file below the root, which is restored too. It must be the private key of the certificate, not a link, have mode 0400 or 0600 and at most 64 KiB. |
+| `proofs[].content` | Instead of a digest: the format whose syntax the restored file must have, `json`, `jsonc` (comments and trailing commas are allowed), `xml`, or `yaml`. The file has at most 16 MiB. JSON is UTF-8 and at most 64 levels deep. XML is at most 256 levels deep and has no document type definition. See [YAML](#yaml) for its limits. |
+| `proofs[].member` | Only with `content`: a [member](#members) that must have a value. |
+| `proofs[].memberOrigin` | Only with `member`: an HTTPS origin such as `https://git.example.invalid`. One text at the member must be an address with this origin and nothing else but a `/` at the end. |
+| `proofs[].memberEquals` | Only with `member`, and not with `memberOrigin`: a line of at most 1024 characters that one text at the member must equal exactly. It stands in the configuration in plain text, so never use a secret. |
+| `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. An empty one is refused with exit code 2. |
+| `proofs[].equalsFileRequired` | Only with `equalsFile`: `false` reports a difference and lets the proof pass. `true` without a value. |
+| `proofs[].reader` | Instead of a digest: the [application](#application-readers) that must read a copy of the restored file. |
 | `fleet.inventory` | The encrypted inventory, see below. |
 | `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
 
-A proof has at most one of `sha256`, `syncthingDevice`, `content`, and `equalsFile`. Without one, the restored file must only not be empty. The
+A proof has at most one of `sha256`, `syncthingDevice`, `content`, `equalsFile`, and `reader`. Without one, the restored file must only not be empty. The
 output names the kind of failure and never the content.
+
+A private key is checked in the process, which needs an ECDSA or RSA key. Syncthing can use Ed25519 too, which .NET does not support: such a proof is
+refused with exit code 2, because the key is then neither right nor wrong. Without `syncthingKey`, only the certificate is checked, whatever its key is.
+
+### Members
+
+`member` has up to 16 segments that are separated by `/`, from the root of the file. `*` is any member of an object or any element of an array; another segment
+is the exact name of a member and never the number of an element. A name with a `/` cannot be written. The proof passes when at least one match has a value: a text that is
+not blank, a number, `true`, `false`, or an object or array that is not empty.
+
+In XML the first segment is the root element, names are compared without their namespace, and the last segment can be an attribute. An element has a value when it has
+an attribute, a child element, or a text that is not blank.
+
+| `member` | Passes when |
+| --- | --- |
+| `*` | a JSON or YAML file has a member with a value |
+| `configuration/device/@id` | the configuration of Syncthing has a device with an ID. With `memberEquals`, as in the example, that device is in it. |
+| `logins/*/url` | a login of a list has an address |
+
+### YAML
+
+The file must be UTF-8 and one document whose root is a mapping, at most 1 MiB and 64 levels deep. An alias and a repeated name are not accepted. The check uses the
+[reader](../../src/SharedKernel/SharedKernel.ConfigurationFiles/README.md#site-yaml) of the configuration files, which supports a subset of YAML and does not tell what it does not support from
+what is wrong. `not valid YAML of the supported subset` can therefore also be reported for a valid file. A file that is too large, has an alias, or has another root has a message of its own.
+
+### Application readers
+
+| `reader` | Program | Passes when the program |
+| --- | --- | --- |
+| `nuget-sources` | `dotnet` with an SDK | lists a package source of the `NuGet.Config` |
+| `zoxide` | `zoxide` | lists a directory of the `db.zo` |
+| `flatpak-override` | `flatpak` | prints the name of a known permission. The last segment of `path` must be the application ID, such as `org.example.App`, of at most 217 characters. |
+
+Settings choose only one of these names, never a program or an argument. The program gets a copy of the file in a new private home directory, a cleared environment, and at most one minute.
+Flatpak prints the file without checking the permissions in it, so this proof does not show that their values are valid.
+
+The program is taken from `/usr/bin`, never from `PATH`. `dotnet` is first taken from the host that runs the tool, and `zoxide` that is not in `/usr/bin` from `.cargo/bin` or `.local/bin`
+of the home directory. Every directory above it and the file itself must be such that only root and the account can change
+them. A program that is missing, does not start, or does not end in time is refused with exit code 2. A file that the program does not read fails.
 
 ### Catalog
 
@@ -169,7 +240,7 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 - An `excluded` entry has no `recovery`, or no exclude matches it. When backups read the path, an exclude of each of them must match.
 - A `declared` entry has no `declaration`, or that file does not exist or is reached through a link.
 - `exclusions` lacks a pattern of a backup of the platform, or has one that no backup has. The text must be the same.
-- A path of `proofs`, also of `fleet.proofs`, is not in a `backup` entry of its platform.
+- A path or a `syncthingKey` of `proofs`, also of `fleet.proofs`, is not in a `backup` entry of its platform.
 - Two entries have different sources for the same path, or a `backup` entry is below an `excluded` one. An `excluded` or `declared` entry can be below a `backup`
   one.
 
@@ -289,7 +360,8 @@ restic reports a failed snapshot of the volume only that way.
 - `status` and `restore-proof` pass `--no-lock` and `--no-cache` and write nothing to a repository.
 - On Linux the private copy of restic is written only below a `TMPDIR` in which no other account can replace files.
 - `restore-proof` restores into a new directory that only the account can read, below `TMPDIR`, and removes it also after a failure or a
-  cancellation. It refuses a `TMPDIR` below the home directory or one in which another account can replace files.
+  cancellation, unless [an option keeps it](#usage). It refuses a `TMPDIR` below the home directory or one in which another account can replace files.
+- The bytes of a private key are cleared in memory after its check.
 
 ## Limits
 
