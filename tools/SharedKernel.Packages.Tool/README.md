@@ -281,6 +281,8 @@ its condition holds.
 - `apply --execute` runs `beforePackages` after everything elevated and after the mise tools, before the packages of the account. It runs
   `afterPackages` at the end. The check runs again directly before `run`, which is skipped when the condition holds by then, and again after it.
   The step fails when the condition still does not hold.
+- A `beforePackages` command that installs Homebrew makes its prefix known only to the later phases. Declare a command that uses a program of that
+  prefix as `afterPackages`: in `beforePackages` it can be refused until the next run.
 - A failed command does not stop the later steps and packages.
 - `--manager` leaves setup commands out, like the mise tools and the PowerShell modules.
 

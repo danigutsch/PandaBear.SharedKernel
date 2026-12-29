@@ -211,6 +211,7 @@ counts.
   `.config/sharedkernel-packages.json`, as your account. An apply runs them too, and the `run` program of an entry that is needed. The
   [packages tool README](../SharedKernel.Packages.Tool/README.md#setup-commands) describes when that is, and who may be able to change these programs.
 - `converge` does not list available Homebrew upgrades, also with `brew.reportOutdated`: run `dotnet syspackages plan` for them.
+  With a `serviceOwner` that is another account, only `dotnet syspackages apply --execute` lists them.
 - `--allow-elevation` allows `sudo` for the steps that run as root, and lets `packages` install apt sources, apt keys, and packages of apt, flatpak,
   snap, and Nix as root. Without it a plan reads as your account, `ufw` is blocked, and an apply
   blocks each of these steps and still runs the others.
