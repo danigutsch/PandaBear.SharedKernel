@@ -224,6 +224,21 @@ public sealed class WorkflowContractTests
     }
 
     [Fact]
+    public void Every_build_checks_the_target_framework_policy()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+
+        // Act
+        var script = File.ReadAllText(Path.Combine(root, ".github", "ci", "post-build.sh"));
+
+        // Assert
+        script.ShouldContain(
+            "\ndotnet run --project tools/SharedKernel.RepoConfig.Tool -c Release --no-build --no-restore -- verify-target-frameworks\n",
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_job_of_its_own_enforces_the_production_metrics_policy_on_a_build_without_analyzers()
     {
         // Arrange
