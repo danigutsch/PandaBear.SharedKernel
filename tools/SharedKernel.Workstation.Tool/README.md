@@ -23,6 +23,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `units` | Linux with `/usr/bin/systemctl` and a running user manager |
 | `power` | Windows; `apply` needs an elevated terminal |
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
+| `loopback-order` | Windows; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
@@ -76,6 +77,8 @@ dotnet workstation power plan
 dotnet workstation power apply
 dotnet workstation hyperv-firewall plan --distribution Example
 dotnet workstation hyperv-firewall apply --distribution Example
+dotnet workstation loopback-order plan
+dotnet workstation loopback-order apply
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation lan-route plan
@@ -201,6 +204,7 @@ root declare, in this order:
 | 24 | `engine-client` | `engine.client` | `engine-pipe` | Every system |
 | 25 | `power` | `acPower` | | Windows, elevated |
 | 26 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+| 27 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -228,7 +232,7 @@ counts.
   `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
   An apply can therefore ask for the password again when it reads `ufw` the second time.
 - `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
-- Windows needs an elevated terminal for changes of `power` and `hyperv-firewall`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
+- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, and `loopback-order`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
   refuse one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
@@ -368,6 +372,9 @@ error. Every section is optional, and a command fails when its section is missin
       }
     ],
     "localAddressCommand": ["C:\\Program Files\\Example\\overlay.exe", "addresses"]
+  },
+  "loopbackOrder": {
+    "preferIpv4": true
   },
   "ufw": {
     "rules": [
@@ -567,6 +574,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `hyperVFirewall.remoteAddresses` | The ranges of the peers, in CIDR notation. |
 | `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
 | `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
+| `loopbackOrder.preferIpv4` | `true` makes Windows prefer 127.0.0.1 to ::1 for `localhost`. No other value is valid: leave the section out to keep the order. See [below](#the-order-of-localhost-on-windows). |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
@@ -1329,6 +1337,76 @@ revocation, so an address whose authority offers no such information fails. A ho
 still lead to a private address. No test sends to a real server, and no test runs a real
 `systemd-analyze` or `systemctl`.
 
+## The order of localhost on Windows
+
+On Windows `localhost` means `::1` first and `127.0.0.1` second. With the
+[mirrored networking](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking) of WSL, a connection from Windows to `::1` does
+not reach a port that a distribution holds. It gets no refusal either, so a program waits until its own time limit before it tries `127.0.0.1`, or
+fails. `loopback-order` is for such hosts, and does nothing without the section `loopbackOrder`.
+
+It adds one row to the prefix policies, the table by which Windows orders the addresses of a name: `::ffff:127.0.0.0/104` with the precedence 60 and
+the label 4. That prefix covers only the addresses of the host itself that start with `127.`. IPv6 stays on, and all other addresses keep their
+order. A program that listens only on `::1` is still found, after `127.0.0.1` refused the connection.
+
+**When Windows has one stored row, it starts with the stored rows alone**, and a new Windows has none. So `apply` works in this order:
+
+1. It stores every row in use that is not stored yet, unchanged, also one that you changed or added. A stored row keeps its own values.
+   The row for `::1/128` comes last, and a cancellation waits until all rows are stored.
+2. It adds its row to the table in use. New connections use it at once.
+3. It stores its row, when all others are stored.
+
+**When an apply fails or is interrupted in the first step, only some rows are stored: do not restart Windows, and run `apply` again.** After a restart in
+that state the other rows are gone, and the command stops until you [restore them](#restore-the-prefix-policies-of-windows).
+
+The command stops before a change when the table in use lacks one of the nine prefixes of a new Windows 11, because it would store a damaged table,
+and when `::1/128` has a precedence of 60 or more. A later `plan` reports when the row of the command is missing or different in one of the two tables, and
+when a row in use is not stored. It does not report another row whose stored values differ from the values in use. The stored table can also keep
+a later change of the defaults of Windows, or the Windows setting that prefers IPv4 to IPv6, from having an effect.
+
+Only a restart proves that the rows are stored correctly. Restart Windows after the first `apply`. Then `loopback-order plan` must find nothing to
+change, and `netsh interface ipv6 show prefixpolicies` must still list the other rows.
+
+To undo it, remove `loopbackOrder` from the configuration, and run these commands in an elevated terminal:
+
+```powershell
+netsh interface ipv6 delete prefixpolicy ::ffff:127.0.0.0/104 store=persistent
+netsh interface ipv6 show prefixpolicies
+```
+
+On Windows 11 the first command removes the row from both tables. The other rows stay stored with the values that they had.
+`netsh interface ipv6 reset` removes them too, but it also removes every other IPv6 setting of the host.
+
+The tests use a fake `netsh`. One test reads the tables of a real Windows, and no test writes to one. A trial by hand in a Windows
+Sandbox of Windows 11 stored the table, and all ten rows were in use after a restart. After six rows were deleted, the command stopped as described.
+
+### Restore the prefix policies of Windows
+
+A new Windows 11 has these rows:
+
+| Prefix | Precedence | Label |
+| --- | --- | --- |
+| `::1/128` | 50 | 0 |
+| `::/0` | 40 | 1 |
+| `::ffff:0:0/96` | 35 | 4 |
+| `2002::/16` | 30 | 2 |
+| `2001::/32` | 5 | 5 |
+| `fc00::/7` | 3 | 13 |
+| `3ffe::/16` | 1 | 12 |
+| `fec0::/10` | 1 | 11 |
+| `::/96` | 1 | 3 |
+
+`netsh interface ipv6 show prefixpolicies` lists the rows in use. In an elevated terminal, run these two commands for each row that is missing there, with
+its own values, and also for a missing row that you added yourself. The first command restores the row in use, and the second one stores it:
+
+```powershell
+netsh interface ipv6 add prefixpolicy ::1/128 50 0 store=active
+netsh interface ipv6 set prefixpolicy ::1/128 50 0 store=persistent
+```
+
+Do not restart Windows before `netsh interface ipv6 show prefixpolicies store=persistent` lists all rows too. Then run `loopback-order apply` again. Microsoft documents
+[the commands](https://learn.microsoft.com/windows-server/administration/windows-commands/netsh-interface). They restored a table with only three default
+rows in a Windows Sandbox of Windows 11, also after a restart.
+
 ## System files
 
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
@@ -1604,6 +1682,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 - `power` never selects another power scheme, and stops when another one becomes active.
 - `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
   this again before each write. An existing rule with other settings stops it before the first change.
+- `loopback-order` never changes another prefix policy, and stores its own only when all others are stored.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule, and leaves the rules
   for the bridge of a declared [`guestVm`](#guest-vm) to that section: an entry whose `from` is in the network of the bridge is refused. An earlier rule
   that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule

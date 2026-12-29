@@ -9,6 +9,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `UserUnitsStep` | systemd user units that are enabled and active, and units that are loaded from their current files |
 | `AcPowerStep` | the standby and hibernate timeouts of the active Windows power scheme on mains power |
 | `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
+| `LoopbackOrderStep` | a prefix policy that makes Windows prefer 127.0.0.1 to ::1 for `localhost` |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LanRouteStep` | a routing rule that keeps the local network on the link while an overlay network has a route for the same prefix |
 | `LibvirtNetworksStep` | libvirt networks that are defined but do not run |
@@ -196,7 +197,7 @@ Use it for the other steps too, because the configuration also decides which pro
 Linux, macOS, and Windows. On macOS it checks the directories by path, so an exchange between the check and the opening of the file is not
 excluded. `FilePaths` is in `SharedKernel.IO`.
 
-The changes of `AcPowerStep` and `HyperVFirewallStep` need a process that is already elevated. All of these changes have the
+The changes of `AcPowerStep`, `HyperVFirewallStep`, and `LoopbackOrderStep` need a process that is already elevated. All of these changes have the
 privilege `Elevated`, so a `ConvergenceRun` denies them until its caller authorizes elevation.
 
 `DconfStep` changes only what belongs to the account and must not run as root. Its plan shows the values, so do not declare a secret there. The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#desktop-and-account)
@@ -213,7 +214,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore` and `HyperVFirewallStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the step of `WorkstationSteps.EnginePipe` on Windows, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `LoopbackOrderStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the step of `WorkstationSteps.EnginePipe` on Windows, `SshClientStep` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

@@ -8,6 +8,7 @@ public sealed class StepCommandTests
 {
     private const string Units = "\"userUnits\": { \"units\": [\"example.timer\"] }";
     private const string Power = """ "acPower": { "standbySeconds": 0, "hibernateSeconds": 0, "markerKey": "SOFTWARE\\Example\\Marker" } """;
+    private const string LoopbackOrder = """ "loopbackOrder": { "preferIpv4": true } """;
     private const string Firewall = """
         "hyperVFirewall": { "vmCreatorId": "aaaaaaaa-1111-2222-3333-444444444444", "remoteAddresses": ["198.51.100.0/24"],
           "rules": [{ "name": "example-web", "displayName": "Example web", "protocol": "TCP", "port": "8443" }], "localAddressCommand": ["C:\\Example\\overlay.exe"] }
@@ -98,6 +99,7 @@ public sealed class StepCommandTests
     [InlineData("units", "userUnits", false)]
     [InlineData("power", "acPower", true)]
     [InlineData("hyperv-firewall", "hyperVFirewall", true)]
+    [InlineData("loopback-order", "loopbackOrder", true)]
     [InlineData("ufw", "ufw", false)]
     [InlineData("lan-route", "lanRoute", false)]
     [InlineData("libvirt-network", "libvirtNetworks", false)]
@@ -133,6 +135,7 @@ public sealed class StepCommandTests
     [InlineData("ssh-listener", true, "This command needs Linux.")]
     [InlineData("power", false, "This command needs Windows.")]
     [InlineData("hyperv-firewall", false, "This command needs Windows.")]
+    [InlineData("loopback-order", false, "This command needs Windows.")]
     public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
     {
         // Arrange
@@ -178,6 +181,8 @@ public sealed class StepCommandTests
     [InlineData("power apply", true)]
     [InlineData("hyperv-firewall plan --distribution Example", true)]
     [InlineData("hyperv-firewall apply --distribution Example", true)]
+    [InlineData("loopback-order plan", true)]
+    [InlineData("loopback-order apply", true)]
     [InlineData("ufw plan")]
     [InlineData("lan-route plan")]
     [InlineData("libvirt-network plan")]
@@ -225,6 +230,27 @@ public sealed class StepCommandTests
         harness.Commands.ShouldBeEmpty();
         harness.Replacements.ShouldBeEmpty();
         store.IsActivated.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_loopback_order_apply_writes_nothing_in_a_process_that_is_not_elevated()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(LoopbackOrder, static run => run.Arguments.Contains("store=active")
+            ? new ProcessOutput(0, "50 0 ::1/128\n40 1 ::/0\n35 4 ::ffff:0:0/96\n30 2 2002::/16\n5 5 2001::/32\n3 13 fc00::/7\n1 12 3ffe::/16\n1 11 fec0::/10\n1 3 ::/96\n")
+            : new ProcessOutput(0, "\n"))
+        {
+            IsWindows = true,
+        };
+
+        // Act
+        var run = await harness.Run("loopback-order", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("Elevation was not authorized for this change.", StringComparison.Ordinal);
+        harness.Commands.ShouldNotBeEmpty();
+        harness.Commands.ShouldAllSatisfy(static command => command.ShouldContain(" show prefixpolicies ", StringComparison.Ordinal));
     }
 
     [Fact]

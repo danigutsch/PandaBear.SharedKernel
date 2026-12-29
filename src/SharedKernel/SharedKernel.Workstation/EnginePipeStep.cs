@@ -57,6 +57,18 @@ internal sealed class EnginePipeStep : IConvergenceStep
                 Path.Join(Path.GetDirectoryName(podman), EnginePipeHelper.FileName), host.StateDirectory, declaration.Name, client.Address, identity);
     }
 
+    /// <summary>Creates the step for a host from the section <c>engine</c>.</summary>
+    /// <exception cref="InvalidOperationException">The section, or its client or pipe, is missing, or the host cannot run the step.</exception>
+    public static EnginePipeStep Create(EngineDeclaration? engine, WorkstationHost host)
+    {
+        var declaration = WorkstationSteps.Required(engine?.Pipe, "engine.pipe");
+        return new EnginePipeStep(
+            declaration, WorkstationSteps.Required(engine?.Client, "engine.client"), host.RequireHome(), host.FindPodman(), host.OpenPipeHost(), host.Observer, host.SendInput)
+        {
+            IsElevated = host.IsElevated,
+        };
+    }
+
     /// <inheritdoc />
     public string Name => "engine-pipe";
 

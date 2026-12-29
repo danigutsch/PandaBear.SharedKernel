@@ -42,6 +42,7 @@ public sealed class DocumentedCommandLinesTests
         configuration.UserUnits.ShouldNotBeNull();
         configuration.AcPower.ShouldNotBeNull();
         configuration.HyperVFirewall.ShouldNotBeNull();
+        configuration.LoopbackOrder.ShouldNotBeNull();
         configuration.Ufw.ShouldNotBeNull();
         configuration.LanRoute.ShouldNotBeNull();
         configuration.LibvirtNetworks.ShouldNotBeNull();

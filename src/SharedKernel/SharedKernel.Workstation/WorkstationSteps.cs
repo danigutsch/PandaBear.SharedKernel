@@ -178,15 +178,7 @@ public sealed class WorkstationSteps
     };
 
     /// <summary>Creates the step of <c>engine.pipe</c>, which works only on Windows.</summary>
-    public IConvergenceStep EnginePipe()
-    {
-        var declaration = Required(_configuration.Engine?.Pipe, "engine.pipe");
-        return new EnginePipeStep(
-            declaration, Required(_configuration.Engine?.Client, "engine.client"), _host.RequireHome(), _host.FindPodman(), _host.OpenPipeHost(), _host.Observer, _host.SendInput)
-        {
-            IsElevated = _host.IsElevated,
-        };
-    }
+    public IConvergenceStep EnginePipe() => EnginePipeStep.Create(_configuration.Engine, _host);
 
     /// <summary>Creates the step of <c>acPower</c>.</summary>
     public IConvergenceStep AcPower()
@@ -204,6 +196,9 @@ public sealed class WorkstationSteps
             ? new HyperVFirewallStep(declaration, distribution, _host.Observer) { AssignedAddresses = assigned }
             : new HyperVFirewallStep(declaration, distribution, _host.Observer);
     }
+
+    /// <summary>Creates the step of <c>loopbackOrder</c>.</summary>
+    public IConvergenceStep LoopbackOrder() => new LoopbackOrderStep(Required(_configuration.LoopbackOrder, "loopbackOrder"), _host.Observer);
 
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;

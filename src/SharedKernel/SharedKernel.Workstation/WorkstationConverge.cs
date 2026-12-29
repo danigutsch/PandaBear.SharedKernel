@@ -198,6 +198,7 @@ public sealed class WorkstationConverge
             (configuration.Engine?.Client is not null, OfAccount("engine-client", steps.EngineClient, null, "engine-pipe")),
             (configuration.AcPower is not null, OfWindows("power", steps.AcPower)),
             (configuration.HyperVFirewall is not null, OfWindows("hyperv-firewall", () => HyperVFirewall(steps))),
+            (configuration.LoopbackOrder is not null, OfWindows("loopback-order", steps.LoopbackOrder)),
         ];
         return sections.Where(static entry => entry.IsDeclared).Select(static entry => entry.Section);
 

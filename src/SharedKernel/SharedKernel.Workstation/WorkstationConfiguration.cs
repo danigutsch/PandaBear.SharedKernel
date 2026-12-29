@@ -27,6 +27,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>hyperVFirewall</c> section, or <see langword="null"/> when the file has none.</summary>
     public HyperVFirewallDeclaration? HyperVFirewall => _document.HyperVFirewall;
 
+    /// <summary>Gets the <c>loopbackOrder</c> section, or <see langword="null"/> when the file has none.</summary>
+    public LoopbackOrderDeclaration? LoopbackOrder => _document.LoopbackOrder;
+
     /// <summary>Gets the <c>ufw</c> section, or <see langword="null"/> when the file has none.</summary>
     public UfwDeclaration? Ufw => _document.Ufw;
 
