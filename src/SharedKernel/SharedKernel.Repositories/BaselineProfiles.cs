@@ -206,6 +206,8 @@ internal static class BaselineProfiles
     {
         [BaselineMsBuildFolder.PropsProfile] = BaselineMsBuildFolder.EntryFile(BaselineMsBuildFolder.PropsName),
         [BaselineMsBuildFolder.TargetsProfile] = BaselineMsBuildFolder.EntryFile(BaselineMsBuildFolder.TargetsName),
+        [BaselineTestProfiles.PropsProfile] = BaselineTestProfiles.Props,
+        [BaselineTestProfiles.ConfigurationProfile] = BaselineTestProfiles.Configuration,
         ["gitattributes"] = Gitattributes,
         ["gitattributes-shell"] = GitattributesShell,
         ["editorconfig"] = Editorconfig,

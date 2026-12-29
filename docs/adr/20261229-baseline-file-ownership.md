@@ -115,7 +115,9 @@ file does not leave an entry behind.
 - **`tests/Directory.Build.props`.** In a `.props` file of its own in the imported folder. A setting that has to win over a
   package's targets goes into a `.targets` file of its own there.
 - **`tests/testconfig.json`.** Not in the file: the platform merges no second file. A consumer overrides a value through the
-  platform's own order, with a command-line default set in its MSBuild file or with an environment variable. A consumer that needs
+  platform's own order, with an argument in `TestingPlatformCommandLineArguments` of its MSBuild file or with an environment
+  variable. A `TestingPlatformCommandLineOptionDefault` item does not work here: measured with version 2.5, the build then writes
+  `<name>.testconfig.json` with only that default, and the coverage extension no longer read the shared file. A consumer that needs
   a different file as a whole names its own template as the `source` of the baseline entry, as today.
 
 ## Rejected alternatives

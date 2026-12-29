@@ -10,10 +10,12 @@ namespace SharedKernel.Repositories;
 /// </summary>
 internal static class BaselineMarker
 {
+    /// <summary>The file name of the configuration of a test application.</summary>
+    public const string TestConfigurationName = "testconfig.json";
+
     private const string Prefix = "Managed by sharedkernel-repo baseline (sha256 ";
     private const string Suffix = "); change the baseline configuration instead of editing this file.";
     private const int HashLength = 64;
-    private const string TestConfigurationName = "testconfig.json";
 
     /// <summary>Returns <paramref name="body"/> preceded by its marker line.</summary>
     public static string Compose(string path, string body)

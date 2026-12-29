@@ -246,17 +246,25 @@ echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/etc/ssl/certs" >> "$GITHUB_ENV
 
 ## Test projects
 
-Two files under `tests/` give every test project the same runner and coverage filters. `repo baseline` does not manage
-them: its marker line is a `#` comment, which neither an MSBuild file nor a JSON file can hold. Write them once.
+The [repository baseline](../../tools/SharedKernel.RepoConfig.Tool/README.md#repository-baseline) writes the files that
+give every test project the same runner and coverage filters. Add three entries to `baseline.files` of
+`.config/sharedkernel-repo.json` and run `dotnet tool run repo -- baseline apply --force`:
 
-`tests/Directory.Build.props`:
+```json
+{ "path": "tests/Directory.Build.props", "profile": "msbuild-entry-props" },
+{ "path": "tests/msbuild/10-tests.props", "profile": "test-props" },
+{ "path": "tests/testconfig.json", "profile": "test-config" }
+```
+
+An application that already has the first or the last file moves its own settings out first and sets `overwriteExisting`
+on that entry for one run. What only the application knows goes into a file of its own, which the baseline does not
+touch, `tests/msbuild/50-tests.props`, with the root namespace of the application in place of `Example`:
 
 ```xml
 <Project>
-  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --coverlet-include "[Example.*]*"</TestingPlatformCommandLineArguments>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="coverlet.MTP" PrivateAssets="all" />
@@ -265,27 +273,7 @@ them: its marker line is a `#` comment, which neither an MSBuild file nor a JSON
     <PackageReference Include="PandaBear.SharedKernel.Testing.Assertions" />
     <PackageReference Include="PandaBear.SharedKernel.Testing.Xunit" />
   </ItemGroup>
-  <ItemGroup>
-    <Content Include="$(MSBuildThisFileDirectory)testconfig.json" Link="testconfig.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
 </Project>
-```
-
-`tests/testconfig.json`, with the root namespace of the application in `include`:
-
-```json
-{
-  "platformOptions": {
-    "Coverlet": {
-      "include": "[<Application>.*]*",
-      "exclude": "[*Tests]*,[*.Tests.*]*",
-      "excludeByFile": "**/Migrations/**,**/obj/**,**/*.g.cs,**/*.generated.cs",
-      "excludeByAttribute": "ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute",
-      "format": "cobertura",
-      "includeTestAssembly": false
-    }
-  }
-}
 ```
 
 List `tests/testconfig.json` and `*.props` under `selection.fullValidation` of `.config/sharedkernel-ci.json`, so a change

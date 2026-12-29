@@ -92,23 +92,42 @@ internal static class BaselineTestOperations
         string project,
         params string[] properties)
     {
+        // WHY: With one name MSBuild prints the bare value, so a second name keeps the output JSON for any count.
+        using var json = await Evaluate(workspace, project, "-getProperty:" + string.Join(',', properties) + ",MSBuildProjectName");
+        var values = json.RootElement.GetProperty("Properties");
+        return properties.ToDictionary(static name => name, name => values.GetProperty(name).GetString() ?? string.Empty, StringComparer.Ordinal);
+    }
+
+    /// <summary>Asks the SDK's MSBuild for the evaluated items of one type of a project in the workspace.</summary>
+    /// <returns>The metadata of each item by name; the standard output and error fail the assertion when MSBuild fails.</returns>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, string>>> EvaluateItems(
+        TemporaryRepoConfigWorkspace workspace,
+        string project,
+        string itemType)
+    {
+        using var json = await Evaluate(workspace, project, "-getItem:" + itemType);
+        return
+        [
+            .. json.RootElement.GetProperty("Items").GetProperty(itemType).EnumerateArray()
+                .Select(static item => item.EnumerateObject().ToDictionary(static metadata => metadata.Name, static metadata => metadata.Value.GetString() ?? string.Empty, StringComparer.Ordinal)),
+        ];
+    }
+
+    private static async Task<JsonDocument> Evaluate(TemporaryRepoConfigWorkspace workspace, string project, string query)
+    {
         var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workspace.RootPath };
 
         // WHY: The SDK otherwise sends the evaluation to the MSBuild server that every build of the user shares and that outlives the test.
         ProcessEnvironment.DisableBuildServers(startInfo);
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
-
-        // WHY: With one name MSBuild prints the bare value, so a second name keeps the output JSON for any count.
-        foreach (var argument in (string[])["msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:" + string.Join(',', properties) + ",MSBuildProjectName"])
+        foreach (var argument in (string[])["msbuild", project, "-nologo", "-nodeReuse:false", query])
         {
             startInfo.ArgumentList.Add(argument);
         }
 
         var result = await new BoundedProcessRunner(TimeSpan.FromMinutes(5)).Run(startInfo, forward: null, TestContext.Current.CancellationToken);
         result.ExitCode.ShouldBe(0, result.StandardOutput + result.StandardError);
-        using var json = JsonDocument.Parse(result.StandardOutput);
-        var values = json.RootElement.GetProperty("Properties");
-        return properties.ToDictionary(static name => name, name => values.GetProperty(name).GetString() ?? string.Empty, StringComparer.Ordinal);
+        return JsonDocument.Parse(result.StandardOutput);
     }
 
     /// <summary>Runs <c>baseline &lt;verb&gt;</c> against the workspace and returns the exit code, output, and error.</summary>
