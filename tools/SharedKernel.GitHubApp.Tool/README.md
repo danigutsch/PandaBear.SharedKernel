@@ -21,8 +21,8 @@ its status code.
 1. Create a GitHub App with the repository permissions Contents (read and write), Pull requests (read and write), and
    Metadata (read). No webhook is needed.
 2. Generate a private key and download the `.pem` file.
-3. Install the App on the repositories that agents work on, and note the App id and the installation id (the number at the
-   end of the installation's settings address).
+3. Install the App on the repositories that agents work on, and note its client id or its App id. Both are on the settings
+   page of the App.
 4. Store the credentials once on each machine, in a directory of your choice. No command has a default for it: each one
    that reads or writes the credential files takes `--directory`, here `~/.local/share/github-app`. That example is not
    hidden from a sandboxed agent by default: add it to `deniedReadPaths` of the
@@ -30,8 +30,8 @@ its status code.
    sandbox already hides.
 
 ```text
-dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem
-dotnet github-app init --directory ~/.local/share/github-app --app-id 123456 --installation-id 7890123 --private-key ~/Downloads/app.private-key.pem --force --move
+dotnet github-app init --directory ~/.local/share/github-app --client-id Iv23example --private-key ~/Downloads/app.private-key.pem
+dotnet github-app init --directory ~/.local/share/github-app --client-id Iv23example --private-key ~/Downloads/app.private-key.pem --force --move
 dotnet github-app status --directory ~/.local/share/github-app
 ```
 
@@ -44,9 +44,13 @@ directory. The `tokenFile` key of a [settings file](#settings-file) accepts `~/`
 
 ## init
 
-`github-app init --directory <dir> --app-id <n> --installation-id <n> --private-key <pem> [--move] [--force]`
+`github-app init --directory <dir> (--client-id <id> | --app-id <n>) [--installation-id <n>] --private-key <pem> [--move] [--force]`
 
-- Checks that both ids are positive integers and that the file is an unencrypted RSA private key of at least 2048 bits
+- Needs one identifier of the App, its client id or its App id. Unless both the App id and the installation id are given, it
+  authenticates with the key, reads the installations of the App from GitHub, in the preview too, and prints the two ids that
+  it uses. An App with several installations needs `--installation-id`; the message lists their ids. An App without an
+  installation, or without the named one, exits with 78.
+- Checks that the numeric ids are positive integers and that the file is an unencrypted RSA private key of at least 2048 bits
   before it writes anything.
 - Creates the directory of `--directory` with mode 0700, together with its missing parents, and `github-app.pem` and
   `github-app.json` with mode 0600. Each file is staged under a unique name and published whole, so a failure leaves no
