@@ -21,8 +21,12 @@ public sealed class LiveRefreshTests : BunitContext
     private readonly RecordingLogger<LiveRefresh> _logger = new();
     private readonly RecordingLogger<ChangeSignalHub> _hubLogger = new();
     private readonly ObservedChangeSignals _signals;
+    private readonly RefreshBrowser _browser;
 
-    /// <summary>Creates the context with a manual clock, an in-memory hub that the services own and a navigation manager that counts refreshes.</summary>
+    /// <summary>
+    /// Creates the context with a manual clock, an in-memory hub that the services own, a navigation manager that counts refreshes and
+    /// the script of the island, which refreshes the page through that navigation manager.
+    /// </summary>
     public LiveRefreshTests()
     {
         Services.AddSingleton<ILogger<ChangeSignalHub>>(_hubLogger);
@@ -30,6 +34,8 @@ public sealed class LiveRefreshTests : BunitContext
         Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<NavigationManager>(_navigation);
         Services.AddSingleton<ILogger<LiveRefresh>>(_logger);
+        _browser = new RefreshBrowser(_navigation);
+        Services.AddSingleton(_browser.Runtime);
         Services.AddSingleton<IChangeSignals>(_ => _signals!);
         _signals = new ObservedChangeSignals(Services.GetRequiredService<ChangeSignalHub>());
     }
@@ -460,6 +466,23 @@ public sealed class LiveRefreshTests : BunitContext
     }
 
     [Fact]
+    public async Task A_refresh_that_the_end_of_the_circuit_cancels_is_ignored()
+    {
+        // Arrange
+        _navigation.Failure = new TaskCanceledException("The circuit ended.");
+        this.Show();
+
+        // Act
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(1).Guarded();
+
+        // Assert
+        _navigation.Refreshes.ShouldBe(1);
+        _logger.Records.ShouldBeEmpty();
+        _hubLogger.Records.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Another_failure_of_a_refresh_is_logged_and_the_island_goes_on()
     {
         // Arrange
@@ -564,5 +587,153 @@ public sealed class LiveRefreshTests : BunitContext
 
         // Assert
         restored.ShouldBe(topics);
+    }
+
+    [Fact]
+    public async Task The_island_asks_its_script_for_the_refresh_and_releases_the_script_when_it_is_disposed()
+    {
+        // Arrange
+        this.Show();
+
+        // Act
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(1).Guarded();
+        await DisposeComponentsAsync();
+        await _browser.WhenReleased.Guarded();
+
+        // Assert
+        _browser.Imports.ShouldBe(1);
+        _browser.Requests.ShouldBe([false]);
+        _browser.Released.ShouldBe(1);
+        _logger.Records.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_fallback_interval_tells_the_script_that_its_request_is_timed()
+    {
+        // Arrange
+        this.Show();
+
+        // Act
+        _time.Advance(Fallback);
+        await _navigation.WaitForRefreshes(1).Guarded();
+
+        // Assert
+        _browser.Requests.ShouldBe([true]);
+    }
+
+    [Fact]
+    public async Task A_refresh_that_waits_for_a_navigation_in_flight_leaves_the_fallback_interval_running()
+    {
+        // Arrange
+        var cut = this.Show(coalesce: TimeSpan.Zero);
+        _browser.InFlight = true;
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(1).Guarded();
+        _time.Advance(Fallback / 2);
+
+        // Act
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(2).Guarded();
+        _time.Advance(Fallback / 2);
+        await cut.InvokeAsync(() => { });
+        var whenTheIntervalEnded = _browser.Requests.ToArray();
+        _time.Advance(Fallback);
+        await cut.InvokeAsync(() => { });
+
+        // Assert
+        whenTheIntervalEnded.ShouldBe([false, false, true]);
+        _browser.Requests.ShouldBe([false, false, true, true]);
+        _navigation.Refreshes.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_fallback_interval_that_ends_inside_a_window_still_makes_a_timed_request_at_the_end_of_the_window()
+    {
+        // Arrange
+        var cut = this.Show();
+        _browser.InFlight = true;
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(1).Guarded();
+        _time.Advance(Fallback - (Window / 2));
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(2).Guarded();
+
+        // Act
+        _time.Advance(Window / 2);
+        await cut.InvokeAsync(() => { });
+        var insideTheWindow = _browser.Requests.ToArray();
+        _time.Advance(Window / 2);
+        await cut.InvokeAsync(() => { });
+        var atTheEndOfTheWindow = _browser.Requests.ToArray();
+        _time.Advance(Fallback);
+        await cut.InvokeAsync(() => { });
+
+        // Assert
+        insideTheWindow.ShouldBe([false, false]);
+        atTheEndOfTheWindow.ShouldBe([false, false, true]);
+        _browser.Requests.ShouldBe([false, false, true, true]);
+    }
+
+    [Fact]
+    public async Task Without_its_script_the_island_refreshes_the_page_itself_and_logs_that_once()
+    {
+        // Arrange
+        _browser.Missing = true;
+        this.Show(coalesce: TimeSpan.Zero);
+
+        // Act
+        _signals.Hub.Publish(Orders);
+        _signals.Hub.Publish(Orders);
+        await _signals.WaitForHandled(2).Guarded();
+
+        // Assert
+        _navigation.Refreshes.ShouldBe(2);
+        _navigation.ForcedLoads.ShouldBe(0);
+        _browser.Imports.ShouldBe(1);
+        _browser.Requests.ShouldBeEmpty();
+        var record = _logger.Records.ShouldHaveSingleItem();
+        record.Level.ShouldBe(LogLevel.Warning);
+        record.EventId.Id.ShouldBe(7003);
+        record.EventId.Name.ShouldBe("LiveRefreshScriptUnavailable");
+        record.Exception.ShouldBeOfType<JSException>();
+        record.State.ShouldContain(new KeyValuePair<string, object?>("ErrorType", typeof(JSException).FullName));
+    }
+
+    [Fact]
+    public async Task An_island_that_is_disposed_while_its_script_loads_does_not_refresh_and_releases_the_script()
+    {
+        // Arrange
+        var position = _signals.Hub.Position;
+        _signals.Hub.Publish(Orders);
+        _browser.HoldImport();
+        this.Show(position);
+
+        // Act
+        await DisposeComponentsAsync();
+        _browser.ReleaseImport();
+        await _browser.WhenReleased.Guarded();
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+
+        // Assert
+        _navigation.Refreshes.ShouldBe(0);
+        _browser.Requests.ShouldBeEmpty();
+        _browser.Released.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_circuit_that_is_gone_when_the_island_is_disposed_does_not_fail_the_disposal()
+    {
+        // Arrange
+        _browser.Disconnected = true;
+        this.Show();
+
+        // Act
+        await DisposeComponentsAsync();
+        await _browser.WhenReleased.Guarded();
+
+        // Assert
+        _browser.Released.ShouldBe(1);
+        _logger.Records.ShouldBeEmpty();
     }
 }

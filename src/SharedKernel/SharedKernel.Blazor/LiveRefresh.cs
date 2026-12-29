@@ -14,10 +14,15 @@ namespace SharedKernel.Blazor;
 /// <para>
 /// The island subscribes after its first interactive render, never while it is prerendered, and then refreshes once when
 /// <see cref="IChangeSignals.ChangedSince"/> says that its topics changed after <see cref="Position"/>, which covers a change during
-/// the first load. Signals of other topics do not count. A refresh is
-/// <see cref="NavigationManager.Refresh(bool)"/> without a full load, so the page is rendered again on the server and patched into the
-/// document. The refresh keeps this island and gives it new parameters: changed <see cref="Topics"/> replace the subscription, and a
-/// changed <see cref="Position"/> is checked again.
+/// the first load. Signals of other topics do not count. A refresh is an enhanced navigation to the address of the page, so the page
+/// is rendered again on the server and patched into the document. The refresh keeps this island and gives it new parameters: changed
+/// <see cref="Topics"/> replace the subscription, and a changed <see cref="Position"/> is checked again.
+/// </para>
+/// <para>
+/// A new enhanced navigation aborts the one in flight. The island therefore asks its script in the browser for the refresh, and the
+/// script waits while an enhanced form post or navigation of the page is in flight: the page gets the answer to its form, and one
+/// refresh follows it. The script is a static web asset of this package. Where it cannot be loaded the island logs that once and calls
+/// <see cref="NavigationManager.Refresh(bool)"/> itself, which can overtake a form post.
 /// </para>
 /// <para>
 /// The first signal refreshes at once and opens a window of <see cref="Coalesce"/>. Signals inside the window give one more refresh at
@@ -28,7 +33,12 @@ namespace SharedKernel.Blazor;
 /// </remarks>
 public sealed class LiveRefresh : ComponentBase, IDisposable
 {
+    private const string ScriptPath = "./_content/PandaBear.SharedKernel.Blazor/PandaBear.SharedKernel.Blazor.lib.module.js";
+    private const string ImportIdentifier = "import";
+    private const string RefreshIdentifier = "refresh";
+
     private HashSet<ChangeTopic> _subscribedTopics = [];
+    private Task<IJSObjectReference?> _script = Task.FromResult<IJSObjectReference?>(null);
     private IDisposable? _subscription;
     private ITimer? _window;
     private ITimer? _fallback;
@@ -36,6 +46,8 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
     private long _checkedPosition;
     private bool _interactive;
     private bool _signalInWindow;
+    private bool _timedInWindow;
+    private bool _waiting;
     private bool _disposed;
 
     /// <summary>Gets or sets the topics the page shows; at least one. They are compared by value when the parameters are set again.</summary>
@@ -72,6 +84,9 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
     private NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
+    private IJSRuntime Browser { get; set; } = default!;
+
+    [Inject]
     private TimeProvider TimeProvider { get; set; } = default!;
 
     [Inject]
@@ -87,6 +102,7 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         _window = null;
         _fallback?.Dispose();
         _fallback = null;
+        _ = Release(_script);
     }
 
     /// <inheritdoc />
@@ -112,7 +128,11 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         {
             throw new InvalidOperationException($"{nameof(Coalesce)} of {nameof(LiveRefresh)} must not be negative.");
         }
+    }
 
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
         if (!_interactive)
         {
             return;
@@ -131,12 +151,12 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
 
         if (topicsChanged || Position != _checkedPosition)
         {
-            RefreshWhenPositionMoved();
+            await RefreshWhenPositionMoved().ConfigureAwait(true);
         }
     }
 
     /// <inheritdoc />
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
         {
@@ -144,9 +164,10 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         }
 
         _interactive = true;
+        _script = Import();
         Subscribe();
         RestartFallback();
-        RefreshWhenPositionMoved();
+        await RefreshWhenPositionMoved().ConfigureAwait(true);
     }
 
     private static bool CanReport(Exception exception) => exception is not OutOfMemoryException
@@ -167,19 +188,48 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         }
     }
 
-    private void RefreshWhenPositionMoved()
+    private static async Task Release(Task<IJSObjectReference?> script)
+    {
+        try
+        {
+            if (await script.ConfigureAwait(false) is { } module)
+            {
+                await module.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (CanReport(exception))
+        {
+            // WHY: the circuit is gone or the script never loaded, so the browser holds nothing to release.
+        }
+    }
+
+    private async Task<IJSObjectReference?> Import()
+    {
+        try
+        {
+            return await Browser.InvokeAsync<IJSObjectReference>(ImportIdentifier, ScriptPath).ConfigureAwait(true);
+        }
+        catch (JSException exception)
+        {
+            var errorType = exception.GetType();
+            LiveRefreshLog.ScriptUnavailable(Logger, exception, errorType.FullName ?? errorType.Name);
+            return null;
+        }
+    }
+
+    private async Task RefreshWhenPositionMoved()
     {
         _checkedPosition = Position;
         if (Signals.ChangedSince(Position, _subscribedTopics))
         {
-            OnSignal();
+            await OnSignal(timed: false).ConfigureAwait(true);
         }
     }
 
     private async ValueTask OnSignalReceived(ChangeSignal signal, CancellationToken cancellationToken) =>
-        await InvokeAsync(OnSignal).ConfigureAwait(false);
+        await InvokeAsync(async () => await OnSignal(timed: false).ConfigureAwait(true)).ConfigureAwait(false);
 
-    private void OnSignal()
+    private async Task OnSignal(bool timed)
     {
         if (_disposed)
         {
@@ -189,13 +239,14 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         if (_window is not null)
         {
             _signalInWindow = true;
+            _timedInWindow |= timed;
             return;
         }
 
-        Refresh();
+        await Refresh(timed).ConfigureAwait(true);
     }
 
-    private void OnWindowEnd()
+    private async Task OnWindowEnd()
     {
         if (_disposed)
         {
@@ -206,22 +257,43 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         _window = null;
         if (_signalInWindow)
         {
+            var timed = _timedInWindow;
             _signalInWindow = false;
-            Refresh();
+            _timedInWindow = false;
+            await Refresh(timed).ConfigureAwait(true);
         }
     }
 
-    private void Refresh()
+    private async Task Refresh(bool timed)
     {
         if (Coalesce > TimeSpan.Zero)
         {
             _window = TimeProvider.CreateTimer(_ => _ = InvokeAsync(OnWindowEnd), null, Coalesce, Timeout.InfiniteTimeSpan);
         }
 
-        RestartFallback();
+        // WHY: while a refresh waits for a navigation in flight, further signals leave the fallback running, so that they cannot put
+        // off the timed request that gives up on a navigation whose end the browser never reports.
+        if (timed || !_waiting)
+        {
+            RestartFallback();
+        }
+
         try
         {
-            Navigation.Refresh();
+            var script = await _script.ConfigureAwait(true);
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (script is null)
+            {
+                Navigation.Refresh();
+            }
+            else
+            {
+                _waiting = !await script.InvokeAsync<bool>(RefreshIdentifier, timed).ConfigureAwait(true);
+            }
         }
         catch (JSDisconnectedException)
         {
@@ -230,6 +302,10 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         catch (ObjectDisposedException)
         {
             // WHY: the renderer or the circuit was disposed while the signal was on its way.
+        }
+        catch (OperationCanceledException)
+        {
+            // WHY: the circuit ended while the browser was asked.
         }
         catch (Exception exception) when (CanReport(exception))
         {
@@ -245,7 +321,7 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         _runningFallbackInterval = FallbackInterval;
         if (FallbackInterval != Timeout.InfiniteTimeSpan)
         {
-            _fallback = TimeProvider.CreateTimer(_ => _ = InvokeAsync(OnSignal), null, FallbackInterval, Timeout.InfiniteTimeSpan);
+            _fallback = TimeProvider.CreateTimer(_ => _ = InvokeAsync(async () => await OnSignal(timed: true).ConfigureAwait(true)), null, FallbackInterval, Timeout.InfiniteTimeSpan);
         }
     }
 }
