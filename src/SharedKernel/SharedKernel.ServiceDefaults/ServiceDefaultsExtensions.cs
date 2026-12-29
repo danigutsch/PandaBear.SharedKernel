@@ -30,7 +30,6 @@ public static class ServiceDefaultsExtensions
     public const string LiveTag = "live";
 
     private const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
-    private const string SelfCheckName = "self";
 
     /// <summary>
     /// Adds the service defaults: for every <see cref="HttpClient"/> the standard resilience handler, changed by
@@ -41,7 +40,9 @@ public static class ServiceDefaultsExtensions
     /// when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set, and a liveness check named <c>self</c> tagged <see cref="LiveTag"/>. Requests to
     /// the health and liveness paths are not traced. Service discovery resolves a service name only to the schemes in
     /// <see cref="ServiceDefaultsOptions.AllowedServiceSchemes"/>: by default every scheme in Development and only <c>https</c>
-    /// elsewhere.
+    /// elsewhere. A web host refuses what <see cref="ServiceDefaultsOptions.RefusalWhileStopping"/> names once the host signals that the
+    /// application is stopping, in front of the application's own middleware, and a readiness check named <c>stopping</c> is unhealthy
+    /// from then on.
     /// </summary>
     /// <typeparam name="TBuilder">The host builder type.</typeparam>
     /// <param name="builder">The host builder.</param>
@@ -50,7 +51,8 @@ public static class ServiceDefaultsExtensions
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
     /// A health path does not start with <c>/</c>, both paths are the same, a health host is empty or contains white space, a health
-    /// port is not between 1 and 65535, the health cache duration is negative, or an allowed service scheme is not a URI scheme name.
+    /// port is not between 1 and 65535, the health cache duration is negative, an allowed service scheme is not a URI scheme name, or
+    /// the refusal while stopping is not a value of <see cref="StoppingRefusal"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">A value of the <see cref="ServiceDefaultsOptions.SectionName"/> section cannot be read.</exception>
     /// <remarks>
@@ -58,7 +60,8 @@ public static class ServiceDefaultsExtensions
     /// <paramref name="configure"/> runs on the result, so code can add to or replace what configuration set.
     /// The privacy processors are registered before the OTLP exporter, so they run first. Exceptions are not recorded on request spans;
     /// their messages can carry personal data. These are the HttpClient defaults of the host: do not add a second resilience or service
-    /// discovery handler to every client, which would nest the pipelines.
+    /// discovery handler to every client, which would nest the pipelines. The refusal is a startup filter: startup filters that were
+    /// registered before this call put their middleware in front of it, so call this method before registering others.
     /// </remarks>
     public static TBuilder AddApplicationDefaults<TBuilder>(this TBuilder builder, Action<ServiceDefaultsOptions>? configure = null)
         where TBuilder : IHostApplicationBuilder
@@ -122,7 +125,7 @@ public static class ServiceDefaultsExtensions
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
-        builder.Services.AddHealthChecks().AddCheck(SelfCheckName, static () => HealthCheckResult.Healthy(), [LiveTag]);
+        DefaultHealthChecks.Add(builder.Services, options.RefusalWhileStopping);
         return builder;
     }
 
@@ -231,7 +234,7 @@ public static class ServiceDefaultsExtensions
 
         return string.Equals(options.HealthPath, options.AlivePath, StringComparison.OrdinalIgnoreCase)
             ? "The health and liveness paths must differ."
-            : null;
+            : DefaultHealthChecks.Problem(options.RefusalWhileStopping);
     }
 
     private static bool IsPath(string? path) => path is { Length: > 1 } && path[0] == '/' && !path.AsSpan().ContainsAnyWhiteSpace();

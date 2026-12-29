@@ -12,6 +12,13 @@ namespace SharedKernel.Testing.Playwright;
 /// <see cref="KestrelHostFixture{TEntryPoint}"/> to the other constructor instead. Call <see cref="NavigateTo"/> to open a page once it
 /// is interactive, and use <see cref="Services"/> to reach the application's services.
 /// </summary>
+/// <remarks>
+/// A test that started its own application closes the pages of its browser context before it stops that application. A page with an
+/// Interactive Server component reconnects the moment a stopping application closes its circuit, and an application that still accepts
+/// that connection waits for its shutdown timeout, 30 seconds by default, before it stops. With the pages closed first, how long a test
+/// takes does not depend on whether the application refuses such connections. Pages of a context the test created itself are not
+/// closed here; close them in the test.
+/// </remarks>
 /// <typeparam name="TEntryPoint">A type from the application's entry-point assembly, usually <c>Program</c>.</typeparam>
 public abstract class KestrelPageTest<TEntryPoint> : PageTest
     where TEntryPoint : class
@@ -70,13 +77,29 @@ public abstract class KestrelPageTest<TEntryPoint> : PageTest
         {
             if (host is not null)
             {
-                await host.DisposeAsync().ConfigureAwait(false);
+                await StopOwnApplication(host).ConfigureAwait(false);
             }
         }
         finally
         {
             await base.DisposeAsync().ConfigureAwait(false);
             GC.SuppressFinalize(this);
+        }
+    }
+
+    private async Task StopOwnApplication(KestrelTestHost<TEntryPoint> application)
+    {
+        try
+        {
+            // WHY: Context is null when the browser could not be started, and the application must still be stopped then.
+            foreach (var page in Context?.Pages.ToArray() ?? [])
+            {
+                await page.CloseAsync().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            await application.DisposeAsync().ConfigureAwait(false);
         }
     }
 

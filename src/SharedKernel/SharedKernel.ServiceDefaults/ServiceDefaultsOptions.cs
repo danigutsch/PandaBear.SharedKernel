@@ -52,6 +52,19 @@ public sealed class ServiceDefaultsOptions
     public TimeSpan HealthCacheDuration { get; set; } = TimeSpan.Zero;
 
     /// <summary>
+    /// Gets or sets what a web host refuses with <c>503 Service Unavailable</c> once the host signals that the application is stopping.
+    /// The default is <see cref="StoppingRefusal.NewConnections"/>; <see cref="StoppingRefusal.None"/> turns it off. Read from
+    /// <c>ServiceDefaults:RefusalWhileStopping</c>.
+    /// </summary>
+    /// <remarks>
+    /// A client that loses its long-lived connection when the application starts to stop, a Blazor circuit or a SignalR client for
+    /// example, reconnects at once, and the server still accepts connections until the stopping callbacks have returned. Nothing closes
+    /// a connection that is accepted then, so the host would wait for its shutdown timeout. A refused client retries and reaches the
+    /// next instance.
+    /// </remarks>
+    public StoppingRefusal RefusalWhileStopping { get; set; } = StoppingRefusal.NewConnections;
+
+    /// <summary>
     /// Gets the URI schemes that service discovery may resolve a service name to, such as <c>https</c> and <c>http</c>. Empty, the
     /// default, allows every scheme in Development and only <c>https</c> in any other environment, so a client address such as
     /// <c>https+http://catalog</c> does not fall back to an unencrypted endpoint there. Read from

@@ -28,3 +28,9 @@ SharedKernel.ServiceDefaults.ServiceDefaultsOptions.AllowedServiceSchemes.get ->
 SharedKernel.ServiceDefaults.HttpMaintenanceExtensions
 static SharedKernel.ServiceDefaults.HttpMaintenanceExtensions.AddHttpMaintenanceReadiness(this Microsoft.AspNetCore.Builder.WebApplicationBuilder! builder) -> bool
 static SharedKernel.ServiceDefaults.HttpMaintenanceExtensions.UseHttpMaintenance(this Microsoft.AspNetCore.Builder.WebApplication! app, bool enabled, bool browser) -> void
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.RefusalWhileStopping.get -> SharedKernel.ServiceDefaults.StoppingRefusal
+SharedKernel.ServiceDefaults.ServiceDefaultsOptions.RefusalWhileStopping.set -> void
+SharedKernel.ServiceDefaults.StoppingRefusal
+SharedKernel.ServiceDefaults.StoppingRefusal.AllRequests = 1 -> SharedKernel.ServiceDefaults.StoppingRefusal
+SharedKernel.ServiceDefaults.StoppingRefusal.NewConnections = 0 -> SharedKernel.ServiceDefaults.StoppingRefusal
+SharedKernel.ServiceDefaults.StoppingRefusal.None = 2 -> SharedKernel.ServiceDefaults.StoppingRefusal
