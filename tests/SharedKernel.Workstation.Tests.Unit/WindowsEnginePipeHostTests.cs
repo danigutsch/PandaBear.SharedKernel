@@ -63,7 +63,8 @@ public sealed class WindowsEnginePipeHostTests
         using var started = host.Start(new ProcessStartInfo(
             Path.Join(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), $"-NoProfile -NonInteractive -Command \"{script}\"")
         {
-            StartDetached = true,
+            // WHY: Windows PowerShell ends at once when it starts detached. The real helper has no console and starts detached.
+            CreateNoWindow = true,
             InheritedHandles = [],
         });
         await client.ConnectAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
