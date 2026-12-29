@@ -6,7 +6,11 @@ namespace SharedKernel.Workstation;
 /// <summary>Checks texts that go into the files of SSH.</summary>
 internal static class SshText
 {
+    /// <summary>The type of an ed25519 public key.</summary>
+    public const string Ed25519 = "ssh-ed25519";
+
     private const int Ed25519WireLength = 51;
+    private const int MaxEntryLength = 4096;
 
     /// <summary>
     /// Reports whether a text is one plain word: no space or line break that could start another setting, no pattern, and no <c>%</c> that
@@ -38,6 +42,19 @@ internal static class SshText
             && wire[4..15].SequenceEqual("ssh-ed25519"u8)
             && BinaryPrimitives.ReadInt32BigEndian(wire[15..]) == 32;
     }
+
+    /// <summary>
+    /// Returns the Base64 text of the key in an entry <c>&lt;type&gt; &lt;Base64&gt; &lt;comment&gt;</c> with an optional comment, or
+    /// <see langword="null"/> when the entry is something else, such as one with login options. The Base64 text repeats the type.
+    /// </summary>
+    public static string? EntryKey(string? line) =>
+        line is { Length: > 0 and <= MaxEntryLength }
+        && !line.Any(char.IsControl)
+        && line.Trim() == line
+        && line.Split(' ', 3) is [var type, var key, ..]
+        && (type == Ed25519 ? IsEd25519Key(key) : IsKey(type, key))
+            ? key
+            : null;
 
     private static bool IsKeyType(string text) =>
         text.StartsWith("ssh-", StringComparison.Ordinal) || text.StartsWith("ecdsa-", StringComparison.Ordinal) || text.StartsWith("sk-", StringComparison.Ordinal);

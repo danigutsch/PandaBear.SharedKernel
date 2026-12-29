@@ -185,6 +185,7 @@ non-interactive commands and to how they start a UI.
   recipients, and the least number of recipients. The tool hard-codes no policy, so the minimum is the consumer's. It
   previews by default and changes files only with `--force` (`edit` instead needs a terminal), never overwrites a file it
   creates, replaces an encrypted file only through a checked, atomic rename, and takes plaintext and identities only on standard input.
+  `dotnet secrets identity check --single` exits 1 when the identity file does not hold exactly one identity,
   `dotnet secrets identity restore` exits 3 when the identity file already exists, and `dotnet secrets run` exits 125, 126 or 127 when
   it did not start the program.
   The [secrets tool README](../tools/SharedKernel.Secrets.Tool/README.md#configuration) describes the format.
@@ -195,6 +196,8 @@ non-interactive commands and to how they start a UI.
   `private-files`, `git-credentials`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
   `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
   the documents of `private-files`, `ssh-client`, `authorized-keys`, and `git-credentials` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
+  `authorized-keys match` decrypts the declared keys in the same way, also with the root of the encrypted files that `--secrets-root` names, and compares them with the keys of a JSON object on standard input: it exits 0
+  when both are the same set, 1 when they differ, which it also prints on standard output, and 2 when it cannot compare them.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.

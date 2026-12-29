@@ -59,7 +59,7 @@ internal sealed class EncryptedDocuments
             SecretsConfigurationFile.RelativePath,
             $$"""{ "version": 1, "creationRules": [{ "pathRegex": "^hosts/", "recipients": ["{{TestRecipients.First}}", "{{TestRecipients.Second}}"], "minimumRecipients": 2 }] }""");
         Write(Hosts, SopsSamples.Json([TestRecipients.First, TestRecipients.Second]));
-        Write(Keys, SopsSamples.Json([TestRecipients.First, TestRecipients.Second], dataMembers: $",\"{KeysMember}\":\"{SopsSamples.Encrypted}\""));
+        Write(Keys, KeysFile([TestRecipients.First, TestRecipients.Second]));
     }
 
     /// <summary>Gets the program that decrypts.</summary>
@@ -72,6 +72,9 @@ internal sealed class EncryptedDocuments
     public string HostsText { get; set; } = $$"""
         { "applications": { "token": "{{Secret}}" }, "sshHosts": { "version": 1, "hosts": [{ "alias": "example", "ed25519HostKeys": ["{{SshKeys.Ed25519(1)}}"] }] } }
         """;
+
+    /// <summary>Gets or sets the decrypted text of <see cref="Keys"/>.</summary>
+    public string KeysText { get; set; } = $$"""{ "version": 1, "device": "example-desk", "authorizedKeys": ["ssh-ed25519 {{SshKeys.Ed25519(2)}} example"] }""";
 
     /// <summary>Gets or sets why the program decrypts nothing.</summary>
     public string? Refusal { get; set; }
@@ -90,6 +93,24 @@ internal sealed class EncryptedDocuments
 
     /// <summary>Encrypts a file to one recipient, which its rule does not allow.</summary>
     public void WriteForOtherRecipients(string path) => Write(path, SopsSamples.Json([TestRecipients.First]));
+
+    /// <summary>Encrypts <see cref="Keys"/> to the first recipient, and writes a rule that allows exactly the first recipient.</summary>
+    public void AllowOnlyFirstRecipient()
+    {
+        Write(Keys, KeysFile([TestRecipients.First]));
+        Write(
+            SecretsConfigurationFile.RelativePath,
+            $$"""{ "version": 1, "creationRules": [{ "pathRegex": "^hosts/", "recipients": ["{{TestRecipients.First}}"], "minimumRecipients": 1 }] }""");
+    }
+
+    /// <summary>Moves the hosts of the decrypted text below the objects that a path with <c>.</c> between the names leads through.</summary>
+    public void NestHosts(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var parents = path.Split('.')[..^1];
+        var opened = string.Concat(parents.Select(static name => $"\"{name}\": {{ "));
+        HostsText = HostsText.Replace("\"sshHosts\"", $"{opened}\"sshHosts\"", StringComparison.Ordinal).TrimEnd() + string.Concat(parents.Select(static _ => " }"));
+    }
 
     /// <summary>Makes a file, the identity, or the decrypted text one that <c>converge</c> refuses.</summary>
     public void Break(string problem)
@@ -142,6 +163,8 @@ internal sealed class EncryptedDocuments
         }
     }
 
+    private static string KeysFile(string[] recipients) => SopsSamples.Json(recipients, dataMembers: $",\"{KeysMember}\":\"{SopsSamples.Encrypted}\"");
+
     private Result<SecretBytes> Decrypt(string file)
     {
         Decrypting();
@@ -151,7 +174,7 @@ internal sealed class EncryptedDocuments
         }
 
         var text = File.ReadAllText(file).Contains($"\"{KeysMember}\"", StringComparison.Ordinal)
-            ? $$"""{ "version": 1, "device": "example-desk", "authorizedKeys": ["ssh-ed25519 {{SshKeys.Ed25519(2)}} example"] }"""
+            ? KeysText
             : HostsText;
         var decrypted = SecretBytes.CopyOf(System.Text.Encoding.UTF8.GetBytes(text));
         Decrypted.Add(decrypted);
