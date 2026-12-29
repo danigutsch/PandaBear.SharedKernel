@@ -47,10 +47,15 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
         Excludes.Any(pattern => pattern.Matches(path)) || (CredentialFile is not null && path.AsSpan().SequenceEqual(CredentialFile.Written));
 
     /// <summary>Returns what prevents a path from being in the backup, or <see langword="null"/>.</summary>
-    public string? Obstacle(BackupPath path) =>
-        Excludes.FirstOrDefault(pattern => pattern.Hides(path)) is { } pattern ? $"The exclude {pattern.Text} leaves it out of the backup."
-        : CredentialFile?.CanBeWithin(path) == true && path.CanBeWithin(CredentialFile) ? "The backup always leaves out its credential file."
-        : null;
+    /// <param name="path">The path.</param>
+    /// <param name="isPrivate">Whether the answer must not say what leaves it out, which would tell a part of the path.</param>
+    public string? Obstacle(BackupPath path, bool isPrivate)
+    {
+        var obstacle = Excludes.FirstOrDefault(pattern => pattern.Hides(path)) is { } pattern ? $"The exclude {pattern.Text} leaves it out of the backup."
+            : CredentialFile?.CanBeWithin(path) == true && path.CanBeWithin(CredentialFile) ? "The backup always leaves out its credential file."
+            : null;
+        return obstacle is not null && isPrivate ? "An exclude leaves it out of the backup." : obstacle;
+    }
 
     private static ExcludePattern WindowsPattern(string exclude, int index) => ExcludePattern.Problem(exclude, BackupPlatform.Windows) is { } problem
         ? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{BackupsConfiguration.RelativePath}: $.windowsTask.excludes[{index}] {problem}"))

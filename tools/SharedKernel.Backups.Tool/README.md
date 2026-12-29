@@ -42,6 +42,8 @@ dotnet backups restore-proof home --keep
 dotnet backups restore-proof desktop --fleet --root ../machine-config
 dotnet backups catalog check
 dotnet backups catalog show linux Notes
+dotnet backups catalog check --inventory-stdin
+dotnet backups catalog show android Authenticator --inventory-stdin
 dotnet backups task plan
 dotnet backups task apply --worker SharedKernel.Backups.Worker.exe --restic restic.exe
 dotnet backups --help
@@ -50,7 +52,7 @@ dotnet backups --help
 Each line of the output has a verdict, a name, and an explanation. With `--verbose` (`-v`), `status` and `restore-proof` also write lines with `detail`
 in place of the verdict: `credentials: vault` or `credentials: credential file` for each checked repository, a `path:` for each path of its snapshot, and the
 `reason:` and `blocked by:` of a dormant machine. No detail is a password, the name of a vault item, or the content of a file. Control, format, line separator, and
-paragraph separator characters, and halves of a surrogate pair, are written as escapes such as `\u001B`. `catalog show` instead prints one `property: value` line for each property of the entry.
+paragraph separator characters, and halves of a surrogate pair, are written as escapes such as `\u001B`. `catalog show` instead prints one `property: value` line for each property of the entry, also of a private one.
 
 With `--fleet` the passwords of a machine come from these places:
 
@@ -83,7 +85,7 @@ of it. The next backup of a root that is not compared can contain the directory,
 | --- | --- |
 | 0 | Every backup is current, every file is as declared, the catalog agrees with the backups, the entry was printed, or the task is as declared. |
 | 1 | A backup is stale or missing, a restored file is missing or differs, `catalog check` found a problem, or `task plan` found a difference. Also a command line that does not parse. |
-| 2 | The command was refused, failed, or was canceled, so the state is not known. Also a file or an exclude pattern that is not valid, and an entry that the catalog does not have. |
+| 2 | The command was refused, failed, or was canceled, so the state is not known. Also a file or an exclude pattern that is not valid, a private inventory that is not valid or comes from a terminal, and a name that the catalog does not have. |
 
 The worst finding decides the exit code.
 
@@ -229,9 +231,22 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
   "version": 1,
   "entries": [
     { "name": "Notes", "platform": "linux", "path": "~/notes", "source": "backup" },
-    { "name": "Editor", "platform": "linux", "path": "~/.config/editor.json", "source": "declared", "declaration": "config/editor.json" },
+    {
+      "name": "Editor",
+      "platform": "linux",
+      "path": "~/.config/editor.json",
+      "source": "declared",
+      "declaration": "config/editor.json",
+      "check": "Open a file. The colors are dark.",
+      "packages": { "apt": ["example-editor"], "npm": ["example-editor-plugins"] }
+    },
+    { "name": "Editor", "platform": "macos", "path": "~/Library/Editor/editor.json", "source": "excluded", "recovery": "Choose the dark colors.", "packages": { "brew_cask": ["example-editor"] } },
     { "name": "Cache", "platform": "linux", "path": "~/.cache", "source": "excluded", "recovery": "Programs fill it again." },
     { "name": "Notes", "platform": "windows", "path": "C:\\Users\\example\\notes", "source": "backup" }
+  ],
+  "reinstallOnly": [
+    { "name": "Viewer", "packages": { "flatpak": ["org.example.Viewer"], "winget": ["Example.Viewer"] } },
+    { "name": "Runtime", "packages": { "pinned": ["example-runtime"] }, "platforms": ["linux", "windows"] }
   ],
   "exclusions": [
     { "platform": "linux", "pattern": "$HOME/.cache", "reason": "Large.", "recovery": "Programs fill it again." },
@@ -246,25 +261,94 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 | Property | Meaning |
 | --- | --- |
 | `entries[].name` | The name, which is unique for the platform. |
-| `platform` | `linux` for the backups of `sources`, `windows` for that of `windowsTask`. |
-| `entries[].path` | A file or directory, as an absolute path or on Linux below `~/`. |
-| `entries[].source` | `backup`, `declared` in a file of the repository, or `excluded` from the backup. |
+| `entries[].platform` | `linux` or `wsl` for the backups of `sources`, `windows` for that of `windowsTask`, or `macos` or `android`, for which no backup can be declared. |
+| `entries[].path` | A file or directory, as an absolute path or, except on Windows, below `~/`. On Android it is any line of text, because the settings of an app often have no path. |
+| `entries[].source` | `backup`, `declared` in a file of the repository, or `excluded` from the backup. `backup` is an error on `macos` and `android`. |
 | `entries[].recovery` | How the entry is recovered when it is not in the backup. |
 | `entries[].declaration` | The file that declares the entry, relative to the repository root. Only for `declared`. |
+| `entries[].check` | How to verify the recovered settings. |
+| `entries[].packages` | The IDs of the [packages](#packages) of the entry by package manager. |
+| `entries[].absentOn` | Why the name has no entry for another platform: an object of `linux` (also for `wsl`), `windows`, `macos`, or `android` to one line of text. An error when the name is on that platform. |
+| `reinstallOnly[]` | A `name` whose `packages` are installed again and have no settings to recover. |
+| `reinstallOnly[].platforms` | Which of the platforms of its package managers have the name; all of them without a value. Required with `pinned`. |
+| `exclusions[].platform` | `linux` or `windows`. An exclusion for `linux` holds for `wsl` too. |
 | `exclusions[]` | Every exclude pattern of the backups of the platform, with a reason and how its files are recovered. |
 
 `catalog check` reads no backup. It reports every one of these problems:
 
 - A `backup` entry is below no root of a backup of its platform, or an exclude leaves it out. A pattern that matches every
   child of a directory, such as `notes/*` or `notes/?*`, counts for the directory too, but not as proof for an `excluded` entry.
-- An `excluded` entry has no `recovery`, or no exclude matches it. When backups read the path, an exclude of each of them must match.
+- An `excluded` entry has no `recovery`, or no exclude matches it. On `macos` and `android` it needs only `recovery`. When backups read the path, an exclude of each of them must match.
 - A `declared` entry has no `declaration`, or that file does not exist or is reached through a link.
 - `exclusions` lacks a pattern of a backup of the platform, or has one that no backup has. The text must be the same.
 - A path or a `syncthingKey` of `proofs`, also of `fleet.proofs`, is not in a `backup` entry of its platform.
+- A package manager of an entry also reaches another platform, for which the name has no entry, is not in `reinstallOnly`, and has no reason in `absentOn`. `linux` and
+  `wsl` count as one platform, and `pinned` and `snap` do not count.
 - Two entries have different sources for the same path, or a `backup` entry is below an `excluded` one. An `excluded` or `declared` entry can be below a `backup`
   one.
 
-A property that is not valid, a repeated name, and a pattern that is not supported are errors instead, and stop the check at the first one.
+A property that is not valid, a repeated name or package, and a pattern that is not supported are errors instead, and stop the check at the first one.
+
+`catalog show` prints the entry of a platform, or that a name is only reinstalled. `wsl` gets the answer for `linux` when it has none of its own.
+
+#### Packages
+
+| Package manager | Platforms |
+| --- | --- |
+| `apt`, `flatpak`, `snap` | `linux`, `wsl` |
+| `cargo`, `npm` | `linux`, `wsl`, `macos` |
+| `brew`, `brew_cask` | `macos` |
+| `winget` | `windows` |
+| `android` | `android` |
+| `pinned`, for a package that a file of the repository pins | every one but `android` |
+
+A package manager must exist on the platform of its entry. A package belongs to one name: entries of the same name can repeat it, another name cannot. A name
+cannot be in `entries` and in `reinstallOnly` for the same platform. An ID of `android` can be the address that the app is installed from; the case of its host and a `/`
+at the end make no difference.
+
+### Private inventory
+
+A list of the installed applications tells much about a person. `--inventory-stdin` adds what must not be in the repository from standard input, for example from a program that
+decrypts it. It is strict JSON of at most 1 MiB:
+
+```json
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "Authenticator",
+      "platform": "android",
+      "path": "In the app",
+      "source": "excluded",
+      "recovery": "Scan the printed codes.",
+      "packages": { "android": ["https://apps.example.invalid/authenticator"] }
+    }
+  ],
+  "reinstallOnly": [{ "name": "Weather", "packages": { "android": ["org.example.weather"] } }],
+  "installed": { "android": ["https://apps.example.invalid/authenticator", "org.example.weather"], "apt": ["example-editor"] },
+  "seeding": [
+    { "name": "Authenticator", "source": "https://apps.example.invalid/authenticator", "method": "artifact", "note": "Take the file without services." },
+    { "name": "Weather", "source": "https://apps.example.invalid/weather", "method": "server" }
+  ],
+  "factors": ["Authenticator"],
+  "vaultTerms": ["vault", "password manager"]
+}
+```
+
+| Property | Meaning |
+| --- | --- |
+| `entries`, `reinstallOnly` | The same as in the catalog. Both files together must follow its rules, also that a name and a package appear once. |
+| `installed` | The IDs of what is installed by package manager. `catalog check` needs it, and reports each one that is in no `packages` of the catalog or the inventory. |
+| `seeding[]` | Where a new device gets an app from: a unique `name`, the HTTPS address `source`, also unique, the `method` `server`, `artifact`, or `manual`, and an optional `note`. `catalog show` prints it with the entry of this name. With `seeding`, `catalog check` reports each app of `installed.android` whose name has no row, and each row whose name has no `android` package. |
+| `factors` | The names of the applications that open the vault. At least one entry with each name must have a `recovery`, and none of them may have one of `vaultTerms`, because the recovery must not need the vault on any platform. |
+| `vaultTerms` | The words that show that a recovery needs the vault, without white space at their ends. Case and the composed or decomposed form of a character make no difference. Required with `factors`. |
+
+Every property except `version` is optional, but `catalog check` needs `installed`, so that it cannot pass without a comparison. A list of IDs and `factors` must not be empty. A check
+that passes prints how many packages and factors it compared.
+
+**`catalog check` prints only the position of a problem**, such as `inventory installed.android[3]`, and never a name, an ID, an address, or other text of the inventory, so its output can be
+in the log of a build server. When a private entry contradicts another one, only the private entry is reported, and the message says only that. A repeated name, a repeated package, and invalid JSON are refused with exit code 2, also
+with only their position. `catalog show` prints the chosen entry with its text, so do not run it there with a private inventory.
 
 ### Home directory
 
@@ -273,8 +357,9 @@ that runs it. `~` and `$HOME` stand for `sources[].home`:
 
 - In the `root` and the exclude file of a source they stand for the `home` of that source. Without it, the check is refused with exit code 2 and names the
   missing property.
-- In a `linux` entry of the catalog, `~` stands for the home directory of the sources. The check is refused unless every source declares the same one,
+- In a `linux` or `wsl` entry of the catalog, `~` stands for the home directory of the sources. The check is refused unless every source declares the same one,
   because an entry does not say which source it is for. An absolute path is always accepted.
+- In a `macos` entry `~` is the home directory of the Mac. It is not resolved.
 
 `status` and `restore-proof` run on the machine of the backup and use the home directory of the account that runs them, also for the restic program and the
 credential file. They do not read `sources[].home`. Run them as the account whose home directory is declared, or write `root` as an absolute path: otherwise
@@ -408,6 +493,7 @@ restic reports a failed snapshot of the volume only that way.
 
 ## Limits
 
+- `catalog check` finds a needed vault only by the words of `vaultTerms`, and it trusts the list of `installed`; it asks no package manager.
 - `catalog check` compares only declarations. `restore-proof` is the check of the real backup. The check cannot see:
     - a link or a mount point inside a root. restic stores a link and not its target, and with `--one-file-system` it skips other file systems.
     - a directory with a `CACHEDIR.TAG` file, which the Windows backup leaves out, and a Linux backup with `--exclude-caches`.

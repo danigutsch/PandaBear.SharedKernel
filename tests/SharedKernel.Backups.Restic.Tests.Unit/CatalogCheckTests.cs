@@ -348,7 +348,7 @@ public sealed class CatalogCheckTests : IDisposable
 
         // Assert
         var exception = await check.ShouldThrow<InvalidOperationException>();
-        exception.Message.ShouldBe(".config/sharedkernel-backup-catalog.json: The path of the linux entry Deep has more than 64 Unicode forms, because too many of its names have characters with two forms. Use a directory above it.");
+        exception.Message.ShouldBe(".config/sharedkernel-backup-catalog.json: $.entries[5].path has more than 64 Unicode forms, because too many of its names have characters with two forms. Use a directory above it.");
     }
 
     [Theory]
@@ -592,6 +592,99 @@ public sealed class CatalogCheckTests : IDisposable
         // Assert
         var exception = await check.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("config/excludes.txt does not exist.");
+    }
+
+    [Theory]
+    [InlineData("~/notes/a", "backup", "", null)]
+    [InlineData("~/.cache/a", "backup", "", "The exclude $HOME/.cache leaves it out of the backup.")]
+    [InlineData("/srv/a", "backup", "", "No backup of the platform has a root that holds the path.")]
+    [InlineData("~/.cache/a", "excluded", """, "recovery": "sign in" """, null)]
+    [InlineData("~/a", "excluded", """, "recovery": "sign in" """, "No exclude of the backup matches the path.")]
+    public async Task An_entry_of_wsl_is_compared_with_the_linux_sources(string path, string source, string more, string? message)
+    {
+        // Arrange
+        _scenario.Entries.Add($$"""{ "name": "App", "platform": "wsl", "path": "{{path}}", "source": "{{source}}"{{more}} }""");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe(
+        [
+            message is null
+                ? new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")
+                : new BackupFinding("wsl/App", BackupVerdict.Failed, message),
+        ]);
+    }
+
+    [Theory]
+    [InlineData("cargo", "", "", false)]
+    [InlineData("npm", "", "", false)]
+    [InlineData("pinned", "", "", true)]
+    [InlineData("snap", "", "", true)]
+    [InlineData("apt", "", "", true)]
+    [InlineData("cargo", """, "absentOn": { "macos": "The tool has no build for it." } """, "", true)]
+    [InlineData("cargo", """, "absentOn": { "windows": "The tool has no build for it." } """, "", false)]
+    [InlineData("cargo", "", """{ "name": "Tool", "platform": "macos", "path": "~/a", "source": "excluded", "recovery": "a" }""", true)]
+    [InlineData("cargo", "", """{ "name": "Tool", "platform": "wsl", "path": "~/a", "source": "backup" }""", false)]
+    public async Task A_name_needs_an_entry_or_a_reason_for_each_platform_of_its_package_managers(string manager, string more, string other, bool passes)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(other);
+        _scenario.AddLinux("Tool", "~/tool", "backup", $$""", "packages": { "{{manager}}": ["tool"] }{{more}}""");
+        if (other.Length > 0)
+        {
+            _scenario.Entries.Add(other);
+        }
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe(
+        [
+            passes
+                ? new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")
+                : new BackupFinding("linux/Tool", BackupVerdict.Failed, "A package manager of the entry also reaches macos. The name needs an entry for it, or a reason in absentOn."),
+        ]);
+    }
+
+    [Fact]
+    public async Task A_name_that_is_only_reinstalled_on_the_other_platform_needs_no_entry_there()
+    {
+        // Arrange
+        _scenario.Entries.Add("""{ "name": "Tool", "platform": "macos", "path": "~/tool", "source": "excluded", "recovery": "a", "packages": { "cargo": ["tool"] } }""");
+        _scenario.Reinstalls.Add("""{ "name": "Tool", "packages": { "cargo": ["tool"] }, "platforms": ["linux"] }""");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+    }
+
+    [Theory]
+    [InlineData("macos", "~/Library/app")]
+    [InlineData("macos", "/Applications/app")]
+    [InlineData("android", "In the settings of the app: caf\u00e9")]
+    public async Task An_excluded_entry_without_a_backup_of_its_platform_needs_only_its_recovery(string platform, string path)
+    {
+        // Arrange
+        _scenario.HomeMember = string.Empty;
+        _scenario.HasUnicodeData = false;
+        _scenario.SourceRoot = CatalogScenario.Home;
+        _scenario.Write(CatalogScenario.ExcludeFile, "*.iso\n");
+        _scenario.Exclusions.Remove(("linux", "$HOME/.cache"));
+        _scenario.Entries.RemoveRange(0, 3);
+        _scenario.AddLinux("Notes", "/home/example/notes", "backup");
+        _scenario.Entries.Add($$"""{ "name": "Kept", "platform": "{{platform}}", "path": "{{path}}", "source": "excluded", "recovery": "sign in" }""");
+        _scenario.Entries.Add($$"""{ "name": "Lost", "platform": "{{platform}}", "path": "{{path}}", "source": "excluded" }""");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding($"{platform}/Lost", BackupVerdict.Failed, "An excluded entry needs recovery.")]);
     }
 
     /// <inheritdoc />

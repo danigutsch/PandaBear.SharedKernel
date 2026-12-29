@@ -11,6 +11,9 @@ internal sealed class BackupsHost
     /// <summary>Gets what the checks use.</summary>
     public required BackupHost Checks { get; init; }
 
+    /// <summary>Gets what opens standard input, or returns <see langword="null"/> when it is a terminal.</summary>
+    public required Func<Stream?> OpenInput { get; init; }
+
     /// <summary>Gets what compares or changes the scheduled task.</summary>
     public required Func<TaskRequest, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; }
 
@@ -23,6 +26,7 @@ internal sealed class BackupsHost
             Runner = new BoundedProcessRunner(TimeSpan.FromMinutes(30)),
             Sops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
         },
+        OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
         RunTask = RunWindowsTask,
     };
 

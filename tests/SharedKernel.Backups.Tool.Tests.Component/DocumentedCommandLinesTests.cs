@@ -62,4 +62,24 @@ public sealed class DocumentedCommandLinesTests
         // Assert
         findings.ShouldBe([new BackupFinding("catalog", BackupVerdict.Passed, "The catalog agrees with the declared backups.")]);
     }
+
+    [Fact]
+    public async Task The_inventory_of_the_readme_agrees_with_its_catalog()
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        using TemporaryDirectory root = new();
+        ToolReadme.WriteExamples(root.Path);
+        var configuration = await BackupsConfiguration.Read(root.Path, token);
+        var catalog = await BackupCatalog.Read(root.Path, token);
+        using MemoryStream inventory = new(System.Text.Encoding.UTF8.GetBytes(ToolReadme.Read().Split("### Private inventory\n")[1].Split("```json\n")[1].Split("```")[0]));
+
+        // Act
+        var joined = await catalog.AddInventory(inventory, token);
+        var findings = await joined.Check(root.Path, configuration, token);
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+        joined.Describe("android", "Authenticator").ShouldContain(new KeyValuePair<string, string>("seeding.method", "artifact"));
+    }
 }
