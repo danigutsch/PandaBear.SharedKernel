@@ -106,7 +106,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The started test application.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="healthyResourceNames"/> or <paramref name="appHostArguments"/> is <see langword="null"/>.</exception>
-    /// <exception cref="TimeoutException">A resource was not healthy in time; the message holds its state and last log lines.</exception>
+    /// <exception cref="TimeoutException">The application did not start or a resource was not healthy in time; the message holds the states and, for a resource, its last log lines.</exception>
     /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
     /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
     public static async Task<AspireTestApplication> Start<TAppHost>(
@@ -138,7 +138,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
     /// <returns>The started test application.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="healthyResourceNames"/>, <paramref name="appHostArguments"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when a key of <paramref name="configuration"/> is empty, white-space, or contains <c>=</c>.</exception>
-    /// <exception cref="TimeoutException">A resource was not healthy in time; the message holds its state and last log lines.</exception>
+    /// <exception cref="TimeoutException">The application did not start or a resource was not healthy in time; the message holds the states and, for a resource, its last log lines.</exception>
     /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
     /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
     public static async Task<AspireTestApplication> Start<TAppHost>(
@@ -172,7 +172,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
     /// <returns>The started test application.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="healthyResourceNames"/>, <paramref name="appHostArguments"/> or <paramref name="configuration"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Thrown when a key of <paramref name="configuration"/> is empty, white-space, or contains <c>=</c>.</exception>
-    /// <exception cref="TimeoutException">The gate was not free, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
+    /// <exception cref="TimeoutException">The gate was not free, the application did not start, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
     /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
     /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
     public static async Task<AspireTestApplication> Start<TAppHost>(
@@ -207,7 +207,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The started test application.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="healthyResourceNames"/> is <see langword="null"/>.</exception>
-    /// <exception cref="TimeoutException">A resource was not healthy in time; the message holds its state and last log lines.</exception>
+    /// <exception cref="TimeoutException">The application did not start or a resource was not healthy in time; the message holds the states and, for a resource, its last log lines.</exception>
     /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
     /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
     public static async Task<AspireTestApplication> Start(
@@ -233,7 +233,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The started test application.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="builder"/> or <paramref name="healthyResourceNames"/> is <see langword="null"/>.</exception>
-    /// <exception cref="TimeoutException">The gate was not free, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
+    /// <exception cref="TimeoutException">The gate was not free, the application did not start, a build did not end, or a resource was not healthy in time; the message says which, with the states and last log lines.</exception>
     /// <exception cref="DistributedApplicationException">A resource became unavailable. The message includes diagnostics and the inner exception retains the Aspire failure.</exception>
     /// <exception cref="AggregateException">Thrown when starting the application fails and tearing down the partially started application also fails.</exception>
     public static async Task<AspireTestApplication> Start(
@@ -437,7 +437,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
                 buildTurn = await EnterBuildGate(buildGate, timeout, deadline, startupCt, ct).ConfigureAwait(false);
             }
 
-            await app.StartAsync(startupCt).ConfigureAwait(false);
+            await StartWithinDeadline(app, timeout, deadline, startupCt, ct).ConfigureAwait(false);
 
             // WHY: Follow every resource instance's log lines once the orchestrator named it; the log service replays what came before.
             logs = ResourceLogTail.Watch(
@@ -539,6 +539,40 @@ public sealed class AspireTestApplication : IAsyncDisposable
         }
     }
 
+    /// <summary>Starts the application and reports a start that ran out of time with the state of every resource of the model.</summary>
+    /// <param name="app">The application.</param>
+    /// <param name="timeout">The time the whole start has.</param>
+    /// <param name="deadline">Cancelled when the start runs out of time.</param>
+    /// <param name="startupCt">Cancelled by the deadline or by the caller.</param>
+    /// <param name="ct">The caller's cancellation.</param>
+    /// <returns>A task that ends when the application has started.</returns>
+    /// <exception cref="TimeoutException">The application did not start in time; the message holds the state of each resource.</exception>
+    private static async Task StartWithinDeadline(
+        DistributedApplication app,
+        TimeSpan timeout,
+        CancellationTokenSource deadline,
+        CancellationToken startupCt,
+        CancellationToken ct)
+    {
+        try
+        {
+            await app.StartAsync(startupCt).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException cancellation) when (deadline.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            // WHY: The orchestrator creates the resources inside the start, so the one that held it up can be any of the model, and no
+            // log is followed yet. The states tell which resources were never created and which did not get to run.
+            var notifications = app.Services.GetRequiredService<ResourceNotificationService>();
+            var report = new StringBuilder().Append(CultureInfo.InvariantCulture, $"The application did not start within {timeout}.");
+            foreach (var resource in app.Services.GetRequiredService<DistributedApplicationModel>().Resources)
+            {
+                AppendResourceState(report, notifications, resource.Name);
+            }
+
+            throw new TimeoutException(report.ToString(), cancellation);
+        }
+    }
+
     private static async Task WaitForHealthy(
         DistributedApplication app,
         ResourceLogTail logs,
@@ -601,11 +635,7 @@ public sealed class AspireTestApplication : IAsyncDisposable
         return new TimeoutException(report.ToString(), cancellation);
     }
 
-    private static void AppendResourceDiagnostics(
-        StringBuilder report,
-        ResourceNotificationService notifications,
-        string name,
-        IReadOnlyList<string> lines)
+    private static void AppendResourceState(StringBuilder report, ResourceNotificationService notifications, string name)
     {
         var state = notifications.TryGetCurrentState(name, out var current)
             ? $"{current.Snapshot.State?.Text ?? "unknown"}, health {current.Snapshot.HealthStatus?.ToString() ?? "unknown"}"
@@ -615,7 +645,15 @@ public sealed class AspireTestApplication : IAsyncDisposable
         {
             _ = report.Append(CultureInfo.InvariantCulture, $", exit code {exitCode}");
         }
+    }
 
+    private static void AppendResourceDiagnostics(
+        StringBuilder report,
+        ResourceNotificationService notifications,
+        string name,
+        IReadOnlyList<string> lines)
+    {
+        AppendResourceState(report, notifications, name);
         _ = report.Append("; last log lines:");
         foreach (var line in lines)
         {

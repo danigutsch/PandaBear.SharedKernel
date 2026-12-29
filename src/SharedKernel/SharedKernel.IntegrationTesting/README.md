@@ -87,7 +87,9 @@ public sealed class SystemFixture : AspireAppHostFixture<Projects.MyApp_AppHost>
 - `Stop(profile)` stops one profile and removes its folder while the other profiles keep running; its next demand starts it again.
   See [Fixture lifetimes](#fixture-lifetimes-a-shared-stack-and-an-isolated-stack).
 - `AspireTestApplication` follows every resource's log lines from the start. A health wait that runs out of time (`Start`,
-  `WaitForHealthy`, `StartResource`) throws `TimeoutException` with the requested resource diagnostics. Early resource failure throws
+  `WaitForHealthy`, `StartResource`) throws `TimeoutException` with the requested resource diagnostics. An application that does not
+  start in time, before any health wait began, throws `TimeoutException` with the state of every resource of the model, because the
+  orchestrator creates the resources inside the start and any of them can have held it up. Early resource failure throws
   `DistributedApplicationException` with the original Aspire failure as its inner exception. The diagnostics include state, health,
   any reported exit code, and up to 50 available log lines per requested resource. `GetResourceLogs(name)` reads the tail for a
   running application.
