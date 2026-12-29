@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using SharedKernel.Processes;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
@@ -54,24 +55,33 @@ internal static class BaselineTestOperations
         return workspace;
     }
 
-    /// <summary>Asks the SDK's MSBuild for the evaluated value of one property of a project in the workspace.</summary>
-    public static async Task<(int ExitCode, string Output, string Error)> EvaluateProperty(
+    /// <summary>Returns an MSBuild file with one property group that holds <paramref name="properties"/>.</summary>
+    public static string PropertiesFile(string properties) => "<Project>\n  <PropertyGroup>" + properties + "</PropertyGroup>\n</Project>\n";
+
+    /// <summary>Asks the SDK's MSBuild for the evaluated values of properties of a project in the workspace.</summary>
+    /// <returns>The value of each property by name; the standard output and error fail the assertion when MSBuild fails.</returns>
+    public static async Task<IReadOnlyDictionary<string, string>> EvaluateProperties(
         TemporaryRepoConfigWorkspace workspace,
         string project,
-        string property)
+        params string[] properties)
     {
         var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workspace.RootPath };
 
         // WHY: The SDK otherwise sends the evaluation to the MSBuild server that every build of the user shares and that outlives the test.
         ProcessEnvironment.DisableBuildServers(startInfo);
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
-        foreach (var argument in (string[])["msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:" + property])
+
+        // WHY: With one name MSBuild prints the bare value, so a second name keeps the output JSON for any count.
+        foreach (var argument in (string[])["msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:" + string.Join(',', properties) + ",MSBuildProjectName"])
         {
             startInfo.ArgumentList.Add(argument);
         }
 
         var result = await new BoundedProcessRunner(TimeSpan.FromMinutes(5)).Run(startInfo, forward: null, TestContext.Current.CancellationToken);
-        return (result.ExitCode, result.StandardOutput, result.StandardError);
+        result.ExitCode.ShouldBe(0, result.StandardOutput + result.StandardError);
+        using var json = JsonDocument.Parse(result.StandardOutput);
+        var values = json.RootElement.GetProperty("Properties");
+        return properties.ToDictionary(static name => name, name => values.GetProperty(name).GetString() ?? string.Empty, StringComparer.Ordinal);
     }
 
     /// <summary>Runs <c>baseline &lt;verb&gt;</c> against the workspace and returns the exit code, output, and error.</summary>

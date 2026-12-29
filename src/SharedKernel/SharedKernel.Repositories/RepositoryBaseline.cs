@@ -16,7 +16,8 @@ public static class RepositoryBaseline
         var plan = await Plan(rootPath, cancellationToken).ConfigureAwait(false);
         var drifted = plan.Files.Where(static entry => entry.Status != BaselineStatus.Current).ToArray();
         var driftedSettings = plan.Settings.Where(static entry => entry.Status != BaselineStatus.Current).ToArray();
-        if (drifted.Length + driftedSettings.Length == 0)
+        var unimported = BaselineMsBuildFolder.FindUnimported(Path.GetFullPath(rootPath), plan.Baseline);
+        if (drifted.Length + driftedSettings.Length + unimported.Count == 0)
         {
             await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Repository baseline matches {plan.Files.Count + plan.Settings.Count} {plan.Noun}.").AsMemory(), cancellationToken).ConfigureAwait(false);
             return 0;
@@ -34,6 +35,11 @@ public static class RepositoryBaseline
                 _ => "exists without the baseline marker.",
             };
             await error.WriteLineAsync($"- {ControlCharacters.Escape(entry.Path)}: {reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var (path, reason) in unimported)
+        {
+            await error.WriteLineAsync($"- {ControlCharacters.Escape(path)}: {reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var entry in driftedSettings)

@@ -75,11 +75,10 @@ public sealed class BaselineXmlMarkerTests
         _ = await Run(workspace, "apply", force: true);
 
         // Act
-        var (exitCode, output, error) = await EvaluateProperty(workspace, "tests/App/App.csproj", "Marked");
+        var properties = await EvaluateProperties(workspace, "tests/App/App.csproj", "Marked");
 
         // Assert
-        exitCode.ShouldBe(0, output + error);
-        output.Trim().ShouldBe("yes", "The marker is a comment to MSBuild, so the file's property is set.");
+        properties["Marked"].ShouldBe("yes", "The marker is a comment to MSBuild, so the file's property is set.");
     }
 
     [Fact]

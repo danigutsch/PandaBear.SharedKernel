@@ -256,6 +256,8 @@ public sealed class BaselineCommandTests
     [InlineData("""{ "path": "x.jsonc ", "profile": "gitignore" }""", "$.baseline.files[0].path")]
     [InlineData("""{ "path": "dir./x", "profile": "gitignore" }""", "$.baseline.files[0].path")]
     [InlineData("""{ "path": "dir /x", "profile": "gitignore" }""", "$.baseline.files[0].path")]
+    [InlineData("""{ "path": "tests/Shared.props", "profile": "msbuild-entry-props" }""", "must name a file called Directory.Build.props")]
+    [InlineData("""{ "path": "Directory.Build.props", "profile": "msbuild-entry-targets" }""", "must name a file called Directory.Build.targets")]
     public async Task Baseline_commands_reject_an_invalid_file_entry(string entry, string expectedFragment)
     {
         // Arrange
