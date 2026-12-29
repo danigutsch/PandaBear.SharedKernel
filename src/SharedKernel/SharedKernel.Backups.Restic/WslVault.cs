@@ -22,8 +22,11 @@ internal sealed class WslVault(WindowsTaskDeclaration task, WindowsVaultDeclarat
         }
 
         var program = await Program(cancellationToken).ConfigureAwait(false);
+
+        // WHY: --exec reads no profile of a shell, and rbw starts its agent through the PATH. WSL can also add directories of Windows to the PATH.
+        string[] command = ["/usr/bin/env", $"PATH={program[..Math.Max(program.LastIndexOf('/', StringComparison.Ordinal), 1)]}:/usr/local/bin:/usr/bin:/bin", program];
         VaultReader reader = new(
-            vault.AccountPasswordField, vault.RepositoryPasswordField, async (arguments, token) => await Run([program, .. arguments], token).ConfigureAwait(false));
+            vault.AccountPasswordField, vault.RepositoryPasswordField, async (arguments, token) => await Run([.. command, .. arguments], token).ConfigureAwait(false));
         FleetRepository repository = new(BackupRules.Endpoint(task.Repository)!, task.Account, vault.AccountPasswordItem, vault.RepositoryPasswordItem);
         var credentials = await reader.Read(repository, cancellationToken).ConfigureAwait(false);
         return IsPassword(credentials.Password) && IsPassword(credentials.AccountPassword!)

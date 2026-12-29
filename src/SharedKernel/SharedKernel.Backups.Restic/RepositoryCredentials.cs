@@ -111,7 +111,7 @@ internal sealed record RepositoryCredentials(Uri Repository, string Password, st
     /// <summary>Returns the lines of a credential file. The caller clears the array.</summary>
     public byte[] Encode()
     {
-        // WHY: The array is filled in place, so there is no copy with all lines that nobody clears.
+        // WHY: The array is filled in place, so this method leaves no second copy of the lines.
         var content = new byte[Variables.Sum(static variable => Encoding.UTF8.GetByteCount(variable.Key) + Encoding.UTF8.GetByteCount(variable.Value) + 2)];
         var length = 0;
         foreach (var (name, value) in Variables)

@@ -24,6 +24,12 @@ internal sealed class PrivateFiles(SecurityIdentifier account) : IPrivateFiles
         {
             using (stream)
             {
+                // WHY: A file system without access rules, such as exFAT, ignores the requested ones without an error.
+                if (!WindowsAccess.Read(stream.SafeFileHandle, isDirectory: false).IsPrivateTo(account.Value))
+                {
+                    throw new InvalidOperationException($"{path} cannot be kept from other accounts. Use a drive with access rules, such as NTFS.");
+                }
+
                 stream.Write(content);
                 stream.Flush(flushToDisk: true);
             }

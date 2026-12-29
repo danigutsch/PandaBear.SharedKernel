@@ -21,9 +21,8 @@ declared files, and the scheduled backup task of Windows with its credential fil
 
 ## Windows
 
-The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
-continuous integration of this repository. So do the calls that write the credential
-file. The calls that create the files of the task and that use Task Scheduler have no automated test.
+The calls that open Windows files and read their access rules have tests that run only on Windows, and so do the calls that write the
+credential file. The calls that create the files of the task and that use Task Scheduler have no automated test.
 
 ## Example
 

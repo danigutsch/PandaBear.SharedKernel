@@ -93,6 +93,8 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
     [InlineData("program", "/opt/")]
     [InlineData("program", "/opt/../vault")]
     [InlineData("program", "/opt/\"vault")]
+    [InlineData("program", "/opt:/vault")]
+    [InlineData("program", "/opt/a=b")]
     [InlineData("accountPasswordItem", " ")]
     [InlineData("accountPasswordItem", "a\nb")]
     [InlineData("repositoryPasswordItem", "a\"b")]

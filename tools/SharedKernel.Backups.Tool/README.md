@@ -464,9 +464,8 @@ the end make no difference.
 
 ### Scheduled task
 
-The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
-continuous integration of this repository. So do the calls that write the credential
-file. The calls that create the files of the task and that use Task Scheduler have no automated test, and neither has a run of `credentials` with a real distribution.
+The calls that open Windows files and read their access rules have tests that run only on Windows, and so do the calls that write the
+credential file. The calls that create the files of the task and that use Task Scheduler have no automated test, and neither has a run of `credentials` with a real distribution.
 
 The task runs every day at `startTime` local time, plus a random delay of at most `randomDelayMinutes`. It runs as the current account with its
 highest rights and without a stored password, because restic needs administrator rights for a snapshot of the volume.
@@ -502,7 +501,8 @@ restic reports a failed snapshot of the volume only that way.
 differs. Run both as the account of the task. The address and the account always come from `windowsTask`, so a changed vault cannot send the passwords to another server.
 
 Unlock the vault in the distribution first; the tool never asks for a password. It starts `wsl.exe` in the system directory of Windows, never through `PATH`, with
-`--distribution NAME --exec PROGRAM` and at most one minute for each call. No shell takes part, and `WSLENV` is removed, so no Windows variable reaches the vault program. The program must
+`--distribution NAME --exec PROGRAM` and at most one minute for each call. No shell takes part, `WSLENV` is removed, so it hands no Windows variable to the vault program, and the `PATH` of that program holds only its own directory and
+`/usr/local/bin`, `/usr/bin`, and `/bin`. The program must
 have the commands `unlocked`, whose exit code is 0 only for an unlocked vault, and `get --field FIELD -- ITEM`, as rbw has them. A program that is not installed looks the same as a locked vault. The
 default user of the distribution must not be root.
 
@@ -510,7 +510,7 @@ A run is refused with exit code 2, and the file stays as it is, when:
 
 - the distribution does not start, or the vault is locked or lacks an item or a field.
 - a password has more than 8192 characters, a space, a quote, a backslash, or another character than printable ASCII, or the scheduled task would refuse the content.
-- a part of the path is a link or another reparse point, or the file is not on a fixed local drive.
+- a part of the path is a link or another reparse point, or the file is not on a fixed local drive with access rules, such as NTFS.
 - the directory above that of the file does not exist. The directory of the file itself is created, and only the account has access to it.
 - another run writes the file at the same time.
 
@@ -524,7 +524,7 @@ With a `vault`, the scheduled backup leaves out both files as it does the creden
 
 ## Safety
 
-- restic and the vault get a cleared environment. The vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
+- restic and the vault of the fleet get a cleared environment. That vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
   move its configuration have no effect. `XDG_RUNTIME_DIR` is left out unless it is the absolute path of a directory, not a link, that belongs
   to the account and has mode 0700. Passwords reach restic only through it, never through an argument or a message.
 - `status` and `restore-proof` pass `--no-lock` and `--no-cache` and write nothing to a repository.

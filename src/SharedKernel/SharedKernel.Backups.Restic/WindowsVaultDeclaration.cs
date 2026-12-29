@@ -24,7 +24,7 @@ public sealed record WindowsVaultDeclaration(
     internal string? Problem => this switch
     {
         _ when !IsDistribution(Distribution) => "distribution must have 1 to 128 letters, digits, spaces, or -_. characters, and start with a letter or digit.",
-        _ when !IsProgram(Program) => "program must be an absolute Linux path or start with ~/.",
+        _ when !IsProgram(Program) => "program must be an absolute Linux path or start with ~/, without quotes, backslashes, : and =.",
         _ when !IsItem(AccountPasswordItem) => "accountPasswordItem must be the name of an item without quotes and backslashes.",
         _ when !IsItem(RepositoryPasswordItem) => "repositoryPasswordItem must be the name of an item without quotes and backslashes.",
         _ when !IsField(AccountPasswordField) => "accountPasswordField must be the name of a field without quotes and backslashes.",
@@ -33,7 +33,8 @@ public sealed record WindowsVaultDeclaration(
     };
 
     /// <summary>Reports whether a value is the path of a program, absolute or below the home directory.</summary>
-    internal static bool IsProgram(string? value) => BackupRules.IsHomePath(value) && IsPlain(value!) && value![^1] is not ('/' or '~');
+    internal static bool IsProgram(string? value) =>
+        BackupRules.IsHomePath(value) && IsPlain(value!) && value![^1] is not ('/' or '~') && value.AsSpan().IndexOfAny(':', '=') < 0;
 
     // WHY: Two programs, Windows and wsl.exe, take the command line apart. A name without these characters means the same to both.
     private static bool IsPlain(string value) => value.AsSpan().IndexOfAny('"', '\'', '\\') < 0;

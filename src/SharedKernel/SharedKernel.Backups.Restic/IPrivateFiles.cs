@@ -12,6 +12,7 @@ internal interface IPrivateFiles
 
     /// <summary>Creates a file and writes its content to the disk. It leaves no file behind when it fails.</summary>
     /// <exception cref="IOException">The file exists or cannot be written.</exception>
+    /// <exception cref="InvalidOperationException">The file system does not keep other accounts out. Nothing was written.</exception>
     void Create(string path, ReadOnlySpan<byte> content);
 
     /// <summary>Puts a file with its access rules in the place of another one at once.</summary>

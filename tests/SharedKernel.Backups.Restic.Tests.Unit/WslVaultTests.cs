@@ -11,6 +11,7 @@ public sealed class WslVaultTests
     {
         // Arrange
         string[] prefix = ["--distribution", "Example Linux", "--exec"];
+        const string path = "PATH=/home/person/bin:/usr/local/bin:/usr/bin:/bin";
 
         // Act
         await _scenario.Run(apply: false);
@@ -20,9 +21,9 @@ public sealed class WslVaultTests
         [
             ["/usr/bin/id", "-u"],
             ["/usr/bin/printenv", "HOME"],
-            ["/home/person/bin/vault", "unlocked"],
-            ["/home/person/bin/vault", "get", "--field", "password", "--", "laptop account"],
-            ["/home/person/bin/vault", "get", "--field", "key", "--", "laptop repository"],
+            ["/usr/bin/env", path, "/home/person/bin/vault", "unlocked"],
+            ["/usr/bin/env", path, "/home/person/bin/vault", "get", "--field", "password", "--", "laptop account"],
+            ["/usr/bin/env", path, "/home/person/bin/vault", "get", "--field", "key", "--", "laptop repository"],
         ]);
         _scenario.Runner.Runs.ShouldAllSatisfy(run =>
         {
@@ -74,6 +75,8 @@ public sealed class WslVaultTests
     [InlineData("/usr/bin/printenv HOME", "home/person", "is not a usable path")]
     [InlineData("/usr/bin/printenv HOME", "~/person", "is not a usable path")]
     [InlineData("/usr/bin/printenv HOME", "/home/../root", "is not a usable path")]
+    [InlineData("/usr/bin/printenv HOME", "/home/a:/tmp", "is not a usable path")]
+    [InlineData("/usr/bin/printenv HOME", "/home/a=b", "is not a usable path")]
     [InlineData("/usr/bin/printenv HOME", "/home/a\n/home/b", "is not a usable path")]
     [InlineData("/home/person/bin/vault unlocked", null, "The vault is locked.")]
     [InlineData("/home/person/bin/vault get --field password -- laptop account", null, "no usable password of the account")]

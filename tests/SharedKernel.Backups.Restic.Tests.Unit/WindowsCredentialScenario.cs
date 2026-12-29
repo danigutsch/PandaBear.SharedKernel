@@ -42,7 +42,7 @@ internal sealed class WindowsCredentialScenario
         System.Directories[@"C:\Users"] = FakeWindowsFileSystem.Protected;
         System.Directories[Directory] = FakeWindowsFileSystem.Private;
         Files = new FakePrivateFiles(System);
-        Runner = ScriptedProcessRunner.Answering(run => Answer([.. run.Arguments.Skip(3)]));
+        Runner = ScriptedProcessRunner.Answering(run => Answer([.. run.Arguments.Skip(run.Arguments[3] == "/usr/bin/env" ? 5 : 3)]));
     }
 
     /// <summary>Gets or sets the vault of the declaration.</summary>
