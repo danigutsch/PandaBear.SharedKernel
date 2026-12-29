@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
 using SharedKernel.Secrets.Sops;
@@ -43,6 +44,18 @@ internal sealed class ToolHost
     /// <summary>Gets what sends the requests to GitHub, or <see langword="null"/> for the default.</summary>
     public HttpMessageHandler? GitHubHandler { get; init; }
 
+    /// <summary>Gets the program that reads and writes the keyring of the desktop session, which only a test changes.</summary>
+    public string SecretTool { get; init; } = "/usr/bin/secret-tool";
+
+    /// <summary>Gets the address of the session bus of the desktop session, or <see langword="null"/> without one.</summary>
+    public required string? SessionBus { get; init; }
+
+    /// <summary>
+    /// Gets what runs the program of the keyring with content on its standard input, and returns the bytes of its standard output. It limits
+    /// the time and the output of the program.
+    /// </summary>
+    public required Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; init; }
+
     /// <summary>Returns the program, and its first arguments, that start this tool again.</summary>
     /// <param name="processPath">The program of this process, which is the host <c>dotnet</c> for a local tool.</param>
     /// <param name="directory">The directory of the assembly of this tool.</param>
@@ -65,6 +78,13 @@ internal sealed class ToolHost
         GuestChanger = new BoundedProcessRunner(TimeSpan.FromMinutes(31)),
         OpenOutput = static () => Console.OpenStandardOutput(),
         Self = SelfCommand(Environment.ProcessPath, AppContext.BaseDirectory),
+        SessionBus = Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"),
+        RunKeyring = static async (startInfo, input, cancellationToken) =>
+        {
+            // WHY: The limit leaves time for the session to ask for the password of a locked keyring, and ends a keyring that never answers.
+            const int MaxOutput = 64 * 1024;
+            return await new BoundedProcessRunner(TimeSpan.FromSeconds(30)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
+        },
         Replace = static (launch, argumentCount) =>
         {
             if (!OperatingSystem.IsLinux())

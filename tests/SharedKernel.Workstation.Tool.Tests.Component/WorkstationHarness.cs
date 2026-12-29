@@ -73,6 +73,16 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets what runs the programs that change the host without a limit, which is <see cref="Runner"/> without a value.</summary>
     public IProcessRunner? UnlimitedRunner { get; set; }
 
+    /// <summary>Gets or sets the address of the session bus of the desktop session, which the host lacks without a value.</summary>
+    public string? SessionBus { get; set; }
+
+    /// <summary>Gets or sets what runs the program of the keyring. A run that starts it fails the test without a value.</summary>
+    public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; set; } =
+        static (_, _, _) => throw new InvalidOperationException("The host has no keyring.");
+
+    /// <summary>Gets the path of the program of the keyring, which is missing until a test writes it.</summary>
+    public string SecretTool => Path.Join(_root.Path, "usr/bin/secret-tool");
+
     /// <summary>Gets or sets what finds the program that decrypts. A run that starts it fails the test without a value.</summary>
     public Func<ISopsTool> FindSops { get; set; } = static () => throw new InvalidOperationException("The host has no program that decrypts.");
 
@@ -256,5 +266,8 @@ internal sealed class WorkstationHarness : IDisposable
         OpenOutput = () => OutputStream,
         Self = Self,
         GitHubHandler = GitHubHandler,
+        SecretTool = SecretTool,
+        SessionBus = SessionBus,
+        RunKeyring = async (startInfo, input, cancellationToken) => await RunKeyring(startInfo, input, cancellationToken),
     };
 }
