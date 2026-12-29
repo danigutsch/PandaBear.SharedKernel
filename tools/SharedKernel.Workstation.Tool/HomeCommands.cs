@@ -13,6 +13,7 @@ internal static class HomeCommands
         HomeFilesCommand.Create(workingDirectory, host.Workstation),
         PrivateFilesCommand.Create(workingDirectory, host),
         GitCredentialsCommand.Create(workingDirectory, host),
+        GitKeyringCommand.Create(host),
         SshClientCommand.Create(workingDirectory, host),
         AuthorizedKeysCommand.Create(workingDirectory, host),
     ];

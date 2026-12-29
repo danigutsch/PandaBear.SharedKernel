@@ -9,7 +9,8 @@ units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL d
 files and links of the home directory, private files with values of a decrypted document, credentials that Git keeps with such values, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy. It also reports the health of a WSL distribution,
-prunes the local rootless Podman, and runs the GitHub CLI with the login that another installation keeps in its keyring. `plan`
+prunes the local rootless Podman, runs the GitHub CLI with the login that another installation keeps in its keyring, and answers Git as a credential helper
+that keeps credentials in the keyring of a Linux desktop session. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
@@ -30,6 +31,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `home-files` | Nothing; links and the kind `git-home` need Linux or macOS, the kinds for Git need Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` on other Linux and macOS systems, `git` on `PATH` on Windows), version 2.32 or later when `git.credentials` has an entry, and `powershell-profile` needs `pwsh` 7.4 or later on `PATH` |
 | `private-files` | Nothing |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
+| `git-keyring` | Linux with `/usr/bin/secret-tool`, which the package `libsecret-tools` of Debian and Ubuntu installs, and the Secret Service keyring of a desktop session, such as GNOME Keyring, on the session bus that `DBUS_SESSION_BUS_ADDRESS` names |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc; `match` needs `sops` on `PATH` |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
@@ -93,6 +95,7 @@ dotnet workstation private-files apply --revision 0123abcd
 dotnet workstation git-credentials status --revision 0123abcd
 dotnet workstation git-credentials plan --revision 0123abcd
 dotnet workstation git-credentials apply --revision 0123abcd
+dotnet workstation git-keyring get
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
@@ -251,7 +254,7 @@ counts.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
 `guestVm` never runs in `converge`, which names it on the error output: run `guest-vm apply` for it.
-`podman prune`, `gh-bridge`, and `wsl health` are no steps, and `converge` does not mention them.
+`podman prune`, `gh-bridge`, `git-keyring`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
 
@@ -995,8 +998,11 @@ decrypt-values | dotnet workstation private-files apply --revision "$(sha256sum 
 `git-credentials` reads the same kind of decrypted JSON document from standard input and gives the declared values to Git as
 credentials, so that a program that asks Git, such as `git` itself or `dotnet forge`, needs neither a variable nor a file with a token.
 It does not decrypt anything, and it keeps nothing itself: the credential helper that your account has for the address does. Use a helper
-that keeps credentials in the secure storage of the operating system, such as
-[Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager), and declare it with an entry of `homeFiles.git.credentials`.
+that keeps credentials in the secure storage of the operating system, and declare it with an entry of `homeFiles.git.credentials`:
+
+- On Windows and in WSL, [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager).
+- In a Linux desktop session, the [keyring helper](#keyring-helper) of this tool. Debian and Ubuntu package no program of a keyring helper
+  for Git: the `git` package has `git-credential-libsecret` only as source.
 
 ```sh
 decrypt-values | dotnet workstation git-credentials apply --revision "$(sha256sum values.enc.json | cut -d ' ' -f 1)"
@@ -1014,6 +1020,79 @@ decrypt-values | dotnet workstation git-credentials apply --revision "$(sha256su
   decryption, and use the digest of the encrypted file as the revision, so that a rotated value is a new delivery.
 - The configuration names the addresses that get the secrets, so all three commands apply [the rule for a trusted configuration](#usage).
 - A credential that is no longer declared stays with the helper.
+
+### Keyring helper
+
+`git-keyring` is a [credential helper of Git](https://git-scm.com/docs/gitcredentials#_custom_helpers). It keeps credentials in the
+Secret Service keyring of the desktop session, such as GNOME Keyring, by running `/usr/bin/secret-tool` of the package `libsecret-tools`.
+Git names the operation as the one argument, and writes the description of the credential to standard input. The helper reads no
+configuration and takes no `--root`.
+
+A file of the kind `git-credential` names a program below the home directory, so start the helper from a script such as this one, and
+install it with `executable`:
+
+```sh
+#!/bin/sh
+exec workstation git-keyring "$@"
+```
+
+Git runs a helper in the directory of the repository, and a local tool is found only below the directory of its manifest. So `workstation`
+stands for a command that starts the tool from every directory.
+
+```json
+"homeFiles": {
+  "files": [
+    { "source": "bin/git-keyring.sh", "target": ".local/bin/git-keyring", "kind": "managed", "executable": true },
+    { "source": "git/forge-helper", "target": ".config/example/git-forge-helper", "kind": "git-credential" },
+    { "source": "git/forge-reset", "target": ".config/example/git-forge-reset", "kind": "managed" }
+  ],
+  "git": {
+    "recovery": ".example-recovery",
+    "credentials": [
+      { "address": "https://forge.example.invalid", "helper": ".config/example/git-forge-helper", "reset": ".config/example/git-forge-reset" }
+    ]
+  }
+}
+```
+
+The source `git/forge-helper` sets the helper of that one address, and `git/forge-reset` clears the helpers of the system for it:
+
+```ini
+[credential "https://forge.example.invalid"]
+    helper = !~/.local/bin/git-keyring
+```
+
+```ini
+[credential "https://forge.example.invalid"]
+    helper =
+```
+
+- `store` keeps the password of a protocol, a host, and a user, in place of the one that the keyring has for the same three. It does
+  nothing without one of them or without a password.
+- `get` answers the user name and the password. When Git names no user, it answers only when the keyring has exactly one user for the
+  protocol and the host. With several users it answers nothing, because nothing tells which one is meant: put the user into the address of
+  the remote, or set `credential.<address>.username`.
+- `erase` removes the credential of the user, or of every user of the host when Git names none. When Git names a password, only a
+  credential with that password is removed. Git tells every helper to erase a password that a server refused, also one that another
+  helper answered.
+- Any other operation does nothing and exits with 0, as Git requires.
+- An item has the attributes `application` with the value `sharedkernel-workstation-git-keyring`, `protocol`, `host`, and `username`, and
+  the label `Git: <protocol>://<user>@<host>`. The helper reads and removes only items with that `application`. `host` has the port when
+  Git names one, and the path of a repository is not used.
+- The password is only on the standard input and output of `secret-tool` and of the helper. It is never an argument, a variable, or part
+  of a message.
+- The helper asks no one and opens no terminal. The session can ask for the password of a locked keyring. `secret-tool` has 30 seconds
+  for each run.
+- When the keyring has no answer, the helper prints nothing and exits with 0, so Git asks its next helper: nothing is kept for the address, the
+  keyring stays locked, `secret-tool` fails or does not answer in time, or its answer is not exactly one item.
+- Without `DBUS_SESSION_BUS_ADDRESS` there is no desktop session, and every operation does nothing and exits with 0, also `store` and
+  `erase`. A login through SSH or a sandbox without the session bus therefore gets no credential from the keyring and keeps none in it,
+  and a credential that is erased there stays in the keyring.
+- It exits with 2 and prints nothing on standard output when `/usr/bin/secret-tool` is missing, when `store` or `erase` fails, and
+  when the description is larger than 64 KiB, has a line without `=`, or names a protocol, a host, a user name, or a password with a
+  control character. A protocol, a host, or a user name that starts with `-` is refused too, and so is a password of more than 4096 bytes, which `secret-tool`
+  would cut.
+- Other programs of your account can read the keyring while it is unlocked, as with every Secret Service keyring.
 
 ## SSH
 
@@ -1707,6 +1786,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 `guest-vm` exits with the code of the first step that did not succeed.
 
 A command line that does not parse exits with 1, and so does a canceled run that ends in time. `gh-bridge` exits with the code of the program that it becomes.
+`git-keyring` exits with 0 also when it has no answer for Git, as the [keyring helper](#keyring-helper) describes.
 
 ## Package identity
 
