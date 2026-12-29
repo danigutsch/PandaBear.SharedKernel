@@ -52,18 +52,32 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
     private BackupTarget Target(FleetMachine machine, RepositoryCredentials credentials, string? root, string source) =>
         new(machine.Name, credentials, root, configuration.MaxAgeDays, source);
 
-    /// <summary>Returns the credentials of a declared source that belong to the account of a repository, or <see langword="null"/>.</summary>
+    /// <summary>
+    /// Returns the credentials of the declared source with exactly this repository, or else of the first one of the same account, or
+    /// <see langword="null"/>.
+    /// </summary>
     private async Task<RepositoryCredentials?> Local(FleetInventory inventory, FleetRepository repository, CancellationToken cancellationToken)
     {
+        RepositoryCredentials? sameAccount = null;
         foreach (var source in configuration.Sources)
         {
             try
             {
                 var local = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), cancellationToken).ConfigureAwait(false);
-                if (inventory.Owns(local, repository))
+                if (!inventory.Owns(local, repository))
                 {
-                    return local with { Repository = repository.Address };
+                    continue;
                 }
+
+                var isExact = BackupRules.IsSameEndpoint(local.Repository, repository.Address);
+                local = local with { Repository = repository.Address };
+                if (isExact)
+                {
+                    return local;
+                }
+
+                // WHY: Another repository of the account can have another password, so an exact file that comes later counts more.
+                sameAccount ??= local;
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
@@ -71,6 +85,6 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
             }
         }
 
-        return null;
+        return sameAccount;
     }
 }

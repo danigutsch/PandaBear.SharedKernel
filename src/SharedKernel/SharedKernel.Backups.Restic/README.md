@@ -43,8 +43,8 @@ foreach (var finding in await verifier.CheckSources(cancellationToken))
 directory, and `OnKept` gets its path before the restore starts. A directory that is kept holds restored secrets, and the caller deletes it. `BackupHost.TemporaryDirectory`
 is the directory for temporary files, that of the process by default.
 
-`CheckFleet` and `ProveMachine` read the machines from an encrypted or a plain inventory. `CheckFleet` uses the credential files of this machine where they
-belong to the account of a repository, and else the vault. `ProveMachine` uses only the vault. `BackupCheckOptions` limits both to the credential files, or fills
+`CheckFleet` and `ProveMachine` read the machines from an encrypted or a plain inventory. `FleetDeclaration.Server` pins the server of both. `CheckFleet` uses the credential
+file of this machine with the same repository, else the first one of its account, and else the vault. `ProveMachine` uses only the vault. `BackupCheckOptions` limits both to the credential files, or fills
 `BackupFinding.Details`. The details hold paths from the server, so escape them before they are written to a terminal, for example with
 `ControlCharacters.Escape`.
 

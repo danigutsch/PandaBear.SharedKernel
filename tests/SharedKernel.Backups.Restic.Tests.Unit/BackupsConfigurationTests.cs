@@ -14,12 +14,12 @@ public sealed class BackupsConfigurationTests : IDisposable
     public async Task A_minimal_configuration_has_the_documented_defaults()
     {
         // Act
-        var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "sources": [{ {{Source}} }], "fleet": { "inventory": "a/b.sops.json", "ageIdentityFile": "/keys/age.txt", {{Vault}} } }""");
+        var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "sources": [{ {{Source}} }], "fleet": { "inventory": "a/b.sops.json", "server": "https://backup.example.invalid", "ageIdentityFile": "/keys/age.txt", {{Vault}} } }""");
 
         // Assert
         configuration.MaxAgeDays.ShouldBe(3);
         configuration.Sources.ShouldHaveSingleItem().ShouldBe(new BackupSourceDeclaration("home", "~/restic.env", "~"));
-        configuration.Fleet.ShouldBe(new FleetDeclaration("a/b.sops.json", new VaultDeclaration("/usr/bin/vault", "password", "password"), "/keys/age.txt"));
+        configuration.Fleet.ShouldBe(new FleetDeclaration("a/b.sops.json", Vault: new VaultDeclaration("/usr/bin/vault", "password", "password"), AgeIdentityFile: "/keys/age.txt", Server: "https://backup.example.invalid"));
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class BackupsConfigurationTests : IDisposable
         var configuration = await _repository.Read($$"""{ "version": 1, {{Restic}}, "fleet": { "inventory": "config/fleet.json", "server": "https://backup.example.invalid/base", {{Vault}} } }""");
 
         // Assert
-        configuration.Fleet.ShouldBe(new FleetDeclaration("config/fleet.json", new VaultDeclaration("/usr/bin/vault"), Server: "https://backup.example.invalid/base"));
+        configuration.Fleet.ShouldBe(new FleetDeclaration("config/fleet.json", Vault: new VaultDeclaration("/usr/bin/vault"), Server: "https://backup.example.invalid/base"));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData("""{ "version": 1, "maxAgeDays": 0 }""", "$.maxAgeDays")]
     [InlineData("""{ "version": 1, "maxAgeDays": 36501 }""", "$.maxAgeDays")]
     [InlineData("""{ "version": 1, "sources": [{ SOURCE }] }""", "$.restic is required")]
-    [InlineData("""{ "version": 1, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT } }""", "$.restic is required")]
+    [InlineData("""{ "version": 1, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT } }""", "$.restic is required")]
     [InlineData("""{ "version": 1, "restic": { "path": "bin/restic", "sha256": "00" } }""", "$.restic.path")]
     [InlineData("""{ "version": 1, "restic": { "path": "~/../restic", "sha256": "00" } }""", "$.restic.path")]
     [InlineData("""{ "version": 1, "restic": { "path": "~/restic", "sha256": "00" } }""", "$.restic.sha256")]
@@ -112,20 +112,21 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "home": "/home/a$b" }] }""", "$.sources[0].home")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "home": "C:\\Users\\example" }] }""", "$.sources[0].home")]
     [InlineData("""{ "version": 1, RESTIC, "sources": [{ SOURCE, "home": "/home/../a" }] }""", "$.sources[0].home")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.yaml", "ageIdentityFile": "~/a", VAULT } }""", "$.fleet.inventory")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "a", VAULT } }""", "$.fleet.ageIdentityFile")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "bin/vault" } } }""", "$.fleet.vault.program")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "vault" } } }""", "$.fleet.vault.program must be an absolute path")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "~/bin/vault" } } }""", "$.fleet.vault.program")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "/usr/bin/vault", "accountPasswordField": "-f" } } }""", "$.fleet.vault.accountPasswordField")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "vault": { "program": "/usr/bin/vault", "repositoryPasswordField": "" } } }""", "$.fleet.vault.repositoryPasswordField")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [null] } }""", "$.fleet.proofs[0].value")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].machine")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].root")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [] }] } }""", "$.fleet.proofs[0].proofs")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }, { "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[1].machine")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", VAULT } }""", "$.fleet.server is required")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "server": null, VAULT } }""", "$.fleet.server is required")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.yaml", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT } }""", "$.fleet.inventory")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "a", "server": "https://backup.example.invalid", VAULT } }""", "$.fleet.ageIdentityFile")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", "vault": { "program": "bin/vault" } } }""", "$.fleet.vault.program")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", "vault": { "program": "vault" } } }""", "$.fleet.vault.program must be an absolute path")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", "vault": { "program": "~/bin/vault" } } }""", "$.fleet.vault.program")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", "vault": { "program": "/usr/bin/vault", "accountPasswordField": "-f" } } }""", "$.fleet.vault.accountPasswordField")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", "vault": { "program": "/usr/bin/vault", "repositoryPasswordField": "" } } }""", "$.fleet.vault.repositoryPasswordField")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT, "proofs": [null] } }""", "$.fleet.proofs[0].value")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT, "proofs": [{ "machine": "", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].machine")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT, "proofs": [{ "machine": "a", "root": "a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[0].root")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [] }] } }""", "$.fleet.proofs[0].proofs")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT, "proofs": [{ "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }, { "machine": "a", "root": "/a", "proofs": [{ "path": "a" }] }] } }""", "$.fleet.proofs[1].machine")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/a", VAULT } }""", "is not valid at $.fleet")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", VAULT } }""", "is not valid at $.fleet")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "server": null, VAULT } }""", "is not valid at $.fleet")]
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "server": "http://backup.example.invalid", VAULT } }""", "$.fleet.server must be")]
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "server": "https://user@backup.example.invalid", VAULT } }""", "$.fleet.server must be")]
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "server": "https://backup.example.invalid/a/../b", VAULT } }""", "$.fleet.server must be")]
@@ -135,7 +136,7 @@ public sealed class BackupsConfigurationTests : IDisposable
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.yaml", "server": "https://backup.example.invalid", VAULT } }""", "$.fleet.inventory must be")]
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a\nb.json", "server": "https://backup.example.invalid", VAULT } }""", "$.fleet.inventory must be")]
     [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.sops.json", "server": "https://backup.example.invalid", VAULT } }""", "$.fleet.ageIdentityFile is required")]
-    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "ageIdentityFile": "~/a", VAULT } }""", "a plain file has no ageIdentityFile")]
+    [InlineData("""{ "version": 1, RESTIC, "fleet": { "inventory": "a.json", "ageIdentityFile": "~/a", "server": "https://backup.example.invalid", VAULT } }""", "a plain file has no ageIdentityFile")]
     [InlineData("""{ "version": 1, "unknown": 1 }""", "sharedkernel-backups.json")]
     public async Task An_invalid_configuration_names_the_problem(string json, string expected)
     {

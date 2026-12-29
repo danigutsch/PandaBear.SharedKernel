@@ -25,8 +25,9 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
             ? await ReadEncrypted(root, declaration.Inventory, identityFile, host, cancellationToken).ConfigureAwait(false)
             : await ReadPlain(root, declaration.Inventory, cancellationToken).ConfigureAwait(false);
 
-        // WHY: The passwords go to the server of the inventory, so a changed inventory could otherwise send them to a server of its own.
-        return declaration.Server is null || BackupRules.IsSameEndpoint(inventory.Server, BackupRules.Endpoint(declaration.Server)!)
+        // WHY: The passwords go to the server of the inventory, so a changed one could send them to a server of its own. Encryption does not
+        // prevent that, because the recipients are public.
+        return BackupRules.IsSameEndpoint(inventory.Server, BackupRules.Endpoint(declaration.Server)!)
             ? inventory
             : throw new InvalidOperationException($"The server of {declaration.Inventory} is not the one that fleet.server of {BackupsConfiguration.RelativePath} declares.");
     }
@@ -49,7 +50,7 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
         {
             var content = await RepositoryFile.Read(root, path, MaxBytes, cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException(content is not null && HasSopsMetadata(content) == false
-                ? $"{path} is not encrypted with SOPS. Encrypt it, or name it *.json, remove fleet.ageIdentityFile, and declare fleet.server."
+                ? $"{path} is not encrypted with SOPS. Encrypt it, or name it *.json and remove fleet.ageIdentityFile."
                 : document.ErrorDetails!.Detail);
         }
 

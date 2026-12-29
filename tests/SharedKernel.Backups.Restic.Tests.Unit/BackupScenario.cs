@@ -116,7 +116,7 @@ internal sealed class BackupScenario : IDisposable
         """;
 
     /// <summary>Gets or sets where the inventory comes from, as members of the <c>fleet</c> section.</summary>
-    public string FleetMembers { get; set; } = $$""" "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt" """;
+    public string FleetMembers { get; set; } = $$""" "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt", "server": "https://backup.example.invalid/" """;
 
     /// <summary>Gets or sets what the checks report, and where they look for credentials.</summary>
     public BackupCheckOptions? Options { get; set; }
@@ -214,9 +214,11 @@ internal sealed class BackupScenario : IDisposable
                 File.Delete(path);
                 Directory.CreateDirectory(path);
                 break;
-            default:
+            case "missing":
                 File.Delete(path);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, "The scenario has no such replacement.");
         }
     }
 
@@ -261,6 +263,24 @@ internal sealed class BackupScenario : IDisposable
     {
         WriteHome("restic.env", content);
         File.SetUnixFileMode(Path.Join(Home, "restic.env"), mode);
+    }
+
+    /// <summary>Makes <c>laptop</c> the only machine of the inventory.</summary>
+    /// <param name="repository">The path of its repository on the server.</param>
+    public void ListOnlyLaptop(string repository) => InventoryJson = $$"""
+        { "version": 1, "server": "https://backup.example.invalid/", "machines": {
+          "laptop": { "repository": "{{repository}}", "accountPasswordItem": "laptop account", "repositoryPasswordItem": "laptop repository" } } }
+        """;
+
+    /// <summary>Declares another source after the first one, with a credential file of its own.</summary>
+    /// <param name="name">The name, which is also that of the credential file.</param>
+    /// <param name="repository">The path of the repository on the server, which starts with the account.</param>
+    /// <param name="password">The password of the repository.</param>
+    public void AddSource(string name, string repository, string password)
+    {
+        WriteHome(name + ".env", $"RESTIC_REPOSITORY=rest:https://backup.example.invalid/{repository}\nRESTIC_PASSWORD={password}\nRESTIC_REST_USERNAME={repository.Split('/')[0]}\nRESTIC_REST_PASSWORD={AccountPassword}\n");
+        File.SetUnixFileMode(Path.Join(Home, name + ".env"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        MoreSources += $$""", { "name": "{{name}}", "environmentFile": "~/{{name}}.env", "root": "~" }""";
     }
 
     /// <summary>Writes the configuration and returns the verifier that reads it.</summary>

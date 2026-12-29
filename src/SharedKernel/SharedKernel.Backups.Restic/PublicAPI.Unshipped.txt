@@ -93,14 +93,14 @@ SharedKernel.Backups.Restic.FleetDeclaration
 SharedKernel.Backups.Restic.FleetDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.FleetDeclaration!
 SharedKernel.Backups.Restic.FleetDeclaration.AgeIdentityFile.get -> string?
 SharedKernel.Backups.Restic.FleetDeclaration.AgeIdentityFile.init -> void
-SharedKernel.Backups.Restic.FleetDeclaration.Deconstruct(out string! Inventory, out SharedKernel.Backups.Restic.VaultDeclaration! Vault, out string? AgeIdentityFile, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs, out string? Server) -> void
+SharedKernel.Backups.Restic.FleetDeclaration.Deconstruct(out string! Inventory, out string! Server, out SharedKernel.Backups.Restic.VaultDeclaration! Vault, out string? AgeIdentityFile, out System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs) -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Equals(SharedKernel.Backups.Restic.FleetDeclaration? other) -> bool
-SharedKernel.Backups.Restic.FleetDeclaration.FleetDeclaration(string! Inventory, SharedKernel.Backups.Restic.VaultDeclaration! Vault, string? AgeIdentityFile = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs = null, string? Server = null) -> void
+SharedKernel.Backups.Restic.FleetDeclaration.FleetDeclaration(string! Inventory, string! Server, SharedKernel.Backups.Restic.VaultDeclaration! Vault, string? AgeIdentityFile = null, System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>? Proofs = null) -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Inventory.get -> string!
 SharedKernel.Backups.Restic.FleetDeclaration.Inventory.init -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Proofs.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.MachineProofsDeclaration!>?
 SharedKernel.Backups.Restic.FleetDeclaration.Proofs.init -> void
-SharedKernel.Backups.Restic.FleetDeclaration.Server.get -> string?
+SharedKernel.Backups.Restic.FleetDeclaration.Server.get -> string!
 SharedKernel.Backups.Restic.FleetDeclaration.Server.init -> void
 SharedKernel.Backups.Restic.FleetDeclaration.Vault.get -> SharedKernel.Backups.Restic.VaultDeclaration!
 SharedKernel.Backups.Restic.FleetDeclaration.Vault.init -> void

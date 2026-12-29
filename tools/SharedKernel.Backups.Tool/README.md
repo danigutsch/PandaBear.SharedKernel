@@ -49,18 +49,21 @@ dotnet backups --help
 
 Each line of the output has a verdict, a name, and an explanation. With `--verbose` (`-v`), `status` and `restore-proof` also write lines with `detail`
 in place of the verdict: `credentials: vault` or `credentials: credential file` for each checked repository, a `path:` for each path of its snapshot, and the
-`reason:` and `blocked by:` of a dormant machine. No detail is a password, the name of a vault item, or the content of a file. Invisible and control characters are
-written as escapes. `catalog show` instead prints one `property: value` line for each property of the entry.
+`reason:` and `blocked by:` of a dormant machine. No detail is a password, the name of a vault item, or the content of a file. Control, format, line separator, and
+paragraph separator characters, and halves of a surrogate pair, are written as escapes such as `\u001B`. `catalog show` instead prints one `property: value` line for each property of the entry.
 
 With `--fleet` the passwords of a machine come from these places:
 
 | Command | Without an option | With `--local-env` |
 | --- | --- | --- |
-| `status --fleet` | the credential files of `sources` that belong to the account of the repository on the same server, else the vault | only these files |
+| `status --fleet` | the credential file of `sources` with exactly this repository, else the first one of the same account on the same server, else the vault | only these files |
 | `restore-proof --fleet` | only the vault, so that the proof also shows that the vault has what a recovery without the machine needs | only these files |
 
 `--local-env` never starts the vault program. A machine without a matching file is refused with exit code 2, and the others are still checked. The option is an error
 without `--fleet`.
+
+A credential file of another repository of the account surely has the right password only for the account. When the password of the repository differs, `status --fleet` refuses the machine and
+does not try the vault. Declare a source with a credential file of exactly this repository, or use `restore-proof --fleet`, which reads the vault.
 
 `restore-proof` removes the restored files, unless one of these options keeps them. It then prints a line with the verdict `kept` and the path of the directory
 before the restore starts, and the directory stays also when the restore or a check fails:
@@ -123,6 +126,7 @@ the section that it needs is missing.
   ],
   "fleet": {
     "inventory": "secrets/backups.sops.json",
+    "server": "https://backup.example.invalid",
     "ageIdentityFile": "~/.config/example/identity.txt",
     "vault": { "program": "/usr/bin/rbw", "accountPasswordField": "password", "repositoryPasswordField": "password" },
     "proofs": [
@@ -168,7 +172,7 @@ the section that it needs is missing.
 | `proofs[].reader` | Instead of a digest: the [application](#application-readers) that must read a copy of the restored file. |
 | `fleet.inventory` | The [inventory](#fleet-inventory), relative to the repository root: `*.sops.json` with `ageIdentityFile`, another `.json` file without it. |
 | `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. Without it, the inventory is a plain file. |
-| `fleet.server` | The HTTPS address that the `server` of the inventory must have, with the same path. Required for a plain inventory, optional for an encrypted one. |
+| `fleet.server` | The HTTPS address that the `server` of the inventory must have, with the same path. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
@@ -344,7 +348,7 @@ The inventory lists the machines, encrypted or plain. Both have the same strict 
 
 | | Encrypted | Plain |
 | --- | --- | --- |
-| Declared with | `"inventory": "secrets/backups.sops.json"` and `ageIdentityFile` | `"inventory": "config/backups.json"` and `server` |
+| Declared with | `"inventory": "secrets/backups.sops.json"` and `ageIdentityFile` | `"inventory": "config/backups.json"` |
 | File | A SOPS document, decrypted in memory, and only when its recipients are exactly those that `.config/sharedkernel-secrets.json` declares for its path. | A regular file of at most 1 MiB that is not reached through a link. |
 | Needs | `sops` and an age identity file | nothing else |
 
@@ -352,8 +356,9 @@ The inventory lists the machines, encrypted or plain. Both have the same strict 
 the vault items, and which machines have no backup and why. Use an encrypted one when that must stay private. Passwords never belong in either of them, and the
 format has no property for one.
 
-The passwords are sent to the server that the inventory names. When `fleet.server` is declared and differs, the whole check is refused before restic, the vault, or a credential file is
-used, so a change to the inventory alone cannot send them to another server. It can still choose which vault items are sent to the declared server,
+The passwords are sent to the server that the inventory names. When it is not `fleet.server`, the whole check is refused before restic, the vault, or a credential file is
+used, so a change to the inventory alone cannot send them to another server. This is required for an encrypted inventory too, because anyone can encrypt a changed one to the public
+age recipients. The change can still choose which vault items are sent to the declared server,
 and a change to both files can choose the server too, so review a change to either. Upper and lower case of the host name, the port 443, and a `/` at
 the end make no difference.
 

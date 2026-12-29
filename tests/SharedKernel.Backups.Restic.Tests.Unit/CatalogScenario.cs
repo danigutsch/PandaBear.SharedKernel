@@ -87,7 +87,7 @@ internal sealed class CatalogScenario : IDisposable
         Write(BackupsConfiguration.RelativePath, $$"""
             { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Digest}}" },
               "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "excludeFile": "{{ExcludeFile}}", "proofs": [{{Proofs}}]{{HomeMember}} }{{MoreSources}}],
-              "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "vault": { "program": "/usr/bin/vault" },
+              "fleet": { "inventory": "a.sops.json", "ageIdentityFile": "~/age.txt", "server": "https://backup.example.invalid", "vault": { "program": "/usr/bin/vault" },
                 "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
               "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
                 "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",

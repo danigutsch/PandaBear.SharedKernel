@@ -198,8 +198,8 @@ non-interactive commands and to how they start a UI.
   `plan` changes nothing and `apply` changes the machine; nothing runs through `sudo` without
   `--allow-elevation`, and `podman prune` previews without `--force`. The
   [workstation tool README](../tools/SharedKernel.Workstation.Tool/README.md#configuration) describes the format.
-- `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the fleet with its encrypted
-  inventory, and the scheduled task of Windows. `catalog` also reads `.config/sharedkernel-backup-catalog.json`. Only `task apply` changes the machine. The
+- `backups` reads `.config/sharedkernel-backups.json`: the pinned restic, the sources of the current machine, the list of the
+  fleet's machines, plain or encrypted, and the scheduled task of Windows. `catalog` also reads `.config/sharedkernel-backup-catalog.json`. Only `task apply` changes the machine. The
   [backups tool README](../tools/SharedKernel.Backups.Tool/README.md#configuration) describes the format.
 - `phone` reads the optional `.config/sharedkernel-android.json`: the adb endpoints, the hardware serial, protected packages, the paths of Obtainium, the encrypted documents, and the
   exports of other apps. The [Android tool README](../tools/SharedKernel.Android.Tool/README.md#configuration) describes the format.

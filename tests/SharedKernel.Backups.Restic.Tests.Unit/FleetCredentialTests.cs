@@ -90,6 +90,44 @@ public sealed class FleetCredentialTests : IDisposable
         _scenario.Runner.Runs.ShouldBeEmpty();
     }
 
+    [LinuxTheory]
+    [InlineData("laptop/system", "laptop/system", false)]
+    [InlineData("laptop/system", "laptop/system", true)]
+    [InlineData("laptop", "laptop", false)]
+    [InlineData("laptop", "laptop/", true)]
+    public async Task The_file_of_the_exact_repository_comes_before_another_file_of_its_account(string repository, string address, bool isLocal)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(address);
+        _scenario.ListOnlyLaptop(repository);
+        _scenario.AddSource("exact", address, "exact-value");
+        _scenario.Options = isLocal ? OnlyFiles : null;
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Verdict.ShouldBe(BackupVerdict.Passed);
+        var environment = _scenario.ResticRuns.ShouldHaveSingleItem().StartInfo.Environment;
+        environment["RESTIC_REPOSITORY"].ShouldBe("rest:https://backup.example.invalid/" + repository);
+        environment["RESTIC_PASSWORD"].ShouldBe("exact-value");
+        _scenario.VaultRuns.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task Without_a_file_of_the_exact_repository_the_first_file_of_the_account_is_used()
+    {
+        // Arrange
+        _scenario.ListOnlyLaptop("laptop/system");
+        _scenario.AddSource("other", "laptop/third", "third-value");
+
+        // Act
+        await _scenario.CheckFleet();
+
+        // Assert
+        _scenario.ResticRuns.ShouldHaveSingleItem().StartInfo.Environment["RESTIC_PASSWORD"].ShouldBe(BackupScenario.RepositoryPassword);
+    }
+
     /// <inheritdoc />
     public void Dispose() => _scenario.Dispose();
 }

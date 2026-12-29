@@ -105,7 +105,7 @@ public sealed class FleetInventoryFileTests : IDisposable
         var findings = await _scenario.CheckFleet();
 
         // Assert
-        findings.ShouldBe([new BackupFinding("fleet", BackupVerdict.Refused, "secrets/fleet.sops.json is not encrypted with SOPS. Encrypt it, or name it *.json, remove fleet.ageIdentityFile, and declare fleet.server.")]);
+        findings.ShouldBe([new BackupFinding("fleet", BackupVerdict.Refused, "secrets/fleet.sops.json is not encrypted with SOPS. Encrypt it, or name it *.json and remove fleet.ageIdentityFile.")]);
         _scenario.Sops.Files.ShouldBeEmpty();
         _scenario.Runner.Runs.ShouldBeEmpty();
     }
@@ -132,11 +132,30 @@ public sealed class FleetInventoryFileTests : IDisposable
         _scenario.Runner.Runs.ShouldBeEmpty();
     }
 
+    [LinuxTheory]
+    [InlineData("https://backup.example.invalid", "https://backup.example.invalid.other.example/")]
+    [InlineData("https://backup.example.invalid/", "https://backup.example.invalid/base")]
+    [InlineData("https://backup.example.invalid/base", "https://backup.example.invalid/base/more")]
+    [InlineData("https://backup.example.invalid/base", "https://backup.example.invalid/base-2")]
+    [InlineData("https://backup.example.invalid/base", "https://backup.example.invalid/Base")]
+    public async Task An_inventory_whose_server_only_resembles_the_declared_one_is_refused(string declared, string server)
+    {
+        // Arrange
+        _scenario.UsePlainInventory(_scenario.InventoryJson.Replace("https://backup.example.invalid/", server, StringComparison.Ordinal), declared);
+
+        // Act
+        var findings = await _scenario.CheckFleet();
+
+        // Assert
+        findings.ShouldHaveSingleItem().Message.ShouldStartWith("The server of config/fleet.json is not", StringComparison.Ordinal);
+        _scenario.Runner.Runs.ShouldBeEmpty();
+    }
+
     [LinuxFact]
     public async Task An_encrypted_inventory_must_have_the_declared_server_too()
     {
         // Arrange
-        _scenario.FleetMembers += """, "server": "https://other.example.invalid/" """;
+        _scenario.InventoryJson = _scenario.InventoryJson.Replace("https://backup.example.invalid/", "https://other.example.invalid/", StringComparison.Ordinal);
 
         // Act
         var findings = await _scenario.CheckFleet();
