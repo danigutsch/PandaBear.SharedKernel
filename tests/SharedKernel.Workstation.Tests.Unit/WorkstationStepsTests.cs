@@ -20,14 +20,14 @@ public sealed class WorkstationStepsTests
         [
             steps.HomeFiles(), steps.WslConf(), steps.WslJournal(), steps.Account(), steps.SystemFiles(), steps.SystemdDropIns(), steps.MarkerFiles(),
             steps.CpuPackages(), steps.Ufw(), steps.LanRoute(), steps.SshListener(), steps.LibvirtNetworks(), steps.Dconf(), steps.UserUnits(), steps.EngineServer(),
-            steps.EnginePipe(), steps.EngineClient(), steps.AcPower(), steps.HyperVFirewall("Example"), steps.LoopbackOrder(),
+            steps.EnginePipe(), steps.EngineClient(), steps.AcPower(), steps.HyperVFirewall("Example"), steps.LoopbackOrder(), steps.DynamicPorts(), steps.Tailscale(),
         ];
 
         // Assert
         created.Select(static step => step.Name).ShouldBe(
         [
             "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages", "ufw", "lan-route", "ssh-listener",
-            "libvirt-network", "dconf", "units", "engine-server", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order",
+            "libvirt-network", "dconf", "units", "engine-server", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale",
         ]);
     }
 

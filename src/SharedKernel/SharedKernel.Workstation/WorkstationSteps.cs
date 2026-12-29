@@ -181,24 +181,20 @@ public sealed class WorkstationSteps
     public IConvergenceStep EnginePipe() => EnginePipeStep.Create(_configuration.Engine, _host);
 
     /// <summary>Creates the step of <c>acPower</c>.</summary>
-    public IConvergenceStep AcPower()
-    {
-        var declaration = Required(_configuration.AcPower, "acPower");
-        return new AcPowerStep(declaration, _host.OpenPowerStore(declaration.MarkerKey));
-    }
+    public IConvergenceStep AcPower() => WindowsSteps.AcPower(_configuration, _host);
 
     /// <summary>Creates the step of <c>hyperVFirewall</c>.</summary>
     /// <param name="distribution">The WSL distribution that the rules are for.</param>
-    public IConvergenceStep HyperVFirewall(string distribution)
-    {
-        var declaration = Required(_configuration.HyperVFirewall, "hyperVFirewall");
-        return _host.AssignedAddresses is { } assigned
-            ? new HyperVFirewallStep(declaration, distribution, _host.Observer) { AssignedAddresses = assigned }
-            : new HyperVFirewallStep(declaration, distribution, _host.Observer);
-    }
+    public IConvergenceStep HyperVFirewall(string distribution) => WindowsSteps.HyperVFirewall(_configuration, _host, distribution);
 
     /// <summary>Creates the step of <c>loopbackOrder</c>.</summary>
-    public IConvergenceStep LoopbackOrder() => new LoopbackOrderStep(Required(_configuration.LoopbackOrder, "loopbackOrder"), _host.Observer);
+    public IConvergenceStep LoopbackOrder() => WindowsSteps.LoopbackOrder(_configuration, _host);
+
+    /// <summary>Creates the step of <c>dynamicPorts</c>, which works only on Windows.</summary>
+    public IConvergenceStep DynamicPorts() => WindowsSteps.DynamicPorts(_configuration, _host);
+
+    /// <summary>Creates the step of <c>tailscale</c>, which works only on Windows.</summary>
+    public IConvergenceStep Tailscale() => WindowsSteps.Tailscale(_configuration, _host);
 
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;

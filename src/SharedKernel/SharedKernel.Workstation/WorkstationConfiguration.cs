@@ -30,6 +30,12 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>loopbackOrder</c> section, or <see langword="null"/> when the file has none.</summary>
     public LoopbackOrderDeclaration? LoopbackOrder => _document.LoopbackOrder;
 
+    /// <summary>Gets the <c>dynamicPorts</c> section, or <see langword="null"/> when the file has none.</summary>
+    public DynamicPortsDeclaration? DynamicPorts => _document.DynamicPorts;
+
+    /// <summary>Gets the <c>tailscale</c> section, or <see langword="null"/> when the file has none.</summary>
+    public TailscaleDeclaration? Tailscale => _document.Tailscale;
+
     /// <summary>Gets the <c>ufw</c> section, or <see langword="null"/> when the file has none.</summary>
     public UfwDeclaration? Ufw => _document.Ufw;
 

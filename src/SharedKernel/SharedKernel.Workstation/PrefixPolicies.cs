@@ -35,15 +35,6 @@ internal sealed class PrefixPolicies(IProcessRunner runner)
         ],
         cancellationToken).ConfigureAwait(false);
 
-    private async Task<string> Run(string action, string[] arguments, CancellationToken cancellationToken)
-    {
-        var startInfo = HostProgram.StartInfo(Path.Join(Environment.SystemDirectory, "netsh.exe"), ["interface", "ipv6", .. arguments]);
-        startInfo.WorkingDirectory = Environment.SystemDirectory;
-        var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
-
-        // WHY: netsh prints its errors to the standard output.
-        return output.ExitCode == 0
-            ? output.StandardOutput
-            : throw HostProgram.Failed(action, new ProcessOutput(output.ExitCode, string.Empty, output.StandardError + "\n" + output.StandardOutput));
-    }
+    private async Task<string> Run(string action, string[] arguments, CancellationToken cancellationToken) =>
+        await Netsh.Run(runner, action, ["interface", "ipv6", .. arguments], cancellationToken).ConfigureAwait(false);
 }

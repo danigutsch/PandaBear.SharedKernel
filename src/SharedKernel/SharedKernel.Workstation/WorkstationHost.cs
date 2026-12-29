@@ -67,6 +67,10 @@ public sealed class WorkstationHost
         return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
     };
 
+    /// <summary>Gets what returns the absolute path of the Tailscale command, or <see langword="null"/>.</summary>
+    internal Func<string?> FindTailscale { get; init; } = static () =>
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe") is var path && File.Exists(path) ? path : null;
+
     /// <summary>Gets what opens the parts of Windows that the pipe of the engine needs.</summary>
     internal Func<IEnginePipeHost> OpenPipeHost { get; init; } = static () => OperatingSystem.IsWindows()
         ? new WindowsEnginePipeHost()

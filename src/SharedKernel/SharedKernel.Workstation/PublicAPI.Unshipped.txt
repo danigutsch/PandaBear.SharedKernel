@@ -1,4 +1,15 @@
 #nullable enable
+SharedKernel.Workstation.DynamicPortsDeclaration
+SharedKernel.Workstation.DynamicPortsDeclaration.Count.get -> int
+SharedKernel.Workstation.DynamicPortsDeclaration.DynamicPortsDeclaration(int start, int count) -> void
+SharedKernel.Workstation.DynamicPortsDeclaration.Start.get -> int
+SharedKernel.Workstation.TailscaleDeclaration
+SharedKernel.Workstation.TailscaleDeclaration.TailscaleDeclaration(bool unattended) -> void
+SharedKernel.Workstation.TailscaleDeclaration.Unattended.get -> bool
+SharedKernel.Workstation.WorkstationConfiguration.DynamicPorts.get -> SharedKernel.Workstation.DynamicPortsDeclaration?
+SharedKernel.Workstation.WorkstationConfiguration.Tailscale.get -> SharedKernel.Workstation.TailscaleDeclaration?
+SharedKernel.Workstation.WorkstationSteps.DynamicPorts() -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WorkstationSteps.Tailscale() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.LoopbackOrderDeclaration
 SharedKernel.Workstation.LoopbackOrderDeclaration.LoopbackOrderDeclaration(bool preferIpv4) -> void
 SharedKernel.Workstation.LoopbackOrderDeclaration.PreferIpv4.get -> bool

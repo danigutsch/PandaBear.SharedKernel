@@ -6,6 +6,8 @@ namespace SharedKernel.Workstation;
 /// <param name="AcPower">The Windows timeouts on mains power.</param>
 /// <param name="HyperVFirewall">The Hyper-V firewall rules.</param>
 /// <param name="LoopbackOrder">Which address of <c>localhost</c> Windows prefers.</param>
+/// <param name="DynamicPorts">The TCP ports that Windows gives to outgoing connections.</param>
+/// <param name="Tailscale">How Tailscale runs on Windows.</param>
 /// <param name="Ufw">The ufw rules.</param>
 /// <param name="LanRoute">The local network that the host reaches on its own link.</param>
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
@@ -33,6 +35,8 @@ internal sealed record WorkstationDocument(
     AcPowerDeclaration? AcPower = null,
     HyperVFirewallDeclaration? HyperVFirewall = null,
     LoopbackOrderDeclaration? LoopbackOrder = null,
+    DynamicPortsDeclaration? DynamicPorts = null,
+    TailscaleDeclaration? Tailscale = null,
     UfwDeclaration? Ufw = null,
     LanRouteDeclaration? LanRoute = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
@@ -62,6 +66,8 @@ internal sealed record WorkstationDocument(
         ("acPower", AcPower?.Problem),
         ("hyperVFirewall", HyperVFirewall?.Problem),
         ("loopbackOrder", LoopbackOrder?.Problem),
+        ("dynamicPorts", DynamicPorts?.Problem),
+        ("tailscale", Tailscale?.Problem),
         ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
         ("lanRoute", LanRoute?.Problem),
         ("libvirtNetworks", LibvirtNetworks?.Problem),
