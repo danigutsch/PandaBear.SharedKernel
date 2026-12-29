@@ -21,7 +21,6 @@ internal sealed class BackupsHarness : IDisposable
     public BackupsHarness(int ageDays = 0)
     {
         var time = Now.AddDays(-ageDays).ToString("O", CultureInfo.InvariantCulture);
-        var snapshots = $$"""[{"time":"{{time}}","paths":["{{Root}}"],"id":"{{new string('a', 64)}}"}]""";
         Runner = ScriptedProcessRunner.Answering(run =>
         {
             if (run.Arguments.Contains("restore"))
@@ -29,7 +28,7 @@ internal sealed class BackupsHarness : IDisposable
                 File.WriteAllText(Path.Join(run.Arguments.SkipWhile(static argument => argument != "--target").ElementAt(1), "kept.txt"), "kept");
             }
 
-            return new ProcessOutput(0, snapshots);
+            return new ProcessOutput(0, $$"""[{"time":"{{time}}","paths":["{{Root}}", "{{OtherPath}}"],"id":"{{new string('a', 64)}}"}]""");
         });
         Write(Program, Program, "700");
         Write("restic.env", "RESTIC_REPOSITORY=rest:https://backup.example.invalid/a/b\nRESTIC_PASSWORD=secret-text\n", "600");
@@ -42,7 +41,10 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets or sets the home directory of the account that runs the tool, or <see langword="null"/> for <see cref="Root"/>.</summary>
     public string? CallerHome { get; set; }
 
-    /// <summary>Gets the runner in place of restic.</summary>
+    /// <summary>Gets or sets another path of the snapshot than <see cref="Root"/>, as the text of a JSON string.</summary>
+    public string OtherPath { get; set; } = "/srv";
+
+    /// <summary>Gets the runner in place of restic and the vault program.</summary>
     public ScriptedProcessRunner Runner { get; }
 
     /// <summary>Gets what the task commands asked for.</summary>
@@ -62,6 +64,28 @@ internal sealed class BackupsHarness : IDisposable
 
     /// <summary>Writes the configuration.</summary>
     public void WriteConfiguration(string json) => Write(BackupsConfiguration.RelativePath, json, "600");
+
+    /// <summary>
+    /// Writes a configuration with a plain inventory of three machines: the credential file is for <c>laptop</c>, only the vault has the passwords of
+    /// <c>desktop</c>, and <c>spare</c> is dormant.
+    /// </summary>
+    /// <param name="inventory">Another inventory of the same server, or <see langword="null"/>.</param>
+    public void WriteFleet(string? inventory = null)
+    {
+        Write("restic.env", "RESTIC_REPOSITORY=rest:https://backup.example.invalid/laptop\nRESTIC_PASSWORD=secret-text\nRESTIC_REST_USERNAME=laptop\nRESTIC_REST_PASSWORD=secret-text\n", "600");
+        Write("fleet.json", inventory ?? """
+            { "version": 1, "server": "https://backup.example.invalid/", "machines": {
+              "desktop": { "repository": "desktop/files", "accountPasswordItem": "item-name", "repositoryPasswordItem": "item-name" },
+              "laptop": { "repository": "laptop", "accountPasswordItem": "item-name", "repositoryPasswordItem": "item-name" },
+              "spare": { "dormantReason": "stored in a cupboard", "blockedBy": "a missing disk" } } }
+            """, "600");
+        WriteConfiguration($$"""
+            { "version": 1, "restic": { "path": "~/restic", "sha256": "{{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Program)))}}" },
+              "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "~" }],
+              "fleet": { "inventory": "fleet.json", "server": "https://backup.example.invalid", "vault": { "program": "/usr/bin/vault" },
+                "proofs": [{ "machine": "desktop", "root": "{{Root}}", "proofs": [{ "path": "kept.txt" }] }, { "machine": "laptop", "root": "{{Root}}", "proofs": [{ "path": "kept.txt" }] }] } }
+            """);
+    }
 
     /// <summary>Writes a configuration with one source and its exclude file, for a check that starts no program.</summary>
     /// <param name="root">The root of the source.</param>

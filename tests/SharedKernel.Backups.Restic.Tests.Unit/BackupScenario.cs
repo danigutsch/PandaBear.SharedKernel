@@ -23,6 +23,8 @@ internal sealed class BackupScenario : IDisposable
     public const string Endpoint = "https://backup.example.invalid/laptop/files";
     /// <summary>The path of the encrypted inventory.</summary>
     public const string Inventory = "secrets/fleet.sops.json";
+    /// <summary>The path of the plain inventory.</summary>
+    public const string PlainInventory = "config/fleet.json";
     /// <summary>The root of the backups of the other machines.</summary>
     public const string MachineRoot = @"C:\Users\example";
     /// <summary>The recipient of the inventory.</summary>
@@ -113,6 +115,12 @@ internal sealed class BackupScenario : IDisposable
           "spare": { "dormantReason": "stored in a cupboard" } } }
         """;
 
+    /// <summary>Gets or sets where the inventory comes from, as members of the <c>fleet</c> section.</summary>
+    public string FleetMembers { get; set; } = $$""" "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt", "server": "https://backup.example.invalid/" """;
+
+    /// <summary>Gets or sets what the checks report, and where they look for credentials.</summary>
+    public BackupCheckOptions? Options { get; set; }
+
     /// <summary>Gets the files that the restore writes, by their path relative to the root of the backup.</summary>
     public Dictionary<string, string> Restored { get; } = new(StringComparer.Ordinal) { ["notes/kept.txt"] = "kept" };
 
@@ -177,6 +185,43 @@ internal sealed class BackupScenario : IDisposable
     /// <summary>Writes a file below the repository root.</summary>
     public void WriteRepository(string path, string content) => Write(Root, path, content);
 
+    /// <summary>Declares the plain inventory, its server, and writes the content.</summary>
+    public void UsePlainInventory(string content, string server = "https://backup.example.invalid/")
+    {
+        FleetMembers = $$""" "inventory": "{{PlainInventory}}", "server": "{{server}}" """;
+        WriteRepository(PlainInventory, content);
+    }
+
+    /// <summary>Puts something else in place of the plain inventory: <c>missing</c>, <c>link</c>, <c>linked directory</c>, <c>directory</c>, or <c>too large</c>.</summary>
+    public void ReplacePlainInventory(string kind)
+    {
+        var path = Path.Join(Root, PlainInventory);
+        var directory = Path.GetDirectoryName(path)!;
+        switch (kind)
+        {
+            case "link":
+                File.Move(path, path + ".target");
+                File.CreateSymbolicLink(path, path + ".target");
+                break;
+            case "linked directory":
+                Directory.Move(directory, directory + ".target");
+                Directory.CreateSymbolicLink(directory, directory + ".target");
+                break;
+            case "too large":
+                File.AppendAllText(path, new string(' ', 1024 * 1024));
+                break;
+            case "directory":
+                File.Delete(path);
+                Directory.CreateDirectory(path);
+                break;
+            case "missing":
+                File.Delete(path);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(kind), kind, "The scenario has no such replacement.");
+        }
+    }
+
     /// <summary>Restores into a target.</summary>
     public void RestoreTo(string target) => Output = new RestoreOutput { Target = target, OnKept = Record };
 
@@ -220,6 +265,24 @@ internal sealed class BackupScenario : IDisposable
         File.SetUnixFileMode(Path.Join(Home, "restic.env"), mode);
     }
 
+    /// <summary>Makes <c>laptop</c> the only machine of the inventory.</summary>
+    /// <param name="repository">The path of its repository on the server.</param>
+    public void ListOnlyLaptop(string repository) => InventoryJson = $$"""
+        { "version": 1, "server": "https://backup.example.invalid/", "machines": {
+          "laptop": { "repository": "{{repository}}", "accountPasswordItem": "laptop account", "repositoryPasswordItem": "laptop repository" } } }
+        """;
+
+    /// <summary>Declares another source after the first one, with a credential file of its own.</summary>
+    /// <param name="name">The name, which is also that of the credential file.</param>
+    /// <param name="repository">The path of the repository on the server, which starts with the account.</param>
+    /// <param name="password">The password of the repository.</param>
+    public void AddSource(string name, string repository, string password)
+    {
+        WriteHome(name + ".env", $"RESTIC_REPOSITORY=rest:https://backup.example.invalid/{repository}\nRESTIC_PASSWORD={password}\nRESTIC_REST_USERNAME={repository.Split('/')[0]}\nRESTIC_REST_PASSWORD={AccountPassword}\n");
+        File.SetUnixFileMode(Path.Join(Home, name + ".env"), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        MoreSources += $$""", { "name": "{{name}}", "environmentFile": "~/{{name}}.env", "root": "~" }""";
+    }
+
     /// <summary>Writes the configuration and returns the verifier that reads it.</summary>
     public async Task<BackupVerifier> Verifier()
     {
@@ -228,13 +291,13 @@ internal sealed class BackupScenario : IDisposable
             { "version": 1, "maxAgeDays": {{MaxAge}},
               "restic": { "path": "~/bin/restic", "sha256": "{{Digest}}"{{authority}} },
               "sources": [{ "name": "home", "environmentFile": "~/restic.env", "root": "{{SourceRoot}}", "proofs": [{{Proofs}}] }{{MoreSources}}],
-              "fleet": { "inventory": "{{Inventory}}", "ageIdentityFile": "~/identity.txt",
+              "fleet": { {{FleetMembers}},
                 "vault": { "program": "/usr/bin/vault", "accountPasswordField": "login", "repositoryPasswordField": "key" },
                 "proofs": [{ "machine": "desktop", "root": "{{DeclaredMachineRoot}}", "proofs": [{{(Proofs.Length == 0 ? """{ "path": "notes/kept.txt" }""" : Proofs)}}] },
                            { "machine": "spare", "root": "/home/example", "proofs": [{ "path": "notes/kept.txt" }] }] } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, TestContext.Current.CancellationToken);
-        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, TemporaryDirectory = Temporary, Runner = Runner, Sops = () => Sops, RuntimeDirectory = RuntimeDirectory, ReaderPrograms = ReaderPrograms, Time = Time });
+        return new BackupVerifier(Root, configuration, new BackupHost { Home = Home, TemporaryDirectory = Temporary, Runner = Runner, Sops = () => Sops, RuntimeDirectory = RuntimeDirectory, ReaderPrograms = ReaderPrograms, Time = Time }, Options);
     }
 
     /// <summary>Checks the one declared source.</summary>

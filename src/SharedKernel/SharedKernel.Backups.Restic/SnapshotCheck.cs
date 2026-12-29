@@ -7,8 +7,9 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="host">The host.</param>
 /// <param name="root">The repository root, which holds the files that restored files must equal.</param>
 /// <param name="sources">The roots of all declared sources, which must not hold files that are kept.</param>
+/// <param name="options">Whether a finding tells the paths of its snapshot.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<string> sources)
+internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<string> sources, BackupCheckOptions options)
 {
     private const int MissingRepository = 10;
 
@@ -36,7 +37,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
 
         var description = Describe(snapshot);
         var age = host.Time.GetUtcNow() - snapshot.Time;
-        return snapshot switch
+        var (finding, usable) = snapshot switch
         {
             { IsProof: true } => Found(BackupVerdict.Failed, $"The repository holds only proof snapshots. {description}"),
             _ when age < TimeSpan.Zero => Found(BackupVerdict.Refused, $"The latest snapshot is from the future. {description}"),
@@ -44,6 +45,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
                 (new BackupFinding(target.Name, BackupVerdict.Failed, string.Create(CultureInfo.InvariantCulture, $"The snapshot is older than {target.MaxAgeDays} days. {description}")), snapshot),
             _ => (new BackupFinding(target.Name, BackupVerdict.Passed, $"The snapshot is current. {description}"), snapshot),
         };
+        return (options.IncludesDetails ? finding with { Details = [.. snapshot.Paths.Select(static path => $"path: {path}")] } : finding, usable);
 
         (BackupFinding Finding, Snapshot? Snapshot) Found(BackupVerdict verdict, string message) => (new BackupFinding(target.Name, verdict, message), null);
     }

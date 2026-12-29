@@ -14,7 +14,7 @@ agrees with the backups, and `task` installs a scheduled backup on Windows.
 | --- | --- |
 | `status`, `restore-proof` | Linux and a restic program with the declared SHA-256 |
 | a proof with a `reader` | also the program of the [reader](#application-readers) |
-| the same with `--fleet` | also `sops`, an age identity file, and an unlocked vault program |
+| the same with `--fleet` | also an unlocked vault program, except with `--local-env`; for an [encrypted inventory](#fleet-inventory) also `sops` and an age identity file |
 | `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
 | `task plan` | Windows x64 with Windows PowerShell |
 | `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
@@ -33,6 +33,8 @@ dotnet tool install PandaBear.SharedKernel.Backups.Tool --version <validated-can
 ```text
 dotnet backups status
 dotnet backups status --fleet
+dotnet backups status --fleet --verbose
+dotnet backups status --fleet --local-env
 dotnet backups restore-proof home
 dotnet backups restore-proof home --snapshot 0000000000000000000000000000000000000000000000000000000000000000
 dotnet backups restore-proof home --target /srv/restored
@@ -45,7 +47,23 @@ dotnet backups task apply --worker SharedKernel.Backups.Worker.exe --restic rest
 dotnet backups --help
 ```
 
-Each line of the output has a verdict, a name, and an explanation. `catalog show` instead prints one `property: value` line for each property of the entry.
+Each line of the output has a verdict, a name, and an explanation. With `--verbose` (`-v`), `status` and `restore-proof` also write lines with `detail`
+in place of the verdict: `credentials: vault` or `credentials: credential file` for each checked repository, a `path:` for each path of its snapshot, and the
+`reason:` and `blocked by:` of a dormant machine. No detail is a password, the name of a vault item, or the content of a file. Control, format, line separator, and
+paragraph separator characters, and halves of a surrogate pair, are written as escapes such as `\u001B`. `catalog show` instead prints one `property: value` line for each property of the entry.
+
+With `--fleet` the passwords of a machine come from these places:
+
+| Command | Without an option | With `--local-env` |
+| --- | --- | --- |
+| `status --fleet` | the credential file of `sources` with exactly this repository, else the first one of the same account on the same server, else the vault | only these files |
+| `restore-proof --fleet` | only the vault, so that the proof also shows that the vault has what a recovery without the machine needs | only these files |
+
+`--local-env` never starts the vault program. A machine without a matching file is refused with exit code 2, and the others are still checked. The option is an error
+without `--fleet`.
+
+A credential file of another repository of the account surely has the right password only for the account. When the password of the repository differs, `status --fleet` refuses the machine and
+does not try the vault. Declare a source with a credential file of exactly this repository, or use `restore-proof --fleet`, which reads the vault.
 
 `restore-proof` removes the restored files, unless one of these options keeps them. It then prints a line with the verdict `kept` and the path of the directory
 before the restore starts, and the directory stays also when the restore or a check fails:
@@ -108,6 +126,7 @@ the section that it needs is missing.
   ],
   "fleet": {
     "inventory": "secrets/backups.sops.json",
+    "server": "https://backup.example.invalid",
     "ageIdentityFile": "~/.config/example/identity.txt",
     "vault": { "program": "/usr/bin/rbw", "accountPasswordField": "password", "repositoryPasswordField": "password" },
     "proofs": [
@@ -151,8 +170,9 @@ the section that it needs is missing.
 | `proofs[].equalsFile` | Instead of a digest: a file of at most 16 MiB, relative to the repository root, that the restored file must equal byte for byte. An empty one is refused with exit code 2. |
 | `proofs[].equalsFileRequired` | Only with `equalsFile`: `false` reports a difference and lets the proof pass. `true` without a value. |
 | `proofs[].reader` | Instead of a digest: the [application](#application-readers) that must read a copy of the restored file. |
-| `fleet.inventory` | The encrypted inventory, see below. |
-| `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. |
+| `fleet.inventory` | The [inventory](#fleet-inventory), relative to the repository root: `*.sops.json` with `ageIdentityFile`, another `.json` file without it. |
+| `fleet.ageIdentityFile` | The file with the age identity that decrypts the inventory. Without it, the inventory is a plain file. |
+| `fleet.server` | The HTTPS address that the `server` of the inventory must have, with the same path. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
@@ -302,22 +322,45 @@ account and have mode 0600. On Windows it must belong to the account and give ac
 
 ### Fleet inventory
 
-The file is a SOPS document. It is decrypted in memory, and only when its recipients are exactly those that `.config/sharedkernel-secrets.json`
-declares for its path. The decrypted JSON:
+The inventory lists the machines, encrypted or plain. Both have the same strict JSON format, in which an unknown or repeated property is an error:
 
-```text
+```json
 {
   "version": 1,
   "server": "https://backup.example.invalid/",
   "machines": {
     "desktop": { "repository": "desktop/files", "accountPasswordItem": "desktop account", "repositoryPasswordItem": "desktop repository" },
-    "spare": { "dormantReason": "stored in a cupboard" }
+    "phone": { "repository": "phone", "accountPasswordItem": "phone account", "repositoryPasswordItem": "phone repository" },
+    "spare": { "dormantReason": "stored in a cupboard", "blockedBy": "a new disk" }
   }
 }
 ```
 
-The first segment of `repository` is the account. A machine with a `dormantReason` is reported as dormant and
-not checked; the reason is never printed.
+| Property | Meaning |
+| --- | --- |
+| `server` | The HTTPS address of the REST server. |
+| `repository` | The path of the repository on the server. The first segment is the account. With only one segment, the repository is at the path of the account itself. |
+| `accountPasswordItem`, `repositoryPasswordItem` | The names of the vault items with the passwords, never the passwords. |
+| `dormantReason` | Instead of the other properties: why the machine makes no backup. It is reported as dormant and not checked. |
+| `blockedBy` | Optional, only with `dormantReason`: what must happen before the machine makes a backup. |
+
+`dormantReason` and `blockedBy` are printed only with `--verbose`. A message about an invalid inventory never quotes it, also not the name of a machine.
+
+| | Encrypted | Plain |
+| --- | --- | --- |
+| Declared with | `"inventory": "secrets/backups.sops.json"` and `ageIdentityFile` | `"inventory": "config/backups.json"` |
+| File | A SOPS document, decrypted in memory, and only when its recipients are exactly those that `.config/sharedkernel-secrets.json` declares for its path. | A regular file of at most 1 MiB that is not reached through a link. |
+| Needs | `sops` and an age identity file | nothing else |
+
+**Whoever can read the repository can read a plain inventory**: the names of the machines, the address of the server, the accounts and repositories, the names of
+the vault items, and which machines have no backup and why. Use an encrypted one when that must stay private. Passwords never belong in either of them, and the
+format has no property for one.
+
+The passwords are sent to the server that the inventory names. When it is not `fleet.server`, the whole check is refused before restic, the vault, or a credential file is
+used, so a change to the inventory alone cannot send them to another server. This is required for an encrypted inventory too, because anyone can encrypt a changed one to the public
+age recipients. The change can still choose which vault items are sent to the declared server,
+and a change to both files can choose the server too, so review a change to either. Upper and lower case of the host name, the port 443, and a `/` at
+the end make no difference.
 
 ### Scheduled task
 
