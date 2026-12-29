@@ -1219,8 +1219,8 @@ because it reads files there, and its question to the engine can start `podman.s
    the pipe. When another account can change the program or its directory, or when `USERPROFILE` names another home directory, it starts nothing.
 5. It registers that program for your next sign-in, in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 6. It removes your variable `DOCKER_HOST` when `retiredDockerHosts` has its value, and sets `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` to `socketPath` and
-   `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED` to `true`. Another value of these variables, and a `DOCKER_HOST` of the whole host, stop the command
-   before a change. So does any value of `DOCKER_CONTEXT`, `DOCKER_TLS`, or `DOCKER_TLS_VERIFY`. Open terminals keep their old variables.
+   `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED` to `true`. Another value of these variables stops the command
+   before a change, and so does a `DOCKER_HOST` of the whole host, unless `name` is not the default and the value names the declared pipe. So does any value of `DOCKER_CONTEXT`, `DOCKER_TLS`, or `DOCKER_TLS_VERIFY`. Open terminals keep their old variables.
 
 > **The key gives full control of the engine, and so of the files of the account in the distribution.** A program that reads the key or opens the pipe
 > can start a container that mounts them. Every program of your Windows account can do both.
@@ -1243,6 +1243,9 @@ With another `name` than `docker_engine`, clients need `DOCKER_HOST`, and no spe
 
 With the default name neither client needs a variable, and a `DOCKER_HOST` that `retiredDockerHosts` does not list stops the command, also when it names the
 pipe. `docker context use` stores its choice in `~/.docker/config.json`, which also wins over the default pipe, and the command does not notice it.
+
+.NET Aspire can start containers through the pipe with the Docker CLI: set `ASPIRE_CONTAINER_RUNTIME` to `docker`. Its Podman runtime does not work here with
+Aspire 17.0.1: it copies files into a container through a Podman machine, and the engine of a WSL distribution is none.
 
 What the helper needs:
 
