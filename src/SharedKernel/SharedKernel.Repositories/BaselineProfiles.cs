@@ -204,6 +204,8 @@ internal static class BaselineProfiles
 
     private static readonly Dictionary<string, string> Content = new(StringComparer.Ordinal)
     {
+        [BaselineMsBuildFolder.PropsProfile] = BaselineMsBuildFolder.EntryFile(BaselineMsBuildFolder.PropsName),
+        [BaselineMsBuildFolder.TargetsProfile] = BaselineMsBuildFolder.EntryFile(BaselineMsBuildFolder.TargetsName),
         ["gitattributes"] = Gitattributes,
         ["gitattributes-shell"] = GitattributesShell,
         ["editorconfig"] = Editorconfig,

@@ -519,7 +519,9 @@ The properties are read statically, like a local build with no global properties
   follows that.
 - Only top-level `PropertyGroup` elements and `Import` elements are read, in document order. An `Import` whose
   `Project` calls `GetPathOfFileAbove` for the same file name continues with the nearest such file above the
-  importing file's directory, at that point; other imports are ignored.
+  importing file's directory, at that point. An `Import` of `$(MSBuildThisFileDirectory)folder/*.props` or
+  `*.targets` continues with each tracked file of that folder with that extension, in ordinal order of the names.
+  Other imports are ignored.
 - Property names are case-insensitive, and `$(Name)` becomes the current value or an empty string. Every property
   that is set by an applicable group is tracked, so a central `$(RepoFrameworks)` resolves.
 - A `Condition` on a group, a property, or an import supports `'a' == 'b'` and `'a' != 'b'` terms joined by `and` and
@@ -661,6 +663,19 @@ and IDE folders), `readme` (skeleton using the two variables), `pull-request-tem
 `pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), and the
 .NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
 [Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)).
+
+The profiles `msbuild-entry-props` and `msbuild-entry-targets` write a `Directory.Build.props` and a
+`Directory.Build.targets`; the entry must name a file of that name. Such an entry file holds no settings. It imports
+the file of the same name above it, when there is one, and then every `.props` or `.targets` file directly in the
+folder `msbuild` beside it, in the order of the file names:
+
+- A shared setting is a managed file of that folder, one file for each concern, with a `source` or a profile.
+- A repository's own settings are further files of that folder, which the baseline does not touch. A setting that
+  has to win over the targets of a package goes into a `.targets` file.
+- A file name starts with two digits and a hyphen, such as `10-coverage.props`. Shared files use `00` to `49` and a
+  repository's own files `50` to `99`, so the repository's settings win. The baseline does not check the names.
+- `baseline verify` reports what lies in that folder without being imported: a file with another extension and a
+  directory. When only one of the two entry files is managed, the files for the other one are reported too.
 
 `gitConfig` is an array of `{key, value, overwriteExisting}` repository-local Git settings, set with
 `git config --local` and never by editing `.git/config`. Only these keys are accepted: `init.defaultBranch`,

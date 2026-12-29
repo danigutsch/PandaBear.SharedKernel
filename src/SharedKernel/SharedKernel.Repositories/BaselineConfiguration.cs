@@ -169,6 +169,13 @@ internal sealed record BaselineConfiguration(
             return path + ".path must not name a solution or project file, which tools rewrite, so every such rewrite would count as an edit by hand.";
         }
 
+        if (BaselineMsBuildFolder.RequiredFileName(file.Profile) is { } required
+            && !file.Path.Equals(required, StringComparison.Ordinal)
+            && !file.Path.EndsWith("/" + required, StringComparison.Ordinal))
+        {
+            return path + $".path must name a file called {required} for the profile {file.Profile}, because MSBuild finds only that name.";
+        }
+
         return FindSourceError(file.Profile, file.Source, file.Path, path);
     }
 

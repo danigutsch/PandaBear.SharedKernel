@@ -133,6 +133,31 @@ public sealed class VerifyTargetFrameworksCommandTests
     }
 
     [Fact]
+    public async Task Verify_target_frameworks_reads_the_files_of_a_folder_that_a_build_file_imports_by_wildcard()
+    {
+        // Arrange
+        using var repository = await TargetFrameworkTestRepository.Create(TargetFrameworkTestRepository.Files(
+            ("Directory.Build.props", TargetFrameworkTestRepository.Props("""
+                <Import Project="$(MSBuildThisFileDirectory)msbuild/*.props" />
+                <Import Project="msbuild/other/90-unread.props" />
+                """)),
+            ("Directory.Build.targets", TargetFrameworkTestRepository.Props("""<Import Project="$(MSBuildThisFileDirectory)msbuild/*.targets" />""")),
+            ("msbuild/10-shared.props", TargetFrameworkTestRepository.Props("<PropertyGroup><TargetFrameworks>net10.0</TargetFrameworks></PropertyGroup>")),
+            ("msbuild/50-own.props", TargetFrameworkTestRepository.Props("<PropertyGroup>" + Multi + "</PropertyGroup>")),
+            ("msbuild/50-own.targets", TargetFrameworkTestRepository.Props("<PropertyGroup><RollForward>Major</RollForward></PropertyGroup>")),
+            ("msbuild/other/90-unread.props", TargetFrameworkTestRepository.Props("<PropertyGroup><TargetFrameworks>net9.0</TargetFrameworks></PropertyGroup>")),
+            ("app/App.csproj", TargetFrameworkTestRepository.Project(string.Empty)),
+            ("tools/T/T.csproj", TargetFrameworkTestRepository.Project("<TargetFrameworks></TargetFrameworks><TargetFramework>net10.0</TargetFramework>"))));
+
+        // Act
+        var result = await TargetFrameworkTestRepository.Run(repository);
+
+        // Assert
+        result.StandardError.ShouldBe(string.Empty, "The file with the higher number sets both frameworks, and the targets file sets the roll-forward of the tool.");
+        result.ExitCode.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task Verify_target_frameworks_applies_simple_conditions()
     {
         // Arrange

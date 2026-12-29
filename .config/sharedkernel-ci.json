@@ -333,6 +333,7 @@
           "src/SharedKernel/SharedKernel.Repositories/BaselineHookConfiguration.cs",
           "src/SharedKernel/SharedKernel.Repositories/BaselineHooksConfiguration.cs",
           "src/SharedKernel/SharedKernel.Repositories/BaselineMarker.cs",
+          "src/SharedKernel/SharedKernel.Repositories/BaselineMsBuildFolder.cs",
           "src/SharedKernel/SharedKernel.Repositories/BaselinePlanner.cs",
           "src/SharedKernel/SharedKernel.Repositories/BaselineProfiles.cs",
           "src/SharedKernel/SharedKernel.Repositories/BaselineStatus.cs",
