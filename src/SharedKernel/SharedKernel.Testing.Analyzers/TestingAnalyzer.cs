@@ -185,7 +185,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitActMarkerRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, UnconditionalSkipAnalysis.Rule, FixedDurationDelayAnalysis.Rule, EnvironmentVariableAnalysis.Rule];
+        [ActivityListenerSourceAnalysis.Rule, SutConstructionRule, TestMethodWarningSuppressionRule, XunitTestMethodNamingRule, InvalidAdditionalAllowedSegmentRule, XunitTestMethodRequiredTraitRule, XunitTestClassHelperMethodRule, XunitSerialCollectionJustificationRule, XunitAssertionWrapperRule, XunitArrangeActAssertMarkersRule, XunitActMarkerRule, XunitTryStatementRule, XunitTraitConstantUsageRule, AssertionDelegateInliningRule, SingleAssertionRule, ParenthesizedAssertionRule, ConditionalAssertionRule, PlaywrightAssertionRule, AssertionUserMessageOverloadRule, XunitTestScopeRule, PlaywrightUrlWaitRule, StringWriterNewLineRule, DirectDependencyInjectionRule, PlaywrightFixedDelayRule, .. StandaloneAnalyses.Rules];
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -229,9 +229,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
             RegisterStringWriterNewLineAnalysis(compilationContext);
             RegisterDirectDependencyInjectionAnalysis(compilationContext);
             RegisterPlaywrightFixedDelayAnalysis(compilationContext);
-            UnconditionalSkipAnalysis.Initialize(compilationContext);
-            FixedDurationDelayAnalysis.Initialize(compilationContext);
-            EnvironmentVariableAnalysis.Initialize(compilationContext);
+            StandaloneAnalyses.Initialize(compilationContext);
         });
     }
 

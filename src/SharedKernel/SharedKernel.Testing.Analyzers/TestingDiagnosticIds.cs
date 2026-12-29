@@ -111,4 +111,7 @@ public static class TestingDiagnosticIds
 
     /// <summary>Diagnostic for test code that sets an environment variable where nothing restores it.</summary>
     public const string UnrestoredEnvironmentVariable = "SKTEST028";
+
+    /// <summary>Diagnostic for a static key or hash object that threads would share.</summary>
+    public const string SharedCryptographyObject = "SKTEST029";
 }
