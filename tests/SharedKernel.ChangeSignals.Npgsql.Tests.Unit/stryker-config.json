@@ -4,9 +4,7 @@
     "project": "SharedKernel.ChangeSignals.Npgsql.csproj",
     "mutate": [
       "**/*.cs",
-      "!**/ChangeListenerConnection.cs",
-      "!**/FailureFilter.cs",
-      "!**/PostgreSqlChangeListener.cs"
+      "!**/NpgsqlChangeListenerConnection.cs"
     ],
     "ignore-methods": [
       "*Exception.ctor",

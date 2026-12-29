@@ -29,7 +29,7 @@ public sealed class PostgreSqlChangeListener : BackgroundService
     private readonly TimeProvider timeProvider;
     private readonly ILogger<PostgreSqlChangeListener> logger;
     private readonly Func<double>? jitterRandom;
-    private readonly NpgsqlDataSource dataSource;
+    private readonly IChangeListenerConnection connection;
     private readonly ChangeListenerTelemetry telemetry;
 
     /// <summary>Creates the listener. It connects when the host starts it.</summary>
@@ -51,6 +51,28 @@ public sealed class PostgreSqlChangeListener : BackgroundService
         ILogger<PostgreSqlChangeListener> logger,
         IMeterFactory? meterFactory = null,
         Func<double>? jitterRandom = null)
+        : this(options, hub, timeProvider, logger, meterFactory, jitterRandom, static validated => new NpgsqlChangeListenerConnection(validated))
+    {
+    }
+
+    /// <summary>Creates the listener on a connection of the caller's making, so that a test runs the reconnect loop without a database.</summary>
+    /// <param name="options">The connection string, the channels and the timings.</param>
+    /// <param name="hub">The hub that receives the signals; it must be configured with every channel of <paramref name="options"/>.</param>
+    /// <param name="timeProvider">The clock that times the delay between two attempts to connect.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="meterFactory">The meter factory of the host, or <see langword="null"/> for a meter of the listener's own.</param>
+    /// <param name="jitterRandom">The source of the jitter, or <see langword="null"/> for the system's random number generator.</param>
+    /// <param name="connect">Creates the connection from the validated options. The listener disposes it.</param>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The options are incomplete or out of range, or <paramref name="hub"/> lacks a channel.</exception>
+    internal PostgreSqlChangeListener(
+        PostgreSqlChangeSignalOptions options,
+        ChangeSignalHub hub,
+        TimeProvider timeProvider,
+        ILogger<PostgreSqlChangeListener> logger,
+        IMeterFactory? meterFactory,
+        Func<double>? jitterRandom,
+        Func<PostgreSqlChangeSignalOptions, IChangeListenerConnection> connect)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(hub);
@@ -72,14 +94,14 @@ public sealed class PostgreSqlChangeListener : BackgroundService
         this.logger = logger;
         this.jitterRandom = jitterRandom;
 
-        dataSource = ChangeListenerConnection.CreateDataSource(options);
+        connection = connect(options);
         telemetry = new ChangeListenerTelemetry(meterFactory);
     }
 
     /// <inheritdoc />
     public override void Dispose()
     {
-        dataSource.Dispose();
+        connection.Dispose();
         telemetry.Dispose();
         base.Dispose();
     }
@@ -91,14 +113,11 @@ public sealed class PostgreSqlChangeListener : BackgroundService
         var failures = 0;
         while (!stoppingToken.IsCancellationRequested)
         {
-            Exception failure;
             try
             {
-                var connection = await dataSource.OpenConnectionAsync(stoppingToken).ConfigureAwait(false);
-                await using (connection.ConfigureAwait(false))
+                try
                 {
-                    connection.Notification += Publish;
-                    await ChangeListenerConnection.Listen(connection, channels, stoppingToken).ConfigureAwait(false);
+                    await connection.Open(Publish, stoppingToken).ConfigureAwait(false);
                     failures = 0;
                     hub.PublishCatchUp();
                     telemetry.CatchUps.Add(1);
@@ -106,42 +125,43 @@ public sealed class PostgreSqlChangeListener : BackgroundService
 
                     while (true)
                     {
-                        _ = await connection.WaitAsync(waitTimeout, stoppingToken).ConfigureAwait(false);
+                        await connection.Wait(waitTimeout, stoppingToken).ConfigureAwait(false);
                     }
                 }
+                finally
+                {
+                    await connection.Close().ConfigureAwait(false);
+                }
             }
-            catch (Exception exception) when (FailureFilter.CanReport(exception))
+            catch (Exception failure) when (FailureFilter.CanReport(failure))
             {
-                failure = exception;
-            }
+                if (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
 
-            if (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
+                var delay = jitterRandom is null
+                    ? Backoff.Delay(reconnectBaseDelay, reconnectMaxDelay, failures, ReconnectJitter)
+                    : Backoff.Delay(reconnectBaseDelay, reconnectMaxDelay, failures, ReconnectJitter, jitterRandom);
+                failures = NextFailureCount(failures);
+                var errorType = failure.GetType().FullName ?? failure.GetType().Name;
+                telemetry.Reconnects.Add(1, new KeyValuePair<string, object?>(ChangeListenerTelemetry.TagErrorType, errorType));
+                ChangeListenerLog.Disconnected(logger, errorType, (failure as PostgresException)?.SqlState ?? NoSqlState, failures, delay);
 
-            var delay = jitterRandom is null
-                ? Backoff.Delay(reconnectBaseDelay, reconnectMaxDelay, failures, ReconnectJitter)
-                : Backoff.Delay(reconnectBaseDelay, reconnectMaxDelay, failures, ReconnectJitter, jitterRandom);
-            failures = failures == int.MaxValue ? failures : failures + 1;
-            var errorType = failure.GetType().FullName ?? failure.GetType().Name;
-            telemetry.Reconnects.Add(1, new KeyValuePair<string, object?>(ChangeListenerTelemetry.TagErrorType, errorType));
-            ChangeListenerLog.Disconnected(logger, errorType, (failure as PostgresException)?.SqlState ?? NoSqlState, failures, delay);
-
-            try
-            {
-                await Task.Delay(delay, timeProvider, stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
+                // WHY: A stop during the delay ends the delay without an exception, and the loop then ends at its condition.
+                await Task.Delay(delay, timeProvider, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
     }
 
-    private void Publish(object sender, NpgsqlNotificationEventArgs notice)
+    /// <summary>Counts one more failure and stays at the largest number, which the backoff still accepts.</summary>
+    /// <param name="failures">The failures since the last successful connect.</param>
+    /// <returns>The next count.</returns>
+    internal static int NextFailureCount(int failures) => failures == int.MaxValue ? failures : failures + 1;
+
+    private void Publish(string channel, string payload)
     {
-        telemetry.Notices.Add(1, new KeyValuePair<string, object?>(ChangeListenerTelemetry.TagChannel, notice.Channel));
-        hub.Publish(new ChangeTopic(notice.Channel, notice.Payload.Length == 0 ? null : notice.Payload));
+        telemetry.Notices.Add(1, new KeyValuePair<string, object?>(ChangeListenerTelemetry.TagChannel, channel));
+        hub.Publish(new ChangeTopic(channel, payload.Length == 0 ? null : payload));
     }
 }
