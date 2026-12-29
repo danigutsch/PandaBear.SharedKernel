@@ -5,6 +5,7 @@ namespace SharedKernel.Workstation;
 /// <param name="UserUnits">The systemd user units.</param>
 /// <param name="AcPower">The Windows timeouts on mains power.</param>
 /// <param name="HyperVFirewall">The Hyper-V firewall rules.</param>
+/// <param name="LoopbackOrder">Which address of <c>localhost</c> Windows prefers.</param>
 /// <param name="Ufw">The ufw rules.</param>
 /// <param name="LanRoute">The local network that the host reaches on its own link.</param>
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
@@ -31,6 +32,7 @@ internal sealed record WorkstationDocument(
     UserUnitsDeclaration? UserUnits = null,
     AcPowerDeclaration? AcPower = null,
     HyperVFirewallDeclaration? HyperVFirewall = null,
+    LoopbackOrderDeclaration? LoopbackOrder = null,
     UfwDeclaration? Ufw = null,
     LanRouteDeclaration? LanRoute = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
@@ -59,6 +61,7 @@ internal sealed record WorkstationDocument(
         ("userUnits", UserUnits?.Problem),
         ("acPower", AcPower?.Problem),
         ("hyperVFirewall", HyperVFirewall?.Problem),
+        ("loopbackOrder", LoopbackOrder?.Problem),
         ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
         ("lanRoute", LanRoute?.Problem),
         ("libvirtNetworks", LibvirtNetworks?.Problem),

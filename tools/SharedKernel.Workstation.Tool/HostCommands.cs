@@ -14,6 +14,7 @@ internal static class HostCommands
     private static Command[] Steps(string workingDirectory, WorkstationHost host) =>
     [
         LanRouteCommand.Create(workingDirectory, host),
+        LoopbackOrderCommand.Create(workingDirectory, host),
         Dconf(workingDirectory, host),
         SudoStepCommand.Create(
             new Command("account", "Set the login shell of your account and add it to groups as root."),

@@ -205,6 +205,9 @@ public sealed class WorkstationSteps
             : new HyperVFirewallStep(declaration, distribution, _host.Observer);
     }
 
+    /// <summary>Creates the step of <c>loopbackOrder</c>.</summary>
+    public IConvergenceStep LoopbackOrder() => new LoopbackOrderStep(Required(_configuration.LoopbackOrder, "loopbackOrder"), _host.Observer);
+
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;
 

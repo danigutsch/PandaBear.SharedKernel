@@ -22,6 +22,7 @@ public sealed class WorkstationConfigurationTests
                 "rules": [{ "name": "example-web", "displayName": "Example web", "acceptedDisplayNames": ["Old"], "protocol": "TCP", "port": "8443" }],
                 "localAddressCommand": ["C:\\Example\\overlay.exe", "addresses"]
               },
+              "loopbackOrder": { "preferIpv4": true },
               "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }] },
               "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] },
               "lanRoute": { "prefixFile": ".config/example/lan", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000 },
@@ -89,6 +90,7 @@ public sealed class WorkstationConfigurationTests
         configuration.UserUnits!.ReloadUnits.ShouldBe(["example.service"]);
         configuration.AcPower!.HibernateSeconds.ShouldBe(3600u);
         configuration.HyperVFirewall!.Rules.ShouldHaveSingleItem().AcceptedDisplayNames.ShouldBe(["Old"]);
+        configuration.LoopbackOrder!.PreferIpv4.ShouldBeTrue();
         configuration.Ufw!.Rules.ShouldHaveSingleItem().Aliases.ShouldBe(["ExampleWeb"]);
         configuration.LibvirtNetworks!.Stopped.ShouldBe(["example-net"]);
         var lanRoute = configuration.LanRoute.ShouldNotBeNull();
@@ -279,6 +281,8 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 32766 } }""", "$.lanRoute.priority must be")]
     [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0" } }""", "is not valid at $.lanRoute")]
     [InlineData("""{ "version": 1, "lanRoute": { "prefixFile": "a", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000, "prefix": "10.20.30.0/24" } }""", "prefix")]
+    [InlineData("""{ "version": 1, "loopbackOrder": { "preferIpv4": false } }""", "$.loopbackOrder.preferIpv4 must be true")]
+    [InlineData("""{ "version": 1, "loopbackOrder": {} }""", "is not valid at $.loopbackOrder")]
     [InlineData("""{ "version": 1, "acPower": { "standbySeconds": 0, "hibernateSeconds": 0 } }""", "is not valid at $.acPower")]
     [InlineData("""{ "version": 1, "homeFiles": { "files": [{ "source": "../a", "target": "a", "kind": "managed" }] } }""", "$.homeFiles.files[0].source must be")]
     [InlineData("""{ "version": 1, "sshClient": { "fragment": "config", "knownHosts": "a" } }""", "$.sshClient.fragment must be")]

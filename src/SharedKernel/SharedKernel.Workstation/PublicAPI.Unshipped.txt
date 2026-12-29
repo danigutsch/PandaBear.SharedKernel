@@ -1,4 +1,13 @@
 #nullable enable
+SharedKernel.Workstation.LoopbackOrderDeclaration
+SharedKernel.Workstation.LoopbackOrderDeclaration.LoopbackOrderDeclaration(bool preferIpv4) -> void
+SharedKernel.Workstation.LoopbackOrderDeclaration.PreferIpv4.get -> bool
+SharedKernel.Workstation.LoopbackOrderStep
+SharedKernel.Workstation.LoopbackOrderStep.LoopbackOrderStep(SharedKernel.Workstation.LoopbackOrderDeclaration! declaration, SharedKernel.Processes.IProcessRunner! runner) -> void
+SharedKernel.Workstation.LoopbackOrderStep.Name.get -> string!
+SharedKernel.Workstation.LoopbackOrderStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Workstation.WorkstationConfiguration.LoopbackOrder.get -> SharedKernel.Workstation.LoopbackOrderDeclaration?
+SharedKernel.Workstation.WorkstationSteps.LoopbackOrder() -> SharedKernel.Convergence.IConvergenceStep!
 const SharedKernel.Workstation.WorkstationConfiguration.RelativePath = ".config/sharedkernel-workstation.json" -> string!
 SharedKernel.Workstation.AcPowerDeclaration
 SharedKernel.Workstation.AcPowerDeclaration.AcPowerDeclaration(uint standbySeconds, uint hibernateSeconds, string! markerKey) -> void
