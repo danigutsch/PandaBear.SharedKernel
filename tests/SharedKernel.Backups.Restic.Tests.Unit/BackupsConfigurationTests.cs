@@ -43,7 +43,24 @@ public sealed class BackupsConfigurationTests : IDisposable
         configuration.Sources.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task A_report_section_needs_only_a_path()
+    {
+        // Act
+        var configuration = await _repository.Read("""{ "version": 1, "report": { "path": "/reports/last-run.json" } }""");
+
+        // Assert
+        var report = configuration.Report.ShouldNotBeNull();
+        report.Path.ShouldBe("/reports/last-run.json");
+        report.MaxAgeDays.ShouldBeNull();
+        report.NotifyAddress.ShouldBeNull();
+        report.NotifyUser.ShouldBeNull();
+    }
+
     [Theory]
+    [InlineData("""{ "version": 1, "report": { "path": "" } }""", "$.report.path")]
+    [InlineData("""{ "version": 1, "report": { "path": "/a", "maxAgeDays": 0 } }""", "$.report.maxAgeDays")]
+    [InlineData("""{ "version": 1, "report": { "path": "/a", "maxAgeDays": 36501 } }""", "$.report.maxAgeDays")]
     [InlineData("""{ "version": 2 }""", "$.version")]
     [InlineData("""{ "version": 1, "maxAgeDays": 0 }""", "$.maxAgeDays")]
     [InlineData("""{ "version": 1, "maxAgeDays": 36501 }""", "$.maxAgeDays")]

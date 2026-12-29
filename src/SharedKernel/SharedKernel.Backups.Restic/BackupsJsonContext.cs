@@ -18,4 +18,5 @@ namespace SharedKernel.Backups.Restic;
 [JsonSerializable(typeof(CatalogInventoryDocument))]
 [JsonSerializable(typeof(FleetInventoryDocument))]
 [JsonSerializable(typeof(WindowsJobDocument))]
+[JsonSerializable(typeof(BackupReport))]
 internal sealed partial class BackupsJsonContext : JsonSerializerContext;

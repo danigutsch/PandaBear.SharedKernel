@@ -23,7 +23,7 @@ internal static class PrivateFilesCommand
             async (request, cancellationToken) =>
             {
                 var declaration = Declaration(request.Configuration);
-                using var document = await ProtectedInput.Read(host, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
+                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
                 PrivateFilesStep step;
                 try
                 {

@@ -26,7 +26,7 @@ public sealed class InitCommandTests
         File.Exists(key).ShouldBeTrue();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Init_with_force_writes_private_files_and_prints_no_key_material()
     {
         // Arrange
@@ -137,7 +137,7 @@ public sealed class InitCommandTests
         settings.ShouldContain("\"appId\": 11", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_failed_write_leaves_no_key_behind()
     {
         // Arrange
@@ -155,7 +155,7 @@ public sealed class InitCommandTests
         File.Exists(Path.Combine(directory, "github-app.pem")).ShouldBeFalse();
     }
 
-    [Fact]
+    [UnixFact]
     public async Task Status_fails_on_a_wide_mode_and_on_missing_files()
     {
         // Arrange
@@ -197,7 +197,7 @@ public sealed class InitCommandTests
         key.ShouldExistAsFile();
     }
 
-    [SymbolicLinkTheory]
+    [UnixTheory]
     [InlineData("", true)]
     [InlineData("/", true)]
     [InlineData("", false)]

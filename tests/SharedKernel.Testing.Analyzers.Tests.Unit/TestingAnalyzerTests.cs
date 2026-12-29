@@ -39,6 +39,7 @@ public sealed class TestingAnalyzerTests
             TestingDiagnosticIds.UnconditionalSkip,
             TestingDiagnosticIds.FixedDurationDelay,
             TestingDiagnosticIds.UnrestoredEnvironmentVariable,
+            TestingDiagnosticIds.SharedCryptographyObject,
         ];
 
         // Act

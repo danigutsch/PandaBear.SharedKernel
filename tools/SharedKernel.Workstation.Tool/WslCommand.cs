@@ -63,14 +63,14 @@ internal static class WslCommand
         return command;
     }
 
-    private static async Task<WslHealthNotifier> Notifier(WslDeclaration declaration, ToolHost host, CancellationToken cancellationToken)
+    private static async Task<HttpNotifier> Notifier(WslDeclaration declaration, ToolHost host, CancellationToken cancellationToken)
     {
         var health = declaration.Health ?? new WslHealthDeclaration();
-        var recipient = await ProtectedInput.Read(host, json => WslHealthRecipient.ParseDocument(json, health), cancellationToken).ConfigureAwait(false);
-        return new WslHealthNotifier(recipient, host.NotificationHandler);
+        var recipient = await ProtectedInput.Read(host.OpenInput, host.InputLimit, json => NotificationRecipient.ParseDocument(json, health.NotifyAddress, health.NotifyUser, "wsl.health.notifyAddress"), cancellationToken).ConfigureAwait(false);
+        return new HttpNotifier(recipient, host.NotificationHandler);
     }
 
-    private static async Task Send(WslHealthNotifier? notifier, IReadOnlyList<string> problems, TextWriter error, CancellationToken cancellationToken)
+    private static async Task Send(HttpNotifier? notifier, IReadOnlyList<string> problems, TextWriter error, CancellationToken cancellationToken)
     {
         if (notifier is null)
         {

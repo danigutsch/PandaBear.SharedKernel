@@ -16,7 +16,7 @@ namespace SharedKernel.Workstation;
 [JsonSerializable(typeof(WorkstationDocument))]
 [JsonSerializable(typeof(SshHostsDocument))]
 [JsonSerializable(typeof(InboundKeysDocument))]
-[JsonSerializable(typeof(WslHealthRecipientDocument))]
+[JsonSerializable(typeof(NotificationRecipientDocument))]
 [JsonSerializable(typeof(PrivateReceipt))]
 [JsonSerializable(typeof(GitCredentialsReceipt))]
 [JsonSerializable(typeof(PowerShellSyntax))]

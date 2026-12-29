@@ -13,6 +13,13 @@
         <Compile Remove="ForgeApi\**" />
     </ItemGroup>
 
+    <!-- The Windows access list rules of SharedKernel.Workstation, which this package compiles too. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
+        <Compile Include="..\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Repositories.Tests.Unit" />
     </ItemGroup>
