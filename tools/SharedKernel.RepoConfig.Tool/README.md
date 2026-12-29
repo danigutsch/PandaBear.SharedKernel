@@ -519,7 +519,9 @@ The properties are read statically, like a local build with no global properties
   follows that.
 - Only top-level `PropertyGroup` elements and `Import` elements are read, in document order. An `Import` whose
   `Project` calls `GetPathOfFileAbove` for the same file name continues with the nearest such file above the
-  importing file's directory, at that point; other imports are ignored.
+  importing file's directory, at that point. An `Import` of `$(MSBuildThisFileDirectory)folder/*.props` or
+  `*.targets` continues with each tracked file of that folder with that extension, in ordinal order of the names.
+  Other imports are ignored.
 - Property names are case-insensitive, and `$(Name)` becomes the current value or an empty string. Every property
   that is set by an applicable group is tracked, so a central `$(RepoFrameworks)` resolves.
 - A `Condition` on a group, a property, or an import supports `'a' == 'b'` and `'a' != 'b'` terms joined by `and` and
@@ -640,13 +642,19 @@ content the configuration produces. The tool names no forge, owner, or host; the
   only variables: `@@repositoryName@@` and `@@defaultBranch@@` in content are replaced by plain text. An unknown
   `@@name@@` is an error. Nothing is executed or included.
 - `files` is a nonempty array. Each entry has a `path` (repository-relative, no `.git` directory at any depth, no segment that
-  contains `~` or ends in `.` or a space, not a JSON file, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
+  contains `~` or ends in `.` or a space, not a JSON file other than a `testconfig.json`, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
   `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`, `issue-form-feature`,
   or `issue-form-agent-task`.
   `source` is a repository-relative template file of at most 1 MiB that supplies the content, as for `CODEOWNERS`
   and CI workflow wrappers. `overwriteExisting` (default `false`) allows replacing an existing file that is
   unmanaged or edited by hand.
-- Every written file starts with a marker comment (`#`, or `<!-- -->` for `.md`) that holds the SHA-256 of the rest.
+- Every written file carries a marker comment that holds the SHA-256 of the rest: `<!-- -->` for `.md`, `.props` and
+  `.targets`, `//` for `testconfig.json`, and `#` for every other file. It is the first line, except after a shebang line or an XML declaration,
+  which stay first. A solution or project file (`.sln`, `.slnx`, `*proj`) is refused, because tools rewrite it.
+- JSON has no comments, so a JSON file is refused, with one exception: `testconfig.json` and
+  `<name>.testconfig.json`, the configuration of a test application. Microsoft.Testing.Platform accepts a comment
+  there, and a test of this tool runs a test application on a marked file, with a section of the test framework
+  and one of an extension. An editor or a strict JSON tool may still flag the comment.
   A file is `current`, `missing`, `outdated` (marked, unedited, desired content changed), `modified` (marked, edited
   by hand), or `unmanaged` (no marker, different content). Line-ending differences are not drift; files are written
   with LF.
@@ -659,6 +667,19 @@ and IDE folders), `readme` (skeleton using the two variables), `pull-request-tem
 `pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), and the
 .NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
 [Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)).
+
+The profiles `msbuild-entry-props` and `msbuild-entry-targets` write a `Directory.Build.props` and a
+`Directory.Build.targets`; the entry must name a file of that name. Such an entry file holds no settings. It imports
+the file of the same name above it, when there is one, and then every `.props` or `.targets` file directly in the
+folder `msbuild` beside it, in the order of the file names:
+
+- A shared setting is a managed file of that folder, one file for each concern, with a `source` or a profile.
+- A repository's own settings are further files of that folder, which the baseline does not touch. A setting that
+  has to win over the targets of a package goes into a `.targets` file.
+- A file name starts with two digits and a hyphen, such as `10-coverage.props`. Shared files use `00` to `49` and a
+  repository's own files `50` to `99`, so the repository's settings win. The baseline does not check the names.
+- `baseline verify` reports what lies in that folder without being imported: a file with another extension and a
+  directory. When only one of the two entry files is managed, the files for the other one are reported too.
 
 `gitConfig` is an array of `{key, value, overwriteExisting}` repository-local Git settings, set with
 `git config --local` and never by editing `.git/config`. Only these keys are accepted: `init.defaultBranch`,

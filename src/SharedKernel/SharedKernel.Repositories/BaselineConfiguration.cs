@@ -156,10 +156,24 @@ internal sealed record BaselineConfiguration(
     {
         if (!IsSafePath(file.Path)
             || file.Path.Equals(ConsumerConfigurationFile.RelativePath, StringComparison.OrdinalIgnoreCase)
-            || file.Path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-            || file.Path.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase))
+            || ((file.Path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase))
+                && !BaselineMarker.IsCommentedJsonFile(file.Path)))
         {
-            return path + ".path " + PathRule + " It is not the configuration file and not a JSON file, which has no comment for the managed-file marker.";
+            return path + ".path " + PathRule + " It is not the configuration file and not a JSON file, which has no comment for the managed-file marker; only testconfig.json and <name>.testconfig.json are JSON files whose reader accepts one.";
+        }
+
+        if (file.Path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)
+            || file.Path.EndsWith(".sln", StringComparison.OrdinalIgnoreCase)
+            || file.Path.EndsWith("proj", StringComparison.OrdinalIgnoreCase))
+        {
+            return path + ".path must not name a solution or project file, which tools rewrite, so every such rewrite would count as an edit by hand.";
+        }
+
+        if (BaselineMsBuildFolder.RequiredFileName(file.Profile) is { } required
+            && !file.Path.Equals(required, StringComparison.Ordinal)
+            && !file.Path.EndsWith("/" + required, StringComparison.Ordinal))
+        {
+            return path + $".path must name a file called {required} for the profile {file.Profile}, because MSBuild finds only that name.";
         }
 
         return FindSourceError(file.Profile, file.Source, file.Path, path);

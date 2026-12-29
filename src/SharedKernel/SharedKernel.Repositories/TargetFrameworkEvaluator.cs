@@ -11,7 +11,9 @@ namespace SharedKernel.Repositories;
 /// <c>Directory.Build.targets</c> chain. The chain starts at the nearest such file at or above the project directory.
 /// Each file contributes its top-level <c>PropertyGroup</c> elements, in document order, and an <c>Import</c> whose
 /// <c>Project</c> value calls <c>GetPathOfFileAbove</c> for the same file name continues with the nearest such file
-/// strictly above the importing file's directory, at that point. Every other import, and everything that is not a
+/// strictly above the importing file's directory, at that point. An <c>Import</c> of
+/// <c>$(MSBuildThisFileDirectory)folder/*.extension</c> continues with each tracked file of that folder with that
+/// extension, in ordinal order of the names. Every other import, and everything that is not a
 /// top-level <c>PropertyGroup</c> or <c>Import</c> such as <c>Choose</c> and <c>Target</c>, is ignored.
 /// </para>
 /// <para>
@@ -123,19 +125,36 @@ internal sealed partial class TargetFrameworkEvaluator
 
                     break;
                 case "Import" when Condition(element) is not false:
-                    var project = (string?)element.Attribute("Project") ?? string.Empty;
-                    if (project.Contains("GetPathOfFileAbove(", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var name = project.Contains(TargetsName, StringComparison.OrdinalIgnoreCase) ? TargetsName : PropsName;
-                        var above = Parent(Parent(path));
-                        if (Parent(path).Length > 0 && project.Contains(name, StringComparison.OrdinalIgnoreCase) && _files.FindAbove(above, name) is { } next)
-                        {
-                            Process(next);
-                        }
-                    }
-
+                    Import(path, (string?)element.Attribute("Project") ?? string.Empty);
                     break;
             }
+        }
+    }
+
+    private void Import(string path, string project)
+    {
+        if (FolderImport().Match(project) is { Success: true } folder)
+        {
+            var relative = folder.Groups[1].Value.Replace('\\', '/').Trim('/');
+            var directory = string.Join('/', new[] { Parent(path), relative }.Where(static part => part.Length > 0));
+            foreach (var file in _files.FindIn(directory, folder.Groups[2].Value))
+            {
+                Process(file);
+            }
+
+            return;
+        }
+
+        if (!project.Contains("GetPathOfFileAbove(", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var name = project.Contains(TargetsName, StringComparison.OrdinalIgnoreCase) ? TargetsName : PropsName;
+        var above = Parent(Parent(path));
+        if (Parent(path).Length > 0 && project.Contains(name, StringComparison.OrdinalIgnoreCase) && _files.FindAbove(above, name) is { } next)
+        {
+            Process(next);
         }
     }
 
@@ -179,4 +198,7 @@ internal sealed partial class TargetFrameworkEvaluator
 
     [GeneratedRegex(@"\$\(([A-Za-z_][A-Za-z0-9_.\-]*)\)", RegexOptions.CultureInvariant)]
     private static partial Regex Reference();
+
+    [GeneratedRegex(@"^\$\(MSBuildThisFileDirectory\)([^*?$()]*)\*(\.[A-Za-z]+)$", RegexOptions.CultureInvariant)]
+    private static partial Regex FolderImport();
 }

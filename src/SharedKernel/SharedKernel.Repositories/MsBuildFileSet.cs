@@ -76,6 +76,25 @@ internal sealed class MsBuildFileSet
         }
     }
 
+    /// <summary>
+    /// Returns the paths of the read files directly in <paramref name="directory"/> whose names end with
+    /// <paramref name="extension"/>, in ordinal order.
+    /// </summary>
+    /// <param name="directory">A repository-relative directory; an empty string is the root.</param>
+    /// <param name="extension">The extension with its dot, such as <c>.props</c>.</param>
+    public IReadOnlyList<string> FindIn(string directory, string extension)
+    {
+        var prefix = directory.Length == 0 ? string.Empty : directory + "/";
+        return
+        [
+            .. _roots.Keys.Concat(_failures.Keys)
+                .Where(path => path.StartsWith(prefix, StringComparison.Ordinal)
+                    && path.IndexOf('/', prefix.Length, StringComparison.Ordinal) < 0
+                    && path.EndsWith(extension, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
     private async Task Add(string root, string path, CancellationToken cancellationToken)
     {
         byte[]? content;

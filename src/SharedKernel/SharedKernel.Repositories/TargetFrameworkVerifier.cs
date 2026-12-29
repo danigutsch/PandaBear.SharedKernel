@@ -295,8 +295,8 @@ public static partial class TargetFrameworkVerifier
 
     private static bool IsBuildFile(string path)
     {
-        var name = path[(path.LastIndexOf('/', StringComparison.Ordinal) + 1)..];
-        return name is "Directory.Build.props" or "Directory.Build.targets";
+        // WHY: A build file can import the files of a folder by wildcard, so every props and targets file may be read.
+        return path.EndsWith(".props", StringComparison.Ordinal) || path.EndsWith(".targets", StringComparison.Ordinal);
     }
 
     private static bool Matches(string pattern, string path) => FileSystemName.MatchesSimpleExpression(pattern, path, ignoreCase: false);
