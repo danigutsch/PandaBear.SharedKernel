@@ -6,8 +6,10 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>Checks the snapshots of one repository without a write to it.</summary>
 /// <param name="host">The host.</param>
 /// <param name="root">The repository root, which holds the files that restored files must equal.</param>
+/// <param name="sources">The roots of all declared sources, which must not hold files that are kept.</param>
+/// <param name="options">Whether a finding tells the paths of its snapshot.</param>
 [SupportedOSPlatform("linux")]
-internal sealed class SnapshotCheck(BackupHost host, string root)
+internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<string> sources, BackupCheckOptions options)
 {
     private const int MissingRepository = 10;
 
@@ -35,7 +37,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
 
         var description = Describe(snapshot);
         var age = host.Time.GetUtcNow() - snapshot.Time;
-        return snapshot switch
+        var (finding, usable) = snapshot switch
         {
             { IsProof: true } => Found(BackupVerdict.Failed, $"The repository holds only proof snapshots. {description}"),
             _ when age < TimeSpan.Zero => Found(BackupVerdict.Refused, $"The latest snapshot is from the future. {description}"),
@@ -43,6 +45,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
                 (new BackupFinding(target.Name, BackupVerdict.Failed, string.Create(CultureInfo.InvariantCulture, $"The snapshot is older than {target.MaxAgeDays} days. {description}")), snapshot),
             _ => (new BackupFinding(target.Name, BackupVerdict.Passed, $"The snapshot is current. {description}"), snapshot),
         };
+        return (options.IncludesDetails ? finding with { Details = [.. snapshot.Paths.Select(static path => $"path: {path}")] } : finding, usable);
 
         (BackupFinding Finding, Snapshot? Snapshot) Found(BackupVerdict verdict, string message) => (new BackupFinding(target.Name, verdict, message), null);
     }
@@ -50,13 +53,23 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
     private static string Describe(Snapshot snapshot) =>
         string.Create(CultureInfo.InvariantCulture, $"Snapshot {snapshot.Id} of {snapshot.Time:O}.");
 
-    /// <summary>Restores files of a snapshot into a new private directory, compares them, and removes the directory.</summary>
+    /// <summary>Restores files of a snapshot into a private directory, compares them, and removes the directory unless it is to be kept.</summary>
     public async Task<IReadOnlyList<BackupFinding>> Prove(
-        PinnedRestic restic, BackupTarget target, IReadOnlyList<RestoreProofDeclaration> proofs, string? snapshotId, CancellationToken cancellationToken)
+        PinnedRestic restic,
+        BackupTarget target,
+        IReadOnlyList<RestoreProofDeclaration> proofs,
+        string? snapshotId,
+        RestoreOutput restoreOutput,
+        CancellationToken cancellationToken)
     {
         if (snapshotId is not null && !BackupRules.IsSha256(snapshotId))
         {
             return [new BackupFinding(target.Name, BackupVerdict.Refused, "The snapshot must be a full ID of 64 hexadecimal digits.")];
+        }
+
+        if (restoreOutput is { Target: not null, KeepsTemporaryFiles: true })
+        {
+            return [new BackupFinding(target.Name, BackupVerdict.Refused, "A target is always kept, so it cannot be combined with keeping the temporary files.")];
         }
 
         var (finding, snapshot) = await Inspect(restic, target, snapshotId, cancellationToken).ConfigureAwait(false);
@@ -65,7 +78,13 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
             return [finding];
         }
 
-        using var destination = RestoreDestination.Create(host.Home);
+        using var destination = RestoreDestination.Create(restoreOutput, host.TemporaryDirectory, host.Home, root, sources);
+        if (destination.IsKept && restoreOutput.OnKept is { } report)
+        {
+            // WHY: The path must be known also when the restore fails or the process is stopped.
+            await report(destination.Path).ConfigureAwait(false);
+        }
+
         var output = await restic.Run(
             target.Credentials, RestoreProof.Arguments(snapshot.Id, target.Root!, destination.Path, proofs), cancellationToken).ConfigureAwait(false);
         if (output.ExitCode != 0)
@@ -76,9 +95,25 @@ internal sealed class SnapshotCheck(BackupHost host, string root)
         List<BackupFinding> findings = [finding];
         foreach (var proof in proofs)
         {
-            findings.Add(await RestoreProof.Check(destination.Path, root, proof, cancellationToken).ConfigureAwait(false));
+            try
+            {
+                findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
+            }
+            catch (OperationCanceledException) when (IsCanceledAfterRefusal())
+            {
+                // WHY: The findings so far are returned below.
+            }
+
+            if (IsCanceledAfterRefusal())
+            {
+                // WHY: A refusal can name a copy of a restored file that was not removed, and an exception would lose its path.
+                findings.Add(new BackupFinding(target.Name, BackupVerdict.Refused, "The proof was canceled."));
+                break;
+            }
         }
 
         return findings;
+
+        bool IsCanceledAfterRefusal() => cancellationToken.IsCancellationRequested && findings.Any(static item => item.Verdict == BackupVerdict.Refused);
     }
 }

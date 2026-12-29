@@ -18,14 +18,15 @@ internal static class BackupsCommandLine
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
         ArgumentNullException.ThrowIfNull(host);
-        RootCommand root = new("Checks the restic backups that .config/sharedkernel-backups.json declares. Only task apply changes this machine.");
+        RootCommand root = new("Checks the restic backups that .config/sharedkernel-backups.json declares. Only task apply and credentials apply change this machine.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
         root.Subcommands.Add(StatusCommand.Create(workingDirectory, host));
         root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(CatalogCommand.Create(workingDirectory));
+        root.Subcommands.Add(CatalogCommand.Create(workingDirectory, host));
         root.Subcommands.Add(TaskCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(CredentialsCommand.Create(workingDirectory, host));
         return root;
     }
 
@@ -69,16 +70,21 @@ internal static class BackupsCommandLine
 
                 var directory = root.GetExistingDirectory(parseResult);
                 var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
-                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks), request, cancellationToken).ConfigureAwait(false);
+                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks, request.Options), request, output, cancellationToken).ConfigureAwait(false);
                 return await Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
-    /// <summary>Writes a line for each finding and returns the exit code of the worst one.</summary>
+    /// <summary>Writes a line for each finding and each of its details, and returns the exit code of the worst one.</summary>
     public static async Task<int> Report(TextWriter output, IReadOnlyList<BackupFinding> findings)
     {
         foreach (var finding in findings)
         {
             await WriteLines(output, $"{Label(finding.Verdict),-7}  {finding.Name}  {finding.Message}").ConfigureAwait(false);
+            foreach (var detail in finding.Details ?? [])
+            {
+                // WHY: A detail can hold text from the server. Its line breaks are escaped too, so it cannot look like another finding.
+                await WriteLines(output, $"{"detail",-7}  {finding.Name}  {ControlCharacters.Escape(detail)}").ConfigureAwait(false);
+            }
         }
 
         return ExitCode(findings);
@@ -95,12 +101,20 @@ internal static class BackupsCommandLine
     }
 
     [SupportedOSPlatform("linux")]
-    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, CancellationToken cancellationToken) => request switch
+    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, TextWriter output, CancellationToken cancellationToken) => request switch
     {
         { Name: null, IsFleet: true } => await verifier.CheckFleet(cancellationToken).ConfigureAwait(false),
         { Name: null } => await verifier.CheckSources(cancellationToken).ConfigureAwait(false),
-        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, cancellationToken).ConfigureAwait(false),
-        _ => await verifier.ProveSource(request.Name, request.Snapshot, cancellationToken).ConfigureAwait(false),
+        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
+        _ => await verifier.ProveSource(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
+    };
+
+    private static RestoreOutput Output(CheckRequest request, TextWriter output) => new()
+    {
+        Target = request.Target,
+        KeepsTemporaryFiles = request.KeepsFiles,
+        OnKept = async directory => await WriteLines(
+            output, $"{"kept",-7}  {directory}  The directory holds restored files, also secrets. Delete it when you are done.").ConfigureAwait(false),
     };
 
     private static string Label(BackupVerdict verdict) => verdict switch

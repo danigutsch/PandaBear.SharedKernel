@@ -328,9 +328,9 @@ SharedKernel.Packages.PackageSetupPhase.Connections = 4 -> SharedKernel.Packages
 SharedKernel.Packages.PackageSetupPhase.Nix = 5 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.Elevation = 6 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.Tools = 7 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Homebrew = 8 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.AccountPackages = 9 -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetupPhase.Modules = 10 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Homebrew = 9 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.AccountPackages = 10 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.Modules = 11 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPlan
 SharedKernel.Packages.PackageSetupPlan.IsComplete.get -> bool
 SharedKernel.Packages.PackageSetupPlan.Packages.get -> SharedKernel.Packages.PackagePlanReport!
@@ -394,3 +394,7 @@ SharedKernel.Packages.PackagesStep.Requires.get -> System.Collections.Generic.IR
 static SharedKernel.Packages.ExternalsConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalsConfiguration!>!
 static SharedKernel.Packages.PackageHttp.CreateDownloadClient() -> System.Net.Http.HttpClient!
 static SharedKernel.Packages.PackagesConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!
+SharedKernel.Packages.PackageSetupPhase.BeforePackages = 8 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPhase.AfterPackages = 12 -> SharedKernel.Packages.PackageSetupPhase
+SharedKernel.Packages.PackageSetupPlan.HomebrewUpgrades.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Packages.PackageSetupPlan.HomebrewUpgradesNotice.get -> string?

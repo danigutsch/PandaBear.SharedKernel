@@ -27,8 +27,9 @@ internal sealed class PrivateCopy : IDisposable
     /// <exception cref="InvalidOperationException">Another account can replace files in the directory for temporary files.</exception>
     public static PrivateCopy Create(string parent, ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken cancellationToken)
     {
-        RestoreDestination.RequireSafeParent(parent, home: null);
-        PrivateCopy copy = new(PrivateDirectory.Create(System.IO.Path.Join(parent, $"backups-{Guid.NewGuid():N}")), name);
+        // WHY: The directory is created below the path that was checked, so a link that changes afterwards leads nowhere else.
+        var resolved = RestoreDestination.RequireSafeParent(parent, home: null);
+        PrivateCopy copy = new(PrivateDirectory.Create(System.IO.Path.Join(resolved, $"backups-{Guid.NewGuid():N}")), name);
         try
         {
             SecureFile.WriteAllBytes(copy.Path, content, overwrite: false, cancellationToken);
