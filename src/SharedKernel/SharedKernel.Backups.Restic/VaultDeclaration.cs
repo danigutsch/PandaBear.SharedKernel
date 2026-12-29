@@ -18,5 +18,6 @@ public sealed record VaultDeclaration(string Program, string AccountPasswordFiel
         _ => null,
     };
 
-    private static bool IsField(string? value) => BackupRules.IsText(value, 128) && value![0] != '-';
+    /// <summary>Reports whether a value is the name of a field that the program cannot read as an option.</summary>
+    internal static bool IsField(string? value) => BackupRules.IsText(value, 128) && value![0] != '-';
 }

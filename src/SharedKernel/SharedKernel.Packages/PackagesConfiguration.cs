@@ -34,7 +34,7 @@ public sealed class PackagesConfiguration
     /// <summary>Gets the declared Nix release, or <see langword="null"/> when the file has no <c>nix</c> section.</summary>
     public NixDaemonDeclaration? Nix => Setup.Nix;
 
-    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, the use of Homebrew, and the Nix release, which <see cref="PackageSetup"/> installs.</summary>
+    /// <summary>Gets the sources, prerequisites, downloads, connections, mise tools, PowerShell modules, the use of Homebrew, the Nix release, and the setup commands, which <see cref="PackageSetup"/> installs.</summary>
     internal PackageSetupDeclaration Setup { get; }
 
     /// <summary>

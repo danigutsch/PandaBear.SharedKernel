@@ -236,6 +236,7 @@ SharedKernel.Workstation.InboundKeys.AuthorizedKeys.get -> System.Collections.Ge
 SharedKernel.Workstation.InboundKeys.AuthorizedKeys.init -> void
 SharedKernel.Workstation.InboundKeys.Device.get -> string!
 SharedKernel.Workstation.InboundKeys.Device.init -> void
+SharedKernel.Workstation.InboundKeys.HasSameKeys(System.ReadOnlySpan<byte> json, string! member) -> bool
 SharedKernel.Workstation.InboundKeys.InboundKeys() -> void
 SharedKernel.Workstation.WorkstationConfiguration.AuthorizedKeys.get -> SharedKernel.Workstation.AuthorizedKeysDeclaration?
 static SharedKernel.Workstation.InboundKeys.ParseDocument(System.ReadOnlySpan<byte> json) -> SharedKernel.Workstation.InboundKeys!

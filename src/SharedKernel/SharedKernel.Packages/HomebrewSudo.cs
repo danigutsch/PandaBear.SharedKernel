@@ -3,14 +3,14 @@ using SharedKernel.Workstation;
 
 namespace SharedKernel.Packages;
 
-/// <summary>The credentials that <c>sudo</c> can have cached because Homebrew started it, which <c>brew.allowSudo</c> permits.</summary>
+/// <summary>The credentials that <c>sudo</c> can have cached because a program of the account started it: Homebrew, which <c>brew.allowSudo</c> permits, or a setup command.</summary>
 /// <param name="host">The host.</param>
 internal sealed class HomebrewSudo(PackageSetupHost host)
 {
-    /// <summary>Gets whether a <c>brew</c> that may start <c>sudo</c> changed the host since the last success of <see cref="End"/>.</summary>
+    /// <summary>Gets whether a <c>brew</c> that may start <c>sudo</c> or a setup command changed the host since the last success of <see cref="End"/>.</summary>
     public bool MayHaveCredentials { get; private set; }
 
-    /// <summary>Records that such a <c>brew</c> starts.</summary>
+    /// <summary>Records that such a program starts.</summary>
     public void Started() => MayHaveCredentials = true;
 
     /// <summary>Makes <c>sudo</c> forget its credentials, or fails with why no other program of the account may start.</summary>

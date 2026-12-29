@@ -157,6 +157,7 @@
       "name": "windows",
       "runner": "windows-latest",
       "projects": [
+        "tests/SharedKernel.Backups.Restic.Tests.Unit/SharedKernel.Backups.Restic.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
       ]

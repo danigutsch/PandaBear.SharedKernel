@@ -23,6 +23,9 @@ internal sealed record PackageSetupDeclaration(
     IReadOnlyList<PowerShellModule> PowerShellModules,
     NixDaemonDeclaration? Nix)
 {
+    /// <summary>Gets the commands that prepare what no package manager installs.</summary>
+    public IReadOnlyList<SetupCommand> Commands { get; init; } = [];
+
     /// <summary>Gets the files of the repository that elevated steps install or run. Some of them can be missing.</summary>
     public IEnumerable<RepositoryPath> RepositoryFiles =>
         [.. AptSources.Select(static source => RepositoryPath.Parse(source.KeyFile)), .. Nix?.LocalArchive is { } archive ? [archive] : Array.Empty<RepositoryPath>()];

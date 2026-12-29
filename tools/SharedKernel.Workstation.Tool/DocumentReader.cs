@@ -7,8 +7,8 @@ using SharedKernel.Secrets;
 namespace SharedKernel.Workstation.Tool;
 
 /// <summary>
-/// Reads the declared SOPS files for a run of <see cref="WorkstationConverge"/>. It checks the recipients of every file, and decrypts only for an
-/// apply.
+/// Reads the declared SOPS files for a run of <see cref="WorkstationConverge"/>, or one of them. It checks the recipients of every file, and
+/// decrypts for a run only when it is an apply.
 /// </summary>
 /// <param name="root">The absolute root of the encrypted files and of the rules for their recipients, with its links resolved by the caller.</param>
 /// <param name="identity">The path of the age identity file, or <see langword="null"/>.</param>
@@ -20,12 +20,27 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     /// <param name="apply">Whether to decrypt.</param>
     /// <param name="cancellationToken">Cancels the work.</param>
     /// <exception cref="InvalidOperationException">A file, its rule, or the identity is refused, or a file changed. No message quotes a decrypted value.</exception>
-    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken cancellationToken)
+    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken cancellationToken) => await Read(
+        new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct(),
+        apply,
+        (files, decrypted) => Documents(declared, files, decrypted),
+        cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Decrypts one document with the checks of an apply, and overwrites the decrypted text after <paramref name="parse"/>.</summary>
+    /// <param name="declared">The file and the member.</param>
+    /// <param name="parse">Reads the decrypted JSON text. Its messages must not quote it.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <exception cref="InvalidOperationException">The file, its rule, or the identity is refused, or the file changed. No message quotes a decrypted value.</exception>
+    public async Task<T> Read<T>(DocumentDeclaration declared, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken) =>
+        await Read([declared.File], apply: true, (_, decrypted) => parse(Content(declared, decrypted[declared.File])), cancellationToken).ConfigureAwait(false);
+
+    private async Task<T> Read<T>(
+        IEnumerable<string> names, bool apply, Func<Dictionary<string, VerifiedSopsDocument>, Dictionary<string, SecretBytes>, T> use, CancellationToken cancellationToken)
     {
         var key = apply ? Identity() : null;
         var rules = await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
         Dictionary<string, VerifiedSopsDocument> files = new(StringComparer.Ordinal);
-        foreach (var file in new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct())
+        foreach (var file in names)
         {
             files.Add(file, await Verified(file, rules, cancellationToken).ConfigureAwait(false));
         }
@@ -39,7 +54,7 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
                 await RequireUnchanged(files, rules, cancellationToken).ConfigureAwait(false);
             }
 
-            return Documents(declared, files, decrypted);
+            return use(files, decrypted);
         }
         finally
         {
@@ -143,8 +158,28 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
             ? text.AsSpan()[range]
             : throw new InvalidOperationException($"{entry.File}: The decrypted document has no member {member}.");
 
-    /// <summary>Returns where the value of a top-level member is. The text is a JSON object with distinct names, which the decryption checked.</summary>
-    private static Range? Member(ReadOnlySpan<byte> json, string name)
+    /// <summary>
+    /// Returns where the value at a path of member names with <c>.</c> between them is. The text is a JSON object, and no object in it repeats a
+    /// name, which the decryption checked.
+    /// </summary>
+    private static Range? Member(ReadOnlySpan<byte> json, string path)
+    {
+        var (start, end) = (0, json.Length);
+        foreach (var name in path.Split('.'))
+        {
+            if (Value(json[start..end], name) is not { } range)
+            {
+                return null;
+            }
+
+            (start, end) = (start + range.Start.Value, start + range.End.Value);
+        }
+
+        return start..end;
+    }
+
+    /// <summary>Returns where the value of a member is, or <see langword="null"/> when the text has none or is no object.</summary>
+    private static Range? Value(ReadOnlySpan<byte> json, string name)
     {
         Utf8JsonReader reader = new(json);
         reader.Read();

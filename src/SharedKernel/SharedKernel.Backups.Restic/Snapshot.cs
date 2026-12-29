@@ -6,7 +6,8 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Id">The full ID.</param>
 /// <param name="Time">When the snapshot was made.</param>
 /// <param name="IsProof">Whether the snapshot has the tag <c>proof</c>, which marks a snapshot of a trial and not of a backup.</param>
-internal sealed record Snapshot(string Id, DateTimeOffset Time, bool IsProof)
+/// <param name="Paths">The paths that the snapshot holds. They are text from the server without control characters.</param>
+internal sealed record Snapshot(string Id, DateTimeOffset Time, bool IsProof, IReadOnlyList<string> Paths)
 {
     private const string ProofTag = "proof";
 
@@ -55,7 +56,7 @@ internal sealed record Snapshot(string Id, DateTimeOffset Time, bool IsProof)
 
         var isProof = row.TryGetProperty("tags", out var tags) && tags.ValueKind != JsonValueKind.Null
             && tags.EnumerateArray().Any(static tag => tag.GetString() == ProofTag);
-        return new Snapshot(id!, time.GetDateTimeOffset(), isProof);
+        return new Snapshot(id!, time.GetDateTimeOffset(), isProof, paths!);
     }
 
     /// <summary>Reports whether a time names its zone; without one it would be read in the zone of the reader.</summary>
