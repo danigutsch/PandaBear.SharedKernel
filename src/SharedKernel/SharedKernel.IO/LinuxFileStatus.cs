@@ -12,6 +12,8 @@ internal readonly struct LinuxFileStatus
     [FieldOffset(16)] public readonly uint Links;
     /// <summary>Numeric owner of the file.</summary>
     [FieldOffset(20)] public readonly uint Owner;
+    /// <summary>Numeric group of the file.</summary>
+    [FieldOffset(24)] public readonly uint Group;
     /// <summary>File type and permission bits.</summary>
     [FieldOffset(28)] public readonly ushort Mode;
     /// <summary>Inode number within the device.</summary>

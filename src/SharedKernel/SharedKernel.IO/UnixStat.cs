@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
@@ -8,8 +9,8 @@ namespace SharedKernel.IO;
 [UnsupportedOSPlatform("windows")]
 internal static unsafe partial class UnixStat
 {
-    // WHY: The STATX_ constants of the Linux UAPI for type, mode, link count, owner, change time and inode, which every filesystem supplies.
-    private const uint LinuxFields = 1 | 2 | 4 | 8 | 0x80 | 0x100;
+    // WHY: The STATX_ constants of the Linux UAPI for type, mode, link count, owner, group, change time and inode, which every filesystem supplies.
+    private const uint LinuxFields = 1 | 2 | 4 | 8 | 0x10 | 0x80 | 0x100;
 
     /// <summary>Reads the status of a held entry.</summary>
     /// <exception cref="IOException">The status cannot be read.</exception>
@@ -18,7 +19,7 @@ internal static unsafe partial class UnixStat
     {
         if (OperatingSystem.IsLinux())
         {
-            return Describe(LinuxFileEntry.ReadStatus(file, LinuxFields));
+            return Describe(LinuxFileEntry.ReadStatus(file, LinuxFields), string.Create(CultureInfo.InvariantCulture, $"/proc/self/fd/{file.DangerousGetHandle()}"), followsLink: true);
         }
 
         RequireMac();
@@ -38,7 +39,7 @@ internal static unsafe partial class UnixStat
             const int workingDirectory = LinuxFileEntry.WorkingDirectory;
             LinuxFileStatus linux = default;
             return LinuxFileEntry.WithStatx(() => LinuxStat(workingDirectory, path, doNotFollowOrMount, LinuxFields, out linux)) == 0 && (linux.Mask & LinuxFields) == LinuxFields
-                ? Describe(linux)
+                ? Describe(linux, path, followsLink: false)
                 : throw PathFailure(path);
         }
 
@@ -68,9 +69,11 @@ internal static unsafe partial class UnixStat
     public static DateTimeOffset Time(long seconds, long nanoseconds) =>
         DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanoseconds / TimeSpan.NanosecondsPerTick);
 
-    private static UnixFileStatus Describe(LinuxFileStatus status) => new(status.Mode, status.Owner, status.Links, status.Device, status.Inode)
+    [SupportedOSPlatform("linux")]
+    private static UnixFileStatus Describe(LinuxFileStatus status, string path, bool followsLink) => new(status.Mode, status.Owner, status.Links, status.Device, status.Inode)
     {
         ChangeTime = Time(status.ChangeSeconds, status.ChangeNanoseconds),
+        HasPrivateGroup = ((UnixFileMode)status.Mode).HasFlag(UnixFileMode.GroupWrite) && PrivateGroup.Has(status.Owner, status.Group, path, followsLink),
     };
 
     private static IOException PathFailure(string path)

@@ -133,7 +133,7 @@ public sealed class WorkstationConfigurationTests
         // Arrange
         using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
         var before = await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
-        File.SetUnixFileMode(Path.Join(root.Path, path), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(root.Path, path), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
         Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
 
         // Act
@@ -143,6 +143,25 @@ public sealed class WorkstationConfigurationTests
         before.Ufw.ShouldBeNull();
         exception.Message.ShouldBe(
             $".config/sharedkernel-workstation.json decides which programs run, what an elevated command does, or where a secret goes, so {reason} to the running account or root, and neither its group nor others may write to it.");
+    }
+
+    [Fact(SkipType = typeof(PrivateGroupProbe), SkipUnless = nameof(PrivateGroupProbe.IsPresent), Skip = PrivateGroupProbe.Reason)]
+    [SupportedOSPlatform("linux")]
+    public async Task A_checkout_that_only_the_private_group_of_the_account_can_change_is_trusted()
+    {
+        // Arrange
+        using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
+        foreach (var path in new[] { "", ".config", WorkstationConfiguration.RelativePath })
+        {
+            var full = Path.Join(root.Path, path);
+            File.SetUnixFileMode(full, File.GetUnixFileMode(full) | UnixFileMode.GroupWrite);
+        }
+
+        // Act
+        var configuration = await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
+
+        // Assert
+        configuration.Ufw.ShouldBeNull();
     }
 
     [UnixFact]

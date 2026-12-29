@@ -21,7 +21,7 @@ public sealed class PrivateFilesCommandTests
     {
         // Arrange
         using WorkstationHarness harness = new(Section) { Input = Document };
-        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var run = await harness.Run("private-files", command, "--revision", "one");
