@@ -283,7 +283,7 @@ public sealed class WindowsJobTests
 
         // Assert
         run.ExitCode.ShouldBe(1);
-        run.Output.ShouldBe("restic did not start or did not end as expected." + Environment.NewLine);
+        run.Output.ShouldBe("restic did not start or did not end as expected.\n");
         run.Error.ShouldBeEmpty();
     }
 
