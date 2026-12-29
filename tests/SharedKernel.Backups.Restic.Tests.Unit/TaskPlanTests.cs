@@ -210,7 +210,7 @@ public sealed class TaskPlanTests : IDisposable
         var undeclared = _scenario.Declaration with { WorkerSha256 = null };
 
         // Act
-        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(undeclared, null, _scenario.WorkerPath, TestContext.Current.CancellationToken);
+        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(undeclared, new WindowsTaskFiles(null, _scenario.WorkerPath, null), TestContext.Current.CancellationToken);
 
         // Assert
         declaration.WorkerSha256.ShouldBe(expected);
@@ -218,10 +218,24 @@ public sealed class TaskPlanTests : IDisposable
     }
 
     [Fact]
+    public async Task A_plan_without_the_digest_of_a_worker_is_refused()
+    {
+        // Arrange
+        _scenario.Declare(static declaration => declaration with { WorkerSha256 = null });
+        Func<Task> plan = async () => await _scenario.Run(apply: false);
+
+        // Act
+        var exception = await plan.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("has no digest", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_declared_digest_never_takes_the_bundled_worker()
     {
         // Act
-        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(_scenario.Declaration, null, "bundled.exe", TestContext.Current.CancellationToken);
+        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(_scenario.Declaration, new WindowsTaskFiles(null, "bundled.exe", null), TestContext.Current.CancellationToken);
 
         // Assert
         declaration.ShouldBe(_scenario.Declaration);
@@ -236,7 +250,7 @@ public sealed class TaskPlanTests : IDisposable
         // Arrange
         var undeclared = _scenario.Declaration with { WorkerSha256 = null };
         Func<Task> choose = async () => await WindowsBackupTask.ChooseWorker(
-            undeclared, isNamed ? _scenario.WorkerPath : null, isNamed ? _scenario.WorkerPath : null, TestContext.Current.CancellationToken);
+            undeclared, isNamed ? new WindowsTaskFiles(_scenario.WorkerPath, _scenario.WorkerPath, null) : new WindowsTaskFiles(null, null, null), TestContext.Current.CancellationToken);
 
         // Act
         var exception = await choose.ShouldThrow<InvalidOperationException>();

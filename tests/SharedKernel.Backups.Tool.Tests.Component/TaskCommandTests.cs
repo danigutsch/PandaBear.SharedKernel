@@ -35,6 +35,24 @@ public sealed class TaskCommandTests
     }
 
     [Fact]
+    public void The_worker_of_the_tool_is_found_only_when_the_build_has_one()
+    {
+        // Arrange
+        using TemporaryDirectory directory = new();
+        var worker = Path.Join(directory.Path, "worker", "SharedKernel.Backups.Worker.exe");
+
+        // Act
+        var missing = BackupsHost.FindWorker(directory.Path);
+        Directory.CreateDirectory(Path.GetDirectoryName(worker)!);
+        File.WriteAllText(worker, "worker");
+        var found = BackupsHost.FindWorker(directory.Path);
+
+        // Assert
+        missing.ShouldBeNull();
+        found.ShouldBe(worker);
+    }
+
+    [Fact]
     public async Task A_configuration_without_the_section_is_refused()
     {
         // Arrange
