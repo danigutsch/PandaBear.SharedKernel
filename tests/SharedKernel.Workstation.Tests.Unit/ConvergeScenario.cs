@@ -46,6 +46,9 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>The order of the loopback addresses of a Windows host.</summary>
     public const string LoopbackOrder = """ "loopbackOrder": { "preferIpv4": true } """;
 
+    /// <summary>The dynamic ports and the Tailscale mode of a Windows host.</summary>
+    public const string Network = """ "dynamicPorts": { "start": 49152, "count": 16384 }, "tailscale": { "unattended": true } """;
+
     /// <summary>One private file with a value of the document.</summary>
     public const string PrivateFiles = """ "privateFiles": { "receipt": "receipt", "files": [{ "target": "new/token", "format": "raw", "member": "token" }] } """;
 
@@ -101,7 +104,7 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>Gets every section that has a step.</summary>
     public static string[] EverySection =>
     [
-        HomeFiles, Account, Ufw, Listener, Dconf, UserUnits, Power, Firewall, LoopbackOrder,
+        HomeFiles, Account, Ufw, Listener, Dconf, UserUnits, Power, Firewall, LoopbackOrder, Network,
         """ "wsl": { "conf": { "boot": { "systemd": "true" } }, "journal": { "SystemMaxUse": "1G" } } """,
         """ "systemFiles": { "files": [{ "source": "greeter", "target": "/etc/dconf/db/example.d/50-greeter" }] } """,
         """ "systemdDropIns": { "files": [{ "unit": "example.service", "name": "50-example.conf", "settings": { "Service": { "MemoryMax": "1G" } } }] } """,

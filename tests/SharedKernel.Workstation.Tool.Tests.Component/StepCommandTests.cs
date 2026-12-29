@@ -100,6 +100,8 @@ public sealed class StepCommandTests
     [InlineData("power", "acPower", true)]
     [InlineData("hyperv-firewall", "hyperVFirewall", true)]
     [InlineData("loopback-order", "loopbackOrder", true)]
+    [InlineData("dynamic-ports", "dynamicPorts", true)]
+    [InlineData("tailscale", "tailscale", true)]
     [InlineData("ufw", "ufw", false)]
     [InlineData("lan-route", "lanRoute", false)]
     [InlineData("libvirt-network", "libvirtNetworks", false)]
@@ -136,6 +138,8 @@ public sealed class StepCommandTests
     [InlineData("power", false, "This command needs Windows.")]
     [InlineData("hyperv-firewall", false, "This command needs Windows.")]
     [InlineData("loopback-order", false, "This command needs Windows.")]
+    [InlineData("dynamic-ports", false, "This command needs Windows.")]
+    [InlineData("tailscale", false, "This command needs Windows.")]
     public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
     {
         // Arrange
@@ -183,6 +187,10 @@ public sealed class StepCommandTests
     [InlineData("hyperv-firewall apply --distribution Example", true)]
     [InlineData("loopback-order plan", true)]
     [InlineData("loopback-order apply", true)]
+    [InlineData("dynamic-ports plan", true)]
+    [InlineData("dynamic-ports apply", true)]
+    [InlineData("tailscale plan", true)]
+    [InlineData("tailscale apply", true)]
     [InlineData("ufw plan")]
     [InlineData("lan-route plan")]
     [InlineData("libvirt-network plan")]
@@ -251,6 +259,51 @@ public sealed class StepCommandTests
         run.Error.ShouldContain("Elevation was not authorized for this change.", StringComparison.Ordinal);
         harness.Commands.ShouldNotBeEmpty();
         harness.Commands.ShouldAllSatisfy(static command => command.ShouldContain(" show prefixpolicies ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_dynamic_ports_apply_writes_nothing_in_a_process_that_is_not_elevated()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(
+            """ "dynamicPorts": { "start": 49152, "count": 16384 } """,
+            static _ => new ProcessOutput(0, "Start Port : 1024\nNumber of Ports : 13977\n"))
+        {
+            IsWindows = true,
+        };
+
+        // Act
+        var run = await harness.Run("dynamic-ports", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("Elevation was not authorized for this change.", StringComparison.Ordinal);
+        harness.Commands.ShouldNotBeEmpty();
+        harness.Commands.ShouldAllSatisfy(static command => command.ShouldContain(" show dynamicportrange ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_tailscale_apply_needs_no_elevated_process()
+    {
+        // Arrange
+        var mode = "false";
+        using WorkstationHarness harness = new(
+            """ "tailscale": { "unattended": true } """,
+            run =>
+            {
+                mode = run.Arguments.Contains("set") ? "true" : mode;
+                return new ProcessOutput(0, mode + "\n");
+            })
+        {
+            IsWindows = true,
+        };
+
+        // Act
+        var run = await harness.Run("tailscale", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(0, run.Error);
+        harness.Commands.Count(static command => command.EndsWith(" set --unattended", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     [Fact]

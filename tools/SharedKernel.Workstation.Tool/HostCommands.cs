@@ -15,6 +15,8 @@ internal static class HostCommands
     [
         LanRouteCommand.Create(workingDirectory, host),
         LoopbackOrderCommand.Create(workingDirectory, host),
+        DynamicPortsCommand.Create(workingDirectory, host),
+        TailscaleCommand.Create(workingDirectory, host),
         Dconf(workingDirectory, host),
         SudoStepCommand.Create(
             new Command("account", "Set the login shell of your account and add it to groups as root."),

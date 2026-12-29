@@ -25,6 +25,8 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `power` | Windows; `apply` needs an elevated terminal |
 | `hyperv-firewall` | Windows with WSL and the NetSecurity module of Windows PowerShell; `apply` needs an elevated terminal |
 | `loopback-order` | Windows; `apply` needs an elevated terminal |
+| `dynamic-ports` | Windows; `apply` needs an elevated terminal |
+| `tailscale` | Windows with Tailscale 1.102.1 or later |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
@@ -81,6 +83,10 @@ dotnet workstation hyperv-firewall plan --distribution Example
 dotnet workstation hyperv-firewall apply --distribution Example
 dotnet workstation loopback-order plan
 dotnet workstation loopback-order apply
+dotnet workstation dynamic-ports plan
+dotnet workstation dynamic-ports apply
+dotnet workstation tailscale plan
+dotnet workstation tailscale apply
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation lan-route plan
@@ -208,6 +214,8 @@ root declare, in this order:
 | 25 | `power` | `acPower` | | Windows, elevated |
 | 26 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
 | 27 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
+| 28 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
+| 29 | `tailscale` | `tailscale` | | Windows |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -235,7 +243,7 @@ counts.
   `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
   An apply can therefore ask for the password again when it reads `ufw` the second time.
 - `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
-- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, and `loopback-order`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
+- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, `loopback-order`, and `dynamic-ports`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
   refuse one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
@@ -378,6 +386,13 @@ error. Every section is optional, and a command fails when its section is missin
   },
   "loopbackOrder": {
     "preferIpv4": true
+  },
+  "dynamicPorts": {
+    "start": 49152,
+    "count": 16384
+  },
+  "tailscale": {
+    "unattended": true
   },
   "ufw": {
     "rules": [
@@ -578,6 +593,8 @@ error. Every section is optional, and a command fails when its section is missin
 | `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
 | `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
 | `loopbackOrder.preferIpv4` | `true` makes Windows prefer 127.0.0.1 to ::1 for `localhost`. No other value is valid: leave the section out to keep the order. See [below](#the-order-of-localhost-on-windows). |
+| `dynamicPorts` | `start` is the first port, from 1025, and `count` the number of ports, from 255. The last port is at most 65535. See [below](#the-dynamic-tcp-ports-of-windows). |
+| `tailscale.unattended` | `true` keeps Tailscale connected while nobody is signed in. No other value is valid: leave the section out to keep the mode. See [below](#tailscale-without-a-signed-in-user). |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
@@ -1486,6 +1503,30 @@ Do not restart Windows before `netsh interface ipv6 show prefixpolicies store=pe
 [the commands](https://learn.microsoft.com/windows-server/administration/windows-commands/netsh-interface). They restored a table with only three default
 rows in a Windows Sandbox of Windows 11, also after a restart.
 
+## The dynamic TCP ports of Windows
+
+Windows gives the ports of its dynamic range to outgoing connections, and WinNAT reserves blocks of them at each start. A program cannot listen on a
+port in a reserved block: it gets "address already in use" or "access denied", although no program holds the port. This also hits a server in
+a WSL distribution with mirrored networking. The blocks move with each start, so the failure comes and goes.
+
+By [default](https://learn.microsoft.com/troubleshoot/windows-server/networking/default-dynamic-port-range-tcpip-chang) the range has 16384 ports from 49152,
+above the ports that servers commonly use. The registry value `MaxUserPort` of old Windows versions, or a program, can have moved it down.
+`dynamic-ports` sets the range that `dynamicPorts` declares, for IPv4 and IPv6, in use and for the next start. `start` is at least 1025 and `count` at least 255. Find
+out why a host has another range before the first `apply`, because a program can depend on it. The plan names the present range.
+
+- The change applies to new connections at once. A block that is already reserved stays until WinNAT starts again, at the latest with the next start of Windows.
+- The command does not read or remove `MaxUserPort`. When a later plan reports the old range again, something on the host sets it.
+- To undo it, remove the section, and run `netsh interface ipv4 set dynamicportrange protocol=tcp startport=<start> numberofports=<count>` with the values that the plan
+  named, in an elevated terminal, and the same for `ipv6`. Windows accepts no start below 1025, so take 1025 and correspondingly fewer ports for a lower one.
+
+## Tailscale without a signed-in user
+
+On Windows Tailscale disconnects while nobody is signed in, so the host cannot be reached after a restart. With `"tailscale": { "unattended": true }` the command turns on its
+[unattended mode](https://tailscale.com/docs/how-to/run-unattended). It changes no other preference and does not sign in to a tailnet. It uses only
+`Tailscale\tailscale.exe` below the directory for programs, and stops when that is missing. It needs Tailscale 1.102.1 or later, which has `tailscale get`. The change needs no elevated terminal.
+
+Everyone whom the rules of the tailnet allow can then reach the host whenever it runs. To undo it, remove the section and run `tailscale set --unattended=false`.
+
 ## System files
 
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
@@ -1762,6 +1803,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 - `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
   this again before each write. An existing rule with other settings stops it before the first change.
 - `loopback-order` never changes another prefix policy, and stores its own only when all others are stored.
+- `dynamic-ports` changes only the TCP range, and `tailscale` only the unattended mode.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule, and leaves the rules
   for the bridge of a declared [`guestVm`](#guest-vm) to that section: an entry whose `from` is in the network of the bridge is refused. An earlier rule
   that decides the same traffic in another way stops it before the first change. For a rule with `from`, that includes every earlier rule

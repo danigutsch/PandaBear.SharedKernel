@@ -239,6 +239,7 @@ internal sealed class WorkstationHarness : IDisposable
         Workstation = new WorkstationHost
         {
             Observer = Runner,
+            FindTailscale = static () => "tailscale.exe",
             Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows && !IsMacOS,
             IsWindows = IsWindows,
