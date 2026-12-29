@@ -693,7 +693,7 @@ public sealed class JsonSettingsKindTests
     }
 
     [UnixTheory]
-    [InlineData("repos", UnixFileMode.GroupWrite)]
+    [InlineData("repos", UnixFileMode.OtherWrite)]
     [InlineData("repos/group", UnixFileMode.OtherWrite)]
     [UnsupportedOSPlatform("windows")]
     public async Task A_searched_directory_that_another_account_can_change_blocks_the_step(string directory, UnixFileMode mode)
@@ -722,7 +722,7 @@ public sealed class JsonSettingsKindTests
         using AgentSettingsScenario agent = new(Kind);
         _ = agent.Repository("repos/first");
         Directory.CreateDirectory(agent.Home.PathOf("repos/other"));
-        File.SetUnixFileMode(agent.Home.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(agent.Home.PathOf(directory), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
         agent.Declaring("""{"set":{"denyWrite":[{"$repositories":{"below":"repos","entries":[".git/hooks"],"existing":true}}]}}""");
 
         // Act
@@ -802,12 +802,12 @@ public sealed class JsonSettingsKindTests
 
     [UnixFact]
     [UnsupportedOSPlatform("windows")]
-    public async Task A_host_file_below_a_directory_that_the_group_can_change_is_refused()
+    public async Task A_host_file_below_a_directory_that_others_can_change_is_refused()
     {
         // Arrange
         using AgentSettingsScenario agent = new(Kind);
         agent.Declaring(Domains).WithHost("forge.example.test");
-        File.SetUnixFileMode(Path.GetDirectoryName(agent.Home.PathOf(HostFile))!, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.GetDirectoryName(agent.Home.PathOf(HostFile))!, HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
 
         // Act
         var observation = await StepRun.Plan(agent.Step());

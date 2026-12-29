@@ -90,7 +90,7 @@ internal sealed class RestoreDestination : IDisposable
                 throw new InvalidOperationException(problem);
             }
 
-            var isShared = (status.Mode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0 && !status.Mode.HasFlag(UnixFileMode.StickyBit);
+            var isShared = (status.SharedMode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0 && !status.Mode.HasFlag(UnixFileMode.StickyBit);
             if (isShared || (status.Owner != 0 && !status.IsOwnedByCurrentUser))
             {
                 throw new InvalidOperationException($"Another account can replace files in {directory.FullName}, so nothing is written below it.");

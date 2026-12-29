@@ -226,7 +226,7 @@ public sealed class RunInputTests : IDisposable
     {
         // Arrange
         using RecordedInput input = new("fixture value"u8.ToArray());
-        input.Reading = () => File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        input.Reading = () => File.SetUnixFileMode(_scenario.Program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var exitCode = await _scenario.RunWithInput(input);

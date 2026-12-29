@@ -33,7 +33,7 @@ public sealed class SudoStepCommandTests
         // Arrange
         ArgumentNullException.ThrowIfNull(command);
         using WorkstationHarness harness = new(Ufw + "," + Networks);
-        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var plan = await harness.Run([.. command.Split(' '), "plan", "--allow-elevation"]);

@@ -212,7 +212,7 @@ public sealed class StepCommandTests
         // Arrange
         FakePowerStore store = new();
         using WorkstationHarness harness = new(string.Join(',', Units, Power, Firewall, WorkstationHarness.GitHubSection)) { IsWindows = isWindows, PowerStore = store };
-        File.SetUnixFileMode(Path.Join(harness.Root, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(harness.Root, ".config"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var run = await harness.Run(ToolReadme.Arguments(commandLine));

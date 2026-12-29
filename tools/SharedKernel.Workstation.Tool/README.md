@@ -144,8 +144,7 @@ refuses it unless all of this is true:
 - Every directory above the root, up to `/`, belongs to your account or root and is not writable by the group or others. A sticky one,
   such as `/tmp`, is accepted when the root belongs to your account.
 
-A checkout made with a umask of 002 is refused: run `chmod g-w` on the file and the directories, and use a umask of 022 when you update
-that checkout. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
+A checkout made with a umask of 002 is accepted when its group holds only your account, as on Ubuntu, and no access list gives another account a right. A group with other members is refused. In a user namespace where `/` belongs to `nobody`, the configuration is refused too.
 
 On Linux the directories stay open while the file is read. On macOS they are checked by path, so an exchange of a directory between the check
 and the opening of the file is not excluded. No test runs the check of macOS on macOS. Its code by path runs in the tests of
@@ -899,8 +898,8 @@ entries that are texts, so a private host in the installed list appears in the o
 - An entry leads through a symbolic link, or `below` does.
 - The path of a repository has a control character or one of `*`, `?`, `[`, `]`, `{`, and `}`, because the agent reads it as a pattern.
 - Another account can change a directory that is searched, one between it and the home directory, or one that could be a repository, also
-  when it is none. Its group may not write to it either: a directory that was made with a umask of 002 needs `chmod g-w`, or a name in
-  `except`. What is in a repository is not checked.
+  when it is none. Its group may write to it only when the group holds no other account, as with a umask of 002 on Ubuntu.
+  A name in `except` leaves a directory out. What is in a repository is not checked.
   On Windows the directories between the searched one and the home directory are not checked, and administrators and the system may change them.
 - There are more than 500 repositories.
 

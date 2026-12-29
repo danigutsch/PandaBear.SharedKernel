@@ -117,7 +117,7 @@ public sealed class WslCommandTests
         harness.Write(Kernel, "6.6.0-microsoft-standard-WSL2\n");
         harness.NotificationHandler = server;
         harness.Input = Document;
-        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(Path.Join(harness.Root, path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.OtherWrite);
 
         // Act
         var notify = await harness.Run("wsl", "health", "--notify");
