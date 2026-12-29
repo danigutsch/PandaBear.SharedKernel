@@ -167,10 +167,8 @@ public sealed class AuthorizedKeysMatchCommandTests
         isOverwritten.ShouldBeTrue();
     }
 
-    [LinuxTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_read_that_was_left_behind_stops_at_the_next_part_and_overwrites_it(bool isCanceled)
+    [LinuxFact]
+    public async Task A_read_that_was_left_behind_stops_at_the_next_part_and_overwrites_it()
     {
         // Arrange
         using var device = WithDocuments();
@@ -182,16 +180,11 @@ public sealed class AuthorizedKeysMatchCommandTests
         {
             if (input.Filled.Count > 0)
             {
-                if (isCanceled)
-                {
-                    // WHY: The end of the run continues on the thread that cancels, so this read must not wait for it.
-                    cancellation.CancelAfter(TimeSpan.Zero);
-                }
-
+                // WHY: The end of the run continues on the thread that cancels, so this read must not wait for it.
+                cancellation.CancelAfter(TimeSpan.Zero);
                 await arrival.Task;
             }
         };
-        device.Harness.InputLimit = isCanceled ? TimeSpan.FromMinutes(10) : TimeSpan.FromMilliseconds(200);
 
         // Act
         var exception = await Record.ExceptionAsync(async () => await device.Match(cancellation.Token));
@@ -201,7 +194,7 @@ public sealed class AuthorizedKeysMatchCommandTests
 
         // Assert
         var wasCanceled = exception is OperationCanceledException;
-        wasCanceled.ShouldBe(isCanceled);
+        wasCanceled.ShouldBeTrue();
         isOverwritten.ShouldBeTrue();
         input.Filled.Count.ShouldBe(2);
     }

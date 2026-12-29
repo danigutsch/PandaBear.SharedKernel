@@ -1535,7 +1535,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 `guest-vm connect` exits with 0 when the connection ended, with 1 when the guest does not answer, and with 2 for an invalid target or a connection that the host does not allow. An apply of
 `guest-vm` exits with the code of the first step that did not succeed.
 
-A command line that does not parse exits with 1, and so does a canceled run. `gh-bridge` exits with the code of the program that it becomes.
+A command line that does not parse exits with 1, and so does a canceled run that ends in time. `gh-bridge` exits with the code of the program that it becomes.
 
 ## Package identity
 
