@@ -210,9 +210,11 @@ dotnet secrets registry status --due-within 14
     - A terminal as standard input is refused: pipe the value in from the program that holds it.
     - To tell whether the value changed, the command decrypts the stored value of that key and compares it in memory. A value that the file
       already stores changes neither the file nor the date, so running the command twice is safe.
-    - The encrypted file is written first. When the registry file then cannot be written, the command fails, says that the value is stored,
-      and names the date to record by hand.
-    - The registry file is written again as indented JSON; its entries and their order stay.
+    - A key that holds a map or a list is refused, because one value would replace all of it; change such a key with `edit`.
+    - The encrypted file is written first. When the registry file then cannot be written, was removed, or no longer declares the key, the
+      command fails, says that the value is stored, and names the date to record by hand.
+    - The registry file is read again before the date is written, so an entry that moved meanwhile still gets it. The file is written as
+      indented JSON with the mode it had; its entries and their order stay.
 
 Output escapes control characters in file names and tool messages. The plaintext of `decrypt` is data and is not escaped, so
 pipe it, do not print it to a shared terminal or a log.

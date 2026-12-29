@@ -29,9 +29,9 @@ internal sealed class RegistrySetScenario : IDisposable
     private static readonly string[] Recipients = [TestRecipients.First, TestRecipients.Second];
     private readonly SecretsToolScenario _repository = SecretsToolScenario.WithTwoRecipients();
 
-    private RegistrySetScenario(bool keyStored)
+    private RegistrySetScenario(string dataLines)
     {
-        Original = TestRecipients.Yaml(Recipients, dataLines: keyStored ? $"{Key}: {TestRecipients.Encrypted}\n" : string.Empty);
+        Original = TestRecipients.Yaml(Recipients, dataLines: dataLines);
         _repository.Write(File, Original);
         _repository.DeclareCredentials($$"""{"key":"{{Key}}","file":"{{File}}","maxAgeDays":90,"lastChanged":"{{RecordedDate}}"}""");
         OriginalRegistry = System.IO.File.ReadAllText(_repository.PathOf(RegistryPath));
@@ -59,6 +59,9 @@ internal sealed class RegistrySetScenario : IDisposable
     /// <summary>Gets or sets a value indicating whether <c>sops set</c> fails.</summary>
     public bool SetFails { get; set; }
 
+    /// <summary>Gets or sets what happens to the repository while <c>sops set</c> runs, such as another program that changes the registry file.</summary>
+    public Action WhileSopsSets { get; set; } = static () => { };
+
     /// <summary>Gets the sops commands that ran, in order: <c>version</c>, <c>decrypt</c> or <c>set</c>.</summary>
     public string[] SopsCommands => [.. Sops.Requests.Select(Command)];
 
@@ -72,10 +75,13 @@ internal sealed class RegistrySetScenario : IDisposable
     public string Root => _repository.Root;
 
     /// <summary>Creates the scenario with a value stored under the key.</summary>
-    public static RegistrySetScenario WithStoredKey() => new(keyStored: true);
+    public static RegistrySetScenario WithStoredKey() => new($"{Key}: {TestRecipients.Encrypted}\n");
+
+    /// <summary>Creates the scenario with a map of two values stored under the key.</summary>
+    public static RegistrySetScenario WithMapUnderKey() => new($"{Key}:\n    user: {TestRecipients.Encrypted}\n    password: {TestRecipients.Encrypted}\n");
 
     /// <summary>Creates the scenario with a file that does not hold the key yet.</summary>
-    public static RegistrySetScenario WithoutStoredKey() => new(keyStored: false);
+    public static RegistrySetScenario WithoutStoredKey() => new(string.Empty);
 
     /// <summary>Declares the credentials that <paramref name="entries"/> are, each a JSON object, in place of the one of the scenario.</summary>
     public void Declare(params string[] entries) => _repository.DeclareCredentials(entries);
@@ -118,6 +124,25 @@ internal sealed class RegistrySetScenario : IDisposable
     public async Task<ToolRun> SetFromTerminal() =>
         await SecretsToolHarness.RunWithInput(Root, Sops, new RecordedInput(NewValue), isInputTerminal: true, variables: null, ["registry", "set", Key, "--identity", Identity, "--root", Root]);
 
+    /// <summary>Gets the mode of the registry file; <see langword="null"/> on Windows.</summary>
+    public UnixFileMode? RegistryMode => OperatingSystem.IsWindows() ? null : System.IO.File.GetUnixFileMode(_repository.PathOf(RegistryPath));
+
+    /// <summary>Sets the mode of the registry file. Does nothing on Windows.</summary>
+    public void SetRegistryMode(UnixFileMode mode)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            System.IO.File.SetUnixFileMode(_repository.PathOf(RegistryPath), mode);
+        }
+    }
+
+    /// <summary>Deletes the registry file.</summary>
+    public void DeleteRegistry() => System.IO.File.Delete(_repository.PathOf(RegistryPath));
+
+    /// <summary>Runs <c>registry set</c> for <paramref name="key"/> with <paramref name="input"/> as standard input, which records whether it was opened.</summary>
+    public async Task<ToolRun> SetKey(string key, RecordedInput input) =>
+        await SecretsToolHarness.RunWithInput(Root, Sops, input, isInputTerminal: false, variables: null, ["registry", "set", key, "--identity", Identity, "--root", Root]);
+
     /// <summary>Runs <paramref name="arguments"/> with <paramref name="value"/> on standard input.</summary>
     public async Task<ToolRun> Run(string value, params string[] arguments) => await _repository.RunWithInput(Sops, value, arguments);
 
@@ -138,6 +163,7 @@ internal sealed class RegistrySetScenario : IDisposable
             case "set" when SetFails:
                 return ScriptedToolRunner.Result(1, string.Empty, "sops could not set the value");
             case "set":
+                WhileSopsSets();
                 System.IO.File.WriteAllText(request.Arguments[^2], Updated, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return ScriptedToolRunner.Result(0, string.Empty);
             default:

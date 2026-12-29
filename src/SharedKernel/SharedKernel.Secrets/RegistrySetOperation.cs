@@ -48,9 +48,9 @@ internal static class RegistrySetOperation
         var today = DateOnly.FromDateTime(settings.TimeProvider.GetUtcNow().UtcDateTime).ToString(DateFormat, CultureInfo.InvariantCulture);
         try
         {
-            await RegistryFile.RecordChange(root, index, today, cancellationToken).ConfigureAwait(false);
+            await RegistryFile.RecordChange(root, credential.File.Value, credential.Key, today, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             throw new InvalidOperationException($"{name}: stored, but {RegistryFile.RelativePath} could not be written: {exception.Message} Set lastChanged of the entry to {today}.", exception);
         }

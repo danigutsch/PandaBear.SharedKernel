@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 
 namespace SharedKernel.Secrets;
 
@@ -28,8 +29,14 @@ internal static class RegistryValueStore
         }
 
         var sops = programs.Sops();
-        if (SopsDocumentNames.TopLevel(Encoding.UTF8.GetString(target.Bytes), target.Format)?.Contains(credential.Key, StringComparer.Ordinal) == true)
+        var document = Encoding.UTF8.GetString(target.Bytes);
+        if (SopsDocumentNames.TopLevel(document, target.Format)?.Contains(credential.Key, StringComparer.Ordinal) == true)
         {
+            if (HoldsSeveralValues(document, target.Format, credential.Key))
+            {
+                throw new InvalidOperationException($"{target.Path}#{credential.Key} holds a list or a map, and one value would replace all of it. Change it with 'edit {target.Path}'. Nothing was written.");
+            }
+
             var stored = await sops.DecryptValue(root, reference.Value, identity.Value, cancellationToken).ConfigureAwait(false);
             if (stored.IsFailure)
             {
@@ -46,6 +53,19 @@ internal static class RegistryValueStore
         var updated = await sops.SetValue(target.Bytes, target.Format, identity.Value, reference.Value, value, cancellationToken).ConfigureAwait(false);
         await target.Replace(updated.IsSuccess ? updated.Value : throw NothingWritten(updated.ErrorDetails?.Detail), cancellationToken).ConfigureAwait(false);
         return true;
+    }
+
+    // WHY: sops set replaces whatever the key holds, so a map or a list under it would lose its other values.
+    private static bool HoldsSeveralValues(string document, SopsFormat format, string key)
+    {
+        if (format == SopsFormat.Json)
+        {
+            using var json = JsonDocument.Parse(document);
+            return json.RootElement.GetProperty(key).ValueKind is JsonValueKind.Object or JsonValueKind.Array;
+        }
+
+        var name = key + ":";
+        return document.Split('\n').Any(line => line.StartsWith(name, StringComparison.Ordinal) && line.AsSpan(name.Length).Trim().Length == 0);
     }
 
     private static InvalidOperationException NothingWritten(string? detail) => new($"{detail ?? "sops failed."} Nothing was written.");

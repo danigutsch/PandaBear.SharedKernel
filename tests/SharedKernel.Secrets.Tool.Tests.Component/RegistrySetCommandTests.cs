@@ -98,10 +98,12 @@ public sealed class RegistrySetCommandTests
         using var scenario = RegistrySetScenario.WithStoredKey();
 
         // Act
-        var run = await scenario.Run(RegistrySetScenario.NewValue, "registry", "set", "other_token", "--identity", RegistrySetScenario.Identity);
+        RecordedInput input = new(RegistrySetScenario.NewValue);
+        var run = await scenario.SetKey("other_token", input);
 
         // Assert
         run.ShouldFail(2, ".config/sharedkernel-secrets-registry.json declares no key other_token. Nothing was read or written.");
+        input.IsOpened.ShouldBeFalse();
         scenario.Sops.Requests.ShouldBeEmpty();
         var file = await scenario.ReadFile();
         file.ShouldBe(scenario.Original);
@@ -259,5 +261,91 @@ public sealed class RegistrySetCommandTests
         file.ShouldBe(scenario.Updated);
         var registry = await scenario.ReadRegistry();
         registry.ShouldBe(scenario.OriginalRegistry);
+    }
+
+    [Fact]
+    public async Task An_entry_that_moved_in_the_registry_while_the_value_was_stored_still_gets_the_date()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.WhileSopsSets = () => scenario.Declare(
+            """{"key":"added_meanwhile","file":"secrets/other.sops.yaml"}""",
+            $$"""{"key":"{{RegistrySetScenario.Key}}","file":"{{RegistrySetScenario.File}}","maxAgeDays":90,"lastChanged":"{{RegistrySetScenario.RecordedDate}}"}""");
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldSucceed();
+        var registry = await scenario.ReadRegistry();
+        using var document = JsonDocument.Parse(registry);
+        var credentials = document.RootElement.GetProperty("credentials");
+        credentials[0].TryGetProperty("lastChanged", out _).ShouldBeFalse();
+        credentials[1].GetProperty("key").GetString().ShouldBe(RegistrySetScenario.Key);
+        credentials[1].GetProperty("lastChanged").GetString().ShouldBe(RegistrySetScenario.Today);
+    }
+
+    [Fact]
+    public async Task A_registry_that_no_longer_declares_the_key_after_the_value_was_stored_is_reported_with_the_date()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.WhileSopsSets = () => scenario.Declare("""{"key":"added_meanwhile","file":"secrets/other.sops.yaml"}""");
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, $"{Name}: stored, but .config/sharedkernel-secrets-registry.json could not be written");
+        run.Error.ShouldContain($"it no longer declares the key {RegistrySetScenario.Key} for {RegistrySetScenario.File}.", StringComparison.Ordinal);
+        run.Error.ShouldContain($"Set lastChanged of the entry to {RegistrySetScenario.Today}.", StringComparison.Ordinal);
+        var file = await scenario.ReadFile();
+        file.ShouldBe(scenario.Updated);
+    }
+
+    [Fact]
+    public async Task A_registry_that_was_deleted_after_the_value_was_stored_is_reported_with_the_date()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.WhileSopsSets = scenario.DeleteRegistry;
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, $"{Name}: stored, but .config/sharedkernel-secrets-registry.json could not be written");
+        run.Error.ShouldContain($"Set lastChanged of the entry to {RegistrySetScenario.Today}.", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_key_that_holds_a_map_is_refused_because_one_value_would_replace_all_of_it()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithMapUnderKey();
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldFail(2, $"{Name} holds a list or a map, and one value would replace all of it.");
+        scenario.Sops.Requests.ShouldBeEmpty();
+        var file = await scenario.ReadFile();
+        file.ShouldBe(scenario.Original);
+    }
+
+    [UnixFact]
+    public async Task The_registry_file_keeps_its_mode_when_the_date_is_recorded()
+    {
+        // Arrange
+        using var scenario = RegistrySetScenario.WithStoredKey();
+        scenario.SetRegistryMode(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        // Act
+        var run = await scenario.Set(RegistrySetScenario.NewValue);
+
+        // Assert
+        run.ShouldSucceed();
+        scenario.RegistryMode.ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 }
