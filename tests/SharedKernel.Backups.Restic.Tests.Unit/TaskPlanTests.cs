@@ -203,6 +203,49 @@ public sealed class TaskPlanTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_a_declared_digest_the_bundled_worker_is_installed()
+    {
+        // Arrange
+        var expected = _scenario.Declaration.WorkerSha256;
+        var undeclared = _scenario.Declaration with { WorkerSha256 = null };
+
+        // Act
+        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(undeclared, null, _scenario.WorkerPath, TestContext.Current.CancellationToken);
+
+        // Assert
+        declaration.WorkerSha256.ShouldBe(expected);
+        worker.ShouldBe(_scenario.WorkerPath);
+    }
+
+    [Fact]
+    public async Task A_declared_digest_never_takes_the_bundled_worker()
+    {
+        // Act
+        var (declaration, worker) = await WindowsBackupTask.ChooseWorker(_scenario.Declaration, null, "bundled.exe", TestContext.Current.CancellationToken);
+
+        // Assert
+        declaration.ShouldBe(_scenario.Declaration);
+        worker.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true, "--worker needs the digest")]
+    [InlineData(false, "without the backup worker")]
+    public async Task Without_a_declared_digest_only_a_bundled_worker_is_accepted(bool isNamed, string message)
+    {
+        // Arrange
+        var undeclared = _scenario.Declaration with { WorkerSha256 = null };
+        Func<Task> choose = async () => await WindowsBackupTask.ChooseWorker(
+            undeclared, isNamed ? _scenario.WorkerPath : null, isNamed ? _scenario.WorkerPath : null, TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await choose.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain(message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_worker_with_another_digest_is_refused()
     {
         // Arrange

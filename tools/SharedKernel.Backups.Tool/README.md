@@ -18,7 +18,7 @@ agrees with the backups, `task` installs a scheduled backup on Windows, and `cre
 | `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
 | `report` | a readable report file, on any system |
 | `task plan` | Windows x64 with Windows PowerShell |
-| `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
+| `task apply` | the same in an elevated terminal, and a restic program |
 | `credentials` | Windows with a WSL distribution that has an unlocked [vault program](#credentials-from-a-vault), and no elevated terminal |
 
 ## Installation
@@ -47,7 +47,7 @@ dotnet backups catalog show linux Notes
 dotnet backups catalog check --inventory-stdin
 dotnet backups catalog show android Authenticator --inventory-stdin
 dotnet backups task plan
-dotnet backups task apply --worker SharedKernel.Backups.Worker.exe --restic restic.exe
+dotnet backups task apply --restic restic.exe
 dotnet backups credentials plan
 dotnet backups credentials apply
 dotnet backups --help
@@ -160,7 +160,6 @@ the section that it needs is missing.
     "name": "Example backup",
     "source": "Example.Backup",
     "directory": "C:\\Program Files\\Example Backup",
-    "workerSha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "resticSha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "repository": "https://backup.example.invalid/desktop/files",
     "account": "desktop",
@@ -206,6 +205,7 @@ the section that it needs is missing.
 | `fleet.server` | The HTTPS address that the `server` of the inventory must have, with the same path. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
+| `windowsTask.workerSha256` | Optional: the digest of a [worker](../SharedKernel.Backups.Worker/README.md) of your own build, which `--worker` names. Without it `task` installs the worker of the tool package, whose digest covers it. |
 | `windowsTask.vault.distribution` | The name of the WSL distribution with the vault: up to 128 letters, digits, spaces, and `-_.` characters. |
 | `windowsTask.vault.program` | The Linux path of the vault program, absolute or below `~/`, the home directory of the default user of the distribution, without quotes, backslashes, `:`, and `=`. It is called like `fleet.vault.program`. |
 | `windowsTask.vault.*Item` | The names of the vault items with the password of the account and of the repository, never the passwords. |
@@ -510,8 +510,8 @@ Each run writes `reports/last-run.json` in `directory`: `result` (`complete`, `i
 output of restic in a `backup-*.log` there, and the last `keptLogs` logs (default: 14, from 1 to 1000) are kept. Only the administrators, the system, and the account of the task can
 read these files. [`wsl health`](../SharedKernel.Workstation.Tool/README.md) can check the report.
 
-The arguments of the task name the settings file and its digest, so a change to the repository has no effect until the next `task apply`. `--worker`
-and `--restic` are needed only while the declared version is not installed.
+The arguments of the task name the settings file and its digest, so a change to the repository has no effect until the next `task apply`. `--restic`,
+and `--worker` with `workerSha256`, are needed only while the declared version is not installed. A new version of the tool can bring another worker, so run `task apply` after each update.
 
 At each run the worker checks its own path, the settings, and restic in the same way before it starts anything, and keeps restic open while it runs.
 `root` must be on a fixed local drive too. The [exit code of the worker](../SharedKernel.Backups.Worker/README.md) is the last run result of the task.

@@ -8,6 +8,16 @@ internal static class ApprovedSource
 {
     private const int MaxBytes = 128 * 1024 * 1024;
 
+    /// <summary>Returns the digest of the worker that comes with the tool.</summary>
+    /// <param name="path">The worker, or <see langword="null"/> when the tool has none.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvalidOperationException">There is no worker, or it is too large.</exception>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    public static async Task<string> Digest(string? path, CancellationToken cancellationToken) =>
+        path is not null && await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false) is { } content
+            ? Convert.ToHexString(SHA256.HashData(content))
+            : throw new InvalidOperationException("This build of the tool comes without the backup worker. Declare workerSha256 and pass --worker.");
+
     /// <summary>Returns the checked content.</summary>
     /// <param name="path">The file, or <see langword="null"/> when the command line names none.</param>
     /// <param name="option">The option that names the file.</param>
