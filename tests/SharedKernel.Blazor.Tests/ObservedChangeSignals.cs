@@ -11,6 +11,7 @@ internal sealed class ObservedChangeSignals(ChangeSignalHub inner) : IChangeSign
 {
     private readonly Lock _gate = new();
     private readonly List<(int Count, TaskCompletionSource Reached)> _waiters = [];
+    private readonly List<(int Count, TaskCompletionSource Reached)> _subscriptionWaiters = [];
     private int _subscriptions;
     private int _ended;
     private int _handled;
@@ -54,12 +55,30 @@ internal sealed class ObservedChangeSignals(ChangeSignalHub inner) : IChangeSign
         }
     }
 
+    /// <summary>Waits until the given number of subscriptions were made.</summary>
+    /// <param name="count">The number of subscriptions.</param>
+    /// <returns>A task that completes when the subscriptions were made.</returns>
+    public Task WaitForSubscriptions(int count)
+    {
+        lock (_gate)
+        {
+            if (_subscriptions >= count)
+            {
+                return Task.CompletedTask;
+            }
+
+            var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _subscriptionWaiters.Add((count, reached));
+            return reached.Task;
+        }
+    }
+
     /// <inheritdoc />
     public IDisposable Subscribe(IReadOnlyCollection<ChangeTopic> topics, Func<ChangeSignal, CancellationToken, ValueTask> handler)
     {
         var subscription = inner.Subscribe(topics, Observe);
-        Interlocked.Increment(ref _subscriptions);
         LatestHandler = handler;
+        MarkSubscribed();
         return new ObservedSubscription(subscription, () => Interlocked.Increment(ref _ended));
 
         async ValueTask Observe(ChangeSignal signal, CancellationToken cancellationToken)
@@ -72,6 +91,22 @@ internal sealed class ObservedChangeSignals(ChangeSignalHub inner) : IChangeSign
             {
                 MarkHandled();
             }
+        }
+    }
+
+    private void MarkSubscribed()
+    {
+        TaskCompletionSource[] reached;
+        lock (_gate)
+        {
+            _subscriptions++;
+            reached = [.. _subscriptionWaiters.Where(waiter => waiter.Count <= _subscriptions).Select(waiter => waiter.Reached)];
+            _subscriptionWaiters.RemoveAll(waiter => waiter.Count <= _subscriptions);
+        }
+
+        foreach (var waiter in reached)
+        {
+            waiter.SetResult();
         }
     }
 

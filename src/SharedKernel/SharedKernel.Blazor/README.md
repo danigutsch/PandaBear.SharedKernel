@@ -564,9 +564,9 @@ A page that bound `ServerValidationBinder` by hand therefore moves to `ServerFor
 ## Refreshing a static page when its data changed
 
 `LiveRefresh` is an island for a statically rendered page: it listens to the change signals of
-[`PandaBear.SharedKernel.ChangeSignals`](../SharedKernel.ChangeSignals/README.md) and calls `NavigationManager.Refresh()` when the data of the
-page changed. The refresh is an enhanced navigation, so the server renders the page again and Blazor patches the result into the document,
-without a full load and without losing the scroll position. The island renders nothing, so nothing is shown or announced.
+[`PandaBear.SharedKernel.ChangeSignals`](../SharedKernel.ChangeSignals/README.md) and refreshes the page when its data changed. The
+refresh is an enhanced navigation to the address of the page, so the server renders the page again and Blazor patches the result into the
+document, without a full load and without losing the scroll position. The island renders nothing, so nothing is shown or announced.
 
 ```razor
 @page "/orders"
@@ -600,6 +600,9 @@ without a full load and without losing the scroll position. The island renders n
   first load, and the signals and the fallback still refresh the page afterwards.
 - `Topics` names what the page shows: `new("orders")` for every order, `new("orders", id)` for one. They are compared by value. A refresh
   keeps the island and sets its parameters again: changed topics replace the subscription, and a changed `Position` is checked again.
+  Pass an array or a `List<ChangeTopic>`, as the example does. A collection expression that is typed as the interface, such as
+  `(IReadOnlyCollection<ChangeTopic>)[topic]`, has a type that only the compiler knows, and the circuit then refuses the island with
+  "The list of component operations is not valid."
 - The island needs an interactive render mode; the page itself stays static. Blazor sends the parameters of an interactive component to the
   browser and back as JSON, which topics, the position and the two times survive. Prerendering may stay on: the island subscribes after
   its first interactive render only. Enhanced navigation needs `blazor.web.js`; without it the refresh is a full page load.
@@ -611,6 +614,55 @@ without a full load and without losing the scroll position. The island renders n
   (`builder.Services.TryAddSingleton(TimeProvider.System)`); the island registers nothing.
 - A refresh that fails because the circuit is gone is ignored. Any other failure is logged as event 7002 `LiveRefreshFailed` with the type
   of the exception, and the island goes on. The subscription and the timers end when the island is disposed.
+
+### Forms and links on a live page
+
+Blazor runs one enhanced navigation at a time: a new one aborts the one in flight, and the page never sees the answer of the aborted
+request. A form with `data-enhance` (or `Enhance` on an `EditForm`) whose handler changes the data of its own page would lose its answer
+that way: the change signals the island while the post is still in flight, and a refresh at that moment drops the redirect and whatever
+the handler's answer would have shown. The island therefore does not refresh the page from the server. It asks its script in the browser,
+and the script knows from Blazor's `enhancednavigationstart` and `enhancednavigationend` events whether a navigation is in flight:
+
+- While an enhanced form post or an enhanced navigation of the page is in flight, the refresh waits. The page gets the answer to its
+  form, the redirect is followed and the address changes, and exactly one refresh follows the answer, however many signals came
+  meanwhile. That refresh is a request more than the page strictly needs when the answer was rendered after the change.
+- Otherwise the refresh starts at once, as before. A form post or a link that starts while a refresh is in flight aborts the refresh,
+  which is right: its answer is newer.
+- Blazor reports no end for a navigation whose request failed, for example when the network dropped. A refresh that waits for such a
+  navigation starts when the fallback interval comes due for the second time in a row, or with the next navigation that ends. Signals
+  that come while a refresh waits do not start the fallback interval again. With the fallback turned off the refresh waits for the next
+  navigation that ends.
+- The script is the file `PandaBear.SharedKernel.Blazor.lib.module.js` among the static web assets of this package. Blazor loads it as a
+  [JavaScript initializer](https://learn.microsoft.com/aspnet/core/blazor/fundamentals/startup#javascript-initializers) when it starts,
+  on every page of the app and before an island is interactive, so the page needs nothing in its markup. The host serves the static web
+  assets of its packages with `app.MapStaticAssets()`, as the Blazor Web App template does.
+- Where the script cannot be loaded, the island logs event 7003 `LiveRefreshScriptUnavailable` once as a warning and calls
+  `NavigationManager.Refresh()` itself. The page is then still refreshed, and a refresh can overtake a form post again.
+- A form without `data-enhance` is posted by the browser as a full page load, which a refresh does not abort.
+
+### Text a person is typing
+
+An enhanced update sets every form field to the value the server rendered, so text that a person has typed into a field of a live page
+is gone after the next refresh. Blazor keeps an element as it is, with its content and the typed text, when the element carries the
+[`data-permanent`](https://learn.microsoft.com/aspnet/core/blazor/fundamentals/navigation#enhanced-navigation-and-form-handling) attribute
+in the document and in the new rendering, with the same value. The island cannot add the attribute for a page, and it does not hold
+refreshes back while a field has text, because the page would then show stale data for as long as a draft is left in a field. Mark the
+fields yourself:
+
+```razor
+<form method="post" data-enhance @formname="add-note" @onsubmit="Add">
+    <AntiforgeryToken />
+    <input name="text" aria-label="Note" data-permanent="@_notes.Count" />
+    <button type="submit">Add</button>
+</form>
+```
+
+- A permanent element is left alone by every enhanced update, also by the answer to its own form. With a bare `data-permanent` the
+  typed text is therefore still in the field after the post, and nothing the server renders inside the element changes.
+- Give the attribute a value that changes when the field has to start again, as the example does with the number of notes the form has
+  added: elements whose values differ are not kept, so the answer to the post brings an empty field. Choose a value that only the
+  person's own post changes. A value that changes with every signal, such as `Position`, keeps nothing.
+- Put the attribute on the field, not on the form, and render validation messages outside permanent elements, or they never change.
 
 ## Toasts and a confirmation dialog
 
