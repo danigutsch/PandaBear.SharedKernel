@@ -17,6 +17,9 @@ internal sealed class BackupsHost
     /// <summary>Gets what compares or changes the scheduled task.</summary>
     public required Func<TaskRequest, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; }
 
+    /// <summary>Gets what compares the credential file of the scheduled task with the vault, or writes it when the flag is set.</summary>
+    public required Func<WindowsTaskDeclaration, bool, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunCredentials { get; init; }
+
     /// <summary>Returns the host that runs this process.</summary>
     public static BackupsHost Current() => new()
     {
@@ -28,11 +31,17 @@ internal sealed class BackupsHost
         },
         OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
         RunTask = RunWindowsTask,
+        RunCredentials = RunWindowsCredentials,
     };
 
     private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(TaskRequest request, CancellationToken cancellationToken) =>
         OperatingSystem.IsWindows()
             ? await WindowsBackupTask.Run(
                 request.Declaration, request.Worker, request.Restic, request.IsApply, new BoundedProcessRunner(), TimeProvider.System, cancellationToken).ConfigureAwait(false)
+            : throw new InvalidOperationException("This command needs Windows.");
+
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsCredentials(WindowsTaskDeclaration declaration, bool apply, CancellationToken cancellationToken) =>
+        OperatingSystem.IsWindows()
+            ? await WindowsBackupCredentials.Run(declaration, apply, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), cancellationToken).ConfigureAwait(false)
             : throw new InvalidOperationException("This command needs Windows.");
 }

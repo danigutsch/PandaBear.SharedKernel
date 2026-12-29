@@ -41,6 +41,9 @@ internal sealed class CatalogScenario : IDisposable
     /// <summary>Gets or sets the excludes of the Windows task, as JSON.</summary>
     public string WindowsExcludes { get; set; } = """ "AppData/Local/Temp" """;
 
+    /// <summary>Gets or sets the other members of the Windows task, as JSON that starts with a comma.</summary>
+    public string MoreOfWindows { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the proofs of the source, as JSON.</summary>
     public string Proofs { get; set; } = """{ "path": "notes/kept.txt" }""";
 
@@ -100,7 +103,7 @@ internal sealed class CatalogScenario : IDisposable
                 "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
               "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
                 "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",
-                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}] } }
+                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}]{{MoreOfWindows}} } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, token);
         var catalog = await ReadCatalog(Installed);

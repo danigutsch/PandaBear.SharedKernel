@@ -50,10 +50,13 @@ internal sealed class BackupsHarness : IDisposable
     /// <summary>Gets what the task commands asked for.</summary>
     public List<TaskRequest> TaskRequests { get; } = [];
 
-    /// <summary>Gets or sets what the task commands find.</summary>
+    /// <summary>Gets what the credentials commands asked for: the declaration, and whether to write.</summary>
+    public List<(WindowsTaskDeclaration Declaration, bool IsApply)> CredentialRequests { get; } = [];
+
+    /// <summary>Gets or sets what the task and credentials commands find.</summary>
     public BackupVerdict TaskVerdict { get; set; }
 
-    /// <summary>Gets or sets what the task commands fail with.</summary>
+    /// <summary>Gets or sets what the task and credentials commands fail with.</summary>
     public Exception? TaskFailure { get; set; }
 
     /// <summary>Gets or sets standard input, or <see langword="null"/> for a terminal.</summary>
@@ -134,6 +137,13 @@ internal sealed class BackupsHarness : IDisposable
                 TaskRequests.Add(request);
                 return TaskFailure is null
                     ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(request.Declaration.Name, TaskVerdict, "The result.")])
+                    : throw TaskFailure;
+            },
+            RunCredentials = (declaration, isApply, _) =>
+            {
+                CredentialRequests.Add((declaration, isApply));
+                return TaskFailure is null
+                    ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(declaration.Name, TaskVerdict, "The result.")])
                     : throw TaskFailure;
             },
         };

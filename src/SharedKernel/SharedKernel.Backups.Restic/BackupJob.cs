@@ -6,8 +6,8 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Platform">The platform.</param>
 /// <param name="Root">The directory that is backed up.</param>
 /// <param name="Excludes">The patterns of the declaration.</param>
-/// <param name="CredentialFile">The file that the job always leaves out, or <see langword="null"/>.</param>
-internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList<ExcludePattern> Excludes, BackupPath? CredentialFile = null)
+/// <param name="CredentialFiles">The credential file and the files next to it while it is written, which the job always leaves out, or <see langword="null"/>.</param>
+internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList<ExcludePattern> Excludes, IReadOnlyList<BackupPath>? CredentialFiles = null)
 {
     /// <summary>Returns every declared backup.</summary>
     /// <param name="root">The repository root.</param>
@@ -35,7 +35,7 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
                 BackupPlatform.Windows,
                 new BackupPath(BackupPlatform.Windows, task.Root),
                 [.. (task.Excludes ?? []).Select(WindowsPattern)],
-                new BackupPath(BackupPlatform.Windows, task.CredentialFile)));
+                [.. CredentialPaths(task).Select(static path => new BackupPath(BackupPlatform.Windows, path))]));
         }
 
         return jobs;
@@ -44,7 +44,7 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
     /// <summary>Reports whether the job leaves out one form of a path.</summary>
     /// <param name="path">The segments of the form.</param>
     public bool Omits(string[] path) =>
-        Excludes.Any(pattern => pattern.Matches(path)) || (CredentialFile is not null && path.AsSpan().SequenceEqual(CredentialFile.Written));
+        Excludes.Any(pattern => pattern.Matches(path)) || CredentialFiles?.Any(file => path.AsSpan().SequenceEqual(file.Written)) == true;
 
     /// <summary>Returns what prevents a path from being in the backup, or <see langword="null"/>.</summary>
     /// <param name="path">The path.</param>
@@ -52,10 +52,13 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
     public string? Obstacle(BackupPath path, bool isPrivate)
     {
         var obstacle = Excludes.FirstOrDefault(pattern => pattern.Hides(path)) is { } pattern ? $"The exclude {pattern.Text} leaves it out of the backup."
-            : CredentialFile?.CanBeWithin(path) == true && path.CanBeWithin(CredentialFile) ? "The backup always leaves out its credential file."
+            : CredentialFiles?.Any(file => file.CanBeWithin(path) && path.CanBeWithin(file)) == true ? "The backup always leaves out its credential file."
             : null;
         return obstacle is not null && isPrivate ? "An exclude leaves it out of the backup." : obstacle;
     }
+
+    private static IEnumerable<string> CredentialPaths(WindowsTaskDeclaration task) =>
+        task.Vault is null ? [task.CredentialFile] : [task.CredentialFile, .. WindowsCredentialFile.Companions(task.CredentialFile)];
 
     private static ExcludePattern WindowsPattern(string exclude, int index) => ExcludePattern.Problem(exclude, BackupPlatform.Windows) is { } problem
         ? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{BackupsConfiguration.RelativePath}: $.windowsTask.excludes[{index}] {problem}"))

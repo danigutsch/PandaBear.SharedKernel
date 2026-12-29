@@ -6,7 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 Checks the [restic](https://restic.net/) backups that a repository declares in `.config/sharedkernel-backups.json`. `status` reports whether the
 latest snapshots are recent enough, `restore-proof` restores declared files and checks them, `catalog` checks that a list of what a new machine needs
-agrees with the backups, and `task` installs a scheduled backup on Windows.
+agrees with the backups, `task` installs a scheduled backup on Windows, and `credentials` writes the credential file of that backup from a vault.
 
 ## Prerequisites
 
@@ -18,6 +18,7 @@ agrees with the backups, and `task` installs a scheduled backup on Windows.
 | `catalog` | nothing else, on any system and from any account; `~` and `$HOME` need a declared [home directory](#home-directory) |
 | `task plan` | Windows x64 with Windows PowerShell |
 | `task apply` | the same in an elevated terminal, a published [worker](../SharedKernel.Backups.Worker/README.md), and a restic program |
+| `credentials` | Windows with a WSL distribution that has an unlocked [vault program](#credentials-from-a-vault), and no elevated terminal |
 
 ## Installation
 
@@ -46,6 +47,8 @@ dotnet backups catalog check --inventory-stdin
 dotnet backups catalog show android Authenticator --inventory-stdin
 dotnet backups task plan
 dotnet backups task apply --worker SharedKernel.Backups.Worker.exe --restic restic.exe
+dotnet backups credentials plan
+dotnet backups credentials apply
 dotnet backups --help
 ```
 
@@ -83,8 +86,8 @@ of it. The next backup of a root that is not compared can contain the directory,
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Every backup is current, every file is as declared, the catalog agrees with the backups, the entry was printed, or the task is as declared. |
-| 1 | A backup is stale or missing, a restored file is missing or differs, `catalog check` found a problem, or `task plan` found a difference. Also a command line that does not parse. |
+| 0 | Every backup is current, every file is as declared, the catalog agrees with the backups, the entry was printed, or the task or the credential file is as declared. |
+| 1 | A backup is stale or missing, a restored file is missing or differs, `catalog check` found a problem, or `task plan` or `credentials plan` found a difference. Also a command line that does not parse. |
 | 2 | The command was refused, failed, or was canceled, so the state is not known. Also a file or an exclude pattern that is not valid, a private inventory that is not valid or comes from a terminal, and a name that the catalog does not have. |
 
 The worst finding decides the exit code.
@@ -147,7 +150,15 @@ the section that it needs is missing.
     "root": "C:\\Users\\example",
     "excludes": ["*.vhdx", ".ssh", ".gnupg"],
     "startTime": "12:00",
-    "randomDelayMinutes": 60
+    "randomDelayMinutes": 60,
+    "vault": {
+      "distribution": "Example-Linux",
+      "program": "~/.local/bin/rbw",
+      "accountPasswordItem": "desktop account",
+      "accountPasswordField": "password",
+      "repositoryPasswordItem": "desktop repository",
+      "repositoryPasswordField": "password"
+    }
   }
 }
 ```
@@ -177,6 +188,10 @@ the section that it needs is missing.
 | `fleet.server` | The HTTPS address that the `server` of the inventory must have, with the same path. |
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
+| `windowsTask.vault.distribution` | The name of the WSL distribution with the vault: up to 128 letters, digits, spaces, and `-_.` characters. |
+| `windowsTask.vault.program` | The Linux path of the vault program, absolute or below `~/`, the home directory of the default user of the distribution, without quotes, backslashes, `:`, and `=`. It is called like `fleet.vault.program`. |
+| `windowsTask.vault.*Item` | The names of the vault items with the password of the account and of the repository, never the passwords. |
+| `windowsTask.vault.*Field` | The fields with these passwords, `password` without a value. |
 | `fleet.proofs[]` | The files that `restore-proof --fleet` compares for a machine, and the root of its backup. |
 
 A proof has at most one of `sha256`, `syncthingDevice`, `content`, `equalsFile`, and `reader`. Without one, the restored file must only not be empty. The
@@ -449,8 +464,8 @@ the end make no difference.
 
 ### Scheduled task
 
-The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
-continuous integration of this repository. The calls that create protected files and that use Task Scheduler have no automated test.
+The calls that open Windows files and read their access rules have tests that run only on Windows, and so do the calls that write the
+credential file. The calls that create the files of the task and that use Task Scheduler have no automated test, and neither has a run of `credentials` with a real distribution.
 
 The task runs every day at `startTime` local time, plus a random delay of at most `randomDelayMinutes`. It runs as the current account with its
 highest rights and without a stored password, because restic needs administrator rights for a snapshot of the volume.
@@ -480,9 +495,36 @@ and `--no-cache`, because a cache in the profile could be changed without admini
 that there is none. The credential file is always left out of the backup. A backup that restic ends with diagnostics counts as incomplete, because
 restic reports a failed snapshot of the volume only that way.
 
+### Credentials from a vault
+
+`credentials plan` compares `windowsTask.credentialFile` with the passwords of `windowsTask.vault` and prints whether and why it must be written. `credentials apply` writes it when it
+differs. Run both as the account of the task. The address and the account always come from `windowsTask`, so a changed vault cannot send the passwords to another server.
+
+Unlock the vault in the distribution first; the tool never asks for a password. It starts `wsl.exe` in the system directory of Windows, never through `PATH`, with
+`--distribution NAME --exec`, the vault program through `/usr/bin/env`, and at most one minute for each call. No shell takes part, `WSLENV` is removed, so it hands no Windows variable to the vault program, and the `PATH` of that program holds only its own directory and
+`/usr/local/bin`, `/usr/bin`, and `/bin`. The program must
+have the commands `unlocked`, whose exit code is 0 only for an unlocked vault, and `get --field FIELD -- ITEM`, as rbw has them. A program that is not installed looks the same as a locked vault. The
+default user of the distribution must not be root.
+
+A run is refused with exit code 2, and the file stays as it is, when:
+
+- the distribution does not start, or the vault is locked or lacks an item or a field.
+- a password has more than 8192 characters, a space, a quote, a backslash, or another character than printable ASCII, or the scheduled task would refuse the content.
+- a part of the path is a link or another reparse point, or the file is not on a fixed local drive with access rules, such as NTFS.
+- the directory above that of the file does not exist. The directory of the file itself is created, and only the account has access to it.
+- another run writes the file at the same time.
+
+The file must be written when it is missing, the task would refuse it, it has another password, or another account owns it or has access to it. The new content goes to a
+temporary file beside it, `.restic.env.backups-pending` for `restic.env`, which belongs to the account and gives access to nobody else from its creation on. It is written to the disk and then takes the
+place of the file, so an interrupted run leaves the previous file. The next `credentials apply` removes such a temporary file, but only when it still belongs to the account alone. `.restic.env.backups-lock` keeps a second run out; it is empty
+and stays.
+
+With a `vault`, the scheduled backup leaves out both files as it does the credential file. That is part of the settings of the task, so **run `task apply` after you add or remove `vault`**, and before the first
+`credentials apply`. No message holds a password, the name of an item, or the output of the vault program.
+
 ## Safety
 
-- restic and the vault get a cleared environment. The vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
+- restic and the vault of the fleet get a cleared environment. That vault gets only `HOME`, a fixed `PATH`, and `XDG_RUNTIME_DIR`; other variables that would
   move its configuration have no effect. `XDG_RUNTIME_DIR` is left out unless it is the absolute path of a directory, not a link, that belongs
   to the account and has mode 0700. Passwords reach restic only through it, never through an argument or a message.
 - `status` and `restore-proof` pass `--no-lock` and `--no-cache` and write nothing to a repository.
@@ -505,7 +547,7 @@ restic reports a failed snapshot of the volume only that way.
 - `status` trusts the list of snapshots. Only `restore-proof` reads data, and only of the declared files. Neither replaces `restic check`.
 - Only the REST server of restic over HTTPS is supported.
 - `restore-proof` of the backup of a Windows machine runs on Linux too; `task` does not install or update restic for other programs.
-- The tool does not create credential files, prune snapshots, restore a machine, or remove a task or old files of `directory`.
+- The tool does not create the credential files of `sources`, prune snapshots, restore a machine, or remove a task or old files of `directory`.
 - A process that is stopped with `SIGKILL` leaves the restore directory behind.
 
 ## Package identity and availability

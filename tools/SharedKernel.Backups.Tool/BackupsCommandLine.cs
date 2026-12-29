@@ -18,7 +18,7 @@ internal static class BackupsCommandLine
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
         ArgumentNullException.ThrowIfNull(host);
-        RootCommand root = new("Checks the restic backups that .config/sharedkernel-backups.json declares. Only task apply changes this machine.");
+        RootCommand root = new("Checks the restic backups that .config/sharedkernel-backups.json declares. Only task apply and credentials apply change this machine.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
@@ -26,6 +26,7 @@ internal static class BackupsCommandLine
         root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, host));
         root.Subcommands.Add(CatalogCommand.Create(workingDirectory, host));
         root.Subcommands.Add(TaskCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(CredentialsCommand.Create(workingDirectory, host));
         return root;
     }
 

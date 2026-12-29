@@ -63,6 +63,22 @@ public sealed class CatalogCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("pending")]
+    [InlineData("lock")]
+    public async Task A_file_that_exists_while_the_credentials_are_written_is_not_in_the_backup(string purpose)
+    {
+        // Arrange
+        _scenario.MoreOfWindows = """, "vault": { "distribution": "Example", "program": "/opt/vault", "accountPasswordItem": "a", "repositoryPasswordItem": "b" }""";
+        _scenario.Entries.Add($$"""{ "name": "Rest", "platform": "windows", "path": "C:\\Users\\example\\.restic.env.backups-{{purpose}}", "source": "backup" }""");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe([new BackupFinding("windows/Rest", BackupVerdict.Failed, "The backup always leaves out its credential file.")]);
+    }
+
+    [Theory]
     [InlineData("""{ "name": "Keys", "platform": "linux", "path": "~/keys", "source": "excluded", "recovery": "make new ones" }""", "No exclude of the backup matches the path.")]
     [InlineData("""{ "name": "Keys", "platform": "linux", "path": "~/.cache/keys", "source": "excluded" }""", "An excluded entry needs recovery.")]
     [InlineData("""{ "name": "Keys", "platform": "linux", "path": "~/keys", "source": "declared" }""", "A declared entry needs declaration.")]

@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 Checks restic backups that a repository declares in `.config/sharedkernel-backups.json`: the age of the latest snapshot, a restore of
-declared files, and the scheduled backup task of Windows. It also compares a catalog of what a new machine needs,
+declared files, and the scheduled backup task of Windows with its credential file. It also compares a catalog of what a new machine needs,
 `.config/sharedkernel-backup-catalog.json`, with the declared backups. `dotnet backups` runs it; the
 [tool README](../../../tools/SharedKernel.Backups.Tool/README.md) describes the format, the exit codes, and the limits. Targets .NET 11.
 
@@ -16,12 +16,13 @@ declared files, and the scheduled backup task of Windows. It also compares a cat
 | `BackupVerifier` | checks snapshots and restores proofs, for this machine and for a fleet; Linux only |
 | `BackupCheckOptions` | chooses whether findings have details, and whether the fleet may use the vault |
 | `WindowsBackupTask` | compares or registers the scheduled task and its installed files; Windows only |
+| `WindowsBackupCredentials` | compares the credential file of the task with a vault in a WSL distribution, or writes it; Windows only |
 | `WindowsBackupWorker` | is the program that the task runs |
 
 ## Windows
 
-The calls that open Windows files and read their access rules have tests that run only on Windows, and those tests are not part of the
-continuous integration of this repository. The calls that create protected files and that use Task Scheduler have no automated test.
+The calls that open Windows files and read their access rules have tests that run only on Windows, and so do the calls that write the
+credential file. The calls that create the files of the task and that use Task Scheduler have no automated test.
 
 ## Example
 
@@ -61,5 +62,12 @@ file of this machine with the same repository, else the first one of its account
 
 An expected failure of one source or machine becomes a `Refused` finding, so it does not hide the others. No finding and no exception message
 holds a password, the content of a file, or the output of restic or the vault, except for the paths of a snapshot in the details.
+
+`WindowsBackupCredentials.Run` needs a runner with a time limit, because a WSL distribution can fail to start:
+
+```csharp
+var findings = await WindowsBackupCredentials.Run(
+    configuration.WindowsTask!, apply: false, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), cancellationToken);
+```
 
 The library uses source-generated JSON and no reflection, so it supports trimming and NativeAOT.
