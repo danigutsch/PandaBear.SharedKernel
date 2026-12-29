@@ -254,7 +254,7 @@ turns that answer into a 303 to the same path and query, so the browser gets the
 ```csharp
 app.UseExceptionHandler("/error", createScopeForErrors: true);
 app.UseStatusCodePagesWithReExecuteExcept("/not-found", createScopeForStatusCodePages: true, "/api");
-app.UseSecurityHeaders(options => options.ContentSecurityPolicy = "default-src 'self'");
+app.UseSecurityHeaders(contentSecurityPolicy: "default-src 'self'");
 app.UseShowPageAgain();
 app.UseAntiforgery();
 app.MapRazorComponents<App>();

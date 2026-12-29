@@ -4,8 +4,8 @@ Compose a rootless Forgejo server and choose the PostgreSQL database it uses. Th
 
 ```csharp
 var server = builder.AddPostgres("postgres")
-    .WithImageTag("18.6-trixie")
-    .WithImageSHA256("e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42")
+    .WithImageTag(PostgresContainerImageTags.Tag)
+    .WithImageSHA256(PostgresContainerImageTags.Digest)
     .WithVolume("example-pg", "/var/lib/postgresql");
 var database = server.AddDatabase("repo-db", "repositories");
 var forgejo = builder.AddForgejo("git", database)
@@ -13,7 +13,7 @@ var forgejo = builder.AddForgejo("git", database)
     .WithSshEndpoint("git.example", 4022);
 ```
 
-The caller controls database credentials, storage, addresses and exposure. `AddForgejo` uses references to the database resource's username, password and endpoint. Set the canonical external URL with `WithEnvironment("FORGEJO__server__ROOT_URL", ...)` when the service is behind a proxy. Otherwise a local run advertises the address of its own endpoint, so the clone URLs it shows work on this machine. The health endpoint establishes readiness to receive requests. A local run can create the first account and fill the server, see [Seeding](#seeding); on a deployed server an operator does that.
+The caller controls the database image, credentials, storage, addresses and exposure. `PostgresContainerImageTags` in `PandaBear.SharedKernel.Aspire.Hosting` names a pinned PostgreSQL image; this package does not reference it, so any pinned tag and digest work. `AddForgejo` uses references to the database resource's username, password and endpoint. Set the canonical external URL with `WithEnvironment("FORGEJO__server__ROOT_URL", ...)` when the service is behind a proxy. Otherwise a local run advertises the address of its own endpoint, so the clone URLs it shows work on this machine. The health endpoint establishes readiness to receive requests. A local run can create the first account and fill the server, see [Seeding](#seeding); on a deployed server an operator does that.
 
 ## HTTPS
 

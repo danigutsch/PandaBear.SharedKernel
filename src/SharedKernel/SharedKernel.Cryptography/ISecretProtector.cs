@@ -21,6 +21,12 @@ public interface ISecretProtector
     byte[] Reprotect(ReadOnlySpan<byte> payload);
 
     /// <summary>Tells whether a binary payload names the current key. It reads the header only and does not authenticate the payload.</summary>
+    /// <remarks>
+    /// The answer is about the key ID in the header and nothing else. <see langword="true"/> does not mean that the payload can be read: an altered
+    /// payload, a payload for another purpose and a payload protected under another key with the same ID all answer <see langword="true"/>, and only
+    /// <see cref="Unprotect"/> or <see cref="Reprotect"/> refuses them. Use the answer to choose which stored values to protect again, never to
+    /// decide that a value is intact or trusted.
+    /// </remarks>
     /// <param name="payload">The binary payload.</param>
     /// <returns><see langword="true"/> when the payload names the current key; <see langword="false"/> when it names an older key of the ring and should be protected again.</returns>
     /// <exception cref="SecretProtectionException">The payload is malformed or truncated, or names an unknown key.</exception>
@@ -47,6 +53,12 @@ public interface ISecretProtector
     string ReprotectText(string payload);
 
     /// <summary>Tells whether a Base64 payload names the current key. It reads the header only and does not authenticate the payload.</summary>
+    /// <remarks>
+    /// The answer is about the key ID in the header and nothing else. <see langword="true"/> does not mean that the payload can be read: an altered
+    /// payload, a payload for another purpose and a payload protected under another key with the same ID all answer <see langword="true"/>, and only
+    /// <see cref="UnprotectText"/> or <see cref="ReprotectText"/> refuses them. Use the answer to choose which stored values to protect again, never
+    /// to decide that a value is intact or trusted.
+    /// </remarks>
     /// <param name="payload">The Base64 payload.</param>
     /// <returns><see langword="true"/> when the payload names the current key; <see langword="false"/> when it names an older key of the ring and should be protected again.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="payload"/> is <see langword="null"/>.</exception>

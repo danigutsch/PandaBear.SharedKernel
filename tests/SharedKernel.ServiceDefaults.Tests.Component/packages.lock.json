@@ -11,6 +11,21 @@
           "Microsoft.Testing.Platform": "2.5.2"
         }
       },
+      "Microsoft.AspNetCore.App.Internal.Assets": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "zg+7eHdQl5MJqpSFvLN/SyfuxiMo7nM3QZY9KnOU8J1uZQ6aPToYYr58Qrmhp4pVHfxvpms5dP4dkSwsIZvO9g=="
+      },
+      "Microsoft.Playwright": {
+        "type": "Direct",
+        "requested": "[1.65.2, )",
+        "resolved": "1.65.2",
+        "contentHash": "kbjxVCf6p+ZBILrCq/mW4crhEQ+fNA0FCg9C6YF2RhqZ3l2CsX3eVSx2xd5WFP3FSXUHRMzlrhGEIYd6hkWyLg==",
+        "dependencies": {
+          "Microsoft.Bcl.AsyncInterfaces": "6.0.0"
+        }
+      },
       "xunit.v3.mtp-v2": {
         "type": "Direct",
         "requested": "[4.0.4, )",
@@ -132,6 +147,15 @@
           "Microsoft.IdentityModel.Logging": "8.19.2"
         }
       },
+      "Microsoft.Playwright.TestAdapter": {
+        "type": "Transitive",
+        "resolved": "1.65.2",
+        "contentHash": "PQGatgMvkyfwdunc9aaJJMrpoSm09vjUWpg2HKaixFLrT/POMEP6X3JjsE42hBZSYLgrze9VpZYUdod0yq0f1Q==",
+        "dependencies": {
+          "Microsoft.Playwright": "1.65.2",
+          "Microsoft.TestPlatform.ObjectModel": "17.3.0"
+        }
+      },
       "Microsoft.Testing.Extensions.Telemetry": {
         "type": "Transitive",
         "resolved": "2.5.3",
@@ -162,10 +186,23 @@
           "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
         }
       },
+      "Microsoft.TestPlatform.ObjectModel": {
+        "type": "Transitive",
+        "resolved": "17.3.0",
+        "contentHash": "6NRzi6QbmWV49Psf8A9z1LTJU4nBrlJdCcDOUyD4Ttm1J2wvksu98GlV+52CkxtpgNsUjGr9Mv1Rbb1/dB06yQ==",
+        "dependencies": {
+          "NuGet.Frameworks": "5.11.0"
+        }
+      },
       "Microsoft.Win32.Registry": {
         "type": "Transitive",
         "resolved": "5.0.0",
         "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "NuGet.Frameworks": {
+        "type": "Transitive",
+        "resolved": "5.11.0",
+        "contentHash": "eaiXkUjC4NPcquGWzAGMXjuxvLwc6XGKMptSyOGQeT0X70BUZObuybJFZLA0OfTdueLd3US23NBPTBb6iF3V1Q=="
       },
       "OpenTelemetry.Api": {
         "type": "Transitive",
@@ -335,6 +372,14 @@
           "xunit.v3.assert": "[4.0.0, )"
         }
       },
+      "PandaBear.SharedKernel.Testing.Playwright": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Playwright": "[1.65.2, )",
+          "Microsoft.Playwright.Xunit.v3": "[1.65.2, )",
+          "PandaBear.SharedKernel.Testing.AspNetCore": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.Testing.Xunit": {
         "type": "Project",
         "dependencies": {
@@ -416,6 +461,17 @@
           "Microsoft.Extensions.AmbientMetadata.Application": "11.0.1",
           "Microsoft.Extensions.DependencyInjection.AutoActivation": "11.0.1",
           "Microsoft.Extensions.Telemetry.Abstractions": "11.0.1"
+        }
+      },
+      "Microsoft.Playwright.Xunit.v3": {
+        "type": "CentralTransitive",
+        "requested": "[1.65.2, )",
+        "resolved": "1.65.2",
+        "contentHash": "LrvpBJe7Yh3ZwOQlLf1DaOyX4Hxt0gQhQdQrbJAf62WUQxpmpTDIMKPiAw1z8TjDIRx+6fEJ6w3sKFda/ybGiw==",
+        "dependencies": {
+          "Microsoft.Playwright": "1.65.2",
+          "Microsoft.Playwright.TestAdapter": "1.65.2",
+          "xunit.v3.extensibility.core": "1.0.1"
         }
       },
       "OpenTelemetry": {

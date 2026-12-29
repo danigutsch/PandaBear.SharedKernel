@@ -276,23 +276,16 @@
     {
       "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
       "mutator": "Object initializer mutation",
-      "original": "new BoundedChannelOptions(queueCapacity)\n        {\n            FullMode = BoundedChannelFullMode.Wait,\n            SingleReader = true,\n            SingleWriter = false,\n        }",
-      "replacement": "new BoundedChannelOptions(queueCapacity)\n{}",
-      "reason": "Equivalent: `Wait` and `SingleWriter = false` are the defaults, and `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it."
+      "original": "new BoundedChannelOptions(queueCapacity) { SingleReader = true }",
+      "replacement": "new BoundedChannelOptions(queueCapacity) {}",
+      "reason": "Equivalent: `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it."
     },
     {
       "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
       "mutator": "Boolean mutation",
       "original": "true",
       "replacement": "false",
-      "reason": "Equivalent: `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it."
-    },
-    {
-      "file": "src/SharedKernel/SharedKernel.ChangeSignals/ChangeSubscription.cs",
-      "mutator": "Boolean mutation",
-      "original": "false",
-      "replacement": "true",
-      "reason": "Equivalent for `SingleWriter`: `Offer` writes under the lock of the subscription, so one writer at a time is true as well. The same mutation of `overflowed = false` does not survive: the overflow tests end it."
+      "reason": "Equivalent: `SingleReader` is a promise that lets a channel take a faster path; only the delivery task of the subscription reads, with or without it. It is the only `true` literal of the file."
     }
   ]
 }

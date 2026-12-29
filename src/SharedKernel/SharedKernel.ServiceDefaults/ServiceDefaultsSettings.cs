@@ -10,6 +10,7 @@ internal static class ServiceDefaultsSettings
     private const string HealthPortsKey = "HealthPorts";
     private const string HealthCacheDurationKey = "HealthCacheDuration";
     private const string AllowedServiceSchemesKey = "AllowedServiceSchemes";
+    private const string RefusalWhileStoppingKey = "RefusalWhileStopping";
 
     /// <summary>Applies the values of the <see cref="ServiceDefaultsOptions.SectionName"/> section to the options.</summary>
     /// <param name="configuration">The host configuration.</param>
@@ -42,6 +43,14 @@ internal static class ServiceDefaultsSettings
             options.HealthCacheDuration = TimeSpan.TryParse(duration.Value, CultureInfo.InvariantCulture, out var time)
                 ? time
                 : throw new InvalidOperationException($"{duration.Path} must be a time span such as 00:00:05.");
+        }
+
+        var refusal = section.GetSection(RefusalWhileStoppingKey);
+        if (!string.IsNullOrWhiteSpace(refusal.Value))
+        {
+            options.RefusalWhileStopping = Enum.TryParse<StoppingRefusal>(refusal.Value, ignoreCase: true, out var value) && Enum.IsDefined(value)
+                ? value
+                : throw new InvalidOperationException($"{refusal.Path} must be one of {string.Join(", ", Enum.GetNames<StoppingRefusal>())}.");
         }
     }
 
