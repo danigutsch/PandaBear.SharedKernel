@@ -34,7 +34,8 @@ needs, such as a container runtime;
 checkout; with `--repository` and `--forge github` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with the address of a Forgejo instance as `--forge`, to that instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
-`update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry, and
+`update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry or the
+login options of the command, and
 whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given;
 `upload-generic-package` needs HTTPS access to the Forgejo instance and a token in `FORGEJO_TOKEN` that may write the
 packages of the owner; `prune-prereleases` needs, with `--forge github`, HTTPS
@@ -194,8 +195,34 @@ The steps run in this order, and a step that fails ends the command, so nothing 
    command compares the ID of the registry's copy with the one that was rehearsed.
 
 Standard output receives one line, `<registry>/<name>:<tag>@sha256:<digest>`, only after the last step. The output of
-`podman` and of the rehearsal goes to standard error. The command reads no credential: `podman` uses the login that the
-operator already has. The build context lives in a temporary directory of the current user and is removed afterwards.
+`podman` and of the rehearsal goes to standard error. The build context lives in a temporary directory of the current
+user and is removed afterwards.
+
+Without login options the command reads no credential: `podman` uses the login that the operator already has. With
+`--registry-user <user>` and `--registry-password-variable <NAME>`, which go together, the login lasts for this run and
+`podman login` is not needed:
+
+```sh
+<command that prints the password> | dotnet secrets run --value-stdin --variable REGISTRY_PASSWORD -- /usr/bin/dotnet \
+  ci publish-image --registry-user publisher --registry-password-variable REGISTRY_PASSWORD --commit ...
+```
+
+- The password is the value of the environment variable `<NAME>`: 1 to 4096 characters without control characters, so
+  without a line end. A variable that is not set, is empty or holds another value ends the command with exit 2 before
+  anything is built, and the message names the variable, never the value.
+- The command removes the variable from its own environment before it starts a program, so `git`, `podman` and the
+  rehearsal do not inherit it. The value is never an argument and never part of the output.
+  This keeps the value out of what a program is handed, not away from the account: on Linux a program of the same
+  user can still read the environment that this command and its callers were started with, so rehearse only with a
+  program that you trust with the password.
+- After the rehearsal the command writes the login for the repository of `--image`, and for nothing else, to a file
+  that only the current user can read, in its temporary directory. `podman push` and `podman pull` get the file with
+  `--authfile`. The file is removed after the read back, also when the push or the read back fails or the command
+  is interrupted or asked to end. A command that is killed, or whose terminal closes, cannot remove it: delete the
+  `ci-publish-image-*` directory in the temporary directory then.
+- Standard error names the source of the login: the user and the variable, or the login that `podman` already has.
+- The file is on disk in plaintext for the time of the push and the read back, as the file of `podman login` is for as
+  long as the login lasts. Point `TMPDIR` at a directory in memory when that matters.
 
 The options are arguments only, the rehearsal is one command, and `podman` is the only container engine.
 

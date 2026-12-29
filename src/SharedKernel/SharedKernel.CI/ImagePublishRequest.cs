@@ -8,4 +8,8 @@ namespace SharedKernel.CI;
 /// <param name="Image">The image to push as <c>&lt;registry&gt;/&lt;name&gt;:&lt;tag&gt;</c>.</param>
 /// <param name="Source">The repository address that the image names as its source, or <see langword="null"/> for no such label.</param>
 /// <param name="Rehearsal">The program and arguments that test the built image; <c>{image}</c> in an argument stands for the image ID.</param>
-public sealed record ImagePublishRequest(string Root, string Commit, string Recipe, string Inputs, string Image, Uri? Source, IReadOnlyList<string> Rehearsal);
+public sealed record ImagePublishRequest(string Root, string Commit, string Recipe, string Inputs, string Image, Uri? Source, IReadOnlyList<string> Rehearsal)
+{
+    /// <summary>Gets the login for the registry, or <see langword="null"/> to leave the login to what <c>podman</c> already has.</summary>
+    public ImageRegistryLogin? Login { get; init; }
+}
