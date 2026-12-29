@@ -187,7 +187,10 @@ internal sealed class EnginePipeScenario : IDisposable
             input = Encoding.ASCII.GetBytes(script.Replace(LastStep, $"kill -{EndingSignal} $$", StringComparison.Ordinal));
         }
 
-        ProcessStartInfo local = new(startInfo.ArgumentList[5], startInfo.ArgumentList.Skip(6));
+        // WHY: A shell cannot trap a signal that its parent ignores, and a test run in the background ignores INT.
+        ProcessStartInfo local = EndingSignal is null
+            ? new(startInfo.ArgumentList[5], startInfo.ArgumentList.Skip(6))
+            : new("/usr/bin/env", [$"--default-signal={EndingSignal}", .. startInfo.ArgumentList.Skip(5)]);
         local.Environment["HOME"] = Linux.Home;
         var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(local, input, 4096, 4096, cancellationToken);
         return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
