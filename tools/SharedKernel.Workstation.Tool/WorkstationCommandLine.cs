@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.ComponentModel;
 using SharedKernel.InputNormalization;
 using SharedKernel.IO;
-using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -60,7 +59,7 @@ internal static class WorkstationCommandLine
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or Win32Exception or PlatformNotSupportedException)
         {
             await WriteLines(error, exception.Message).ConfigureAwait(false);
-            return ToolExitCodes.NoResult;
+            return VaultPrograms.ExitCode(exception);
         }
     }
 

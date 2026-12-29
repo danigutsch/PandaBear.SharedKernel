@@ -60,13 +60,13 @@ var report = await converge.Run(apply: true, cancellationToken);
 var isClean = report.Run.IsComplete && report.Verification!.IsComplete && report.CredentialFailure is null;
 ```
 
-Four sections need a decrypted document. This library never decrypts: `ReadDocuments` is a function of the caller that gets the `documents`
+Four sections need a private document. This library reads neither encrypted files nor a vault: `ReadDocuments` is a function of the caller that gets the `documents`
 section and whether the run is an apply. It runs once, before the first observation, and returns a `ConvergeDocuments` with a
-`ConvergeDocument` for each asked section: a revision, such as the SHA-256 of the encrypted file, and for an apply the decrypted JSON text. The
+`ConvergeDocument` for each asked section: a revision, such as the SHA-256 of the encrypted file, and for an apply the JSON text. The
 run reads all of them before the first step and refuses keys for another `Device`. It overwrites its copies before the first step, except the
 ones of `privateFiles` and `gitCredentials`, which it overwrites when it ends. An apply first makes `sudo` forget its credentials, and an elevated process never calls
-the function and blocks the four sections. A plan gets no
-text, and `NotCompared` names the steps whose difference it cannot know. `DocumentDeclaration.Member` can lead through nested members: the
+the function and blocks the four sections. A plan
+compares a document that has its text, such as one from a vault, and `NotCompared` names the steps whose difference it cannot know. `DocumentDeclaration.Member` can lead through nested members: the
 caller splits it at each `.`, which is never a part of a name. Without `ReadDocuments` these sections do not run and are in `Notes`.
 
 `PackageSteps` takes steps of the caller that install programs, such as `ExternalAssetsStep` and `PackagesStep` of

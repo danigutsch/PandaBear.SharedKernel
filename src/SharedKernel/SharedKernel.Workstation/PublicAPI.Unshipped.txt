@@ -496,9 +496,11 @@ SharedKernel.Workstation.ConvergeDocuments.PrivateFiles.init -> void
 SharedKernel.Workstation.ConvergeDocuments.SshClient.get -> SharedKernel.Workstation.ConvergeDocument?
 SharedKernel.Workstation.ConvergeDocuments.SshClient.init -> void
 SharedKernel.Workstation.DocumentDeclaration
-SharedKernel.Workstation.DocumentDeclaration.DocumentDeclaration(string! file, string? member = null) -> void
-SharedKernel.Workstation.DocumentDeclaration.File.get -> string!
+SharedKernel.Workstation.DocumentDeclaration.DocumentDeclaration(string? file = null, string? member = null, string? vaultItem = null, bool wholeItem = false) -> void
+SharedKernel.Workstation.DocumentDeclaration.File.get -> string?
 SharedKernel.Workstation.DocumentDeclaration.Member.get -> string?
+SharedKernel.Workstation.DocumentDeclaration.VaultItem.get -> string?
+SharedKernel.Workstation.DocumentDeclaration.WholeItem.get -> bool
 SharedKernel.Workstation.DocumentsDeclaration
 SharedKernel.Workstation.DocumentsDeclaration.AuthorizedKeys.get -> SharedKernel.Workstation.DocumentDeclaration?
 SharedKernel.Workstation.DocumentsDeclaration.DocumentsDeclaration(SharedKernel.Workstation.DocumentDeclaration? privateFiles = null, SharedKernel.Workstation.DocumentDeclaration? sshClient = null, SharedKernel.Workstation.DocumentDeclaration? authorizedKeys = null, SharedKernel.Workstation.DocumentDeclaration? gitCredentials = null) -> void

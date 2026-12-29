@@ -80,6 +80,10 @@ internal sealed class WorkstationHarness : IDisposable
     public Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; set; } =
         static (_, _, _) => throw new InvalidOperationException("The host has no keyring.");
 
+    /// <summary>Gets or sets what runs the program of the vault. A run that starts it fails the test without a value.</summary>
+    public Func<ProcessStartInfo, CancellationToken, Task<CapturedProcessOutput>> RunVault { get; set; } =
+        static (_, _) => throw new InvalidOperationException("The host has no vault.");
+
     /// <summary>Gets the path of the program of the keyring, which is missing until a test writes it.</summary>
     public string SecretTool => Path.Join(_root.Path, "usr/bin/secret-tool");
 
@@ -269,6 +273,7 @@ internal sealed class WorkstationHarness : IDisposable
         GitHubHandler = GitHubHandler,
         SecretTool = SecretTool,
         SessionBus = SessionBus,
+        RunVault = async (startInfo, cancellationToken) => await RunVault(startInfo, cancellationToken),
         RunKeyring = async (startInfo, input, cancellationToken) => await RunKeyring(startInfo, input, cancellationToken),
     };
 }

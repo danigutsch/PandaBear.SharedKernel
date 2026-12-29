@@ -331,7 +331,7 @@ public sealed class AuthorizedKeysMatchCommandTests
         var run = await device.Match();
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "The command decrypts a document. Run it without administrator rights.");
+        run.ShouldFail(ToolExitCodes.NoResult, "The command reads a private document. Run it without administrator rights.");
         device.Documents.Sops.Files.ShouldBeEmpty();
     }
 

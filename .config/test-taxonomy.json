@@ -1316,7 +1316,7 @@
       "path": "tests/SharedKernel.Secrets.Tests.Unit/SharedKernel.Secrets.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","type":"Unit","dependency":"in-process","capabilities":["AgeIdentityRef","AgeRecipientSet","SecretReplacement","SecretRun"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","type":"Unit","dependency":"in-process","capabilities":["AgeIdentityRef","AgeRecipientSet","SecretReplacement","SecretRun","VaultClient"],"lane":"library"}
       ]
     },
     {
