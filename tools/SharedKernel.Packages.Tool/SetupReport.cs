@@ -8,7 +8,7 @@ internal static class SetupReport
 {
     /// <summary>
     /// Prints every pending step and package change in the order in which <c>apply</c> runs them, then the Homebrew packages that
-    /// are installed and not declared, and why Homebrew is left out.
+    /// are installed and not declared, those with a newer version, and why Homebrew is left out.
     /// </summary>
     /// <param name="plan">The plan.</param>
     /// <param name="format">Builds a line from the ID of the phase or manager, the action, and the privilege.</param>
@@ -23,10 +23,12 @@ internal static class SetupReport
             format(PackageManagers.Id(manager.Manager), PlanCommand.Action(change), SystemPackageInstaller.Classify(manager.Manager, change)))));
         var undeclared = plan.UndeclaredHomebrewPackages.Select(static name =>
             $"{PackageManagers.Id(PackageManagerKind.Brew)}: {name} is installed and not declared; it is not changed.");
+        var upgrades = plan.HomebrewUpgrades.Select(static name => $"{PackageManagers.Id(PackageManagerKind.Brew)}: {name} has a newer version; it is not upgraded.");
+        string[] notice = plan.HomebrewUpgradesNotice is { } reason ? [$"{PackageManagers.Id(PackageManagerKind.Brew)}: {reason}"] : [];
         string[] excluded = plan.ExcludedHomebrewOwner is { } owner
             ? [$"{PackageManagers.Id(PackageManagerKind.Brew)}: the excluded account {owner} owns Homebrew; its packages are left out."]
             : [];
-        await Write([.. InOrder(steps.Concat(changes)), .. undeclared, .. excluded], output, cancellationToken).ConfigureAwait(false);
+        await Write([.. InOrder(steps.Concat(changes)), .. undeclared, .. upgrades, .. notice, .. excluded], output, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Prints the outcome of every attempt in the order in which it ran.</summary>
@@ -80,8 +82,10 @@ internal static class SetupReport
         PackageSetupPhase.Connections => "connections",
         PackageSetupPhase.Elevation => "elevation",
         PackageSetupPhase.Tools => "tools",
+        PackageSetupPhase.BeforePackages => "beforePackages",
         PackageSetupPhase.Homebrew => "homebrew",
         PackageSetupPhase.Modules => "modules",
+        PackageSetupPhase.AfterPackages => "afterPackages",
         PackageSetupPhase.Nix => "nix",
         _ => throw new ArgumentOutOfRangeException(nameof(phase)),
     };
