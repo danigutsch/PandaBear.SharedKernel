@@ -25,6 +25,21 @@ public sealed class WindowsJobTests
     }
 
     [Fact]
+    public void A_task_with_a_vault_also_leaves_out_the_files_that_exist_while_the_credentials_are_written()
+    {
+        // Arrange
+        var declaration = WindowsTaskScenario.Declare();
+        ApprovedFile restic = new(@"C:\Tools\Backup\restic.exe", declaration.ResticSha256);
+
+        // Act
+        var job = WindowsJob.Job(declaration with { Vault = WindowsCredentialScenario.Declare() }, restic);
+
+        // Assert
+        job.Excludes.ShouldBe(["*.vhdx", ".ssh", "C:/Users/example/.restic.env.backups-pending", "C:/Users/example/.restic.env.backups-lock"]);
+        WindowsJob.Job(declaration, restic).Excludes.ShouldBe(["*.vhdx", ".ssh"]);
+    }
+
+    [Fact]
     public async Task Passwords_reach_restic_only_through_a_cleared_environment()
     {
         // Arrange

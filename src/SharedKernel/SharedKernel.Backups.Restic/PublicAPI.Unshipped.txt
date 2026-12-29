@@ -180,6 +180,7 @@ SharedKernel.Backups.Restic.VaultDeclaration.Program.init -> void
 SharedKernel.Backups.Restic.VaultDeclaration.RepositoryPasswordField.get -> string!
 SharedKernel.Backups.Restic.VaultDeclaration.RepositoryPasswordField.init -> void
 SharedKernel.Backups.Restic.VaultDeclaration.VaultDeclaration(string! Program, string! AccountPasswordField = "password", string! RepositoryPasswordField = "password") -> void
+SharedKernel.Backups.Restic.WindowsBackupCredentials
 SharedKernel.Backups.Restic.WindowsBackupTask
 SharedKernel.Backups.Restic.WindowsBackupWorker
 SharedKernel.Backups.Restic.WindowsTaskDeclaration
@@ -188,7 +189,7 @@ SharedKernel.Backups.Restic.WindowsTaskDeclaration.Account.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Account.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.CredentialFile.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.CredentialFile.init -> void
-SharedKernel.Backups.Restic.WindowsTaskDeclaration.Deconstruct(out string! Name, out string! Source, out string! Directory, out string! WorkerSha256, out string! ResticSha256, out string! Repository, out string! Account, out string! CredentialFile, out string! Root, out System.Collections.Generic.IReadOnlyList<string!>? Excludes, out string! StartTime, out int RandomDelayMinutes) -> void
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.Deconstruct(out string! Name, out string! Source, out string! Directory, out string! WorkerSha256, out string! ResticSha256, out string! Repository, out string! Account, out string! CredentialFile, out string! Root, out System.Collections.Generic.IReadOnlyList<string!>? Excludes, out string! StartTime, out int RandomDelayMinutes, out SharedKernel.Backups.Restic.WindowsVaultDeclaration? Vault) -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Directory.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Directory.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Equals(SharedKernel.Backups.Restic.WindowsTaskDeclaration? other) -> bool
@@ -208,9 +209,28 @@ SharedKernel.Backups.Restic.WindowsTaskDeclaration.Source.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.Source.init -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.StartTime.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.StartTime.init -> void
-SharedKernel.Backups.Restic.WindowsTaskDeclaration.WindowsTaskDeclaration(string! Name, string! Source, string! Directory, string! WorkerSha256, string! ResticSha256, string! Repository, string! Account, string! CredentialFile, string! Root, System.Collections.Generic.IReadOnlyList<string!>? Excludes = null, string! StartTime = "12:00", int RandomDelayMinutes = 60) -> void
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.Vault.get -> SharedKernel.Backups.Restic.WindowsVaultDeclaration?
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.Vault.init -> void
+SharedKernel.Backups.Restic.WindowsTaskDeclaration.WindowsTaskDeclaration(string! Name, string! Source, string! Directory, string! WorkerSha256, string! ResticSha256, string! Repository, string! Account, string! CredentialFile, string! Root, System.Collections.Generic.IReadOnlyList<string!>? Excludes = null, string! StartTime = "12:00", int RandomDelayMinutes = 60, SharedKernel.Backups.Restic.WindowsVaultDeclaration? Vault = null) -> void
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.WorkerSha256.get -> string!
 SharedKernel.Backups.Restic.WindowsTaskDeclaration.WorkerSha256.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.<Clone>$() -> SharedKernel.Backups.Restic.WindowsVaultDeclaration!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.AccountPasswordField.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.AccountPasswordField.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.AccountPasswordItem.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.AccountPasswordItem.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Deconstruct(out string! Distribution, out string! Program, out string! AccountPasswordItem, out string! RepositoryPasswordItem, out string! AccountPasswordField, out string! RepositoryPasswordField) -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Distribution.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Distribution.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Equals(SharedKernel.Backups.Restic.WindowsVaultDeclaration? other) -> bool
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Program.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.Program.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.RepositoryPasswordField.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.RepositoryPasswordField.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.RepositoryPasswordItem.get -> string!
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.RepositoryPasswordItem.init -> void
+SharedKernel.Backups.Restic.WindowsVaultDeclaration.WindowsVaultDeclaration(string! Distribution, string! Program, string! AccountPasswordItem, string! RepositoryPasswordItem, string! AccountPasswordField = "password", string! RepositoryPasswordField = "password") -> void
 const SharedKernel.Backups.Restic.BackupCatalog.RelativePath = ".config/sharedkernel-backup-catalog.json" -> string!
 const SharedKernel.Backups.Restic.BackupsConfiguration.MaxAgeLimit = 36500 -> int
 const SharedKernel.Backups.Restic.BackupsConfiguration.RelativePath = ".config/sharedkernel-backups.json" -> string!
@@ -241,6 +261,9 @@ override SharedKernel.Backups.Restic.VaultDeclaration.ToString() -> string!
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.Equals(object? obj) -> bool
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.GetHashCode() -> int
 override SharedKernel.Backups.Restic.WindowsTaskDeclaration.ToString() -> string!
+override SharedKernel.Backups.Restic.WindowsVaultDeclaration.Equals(object? obj) -> bool
+override SharedKernel.Backups.Restic.WindowsVaultDeclaration.GetHashCode() -> int
+override SharedKernel.Backups.Restic.WindowsVaultDeclaration.ToString() -> string!
 static SharedKernel.Backups.Restic.BackupCatalog.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
 static SharedKernel.Backups.Restic.BackupCatalogEntry.operator !=(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
 static SharedKernel.Backups.Restic.BackupCatalogEntry.operator ==(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
@@ -259,7 +282,10 @@ static SharedKernel.Backups.Restic.RestoreProofDeclaration.operator !=(SharedKer
 static SharedKernel.Backups.Restic.RestoreProofDeclaration.operator ==(SharedKernel.Backups.Restic.RestoreProofDeclaration? left, SharedKernel.Backups.Restic.RestoreProofDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.VaultDeclaration.operator !=(SharedKernel.Backups.Restic.VaultDeclaration? left, SharedKernel.Backups.Restic.VaultDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.VaultDeclaration.operator ==(SharedKernel.Backups.Restic.VaultDeclaration? left, SharedKernel.Backups.Restic.VaultDeclaration? right) -> bool
+static SharedKernel.Backups.Restic.WindowsBackupCredentials.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 static SharedKernel.Backups.Restic.WindowsBackupTask.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, string? worker, string? restic, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.TimeProvider! time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 static SharedKernel.Backups.Restic.WindowsBackupWorker.Run(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator !=(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator ==(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
+static SharedKernel.Backups.Restic.WindowsVaultDeclaration.operator !=(SharedKernel.Backups.Restic.WindowsVaultDeclaration? left, SharedKernel.Backups.Restic.WindowsVaultDeclaration? right) -> bool
+static SharedKernel.Backups.Restic.WindowsVaultDeclaration.operator ==(SharedKernel.Backups.Restic.WindowsVaultDeclaration? left, SharedKernel.Backups.Restic.WindowsVaultDeclaration? right) -> bool

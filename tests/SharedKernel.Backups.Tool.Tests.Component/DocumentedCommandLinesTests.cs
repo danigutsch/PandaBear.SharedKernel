@@ -43,7 +43,7 @@ public sealed class DocumentedCommandLinesTests
         configuration.Restic.ShouldNotBeNull();
         configuration.Sources.ShouldNotBeEmpty();
         configuration.Fleet.ShouldNotBeNull();
-        configuration.WindowsTask.ShouldNotBeNull();
+        configuration.WindowsTask.ShouldNotBeNull().Vault.ShouldNotBeNull();
     }
 
     [Fact]

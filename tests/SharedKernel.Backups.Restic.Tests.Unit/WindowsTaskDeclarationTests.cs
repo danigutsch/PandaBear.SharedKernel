@@ -71,6 +71,49 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
         exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_vault_has_the_documented_defaults()
+    {
+        // Act
+        var configuration = await _repository.Read($$"""
+            { "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}},
+              "vault": { "distribution": "Example Linux", "program": "~/bin/vault", "accountPasswordItem": "a b", "repositoryPasswordItem": "c" } } }
+            """);
+
+        // Assert
+        configuration.WindowsTask.ShouldNotBeNull().Vault.ShouldBe(new WindowsVaultDeclaration("Example Linux", "~/bin/vault", "a b", "c", "password", "password"));
+    }
+
+    [Theory]
+    [InlineData("distribution", "")]
+    [InlineData("distribution", "-d")]
+    [InlineData("distribution", "a/b")]
+    [InlineData("program", "vault")]
+    [InlineData("program", "~")]
+    [InlineData("program", "/opt/")]
+    [InlineData("program", "/opt/../vault")]
+    [InlineData("program", "/opt/\"vault")]
+    [InlineData("accountPasswordItem", " ")]
+    [InlineData("accountPasswordItem", "a\nb")]
+    [InlineData("repositoryPasswordItem", "a\"b")]
+    [InlineData("repositoryPasswordItem", "a\\")]
+    [InlineData("accountPasswordField", "--field")]
+    [InlineData("repositoryPasswordField", "it's")]
+    public async Task An_unsafe_value_of_the_vault_is_refused_by_its_name(string property, string value)
+    {
+        // Arrange
+        ArgumentNullException.ThrowIfNull(property);
+        var vault = System.Text.Json.Nodes.JsonNode.Parse("""{ "distribution": "Example", "program": "/opt/vault", "accountPasswordItem": "a", "repositoryPasswordItem": "b" }""")!.AsObject();
+        vault[property] = value;
+        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "vault": {{vault.ToJsonString(JsonSerializerOptions.Web)}} } }""");
+
+        // Act
+        var exception = await read.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("$.windowsTask.vault." + property, StringComparison.Ordinal);
+    }
+
     /// <inheritdoc />
     public void Dispose() => _repository.Dispose();
 }
