@@ -137,7 +137,10 @@ public sealed class VerifyTargetFrameworksCommandTests
     {
         // Arrange
         using var repository = await TargetFrameworkTestRepository.Create(TargetFrameworkTestRepository.Files(
-            ("Directory.Build.props", TargetFrameworkTestRepository.Props("""<Import Project="$(MSBuildThisFileDirectory)msbuild/*.props" />""")),
+            ("Directory.Build.props", TargetFrameworkTestRepository.Props("""
+                <Import Project="$(MSBuildThisFileDirectory)msbuild/*.props" />
+                <Import Project="msbuild/other/90-unread.props" />
+                """)),
             ("Directory.Build.targets", TargetFrameworkTestRepository.Props("""<Import Project="$(MSBuildThisFileDirectory)msbuild/*.targets" />""")),
             ("msbuild/10-shared.props", TargetFrameworkTestRepository.Props("<PropertyGroup><TargetFrameworks>net10.0</TargetFrameworks></PropertyGroup>")),
             ("msbuild/50-own.props", TargetFrameworkTestRepository.Props("<PropertyGroup>" + Multi + "</PropertyGroup>")),
