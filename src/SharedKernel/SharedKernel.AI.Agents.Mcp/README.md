@@ -64,6 +64,9 @@ var assignment = new AgentAssignment("review", instructions, task) { Tools = [..
       `HostListProxy` of `SharedKernel.Sandbox.Containers`, and nothing else: no name resolves in it and no address is reachable.
       The server finds the proxy in `HTTPS_PROXY` and `HTTP_PROXY`. `McpConnection.Denials` lists what the proxy refused; the
       targets are text of the server, so show them as untrusted. The proxy ends with the connection.
+    - The server in the container gets none of the environment variables of your process. Podman itself gets the few that it
+      needs to find its programs, storage and registries (`PodmanEnvironment.Kept` of `SharedKernel.Sandbox.Containers`, such as
+      `PATH` and `XDG_RUNTIME_DIR`), and the `containers.conf` settings of the machine do not apply.
 - A **local** server as a **command** is for a server that you start in another way. This package starts the command and talks to
   it through its standard streams, and you decide where it runs. It gets only the environment variables in
   `McpServerSettings.Environment`, and none of your process.
