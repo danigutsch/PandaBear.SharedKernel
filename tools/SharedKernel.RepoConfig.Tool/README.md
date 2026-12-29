@@ -642,15 +642,19 @@ content the configuration produces. The tool names no forge, owner, or host; the
   only variables: `@@repositoryName@@` and `@@defaultBranch@@` in content are replaced by plain text. An unknown
   `@@name@@` is an error. Nothing is executed or included.
 - `files` is a nonempty array. Each entry has a `path` (repository-relative, no `.git` directory at any depth, no segment that
-  contains `~` or ends in `.` or a space, not a JSON file, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
+  contains `~` or ends in `.` or a space, not a JSON file other than a `testconfig.json`, unique ignoring case) and exactly one of `profile` or `source`. `profile` is an embedded generic file: `gitattributes`,
   `editorconfig`, `gitignore`, `readme`, `pull-request-template`, `issue-form-bug`, `issue-form-feature`,
   or `issue-form-agent-task`.
   `source` is a repository-relative template file of at most 1 MiB that supplies the content, as for `CODEOWNERS`
   and CI workflow wrappers. `overwriteExisting` (default `false`) allows replacing an existing file that is
   unmanaged or edited by hand.
 - Every written file carries a marker comment that holds the SHA-256 of the rest: `<!-- -->` for `.md`, `.props` and
-  `.targets`, and `#` for every other file. It is the first line, except after a shebang line or an XML declaration,
+  `.targets`, `//` for `testconfig.json`, and `#` for every other file. It is the first line, except after a shebang line or an XML declaration,
   which stay first. A solution or project file (`.sln`, `.slnx`, `*proj`) is refused, because tools rewrite it.
+- JSON has no comments, so a JSON file is refused, with one exception: `testconfig.json` and
+  `<name>.testconfig.json`, the configuration of a test application. Microsoft.Testing.Platform accepts a comment
+  there, and a test of this tool runs a test application on a marked file, with a section of the test framework
+  and one of an extension. An editor or a strict JSON tool may still flag the comment.
   A file is `current`, `missing`, `outdated` (marked, unedited, desired content changed), `modified` (marked, edited
   by hand), or `unmanaged` (no marker, different content). Line-ending differences are not drift; files are written
   with LF.

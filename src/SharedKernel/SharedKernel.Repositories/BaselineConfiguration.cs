@@ -156,10 +156,10 @@ internal sealed record BaselineConfiguration(
     {
         if (!IsSafePath(file.Path)
             || file.Path.Equals(ConsumerConfigurationFile.RelativePath, StringComparison.OrdinalIgnoreCase)
-            || file.Path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-            || file.Path.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase))
+            || ((file.Path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || file.Path.EndsWith(".jsonc", StringComparison.OrdinalIgnoreCase))
+                && !BaselineMarker.IsCommentedJsonFile(file.Path)))
         {
-            return path + ".path " + PathRule + " It is not the configuration file and not a JSON file, which has no comment for the managed-file marker.";
+            return path + ".path " + PathRule + " It is not the configuration file and not a JSON file, which has no comment for the managed-file marker; only testconfig.json and <name>.testconfig.json are JSON files whose reader accepts one.";
         }
 
         if (file.Path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase)

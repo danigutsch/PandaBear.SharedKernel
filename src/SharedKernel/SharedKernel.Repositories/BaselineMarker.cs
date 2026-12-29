@@ -5,7 +5,7 @@ namespace SharedKernel.Repositories;
 
 /// <summary>
 /// The first line of a managed file: a comment that holds the SHA-256 of the content after it. Markdown and MSBuild files
-/// (<c>.props</c>, <c>.targets</c>) use an XML comment and every other file a <c>#</c> comment. A shebang line and an XML
+/// (<c>.props</c>, <c>.targets</c>) use an XML comment, a <c>testconfig.json</c> a <c>//</c> comment and every other file a <c>#</c> comment. A shebang line and an XML
 /// declaration stay first, and the marker follows them.
 /// </summary>
 internal static class BaselineMarker
@@ -13,6 +13,7 @@ internal static class BaselineMarker
     private const string Prefix = "Managed by sharedkernel-repo baseline (sha256 ";
     private const string Suffix = "); change the baseline configuration instead of editing this file.";
     private const int HashLength = 64;
+    private const string TestConfigurationName = "testconfig.json";
 
     /// <summary>Returns <paramref name="body"/> preceded by its marker line.</summary>
     public static string Compose(string path, string body)
@@ -97,8 +98,22 @@ internal static class BaselineMarker
         return text.AsSpan(after).StartsWith("\n", StringComparison.Ordinal) ? after + 1 : after;
     }
 
-    private static string Line(string path, string hash) =>
-        path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || IsMsBuildFile(path)
-            ? $"<!-- {Prefix}{hash}{Suffix} -->"
-            : $"# {Prefix}{hash}{Suffix}";
+    /// <summary>
+    /// Tells whether <paramref name="path"/> names a JSON file whose reader is known to accept comments: the configuration
+    /// file of a test application, <c>testconfig.json</c> or <c>&lt;name&gt;.testconfig.json</c>, which Microsoft.Testing.Platform reads.
+    /// </summary>
+    public static bool IsCommentedJsonFile(string path) =>
+        path.Equals(TestConfigurationName, StringComparison.Ordinal)
+        || path.EndsWith("/" + TestConfigurationName, StringComparison.Ordinal)
+        || path.EndsWith("." + TestConfigurationName, StringComparison.Ordinal);
+
+    private static string Line(string path, string hash)
+    {
+        if (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || IsMsBuildFile(path))
+        {
+            return $"<!-- {Prefix}{hash}{Suffix} -->";
+        }
+
+        return IsCommentedJsonFile(path) ? $"// {Prefix}{hash}{Suffix}" : $"# {Prefix}{hash}{Suffix}";
+    }
 }

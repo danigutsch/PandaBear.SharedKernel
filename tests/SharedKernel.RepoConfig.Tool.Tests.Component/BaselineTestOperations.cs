@@ -55,6 +55,33 @@ internal static class BaselineTestOperations
         return workspace;
     }
 
+    /// <summary>
+    /// Runs this test assembly as a child test application on <see cref="BaselineJsonMarkerProbeTests"/> alone, with the
+    /// file at <paramref name="configuration"/> in the workspace as its configuration file.
+    /// </summary>
+    public static async Task<(int ExitCode, string Output, string Error)> RunProbeTest(TemporaryRepoConfigWorkspace workspace, string configuration)
+    {
+        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workspace.RootPath };
+        string[] arguments =
+        [
+            "exec",
+            typeof(BaselineJsonMarkerProbeTests).Assembly.Location,
+            "--config-file",
+            Path.Combine(workspace.RootPath, configuration),
+            "--filter-class",
+            typeof(BaselineJsonMarkerProbeTests).FullName!,
+            "--results-directory",
+            Path.Combine(workspace.RootPath, "TestResults"),
+        ];
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        var result = await new BoundedProcessRunner(TimeSpan.FromMinutes(5)).Run(startInfo, forward: null, TestContext.Current.CancellationToken);
+        return (result.ExitCode, result.StandardOutput, result.StandardError);
+    }
+
     /// <summary>Returns an MSBuild file with one property group that holds <paramref name="properties"/>.</summary>
     public static string PropertiesFile(string properties) => "<Project>\n  <PropertyGroup>" + properties + "</PropertyGroup>\n</Project>\n";
 
