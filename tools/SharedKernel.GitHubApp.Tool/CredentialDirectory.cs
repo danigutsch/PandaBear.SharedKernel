@@ -67,6 +67,11 @@ internal static class CredentialDirectory
                 problems.Add($"is reached through the symbolic link '{link}'");
             }
 
+            if (OperatingSystem.IsWindows() && Directory.Exists(directory) && !WindowsOwnerOnly.IsClosedDirectory(directory))
+            {
+                problems.Add(WindowsOwnerOnly.Refusal);
+            }
+
             if (!OperatingSystem.IsWindows() && File.GetUnixFileMode(directory) is var mode && OwnerOnlyDirectory.LetsOthersIn(mode) && Directory.Exists(directory))
             {
                 problems.Add($"has mode {TokenFilePath.Octal(mode)}, which lets group or others in");

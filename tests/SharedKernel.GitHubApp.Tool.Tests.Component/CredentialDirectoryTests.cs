@@ -73,7 +73,7 @@ public sealed class CredentialDirectoryTests
         result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' is a symbolic link. {Advice}");
     }
 
-    [SymbolicLinkFact]
+    [UnixFact]
     public async Task Two_problems_are_one_warning_line()
     {
         // Arrange
@@ -218,7 +218,7 @@ public sealed class CredentialDirectoryTests
         result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' has mode 0750, which lets group or others in. {Advice}{clean.Error}");
     }
 
-    [SymbolicLinkFact]
+    [UnixFact]
     public async Task Status_reports_a_symbolic_link_above_the_directory()
     {
         // Arrange

@@ -10,7 +10,7 @@ public sealed class TokenFileTests
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
-    [Fact]
+    [UnixFact]
     public void Write_creates_an_owner_only_file_that_reads_back()
     {
         // Arrange
@@ -27,7 +27,7 @@ public sealed class TokenFileTests
         Directory.GetFileSystemEntries(root.Path).ShouldHaveSingleItem();
     }
 
-    [Fact]
+    [UnixFact]
     public void Write_replaces_an_existing_file_by_rename_and_narrows_its_mode()
     {
         // Arrange
@@ -47,7 +47,7 @@ public sealed class TokenFileTests
         Directory.GetFileSystemEntries(root.Path).ShouldHaveSingleItem();
     }
 
-    [Fact]
+    [UnixFact]
     public void Read_trims_the_white_space_around_the_token()
     {
         // Arrange
@@ -63,7 +63,7 @@ public sealed class TokenFileTests
         token.ShouldBe("ghs_one");
     }
 
-    [Theory]
+    [UnixTheory]
     [InlineData("ghs_one\n", 0b110_100_000, "wider than 0600")]
     [InlineData("ghs_one\n", 0b110_000_100, "wider than 0600")]
     [InlineData("ghs_one\n", 0b000_000_000, "cannot be read")]
@@ -88,7 +88,7 @@ public sealed class TokenFileTests
         exception.Message.ShouldNotContain("ghs_", StringComparison.Ordinal);
     }
 
-    [Fact]
+    [UnixFact]
     public void Read_refuses_a_missing_file_and_a_file_that_is_too_large()
     {
         // Arrange

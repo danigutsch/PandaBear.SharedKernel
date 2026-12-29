@@ -83,7 +83,15 @@ internal static class TokenFilePath
         var directory = Path.GetDirectoryName(path)!;
         if (OperatingSystem.IsWindows())
         {
-            Directory.CreateDirectory(directory);
+            if (!Directory.Exists(directory))
+            {
+                WindowsOwnerOnly.CreateDirectory(directory);
+            }
+            else if (!WindowsOwnerOnly.IsClosedDirectory(directory))
+            {
+                throw CommandRun.Invalid($"The token file '{path}' is refused: its directory {WindowsOwnerOnly.Refusal}.");
+            }
+
             return;
         }
 
@@ -108,7 +116,7 @@ internal static class TokenFilePath
 
     /// <summary>
     /// Reports whether the token file exists, whether a symbolic link leads to it, whether its mode and the mode of its
-    /// directory keep group and others out (not checked on Windows), and its age.
+    /// directory keep group and others out (on Windows, other accounts), and its age.
     /// </summary>
     /// <param name="path">The absolute path of the token file.</param>
     /// <param name="home">The home directory.</param>
@@ -128,7 +136,19 @@ internal static class TokenFilePath
         }
 
         var findings = new List<CredentialFinding>();
-        if (!OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows())
+        {
+            if (!WindowsOwnerOnly.IsClosedDirectory(Path.GetDirectoryName(path)!))
+            {
+                findings.Add(new CredentialFinding(true, $"token directory: {WindowsOwnerOnly.Refusal}"));
+            }
+
+            if (!WindowsOwnerOnly.IsClosedFile(path))
+            {
+                findings.Add(new CredentialFinding(true, $"token file: {WindowsOwnerOnly.Refusal}"));
+            }
+        }
+        else
         {
             findings.Add(Mode("token directory", File.GetUnixFileMode(Path.GetDirectoryName(path)!), OwnerDirectory));
             findings.Add(Mode("token file", File.GetUnixFileMode(path), OwnerFile));
