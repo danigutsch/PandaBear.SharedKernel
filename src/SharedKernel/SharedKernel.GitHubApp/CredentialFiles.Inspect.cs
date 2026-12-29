@@ -12,7 +12,7 @@ public sealed partial class CredentialFiles
     /// <summary>
     /// Checks that the directory and both files exist, that the directory is no symbolic link, that no mode is wider
     /// than 0700 for the directory or 0600 for a file, and that the key and the settings parse. Reports each check and never
-    /// repeats key material. Modes are not checked on Windows.
+    /// repeats key material. On Windows, the access control lists stand in for the modes.
     /// </summary>
     /// <returns>One finding for each check; a problem makes the credentials unusable or unsafe.</returns>
     public IReadOnlyList<CredentialFinding> Inspect()
@@ -57,7 +57,10 @@ public sealed partial class CredentialFiles
 
         if (OperatingSystem.IsWindows())
         {
-            return new CredentialFinding(false, $"{what}: exists, mode not checked on Windows");
+            var isClosed = allowed == DirectoryMode ? WindowsOwnerOnly.IsClosedDirectory(path) : WindowsOwnerOnly.IsClosedFile(path);
+            return isClosed
+                ? new CredentialFinding(false, $"{what}: closed to other accounts")
+                : new CredentialFinding(true, $"{what}: {WindowsOwnerOnly.Refusal}");
         }
 
         var mode = File.GetUnixFileMode(path);

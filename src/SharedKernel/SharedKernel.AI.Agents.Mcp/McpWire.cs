@@ -30,7 +30,13 @@ internal static class McpWire
         Arguments = settings.Container is { } container ? [.. container.Arguments(proxy)] : [.. settings.Command.Skip(1)],
         Name = settings.Name,
         InheritEnvironmentVariables = false,
-        EnvironmentVariables = settings.Environment.ToDictionary(static variable => variable.Key, static variable => (string?)variable.Value, StringComparer.Ordinal),
+
+
+        // WHY: Nothing of this process is inherited, so a server sees no secret of it. The container program is not the server: it needs
+        // to find its own helpers and storage, and the container gets only the variables named in its arguments.
+        EnvironmentVariables = (settings.Container is null ? settings.Environment : PodmanEnvironment.OfThisProcess().Concat(settings.Environment))
+            .GroupBy(static variable => variable.Key, StringComparer.Ordinal)
+            .ToDictionary(static variable => variable.Key, static variable => (string?)variable.Last().Value, StringComparer.Ordinal),
     };
 
     /// <summary>Returns the text of an answer. Content that is not text is left out and named.</summary>

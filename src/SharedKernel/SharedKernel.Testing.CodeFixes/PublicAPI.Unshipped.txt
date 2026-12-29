@@ -32,3 +32,4 @@ const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.UnconditionalSkip = "S
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.FixedDurationDelay = "SKTEST026" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.XunitActMarker = "SKTEST027" -> string!
 const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.UnrestoredEnvironmentVariable = "SKTEST028" -> string!
+const SharedKernel.Testing.Analyzers.TestingDiagnosticIds.SharedCryptographyObject = "SKTEST029" -> string!

@@ -231,7 +231,9 @@ overlap. The write confirms that the entry is completed, increments the counter 
 to the maximum signed 32-bit value and keeps the latest observation time. An unregistered
 scope, a missing or in-progress entry, or a different operation for an already observed
 consumer and event produces no observation. The call participates in the current transaction.
-Only an explicit call to `Record` writes a duplicate observation.
+Until that transaction ends, it holds a `FOR NO KEY UPDATE` row lock on the completed entry: other
+recordings of the same operation and updates of the entry wait, so concurrent recordings of one
+operation are all counted. Only an explicit call to `Record` writes a duplicate observation.
 
 ### Running a handler once per event
 

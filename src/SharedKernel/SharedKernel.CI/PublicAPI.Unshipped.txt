@@ -739,3 +739,11 @@ SharedKernel.CI.WorkflowPinProblem.Message.get -> string!
 SharedKernel.CI.WorkflowPinProblem.Path.get -> string!
 SharedKernel.CI.WorkflowPinProblem.WorkflowPinProblem(string! path, int line, string! message) -> void
 override SharedKernel.CI.WorkflowPinProblem.ToString() -> string!
+SharedKernel.CI.ImagePublishRequest.Login.get -> SharedKernel.CI.ImageRegistryLogin?
+SharedKernel.CI.ImagePublishRequest.Login.init -> void
+SharedKernel.CI.ImageRegistryLogin
+SharedKernel.CI.ImageRegistryLogin.ImageRegistryLogin(string! user, string! password) -> void
+SharedKernel.CI.ImageRegistryLogin.Password.get -> string!
+SharedKernel.CI.ImageRegistryLogin.User.get -> string!
+static SharedKernel.CI.ImageRegistryLogin.IsPassword(string! password) -> bool
+static SharedKernel.CI.ImageRegistryLogin.IsUser(string! user) -> bool

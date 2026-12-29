@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -27,6 +29,12 @@ internal sealed class ImagePublishScenario : IDisposable
 
     /// <summary>The content of the one input file.</summary>
     public const string InputContent = "input bytes\n";
+
+    /// <summary>The user of the registry login.</summary>
+    public const string User = "publisher";
+
+    /// <summary>The password of the registry login.</summary>
+    public const string Password = "p4ss/w0rd+with=signs";
 
     private readonly TemporaryDirectory _checkout = new();
     private readonly TemporaryDirectory _inputs = new();
@@ -58,6 +66,21 @@ internal sealed class ImagePublishScenario : IDisposable
 
     /// <summary>Gets the build context directory that the build received.</summary>
     public string ContextDirectory { get; private set; } = string.Empty;
+
+    /// <summary>Gets the name of the environment variable that holds the password of the registry login; no other scenario has this name.</summary>
+    public string PasswordVariable { get; } = "CI_TEST_REGISTRY_PASSWORD_" + Guid.NewGuid().ToString("N").ToUpperInvariant();
+
+    /// <summary>Gets each place where a program got <see cref="Password"/>, as <c>&lt;program or step&gt;: argument</c> or <c>&lt;program or step&gt;: environment</c>.</summary>
+    public List<string> Exposures { get; } = [];
+
+    /// <summary>Gets the authentication file that the push received, or an empty string when it received none.</summary>
+    public string AuthFile { get; private set; } = string.Empty;
+
+    /// <summary>Gets the content of <see cref="AuthFile"/> when the push ran.</summary>
+    public string AuthFileContent { get; private set; } = string.Empty;
+
+    /// <summary>Gets the mode of <see cref="AuthFile"/> when the push ran; <see langword="null"/> on Windows and without a file.</summary>
+    public UnixFileMode? AuthFileMode { get; private set; }
 
     /// <summary>Gets or sets the step that fails, or <see langword="null"/> when every step succeeds.</summary>
     public string? FailingStep { get; set; }
@@ -100,9 +123,31 @@ internal sealed class ImagePublishScenario : IDisposable
     public async Task<CommandRun> Publish() =>
         await Run("publish-image", "--commit", Commit, "--recipe", Recipe, "--inputs", Inputs, "--image", Image, "--source", "https://forge.example.test/team/repo", "--", "rehearse", "--image", "{image}", "--");
 
-    /// <summary>Runs the CI tool with <paramref name="arguments"/> in the checkout.</summary>
-    public async Task<CommandRun> Run(params string[] arguments) =>
-        await RepositoryToolInvocation.Run(Root, arguments, Respond, TestContext.Current.CancellationToken);
+    /// <summary>
+    /// Runs <c>ci publish-image</c> as <see cref="Publish"/> does, with <paramref name="user"/> as the registry user and
+    /// <see cref="PasswordVariable"/> as the variable of the password. The variable holds <paramref name="password"/> for
+    /// the run, or is not set when it is <see langword="null"/>. <paramref name="image"/> is the image to push.
+    /// </summary>
+    public async Task<CommandRun> PublishWithLogin(string? password = Password, string user = User, string image = Image)
+    {
+        using var variable = new EnvironmentVariableScope(PasswordVariable, password);
+        return await Run(
+            "publish-image", "--commit", Commit, "--recipe", Recipe, "--inputs", Inputs, "--image", image, "--registry-user", user, "--registry-password-variable", PasswordVariable,
+            "--", "rehearse", "--image", "{image}", "--");
+    }
+
+    /// <summary>Runs the CI tool with <paramref name="arguments"/> in the checkout and with the environment of this process.</summary>
+    public async Task<CommandRun> Run(params string[] arguments)
+    {
+        var runner = new ScriptedProcessRunner(async (startInfo, _, ct) => new ProcessOutput(0, await Respond(startInfo, ct)));
+        var services = new CiToolServices(
+            new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System),
+            static () => throw new InvalidOperationException("publish-image downloads nothing."),
+            CandidateDownloadLimits.Default,
+            static () => throw new InvalidOperationException("publish-image calls no API."),
+            Environment.GetEnvironmentVariable);
+        return await RepositoryToolInvocation.Run(Root, arguments, services, TestContext.Current.CancellationToken);
+    }
 
     /// <inheritdoc />
     public void Dispose()
@@ -111,16 +156,35 @@ internal sealed class ImagePublishScenario : IDisposable
         _inputs.Dispose();
     }
 
-    private async Task<string> Respond(string fileName, string[] arguments, string directory, CancellationToken ct)
+    private async Task<string> Respond(ProcessStartInfo startInfo, CancellationToken ct)
     {
-        if (fileName == "git")
+        var fileName = startInfo.FileName;
+        string[] arguments = [.. startInfo.ArgumentList];
+        var step = fileName == "podman" ? arguments is ["image", "inspect", ..] ? "inspect" : arguments[0] : fileName;
+        if (arguments.Any(static argument => argument.Contains(Password, StringComparison.Ordinal)))
         {
-            return await RealProcess.Run(fileName, arguments, directory, ct);
+            Exposures.Add(step + ": argument");
         }
 
-        var step = fileName == "podman" ? arguments is ["image", "inspect", ..] ? "inspect" : arguments[0] : fileName;
+        if (startInfo.Environment.Values.Any(static value => value?.Contains(Password, StringComparison.Ordinal) == true))
+        {
+            Exposures.Add(step + ": environment");
+        }
+
+        if (fileName == "git")
+        {
+            return await RealProcess.Run(fileName, arguments, startInfo.WorkingDirectory, ct);
+        }
+
         Steps.Add(step);
         Arguments[step] = arguments;
+        if (step == "push" && Array.IndexOf(arguments, "--authfile") is >= 0 and var option)
+        {
+            AuthFile = arguments[option + 1];
+            AuthFileContent = await File.ReadAllTextAsync(AuthFile, ct);
+            AuthFileMode = OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(AuthFile);
+        }
+
         if (step == FailingStep)
         {
             throw new InvalidOperationException($"{fileName} failed with exit 1.");

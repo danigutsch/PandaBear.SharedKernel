@@ -135,8 +135,18 @@ public sealed partial class CredentialFiles
             throw new GitHubAppException($"The directory '{Directory}' is refused: it is a symbolic link. Name the directory that it leads to.") { Failure = GitHubAppFailure.InvalidInput };
         }
 
-        if (OperatingSystem.IsWindows() || !System.IO.Directory.Exists(Directory))
+        if (!System.IO.Directory.Exists(Directory))
         {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            if (!WindowsOwnerOnly.IsClosedDirectory(Directory))
+            {
+                throw new GitHubAppException($"The directory '{Directory}' is refused: it {WindowsOwnerOnly.Refusal}.") { Failure = GitHubAppFailure.InvalidInput };
+            }
+
             return;
         }
 
@@ -156,7 +166,7 @@ public sealed partial class CredentialFiles
 
         if (OperatingSystem.IsWindows())
         {
-            System.IO.Directory.CreateDirectory(path);
+            WindowsOwnerOnly.CreateDirectory(path);
             return;
         }
 

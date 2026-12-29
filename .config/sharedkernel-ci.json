@@ -157,6 +157,9 @@
       "name": "windows",
       "runner": "windows-latest",
       "projects": [
+        "tests/SharedKernel.GitHubApp.Tests.Unit/SharedKernel.GitHubApp.Tests.Unit.csproj",
+        "tests/SharedKernel.GitHubApp.Tool.Tests.Component/SharedKernel.GitHubApp.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.Repositories.Tests.Unit/SharedKernel.Repositories.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
         "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
       ]
@@ -477,10 +480,14 @@
           "src/SharedKernel/SharedKernel.Secrets/RegistryCredentialConfiguration.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryFile.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryJsonContext.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RegistrySetOperation.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RegistrySetSettings.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryStatusOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/RegistryStatusSettings.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RegistryValueStore.cs",
           "src/SharedKernel/SharedKernel.Secrets/ReviewedFile.cs",
           "src/SharedKernel/SharedKernel.Secrets/RewriteOperation.cs",
+          "src/SharedKernel/SharedKernel.Secrets/RewriteTarget.cs",
           "src/SharedKernel/SharedKernel.Secrets/RotateSettings.cs",
           "src/SharedKernel/SharedKernel.Secrets/SecretsConfiguration.cs",
           "src/SharedKernel/SharedKernel.Secrets/SecretsConfigurationFile.cs",

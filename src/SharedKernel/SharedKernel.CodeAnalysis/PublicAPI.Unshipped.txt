@@ -587,3 +587,4 @@ const SharedKernel.CodeAnalysis.RuleIds.SKTEST025 = "SKTEST025" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST026 = "SKTEST026" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST027 = "SKTEST027" -> string!
 const SharedKernel.CodeAnalysis.RuleIds.SKTEST028 = "SKTEST028" -> string!
+const SharedKernel.CodeAnalysis.RuleIds.SKTEST029 = "SKTEST029" -> string!

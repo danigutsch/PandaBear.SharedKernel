@@ -11,7 +11,6 @@ internal sealed class PositiveIdOption : Option<long>
         : base(name)
     {
         Description = description;
-        Required = true;
         HelpName = "n";
         CustomParser = result =>
         {

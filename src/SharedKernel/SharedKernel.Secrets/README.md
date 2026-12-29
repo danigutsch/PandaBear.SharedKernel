@@ -87,6 +87,10 @@ value of SharedKernel.Processes: `Success` (0), `Failed` (1) when a check found 
 - `RegistryStatus` judges every credential that `.config/sharedkernel-secrets-registry.json` declares: whether its file stores the key,
   and whether the recorded date is within the maximum age on the UTC date of `RegistryStatusSettings.TimeProvider`. It reports a
   stored key that no entry declares, reads names and dates only, and decrypts nothing.
+- `RegistrySet` stores a value from `RegistrySetSettings.OpenValue` under a declared key with `ISopsTool.SetValue` and records the UTC
+  date of `RegistrySetSettings.TimeProvider` as the day the value changed. It refuses a key that the registry does not declare before it
+  reads the value, and a value that the file already stores changes neither the file nor the date. The encrypted file is written before
+  the registry file.
 
 `SopsDocumentReplacement.Replace` keeps generated content in an encrypted file for exactly the recipients of its rule and returns `Unchanged`, `Pending`, or
 `Replaced`. An owner-only receipt binds the content to the encrypted bytes, so an unchanged source needs no decryption and

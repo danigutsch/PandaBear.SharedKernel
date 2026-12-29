@@ -25,7 +25,7 @@ public sealed class CredentialInspectionTests
         findings.ShouldNotContain(finding => finding.Message.Contains("PRIVATE", StringComparison.Ordinal));
     }
 
-    [Fact]
+    [UnixFact]
     public void Wider_modes_are_problems()
     {
         // Arrange
@@ -46,7 +46,7 @@ public sealed class CredentialInspectionTests
         problems.ShouldContain(message => message.Contains("0700 is wider than 0600", StringComparison.Ordinal));
     }
 
-    [Fact]
+    [UnixFact]
     public void Narrower_modes_are_not_problems()
     {
         // Arrange

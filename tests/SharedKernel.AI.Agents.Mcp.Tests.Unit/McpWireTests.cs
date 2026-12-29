@@ -1,5 +1,6 @@
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SharedKernel.Sandbox.Containers;
 
 namespace SharedKernel.AI.Agents.Mcp.Tests.Unit;
 
@@ -62,7 +63,28 @@ public sealed class McpWireTests
         process.Command.ShouldBe("podman");
         process.Arguments.ShouldNotBeNull().ToArray().ShouldBe([.. container.Arguments(null)]);
         process.InheritEnvironmentVariables.ShouldBeFalse();
-        process.EnvironmentVariables.ShouldNotBeNull().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void The_program_that_starts_a_container_finds_its_helpers_and_its_storage_and_gets_nothing_else_of_this_process()
+    {
+        // Arrange
+        var settings = new McpServerSettings("docs") { Container = new McpContainer("localhost/docs:1") };
+        var here = Environment.GetEnvironmentVariables().Keys.Cast<string>().ToHashSet(StringComparer.Ordinal);
+        string[] needed = ["HOME", "PATH", "XDG_RUNTIME_DIR"];
+
+        // Act
+        var variables = McpWire.ProcessOf(settings, null).EnvironmentVariables.ShouldNotBeNull();
+
+        // Assert
+        foreach (var name in needed.Where(here.Contains))
+        {
+            variables[name].ShouldBe(Environment.GetEnvironmentVariable(name));
+        }
+
+        variables["CONTAINERS_CONF"].ShouldBe("/dev/null");
+        variables.Keys.Except(PodmanEnvironment.Kept, StringComparer.Ordinal).ToArray().ShouldBe(["CONTAINERS_CONF"]);
+        variables.Keys.ShouldContain("PATH");
     }
 
     [Fact]
