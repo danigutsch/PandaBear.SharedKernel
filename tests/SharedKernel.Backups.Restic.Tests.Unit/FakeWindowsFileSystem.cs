@@ -60,9 +60,10 @@ internal sealed class FakeWindowsFileSystem : IWindowsFileSystem
     }
 
     /// <inheritdoc />
-    public void Prune(string directory, string pattern, int keep)
-    {
-    }
+    public void Prune(string directory, string pattern, int keep) => Pruned.Add((directory, pattern, keep));
+
+    /// <summary>Gets the pruned directories with their pattern and how many files they keep.</summary>
+    public List<(string Directory, string Pattern, int Keep)> Pruned { get; } = [];
 
     /// <inheritdoc />
     public bool IsOnFixedDrive(string path) => path[0] == 'C';

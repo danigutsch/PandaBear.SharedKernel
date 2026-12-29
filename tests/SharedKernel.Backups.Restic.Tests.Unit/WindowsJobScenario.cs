@@ -25,7 +25,7 @@ internal sealed class WindowsJobScenario
         var declaration = WindowsTaskScenario.Declare();
         CredentialFile = declaration.CredentialFile;
         Files.Private[CredentialFile] = $"RESTIC_REPOSITORY=rest:{declaration.Repository}\r\nRESTIC_REST_USERNAME=laptop\r\nRESTIC_REST_PASSWORD=account-password-value\r\nRESTIC_PASSWORD={Password}\r\n";
-        Install(JsonSerializer.SerializeToUtf8Bytes(WindowsJob.Job(declaration, Restic), BackupsJsonContext.Default.WindowsJobDocument));
+        Install(JsonSerializer.SerializeToUtf8Bytes(WindowsJobSettings.Create(declaration, Restic), BackupsJsonContext.Default.WindowsJobDocument));
     }
 
     /// <summary>Gets the runner in place of restic.</summary>

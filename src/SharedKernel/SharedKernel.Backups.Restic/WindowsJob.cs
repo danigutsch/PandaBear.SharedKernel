@@ -1,9 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text.Json;
-using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Backups.Restic;
@@ -22,8 +19,6 @@ internal sealed class WindowsJob(
 
     private const int MissingRepository = 10;
     private const int IncompleteSnapshot = 3;
-    private const int MaxSettingsBytes = 1024 * 1024;
-    private const int DefaultKeptLogs = 14;
 
     /// <summary>Runs the backup.</summary>
     /// <param name="settings">The settings, with the digest that the task names.</param>
@@ -39,29 +34,28 @@ internal sealed class WindowsJob(
         }
 
         files.RequireProtected(host.Program);
-        var started = time.GetUtcNow();
-        var reports = WindowsPath.Join(WindowsPath.Directory(settings.Path), "reports");
+        WindowsJobReports reports = new(files, time, settings);
         (int ExitCode, string Message, ResticOutput Restic, string? Log) run;
         try
         {
-            run = await Execute(settings, reports, started, cancellationToken).ConfigureAwait(false);
+            run = await Execute(settings, reports, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
             or NotSupportedException or ArgumentException or Win32Exception)
         {
             // WHY: Without this the report of an earlier complete run would stay until it is too old.
-            TryRecord(reports, ToolExitCodes.NoResult, exception.Message, started, ResticOutput.None, null);
+            reports.TryRecord(ToolExitCodes.NoResult, exception.Message, ResticOutput.None, null);
             throw;
         }
 
-        TryRecord(reports, run.ExitCode, run.Message, started, run.Restic, run.Log);
+        reports.TryRecord(run.ExitCode, run.Message, run.Restic, run.Log);
         return (run.ExitCode, run.Message);
     }
 
     private async Task<(int ExitCode, string Message, ResticOutput Restic, string? Log)> Execute(
-        ApprovedFile settings, string reports, DateTimeOffset started, CancellationToken cancellationToken)
+        ApprovedFile settings, WindowsJobReports reports, CancellationToken cancellationToken)
     {
-        var job = await ReadSettings(settings, cancellationToken).ConfigureAwait(false);
+        var job = await WindowsJobSettings.Read(files, settings, cancellationToken).ConfigureAwait(false);
         if (!files.IsOnFixedDrive(job.Root))
         {
             // WHY: restic reads a network path without a snapshot and does not say so.
@@ -75,7 +69,7 @@ internal sealed class WindowsJob(
         {
             return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
                 ? (ToolExitCodes.Failed, problem, ResticOutput.None, null)
-                : await BackUp(job, credentials, reports, started, cancellationToken).ConfigureAwait(false);
+                : await BackUp(job, credentials, reports, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is Win32Exception or TimeoutException or IOException or InvalidOperationException)
         {
@@ -84,36 +78,11 @@ internal sealed class WindowsJob(
         }
     }
 
-    /// <summary>Returns the job of a declaration.</summary>
-    public static WindowsJobDocument Job(WindowsTaskDeclaration declaration, ApprovedFile restic) => new(
-        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root, declaration.Excludes ?? [], declaration.ExcludeCloudFiles, declaration.KeptLogs);
-
-    private static InvalidOperationException Invalid() => new("The settings of the job are not the approved ones.");
-
     /// <summary>Returns the directory for the temporary files of restic, which is as protected as restic itself.</summary>
     private static string TemporaryDirectory(WindowsJobDocument job) => WindowsPath.Join(WindowsPath.Directory(job.Restic), "temp");
 
     /// <summary>Returns a path as a pattern that matches only itself.</summary>
     private static string Literal(string path) => path.Replace('\\', '/').Replace("[", "[[]", StringComparison.Ordinal);
-
-    private async Task<WindowsJobDocument> ReadSettings(ApprovedFile settings, CancellationToken cancellationToken)
-    {
-        using var stream = await files.Hold(settings, cancellationToken).ConfigureAwait(false);
-        var content = await BoundedReader.ReadToEnd(stream, MaxSettingsBytes, cancellationToken).ConfigureAwait(false);
-        if (content is null || !Convert.ToHexString(SHA256.HashData(content)).Equals(settings.Sha256, StringComparison.OrdinalIgnoreCase))
-        {
-            throw Invalid();
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(content, BackupsJsonContext.Default.WindowsJobDocument) is { Version: 1 } job ? job : throw Invalid();
-        }
-        catch (JsonException)
-        {
-            throw Invalid();
-        }
-    }
 
     private async Task<RepositoryCredentials> ReadCredentials(WindowsJobDocument job, CancellationToken cancellationToken)
     {
@@ -153,7 +122,7 @@ internal sealed class WindowsJob(
     }
 
     private async Task<(int ExitCode, string Message, ResticOutput Restic, string? Log)> BackUp(
-        WindowsJobDocument job, RepositoryCredentials credentials, string reports, DateTimeOffset started, CancellationToken cancellationToken)
+        WindowsJobDocument job, RepositoryCredentials credentials, WindowsJobReports reports, CancellationToken cancellationToken)
     {
         string[] excludes = [.. job.Excludes, Literal(job.CredentialFile)];
         string[] cloud = job.ExcludeCloudFiles ? ["--exclude-cloud-files"] : [];
@@ -163,11 +132,9 @@ internal sealed class WindowsJob(
             .. excludes.SelectMany(static exclude => (string[])["--iexclude", exclude]),
             "--", job.Root,
         ];
-        var log = WindowsPath.Join(reports, string.Create(CultureInfo.InvariantCulture, $"backup-{started:yyyyMMddTHHmmssfffZ}.log"));
         using MemoryStream output = new();
-        var error = files.CreateReport(log);
+        var (error, log) = reports.CreateLog(job.KeptLogs);
         await using var errorScope = error.ConfigureAwait(false);
-        files.Prune(reports, "backup-*.log", job.KeptLogs ?? DefaultKeptLogs);
         var exitCode = await stream(StartInfo(job, credentials, arguments), output, error, cancellationToken).ConfigureAwait(false);
         var hasDiagnostics = error.Length > 0;
         output.Position = 0;
@@ -181,33 +148,6 @@ internal sealed class WindowsJob(
             IncompleteSnapshot => (Incomplete, "The backup is incomplete, because restic could not read some files.", restic, log),
             _ => (ToolExitCodes.Failed, string.Create(CultureInfo.InvariantCulture, $"The backup failed with exit code {exitCode}."), restic, log),
         };
-    }
-
-    private void Record(string reports, int exitCode, string message, DateTimeOffset started, ResticOutput restic, string? log)
-    {
-        var result = exitCode switch
-        {
-            ToolExitCodes.Success => "complete",
-            Incomplete => "incomplete",
-            ToolExitCodes.NoResult => "refused",
-            _ => "failed",
-        };
-        BackupReport report = new(1, result, exitCode, message, started, time.GetUtcNow(), restic.Snapshot, restic.Errors, restic.Kinds, restic.Paths, log);
-        using var file = files.CreateReport(WindowsPath.Join(reports, "last-run.json"));
-        JsonSerializer.Serialize(file, report, BackupsJsonContext.Default.BackupReport);
-    }
-
-    private void TryRecord(string reports, int exitCode, string message, DateTimeOffset started, ResticOutput restic, string? log)
-    {
-        try
-        {
-            Record(reports, exitCode, message, started, restic, log);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
-            or NotSupportedException or ArgumentException or Win32Exception)
-        {
-            // The result of the run stays the exit code of the task. A report that cannot be written gets too old.
-        }
     }
 
     private async Task<ProcessOutput> Restic(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments, CancellationToken cancellationToken) =>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 
 namespace SharedKernel.Backups.Tool.Tests.Component;
 
@@ -57,6 +58,37 @@ public sealed class ReportCommandTests : IDisposable
         // Assert
         run.ExitCode.ShouldBe(1);
         _harness.Sent.ShouldBe(["https://notify.example.invalid/topic Bearer example-secret The backup report could not be read."]);
+    }
+
+    [Fact]
+    public async Task A_notification_that_is_not_accepted_keeps_the_problem_and_its_exit_code()
+    {
+        // Arrange
+        _harness.WriteReportConfiguration(null);
+        _harness.Input = """{ "token": "example-secret" }""";
+        _harness.NotificationAnswer = HttpStatusCode.Forbidden;
+
+        // Act
+        var run = await _harness.Run("report", "--notify");
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        run.Output.ShouldContain("The backup report could not be read.", StringComparison.Ordinal);
+        run.Error.ShouldNotBeEmpty();
+        run.Error.ShouldNotContain("example-secret", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_configuration_without_a_report_section_is_an_error()
+    {
+        // Arrange
+        _harness.WriteConfiguration("""{ "version": 1 }""");
+
+        // Act
+        var run = await _harness.Run("report");
+
+        // Assert
+        run.ShouldFail(2, "has no report section");
     }
 
     /// <inheritdoc />

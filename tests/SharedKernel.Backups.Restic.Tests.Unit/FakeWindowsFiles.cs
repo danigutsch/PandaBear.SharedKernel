@@ -89,10 +89,18 @@ internal sealed class FakeWindowsFiles : IWindowsFiles
     public string Report(string path) => System.Text.Encoding.UTF8.GetString(Reports[path].ToArray());
 
     /// <inheritdoc />
-    public Stream CreateReport(string path) => Reports[path] = new MemoryStream();
+    public Stream CreateReport(string path)
+    {
+        RequireProtected(path);
+        return Reports[path] = new MemoryStream();
+    }
 
     /// <inheritdoc />
-    public void Prune(string directory, string pattern, int keep) => Pruned.Add((directory, pattern, keep));
+    public void Prune(string directory, string pattern, int keep)
+    {
+        RequireProtected(directory);
+        Pruned.Add((directory, pattern, keep));
+    }
 
     /// <inheritdoc />
     public bool IsOnFixedDrive(string path) => !IsNetworkDrive;

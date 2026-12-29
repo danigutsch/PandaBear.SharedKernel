@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Backups.Restic;
@@ -44,6 +45,9 @@ internal sealed class BackupsHarness : IDisposable
 
     /// <summary>Gets the notifications that were sent.</summary>
     public List<string> Sent { get; } = [];
+
+    /// <summary>Gets or sets what the address of the notifications answers.</summary>
+    public HttpStatusCode NotificationAnswer { get; set; } = HttpStatusCode.OK;
 
     /// <summary>Gets or sets the home directory of the account that runs the tool, or <see langword="null"/> for <see cref="Root"/>.</summary>
     public string? CallerHome { get; set; }
@@ -109,7 +113,7 @@ internal sealed class BackupsHarness : IDisposable
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
-        using RecordingHandler handler = new(Sent);
+        using RecordingHandler handler = new(Sent, NotificationAnswer);
         BackupsHost host = new()
         {
             OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),

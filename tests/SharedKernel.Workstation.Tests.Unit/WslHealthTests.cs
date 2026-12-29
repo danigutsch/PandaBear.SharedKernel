@@ -221,6 +221,20 @@ public sealed class WslHealthTests
             "The document of the notification has an address that must be an https address of at most 2048 characters without user information, query, fragment, and spaces.");
     }
 
+    [Fact]
+    public void A_declared_user_that_is_no_name_is_refused()
+    {
+        // Arrange
+        Action declared = static () => _ = TrialRecipient.Parse(Token, user: "example user");
+
+        // Act
+        var exception = declared.ShouldThrow<ArgumentException>();
+
+        // Assert
+        exception.ParamName.ShouldBe("user");
+        exception.Message.ShouldStartWith("notifyUser must have only", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("localhost")]
     [InlineData("LOCALHOST.")]

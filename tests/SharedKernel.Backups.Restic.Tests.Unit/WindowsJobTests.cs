@@ -344,7 +344,7 @@ public sealed class WindowsJobTests
         // Arrange
         WindowsJobScenario job = new(0, 0);
         job.Install(JsonSerializer.SerializeToUtf8Bytes(
-            WindowsJob.Job(WindowsTaskScenario.Declare() with { ExcludeCloudFiles = true }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
+            WindowsJobSettings.Create(WindowsTaskScenario.Declare() with { ExcludeCloudFiles = true }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
 
         // Act
         var run = await job.Run();
@@ -360,7 +360,7 @@ public sealed class WindowsJobTests
         // Arrange
         WindowsJobScenario job = new(0, 0);
         job.Install(JsonSerializer.SerializeToUtf8Bytes(
-            WindowsJob.Job(WindowsTaskScenario.Declare() with { KeptLogs = 3 }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
+            WindowsJobSettings.Create(WindowsTaskScenario.Declare() with { KeptLogs = 3 }, job.Restic), BackupsJsonContext.Default.WindowsJobDocument));
 
         // Act
         var run = await job.Run();
@@ -432,5 +432,37 @@ public sealed class WindowsJobTests
         run.ExitCode.ShouldBe(2);
         using var report = JsonDocument.Parse(job.Files.Report(WindowsJobScenario.ReportPath));
         report.RootElement.GetProperty("result").GetString().ShouldBe("refused");
+    }
+
+    [Fact]
+    public async Task A_report_that_cannot_be_written_does_not_change_the_result_of_the_backup()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Files.ReplaceablePath = WindowsJobScenario.ReportPath;
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ShouldSucceed();
+        job.Files.Reports.Keys.ShouldNotContain(WindowsJobScenario.ReportPath);
+    }
+
+    [Fact]
+    public async Task A_directory_of_logs_that_another_account_can_change_fails_the_backup_and_closes_the_log()
+    {
+        // Arrange
+        WindowsJobScenario job = new(0, 0);
+        job.Files.ReplaceablePath = @"C:\Tools\Backup\reports";
+
+        // Act
+        var run = await job.Run();
+
+        // Assert
+        run.ExitCode.ShouldBe(1);
+        job.Runner.Runs.ShouldNotContain(static call => call.Arguments.Contains("backup"));
+        var log = job.Files.Reports.ShouldHaveSingleItem(static report => report.Key.EndsWith(".log", StringComparison.Ordinal));
+        log.Value.CanWrite.ShouldBeFalse();
     }
 }
