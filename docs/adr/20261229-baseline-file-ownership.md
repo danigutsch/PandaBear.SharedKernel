@@ -45,7 +45,10 @@ The formats in question already have a way to layer settings, so a second file c
   [customize your local build](https://learn.microsoft.com/visualstudio/msbuild/customize-your-local-build)).
 - **`testconfig.json`.** Microsoft.Testing.Platform reads one file and merges none. The command line wins over environment
   variables, which win over the file, and a project can set command-line defaults from MSBuild
-  ([configuration](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-config)).
+  ([configuration](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-config)). The documentation does not
+  say whether the file may hold comments. Measured with version 2.5 on .NET 11: a test application ran its tests with a
+  configuration file that had a `//` line before the object, a block comment, a trailing comma and an unknown top-level key, and it
+  refused a file with an unclosed object.
 - **`global.json`.** Comments are [documented as supported](https://learn.microsoft.com/dotnet/core/tools/global-json) by the .NET
   host. Other readers of the file were not checked, so this record treats it as strict JSON.
 - **`stryker-config.json`.** No include or extension is [documented](https://stryker-mutator.io/docs/stryker-net/configuration/).
@@ -63,14 +66,16 @@ The formats in question already have a way to layer settings, so a second file c
 
 ## Proposed decision
 
-Designs 1 and 4, with design 2 only for files that cannot carry a comment. No managed regions.
+Designs 1 and 4. Design 2 only for a file whose reader refuses comments, and built when the first such file is to be managed. No
+managed regions.
 
 - **A marker per file type.** The marker keeps its text and its hash. Its comment form follows the file's extension: `#` as today,
-  an HTML comment for Markdown as today, and an XML comment for `.props` and `.targets`, placed after the XML declaration when the
-  file has one, as today's marker follows a shebang line.
-- **A record for strict JSON.** A file that cannot carry a comment gets an entry of its path and the same hash in
-  `.config/sharedkernel-repo.lock.json`. `repo baseline apply` writes the record in the same batch as the files, and nobody edits
-  it by hand. Only such files have entries, so the record stays small and the marker stays the rule.
+  an HTML comment for Markdown as today, an XML comment for `.props` and `.targets`, placed after the XML declaration when the
+  file has one, as today's marker follows a shebang line, and a `//` line for a JSON file whose reader is known to accept comments.
+  The baseline names those files one by one, `testconfig.json` first; an unknown `.json` file gets no marker.
+- **A record for strict JSON, later.** A file whose reader refuses comments would get an entry of its path and the same hash in
+  `.config/sharedkernel-repo.lock.json`, written by `repo baseline apply` in the same batch as the files and never edited by hand.
+  No file that the baseline is to manage today needs it, so it is not built now.
 - **Whole files, with an extension point where the format has one.** A managed file is still owned as a whole. The template of a
   managed MSBuild file ends with an import of a named sibling file that is used only when it exists. The consumer owns that file
   and tracks it. Its name carries neither `.user` nor `.local`, because those names mean "not in source control".
@@ -79,7 +84,7 @@ Designs 1 and 4, with design 2 only for files that cannot carry a comment. No ma
 
 ### What `verify` reports
 
-| State | A file with a marker (XML included) | A strict JSON file |
+| State | A file with a marker (XML and `testconfig.json` included) | A strict JSON file, once the record exists |
 | --- | --- | --- |
 | Current | The body's hash equals the marker's and the configured content's | The file's hash equals the record's and the configured content's |
 | Outdated | The body's hash equals the marker's, and the configured content differs | The file's hash equals the record's, and the configured content differs |
@@ -103,8 +108,9 @@ file does not leave an entry behind.
   ordinary diff, and the record conflicts on every parallel `apply`. Tools that keep both treat the record as the weaker source.
 - **A managed region inside a file**: none of the surveyed tools does it, each format needs a parser that understands its structure
   to place and find the region, and a split or doubled marker reads as "unmanaged" without a warning.
-- **A `"//"` key as a marker in JSON**: it changes the content that a program reads. Microsoft.Testing.Platform fails validation on
-  an unknown command-line option, and what it does with an unknown top-level key was not established.
+- **A `"//"` key as a marker in JSON**: it changes the content that a program reads, and a reader may validate its keys.
+  Microsoft.Testing.Platform accepted an unknown top-level key when measured, but it fails validation on an unknown command-line
+  option. A comment is not content.
 - **Three states for JSON, as the write-once files have**: "outdated" and "modified" then look the same, so `verify` cannot say
   whether a difference is safe to overwrite.
 - **Replaying local edits as a diff, as Copier and Cruft do**: it needs the old rendering of every template and a clean working
@@ -112,9 +118,10 @@ file does not leave an entry behind.
 
 ## Cost
 
-- A second mechanism exists beside the marker, with its own file, schema and stale-entry check. It must use the marker's
-  normalisation of line endings and needs a rule for a byte order mark.
-- The record conflicts when two branches apply the baseline to a JSON file. Applying again on the merged branch resolves it.
+- The baseline keeps a list of JSON files whose reader accepts comments, and each entry rests on a test, because a new version of
+  a reader can change that. An editor or a strict JSON tool that opens `testconfig.json` reports the comment as an error.
+- If the record for strict JSON is built later, a second mechanism exists beside the marker, with its own file, schema and
+  stale-entry check, and it conflicts when two branches apply the baseline to such a file.
 - A consumer has one more file per managed MSBuild file that it extends, and a reader of the managed file has to follow the import
   to see every setting. `repo verify-target-frameworks` follows only imports of the file above and skips conditional ones, so it
   does not read a property from the sibling file until its evaluator follows that import.
@@ -125,15 +132,15 @@ file does not leave an entry behind.
 1. The comment form by extension, with the declaration-aware placement for XML. Files that carry today's marker need no change.
 2. The import of the sibling file in the templates of managed MSBuild files, and the same import in the evaluator of
    `verify-target-frameworks`.
-3. The record for strict JSON: schema, the write in the apply batch, the four states in `verify`, and the report of stale entries.
+3. The `//` marker for `testconfig.json`, with a test that runs a test application on a marked file.
 4. The test-props profile: `tests/Directory.Build.props` after step 2, `tests/testconfig.json` after step 3.
-5. `repo new` uses the same engine and gets both mechanisms with it.
+5. `repo new` uses the same engine and gets the marker forms with it.
+6. The record for strict JSON, when a file needs it.
 
 ## Not established
 
-- Whether the parser of Microsoft.Testing.Platform tolerates comments or unknown top-level keys in `testconfig.json`. Step 3 does
-  not depend on it. A test that feeds such a file to a test application would settle it, and a tolerant parser would allow a marker
-  in that one file later.
+- Whether every extension that reads `testconfig.json` uses the platform's parser. The measured application had the coverage
+  extension's section in its file and no section of the test framework.
 - Whether Visual Studio, `dotnet format` or another tool moves or removes a comment before the root element of a `.props` file. The
   first step needs a test that formats a managed file and verifies it afterwards.
 - Whether readers of `global.json` other than the .NET host accept comments.
