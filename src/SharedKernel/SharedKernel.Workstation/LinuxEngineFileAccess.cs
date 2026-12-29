@@ -13,7 +13,7 @@ internal sealed class LinuxEngineFileAccess : EngineFileAccess
     public override bool CheckAncestor(string path, bool isEnclosed)
     {
         var status = UnixFileStatus.ReadPath(path);
-        if (status.Type != UnixFileType.Directory || !status.IsOwnedByCurrentUser || (!isEnclosed && (status.Mode & HomeFileModes.WritableByOthers) != 0))
+        if (status.Type != UnixFileType.Directory || !status.IsOwnedByCurrentUser || (!isEnclosed && (status.SharedMode & HomeFileModes.WritableByOthers) != 0))
         {
             throw new InvalidOperationException($"{path} must be a directory of the account that no other account can change.");
         }

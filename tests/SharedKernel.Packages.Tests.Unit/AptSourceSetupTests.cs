@@ -187,7 +187,7 @@ public sealed class AptSourceSetupTests
     {
         // Arrange
         using var scenario = WithVendorSource();
-        scenario.Host.OnFirstCommand = () => File.SetUnixFileMode(scenario.KeyFile, UnixFileMode.UserRead | UnixFileMode.GroupWrite);
+        scenario.Host.OnFirstCommand = () => File.SetUnixFileMode(scenario.KeyFile, UnixFileMode.UserRead | UnixFileMode.OtherWrite);
 
         // Act
         var report = await scenario.Apply();

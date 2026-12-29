@@ -216,9 +216,8 @@ public sealed class SigningKeyProvisionerTests
     }
 
     [UnixTheory]
-    [InlineData(UnixFileMode.GroupWrite, false)]
     [InlineData(UnixFileMode.OtherWrite, false)]
-    [InlineData(UnixFileMode.GroupWrite, true)]
+    [InlineData(UnixFileMode.OtherWrite, true)]
     public async Task A_directory_that_others_can_write_holds_no_key(UnixFileMode extra, bool keyExists)
     {
         // Arrange

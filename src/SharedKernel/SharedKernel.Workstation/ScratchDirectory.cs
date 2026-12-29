@@ -94,7 +94,7 @@ internal sealed class ScratchDirectory(string parent, string variable = "TMPDIR"
     [UnsupportedOSPlatform("windows")]
     private void Create(string path)
     {
-        if (!Check(Parent, static status => IsSafeParent(status.Type, status.Mode, status.Owner, status.IsOwnedByCurrentUser)))
+        if (!Check(Parent, static status => IsSafeParent(status.Type, status.SharedMode, status.Owner, status.IsOwnedByCurrentUser)))
         {
             throw new InvalidOperationException(
                 $"{Parent} cannot hold private files. It must be a directory and no link, and either yours and not writable by others, or yours or that of root with the sticky bit. Set {Variable} to a directory of yours.");

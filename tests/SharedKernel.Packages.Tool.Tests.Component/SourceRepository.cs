@@ -52,8 +52,8 @@ internal sealed class SourceRepository : IDisposable
     /// <summary>Returns the absolute path of a name in the repository.</summary>
     public string PathOf(string path) => Path.Combine(_directory.Path, path);
 
-    /// <summary>Lets the group change a file or a directory.</summary>
-    public void AllowGroup(string place) => File.SetUnixFileMode(PathOf(place), File.GetUnixFileMode(PathOf(place)) | UnixFileMode.GroupWrite);
+    /// <summary>Lets others change a file or a directory.</summary>
+    public void AllowOthers(string place) => File.SetUnixFileMode(PathOf(place), File.GetUnixFileMode(PathOf(place)) | UnixFileMode.OtherWrite);
 
     /// <summary>Runs a command line, whose words are separated by spaces.</summary>
     public async Task<(int ExitCode, string Output, string Error)> Run(string? command) => await PackagesToolHarness.RunOn(

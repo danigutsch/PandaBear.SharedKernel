@@ -154,8 +154,7 @@ code 2 and before any program starts, unless all of this is true:
 `plan`, `apply`, and a `review` that prints a plan have the same rule for every `keyFile` and for a Nix archive in `archiveDirectory`, with the
 directories that lead to them. A missing key file is an error of its phase, and a missing archive is downloaded.
 
-A checkout made with a umask of 002 is refused: run `chmod g-w` on the named file or directory, and use a umask of 022 when you update that
-checkout. In a user namespace where `/` belongs to `nobody`, every checkout is refused.
+A checkout made with a umask of 002 is accepted when its group holds only your account, as on Ubuntu, and no access list gives another account a right. A group with other members is refused. In a user namespace where `/` belongs to `nobody`, every checkout is refused.
 
 Two more checkouts are refused because of where they are:
 

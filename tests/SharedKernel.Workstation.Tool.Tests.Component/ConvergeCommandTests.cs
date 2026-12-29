@@ -133,7 +133,7 @@ public sealed class ConvergeCommandTests
         // Arrange
         using ConvergeScenario host = new(HomeFiles, Ufw);
         File.SetUnixFileMode(
-            Path.Join(host.Harness.Root, WorkstationConfiguration.RelativePath), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupWrite);
+            Path.Join(host.Harness.Root, WorkstationConfiguration.RelativePath), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
 
         // Act
         var run = await host.Harness.Run("converge", mode, Elevate);

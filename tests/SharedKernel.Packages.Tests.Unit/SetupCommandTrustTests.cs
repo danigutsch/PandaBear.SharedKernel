@@ -14,9 +14,8 @@ public sealed class SetupCommandTrustTests
     public static bool HasLinkedBin => PlatformProbes.IsUnprivilegedUnix && new DirectoryInfo("/bin").LinkTarget is not null;
 
     [UnixTheory]
-    [InlineData(".tool/bin/tool", UnixFileMode.GroupWrite)]
     [InlineData(".tool/bin/tool", UnixFileMode.OtherWrite)]
-    [InlineData(".tool/bin", UnixFileMode.GroupWrite)]
+    [InlineData(".tool/bin", UnixFileMode.OtherWrite)]
     [InlineData(".tool", UnixFileMode.OtherWrite)]
     public async Task A_check_that_others_can_change_is_not_started(string writable, UnixFileMode mode)
     {
@@ -62,7 +61,7 @@ public sealed class SetupCommandTrustTests
         File.Move(scenario.Tool, Path.Combine(shared, "real-tool"));
         File.CreateSymbolicLink(scenario.Tool, "../../shared/real-tool");
         var trusted = await scenario.Desktop.Plan();
-        File.SetUnixFileMode(shared, Account | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(shared, Account | UnixFileMode.OtherWrite);
 
         // Act
         var plan = await scenario.Desktop.Plan();
@@ -140,13 +139,13 @@ public sealed class SetupCommandTrustTests
     }
 
     [UnixFact]
-    public async Task The_group_may_not_write_to_a_prefix_that_homebrew_is_not_used_from()
+    public async Task Others_may_not_write_to_a_prefix_that_homebrew_is_not_used_from()
     {
         // Arrange
         using var scenario = SetupCommandScenario.WithMachine();
         scenario.ProvideMachineProgram();
         scenario.Desktop.Host.Owners[scenario.Prefix] = "502";
-        File.SetUnixFileMode(scenario.Prefix, Account | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(scenario.Prefix, Account | UnixFileMode.OtherWrite);
 
         // Act
         var plan = await scenario.Desktop.Plan();
@@ -157,13 +156,13 @@ public sealed class SetupCommandTrustTests
     }
 
     [UnixFact]
-    public async Task The_group_may_not_write_to_a_program_of_the_homebrew_prefix()
+    public async Task Others_may_not_write_to_a_program_of_the_homebrew_prefix()
     {
         // Arrange
         using var scenario = SetupCommandScenario.WithMachine();
         scenario.ProvideMachineProgram();
         scenario.Desktop.Host.Formulae.Add("vm");
-        File.SetUnixFileMode(scenario.Machine, Account | UnixFileMode.GroupWrite);
+        File.SetUnixFileMode(scenario.Machine, Account | UnixFileMode.OtherWrite);
 
         // Act
         var plan = await scenario.Desktop.Plan();

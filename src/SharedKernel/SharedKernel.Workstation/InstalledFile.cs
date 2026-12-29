@@ -14,6 +14,9 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <summary>The largest file that is read, in bytes.</summary>
     public const int MaxBytes = 16 * 1024 * 1024;
 
+    /// <summary>Gets the permissions as they concern other accounts, or <see langword="null"/> when the file was not read as a file of the account on Unix.</summary>
+    public UnixFileMode? SharedMode { get; private init; }
+
     /// <summary>Gets the path of a second name that an interrupted run left, or <see langword="null"/>.</summary>
     public string? Leftover { get; private init; }
 
@@ -47,7 +50,7 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         var leftover = status is { IsOwnedByCurrentUser: true, LinkCount: 2 } ? LeftoverName.Find(path, status) : null;
         Require(status.IsOwnedByCurrentUser, hasOtherNames: status.LinkCount != 1 && leftover is null);
         var file = await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
-        return file with { Mode = status.Mode, Inode = status.Inode, Leftover = leftover };
+        return file with { Mode = status.Mode, SharedMode = status.SharedMode, Inode = status.Inode, Leftover = leftover };
     }
 
     /// <summary>
