@@ -409,6 +409,7 @@ flowchart TB
     selection[selection]
     validate[validate]
     source_build[source-build]
+    backup_worker[backup-worker]
     candidate[candidate]
     candidate_tools[candidate-tools]
     linux_package_consumption[linux-package-consumption]
@@ -422,7 +423,9 @@ flowchart TB
     trigger --> selection
     selection --> validate
     selection --> source_build
+    selection --> backup_worker
     selection --> candidate
+    backup_worker --> candidate
     selection --> candidate_tools
     candidate --> linux_package_consumption
     candidate --> windows_package_consumption

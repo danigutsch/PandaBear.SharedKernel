@@ -33,6 +33,11 @@
         <Compile Include="..\SharedKernel.Workstation.Tool\ProtectedInput.cs" Link="ProtectedInput.cs" />
     </ItemGroup>
 
+    <!-- The build of a candidate names the directory of the native worker, which only Windows can create. -->
+    <ItemGroup Condition="'$(BackupWorkerDirectory)' != ''">
+        <None Include="$(BackupWorkerDirectory)/SharedKernel.Backups.Worker.exe" Link="worker/SharedKernel.Backups.Worker.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <ItemGroup>
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>

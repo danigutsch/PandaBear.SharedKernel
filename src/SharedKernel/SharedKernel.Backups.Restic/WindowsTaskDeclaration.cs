@@ -7,7 +7,6 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="Name">The name of the task in the root folder of Task Scheduler.</param>
 /// <param name="Source">The text in the source field of the task, which marks a task that this declaration may change.</param>
 /// <param name="Directory">The directory for the worker, restic, and the settings of the job, on a fixed local drive, to which only administrators can write.</param>
-/// <param name="WorkerSha256">The SHA-256 of the approved worker.</param>
 /// <param name="ResticSha256">The SHA-256 of the approved restic.</param>
 /// <param name="Repository">The HTTPS address of the repository.</param>
 /// <param name="Account">The account on the REST server.</param>
@@ -21,7 +20,6 @@ public sealed record WindowsTaskDeclaration(
     string Name,
     string Source,
     string Directory,
-    string WorkerSha256,
     string ResticSha256,
     string Repository,
     string Account,
@@ -32,6 +30,9 @@ public sealed record WindowsTaskDeclaration(
     int RandomDelayMinutes = 60,
     WindowsVaultDeclaration? Vault = null)
 {
+    /// <summary>Gets the SHA-256 of the approved worker, or <see langword="null"/> for the worker that comes with the tool.</summary>
+    public string? WorkerSha256 { get; init; }
+
     /// <summary>Gets whether restic leaves out files that are only online, such as those of OneDrive Files On-Demand.</summary>
     public bool ExcludeCloudFiles { get; init; }
 
@@ -59,7 +60,7 @@ public sealed record WindowsTaskDeclaration(
         _ when !BackupRules.IsText(Name, 200) || !WindowsPath.IsName(Name) || Name.Contains('\\', StringComparison.Ordinal) => "name must be the name of a task without a folder.",
         _ when !BackupRules.IsText(Source, 200) => "source must be one line of text.",
         _ when !WindowsPath.IsAbsolute(Directory) => "directory must be an absolute Windows path.",
-        _ when !BackupRules.IsSha256(WorkerSha256) => "workerSha256 must be 64 hexadecimal digits.",
+        _ when WorkerSha256 is not null && !BackupRules.IsSha256(WorkerSha256) => "workerSha256 must be 64 hexadecimal digits.",
         _ when !BackupRules.IsSha256(ResticSha256) => "resticSha256 must be 64 hexadecimal digits.",
         _ when !IsTime(StartTime) => "startTime must be a time such as 12:00.",
         { RandomDelayMinutes: < 0 or > 1440 } => "randomDelayMinutes must be from 0 to 1440.",

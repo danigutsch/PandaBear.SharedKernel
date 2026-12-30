@@ -40,10 +40,18 @@ internal sealed class BackupsHost
         RunCredentials = RunWindowsCredentials,
     };
 
+    /// <summary>Returns the backup worker that comes with this tool, or <see langword="null"/> when the build has none.</summary>
+    /// <param name="directory">The directory of the tool.</param>
+    public static string? FindWorker(string directory)
+    {
+        var worker = Path.Join(directory, "worker", "SharedKernel.Backups.Worker.exe");
+        return File.Exists(worker) ? worker : null;
+    }
+
     private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(TaskRequest request, CancellationToken cancellationToken) =>
         OperatingSystem.IsWindows()
             ? await WindowsBackupTask.Run(
-                request.Declaration, request.Worker, request.Restic, request.IsApply, new BoundedProcessRunner(), TimeProvider.System, cancellationToken).ConfigureAwait(false)
+                request.Declaration, new WindowsTaskFiles(request.Worker, FindWorker(AppContext.BaseDirectory), request.Restic), request.IsApply, new BoundedProcessRunner(), TimeProvider.System, cancellationToken).ConfigureAwait(false)
             : throw new InvalidOperationException("This command needs Windows.");
 
     private static async Task<IReadOnlyList<BackupFinding>> RunWindowsCredentials(WindowsTaskDeclaration declaration, bool apply, CancellationToken cancellationToken) =>
