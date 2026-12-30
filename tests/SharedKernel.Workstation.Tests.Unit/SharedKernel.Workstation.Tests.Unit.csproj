@@ -30,4 +30,8 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Workstation\SharedKernel.Workstation.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Backups.Restic.Tests.Unit\FakeTaskStore.cs" Link="Backups\FakeTaskStore.cs" />
+    </ItemGroup>
+
 </Project>

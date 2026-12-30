@@ -26,6 +26,7 @@ public sealed class WorkstationConfigurationTests
               "dynamicPorts": { "start": 49152, "count": 16384 },
               "tailscale": { "unattended": true },
               "fonts": { "files": ["fonts/Example.ttf"] },
+              "wslBoot": { "task": "example-boot" },
               "ufw": { "rules": [{ "port": "8443/tcp", "action": "allow", "aliases": ["ExampleWeb"] }] },
               "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] },
               "lanRoute": { "prefixFile": ".config/example/lan", "overlayTable": 77, "overlayDevice": "overlay0", "priority": 5000 },
@@ -99,6 +100,7 @@ public sealed class WorkstationConfigurationTests
         configuration.LoopbackOrder!.PreferIpv4.ShouldBeTrue();
         configuration.DynamicPorts!.Count.ShouldBe(16384);
         configuration.Tailscale!.Unattended.ShouldBeTrue();
+        configuration.WslBoot!.Task.ShouldBe("example-boot");
         configuration.Fonts!.Files.ShouldBe(["fonts/Example.ttf"]);
         configuration.Ufw!.Rules.ShouldHaveSingleItem().Aliases.ShouldBe(["ExampleWeb"]);
         configuration.LibvirtNetworks!.Stopped.ShouldBe(["example-net"]);
@@ -302,6 +304,8 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "dynamicPorts": { "start": 49152 } }""", "is not valid at $.dynamicPorts")]
     [InlineData("""{ "version": 1, "tailscale": { "unattended": false } }""", "$.tailscale.unattended must be true")]
     [InlineData("""{ "version": 1, "tailscale": {} }""", "is not valid at $.tailscale")]
+    [InlineData("""{ "version": 1, "wslBoot": { "task": "" } }""", "$.wslBoot.task must have")]
+    [InlineData("""{ "version": 1, "wslBoot": { "task": "a\\b" } }""", "$.wslBoot.task must have")]
     [InlineData("""{ "version": 1, "fonts": { "files": [] } }""", "$.fonts.files must name at least one font")]
     [InlineData("""{ "version": 1, "fonts": { "files": ["../Example.ttf"] } }""", "$.fonts.files[0] must be the path")]
     [InlineData("""{ "version": 1, "fonts": { "files": ["fonts/Example.exe"] } }""", "$.fonts.files[0] must be the path")]

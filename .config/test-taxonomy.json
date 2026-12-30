@@ -1474,7 +1474,7 @@
       "path": "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
       "register": "tests/README.md",
       "seams": [
-        {"sut":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","type":"Unit","dependency":"in-process","capabilities":["WorkstationConfiguration","UserUnits","AcPower","HyperVFirewall","LoopbackOrder","DynamicPorts","Tailscale","Fonts","Ufw","LanRoute","LibvirtNetworks","PodmanPrune","GitHubCliBridge","Engine","Wsl","SystemFiles","GitHome","PrivateFiles","PowerShellProfile","TerminalSettings","Dconf","Account","SystemdDropIns","MarkerFiles","CpuPackages","Converge","GuestVm"],"lane":"library"}
+        {"sut":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","type":"Unit","dependency":"in-process","capabilities":["WorkstationConfiguration","UserUnits","AcPower","HyperVFirewall","LoopbackOrder","DynamicPorts","Tailscale","Fonts","WslBoot","Ufw","LanRoute","LibvirtNetworks","PodmanPrune","GitHubCliBridge","Engine","Wsl","SystemFiles","GitHome","PrivateFiles","PowerShellProfile","TerminalSettings","Dconf","Account","SystemdDropIns","MarkerFiles","CpuPackages","Converge","GuestVm"],"lane":"library"}
       ]
     },
     {

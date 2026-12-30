@@ -29,6 +29,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `tailscale` | Windows with Tailscale 1.102.1 or later |
 | `tailscale sign-in` | Windows or Linux with Tailscale, and a person with a browser; `apply` needs `/usr/bin/sudo` on Linux, and no elevated terminal on Windows |
 | `fonts` | Windows |
+| `wsl-boot` | Windows with WSL; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
@@ -94,6 +95,8 @@ dotnet workstation tailscale sign-in plan
 dotnet workstation tailscale sign-in apply --allow-elevation
 dotnet workstation fonts plan
 dotnet workstation fonts apply
+dotnet workstation wsl-boot plan --distribution Example
+dotnet workstation wsl-boot apply --distribution Example
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation lan-route plan
@@ -226,6 +229,7 @@ root declare, in this order:
 | 29 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
 | 30 | `tailscale` | `tailscale` | | Windows |
 | 31 | `fonts` | `fonts` | `externals-decoded` | Windows |
+| 32 | `wsl-boot` | `wslBoot` | | Windows, elevated |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file or the vault item of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -252,8 +256,8 @@ counts.
   because it has nothing to forget then; a `sudo` that cannot be examined counts as one that can elevate. A `sudo` only in `/run/wrappers/bin`,
   `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
   An apply can therefore ask for the password again when it reads `ufw` the second time.
-- `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
-- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, `loopback-order`, and `dynamic-ports`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
+- `--distribution` names the WSL distribution of `hyperVFirewall` and `wslBoot`. Without it these sections are blocked on Windows.
+- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, `loopback-order`, `dynamic-ports`, and `wsl-boot`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
   refuse one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
@@ -407,6 +411,9 @@ error. Every section is optional, and a command fails when its section is missin
   },
   "fonts": {
     "files": ["AppData/Local/Microsoft/Windows/Fonts/Example.ttf"]
+  },
+  "wslBoot": {
+    "task": "example-boot"
   },
   "ufw": {
     "rules": [
@@ -619,6 +626,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `dynamicPorts` | `start` is the first port, from 1025, and `count` the number of ports, from 255. The last port is at most 65535. See [below](#the-dynamic-tcp-ports-of-windows). |
 | `tailscale.unattended` | `true` keeps Tailscale connected while nobody is signed in. No other value is valid: leave the section out to keep the mode. See [below](#tailscale-without-a-signed-in-user). |
 | `fonts.files` | The `.ttf` files that Windows offers to the programs of your account, relative to the home directory. Each file name is used once. See [below](#fonts-of-the-account-on-windows). |
+| `wslBoot.task` | The name of the scheduled task. See [below](#a-wsl-distribution-that-starts-with-windows). |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
@@ -1638,6 +1646,16 @@ Windows offers a font below your home directory to programs only when it is regi
 `HKEY_CURRENT_USER\Software\Microsoft\Windows NT\CurrentVersion\Fonts` under the name of the file, and tells the running programs. It needs no elevated terminal.
 It downloads nothing: declare the file in `.config/sharedkernel-externals.json`, for example, which `converge` installs before. A plan does not check that the file
 exists. An entry of a font that is no longer declared stays, so remove it by hand.
+
+## A WSL distribution that starts with Windows
+
+Windows starts a WSL distribution only when a program of its account needs it, so its services do not run after a restart until you sign in. `wsl-boot` registers a
+scheduled task that starts the distribution of `--distribution` together with Windows. The task runs as your account without administrator rights and stores no
+password. Only administrators can change it. It starts `/bin/true` in the distribution and ends: the distribution keeps running only while systemd or another
+service holds it. The task repeats every minute for the first five minutes, because WSL can fail right after Windows starts.
+
+A task of the same name that starts the distribution with other settings is replaced, and the plan names each difference. A task that starts another program is
+refused. A changed name leaves the task of the earlier name, so remove that one by hand.
 
 ## System files
 

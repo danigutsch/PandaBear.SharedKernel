@@ -70,6 +70,11 @@ public sealed class WorkstationHost
         ? static address => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose()
         : null;
 
+    /// <summary>Gets what opens a task of Task Scheduler for the account.</summary>
+    internal Func<string, AccountTask> OpenTask { get; init; } = static name => OperatingSystem.IsWindows()
+        ? AccountTask.OfCurrent(name, new BoundedProcessRunner(TimeSpan.FromSeconds(30)))
+        : throw new InvalidOperationException("A scheduled task needs Windows.");
+
     /// <summary>Gets what opens the fonts of the account.</summary>
     internal Func<IFontStore> OpenFonts { get; init; } = static () => OperatingSystem.IsWindows()
         ? new WindowsFontStore()

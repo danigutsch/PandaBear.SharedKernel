@@ -18,6 +18,7 @@ internal static class HostCommands
         DynamicPortsCommand.Create(workingDirectory, host),
         TailscaleCommand.Create(workingDirectory, host),
         FontsCommand.Create(workingDirectory, host),
+        WslBootCommand.Create(workingDirectory, host),
         Dconf(workingDirectory, host),
         SudoStepCommand.Create(
             new Command("account", "Set the login shell of your account and add it to groups as root."),

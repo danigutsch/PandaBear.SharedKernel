@@ -41,7 +41,7 @@ public sealed class WorkstationConverge
     /// <summary>Gets whether the sections that change the system may use <c>sudo</c>. On Windows only an elevated process can make the changes that need it.</summary>
     public bool AllowElevation { get; init; }
 
-    /// <summary>Gets the WSL distribution that <c>hyperVFirewall</c> is for. Without it that section is blocked.</summary>
+    /// <summary>Gets the WSL distribution that <c>hyperVFirewall</c> and <c>wslBoot</c> are for. Without it these sections are blocked.</summary>
     public string? Distribution { get; init; }
 
     /// <summary>
@@ -200,11 +200,12 @@ public sealed class WorkstationConverge
             // WHY: home-files can link the Compose plugin that this step checks, and the packages can install the Docker CLI.
             (configuration.Engine?.Local is not null, OfAccount("engine-local", steps.EngineLocal, LinuxOrMacOS, ["home-files", .. programs])),
             (configuration.AcPower is not null, OfWindows("power", steps.AcPower)),
-            (configuration.HyperVFirewall is not null, OfWindows("hyperv-firewall", () => HyperVFirewall(steps))),
+            (configuration.HyperVFirewall is not null, OfWindows("hyperv-firewall", () => steps.HyperVFirewall(RequireDistribution()))),
             (configuration.LoopbackOrder is not null, OfWindows("loopback-order", steps.LoopbackOrder)),
             (configuration.DynamicPorts is not null, OfWindows("dynamic-ports", steps.DynamicPorts)),
             (configuration.Tailscale is not null, OfWindows("tailscale", steps.Tailscale)),
             (configuration.Fonts is not null, OfAccount("fonts", steps.Fonts, Windows, programs)),
+            (configuration.WslBoot is not null, OfWindows("wsl-boot", () => steps.WslBoot(RequireDistribution()))),
         ];
         return sections.Where(static entry => entry.IsDeclared).Select(static entry => entry.Section);
 
@@ -235,9 +236,7 @@ public sealed class WorkstationConverge
         };
     }
 
-    private IConvergenceStep HyperVFirewall(WorkstationSteps steps) => Distribution is { } distribution
-        ? steps.HyperVFirewall(distribution)
-        : throw new InvalidOperationException("The rules are for one WSL distribution. Name it with --distribution.");
+    private string RequireDistribution() => Distribution ?? throw new InvalidOperationException("This section is for one WSL distribution. Name it with --distribution.");
 
     /// <summary>Returns which sections are declared together with their document and can be read.</summary>
     private (bool PrivateFiles, bool SshClient, bool AuthorizedKeys, bool GitCredentials) Documented(WorkstationConfiguration configuration) => (
