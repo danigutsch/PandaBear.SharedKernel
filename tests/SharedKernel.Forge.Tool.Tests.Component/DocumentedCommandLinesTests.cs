@@ -23,7 +23,7 @@ public sealed class DocumentedCommandLinesTests
             .ToArray();
 
         // Assert
-        commandLines.ShouldHaveCount(8);
+        commandLines.ShouldHaveCount(9);
         failures.ShouldBeEmpty();
     }
 }
