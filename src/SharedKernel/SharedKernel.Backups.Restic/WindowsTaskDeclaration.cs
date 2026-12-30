@@ -10,8 +10,11 @@ namespace SharedKernel.Backups.Restic;
 /// <param name="ResticSha256">The SHA-256 of the approved restic.</param>
 /// <param name="Repository">The HTTPS address of the repository.</param>
 /// <param name="Account">The account on the REST server.</param>
-/// <param name="CredentialFile">The file with the restic variables, which only the account of the task may read.</param>
-/// <param name="Root">The directory to back up, on a fixed local drive.</param>
+/// <param name="CredentialFile">The file with the restic variables, which only the account of the task may read. It can start with <c>~</c> as <paramref name="Root"/> can.</param>
+/// <param name="Root">
+/// The directory to back up, on a fixed local drive. <c>~</c>, or <c>~/</c> or <c>~\</c> at the start, stands for the profile folder of the account that runs the
+/// command. <see cref="BackupsConfiguration.ResolveWindowsTask"/> replaces it.
+/// </param>
 /// <param name="Excludes">The patterns of what restic leaves out, without regard to case. The credential file is always left out.</param>
 /// <param name="StartTime">The local time of the backup, as <c>HH:mm</c>.</param>
 /// <param name="RandomDelayMinutes">The largest random delay in minutes.</param>
@@ -46,6 +49,17 @@ public sealed record WindowsTaskDeclaration(
     /// <summary>Gets the first problem of the section, or <see langword="null"/>.</summary>
     internal string? Problem => TaskProblem() ?? JobProblem();
 
+    /// <summary>Refuses a declaration whose <c>~</c> was not replaced, because the job runs without a guarantee about its environment.</summary>
+    /// <exception cref="InvalidOperationException">A path starts with <c>~</c>.</exception>
+    internal void RequireAbsolutePaths()
+    {
+        if (WindowsPath.IsHome(CredentialFile) || WindowsPath.IsHome(Root))
+        {
+            throw new InvalidOperationException(
+                $"The credential file and the root of the backup must be absolute paths. {nameof(BackupsConfiguration)}.{nameof(BackupsConfiguration.ResolveWindowsTask)} replaces ~.");
+        }
+    }
+
     /// <summary>Reports whether an address names a repository below an account.</summary>
     internal static bool IsRepository(string? address) =>
         BackupRules.Endpoint(address) is { } endpoint && endpoint.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).Length > 1;
@@ -71,8 +85,8 @@ public sealed record WindowsTaskDeclaration(
     {
         _ when !IsRepository(Repository) => "repository must be an HTTPS address with an account and a repository, without user information.",
         _ when !BackupRules.IsSegment(Account) => "account must have 1 to 128 letters, digits, or -_. characters.",
-        _ when !WindowsPath.IsAbsolute(CredentialFile) => "credentialFile must be an absolute Windows path.",
-        _ when !WindowsPath.IsAbsolute(Root) => "root must be an absolute Windows path.",
+        _ when !WindowsPath.IsAbsoluteOrHome(CredentialFile) => "credentialFile must be an absolute Windows path or start with ~.",
+        _ when !WindowsPath.IsAbsoluteOrHome(Root) => "root must be an absolute Windows path or start with ~.",
         _ when Excludes?.Any(static exclude => !BackupRules.IsText(exclude, 1024)) == true => "excludes must hold patterns of one line.",
         { KeptLogs: < 1 or > 1000 } => "keptLogs must be from 1 to 1000.",
         { Vault.Problem: { } vault } => "vault." + vault,

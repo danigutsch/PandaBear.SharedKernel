@@ -17,7 +17,7 @@ public sealed class BackupCatalogTests
     [InlineData("""{ "version": 1, "entries": [{ "name": "a", "platform": "bsd", "path": "~/a", "source": "backup" }] }""", "$.entries[0].platform must be linux, wsl, windows, macos, or android.")]
     [InlineData("""{ "version": 1, "entries": [{ "name": "a", "platform": "linux", "path": "a", "source": "backup" }] }""", "$.entries[0].path")]
     [InlineData("""{ "version": 1, "entries": [{ "name": "a", "platform": "linux", "path": "~/a*", "source": "backup" }] }""", "$.entries[0].path")]
-    [InlineData("""{ "version": 1, "entries": [{ "name": "a", "platform": "windows", "path": "~/a", "source": "backup" }] }""", "$.entries[0].path")]
+    [InlineData("""{ "version": 1, "entries": [{ "name": "a", "platform": "windows", "path": "~a", "source": "backup" }] }""", "$.entries[0].path")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "cloud" }] }""", "$.entries[0].source")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "recovery": "" }] }""", "$.entries[0].recovery")]
     [InlineData("""{ "version": 1, "entries": [{ ENTRY, "source": "backup", "declaration": "a" }] }""", "$.entries[0].declaration needs")]

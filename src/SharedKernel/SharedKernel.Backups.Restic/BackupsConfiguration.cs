@@ -33,11 +33,31 @@ public sealed class BackupsConfiguration
     /// <summary>Gets the fleet, or <see langword="null"/> when the file has none.</summary>
     public FleetDeclaration? Fleet => _document.Fleet;
 
-    /// <summary>Gets the scheduled backup of a Windows machine, or <see langword="null"/> when the file has none.</summary>
+    /// <summary>
+    /// Gets the scheduled backup of a Windows machine as the file has it, or <see langword="null"/> when the file has none. A path can start with
+    /// <c>~</c>; <see cref="ResolveWindowsTask"/> replaces it.
+    /// </summary>
     public WindowsTaskDeclaration? WindowsTask => _document.WindowsTask;
 
     /// <summary>Gets the report of a backup to check, or <see langword="null"/> when the file has none.</summary>
     public BackupReportDeclaration? Report => _document.Report;
+
+    /// <summary>Returns the scheduled backup of a Windows machine with the profile folder in place of <c>~</c>, so that every path is absolute.</summary>
+    /// <param name="home">The profile folder of the account that runs the backup, which is read only when a path starts with <c>~</c>.</param>
+    /// <returns>The declaration with absolute paths.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="home"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The file has no such section, or a path below the profile folder is not an absolute path on a drive letter.</exception>
+    public WindowsTaskDeclaration ResolveWindowsTask(string home)
+    {
+        ArgumentNullException.ThrowIfNull(home);
+        var task = WindowsTask ?? throw new InvalidOperationException($"{RelativePath} has no windowsTask section.");
+        return task with { CredentialFile = Resolve(task.CredentialFile, "credentialFile"), Root = Resolve(task.Root, "root") };
+
+        string Resolve(string path, string property) => WindowsPath.ResolveHome(path, home) is var resolved && WindowsPath.IsAbsolute(resolved)
+            ? resolved
+            : throw new InvalidOperationException(
+                $"{RelativePath}: $.windowsTask.{property} starts with ~, but the profile folder of this account does not make it an absolute Windows path of at most 240 characters.");
+    }
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>

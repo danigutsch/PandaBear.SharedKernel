@@ -9,6 +9,22 @@ namespace SharedKernel.Backups.Restic.Tests.Unit;
 public sealed class WindowsJobTests
 {
     [Fact]
+    public void The_settings_of_a_job_never_hold_a_path_below_an_unresolved_profile_folder()
+    {
+        // Arrange
+        var declaration = WindowsTaskScenario.Declare();
+        ApprovedFile restic = new(@"C:\Tools\Backup\restic.exe", new string('A', 64));
+        Func<object> root = () => WindowsJobSettings.Create(declaration with { Root = "~" }, restic);
+        Func<object> credentialFile = () => WindowsJobSettings.Create(declaration with { CredentialFile = "~/restic.env" }, restic);
+
+        // Act
+        Exception[] refusals = [root.ShouldThrow<InvalidOperationException>(), credentialFile.ShouldThrow<InvalidOperationException>()];
+
+        // Assert
+        refusals.ShouldAllSatisfy(static refusal => refusal.Message.ShouldContain("must be absolute paths", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_backup_probes_the_repository_and_reads_the_directory_through_a_snapshot()
     {
         // Arrange

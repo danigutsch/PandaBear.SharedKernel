@@ -15,7 +15,7 @@ internal sealed class CatalogCheck(
 {
     private const int MaxCombinations = 64;
 
-    private readonly CatalogItem[] _items = Resolve([.. Items(catalog.Entries, isPrivate: false), .. Items(inventory?.Entries ?? [], isPrivate: true)], configuration.Sources);
+    private readonly CatalogItem[] _items = Resolve([.. Items(catalog.Entries, isPrivate: false), .. Items(inventory?.Entries ?? [], isPrivate: true)], configuration);
 
     /// <summary>Returns every problem.</summary>
     public IEnumerable<BackupFinding> Problems() =>
@@ -35,17 +35,22 @@ internal sealed class CatalogCheck(
 
     /// <summary>Returns the entries with their paths.</summary>
     /// <exception cref="InvalidOperationException">
-    /// A path starts with <c>~</c>, and not every source declares the same home directory, or a private path cannot be compared.
+    /// A path starts with <c>~</c>, and not every source declares the same home directory or the root of the Windows task is absolute, or a private path cannot be compared.
     /// </exception>
-    private static CatalogItem[] Resolve(IReadOnlyList<CatalogItem> items, IReadOnlyList<BackupSourceDeclaration> sources)
+    private static CatalogItem[] Resolve(IReadOnlyList<CatalogItem> items, BackupsConfiguration configuration)
     {
-        string?[] homes = [.. sources.Select(static source => source.Home).Distinct(StringComparer.Ordinal)];
+        string?[] homes = [.. configuration.Sources.Select(static source => source.Home).Distinct(StringComparer.Ordinal)];
         return [.. items.Select(item => item.Entry.Platform == BackupPlatform.Android ? item : item with { Path = PathOf(item) })];
 
         BackupPath PathOf(CatalogItem item)
         {
             // WHY: The ~ of a Mac is the home directory of another machine, so it is compared as it is written.
-            var path = item.JobPlatform == BackupPlatform.Linux && item.Entry.Path[0] == '~' ? BackupRules.ResolveHome(item.Entry.Path, Home(item)) : item.Entry.Path;
+            var path = item.Entry.Path[0] != '~' ? item.Entry.Path : item.JobPlatform switch
+            {
+                BackupPlatform.Linux => BackupRules.ResolveHome(item.Entry.Path, Home(item)),
+                BackupPlatform.Windows => WindowsPath.ResolveHome(item.Entry.Path, WindowsHome(item)),
+                _ => item.Entry.Path,
+            };
             try
             {
                 return new BackupPath(item.Entry.Platform, path);
@@ -55,6 +60,10 @@ internal sealed class CatalogCheck(
                 throw new InvalidOperationException($"{item.Location}.path has characters that cannot be compared as restic does.");
             }
         }
+
+        // WHY: With an absolute root, an exclude can name the profile folder, and nothing would show that it leaves out the entry.
+        string WindowsHome(CatalogItem item) => configuration.WindowsTask is { } task && WindowsPath.IsHome(task.Root) ? WindowsPath.AnyHome : throw new InvalidOperationException(
+            $"{item.Location}.path starts with ~, so {BackupsConfiguration.RelativePath} needs a windowsTask.root that starts with ~ too.");
 
         // WHY: An entry does not say which source it is for, so a source without a home directory makes ~ ambiguous too.
         string Home(CatalogItem item) => homes is [{ } home] ? home : throw new InvalidOperationException(
