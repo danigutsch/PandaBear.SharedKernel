@@ -8,9 +8,12 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | --- | --- |
 | `UserUnitsStep` | systemd user units that are enabled and active, and units that are loaded from their current files |
 | `AcPowerStep` | the standby and hibernate timeouts of the active Windows power scheme on mains power |
-| `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
+| `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and, with an address command, to confirmed addresses of the host |
 | `LoopbackOrderStep` | a prefix policy that makes Windows prefer 127.0.0.1 to ::1 for `localhost` |
 | `WorkstationSteps.DynamicPorts` | the TCP ports that Windows gives to outgoing connections |
+| `WorkstationSteps.WslBoot` | the scheduled task that starts a WSL distribution with Windows, before anyone signs in |
+| `WorkstationSteps.Fonts` | the fonts below the home directory that Windows offers to the programs of the account |
+| `WorkstationSteps.TailscaleSignIn` | the sign-in of a Windows or Linux host to its tailnet, which a person completes in a browser |
 | `WorkstationSteps.Tailscale` | the mode of Tailscale on Windows that keeps it connected while nobody is signed in |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LanRouteStep` | a routing rule that keeps the local network on the link while an overlay network has a route for the same prefix |
@@ -94,6 +97,18 @@ await delivery.Deliver(token, cancellationToken);
 ```
 
 The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#guest-vm) describes the section, what each step protects, and how to remove a guest.
+
+## Another machine
+
+`RemoteSteps.Create` reads the committed files of a profile with a `remote` section and returns the steps that send them to the machine through SSH, install
+its SDK and pinned tools, and compare its settings. Print `Notes` with escaped control characters, because the machine wrote them.
+
+```csharp
+var remote = await RemoteSteps.Create(configuration, root, WorkstationHost.Current(), cancellationToken);
+var report = await new ConvergenceRun(remote.Steps).Run(apply: true, cancellationToken: cancellationToken);
+```
+
+The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#another-machine) describes the section and what the machine needs.
 
 ## Home directory
 
@@ -217,7 +232,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `LoopbackOrderStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the steps of `WorkstationSteps.EnginePipe`, `DynamicPorts`, and `Tailscale` on Windows, `SshClientStep` and the step of `WorkstationSteps.EngineLocal` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `LoopbackOrderStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the steps of `WorkstationSteps.EnginePipe`, `DynamicPorts`, `Tailscale`, `Fonts`, and `WslBoot` on Windows, `SshClientStep` and the step of `WorkstationSteps.EngineLocal` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

@@ -20,7 +20,7 @@ internal static class TaskCommand
     private static Command Create(string name, string description, bool isApply, string workingDirectory, BackupsHost host)
     {
         RootOption root = new(workingDirectory);
-        Option<string?> worker = new("--worker") { Description = "The approved worker to install. Needed until the declared version is installed." };
+        Option<string?> worker = new("--worker") { Description = "The approved worker to install. Needed with workerSha256 until that version is installed, and refused without it." };
         Option<string?> restic = new("--restic") { Description = "The approved restic to install. Needed until the declared version is installed." };
         Command command = new(name, description) { root, worker, restic };
         command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
@@ -28,7 +28,7 @@ internal static class TaskCommand
             async output =>
             {
                 var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
-                var declaration = configuration.WindowsTask ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no windowsTask section.");
+                var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
                 TaskRequest request = new(
                     declaration, Resolve(workingDirectory, parseResult.GetValue(worker)), Resolve(workingDirectory, parseResult.GetValue(restic)), isApply);
                 return await BackupsCommandLine.Report(output, await host.RunTask(request, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);

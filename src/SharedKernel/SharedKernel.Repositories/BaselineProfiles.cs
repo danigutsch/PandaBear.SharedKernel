@@ -227,6 +227,7 @@ internal static class BaselineProfiles
         ["commit-msg-conventional"] = HookCommitMessage,
         ["sdk-bootstrap"] = SdkBootstrapProfiles.Shell,
         ["sdk-bootstrap-powershell"] = SdkBootstrapProfiles.PowerShell,
+        ["tool-bootstrap"] = ToolBootstrapProfile.Shell,
     };
 
     /// <summary>Gets the profile IDs.</summary>

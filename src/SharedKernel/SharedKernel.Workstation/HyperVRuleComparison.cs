@@ -1,4 +1,8 @@
+using System.Buffers.Binary;
+using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
+using System.Numerics;
 
 namespace SharedKernel.Workstation;
 
@@ -18,24 +22,27 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
     /// <summary>The profiles of every rule.</summary>
     public const string Profiles = "Any";
 
+    /// <summary>The scope of a rule that holds for every address.</summary>
+    public const string AnyAddress = "Any";
+
     /// <summary>The priority of an allow rule.</summary>
     public const int Priority = 2;
 
-    /// <summary>Returns the declared rules that must be created or given other addresses.</summary>
+    /// <summary>Returns the declared rules that must be created or given other addresses, each with the stored rule, if there is one.</summary>
     /// <param name="persistent">The rules of the persistent store.</param>
     /// <param name="active">The rules of the active store.</param>
     /// <param name="addresses">The addresses of the host.</param>
     /// <exception cref="InvalidOperationException">An existing rule is not the declared one, so it is not changed.</exception>
-    public List<(HyperVFirewallRule Rule, bool Create)> Pending(StoredHyperVRule[] persistent, StoredHyperVRule[] active, string[] addresses)
+    public List<(HyperVFirewallRule Rule, StoredHyperVRule? Current)> Pending(StoredHyperVRule[] persistent, StoredHyperVRule[] active, string[] addresses)
     {
-        List<(HyperVFirewallRule, bool)> pending = [];
+        List<(HyperVFirewallRule, StoredHyperVRule?)> pending = [];
         foreach (var rule in declaration.Rules)
         {
             var saved = Find(persistent, rule.Name);
             var effective = Find(active, rule.Name);
             if (saved is null && effective is null)
             {
-                pending.Add((rule, true));
+                pending.Add((rule, null));
                 continue;
             }
 
@@ -47,7 +54,7 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
 
             if (NeedsScope(rule, saved, addresses))
             {
-                pending.Add((rule, false));
+                pending.Add((rule, saved));
             }
         }
 
@@ -82,17 +89,14 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
 
     private bool NeedsScope(HyperVFirewallRule rule, StoredHyperVRule stored, string[] addresses)
     {
-        if (rule.AcceptedDisplayNames.Contains(stored.DisplayName, StringComparer.Ordinal) && IsAny(stored.LocalAddresses) && IsAny(stored.RemoteAddresses))
+        // WHY: The declared display name marks a rule of this step, whose scope can come from an earlier declaration.
+        if (stored.DisplayName == rule.DisplayName)
         {
-            return true;
+            return !IsSameScope(stored.LocalAddresses, addresses) || !IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses);
         }
 
-        var isOwnScope = stored.DisplayName == rule.DisplayName
-            && IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses)
-            && stored.LocalAddresses.Length > 0
-            && stored.LocalAddresses.All(value => IPAddress.TryParse(Canonical(value), out var address) && declaration.Contains(address));
-        return isOwnScope
-            ? !IsSameScope(stored.LocalAddresses, addresses)
+        return IsAny(stored.LocalAddresses) && IsAny(stored.RemoteAddresses)
+            ? true
             : throw new InvalidOperationException($"The Hyper-V firewall rule {rule.Name} has an address scope of its own. Resolve it before an apply.");
     }
 
@@ -104,13 +108,13 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
             : throw new InvalidOperationException($"More than one Hyper-V firewall rule is named {name}.");
     }
 
-    private static bool IsAny(string[] values) => values is [] or ["Any" or "*"];
+    private static bool IsAny(string[] values) => values is [] or [AnyAddress or "*"];
 
     private static bool IsSameScope(string[] stored, IReadOnlyCollection<string> other) =>
         (IsAny(stored) && IsAny([.. other]))
         || stored.Select(Canonical).ToHashSet(StringComparer.Ordinal).SetEquals(other.Select(Canonical));
 
-    /// <summary>Writes an address and the range that holds only it in the same way.</summary>
+    /// <summary>Writes an address and the range that holds only it in the same way, and a range with a mask as one with a prefix.</summary>
     private static string Canonical(string value)
     {
         if (IPAddress.TryParse(value, out var address))
@@ -118,11 +122,29 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
             return address.ToString();
         }
 
-        if (!IPNetwork.TryParse(value, out var network))
+        if (!IPNetwork.TryParse(WithPrefix(value), out var network))
         {
             return value;
         }
 
         return network.PrefixLength == network.BaseAddress.GetAddressBytes().Length * 8 ? network.BaseAddress.ToString() : network.ToString();
+    }
+
+    /// <summary>Replaces a contiguous IPv4 mask with its prefix length, because Windows returns the range 198.51.100.0/24 as 198.51.100.0/255.255.255.0.</summary>
+    private static string WithPrefix(string value)
+    {
+        var separator = value.IndexOf('/', StringComparison.Ordinal);
+        if (separator < 0
+            || !IPAddress.TryParse(value[(separator + 1)..], out var mask)
+            || mask.AddressFamily != AddressFamily.InterNetwork
+            || mask.ToString() != value[(separator + 1)..])
+        {
+            return value;
+        }
+
+        var hostBits = ~BinaryPrimitives.ReadUInt32BigEndian(mask.GetAddressBytes());
+        return (hostBits & (hostBits + 1)) == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{value[..separator]}/{BitOperations.LeadingZeroCount(hostBits)}")
+            : value;
     }
 }

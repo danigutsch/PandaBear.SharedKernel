@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Versioning;
 
 /// <summary>What <see cref="CandidateValidator.Create"/> and <see cref="CandidateValidator.Validate"/> pack and validate.</summary>
@@ -18,4 +20,20 @@ public sealed record CandidateOptions(string RepoRoot, string? Version = null, s
 
     /// <summary>Gets whether creation requires packed symbol archives and records their hashes in <c>symbols.sha256</c>.</summary>
     public bool RecordSymbols { get; init; }
+
+    /// <summary>
+    /// Gets the repository, as <c>owner/name</c>, whose release will hold the candidate. The manifest names it as <c>libraryRepository</c>;
+    /// <see langword="null"/> leaves that member out.
+    /// </summary>
+    public string? Repository { get; init; }
+
+    /// <summary>Refuses a repository that is not <c>owner/name</c>.</summary>
+    /// <exception cref="ArgumentException"><see cref="Repository"/> is not <c>owner/name</c>.</exception>
+    internal void RequireRepositoryName()
+    {
+        if (Repository is not null)
+        {
+            _ = RepositoryName.Parse(Repository, nameof(Repository));
+        }
+    }
 }

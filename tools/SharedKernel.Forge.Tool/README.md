@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-`dotnet forge` lands the pull requests of a Forgejo repository. Forgejo has no merge queue and no stack of pull requests,
+`dotnet forge` lands the pull requests of a Forgejo repository and creates the accounts of coding agents. Forgejo has no merge queue and no stack of pull requests,
 so every pull request that is behind its base costs a rebase and a round of checks of its own. The tool gives both:
 
 - `forge train` lands the open pull requests one after another and tests several behind branches with one round of checks.
@@ -28,12 +28,15 @@ dotnet forge stack view 44
 dotnet forge stack submit feat/parser feat/printer --force
 dotnet forge stack restack 44 --force
 dotnet forge stack land 44 --force
+dotnet forge account create someone-agents --type agent --email someone-agents@example.com --forge https://forge.example.com --admin site-admin
 ```
 
-Each command runs in a clone of the repository and names nothing else: the clone tells which forge and which
+`train` and `stack` run in a clone of the repository and name nothing else: the clone tells which forge and which
 repository, and git holds the token.
 
 ## Common options
+
+These options and the token below are for `train` and `stack`. [`account create`](#account-create) has its own.
 
 | Option | Meaning |
 | --- | --- |
@@ -110,8 +113,8 @@ its base, and whether it merges. Then it does one thing:
    head that was judged, so the forge refuses it when the head moved meanwhile, and it deletes the head branch, which
    moves a pull request stacked on it to the trunk. One merge puts every other pull request behind, so the queue is read
    again.
-2. **Batch**: when at least `batchSize` green pull requests are behind the trunk, or at least two and the queue has not
-   changed for `batchWaitSeconds`, build a candidate. The candidate branch is the trunk plus one merge commit per member,
+2. **Batch**, unless `batchSize` is 1: when at least `batchSize` green pull requests are behind the trunk, or at least two
+   and the queue has not changed for `batchWaitSeconds`, build a candidate. The candidate branch is the trunk plus one merge commit per member,
    built in a throwaway worktree and opened as a pull request, so the ordinary checks judge all members with one round.
    A green candidate lands with `candidateMergeStyle`, after each member is checked to be at the head that was merged
    in; then every member is closed with a comment and its branch is deleted. A red candidate is closed and its members
@@ -195,6 +198,40 @@ A layer that conflicts stops the command before anything is built. A red candida
 and its branch deleted, and the stack is left as it was. The command takes the lock of the train, because a running
 train closes a candidate that it did not open.
 
+## account create
+
+`forge account create <name> --type agent --email <address> --forge <url> --admin <name> [--force]`
+
+Creates an account. `--type` decides its rights, and `agent` is the only type so far. An agent is an account for coding
+agents, so that the forge can tell their work from the work of a person. It is restricted, which means that it sees only
+what it is added to. It has no administrator rights and can create no repository and no organization.
+
+Forgejo knows administrators and restricted accounts, but not agents. The command therefore marks an agent with the full
+name `<name> (agent)`, which people also see, and tells the accounts apart like this:
+
+| Account | Administrator | Restricted | Full name |
+| --- | --- | --- | --- |
+| Administrator | yes | any | any |
+| Agent | no | yes | `<name> (agent)` |
+| User | no | any | any other |
+
+The first line of standard input is the password of the administrator, from a pipe or a file. It is never an argument,
+and the command refuses a terminal, which would show it. Pipe it from the program that keeps it:
+
+```text
+<print the password> | dotnet forge account create someone-agents --type agent --email someone-agents@example.com --forge https://forge.example.com --admin site-admin --force
+```
+
+- The new account gets a random password that is neither printed nor kept, so nobody can sign in with it. An
+  administrator can set another one. Do not turn off the sign-in of the account: Forgejo then refuses its tokens and
+  SSH keys too.
+- Forgejo takes the limits on repositories and organizations only for an account that exists, so the command creates the
+  account first and limits it second. When the second request fails, run the command again.
+- An agent that exists with the same email is only limited again. An administrator, a user or an agent with another email
+  fails the command, which names what the account is and does not change it. Do not change the full name of an agent.
+- An administrator with two-factor authentication cannot be used, because the command sends no one-time code.
+- The command creates no token, adds no key and gives no access to a repository.
+
 ## Configuration
 
 `<root>/.config/sharedkernel-forge.json` holds the rules of the repository. Every property is required.
@@ -220,7 +257,7 @@ train closes a candidate that it did not open.
 | `remote` | The Git remote of the forge repository. |
 | `trunk` | The branch that pull requests land on. |
 | `candidatePrefix` | The start of the name of a candidate branch. An open pull request of this repository whose head starts with it and that the running train did not open is closed as left behind, so use the prefix for nothing else. |
-| `batchSize` | The most pull requests in one candidate, and the number that starts one without waiting; 2 to 32. |
+| `batchSize` | The most pull requests in one candidate, and the number that starts one without waiting; 1 to 32. With 1 the train builds no candidate and re-syncs behind pull requests one at a time. Use 1 when the protection of the trunk requires approvals: a candidate is a new pull request, and the approvals of its members do not count for it. `stack land` builds its candidate with every value. |
 | `batchWaitSeconds` | How long an unchanged queue of at least two candidates for a batch waits for more; 0 to 86400. |
 | `firstTypes` | Conventional Commits types whose pull requests go first among those that are equally ready. |
 | `mergeStyle` | How a single pull request lands: `merge`, `squash` or `fast-forward-only`. |

@@ -16,4 +16,13 @@ internal sealed class ConfigurationRepository : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();
+
+    /// <summary>Reads the section of a Windows task whose root and credential file are both <paramref name="path"/>.</summary>
+    public async Task<BackupsConfiguration> ReadTaskAt(string section, string path)
+    {
+        var task = System.Text.Json.Nodes.JsonNode.Parse(section)!.AsObject();
+        task["root"] = path;
+        task["credentialFile"] = path;
+        return await Read($$"""{ "version": 1, "windowsTask": {{task.ToJsonString(System.Text.Json.JsonSerializerOptions.Web)}} }""");
+    }
 }

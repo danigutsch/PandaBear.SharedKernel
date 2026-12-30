@@ -41,7 +41,7 @@ public static class TrainPolicyFile
             Name(document.Remote, "remote"),
             Name(document.Trunk, "trunk"),
             Name(document.CandidatePrefix, "candidatePrefix"),
-            document.BatchSize is >= 2 and <= MaxBatchSize ? document.BatchSize : throw Invalid("batchSize", string.Create(CultureInfo.InvariantCulture, $"must be from 2 to {MaxBatchSize}")),
+            document.BatchSize is >= 1 and <= MaxBatchSize ? document.BatchSize : throw Invalid("batchSize", string.Create(CultureInfo.InvariantCulture, $"must be from 1 to {MaxBatchSize}")),
             document.BatchWaitSeconds is >= 0 and <= MaxBatchWaitSeconds
                 ? TimeSpan.FromSeconds(document.BatchWaitSeconds)
                 : throw Invalid("batchWaitSeconds", string.Create(CultureInfo.InvariantCulture, $"must be from 0 to {MaxBatchWaitSeconds}")),

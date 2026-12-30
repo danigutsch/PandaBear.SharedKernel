@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using SharedKernel.Processes;
@@ -52,24 +51,37 @@ public sealed class WorkstationHost
     internal Func<IReadOnlyList<IPEndPoint>> TcpListeners { get; init; } = static () => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners();
 
     /// <summary>Gets what checks that a guest accepts a connection through a network interface, or throws an <see cref="IOException"/>.</summary>
-    internal Func<string, string, int, CancellationToken, Task> ProbeGuest { get; init; } = static async (device, address, port, cancellationToken) =>
-    {
-        var connection = GuestConnection.Parse(device, address, port.ToString(CultureInfo.InvariantCulture))
-            ?? throw new InvalidOperationException("The address of the guest is not valid.");
-        using var socket = await connection.Open(GuestInterfaces.Addresses, cancellationToken).ConfigureAwait(false);
-    };
+    internal Func<string, string, int, CancellationToken, Task> ProbeGuest { get; init; } = HostAccess.ProbeGuest;
 
     /// <summary>Gets what runs a program with content on its standard input. What the program may take and print is limited.</summary>
-    internal Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; init; } = static async (startInfo, input, cancellationToken) =>
-    {
-        const int MaxOutput = 64 * 1024;
-        var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
-        return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
-    };
+    internal Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<ProcessOutput>> SendInput { get; init; } = HostAccess.SendInput;
 
     /// <summary>Gets what returns the absolute path of the Tailscale command, or <see langword="null"/>.</summary>
     internal Func<string?> FindTailscale { get; init; } = static () =>
-        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe") is var path && File.Exists(path) ? path : null;
+    {
+        var path = OperatingSystem.IsWindows()
+            ? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe")
+            : "/usr/bin/tailscale";
+        return File.Exists(path) ? path : null;
+    };
+
+    /// <summary>Gets what returns the absolute path of the SSH client on <c>PATH</c>, or <see langword="null"/>.</summary>
+    internal Func<string?> FindSsh { get; init; } = static () => PathExecutableResolver.Default.Find("ssh");
+
+    /// <summary>Gets what opens an address in the browser of the account, or <see langword="null"/> where a person opens it.</summary>
+    internal Action<Uri>? OpenAddress { get; init; } = OperatingSystem.IsWindows()
+        ? static address => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose()
+        : null;
+
+    /// <summary>Gets what opens a task of Task Scheduler for the account.</summary>
+    internal Func<string, AccountTask> OpenTask { get; init; } = static name => OperatingSystem.IsWindows()
+        ? AccountTask.OfCurrent(name, new BoundedProcessRunner(TimeSpan.FromSeconds(30)))
+        : throw new InvalidOperationException("A scheduled task needs Windows.");
+
+    /// <summary>Gets what opens the fonts of the account.</summary>
+    internal Func<IFontStore> OpenFonts { get; init; } = static () => OperatingSystem.IsWindows()
+        ? new WindowsFontStore()
+        : throw new InvalidOperationException("The fonts of the account need Windows.");
 
     /// <summary>Gets what opens the parts of Windows that the pipe of the engine needs.</summary>
     internal Func<IEnginePipeHost> OpenPipeHost { get; init; } = static () => OperatingSystem.IsWindows()

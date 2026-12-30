@@ -14,6 +14,16 @@ public sealed class WindowsPathTests
         parents.ShouldBe([@"C:\", @"C:\Program Files", @"C:\Program Files\Example"]);
     }
 
+    [Fact]
+    public void A_profile_folder_can_end_with_a_separator()
+    {
+        // Act
+        var path = WindowsPath.ResolveHome("~/notes", @"D:\");
+
+        // Assert
+        path.ShouldBe(@"D:\notes");
+    }
+
     [Theory]
     [InlineData("CON", false)]
     [InlineData("nul", false)]

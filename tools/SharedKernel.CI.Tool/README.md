@@ -34,6 +34,7 @@ needs, such as a container runtime;
 checkout; with `--repository` and `--forge github` it needs HTTPS access to `github.com` and
 `release-assets.githubusercontent.com`, or with the address of a Forgejo instance as `--forge`, to that instance; `adopt-candidate` needs Git, the
 SDK, that access, HTTPS access to `raw.githubusercontent.com`, and the NuGet sources of the repository;
+`install-candidate-tools` needs the SDK and, with `--repository`, the access of `stage-candidate`;
 `update-image-pin` needs Git and a work tree; `publish-image` needs Git, `podman` with a login to the registry or the
 login options of the command, and
 whatever the rehearsal starts; `fetch-image-inputs` needs HTTPS access to the address it is given;
@@ -100,7 +101,7 @@ that directory. An empty value is a command-line error. A missing directory fail
 `--root is not an existing directory: <path>`.
 
 Relative paths in `select`, `verify-format`, `run`, `install-playwright`, `coverage`, `stage-candidate`,
-`adopt-candidate`, `update-image-pin`, `publish-image`, `find-green-tree`, and
+`adopt-candidate`, `install-candidate-tools`, `update-image-pin`, `publish-image`, `find-green-tree`, and
 `verify-workflows` resolve from the repository root. Relative `--event` and `--file` paths resolve from the current
 directory. A command line that starts with `[diagram]` prints how it parses. An invalid command line exits 1.
 
@@ -865,11 +866,12 @@ dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json 
 
 Stages the packages of a pinned candidate in a local feed. `--pin` names the candidate manifest that the consumer
 pins and `--output` the local feed. `--library-root` names the SharedKernel checkout that the running tool was built
-from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is required:
+from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is used:
 `--repository`, the `owner/name` whose `v<packageVersion>` release holds the packages, or `--feed`, a directory
 that holds them. `--root` names the consumer repository. `--forge` names the forge that hosts `--repository`: `github`, or
 the address of a Forgejo instance, such as `https://codeberg.org`. No forge is the default: `--repository` requires
-`--forge`, and `--forge` requires `--repository`.
+`--forge`. With `--forge` alone, the repository is the `libraryRepository` of the pin. A candidate built before that
+member existed does not have it, and then `--repository` is needed.
 `--repository` takes two parts of ASCII letters, digits, `-`, `.`, and `_`, neither of which is `.` or `..`; anything else is a
 command-line error. The GitHub client then also applies GitHub's narrower rule, which allows no `.` or `_` in an owner.
 
@@ -877,7 +879,7 @@ Before it sends a request or changes a file, the command checks the pin: strict 
 comments, trailing commas, or a repeated property; `libraryRevision` of 40 lowercase hexadecimal characters;
 `libraryDirty` set to `false`; `packageVersion` of letters, digits, `.`, and `-`; and at least one `packageSha256`
 entry, each a 64-character lowercase hexadecimal hash of a package named
-`PandaBear.SharedKernel.<id>.<packageVersion>.nupkg`, with no two names that differ only in case. Evidence properties,
+`PandaBear.SharedKernel.<id>.<packageVersion>.nupkg`, with no two names that differ only in case. A `libraryRepository`, which is optional, must be `owner/name`. Evidence properties,
 such as `linuxPackageConsumption`, are not checked. With `--library-root` it then checks, in order, that:
 
 1. `sdk.version` and `sdk.rollForward` match in `<root>/global.json` and `<library-root>/global.json`, because the
@@ -955,8 +957,9 @@ dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository dan
 ```
 
 Moves the repository at `--root`, a Git work tree, to the published candidate `--version`. Without `--force` it lists
-what would change and writes nothing; with `--force` it writes, and it never commits. `--repository` and `--forge`, both required,
-name the release as for [`stage-candidate`](#stage-candidate), and `--output` is the local feed that the repository's
+what would change and writes nothing; with `--force` it writes, and it never commits. `--forge`, which is required, and
+`--repository` name the release as for [`stage-candidate`](#stage-candidate): without `--repository` it is the
+`libraryRepository` of the current pin, so the first adoption needs the option. `--output` is the local feed that the repository's
 `NuGet.Config` maps `PandaBear.SharedKernel.*` to. The prebuilt `ci` of a release runs the command as well as the
 installed tool does, so no SharedKernel checkout is needed; `git` and `dotnet` must be on `PATH`.
 
@@ -1012,6 +1015,37 @@ The command reports on standard error, without failing, what the caller must loo
 
 A consumer can run the command once the candidate it pins contains it; the first move to such a candidate follows the
 steps the command performs, by hand.
+
+### install-candidate-tools
+
+```text
+dotnet tool run ci -- install-candidate-tools --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github
+dotnet tool run ci -- install-candidate-tools --output .local/sharedkernel-feed --repository danigutsch/PandaBear.SharedKernel --forge github --force
+dotnet tool run ci -- install-candidate-tools --output .local/sharedkernel-feed --feed <packages> --tool PandaBear.SharedKernel.CI.Tool --tool-path <directory> --force
+```
+
+Installs or updates the tools that a .NET tool manifest declares, from the packages of the pinned candidate. The
+manifest is `--manifest`, or `.config/dotnet-tools.json`, and the pin is `--pin`, or
+`.config/sharedkernel-candidate.json`. Without `--tool` the command takes every tool whose package ID starts with
+`PandaBear.SharedKernel.`; each `--tool` names one tool instead. The tools go to `--tool-path`, or to `~/.dotnet/tools`,
+the directory of the account's global tools. `--output`, `--repository`, `--forge`, and `--feed` mean the same as for
+`stage-candidate`.
+
+Without `--force` the command changes no tool and no feed, sends no request, and prints one line for each tool that says
+whether it is current or what would change. A tool is current when it has the pinned version, all its commands exist, and
+its stored package has the pinned SHA-256 hash. The command exits with 0 when every tool is current and with 1 when one
+is not. With `--force` it installs the tools that differ, a newer installed version included, and exits with 0. A run
+that finds every tool current changes nothing.
+
+Each package is staged as `stage-candidate` stages it, copied into a directory of the run, and verified there against its
+pinned SHA-256 hash. `dotnet tool update` gets that directory as its only package source and an empty package cache, so
+the NuGet configuration of the machine and an earlier build in the account's cache have no effect. `dotnet` runs without
+the forge tokens of the environment, sends no usage data, and is stopped after five minutes.
+
+The command refuses a `--tool` that the manifest does not declare, a manifest version that is not the pinned one, and a
+tool that has no package in the pin. When a tool fails to install, the command continues with the next one and exits
+with 2 at the end. An interrupted installation can leave its tool incomplete or absent; the next run with `--force`
+repairs it. On Windows, a tool that is running cannot be replaced.
 
 ### pack-candidate-archive
 
@@ -1447,7 +1481,7 @@ on standard error.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success. |
-| 1 | Invalid command line, cancellation, or an unexpected error. |
+| 1 | Invalid command line, cancellation, an unexpected error, or a pending change in a preview of `install-candidate-tools`. |
 | 2 | The configuration is invalid, a workflow pin is refused, or a run, local check (a failed lane, a lane that could not run with `--strict`, or nothing selected), generation, installation, coverage check, staging, candidate adoption, packing, fetching or uploading of image inputs, prerelease pruning (a missing token for `--force`, or a failed GitHub API request), the commit message check, or a mutation run failed, or `--root` is not an existing directory; the reason is on standard error. |
 | 130, 143 | Ctrl+C or SIGTERM during start-up, or cleanup did not finish within 90 seconds. |
 
@@ -1500,6 +1534,9 @@ under the same HTTPS, redirect, retry, and timeout rules: the library's `global.
 failed request is reported without stopping the command, while a `global.json` of the repository that is not valid
 stops it before a file changes. `dotnet restore` then reaches the NuGet sources of the repository. The command
 starts `git ls-files` and `dotnet restore` in the root and no other process.
+
+`install-candidate-tools --force` sends the requests of `stage-candidate`, and none when every tool is current. It starts
+`dotnet tool list`, `dotnet tool uninstall`, and `dotnet tool update` in the root and no other process.
 
 `prune-prereleases` sends requests only to `https://api.github.com/repos/<owner>/<name>/releases`, built from the
 validated `--repository`. It reads its token from `GH_TOKEN`, then `GITHUB_TOKEN`, as `gh` does, and never from an

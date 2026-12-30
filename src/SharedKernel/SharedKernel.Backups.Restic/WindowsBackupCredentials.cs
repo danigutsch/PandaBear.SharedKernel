@@ -32,10 +32,11 @@ public static class WindowsBackupCredentials
     }
 
     /// <summary>Builds the plan of a declaration for an account.</summary>
-    /// <exception cref="InvalidOperationException">The declaration has no vault.</exception>
+    /// <exception cref="InvalidOperationException">The declaration has no vault, or a path that still starts with <c>~</c>.</exception>
     internal static WindowsCredentialPlan Plan(
         WindowsTaskDeclaration declaration, string sid, string systemDirectory, IProcessRunner runner, IWindowsFileSystem system, IPrivateFiles files)
     {
+        declaration.RequireAbsolutePaths();
         var vault = declaration.Vault ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no windowsTask.vault section.");
         return new WindowsCredentialPlan(
             declaration, new WslVault(declaration, vault, systemDirectory, runner), new WindowsCredentialFile(declaration, system, files, sid));

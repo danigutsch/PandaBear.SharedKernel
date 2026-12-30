@@ -5,7 +5,7 @@ namespace SharedKernel.Backups.Restic;
 /// <summary>An entry of <c>entries</c> in the catalog: a file or directory and where a new machine gets it from.</summary>
 /// <param name="Name">The name of the entry in the report and on the command line, which is unique for the platform.</param>
 /// <param name="Platform"><c>linux</c> or <c>wsl</c> for the backups of <c>sources</c>, <c>windows</c> for that of <c>windowsTask</c>, or <c>macos</c> or <c>android</c>, which have none.</param>
-/// <param name="Path">The absolute path. Except on Windows it can be below <c>~/</c>. On Android it is any line of text.</param>
+/// <param name="Path">The absolute path. It can be below <c>~/</c>, on Windows also <c>~\</c>. On Android it is any line of text.</param>
 /// <param name="Source"><c>backup</c>, <c>declared</c>, or <c>excluded</c>.</param>
 /// <param name="Recovery">How the entry is recovered when it is not in the backup, or <see langword="null"/>.</param>
 /// <param name="Declaration">The file that declares the entry, relative to the repository root, or <see langword="null"/>.</param>
@@ -32,7 +32,7 @@ public sealed record BackupCatalogEntry(
         _ when !BackupRules.IsText(Name, 128) => "name must be one line of at most 128 characters.",
         _ when !BackupPlatform.All.Contains(Platform) => "platform " + BackupPlatform.Expected,
         { Platform: BackupPlatform.Linux or BackupPlatform.Wsl } when !BackupRules.IsHomeEntry(Path) => "path must be a path without * ? \\ : as an absolute path or below ~/.",
-        { Platform: BackupPlatform.Windows } when !WindowsPath.IsAbsolute(Path) => "path must be an absolute Windows path.",
+        { Platform: BackupPlatform.Windows } when !WindowsPath.IsAbsoluteOrHome(Path) => "path must be an absolute Windows path or start with ~.",
         { Platform: BackupPlatform.MacOS } when !BackupRules.IsHomePath(Path) => "path must be an absolute path or below ~/.",
         { Platform: BackupPlatform.Android } when !BackupRules.IsText(Path, 1024) => "path must be one line of text.",
         { Source: not (Backup or Declared or Excluded) } => "source must be backup, declared, or excluded.",

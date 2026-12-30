@@ -34,6 +34,43 @@ public sealed class TaskCommandTests
         request.Restic.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task Paths_below_the_profile_folder_of_the_caller_are_absolute(string command)
+    {
+        // Arrange
+        using BackupsHarness harness = new() { CallerHome = @"D:\Profiles\person" };
+        harness.WriteConfiguration(Configuration.Replace(@"C:\\Users\\example", "~", StringComparison.Ordinal));
+
+        // Act
+        var run = await harness.Run("task", command);
+
+        // Assert
+        run.ShouldSucceed();
+        var declaration = harness.TaskRequests.ShouldHaveSingleItem().Declaration;
+        declaration.CredentialFile.ShouldBe(@"D:\Profiles\person\restic.env");
+        declaration.Root.ShouldBe(@"D:\Profiles\person");
+    }
+
+    [Fact]
+    public void The_worker_of_the_tool_is_found_only_when_the_build_has_one()
+    {
+        // Arrange
+        using TemporaryDirectory directory = new();
+        var worker = Path.Join(directory.Path, "worker", "SharedKernel.Backups.Worker.exe");
+
+        // Act
+        var missing = BackupsHost.FindWorker(directory.Path);
+        Directory.CreateDirectory(Path.GetDirectoryName(worker)!);
+        File.WriteAllText(worker, "worker");
+        var found = BackupsHost.FindWorker(directory.Path);
+
+        // Assert
+        missing.ShouldBeNull();
+        found.ShouldBe(worker);
+    }
+
     [Fact]
     public async Task A_configuration_without_the_section_is_refused()
     {

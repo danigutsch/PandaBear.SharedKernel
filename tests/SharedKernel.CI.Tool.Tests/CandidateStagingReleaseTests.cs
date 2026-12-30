@@ -55,6 +55,51 @@ public sealed class CandidateStagingReleaseTests
         scope.ShouldHaveRemovedScratch();
     }
 
+    [Fact]
+    public async Task Release_staging_without_a_repository_uses_the_one_that_the_pin_names()
+    {
+        // Arrange
+        using var scope = new CandidateStagingScope();
+        using var server = FakeReleaseServer.For(scope);
+        var pin = scope.CreatePin();
+        pin["libraryRepository"] = CandidateStagingScope.Repository;
+        scope.WritePin(pin);
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(
+            scope.Base,
+            ["stage-candidate", "--pin", scope.PinPath, "--output", scope.Output, "--forge", "github", "--root", scope.Root],
+            new ProcessLog().Run,
+            CandidateStagingTestServices.Create(new CandidateGit(), server),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldSucceed();
+        server.Addresses[0].ShouldBe(FakeReleaseServer.ReleaseUrl("candidate.json"), "The release manifest without the member still matches the pin.");
+        result.Output.ShouldContain("2 packages added", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Release_staging_needs_a_repository_when_an_older_pin_names_none()
+    {
+        // Arrange
+        using var scope = new CandidateStagingScope();
+        using var server = FakeReleaseServer.For(scope);
+
+        // Act
+        var result = await RepositoryToolInvocation.Run(
+            scope.Base,
+            ["stage-candidate", "--pin", scope.PinPath, "--output", scope.Output, "--forge", "github", "--root", scope.Root],
+            new ProcessLog().Run,
+            CandidateStagingTestServices.Create(new CandidateGit(), server),
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ShouldFail(2, "Name the repository with --repository.");
+        server.Addresses.ShouldBeEmpty();
+        scope.ShouldHaveNoOutput();
+    }
+
     [Theory]
     [InlineData("revision", "does not match the pin: libraryRevision differs")]
     [InlineData("hash", "does not match the pin: packageSha256 differs")]

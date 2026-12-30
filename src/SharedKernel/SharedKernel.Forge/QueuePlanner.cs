@@ -77,7 +77,7 @@ internal static partial class QueuePlanner
             .ToArray();
 
         // WHY: one member is cheaper rebased in place, and a narrowed batch never waits, because its members are already here.
-        return members.Length > 1 && (members.Length >= policy.BatchSize || memory.Waited || memory.Suspects is not null)
+        return policy.BatchSize > 1 && members.Length > 1 && (members.Length >= policy.BatchSize || memory.Waited || memory.Suspects is not null)
             ? QueueStep.Idle with { Park = park, Batch = [.. members.Take(policy.BatchSize)] }
             : QueueStep.Idle with { Park = park, Sync = behind.FirstOrDefault() };
     }

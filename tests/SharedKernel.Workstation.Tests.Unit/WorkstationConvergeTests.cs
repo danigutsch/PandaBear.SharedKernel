@@ -14,7 +14,7 @@ public sealed class WorkstationConvergeTests
         "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client", "engine-local",
     ];
 
-    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale"];
+    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale", "fonts", "wsl-boot"];
 
     [LinuxTheory]
     [InlineData(false)]
@@ -190,6 +190,20 @@ public sealed class WorkstationConvergeTests
     }
 
     [LinuxFact]
+    public async Task The_section_for_another_computer_is_named_and_not_run()
+    {
+        // Arrange
+        using ConvergeScenario host = new(""" "remote": { "host": "example-box", "directory": "machine" } """);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        Outcomes(report).ShouldBeEmpty();
+        report.Notes.ShouldBe(["remote: not run by converge, because it needs its own command, workstation remote, on another computer"]);
+    }
+
+    [LinuxFact]
     public async Task A_document_section_is_named_and_not_run()
     {
         // Arrange
@@ -286,7 +300,7 @@ public sealed class WorkstationConvergeTests
         var report = await host.Plan();
 
         // Assert
-        report.Run.Steps.ShouldHaveSingleItem().Observed.Reason.ShouldBe("The rules are for one WSL distribution. Name it with --distribution.");
+        report.Run.Steps.ShouldHaveSingleItem().Observed.Reason.ShouldBe("This section is for one WSL distribution. Name it with --distribution.");
         host.Commands.ShouldBeEmpty();
     }
 

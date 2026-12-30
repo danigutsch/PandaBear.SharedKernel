@@ -2,14 +2,14 @@ using System.CommandLine;
 
 namespace SharedKernel.Workstation.Tool;
 
-/// <summary>The commands for the desktop settings and the login of the account, for the local network, for settings of the system, and for its guest.</summary>
+/// <summary>The commands for the desktop settings and the login of the account, for the local network, for settings of the system, for its guest, and for another machine.</summary>
 internal static class HostCommands
 {
     /// <summary>Creates the commands.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="toolHost">The host.</param>
     public static Command[] Create(string workingDirectory, ToolHost toolHost) =>
-        [.. Steps(workingDirectory, toolHost.Workstation), GuestVmCommand.Create(workingDirectory, toolHost)];
+        [.. Steps(workingDirectory, toolHost.Workstation), GuestVmCommand.Create(workingDirectory, toolHost), RemoteCommand.Create(workingDirectory, toolHost.Workstation)];
 
     private static Command[] Steps(string workingDirectory, WorkstationHost host) =>
     [
@@ -17,6 +17,8 @@ internal static class HostCommands
         LoopbackOrderCommand.Create(workingDirectory, host),
         DynamicPortsCommand.Create(workingDirectory, host),
         TailscaleCommand.Create(workingDirectory, host),
+        FontsCommand.Create(workingDirectory, host),
+        WslBootCommand.Create(workingDirectory, host),
         Dconf(workingDirectory, host),
         SudoStepCommand.Create(
             new Command("account", "Set the login shell of your account and add it to groups as root."),

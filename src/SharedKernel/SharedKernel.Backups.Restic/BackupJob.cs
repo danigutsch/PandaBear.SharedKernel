@@ -13,7 +13,7 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
     /// <param name="root">The repository root.</param>
     /// <param name="configuration">The configuration.</param>
     /// <param name="cancellationToken">Cancels the read of the exclude files.</param>
-    /// <exception cref="InvalidOperationException">An exclude file cannot be used, a pattern is not supported, or a source needs a home directory.</exception>
+    /// <exception cref="InvalidOperationException">An exclude file cannot be used, a pattern is not supported, a source needs a home directory, or <c>~</c> and an absolute path of the Windows task cannot be compared.</exception>
     public static async Task<IReadOnlyList<BackupJob>> Read(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
     {
         List<BackupJob> jobs = [];
@@ -31,11 +31,18 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
 
         if (configuration.WindowsTask is { } task)
         {
+            // WHY: The answer must be the same for every caller, so ~ is not resolved. An absolute path can be below the unknown profile folder without a sign of it.
+            var isBelowHome = WindowsPath.IsHome(task.Root);
+            if (WindowsPath.IsHome(task.CredentialFile) != isBelowHome)
+            {
+                throw new InvalidOperationException($"{BackupsConfiguration.RelativePath}: $.windowsTask.root and credentialFile cannot be compared, because only one of them starts with ~.");
+            }
+
             jobs.Add(new BackupJob(
                 BackupPlatform.Windows,
-                new BackupPath(BackupPlatform.Windows, task.Root),
-                [.. (task.Excludes ?? []).Select(WindowsPattern)],
-                [.. CredentialPaths(task).Select(static path => new BackupPath(BackupPlatform.Windows, path))]));
+                new BackupPath(BackupPlatform.Windows, WindowsPath.ResolveHome(task.Root, WindowsPath.AnyHome)),
+                [.. (task.Excludes ?? []).Select((exclude, index) => WindowsPattern(exclude, index, isBelowHome))],
+                [.. CredentialPaths(WindowsPath.ResolveHome(task.CredentialFile, WindowsPath.AnyHome), task.Vault is not null).Select(static path => new BackupPath(BackupPlatform.Windows, path))]));
         }
 
         return jobs;
@@ -57,10 +64,13 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
         return obstacle is not null && isPrivate ? "An exclude leaves it out of the backup." : obstacle;
     }
 
-    private static IEnumerable<string> CredentialPaths(WindowsTaskDeclaration task) =>
-        task.Vault is null ? [task.CredentialFile] : [task.CredentialFile, .. WindowsCredentialFile.Companions(task.CredentialFile)];
+    private static IEnumerable<string> CredentialPaths(string credentialFile, bool hasVault) =>
+        hasVault ? [credentialFile, .. WindowsCredentialFile.Companions(credentialFile)] : [credentialFile];
 
-    private static ExcludePattern WindowsPattern(string exclude, int index) => ExcludePattern.Problem(exclude, BackupPlatform.Windows) is { } problem
+    private static ExcludePattern WindowsPattern(string exclude, int index, bool isBelowHome) =>
+        (ExcludePattern.Problem(exclude, BackupPlatform.Windows) ?? (isBelowHome && exclude.Contains(':', StringComparison.Ordinal)
+            ? "must not start with a drive, because root starts with ~ and the profile folder is not known. Leave out the start of the path."
+            : null)) is { } problem
         ? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{BackupsConfiguration.RelativePath}: $.windowsTask.excludes[{index}] {problem}"))
         : new ExcludePattern(exclude, BackupPlatform.Windows, null);
 }

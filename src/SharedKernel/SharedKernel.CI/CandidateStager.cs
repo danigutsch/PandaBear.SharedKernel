@@ -36,6 +36,20 @@ public sealed class CandidateStager
     /// <summary>Gets the clock that times download requests and retries and ages staging directories; the machine's clock unless set.</summary>
     public TimeProvider? DownloadTimeProvider { get; init; }
 
+    /// <summary>Validates a pin and returns the repository whose release holds its packages.</summary>
+    /// <param name="pin">The candidate manifest that the consumer pins.</param>
+    /// <param name="ct">Cancels the read.</param>
+    /// <returns>The repository as <c>owner/name</c>, or <see langword="null"/> when the pin does not name it, as an older one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="pin"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidDataException">The pin is not valid.</exception>
+    /// <exception cref="IOException">The pin cannot be read.</exception>
+    public static async Task<string?> ReadRepository(string pin, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(pin);
+        var content = await BoundedFile.Read(pin, CandidatePin.MaxBytes, "The pin " + pin, ct).ConfigureAwait(false);
+        return CandidatePin.Parse(content, "The pin " + pin).LibraryRepository;
+    }
+
     /// <summary>
     /// Validates the pin, checks the SDK lockstep and the library checkout when the request names one, then stages every
     /// missing package and writes the pin as <c>candidate.json</c>. Packages are verified against their pinned SHA-256

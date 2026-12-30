@@ -9,13 +9,13 @@ units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL d
 files and links of the home directory, private files with values of a decrypted document, credentials that Git keeps with such values, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy. It also reports the health of a WSL distribution,
-prunes the local rootless Podman, runs the GitHub CLI with the login that another installation keeps in its keyring, and answers Git as a credential helper
+sets up another machine through SSH, prunes the local rootless Podman, runs the GitHub CLI with the login that another installation keeps in its keyring, and answers Git as a credential helper
 that keeps credentials in the keyring of a Linux desktop session. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of four others: the program of
+The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, `ssh` and `git` of `remote`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of four others: the program of
 `hyperVFirewall.localAddressCommand`, `credentialCli` and `cli` of `gitHubCliBridge`, and `docker` of `engine.local`. Each command needs only its own:
 
 | Command | Needs |
@@ -27,6 +27,9 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `loopback-order` | Windows; `apply` needs an elevated terminal |
 | `dynamic-ports` | Windows; `apply` needs an elevated terminal |
 | `tailscale` | Windows with Tailscale 1.102.1 or later |
+| `tailscale sign-in` | Windows or Linux with Tailscale, and a person with a browser; `apply` needs `/usr/bin/sudo` on Linux, and no elevated terminal on Windows |
+| `fonts` | Windows |
+| `wsl-boot` | Windows with WSL; `apply` needs an elevated terminal |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
@@ -34,6 +37,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `private-files` | Nothing |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `git-keyring` | Linux with `/usr/bin/secret-tool`, which the package `libsecret-tools` of Debian and Ubuntu installs, and the Secret Service keyring of a desktop session, such as GNOME Keyring, on the session bus that `DBUS_SESSION_BUS_ADDRESS` names |
+| `git-token-file` | Nothing |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc; `match` needs `sops` on `PATH` |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
@@ -53,6 +57,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `guest-vm plan`, `guest-vm apply` | Linux with systemd, ZFS, `/usr/bin/sudo`, and a private `XDG_RUNTIME_DIR`, and the programs that [Guest VM](#guest-vm) lists |
 | `guest-vm token` | Linux 5.7 or later with `/usr/bin/ssh` from OpenSSH 8.5 or later, a GitHub App, and a guest that `guest-vm apply` created |
 | `guest-vm connect` | Linux 5.7 or later, the first version that lets an account without rights bind a connection to a network device |
+| `remote` | Linux or macOS with `ssh` of OpenSSH 8.7 or later and `git` on `PATH`; the machine needs what [Another machine](#another-machine) lists |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -88,6 +93,12 @@ dotnet workstation dynamic-ports plan
 dotnet workstation dynamic-ports apply
 dotnet workstation tailscale plan
 dotnet workstation tailscale apply
+dotnet workstation tailscale sign-in plan
+dotnet workstation tailscale sign-in apply --allow-elevation
+dotnet workstation fonts plan
+dotnet workstation fonts apply
+dotnet workstation wsl-boot plan --distribution Example
+dotnet workstation wsl-boot apply --distribution Example
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation lan-route plan
@@ -103,6 +114,7 @@ dotnet workstation git-credentials status --revision 0123abcd
 dotnet workstation git-credentials plan --revision 0123abcd
 dotnet workstation git-credentials apply --revision 0123abcd
 dotnet workstation git-keyring get
+dotnet workstation git-token-file --address https://forge.example.com --username example-agent --file /home/example/.config/example/forge-token get
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
@@ -141,6 +153,8 @@ dotnet workstation guest-vm apply --allow-elevation
 dotnet workstation guest-vm token
 dotnet workstation guest-vm token --credentials /home/example/.config/github-app
 dotnet workstation guest-vm connect sandboxbr0 172.30.5.10 22
+dotnet workstation remote plan --root ../machine-config/profiles/example-box
+dotnet workstation remote apply --root ../machine-config/profiles/example-box
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
@@ -219,6 +233,8 @@ root declare, in this order:
 | 28 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
 | 29 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
 | 30 | `tailscale` | `tailscale` | | Windows |
+| 31 | `fonts` | `fonts` | `externals-decoded` | Windows |
+| 32 | `wsl-boot` | `wslBoot` | | Windows, elevated |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file or the vault item of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -245,8 +261,8 @@ counts.
   because it has nothing to forget then; a `sudo` that cannot be examined counts as one that can elevate. A `sudo` only in `/run/wrappers/bin`,
   `/usr/local/bin`, or `/opt/local/bin` is named on the error output and keeps its credentials: run `sudo -k` yourself before `converge` there.
   An apply can therefore ask for the password again when it reads `ufw` the second time.
-- `--distribution` names the WSL distribution of `hyperVFirewall`. Without it that section is blocked on Windows.
-- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, `loopback-order`, and `dynamic-ports`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
+- `--distribution` names the WSL distribution of `hyperVFirewall` and `wslBoot`. Without it these sections are blocked on Windows.
+- Windows needs an elevated terminal for changes of `power`, `hyperv-firewall`, `loopback-order`, `dynamic-ports`, and `wsl-boot`, with or without `--allow-elevation`, and `engine-pipe` and `engine-client`
   refuse one. When a configuration declares both kinds, run `converge` once in each terminal; each run exits with 2 for the
   steps that it refuses.
 - `--assets` names the directory that the sources of `homeFiles` are below, as for the command `home-files`. Without it they are below the root.
@@ -264,8 +280,8 @@ counts.
 - A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
-`guestVm` never runs in `converge`, which names it on the error output: run `guest-vm apply` for it.
-`podman prune`, `gh-bridge`, `git-keyring`, and `wsl health` are no steps, and `converge` does not mention them.
+`guestVm` and `remote` never run in `converge`, which names them on the error output: run `guest-vm apply` for the first one, and `remote` on another computer for the second one.
+`podman prune`, `gh-bridge`, `git-keyring`, `git-token-file`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
 
@@ -397,6 +413,12 @@ error. Every section is optional, and a command fails when its section is missin
   },
   "tailscale": {
     "unattended": true
+  },
+  "fonts": {
+    "files": ["AppData/Local/Microsoft/Windows/Fonts/Example.ttf"]
+  },
+  "wslBoot": {
+    "task": "example-boot"
   },
   "ufw": {
     "rules": [
@@ -544,6 +566,7 @@ error. Every section is optional, and a command fails when its section is missin
   "cpuPackages": {
     "vendors": { "GenuineIntel": "intel-microcode", "AuthenticAMD": "amd64-microcode" }
   },
+  "remote": { "host": "example-box", "directory": ".local/share/machine-config" },
   "guestVm": {
     "provider": "incus",
     "name": "sandbox",
@@ -602,12 +625,14 @@ error. Every section is optional, and a command fails when its section is missin
 | `acPower.standbySeconds`, `hibernateSeconds` | Idle seconds on mains power in the active power scheme; `0` means never. |
 | `acPower.markerKey` | A key below `HKEY_LOCAL_MACHINE` that only this command uses. It records settings that an interrupted apply wrote but did not activate. |
 | `hyperVFirewall.vmCreatorId` | The creator of the virtual machines, as `Get-NetFirewallHyperVVMCreator` prints it. |
-| `hyperVFirewall.remoteAddresses` | The ranges of the peers, in CIDR notation. |
-| `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
-| `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
+| `hyperVFirewall.remoteAddresses` | The ranges of the peers in CIDR notation, at least one. Name each trusted network, such as an overlay network and a local network. A range such as `192.168.0.0/24` also matches a foreign network that uses the same addresses. |
+| `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. A rule with the declared `displayName` gets the declared scope, also in place of one that was set by hand. |
+| `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line, and the rules hold only for these. Optional: without it, or with an empty list, they hold for every address of the host, which suits an address that a router assigns and can change. |
 | `loopbackOrder.preferIpv4` | `true` makes Windows prefer 127.0.0.1 to ::1 for `localhost`. No other value is valid: leave the section out to keep the order. See [below](#the-order-of-localhost-on-windows). |
 | `dynamicPorts` | `start` is the first port, from 1025, and `count` the number of ports, from 255. The last port is at most 65535. See [below](#the-dynamic-tcp-ports-of-windows). |
 | `tailscale.unattended` | `true` keeps Tailscale connected while nobody is signed in. No other value is valid: leave the section out to keep the mode. See [below](#tailscale-without-a-signed-in-user). |
+| `fonts.files` | The `.ttf` files that Windows offers to the programs of your account, relative to the home directory. Each file name is used once. See [below](#fonts-of-the-account-on-windows). |
+| `wslBoot.task` | The name of the scheduled task. See [below](#a-wsl-distribution-that-starts-with-windows). |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
@@ -647,6 +672,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `guestVm.access.directory` | Required, without a default. A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
 | `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
 | `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
+| `remote` | `host` is the machine as your SSH configuration names it, without a user. `directory` is where its files go, relative to the home directory of the login there. |
 
 ## Vault items
 
@@ -1170,6 +1196,32 @@ The source `git/forge-helper` sets the helper of that one address, and `git/forg
   would cut.
 - Other programs of your account can read the keyring while it is unlocked, as with every Secret Service keyring.
 
+### Token file helper
+
+`git-token-file` is a credential helper of Git for a session that has no keyring, or that must not get the credential of the person, such as
+a coding agent in a sandbox. It answers with the token of one file, for one user of one address. It reads no configuration and takes no
+`--root`.
+
+```ini
+[credential "https://forge.example.invalid"]
+    helper =
+    helper = !workstation git-token-file --address https://forge.example.invalid --username example-agent --file ~/.config/example/forge-token
+    username = example-agent
+```
+
+The empty `helper` clears every helper that Git read before it for the address. Without it, Git asks those too, and a session whose own token
+is missing or refused gets the credential of the person. Give these settings to the session only, for example through `GIT_CONFIG_COUNT`, and
+keep them after every other setting. As with the keyring helper, `workstation` stands for a command that starts the tool from every directory.
+
+- It answers `get` only for `https`, for exactly the host and port of `--address`, and for the user of `--username` or when Git names no user.
+  For any other question it prints nothing and exits with 0.
+- `store`, `erase`, and any other operation do nothing and exit with 0. Git erases a credential that a server refused, and the file stays.
+- `--file` must be an absolute path, because Git runs a helper in the directory of the repository. It must name a file and not a link, with mode 0600 or
+  narrower, or on Windows closed to other accounts. The file holds one token of at most 4096 bytes; white space around it is ignored.
+- A missing or refused file prints the reason on standard error, answers nothing, and exits with 2.
+- The token is only on the standard output of the helper. It is never an argument, a variable, or part of a message.
+- The file is readable for every program of your account. A sandbox decides which sessions can read it.
+
 ## SSH
 
 `ssh-client` and `authorized-keys` read a JSON document from standard input, so its content is never an argument, a variable, or
@@ -1612,6 +1664,32 @@ On Windows Tailscale disconnects while nobody is signed in, so the host cannot b
 
 Everyone whom the rules of the tailnet allow can then reach the host whenever it runs. To undo it, remove the section and run `tailscale set --unattended=false`.
 
+## The sign-in to Tailscale
+
+`tailscale sign-in apply` signs a new host in to its tailnet and waits until you have completed the sign-in in a browser. It prints the address, and on Windows it also
+opens it. A plan only reports whether the host is signed in. The command reads no configuration, so `--root` has no effect, and `converge` does not run it.
+
+It runs `tailscale up` with the coordination server that Tailscale already uses, for example from a policy, and keeps the unattended mode of Windows. Tailscale refuses
+the sign-in when another preference differs from its default: run `tailscale up` with that preference yourself then. On Linux the sign-in runs as root, so `apply` needs
+`--allow-elevation`. On Windows an elevated terminal is refused, because the browser would get its rights.
+
+## Fonts of the account on Windows
+
+Windows offers a font below your home directory to programs only when it is registered. `fonts` registers each declared file below
+`HKEY_CURRENT_USER\Software\Microsoft\Windows NT\CurrentVersion\Fonts` under the name of the file, and tells the running programs. It needs no elevated terminal.
+It downloads nothing: declare the file in `.config/sharedkernel-externals.json`, for example, which `converge` installs before. A plan does not check that the file
+exists. An entry of a font that is no longer declared stays, so remove it by hand.
+
+## A WSL distribution that starts with Windows
+
+Windows starts a WSL distribution only when a program of its account needs it, so its services do not run after a restart until you sign in. `wsl-boot` registers a
+scheduled task that starts the distribution of `--distribution` together with Windows. The task runs as your account without administrator rights and stores no
+password. Only administrators can change it. It starts `/bin/true` in the distribution and ends: the distribution keeps running only while systemd or another
+service holds it. The task repeats every minute for the first five minutes, because WSL can fail right after Windows starts.
+
+A task of the same name that starts the distribution with other settings is replaced, and the plan names each difference. A task that starts another program is
+refused. A changed name leaves the task of the earlier name, so remove that one by hand.
+
 ## System files
 
 `system-files` copies files of the repository below `/etc`, owned by root with the permissions `0644`. Do not put a secret there. For a source
@@ -1882,12 +1960,54 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | The token arrives | `dotnet workstation guest-vm token` | Exit code 0, and the file in the guest is new |
 | Another host key is refused | Change `known_hosts`, then run `guest-vm token` | An error, and no new file in the guest |
 
+## Another machine
+
+`remote` sets up a machine from your own computer, when the machine has no access to the repository that describes it. Each machine has a
+directory below the root of that Git repository, with its own `.config`, and `--root` names it. Its `remote` section names the machine:
+
+```json
+"remote": { "host": "example-box", "directory": ".local/share/machine-config" }
+```
+
+The command compares four things in this order. An apply changes the first three, and each needs the one before it:
+
+| Step | What it compares | What an apply does |
+| --- | --- | --- |
+| `remote-files` | The SHA-256 of each file in `<directory>/files` | Sends the files, checks that they arrived complete, and exchanges the directory. `<directory>/previous` keeps the replaced one, until the next exchange |
+| `remote-dotnet` | The .NET SDK that `global.json` pins | Runs `scripts/bootstrap-dotnet.sh`, which installs into `~/.dotnet` |
+| `remote-tools` | The tools that the profile pins | Runs `scripts/bootstrap-tools.sh`, which installs into `~/.dotnet/tools` and keeps the packages in `<directory>/feed` |
+| `remote-settings` | The settings of the profile, with `workstation converge plan` of the machine | Nothing. Run `workstation converge apply` on the machine yourself |
+
+- It sends the directory of the machine, `global.json`, and the two scripts, with the content that the current commit stores. Filters and attributes of Git do not
+  change it, so a file that a filter encrypts arrives encrypted. Changes without a commit in one of them stop the command, and so does a link or a submodule.
+  Only the content counts, not the executable bit. The baseline profiles `sdk-bootstrap` and `tool-bootstrap` of the
+  [repository tool](../SharedKernel.RepoConfig.Tool/README.md) write the two scripts.
+- The files must hold no secret. Every program of the login can read them on the machine.
+- `<directory>` belongs to the command, so name one that has nothing else in it. An apply moves a file that you add or change in `files` to `previous`, and the plan names it first.
+- A plan sends the files to a temporary directory of the machine and removes it again. It can also download the pinned CI tool there. It compares
+  the settings only when the files and the tools match.
+- The settings are compared without `sudo`, `--device`, `--assets`, and `--secrets-root`. The output names the sections that the machine did not compare. A
+  section whose plan needs `sudo`, such as `ufw`, ends the command with exit code 2.
+- When the machine lacks a program that `scripts/bootstrap-dotnet.sh` needs, the plan names it and still lists the SDK as missing. The apply then fails.
+- SSH uses your own configuration: the address, the user, the key, and `known_hosts`. It never asks a question and refuses an unknown host key, so connect once
+  yourself first. It forwards no port and no agent, and shares no connection.
+- The machine needs Linux or macOS with `tar`, `mktemp`, `sha256sum` or `shasum`, and what the two scripts need: `awk`, `curl`, `jq`, and `unzip`, all on the `PATH` of a session
+  without a terminal. The login shell must be a POSIX shell, `zsh`, or `fish`. The command uses no `sudo` there.
+
+After an interrupted connection, run the command again: every step compares first. An installation can go on on the machine without the connection. Until it ends,
+another apply stops, because `<directory>/lock` exists. When the machine itself stopped during an apply, remove that empty directory. When the exchange of the
+files was interrupted, `previous` has the former files, and the next apply sends the files again and keeps `previous`.
+
+The tests run the shell scripts of the command in a real shell, with fake versions of the two bootstrap scripts, and a script in the place of `ssh`. No test connects to another machine.
+
 ## Behavior
 
 - `units` reloads the user manager before it starts a unit, and never stops or disables one.
 - `power` never selects another power scheme, and stops when another one becomes active.
-- `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
-  this again before each write. An existing rule with other settings stops it before the first change.
+- `hyperv-firewall` accepts an address of the address command only when it is in a declared range and an active network interface has it,
+  and checks this again before each write. A rule with the declared display name gets the declared addresses, for example after a network
+  was added, and the plan names the addresses that it has now. An existing rule with other settings stops it before the first change. A rule
+  that is no longer declared stays open: remove it with `Remove-NetFirewallHyperVRule -Name <name>` in an elevated Windows PowerShell.
 - `loopback-order` never changes another prefix policy, and stores its own only when all others are stored.
 - `dynamic-ports` changes only the TCP range, and `tailscale` only the unattended mode.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule, and leaves the rules
@@ -1916,6 +2036,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 
 A command line that does not parse exits with 1, and so does a canceled run that ends in time. `gh-bridge` exits with the code of the program that it becomes.
 `git-keyring` exits with 0 also when it has no answer for Git, as the [keyring helper](#keyring-helper) describes.
+`git-token-file` does the same when Git asks for another address or user.
 
 ## Package identity
 

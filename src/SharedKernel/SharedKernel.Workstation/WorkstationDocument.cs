@@ -8,6 +8,8 @@ namespace SharedKernel.Workstation;
 /// <param name="LoopbackOrder">Which address of <c>localhost</c> Windows prefers.</param>
 /// <param name="DynamicPorts">The TCP ports that Windows gives to outgoing connections.</param>
 /// <param name="Tailscale">How Tailscale runs on Windows.</param>
+/// <param name="Fonts">The fonts that Windows registers for the account.</param>
+/// <param name="WslBoot">The scheduled task that starts a WSL distribution with Windows.</param>
 /// <param name="Ufw">The ufw rules.</param>
 /// <param name="LanRoute">The local network that the host reaches on its own link.</param>
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
@@ -29,6 +31,7 @@ namespace SharedKernel.Workstation;
 /// <param name="CpuPackages">The microcode package for the processor.</param>
 /// <param name="Documents">The encrypted files that have the documents of other sections.</param>
 /// <param name="GuestVm">The virtual machine whose network leaves the host only through a proxy.</param>
+/// <param name="Remote">The machine that another computer sets up through SSH.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -37,6 +40,8 @@ internal sealed record WorkstationDocument(
     LoopbackOrderDeclaration? LoopbackOrder = null,
     DynamicPortsDeclaration? DynamicPorts = null,
     TailscaleDeclaration? Tailscale = null,
+    FontsDeclaration? Fonts = null,
+    WslBootDeclaration? WslBoot = null,
     UfwDeclaration? Ufw = null,
     LanRouteDeclaration? LanRoute = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
@@ -57,7 +62,8 @@ internal sealed record WorkstationDocument(
     MarkerFilesDeclaration? MarkerFiles = null,
     CpuPackagesDeclaration? CpuPackages = null,
     DocumentsDeclaration? Documents = null,
-    GuestVmDeclaration? GuestVm = null)
+    GuestVmDeclaration? GuestVm = null,
+    RemoteDeclaration? Remote = null)
 {
     /// <summary>Returns each section with the first problem of its declaration, or <see langword="null"/> for a section without one.</summary>
     public (string Section, string? Problem)[] Problems() =>
@@ -68,6 +74,8 @@ internal sealed record WorkstationDocument(
         ("loopbackOrder", LoopbackOrder?.Problem),
         ("dynamicPorts", DynamicPorts?.Problem),
         ("tailscale", Tailscale?.Problem),
+        ("fonts", Fonts?.Problem),
+        ("wslBoot", WslBoot?.Problem),
         ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
         ("lanRoute", LanRoute?.Problem),
         ("libvirtNetworks", LibvirtNetworks?.Problem),
@@ -89,5 +97,6 @@ internal sealed record WorkstationDocument(
         ("cpuPackages", CpuPackages?.Problem),
         ("documents", Documents?.Problem),
         ("guestVm", GuestVm?.Problem),
+        ("remote", Remote?.Problem),
     ];
 }

@@ -10,10 +10,15 @@ internal static class WindowsJobSettings
     private const int MaxBytes = 1024 * 1024;
 
     /// <summary>Returns the job of a declaration.</summary>
-    public static WindowsJobDocument Create(WindowsTaskDeclaration declaration, ApprovedFile restic) => new(
-        1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root,
-        [.. declaration.Excludes ?? [], .. declaration.Vault is null ? [] : WindowsCredentialFile.Companions(declaration.CredentialFile).Select(WindowsJob.Literal)],
-        declaration.ExcludeCloudFiles, declaration.KeptLogs);
+    /// <exception cref="InvalidOperationException">A path of the declaration still starts with <c>~</c>.</exception>
+    public static WindowsJobDocument Create(WindowsTaskDeclaration declaration, ApprovedFile restic)
+    {
+        declaration.RequireAbsolutePaths();
+        return new(
+            1, restic.Path, restic.Sha256, declaration.Repository, declaration.Account, declaration.CredentialFile, declaration.Root,
+            [.. declaration.Excludes ?? [], .. declaration.Vault is null ? [] : WindowsCredentialFile.Companions(declaration.CredentialFile).Select(WindowsJob.Literal)],
+            declaration.ExcludeCloudFiles, declaration.KeptLogs);
+    }
 
     /// <summary>Reads the approved settings.</summary>
     /// <param name="files">The installed files.</param>

@@ -68,8 +68,8 @@ internal static class SudoStepCommand
     }
 
     /// <summary>Runs the steps and then makes <c>sudo</c> forget its credentials, because even <c>sudo -n</c> extends those that it still has.</summary>
-    private static async Task<int> RunElevated(
-        Func<Task<int>> run, StepRequest request, SudoProcessRunner privileged, WorkstationHost host)
+    public static async Task<int> RunElevated(
+        Func<Task<int>> run, ModeRequest request, SudoProcessRunner privileged, WorkstationHost host)
     {
         string? failure;
         int exitCode;

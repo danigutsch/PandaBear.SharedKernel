@@ -45,20 +45,22 @@ internal sealed class WindowsTaskScenario : IDisposable
 
     /// <summary>Gets the definition of the task.</summary>
     public TaskDefinition Definition => new(
-        Declaration, Sid, UserName, ApprovedFile.In(Declaration.Directory, TaskDefinition.WorkerName, Declaration.WorkerSha256, ".exe"), new ApprovedFile(@"C:\Tools\Backup\job.json", new string('B', 64)));
+        Declaration, Sid, UserName, ApprovedFile.In(Declaration.Directory, TaskDefinition.WorkerName, Declaration.WorkerSha256!, ".exe"), new ApprovedFile(@"C:\Tools\Backup\job.json", new string('B', 64)));
 
     /// <summary>Returns a valid declaration.</summary>
     public static WindowsTaskDeclaration Declare() => new(
         "Example backup",
         "Example.Backup",
         @"C:\Tools\Backup",
-        new string('a', 64),
         Convert.ToHexString(SHA256.HashData(Restic)),
         "https://backup.example.invalid/laptop/files",
         "laptop",
         @"C:\Users\example\restic.env",
         @"C:\Users\example",
-        ["*.vhdx", ".ssh"]);
+        ["*.vhdx", ".ssh"])
+    {
+        WorkerSha256 = new string('a', 64),
+    };
 
     /// <summary>Returns the smallest image that the checks of the worker read.</summary>
     public static byte[] Image(ReadOnlySpan<byte> content, ushort machine = 0x8664, ushort characteristics = 0x0022)

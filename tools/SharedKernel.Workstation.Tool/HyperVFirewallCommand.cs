@@ -29,7 +29,7 @@ internal static class HyperVFirewallCommand
     {
         Option<string> distribution = new("--distribution")
         {
-            Description = "The WSL distribution that the Hyper-V firewall rules are for. It must be registered for the account that runs the command.",
+            Description = "The WSL distribution that the Hyper-V firewall rules and the task of wsl-boot are for. It must be registered for the account that runs the command.",
             HelpName = "name",
             Required = isRequired,
         };

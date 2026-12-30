@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Using Include="SharedKernel.Convergence" />
         <Using Include="SharedKernel.Processes" />
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
@@ -28,8 +29,10 @@
         <Compile Include="..\SharedKernel.Secrets.Tests.Unit\SopsSamples.cs" Link="Secrets\SopsSamples.cs" />
         <Compile Include="..\SharedKernel.Secrets.Tests.Unit\TestRecipients.cs" Link="Secrets\TestRecipients.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\FakeEnginePipeHost.cs" Link="Workstation\FakeEnginePipeHost.cs" />
+        <Compile Include="..\SharedKernel.Workstation.Tests.Unit\FakeFontStore.cs" Link="Workstation\FakeFontStore.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\GuestSettings.cs" Link="Workstation\GuestSettings.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\LanRouteHost.cs" Link="Workstation\LanRouteHost.cs" />
+        <Compile Include="..\SharedKernel.Workstation.Tests.Unit\RemoteScenario.cs" Link="Workstation\RemoteScenario.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\SshKeys.cs" Link="Workstation\SshKeys.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\TestBytes.cs" Link="Workstation\TestBytes.cs" />
     </ItemGroup>
@@ -39,6 +42,10 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
         <ProjectReference Include="..\..\tools\SharedKernel.Workstation.Tool\SharedKernel.Workstation.Tool.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Backups.Restic.Tests.Unit\FakeTaskStore.cs" Link="Backups\FakeTaskStore.cs" />
     </ItemGroup>
 
 </Project>

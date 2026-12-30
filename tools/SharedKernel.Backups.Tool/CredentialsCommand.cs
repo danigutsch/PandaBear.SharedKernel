@@ -26,7 +26,7 @@ internal static class CredentialsCommand
             async output =>
             {
                 var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
-                var declaration = configuration.WindowsTask ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no windowsTask section.");
+                var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
                 return await BackupsCommandLine.Report(output, await host.RunCredentials(declaration, isApply, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
