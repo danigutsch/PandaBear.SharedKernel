@@ -281,11 +281,11 @@ public sealed class GitWriteTests
     }
 
     [UnixTheory]
-    [InlineData(true, "file", "is not a directory")]
+    [InlineData(true, "file", "is not a directory", SkipUnless = nameof(PlatformProbes.IsLinux), SkipType = typeof(PlatformProbes), Skip = PlatformProbes.NotLinuxReason)]
     [InlineData(false, "file", "must be a directory that belongs to the account")]
-    [InlineData(true, "wide", "must belong to the account and have the permissions 0700")]
+    [InlineData(true, "wide", "must belong to the account and have the permissions 0700", SkipUnless = nameof(PlatformProbes.IsLinux), SkipType = typeof(PlatformProbes), Skip = PlatformProbes.NotLinuxReason)]
     [InlineData(false, "wide", "must be a directory that belongs to the account")]
-    [InlineData(true, "link", "is not a directory")]
+    [InlineData(true, "link", "is not a directory", SkipUnless = nameof(PlatformProbes.IsLinux), SkipType = typeof(PlatformProbes), Skip = PlatformProbes.NotLinuxReason)]
     [InlineData(false, "link", "must be a directory that belongs to the account")]
     public async Task A_recovery_directory_that_is_not_private_blocks_the_write(bool usesJournal, string problem, string expected)
     {

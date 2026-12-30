@@ -445,7 +445,7 @@ public sealed class JsonSettingsKindTests
         var observation = await StepRun.Plan(agent.Step());
 
         // Assert
-        observation.Reason.ShouldNotBeNull().ShouldContain("a symbolic link is not followed", StringComparison.Ordinal);
+        observation.Reason.ShouldNotBeNull().ShouldContain(SymbolicLinks.Refusal, StringComparison.Ordinal);
     }
 
     [Theory]
