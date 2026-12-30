@@ -17,6 +17,44 @@ public sealed class HyperVFirewallStepTests
         observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
     }
 
+    [Theory]
+    [InlineData("198.51.100.0/24", "198.51.100.0/255.255.255.0")]
+    [InlineData("198.0.0.0/10", "198.0.0.0/255.192.0.0")]
+    [InlineData("0.0.0.0/0", "0.0.0.0/0.0.0.0")]
+    [InlineData("2001:db8:1::/48", "2001:db8:1::/48")]
+    public async Task A_range_that_windows_returns_with_a_mask_is_the_declared_one(string declared, string returned)
+    {
+        // Arrange
+        string[] ranges = [declared, "198.51.100.7/32"];
+        var stored = HyperVScenario.Stored with { RemoteAddresses = [returned, "198.51.100.7/255.255.255.255"] };
+        HyperVScenario host = new() { Ranges = ranges };
+        host.Persistent.Add(stored);
+        host.Active.Add(stored with { RemoteAddresses = ranges });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("198.51.100.0/255.255.0.0")]
+    [InlineData("198.51.100.0/255.0.255.0")]
+    [InlineData("198.51.100.0/0.0.0.255")]
+    public async Task A_range_with_another_mask_blocks_the_step(string returned)
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored with { RemoteAddresses = [returned, "2001:db8:1::/48"] });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Blocked);
+        observation.Reason.ShouldNotBeNull().ShouldContain("has an address scope of its own", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_missing_rule_is_created_for_the_current_address()
     {
