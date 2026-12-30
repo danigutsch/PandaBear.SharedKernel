@@ -4,7 +4,7 @@ namespace SharedKernel.Forge;
 /// <param name="Remote">The Git remote of the forge repository, such as <c>origin</c>.</param>
 /// <param name="Trunk">The branch that pull requests land on.</param>
 /// <param name="CandidatePrefix">The start of the name of a candidate branch, such as <c>train/candidate-</c>.</param>
-/// <param name="BatchSize">The most pull requests in one candidate, and the number that starts one without waiting; at least 2.</param>
+/// <param name="BatchSize">The most pull requests in one candidate, and the number that starts one without waiting. With 1 nothing is batched, and a behind branch is re-synced on its own.</param>
 /// <param name="BatchWait">How long an unchanged queue of at least two candidates for a batch waits for more before it starts one.</param>
 /// <param name="FirstTypes">The Conventional Commits types, such as <c>fix</c>, whose pull requests go first among those that are equally ready.</param>
 /// <param name="MergeStyle">How a single pull request lands.</param>
