@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 
@@ -110,21 +111,22 @@ public sealed class CredentialDirectoryTests
         withTokenFile.Error.ShouldBeEmpty();
     }
 
-    [LinuxFact]
+    [UnixFact]
     public async Task An_unknown_home_directory_does_not_stop_the_check()
     {
         // Arrange
         using var tool = new ToolHarness { ToldHome = "" };
         tool.Install();
+        var directory = FilePaths.ResolveLinks(tool.Credentials);
 
         // Act
-        var token = await CredentialDirectoryScenario.Run(tool, "token");
-        var status = await tool.Run("status", "--directory", tool.Credentials);
+        var token = await tool.Run([.. CredentialDirectoryScenario.CommandLine("token"), "--directory", directory]);
+        var status = await tool.Run("status", "--directory", directory);
 
         // Assert
         token.ExitCode.ShouldBe(0, token.Error);
         token.Output.ShouldBe(FakeGitHub.Secret + "\n");
-        status.ExitCode.ShouldNotBe(78, "The temporary path may cross a link, which is a problem with exit code 1, but the unknown home directory is no error.");
+        status.ExitCode.ShouldBe(0, status.Output);
         status.Error.ShouldBeEmpty();
     }
 

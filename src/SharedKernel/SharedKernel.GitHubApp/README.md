@@ -71,5 +71,5 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   merge commit are signed by GitHub, authored by a bot account, and committed by GitHub.
 
 Modes are set and checked on Unix. On Windows, access control lists stand in for them: a new credential directory gets a list for
-your account only, and `Plan`, `Install`, `Inspect`, and `TokenFile.Read` refuse a directory or file that lets an account other
+your account only, and `Plan`, `Install`, `Load`, `Inspect`, and `TokenFile.Read` refuse a directory or file that lets an account other
 than yours, administrators, or the system in.

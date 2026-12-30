@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.Versioning;
 using System.Text.Json;
 using SharedKernel.IO;
 
@@ -8,7 +9,7 @@ namespace SharedKernel.GitHubApp;
 /// The two files that hold a GitHub App's credentials in one directory: <c>github-app.pem</c>, the private key, and
 /// <c>github-app.json</c>, which names the App and the installation. The directory is created with mode 0700 and each
 /// file with mode 0600, and a file is published whole or not at all. An existing directory is used only when it is the
-/// owner's alone and no symbolic link; Windows has no such mode, so only the link is checked there.
+/// owner's alone and no symbolic link; on Windows, the access control list stands in for the mode.
 /// </summary>
 public sealed partial class CredentialFiles
 {
@@ -143,7 +144,7 @@ public sealed partial class CredentialFiles
 
         if (OperatingSystem.IsWindows())
         {
-            if (!WindowsOwnerOnly.IsClosedDirectory(Directory))
+            if (!IsClosedOnWindows())
             {
                 throw new GitHubAppException($"The directory '{Directory}' is refused: it {WindowsOwnerOnly.Refusal}.") { Failure = GitHubAppFailure.InvalidInput };
             }
@@ -155,6 +156,19 @@ public sealed partial class CredentialFiles
         if (OwnerOnlyDirectory.LetsOthersIn(mode))
         {
             throw new GitHubAppException($"The directory '{Directory}' is refused: it has mode {Octal(mode)}, which lets group or others in; expected mode 0700.") { Failure = GitHubAppFailure.InvalidInput };
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private bool IsClosedOnWindows()
+    {
+        try
+        {
+            return WindowsOwnerOnly.IsClosedDirectory(Directory);
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            throw new GitHubAppException($"The directory '{Directory}' is refused: its access control list cannot be read.", exception) { Failure = GitHubAppFailure.InvalidInput };
         }
     }
 
