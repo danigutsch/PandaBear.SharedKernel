@@ -43,6 +43,13 @@ internal sealed class ConvergeScenario : IDisposable
         }
         """;
 
+    /// <summary>The engine of another account.</summary>
+    private const string Local = """
+        { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock",
+          "owner": "engine", "group": "engine-users", "mode": "660",
+          "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" }
+        """;
+
     /// <summary>The order of the loopback addresses of a Windows host.</summary>
     public const string LoopbackOrder = """ "loopbackOrder": { "preferIpv4": true } """;
 
@@ -112,7 +119,7 @@ internal sealed class ConvergeScenario : IDisposable
         """ "cpuPackages": { "vendors": { "GenuineIntel": "intel-microcode" } } """,
         LanRouteHost.Section,
         """ "libvirtNetworks": { "connection": "qemu:///system", "stopped": ["example-net"] } """,
-        $$""" "engine": { "server": { "forbiddenUnits": ["example-relay.service"] }, "client": {{Connection}}, "pipe": { "distribution": "Example" } } """,
+        $$""" "engine": { "server": { "forbiddenUnits": ["example-relay.service"] }, "client": {{Connection}}, "pipe": { "distribution": "Example" }, "local": {{Local}} } """,
     ];
 
     /// <summary>Gets the root of the repository, which is the home directory and the root of the system too.</summary>

@@ -24,6 +24,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `EngineServerStep` | the private API socket of a rootless Podman, and units that must be off, such as one that offers it on the network |
 | `WorkstationSteps.EnginePipe` | the Windows named pipe of the engine of a WSL distribution, for programs that speak the Docker API |
 | `EngineClientStep` | one named Podman connection that reaches such an engine through SSH |
+| `WorkstationSteps.EngineLocal` | nothing: it checks the socket of an engine that another account of the host offers, and the Compose plugin of the Docker CLI |
 | `WslConfStep` | keys of `/etc/wsl.conf` |
 | `WslJournalStep` | limits of systemd-journald in a WSL distribution |
 | `SystemFilesStep` | files below `/etc` that root installs from the repository |
@@ -216,7 +217,7 @@ path instead.
 
 ## Platforms
 
-Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `LoopbackOrderStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the steps of `WorkstationSteps.EnginePipe`, `DynamicPorts`, and `Tailscale` on Windows, `SshClientStep` on Linux and macOS, and the others on Linux.
+Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`, and `LoopbackOrderStep` work on Windows, `HomeFilesStep` everywhere except for its kind `git-home`, `EngineClientStep` and `PrivateFilesStep` everywhere, the steps of `WorkstationSteps.EnginePipe`, `DynamicPorts`, and `Tailscale` on Windows, `SshClientStep` and the step of `WorkstationSteps.EngineLocal` on Linux and macOS, and the others on Linux.
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.

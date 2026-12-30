@@ -180,6 +180,13 @@ public sealed class WorkstationSteps
     /// <summary>Creates the step of <c>engine.pipe</c>, which works only on Windows.</summary>
     public IConvergenceStep EnginePipe() => EnginePipeStep.Create(_configuration.Engine, _host);
 
+    /// <summary>Creates the step of <c>engine.local</c>, which works on Linux and macOS and changes nothing.</summary>
+    public IConvergenceStep EngineLocal() => new EngineLocalStep(
+        Required(_configuration.Engine?.Local, "engine.local"), _host.RequireHome(), _host.IsLinux, _host.Observer)
+    {
+        IsElevated = _host.IsElevated,
+    };
+
     /// <summary>Creates the step of <c>acPower</c>.</summary>
     public IConvergenceStep AcPower() => WindowsSteps.AcPower(_configuration, _host);
 

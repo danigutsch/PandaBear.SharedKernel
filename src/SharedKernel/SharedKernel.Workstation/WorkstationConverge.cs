@@ -196,6 +196,9 @@ public sealed class WorkstationConverge
 
             // WHY: engine-pipe creates the key and pins the server that this step needs.
             (configuration.Engine?.Client is not null, OfAccount("engine-client", steps.EngineClient, null, "engine-pipe")),
+
+            // WHY: home-files can link the Compose plugin that this step checks, and the packages can install the Docker CLI.
+            (configuration.Engine?.Local is not null, OfAccount("engine-local", steps.EngineLocal, LinuxOrMacOS, ["home-files", .. programs])),
             (configuration.AcPower is not null, OfWindows("power", steps.AcPower)),
             (configuration.HyperVFirewall is not null, OfWindows("hyperv-firewall", () => HyperVFirewall(steps))),
             (configuration.LoopbackOrder is not null, OfWindows("loopback-order", steps.LoopbackOrder)),
