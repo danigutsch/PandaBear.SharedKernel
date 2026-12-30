@@ -1,4 +1,5 @@
 #nullable enable
+static SharedKernel.Workstation.WorkstationSteps.TailscaleSignIn(SharedKernel.Workstation.WorkstationHost! host, SharedKernel.Processes.SudoProcessRunner? sudo, System.Action<string!>! write) -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.FontsDeclaration
 SharedKernel.Workstation.FontsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.FontsDeclaration.FontsDeclaration(System.Collections.Generic.IReadOnlyList<string!>! files) -> void

@@ -74,7 +74,7 @@ internal static class StepCommand
     /// <see cref="ToolExitCodes.Success"/> when the host matches, <see cref="ToolExitCodes.Failed"/> when it does not, and
     /// <see cref="ToolExitCodes.NoResult"/> when the step is blocked or a change was not allowed.
     /// </returns>
-    public static async Task<int> Run(IConvergenceStep step, StepRequest request, bool mayElevate, CancellationToken cancellationToken)
+    public static async Task<int> Run(IConvergenceStep step, ModeRequest request, bool mayElevate, CancellationToken cancellationToken)
     {
         var report = await new ConvergenceRun([step]).Run(request.Apply, (_, _) => mayElevate, cancellationToken).ConfigureAwait(false);
         await Write(report.Steps[0], request).ConfigureAwait(false);

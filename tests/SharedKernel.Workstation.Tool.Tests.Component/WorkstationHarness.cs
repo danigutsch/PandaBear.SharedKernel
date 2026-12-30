@@ -52,6 +52,9 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
 
+    /// <summary>Gets the addresses that a browser opened.</summary>
+    public List<Uri> Opened { get; } = [];
+
     /// <summary>Gets the registered fonts.</summary>
     public FakeFontStore Fonts { get; } = new();
 
@@ -247,7 +250,8 @@ internal sealed class WorkstationHarness : IDisposable
         {
             Observer = Runner,
             OpenFonts = () => Fonts,
-            FindTailscale = static () => "tailscale.exe",
+            OpenAddress = Opened.Add,
+            FindTailscale = () => IsWindows ? "tailscale.exe" : "/usr/bin/tailscale",
             Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows && !IsMacOS,
             IsWindows = IsWindows,

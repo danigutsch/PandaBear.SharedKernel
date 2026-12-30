@@ -27,6 +27,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `loopback-order` | Windows; `apply` needs an elevated terminal |
 | `dynamic-ports` | Windows; `apply` needs an elevated terminal |
 | `tailscale` | Windows with Tailscale 1.102.1 or later |
+| `tailscale sign-in` | Windows or Linux with Tailscale, and a person with a browser; `apply` needs `/usr/bin/sudo` on Linux, and no elevated terminal on Windows |
 | `fonts` | Windows |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
@@ -89,6 +90,8 @@ dotnet workstation dynamic-ports plan
 dotnet workstation dynamic-ports apply
 dotnet workstation tailscale plan
 dotnet workstation tailscale apply
+dotnet workstation tailscale sign-in plan
+dotnet workstation tailscale sign-in apply --allow-elevation
 dotnet workstation fonts plan
 dotnet workstation fonts apply
 dotnet workstation ufw plan --allow-elevation
@@ -1619,6 +1622,15 @@ On Windows Tailscale disconnects while nobody is signed in, so the host cannot b
 `Tailscale\tailscale.exe` below the directory for programs, and stops when that is missing. It needs Tailscale 1.102.1 or later, which has `tailscale get`. The change needs no elevated terminal.
 
 Everyone whom the rules of the tailnet allow can then reach the host whenever it runs. To undo it, remove the section and run `tailscale set --unattended=false`.
+
+## The sign-in to Tailscale
+
+`tailscale sign-in apply` signs a new host in to its tailnet and waits until you have completed the sign-in in a browser. It prints the address, and on Windows it also
+opens it. A plan only reports whether the host is signed in. The command reads no configuration, so `--root` has no effect, and `converge` does not run it.
+
+It runs `tailscale up` with the coordination server that Tailscale already uses, for example from a policy, and keeps the unattended mode of Windows. Tailscale refuses
+the sign-in when another preference differs from its default: run `tailscale up` with that preference yourself then. On Linux the sign-in runs as root, so `apply` needs
+`--allow-elevation`. On Windows an elevated terminal is refused, because the browser would get its rights.
 
 ## Fonts of the account on Windows
 
