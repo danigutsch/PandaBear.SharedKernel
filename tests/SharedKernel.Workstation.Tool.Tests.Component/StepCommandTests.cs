@@ -205,6 +205,8 @@ public sealed class StepCommandTests
     [InlineData("engine server apply")]
     [InlineData("engine client plan")]
     [InlineData("engine client apply")]
+    [InlineData("engine local plan")]
+    [InlineData("engine local apply")]
     [InlineData("wsl conf plan")]
     [InlineData("wsl journal plan")]
     [InlineData("wsl health")]

@@ -11,7 +11,7 @@ public sealed class WorkstationConvergeTests
     private static readonly string[] LinuxOrder =
     [
         "home-files", "wsl-conf", "wsl-journal", "account", "system-files", "systemd-dropins", "marker-files", "cpu-packages",
-        "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client",
+        "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client", "engine-local",
     ];
 
     private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale"];

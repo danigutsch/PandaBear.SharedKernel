@@ -57,7 +57,10 @@ public sealed class WorkstationConfigurationTests
                   "identityFile": "~/.ssh/id_example",
                   "makeDefault": true
                 },
-                "pipe": { "distribution": "Example", "name": "example_engine", "retiredDockerHosts": ["tcp://127.0.0.1:1234"] }
+                "pipe": { "distribution": "Example", "name": "example_engine", "retiredDockerHosts": ["tcp://127.0.0.1:1234"] },
+                "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock",
+                  "owner": "engine", "group": "engine-users", "mode": "660",
+                  "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" }
               },
               "wsl": {
                 "conf": { "boot": { "systemd": "true" } },
@@ -112,6 +115,9 @@ public sealed class WorkstationConfigurationTests
         configuration.Engine.Client!.Port.ShouldBe(2222);
         configuration.Engine.Client.MakeDefault.ShouldBeTrue();
         (configuration.Engine.Pipe!.Distribution, configuration.Engine.Pipe.Name).ShouldBe(("Example", "example_engine"));
+        var local = configuration.Engine.Local.ShouldNotBeNull();
+        (local.Docker, local.SocketPath, local.Owner, local.Group, local.Mode).ShouldBe(("/opt/example/bin/docker", "/var/run/example.sock", "engine", "engine-users", "660"));
+        (local.ComposePlugin, local.MinimumComposeVersion).ShouldBe(("~/.docker/cli-plugins/docker-compose", "2.18"));
         configuration.Engine.Pipe.RetiredDockerHosts.ShouldBe(["tcp://127.0.0.1:1234"]);
         configuration.Wsl!.Conf["boot"]["systemd"].ShouldBe("true");
         configuration.Wsl.Journal["SystemMaxUse"].ShouldBe("1G");
@@ -306,6 +312,16 @@ public sealed class WorkstationConfigurationTests
     [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "-a" } } }""", "$.engine.pipe.distribution must be")]
     [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "a", "name": "a b" } } }""", "$.engine.pipe.name must be")]
     [InlineData("""{ "version": 1, "engine": { "pipe": { "distribution": "a", "retiredDockerHosts": [""] } } }""", "$.engine.pipe.retiredDockerHosts[0] must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.docker must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/a/../b", "owner": "engine", "group": "engine-users", "mode": "660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.socketPath must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "-a", "group": "engine-users", "mode": "660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.owner must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "a|b", "mode": "660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.group must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "666", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.mode must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "0660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.mode must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "060", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.mode must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "660", "composePlugin": ".docker/cli-plugins/docker-compose", "minimumComposeVersion": "2.18" } } }""", "$.engine.local.composePlugin must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/opt/example/bin/docker", "socketPath": "/var/run/example.sock", "owner": "engine", "group": "engine-users", "mode": "660", "composePlugin": "~/.docker/cli-plugins/docker-compose", "minimumComposeVersion": "v2" } } }""", "$.engine.local.minimumComposeVersion must be")]
+    [InlineData("""{ "version": 1, "engine": { "local": { "docker": "/a" } } }""", "is not valid at $.engine.local")]
     [InlineData("""{ "version": 1, "wsl": { "journal": { "Storage": "none" } } }""", "$.wsl.journal.Storage must be")]
     [InlineData("""{ "version": 1, "wsl": { "health": { "processors": 0 } } }""", "$.wsl.health.processors must be")]
     [InlineData("""{ "version": 1, "systemFiles": { "files": [null] } }""", "$.systemFiles.files[0].source is missing.")]

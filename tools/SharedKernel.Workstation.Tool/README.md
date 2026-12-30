@@ -15,8 +15,8 @@ reports what differs and changes nothing; `apply` changes the host and reads the
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of three others: the program of
-`hyperVFirewall.localAddressCommand`, and `credentialCli` and `cli` of `gitHubCliBridge`. Each command needs only its own:
+The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of four others: the program of
+`hyperVFirewall.localAddressCommand`, `credentialCli` and `cli` of `gitHubCliBridge`, and `docker` of `engine.local`. Each command needs only its own:
 
 | Command | Needs |
 | --- | --- |
@@ -40,6 +40,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `engine server` | Linux, also inside WSL, with a running user manager and a rootless Podman with its unit `podman.socket` |
 | `engine client` | Linux, macOS, or Windows with `podman` on `PATH`, and the key of the SSH server in `~/.ssh/known_hosts`; not in an elevated terminal |
 | `engine pipe` | Windows with the OpenSSH client of Windows and Podman, whose installer puts `win-sshproxy.exe` beside the `podman` of `PATH`, and a WSL distribution with OpenSSH, its ECDSA host key, `flock`, and the engine of `engine server`; not in an elevated terminal |
+| `engine local` | Linux or macOS with the Docker CLI and `/usr/bin/stat`; not as root |
 | `wsl conf` | A WSL distribution with `/usr/bin/sudo` and a private `XDG_RUNTIME_DIR` |
 | `wsl journal` | The same, with systemd |
 | `wsl health` | A WSL distribution; `/usr/bin/systemd-analyze` only for limits of the journal |
@@ -116,6 +117,7 @@ dotnet workstation engine client plan
 dotnet workstation engine client apply
 dotnet workstation engine pipe plan
 dotnet workstation engine pipe apply
+dotnet workstation engine local plan
 dotnet workstation wsl conf plan
 dotnet workstation wsl conf apply --allow-elevation
 dotnet workstation wsl journal plan
@@ -211,11 +213,12 @@ root declare, in this order:
 | 22 | `engine-server` | `engine.server` | | Linux |
 | 23 | `engine-pipe` | `engine.pipe` | | Windows |
 | 24 | `engine-client` | `engine.client` | `engine-pipe` | Every system |
-| 25 | `power` | `acPower` | | Windows, elevated |
-| 26 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
-| 27 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
-| 28 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
-| 29 | `tailscale` | `tailscale` | | Windows |
+| 25 | `engine-local` | `engine.local` | `home-files`, `externals-decoded` | Linux and macOS |
+| 26 | `power` | `acPower` | | Windows, elevated |
+| 27 | `hyperv-firewall` | `hyperVFirewall` | | Windows, elevated |
+| 28 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
+| 29 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
+| 30 | `tailscale` | `tailscale` | | Windows |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file or the vault item of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -486,6 +489,15 @@ error. Every section is optional, and a command fails when its section is missin
       "distribution": "Example",
       "name": "docker_engine",
       "retiredDockerHosts": ["tcp://127.0.0.1:1234"]
+    },
+    "local": {
+      "docker": "/opt/example/bin/docker",
+      "socketPath": "/var/run/docker.sock",
+      "owner": "engine",
+      "group": "engine-users",
+      "mode": "660",
+      "composePlugin": "~/.docker/cli-plugins/docker-compose",
+      "minimumComposeVersion": "2.18"
     }
   },
   "wsl": {
@@ -613,6 +625,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `engine.server` | `forbiddenUnits` names the units of the user manager, with their suffix, that must neither run nor start by themselves, such as one that offers the engine on the network. Optional. |
 | `engine.client` | `connection` is the name of the Podman connection. `user`, `host`, and `port` (default: 22) reach the SSH server; `host` is a name or an address without brackets. `socketPath` is the absolute path of the API socket there, and `identityFile` the private key, as an absolute path or one that starts with `~/`. With `makeDefault` Podman uses the connection without a selection. |
 | `engine.pipe` | `distribution` is the WSL distribution of the same host that has the engine. `name` is the name of the pipe (default: `docker_engine`, which the Docker CLI and Testcontainers use without a setting). `retiredDockerHosts` lists the exact former values of your variable `DOCKER_HOST` that `apply` removes. The section needs `engine.client` with `host` `127.0.0.1` or `::1` and a `user` other than root, and uses its `user`, `host`, `port`, `socketPath`, and `identityFile`. |
+| `engine.local` | `docker` is the absolute path of the Docker CLI, and `socketPath` the one of the API socket of the engine. `owner`, `group`, and `mode` are what the socket must have; `mode` has three octal digits, of which the first is not 0 and the last is 0. `composePlugin` is the file of the Compose plugin that the CLI must use, as an absolute path or one that starts with `~/`, and `minimumComposeVersion` the oldest version that is enough. All are required. See [below](#engine-local). |
 | `wsl.conf` | Keys of `/etc/wsl.conf` by section. Every value is text. |
 | `wsl.allowBootCommand` | `true` permits `boot.command`, which WSL runs as root at every start, and keys of `boot` that this command does not know. Without it they are refused. |
 | `wsl.allowRootUser` | `true` permits root as `user.default`. Without it that is refused. |
@@ -1280,7 +1293,7 @@ link there. On macOS and Windows a program of the same account could exchange a 
 
 ## Container engine
 
-`engine` lets a host use the rootless Podman of another host, or Windows the one of a WSL distribution. The API of the engine stays at its
+`engine` lets a host use the engine of another account of the same host, which [`engine local`](#engine-local) checks. It also lets a host use the rootless Podman of another host, or Windows the one of a WSL distribution. The API of the engine stays at its
 private socket, and the client reaches it through SSH, as the
 [documentation of Podman](https://docs.podman.io/en/latest/markdown/podman-system-service.1.html) recommends. Run `engine server` at the
 engine and `engine client` at each client.
@@ -1426,7 +1439,32 @@ To undo everything, remove `engine.pipe` from the configuration, and then do thi
 In `converge` the section `engine-pipe` runs before `engine-client`, which needs its key and its pin. Before the first apply, a plan therefore reports that
 `engine-client` misses the pin, and exits with 2.
 
-The tests use fake versions of `systemctl`, `podman`, `wsl.exe`, and `ssh-keygen.exe`. The script for `authorized_keys` runs in a real shell. No test runs a
+### Engine local
+
+`engine local` is for a host where a service account owns the engine and offers its Docker API to a group at a Unix socket, for example through a relay of
+launchd on macOS. It checks these things in this order, and stops at the first one that differs:
+
+1. The socket is a socket and no link, and has exactly the declared owner, group, and permissions.
+2. The engine answers the Docker CLI at that socket.
+3. The Docker CLI uses the declared Compose plugin, and that has at least the declared version.
+
+`plan` and `apply` do the same, because the command changes nothing. It exits with 0 or 2, and the message names what differs. The account that owns the
+engine corrects the socket. The command ignores the present context and the `DOCKER_` variables, which still count when you run `docker` yourself.
+
+> **Every member of the group controls the engine, and so the files of the account that runs it.**
+
+Let `homeFiles` link the plugin of a package manager. In `converge`, `engine-local` runs after `home-files` and the packages. Before the first apply, a plan
+only lists the missing link, so it reports that the Docker CLI has no such plugin, and exits with 2:
+
+```json
+"homeFiles": {
+  "files": [],
+  "linkDirectory": ".docker/cli-plugins",
+  "links": [{ "name": "docker-compose", "target": "/opt/example/bin/docker-compose", "mayBeMissing": true }]
+}
+```
+
+The tests of the `engine` commands use fake versions of `systemctl`, `podman`, `docker`, `stat`, `wsl.exe`, and `ssh-keygen.exe`. The script for `authorized_keys` runs in a real shell. No test runs a
 real Podman, `win-sshproxy.exe`, or an SSH connection between the two ends.
 
 ## WSL

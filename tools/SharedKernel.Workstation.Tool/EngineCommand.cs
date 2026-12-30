@@ -8,7 +8,7 @@ internal static class EngineCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, WorkstationHost host) => new("engine", "A rootless Podman that other hosts reach through SSH.")
+    public static Command Create(string workingDirectory, WorkstationHost host) => new("engine", "A container engine of this host or of another one.")
     {
         StepCommand.Create(
             new Command("server", "Offer the Podman of this account at its private socket, and turn off the forbidden units."),
@@ -34,6 +34,15 @@ internal static class EngineCommand
             {
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
                 return await StepCommand.Run(request.Steps(host).EnginePipe(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            }),
+        StepCommand.Create(
+            new Command("local", "Check that the Docker CLI of this account reaches the engine that another account of this host offers. It changes nothing."),
+            workingDirectory,
+            [],
+            async (request, cancellationToken) =>
+            {
+                WorkstationCommandLine.RequirePlatform(!host.IsWindows, "Linux or macOS");
+                return await StepCommand.Run(request.Steps(host).EngineLocal(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
             }),
     };
 }
