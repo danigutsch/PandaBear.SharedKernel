@@ -748,3 +748,26 @@ SharedKernel.CI.ImageRegistryLogin.Password.get -> string!
 SharedKernel.CI.ImageRegistryLogin.User.get -> string!
 static SharedKernel.CI.ImageRegistryLogin.IsPassword(string! password) -> bool
 static SharedKernel.CI.ImageRegistryLogin.IsUser(string! user) -> bool
+SharedKernel.CI.CandidateToolInstaller
+SharedKernel.CI.CandidateToolInstaller.CandidateToolInstaller(SharedKernel.CI.CiMachine! machine, SharedKernel.CI.CandidateStager! stager) -> void
+SharedKernel.CI.CandidateToolInstaller.Install(SharedKernel.CI.CandidateToolRequest! request, SharedKernel.CI.IReleaseAssets? release, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.CI.CandidateToolRequest
+SharedKernel.CI.CandidateToolRequest.<Clone>$() -> SharedKernel.CI.CandidateToolRequest!
+SharedKernel.CI.CandidateToolRequest.CandidateToolRequest(SharedKernel.CI.CandidateStagingRequest! Staging, string! Manifest, string! ToolPath, System.Collections.Generic.IReadOnlyList<string!>! Tools, bool Force) -> void
+SharedKernel.CI.CandidateToolRequest.Deconstruct(out SharedKernel.CI.CandidateStagingRequest! Staging, out string! Manifest, out string! ToolPath, out System.Collections.Generic.IReadOnlyList<string!>! Tools, out bool Force) -> void
+SharedKernel.CI.CandidateToolRequest.Equals(SharedKernel.CI.CandidateToolRequest? other) -> bool
+SharedKernel.CI.CandidateToolRequest.Force.get -> bool
+SharedKernel.CI.CandidateToolRequest.Force.init -> void
+SharedKernel.CI.CandidateToolRequest.Manifest.get -> string!
+SharedKernel.CI.CandidateToolRequest.Manifest.init -> void
+SharedKernel.CI.CandidateToolRequest.Staging.get -> SharedKernel.CI.CandidateStagingRequest!
+SharedKernel.CI.CandidateToolRequest.Staging.init -> void
+SharedKernel.CI.CandidateToolRequest.ToolPath.get -> string!
+SharedKernel.CI.CandidateToolRequest.ToolPath.init -> void
+SharedKernel.CI.CandidateToolRequest.Tools.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.CI.CandidateToolRequest.Tools.init -> void
+override SharedKernel.CI.CandidateToolRequest.Equals(object? obj) -> bool
+override SharedKernel.CI.CandidateToolRequest.GetHashCode() -> int
+override SharedKernel.CI.CandidateToolRequest.ToString() -> string!
+static SharedKernel.CI.CandidateToolRequest.operator !=(SharedKernel.CI.CandidateToolRequest? left, SharedKernel.CI.CandidateToolRequest? right) -> bool
+static SharedKernel.CI.CandidateToolRequest.operator ==(SharedKernel.CI.CandidateToolRequest? left, SharedKernel.CI.CandidateToolRequest? right) -> bool
