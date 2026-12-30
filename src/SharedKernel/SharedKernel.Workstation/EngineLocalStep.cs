@@ -28,7 +28,9 @@ internal sealed class EngineLocalStep : IConvergenceStep
     {
         DeclarationRules.ThrowIfInvalid(declaration.Problem, nameof(declaration));
         _declaration = declaration;
-        _home = home;
+
+        // WHY: The Docker CLI reports a cleaned path, and these are Unix paths on every system that builds them.
+        _home = home.TrimEnd('/');
         _isLinux = isLinux;
         _runner = runner;
     }
@@ -85,7 +87,7 @@ internal sealed class EngineLocalStep : IConvergenceStep
     private void RequireCompose(string output)
     {
         var (path, version) = Compose(output);
-        var expected = _declaration.ComposePlugin.StartsWith("~/", StringComparison.Ordinal) ? Path.Join(_home, _declaration.ComposePlugin[2..]) : _declaration.ComposePlugin;
+        var expected = _declaration.ComposePlugin.StartsWith("~/", StringComparison.Ordinal) ? _home + _declaration.ComposePlugin[1..] : _declaration.ComposePlugin;
         if (path != expected)
         {
             throw new InvalidOperationException(path is null
@@ -130,7 +132,7 @@ internal sealed class EngineLocalStep : IConvergenceStep
     {
         // WHY: --config and --host win over a context and over the variables, which are removed because some have no option.
         var startInfo = HostProgram.StartInfo(
-            _declaration.Docker, ["--config", Path.Join(_home, ".docker"), "--host", "unix://" + _declaration.SocketPath, .. arguments]);
+            _declaration.Docker, ["--config", _home + "/.docker", "--host", "unix://" + _declaration.SocketPath, .. arguments]);
         RemoveDockerVariables(startInfo);
         return await HostProgram.Output(_runner, startInfo, action, cancellationToken).ConfigureAwait(false);
     }
