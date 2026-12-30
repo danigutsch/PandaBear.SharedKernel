@@ -72,17 +72,15 @@ settings parse. It exits 1 when a part of the path is a symbolic link, the direc
 group or others a permission, when the mode of a file is wider than 0600, when a file is missing, or when the key or the
 settings do not parse. The parts of the path are the ones that [`init`](#init) checks. On Windows, the access control lists stand in for the modes.
 
-`token`, `publish`, `merge` and `verify-live` do not refuse such a directory. When they read the credential files, they
-write one warning line to standard error if a part of the path is a symbolic link or the directory gives group or others
-a permission, and go on with the same exit code and the same standard output:
+`token`, `publish`, `merge` and `verify-live` refuse such a directory with exit code 78 before they read a credential
+file or send a request:
 
 ```text
-warning: the credential directory '/home/example/.local/share/github-app' has mode 0750, which lets group or others in. The command goes on. Run status --directory on it for every problem.
+The directory '/home/example/.local/share/github-app' is refused: it has mode 0750, which lets group or others in; expected mode 0700.
 ```
 
-A directory that cannot be checked gives such a warning too, and a warning that cannot be written is dropped: neither
-changes the exit code. On Windows, the links and the access control list are checked. A preview and a run with `--token-file` read no credential file and give no such
-warning. The warning does not cover the modes of the two files; `status` reports them.
+A preview and a run with `--token-file` read no credential file and do not check the directory. The refusal does not cover
+the modes of the two files; `status` reports them.
 
 `github-app status --token-file <file> [--max-age <duration>]`
 
@@ -444,6 +442,6 @@ parts of the request.
 | 66 | A credential is missing, unreadable or malformed: a credential file, the private key, or the token file of `--token-file`. | No, until the credential is fixed |
 | 75 | GitHub was not reached: the transport failed, the request timed out, or GitHub answered HTTP 408, 429 or 5xx. | Yes |
 | 77 | GitHub refused the request with another status: a wrong key or an expired token, a missing permission, an unknown installation or repository. | No, until the App, its installation or the token is fixed |
-| 78 | A value is outside the rules: an option or a combination of options, `status`, `publish`, `merge` or `verify-live` with neither `--directory` nor `--token-file`, the settings file of `--config`, or a token file path that is refused. Also a commit that `add-commit` refuses because it changes a file outside `.github/`. | No |
+| 78 | A value is outside the rules: an option or a combination of options, `status`, `publish`, `merge` or `verify-live` with neither `--directory` nor `--token-file`, the settings file of `--config`, or a credential directory or a token file path that is refused. Also a commit that `add-commit` refuses because it changes a file outside `.github/`. | No |
 
 Codes 66, 75, 77 and 78 have the values of `EX_NOINPUT`, `EX_TEMPFAIL`, `EX_NOPERM` and `EX_CONFIG` of `sysexits.h`.

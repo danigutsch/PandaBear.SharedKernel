@@ -118,11 +118,12 @@ public sealed partial class CredentialFiles
         }
     }
 
-    /// <summary>Reads both files.</summary>
+    /// <summary>Reads both files from a directory that is the owner's alone and no symbolic link.</summary>
     /// <returns>The identity, which the caller disposes.</returns>
-    /// <exception cref="GitHubAppException">A file is missing, the settings are malformed, or the key is not an RSA private key.</exception>
+    /// <exception cref="GitHubAppException">The directory is a symbolic link or lets group or others in, a file is missing, the settings are malformed, or the key is not an RSA private key.</exception>
     public AppIdentity Load()
     {
+        RequireOwnerOnlyDirectory();
         var credentials = ReadSettings();
         return new AppIdentity(credentials, GitHubAppKey.Parse(GitHubAppKey.ReadFile(KeyPath)));
     }
