@@ -15,12 +15,15 @@ internal sealed class NetSecurityFirewall(HyperVFirewallDeclaration declaration,
     private const string ModuleVariable = "SHAREDKERNEL_WORKSTATION_NETSECURITY_MODULE";
     private const string RequestVariable = "SHAREDKERNEL_WORKSTATION_HYPERV_REQUEST";
 
+    // WHY: Windows PowerShell adds a Count property to the type of every array. ConvertTo-Json then writes a list of several addresses as an
+    // object with value and Count, not as an array.
     private const string Bridge = $$"""
         $ErrorActionPreference = 'Stop'
         [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
         Import-Module -Name $env:{{ModuleVariable}} -ErrorAction Stop
         $r = ConvertFrom-Json -InputObject $env:{{RequestVariable}}
         if ($r.Operation -eq 'Read') {
+            Remove-TypeData -TypeName System.Array -ErrorAction SilentlyContinue
             $items = @(NetSecurity\Get-NetFirewallHyperVRule -All -PolicyStore $r.Store | Where-Object { $_.Name -in $r.Names } |
                 Select-Object Name,DisplayName,VMCreatorId,Protocol,LocalPorts,Direction,Action,Enabled,RulePriority,Profiles,LocalAddresses,RemoteAddresses,RemotePorts,PolicyStoreSourceType,EnforcementStatus)
             foreach ($item in $items) {
