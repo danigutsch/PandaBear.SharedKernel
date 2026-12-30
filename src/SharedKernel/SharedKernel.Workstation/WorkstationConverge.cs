@@ -204,6 +204,7 @@ public sealed class WorkstationConverge
             (configuration.LoopbackOrder is not null, OfWindows("loopback-order", steps.LoopbackOrder)),
             (configuration.DynamicPorts is not null, OfWindows("dynamic-ports", steps.DynamicPorts)),
             (configuration.Tailscale is not null, OfWindows("tailscale", steps.Tailscale)),
+            (configuration.Fonts is not null, OfAccount("fonts", steps.Fonts, Windows, programs)),
         ];
         return sections.Where(static entry => entry.IsDeclared).Select(static entry => entry.Section);
 

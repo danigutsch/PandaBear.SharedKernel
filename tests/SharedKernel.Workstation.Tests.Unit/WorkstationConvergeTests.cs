@@ -14,7 +14,7 @@ public sealed class WorkstationConvergeTests
         "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client", "engine-local",
     ];
 
-    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale"];
+    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale", "fonts"];
 
     [LinuxTheory]
     [InlineData(false)]

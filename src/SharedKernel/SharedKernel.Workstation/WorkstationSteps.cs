@@ -203,6 +203,9 @@ public sealed class WorkstationSteps
     /// <summary>Creates the step of <c>tailscale</c>, which works only on Windows.</summary>
     public IConvergenceStep Tailscale() => WindowsSteps.Tailscale(_configuration, _host);
 
+    /// <summary>Creates the step of <c>fonts</c>, which works only on Windows.</summary>
+    public IConvergenceStep Fonts() => WindowsSteps.Fonts(_configuration, _host);
+
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;
 

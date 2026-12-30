@@ -102,6 +102,7 @@ public sealed class StepCommandTests
     [InlineData("loopback-order", "loopbackOrder", true)]
     [InlineData("dynamic-ports", "dynamicPorts", true)]
     [InlineData("tailscale", "tailscale", true)]
+    [InlineData("fonts", "fonts", true)]
     [InlineData("ufw", "ufw", false)]
     [InlineData("lan-route", "lanRoute", false)]
     [InlineData("libvirt-network", "libvirtNetworks", false)]
@@ -140,6 +141,7 @@ public sealed class StepCommandTests
     [InlineData("loopback-order", false, "This command needs Windows.")]
     [InlineData("dynamic-ports", false, "This command needs Windows.")]
     [InlineData("tailscale", false, "This command needs Windows.")]
+    [InlineData("fonts", false, "This command needs Windows.")]
     public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
     {
         // Arrange
@@ -191,6 +193,8 @@ public sealed class StepCommandTests
     [InlineData("dynamic-ports apply", true)]
     [InlineData("tailscale plan", true)]
     [InlineData("tailscale apply", true)]
+    [InlineData("fonts plan", true)]
+    [InlineData("fonts apply", true)]
     [InlineData("ufw plan")]
     [InlineData("lan-route plan")]
     [InlineData("libvirt-network plan")]
@@ -306,6 +310,22 @@ public sealed class StepCommandTests
         // Assert
         run.ExitCode.ShouldBe(0, run.Error);
         harness.Commands.Count(static command => command.EndsWith(" set --unattended", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_fonts_apply_registers_the_declared_file()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(""" "fonts": { "files": ["fonts/Example.ttf"] } """) { IsWindows = true };
+        harness.Write("fonts/Example.ttf", string.Empty);
+
+        // Act
+        var run = await harness.Run("fonts", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(0, run.Error);
+        run.Output.ShouldBe("fonts: register the font fonts/Example.ttf\n");
+        harness.Fonts.Entries["Example (TrueType)"].ShouldBe(Path.Join(harness.Root, "fonts", "Example.ttf"));
     }
 
     [Fact]

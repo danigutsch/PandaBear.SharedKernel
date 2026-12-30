@@ -60,6 +60,11 @@ public sealed class WorkstationHost
     internal Func<string?> FindTailscale { get; init; } = static () =>
         Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe") is var path && File.Exists(path) ? path : null;
 
+    /// <summary>Gets what opens the fonts of the account.</summary>
+    internal Func<IFontStore> OpenFonts { get; init; } = static () => OperatingSystem.IsWindows()
+        ? new WindowsFontStore()
+        : throw new InvalidOperationException("The fonts of the account need Windows.");
+
     /// <summary>Gets what opens the parts of Windows that the pipe of the engine needs.</summary>
     internal Func<IEnginePipeHost> OpenPipeHost { get; init; } = static () => OperatingSystem.IsWindows()
         ? new WindowsEnginePipeHost()

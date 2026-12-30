@@ -32,4 +32,8 @@ internal static class WindowsSteps
     /// <summary>Creates the step of <c>tailscale</c>.</summary>
     public static IConvergenceStep Tailscale(WorkstationConfiguration configuration, WorkstationHost host) =>
         new TailscaleStep(WorkstationSteps.Required(configuration.Tailscale, "tailscale"), host.FindTailscale(), host.Observer);
+
+    /// <summary>Creates the step of <c>fonts</c>.</summary>
+    public static IConvergenceStep Fonts(WorkstationConfiguration configuration, WorkstationHost host) =>
+        new FontsStep(WorkstationSteps.Required(configuration.Fonts, "fonts"), host.RequireHome(), host.OpenFonts());
 }
