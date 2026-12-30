@@ -568,3 +568,7 @@ static SharedKernel.Workstation.GitCredentialsStep.IsDelivered(SharedKernel.Work
 SharedKernel.Workstation.ConvergeDocuments.GitCredentials.get -> SharedKernel.Workstation.ConvergeDocument?
 SharedKernel.Workstation.ConvergeDocuments.GitCredentials.init -> void
 SharedKernel.Workstation.DocumentsDeclaration.GitCredentials.get -> SharedKernel.Workstation.DocumentDeclaration?
+SharedKernel.Workstation.RemoteSteps
+SharedKernel.Workstation.RemoteSteps.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.RemoteSteps.Steps.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>!
+static SharedKernel.Workstation.RemoteSteps.Create(SharedKernel.Workstation.WorkstationConfiguration! configuration, string! root, SharedKernel.Workstation.WorkstationHost! host, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Workstation.RemoteSteps!>!

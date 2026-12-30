@@ -106,6 +106,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>guestVm</c> section, or <see langword="null"/> when the file has none.</summary>
     internal GuestVmDeclaration? GuestVm => _document.GuestVm;
 
+    /// <summary>Gets the <c>remote</c> section, or <see langword="null"/> when the file has none.</summary>
+    internal RemoteDeclaration? Remote => _document.Remote;
+
     /// <summary>
     /// Reads and validates the configuration under <paramref name="root"/> without following symbolic links. It does not check who can change the
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.

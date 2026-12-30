@@ -65,6 +65,9 @@ public sealed class WorkstationHost
         return File.Exists(path) ? path : null;
     };
 
+    /// <summary>Gets what returns the absolute path of the SSH client on <c>PATH</c>, or <see langword="null"/>.</summary>
+    internal Func<string?> FindSsh { get; init; } = static () => PathExecutableResolver.Default.Find("ssh");
+
     /// <summary>Gets what opens an address in the browser of the account, or <see langword="null"/> where a person opens it.</summary>
     internal Action<Uri>? OpenAddress { get; init; } = OperatingSystem.IsWindows()
         ? static address => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose()

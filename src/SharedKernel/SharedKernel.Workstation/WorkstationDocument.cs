@@ -31,6 +31,7 @@ namespace SharedKernel.Workstation;
 /// <param name="CpuPackages">The microcode package for the processor.</param>
 /// <param name="Documents">The encrypted files that have the documents of other sections.</param>
 /// <param name="GuestVm">The virtual machine whose network leaves the host only through a proxy.</param>
+/// <param name="Remote">The machine that another computer sets up through SSH.</param>
 internal sealed record WorkstationDocument(
     int Version,
     UserUnitsDeclaration? UserUnits = null,
@@ -61,7 +62,8 @@ internal sealed record WorkstationDocument(
     MarkerFilesDeclaration? MarkerFiles = null,
     CpuPackagesDeclaration? CpuPackages = null,
     DocumentsDeclaration? Documents = null,
-    GuestVmDeclaration? GuestVm = null)
+    GuestVmDeclaration? GuestVm = null,
+    RemoteDeclaration? Remote = null)
 {
     /// <summary>Returns each section with the first problem of its declaration, or <see langword="null"/> for a section without one.</summary>
     public (string Section, string? Problem)[] Problems() =>
@@ -95,5 +97,6 @@ internal sealed record WorkstationDocument(
         ("cpuPackages", CpuPackages?.Problem),
         ("documents", Documents?.Problem),
         ("guestVm", GuestVm?.Problem),
+        ("remote", Remote?.Problem),
     ];
 }

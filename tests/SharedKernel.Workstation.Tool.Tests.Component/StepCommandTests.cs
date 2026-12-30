@@ -111,6 +111,7 @@ public sealed class StepCommandTests
     [InlineData("ssh-client", "sshClient", false)]
     [InlineData("authorized-keys", "authorizedKeys", false)]
     [InlineData("ssh-listener", "sshListener", false)]
+    [InlineData("remote", "remote", false)]
     public async Task A_missing_section_exits_2(string command, string section, bool isWindows)
     {
         // Arrange
@@ -135,6 +136,7 @@ public sealed class StepCommandTests
     [InlineData("lan-route", true, "This command needs Linux.")]
     [InlineData("libvirt-network", true, "This command needs Linux.")]
     [InlineData("ssh-client", true, "This command needs Linux or macOS.")]
+    [InlineData("remote", true, "This command needs Linux or macOS.")]
     [InlineData("authorized-keys", true, "This command needs Linux.")]
     [InlineData("ssh-listener", true, "This command needs Linux.")]
     [InlineData("power", false, "This command needs Windows.")]
