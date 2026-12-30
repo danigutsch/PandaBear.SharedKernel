@@ -4,7 +4,7 @@ using System.Security.Principal;
 
 namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 
-/// <summary>Changes who can read a file, a directory, or its access control list.</summary>
+/// <summary>Lets every account read a file or a directory.</summary>
 [SupportedOSPlatform("windows")]
 internal static class SharedAccess
 {
@@ -15,17 +15,6 @@ internal static class SharedAccess
     {
         var security = directory.GetAccessControl();
         security.AddAccessRule(Everyone);
-        directory.SetAccessControl(security);
-    }
-
-    /// <summary>Keeps every account, the owner included, from reading the access control list of a directory.</summary>
-    public static void HideList(DirectoryInfo directory)
-    {
-        // WHY: The owner can always read the list unless a rule for the owner rights says otherwise.
-        SecurityIdentifier ownerRights = new("S-1-3-4");
-        var security = directory.GetAccessControl();
-        security.AddAccessRule(new FileSystemAccessRule(ownerRights, FileSystemRights.ReadPermissions, AccessControlType.Deny));
-        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.ReadPermissions, AccessControlType.Deny));
         directory.SetAccessControl(security);
     }
 

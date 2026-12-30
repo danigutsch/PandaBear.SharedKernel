@@ -68,6 +68,22 @@ public sealed class CredentialFilesTests
     }
 
     [Fact]
+    public void A_directory_whose_access_control_list_cannot_be_read_is_refused()
+    {
+        // Arrange
+        var cause = new UnauthorizedAccessException();
+
+        // Act
+        Action check = () => CredentialFiles.IsClosed("example", _ => throw cause);
+        var exception = check.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.InnerException.ShouldBe(cause);
+        exception.Message.ShouldBe("The directory 'example' is refused: its access control list cannot be read.");
+    }
+
+    [Fact]
     public void Plan_describes_the_writes_without_writing()
     {
         // Arrange

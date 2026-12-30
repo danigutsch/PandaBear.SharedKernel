@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.Versioning;
 using System.Text.Json;
 using SharedKernel.IO;
 
@@ -144,7 +143,7 @@ public sealed partial class CredentialFiles
 
         if (OperatingSystem.IsWindows())
         {
-            if (!IsClosedOnWindows())
+            if (!IsClosed(Directory, WindowsOwnerOnly.IsClosedDirectory))
             {
                 throw new GitHubAppException($"The directory '{Directory}' is refused: it {WindowsOwnerOnly.Refusal}.") { Failure = GitHubAppFailure.InvalidInput };
             }
@@ -159,16 +158,20 @@ public sealed partial class CredentialFiles
         }
     }
 
-    [SupportedOSPlatform("windows")]
-    private bool IsClosedOnWindows()
+    /// <summary>Returns whether a directory is closed to other accounts, and refuses one whose access control list cannot be read.</summary>
+    /// <param name="directory">The existing directory.</param>
+    /// <param name="isClosed">Reads and judges the list.</param>
+    /// <returns><see langword="true"/> when no other account can use the directory.</returns>
+    /// <exception cref="GitHubAppException">The list cannot be read.</exception>
+    internal static bool IsClosed(string directory, Func<string, bool> isClosed)
     {
         try
         {
-            return WindowsOwnerOnly.IsClosedDirectory(Directory);
+            return isClosed(directory);
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or InvalidOperationException or NotSupportedException or ArgumentException)
         {
-            throw new GitHubAppException($"The directory '{Directory}' is refused: its access control list cannot be read.", exception) { Failure = GitHubAppFailure.InvalidInput };
+            throw new GitHubAppException($"The directory '{directory}' is refused: its access control list cannot be read.", exception) { Failure = GitHubAppFailure.InvalidInput };
         }
     }
 
