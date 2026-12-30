@@ -27,6 +27,47 @@ public sealed class AuthorizedKeysMatchCommandTests
     }
 
     [LinuxFact]
+    public async Task A_vault_item_is_compared_without_an_identity_file()
+    {
+        // Arrange
+        using var device = WithVault(isLocked: false);
+
+        // Act
+        var run = await device.MatchWithoutIdentity();
+
+        // Assert
+        run.ShouldSucceedQuietly();
+        device.Documents.Sops.Files.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
+    public async Task A_locked_vault_has_its_own_exit_code()
+    {
+        // Arrange
+        using var device = WithVault(isLocked: true);
+
+        // Act
+        var run = await device.MatchWithoutIdentity();
+
+        // Assert
+        run.ShouldFail(3, "The vault is locked");
+    }
+
+    [LinuxFact]
+    public async Task An_encrypted_file_needs_an_identity_file()
+    {
+        // Arrange
+        using var device = WithDocuments();
+
+        // Act
+        var run = await device.MatchWithoutIdentity();
+
+        // Assert
+        run.ShouldFail(ToolExitCodes.NoResult, "Name the age identity file with --identity.");
+        device.Documents.Sops.Files.ShouldBeEmpty();
+    }
+
+    [LinuxFact]
     public async Task Other_keys_exit_1_and_are_not_shown()
     {
         // Arrange
@@ -331,7 +372,7 @@ public sealed class AuthorizedKeysMatchCommandTests
         var run = await device.Match();
 
         // Assert
-        run.ShouldFail(ToolExitCodes.NoResult, "The command decrypts a document. Run it without administrator rights.");
+        run.ShouldFail(ToolExitCodes.NoResult, "The command reads a private document. Run it without administrator rights.");
         device.Documents.Sops.Files.ShouldBeEmpty();
     }
 

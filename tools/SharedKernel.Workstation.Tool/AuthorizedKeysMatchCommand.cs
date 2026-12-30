@@ -24,9 +24,8 @@ internal static class AuthorizedKeysMatchCommand
         };
         Option<string> identity = new("--identity")
         {
-            Description = "Absolute path of the age identity file that decrypts the declared document.",
+            Description = "Absolute path of the age identity file. Needed when documents names an encrypted file.",
             HelpName = "file",
-            Required = true,
         };
         Command command = new("match", "Compare the public keys of a JSON object on standard input with the declared document of authorizedKeys. Changes nothing.")
         {
@@ -45,7 +44,8 @@ internal static class AuthorizedKeysMatchCommand
             await using (input.ConfigureAwait(false))
             {
                 DocumentReader reader = new(
-                    SecretsRoot.Resolve(parseResult.GetValue(secretsRoot), directory), parseResult.GetRequiredValue(identity), host.FindSops);
+                    SecretsRoot.Resolve(parseResult.GetValue(secretsRoot), directory), parseResult.GetValue(identity), host.FindSops,
+                    async token => await VaultPrograms.Open(directory, host, token).ConfigureAwait(false));
                 var keys = await reader.Read(document, Declared, cancellationToken).ConfigureAwait(false);
                 if (keys.Device != selected)
                 {
@@ -67,10 +67,10 @@ internal static class AuthorizedKeysMatchCommand
     {
         WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
 
-        // WHY: The program that decrypts comes from PATH, which the account can change.
+        // WHY: The program that decrypts comes from PATH, and the one of the vault can be in the home directory, which the account can change.
         if (host.IsElevated)
         {
-            throw new InvalidOperationException("The command decrypts a document. Run it without administrator rights.");
+            throw new InvalidOperationException("The command reads a private document. Run it without administrator rights.");
         }
     }
 

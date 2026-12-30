@@ -1,8 +1,8 @@
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Which encrypted file has the document of each section that needs one. <see cref="WorkstationConverge"/> passes it to its caller, which
-/// decrypts. The single steps get their document from their caller and do not use it.
+/// Which encrypted file or vault item has the document of each section that needs one. <see cref="WorkstationConverge"/> passes it to its
+/// caller, which reads them. The single steps get their document from their caller and do not use it.
 /// </summary>
 /// <param name="privateFiles">Optional. The document of <c>privateFiles</c>.</param>
 /// <param name="sshClient">Optional. The document of <c>sshClient</c>.</param>

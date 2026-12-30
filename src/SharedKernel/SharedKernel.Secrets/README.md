@@ -197,6 +197,22 @@ using var plaintext = (await document.Decrypt(sops, identity, ct)).Value;
   `allowYamlWithUncheckedDuplicateNames: true`. Then read it with a parser that refuses repeated names.
 - An error can hold the first line of the program's standard error, as with every provider call, and never its standard output.
 
+## Reading an item of a password vault
+
+`VaultConfiguration.ReadTrusted` reads `.config/sharedkernel-vault.json`, which names a program with the commands of rbw, and on Windows the
+distribution of the Windows Subsystem for Linux that has it. `VaultClient.ReadItem` returns the note or the JSON text of the one item with an exact
+name. A locked vault is a `VaultLockedException`, and the client never unlocks it:
+
+```csharp
+var configuration = await VaultConfiguration.ReadTrusted("/repo", ct);
+var vault = new VaultClient(
+    configuration, home, OperatingSystem.IsWindows() ? Environment.SystemDirectory : null, new SystemToolRunner(TimeSpan.FromMinutes(1)));
+using var note = await vault.ReadItem("example item", wholeItem: false, ct);
+```
+
+The program gets no standard input, and of the variables of the caller only the ones that lead to its running agent. It is asked `unlocked` before each item, because its
+other commands ask for the password of a locked vault.
+
 ## What .NET cannot guarantee
 
 `SecretBytes` does not print itself (`ToString` is fixed text), lives in a pinned array that the garbage collector does not

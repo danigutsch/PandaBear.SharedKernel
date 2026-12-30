@@ -44,6 +44,12 @@ public sealed class GitCredentialsStep : IConvergenceStep
     /// <summary>Gets what asks Git, which only a test changes.</summary>
     internal GitCredentialStore Store { get; init; }
 
+    /// <summary>
+    /// Gets the addresses whose credential helper an earlier step of an apply installs. A plan, in which that step changed nothing yet, then
+    /// lists the credential instead of blocking.
+    /// </summary>
+    internal IReadOnlyList<string> ExpectedHelpers { get; init; } = [];
+
     /// <summary>Gets what creates and checks private files, or <see langword="null"/> to use the permissions of Unix.</summary>
     internal EngineFileAccess? Access { get; init; } = OperatingSystem.IsWindows() ? EngineFileAccess.Current() : null;
 
@@ -86,6 +92,15 @@ public sealed class GitCredentialsStep : IConvergenceStep
         {
             if (!await Store.HasHelper(credential.Address, cancellationToken).ConfigureAwait(false))
             {
+                if (ExpectedHelpers.Contains(credential.Address))
+                {
+                    changes.Add(StepGuard.Change(
+                        $"store the credential of {credential.UserName} for {credential.Address} when home-files has installed the credential helper",
+                        ChangePrivilege.Unprivileged,
+                        static _ => throw new InvalidOperationException("A plan changes nothing.")));
+                    continue;
+                }
+
                 return StepObservation.Blocked($"Git has no credential helper for {credential.Address}, so it would keep nothing. Give the account one first, such as with homeFiles.git.credentials.");
             }
 

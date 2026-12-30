@@ -56,6 +56,9 @@ internal sealed class ToolHost
     /// </summary>
     public required Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> RunKeyring { get; init; }
 
+    /// <summary>Gets what runs the program of the password vault. It limits the time and the output of the program.</summary>
+    public required IToolRunner VaultRunner { get; init; }
+
     /// <summary>Returns the program, and its first arguments, that start this tool again.</summary>
     /// <param name="processPath">The program of this process, which is the host <c>dotnet</c> for a local tool.</param>
     /// <param name="directory">The directory of the assembly of this tool.</param>
@@ -85,6 +88,8 @@ internal sealed class ToolHost
             const int MaxOutput = 64 * 1024;
             return await new BoundedProcessRunner(TimeSpan.FromSeconds(30)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
         },
+        // WHY: The limit leaves time for a distribution that has to start, and ends a program that waits for an answer that nobody can give.
+        VaultRunner = new SystemToolRunner(TimeSpan.FromSeconds(60)),
         Replace = static (launch, argumentCount) =>
         {
             if (!OperatingSystem.IsLinux())

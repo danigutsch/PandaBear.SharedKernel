@@ -34,7 +34,8 @@ internal static class ConvergeCommand
                 // WHY: A link that changes during the run must not lead a later read to another directory than the one that was checked.
                 var root = FilePaths.ResolveLinks(request.Root);
                 DocumentReader documents = new(
-                    SecretsRoot.Resolve(request.ParseResult.GetValue(secretsRoot), root), request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops);
+                    SecretsRoot.Resolve(request.ParseResult.GetValue(secretsRoot), root), request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops,
+                    async token => await VaultPrograms.Open(root, host, token).ConfigureAwait(false));
                 using var client = PackageHttp.CreateDownloadClient();
 
                 // WHY: The run reads the configuration itself and checks on every system who can change it.

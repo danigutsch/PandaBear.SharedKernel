@@ -2,7 +2,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 
 namespace SharedKernel.CI.Tool.Tests;
 
-/// <summary>Guards the selection job's tool artifact and the sparse tool restore cache.</summary>
+/// <summary>Guards the selection job's tool artifact and SDK, and the sparse tool restore cache.</summary>
 public sealed class CiToolArtifactWorkflowTests
 {
     [Fact]
@@ -29,6 +29,21 @@ public sealed class CiToolArtifactWorkflowTests
             consumer.ShouldContain("artifact-id: ${{ inputs.tool-artifact-id }}", StringComparison.Ordinal);
             consumer.ShouldNotContain("project: tools/SharedKernel.CI.Tool", StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void Selection_installs_the_sdk_of_the_calling_repository_before_it_selects()
+    {
+        // Arrange
+        var root = PackagingConventionTestFiles.GetRepositoryRoot();
+        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "ci-selection-reusable.yml")).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // Act
+        var beforeSelection = WorkflowJobs.Read(workflow, "selection").Split("      - name: Select affected test projects\n")[0];
+
+        // Assert
+        beforeSelection.ShouldContain("        if: hashFiles('global.json') != ''\n        uses: actions/setup-dotnet@", StringComparison.Ordinal);
+        beforeSelection.ShouldContain("          global-json-file: global.json\n", StringComparison.Ordinal);
     }
 
     [Fact]

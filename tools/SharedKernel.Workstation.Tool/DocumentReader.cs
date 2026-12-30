@@ -7,63 +7,86 @@ using SharedKernel.Secrets;
 namespace SharedKernel.Workstation.Tool;
 
 /// <summary>
-/// Reads the declared SOPS files for a run of <see cref="WorkstationConverge"/>, or one of them. It checks the recipients of every file, and
-/// decrypts for a run only when it is an apply.
+/// Reads the declared SOPS files and vault items for a run of <see cref="WorkstationConverge"/>, or one of them. It checks the recipients of
+/// every file, and decrypts files for a run only when it is an apply. It reads vault items for a plan too, because only their values can tell
+/// whether they changed.
 /// </summary>
 /// <param name="root">The absolute root of the encrypted files and of the rules for their recipients, with its links resolved by the caller.</param>
 /// <param name="identity">The path of the age identity file, or <see langword="null"/>.</param>
 /// <param name="findSops">Finds the program that decrypts.</param>
-internal sealed class DocumentReader(string root, string? identity, Func<ISopsTool> findSops)
+/// <param name="openVault">Reads the configuration of the vault.</param>
+internal sealed class DocumentReader(string root, string? identity, Func<ISopsTool> findSops, Func<CancellationToken, Task<VaultClient>> openVault)
 {
-    /// <summary>Returns the documents of the declared sections, with their content only for an apply.</summary>
-    /// <param name="declared">The file and the member of each section.</param>
-    /// <param name="apply">Whether to decrypt.</param>
+    /// <summary>What a delivery of a vault item is recorded as. The vault program tells no version of an item.</summary>
+    private const string VaultRevision = "vault";
+
+    /// <summary>Returns the documents of the declared sections, those of files with their content only for an apply.</summary>
+    /// <param name="declared">Where the document of each section is.</param>
+    /// <param name="apply">Whether to decrypt files.</param>
     /// <param name="cancellationToken">Cancels the work.</param>
-    /// <exception cref="InvalidOperationException">A file, its rule, or the identity is refused, or a file changed. No message quotes a decrypted value.</exception>
+    /// <exception cref="VaultLockedException">The vault is locked.</exception>
+    /// <exception cref="InvalidOperationException">A file, its rule, the identity, or a vault item is refused, or a file changed. No message quotes a value.</exception>
     public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken cancellationToken) => await Read(
-        new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>().Select(static entry => entry.File).Distinct(),
+        [.. new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>()],
         apply,
-        (files, decrypted) => Documents(declared, files, decrypted),
+        (files, contents) => Documents(declared, files, contents),
         cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Decrypts one document with the checks of an apply, and overwrites the decrypted text after <paramref name="parse"/>.</summary>
-    /// <param name="declared">The file and the member.</param>
-    /// <param name="parse">Reads the decrypted JSON text. Its messages must not quote it.</param>
+    /// <summary>Reads one document with the checks of an apply, and overwrites its text after <paramref name="parse"/>.</summary>
+    /// <param name="declared">Where the document is.</param>
+    /// <param name="parse">Reads the JSON text. Its messages must not quote it.</param>
     /// <param name="cancellationToken">Cancels the work.</param>
-    /// <exception cref="InvalidOperationException">The file, its rule, or the identity is refused, or the file changed. No message quotes a decrypted value.</exception>
+    /// <exception cref="VaultLockedException">The vault is locked.</exception>
+    /// <exception cref="InvalidOperationException">The file, its rule, the identity, or the vault item is refused, or the file changed. No message quotes a value.</exception>
     public async Task<T> Read<T>(DocumentDeclaration declared, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken) =>
-        await Read([declared.File], apply: true, (_, decrypted) => parse(Content(declared, decrypted[declared.File])), cancellationToken).ConfigureAwait(false);
+        await Read([declared], apply: true, (_, contents) => parse(Content(declared, contents[Source(declared)])), cancellationToken).ConfigureAwait(false);
 
     private async Task<T> Read<T>(
-        IEnumerable<string> names, bool apply, Func<Dictionary<string, VerifiedSopsDocument>, Dictionary<string, SecretBytes>, T> use, CancellationToken cancellationToken)
+        DocumentDeclaration[] declared, bool apply, Func<Dictionary<string, VerifiedSopsDocument>, Dictionary<string, SecretBytes>, T> use, CancellationToken cancellationToken)
     {
-        var key = apply ? Identity() : null;
-        var rules = await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
+        string[] names = [.. declared.Select(static entry => entry.File).OfType<string>().Distinct()];
+        var key = apply && names.Length > 0 ? Identity() : null;
         Dictionary<string, VerifiedSopsDocument> files = new(StringComparer.Ordinal);
+        var rules = names.Length > 0 ? await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false) : null;
         foreach (var file in names)
         {
-            files.Add(file, await Verified(file, rules, cancellationToken).ConfigureAwait(false));
+            files.Add(file, await Verified(file, rules!, cancellationToken).ConfigureAwait(false));
         }
 
-        Dictionary<string, SecretBytes> decrypted = new(StringComparer.Ordinal);
+        Dictionary<string, SecretBytes> contents = new(StringComparer.Ordinal);
         try
         {
+            await ReadVault(declared, contents, cancellationToken).ConfigureAwait(false);
             if (key is not null)
             {
-                await Decrypt(files, decrypted, key, cancellationToken).ConfigureAwait(false);
-                await RequireUnchanged(files, rules, cancellationToken).ConfigureAwait(false);
+                await Decrypt(files, contents, key, cancellationToken).ConfigureAwait(false);
+                await RequireUnchanged(files, rules!, cancellationToken).ConfigureAwait(false);
             }
 
-            return use(files, decrypted);
+            return use(files, contents);
         }
         finally
         {
-            foreach (var text in decrypted.Values)
+            foreach (var text in contents.Values)
             {
                 text.Dispose();
             }
         }
     }
+
+    /// <summary>Reads each declared vault item once.</summary>
+    private async Task ReadVault(DocumentDeclaration[] declared, Dictionary<string, SecretBytes> contents, CancellationToken cancellationToken)
+    {
+        VaultClient? vault = null;
+        foreach (var entry in declared.Where(static entry => entry.VaultItem is not null).DistinctBy(Source))
+        {
+            vault ??= await openVault(cancellationToken).ConfigureAwait(false);
+            contents.Add(Source(entry), await vault.ReadItem(entry.VaultItem!, entry.WholeItem, cancellationToken).ConfigureAwait(false));
+        }
+    }
+
+    /// <summary>Names what is read once. No path of a file starts with <c>/</c>, so no item has the name of a file.</summary>
+    private static string Source(DocumentDeclaration entry) => entry.File ?? $"/{(entry.WholeItem ? "item" : "note")}/{entry.VaultItem}";
 
     private AgeIdentityRef Identity()
     {
@@ -78,13 +101,13 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     }
 
     private async Task Decrypt(
-        Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> decrypted, AgeIdentityRef key, CancellationToken cancellationToken)
+        Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> contents, AgeIdentityRef key, CancellationToken cancellationToken)
     {
         var sops = findSops();
         foreach (var (file, document) in files)
         {
             var text = await document.Decrypt(sops, key, cancellationToken).ConfigureAwait(false);
-            decrypted.Add(file, text.IsSuccess ? text.Value : throw new InvalidOperationException($"{file}: {text.ErrorDetails.Detail}"));
+            contents.Add(file, text.IsSuccess ? text.Value : throw new InvalidOperationException($"{file}: {text.ErrorDetails.Detail}"));
         }
     }
 
@@ -112,7 +135,7 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
             root, Require(EncryptedFilePath.Create(file)), rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false));
 
     private static ConvergeDocuments Documents(
-        DocumentsDeclaration declared, Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> decrypted)
+        DocumentsDeclaration declared, Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> contents)
     {
         List<ConvergeDocument> created = [];
         try
@@ -138,8 +161,8 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
                 return null;
             }
 
-            var revision = Revision(files[entry.File].Ciphertext.Span, entry.Member);
-            var document = decrypted.TryGetValue(entry.File, out var text) ? new ConvergeDocument(revision, Content(entry, text)) : new ConvergeDocument(revision);
+            var revision = entry.File is { } file ? Revision(files[file].Ciphertext.Span, entry.Member) : VaultRevision;
+            var document = contents.TryGetValue(Source(entry), out var text) ? new ConvergeDocument(revision, Content(entry, text)) : new ConvergeDocument(revision);
             created.Add(document);
             return document;
         }

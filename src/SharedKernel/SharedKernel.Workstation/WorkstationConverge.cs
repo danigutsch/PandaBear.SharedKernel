@@ -53,8 +53,8 @@ public sealed class WorkstationConverge
     /// <summary>
     /// Gets what reads the declared documents of the sections that take part, or <see langword="null"/> when nobody can decrypt; those sections
     /// do not run then. It gets the declaration and whether the run is an apply, and runs once, before the first observation, so that a document
-    /// that cannot be read or decrypted leaves the host as it is. For an apply, <c>sudo</c> forgets its credentials first. For a plan it returns
-    /// documents without content and decrypts nothing. The run disposes the result as soon as the steps are created, before the first observation.
+    /// that cannot be read or decrypted leaves the host as it is. For an apply, <c>sudo</c> forgets its credentials first. For a plan it decrypts
+    /// no file and returns those documents without content; a plan compares each document that has content, such as a vault item. The run disposes the result as soon as the steps are created, before the first observation.
     /// It is not called in a process with administrator rights, where those sections are blocked.
     /// </summary>
     public Func<DocumentsDeclaration, bool, CancellationToken, Task<ConvergeDocuments>>? ReadDocuments { get; init; }
@@ -134,7 +134,7 @@ public sealed class WorkstationConverge
             .. credentials.Elsewhere is { } sudo ? [$"sudo: note: {sudo} is not {SudoReset.Sudo}, so converge does not make it forget its credentials. Run sudo -k yourself before converge."] : Array.Empty<string>(),
             .. configuration.GuestVm is null ? [] : (string[])[NotRun("guest-vm", "its own command, workstation guest-vm apply")],
         ];
-        return new WorkstationConvergeReport(report, verification, notes, failure, apply ? [] : DocumentSteps.NotCompared(report));
+        return new WorkstationConvergeReport(report, verification, notes, failure, apply ? [] : documents.NotCompared(report));
 
         bool IsForHost(ConvergeSection section) => section.Platform switch
         {

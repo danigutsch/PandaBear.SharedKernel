@@ -1,4 +1,6 @@
 using System.Text;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Tests.Unit;
 using SharedKernel.Workstation.Tests.Unit;
 
 namespace SharedKernel.Workstation.Tool.Tests.Component;
@@ -43,6 +45,15 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
     /// <summary>Creates a device whose encrypted files and their rules are only below another root.</summary>
     public static AuthorizedKeysMatchScenario WithDocumentsBelow(string secretsRoot) => new(EncryptedDocuments.Declaration, secretsRoot);
 
+    /// <summary>Creates a device whose document is an item of a vault.</summary>
+    public static AuthorizedKeysMatchScenario WithVault(bool isLocked)
+    {
+        AuthorizedKeysMatchScenario scenario = new(""" "documents": { "authorizedKeys": { "vaultItem": "keys" } } """);
+        scenario.Harness.Vault = new FakeVault { IsLocked = isLocked, Items = { ("keys", scenario.Documents.KeysText) } };
+        scenario.Harness.Write(VaultConfiguration.RelativePath, """{ "version": 1, "program": "/usr/bin/rbw" }""");
+        return scenario;
+    }
+
     /// <summary>Puts a list with the entries on standard input.</summary>
     public void Offer(params string[] entries) =>
         Harness.Input = $$"""{ "other": "{{Private}}", "{{Member}}": [{{string.Join(", ", entries.Select(static entry => $"\"{entry}\""))}}] }""";
@@ -54,6 +65,9 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
         Harness.InputStream = stream;
         return stream;
     }
+
+    /// <summary>Compares the keys for the device without naming an identity file.</summary>
+    public async Task<CommandRun> MatchWithoutIdentity() => await Harness.Run("authorized-keys", "match", "--device", Desk, "--member", Member);
 
     /// <summary>Compares the keys for a device.</summary>
     public async Task<CommandRun> Match(string device = Desk, string member = Member) =>

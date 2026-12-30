@@ -42,8 +42,11 @@ public sealed class SolutionGraph
     /// <summary>Gets every solution project, in ordinal order.</summary>
     public IReadOnlyList<string> Projects { get; }
 
-    /// <summary>Gets the projects that reference <c>xunit.v3.mtp-v2</c> or set <c>IsTestProject</c> to <c>true</c>.</summary>
-    public IReadOnlySet<string> Tests { get; }
+    /// <summary>
+    /// Gets the projects that reference <c>xunit.v3.mtp-v2</c> or set <c>IsTestProject</c> to <c>true</c>: after <see cref="Load(string, string)"/>
+    /// those whose own project file says so, and in the plan of <see cref="TestSelector"/> also those that MSBuild evaluates so.
+    /// </summary>
+    public IReadOnlySet<string> Tests { get; private set; }
 
     /// <summary>Gets the solution projects whose compilations the configured governed literal check inspects.</summary>
     internal IReadOnlyList<string> GovernedProjects { get; }
@@ -106,8 +109,8 @@ public sealed class SolutionGraph
             }
 
             var elements = projectDocument.Descendants().ToArray();
-            if (elements.Any(static element => element.Name.LocalName == "PackageReference" && (string?)element.Attribute("Include") == "xunit.v3.mtp-v2")
-                || elements.Any(static element => element.Name.LocalName == "IsTestProject" && element.Value.Trim() == "true"))
+            if (elements.Any(static element => element.Name.LocalName == "PackageReference" && (string?)element.Attribute("Include") == TestProjectQuery.RunnerPackage)
+                || elements.Any(static element => element.Name.LocalName == TestProjectQuery.TestProjectProperty && element.Value.Trim() == "true"))
             {
                 tests.Add(project);
             }
@@ -178,6 +181,24 @@ public sealed class SolutionGraph
         }
 
         return new SolutionGraph(solution, projects, tests, governedProjects, references, compileInputs, unread, uncertainty);
+    }
+
+    /// <summary>
+    /// Returns this graph with the test projects that only MSBuild can tell, such as those that get the test package from a
+    /// shared build file.
+    /// </summary>
+    /// <param name="root">The repository root directory.</param>
+    /// <param name="run">Runs a child process and returns its standard output.</param>
+    /// <param name="ct">Cancels MSBuild.</param>
+    /// <exception cref="InvalidOperationException">MSBuild failed or did not answer for a project.</exception>
+    internal async Task<SolutionGraph> WithEvaluatedTests(string root, Func<string, string[], string, CancellationToken, Task<string>> run, CancellationToken ct)
+    {
+        // WHY: MSBuild cannot evaluate a project file that cannot be read either; such a project already makes the graph uncertain.
+        string[] undecided = [.. Projects.Where(project => !Tests.Contains(project) && !Unread.Contains(project))];
+        var evaluated = await TestProjectQuery.Read(root, Solution, undecided, run, ct).ConfigureAwait(false);
+        var graph = (SolutionGraph)MemberwiseClone();
+        graph.Tests = Tests.Concat(evaluated).ToHashSet(StringComparer.Ordinal);
+        return graph;
     }
 
     /// <summary>Reports whether a project compiles <paramref name="path"/> or includes it as a data item by an explicit path.</summary>
