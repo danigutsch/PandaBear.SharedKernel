@@ -11,6 +11,9 @@ namespace SharedKernel.Workstation;
 /// </param>
 internal sealed record HomeDescent(string Home, RepositoryPath Target, bool AllowsGroupWrite)
 {
+    /// <summary>Gets whether the entry itself may be a symbolic link. A directory on the way never may.</summary>
+    public bool IsLink { get; init; }
+
     /// <summary>Returns a home directory as an absolute path without a trailing separator.</summary>
     /// <exception cref="ArgumentException">The path is not absolute.</exception>
     public static string Normalize(string home)

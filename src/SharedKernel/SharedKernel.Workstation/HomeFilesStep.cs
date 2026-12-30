@@ -116,7 +116,7 @@ public sealed class HomeFilesStep : IConvergenceStep
 
     private PlannedChange? Link(string target, string text)
     {
-        var change = new HomeLinkWrite(Descent(target), text).Plan();
+        var change = new HomeLinkWrite(Descent(target) with { IsLink = true }, text).Plan();
         return _declaration.LinkProblem(target, text, _home) is { } problem ? throw new InvalidOperationException(problem) : change;
     }
 

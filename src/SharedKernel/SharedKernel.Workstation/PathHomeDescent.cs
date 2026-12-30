@@ -31,7 +31,7 @@ internal static class PathHomeDescent
         // WHY: The status of a link with a separator after it is the one of its directory, and the path that is returned
         // must name the directories that were checked.
         var current = HomeDescent.Normalize(descent.Home);
-        var path = descent.Target.ResolveUnder(current);
+        var path = descent.IsLink ? PathOfLink(descent, current) : descent.Target.ResolveUnder(current);
         Require(descent, current);
         foreach (var name in descent.Directories)
         {
@@ -45,6 +45,13 @@ internal static class PathHomeDescent
         }
 
         return new HomeLocation(path);
+    }
+
+    /// <summary>Returns the path of an entry that may be a link, after it refused a link on the way to it.</summary>
+    private static string PathOfLink(HomeDescent descent, string home)
+    {
+        var directories = string.Join('/', descent.Directories);
+        return Path.Combine(directories.Length == 0 ? home : RepositoryPath.Parse(directories).ResolveUnder(home), descent.Name);
     }
 
     private static void Require(HomeDescent descent, string directory)
