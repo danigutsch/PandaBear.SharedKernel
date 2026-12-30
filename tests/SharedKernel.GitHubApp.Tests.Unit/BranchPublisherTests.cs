@@ -222,7 +222,7 @@ public sealed class BranchPublisherTests
         refused.Message.ShouldContain("was left in place: GitHub branch removal failed with HTTP 403.", StringComparison.Ordinal);
         refused.Message.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
         refused.StatusCode.ShouldBeNull();
-        withoutRepository.Message.ShouldContain("was left in place: GitHub did not return the repository, so the branch was not deleted.", StringComparison.Ordinal);
+        withoutRepository.Message.ShouldContain("was left in place: GitHub did not return the repository, so the branch was not changed.", StringComparison.Ordinal);
         unknown.BranchRemovals().ShouldBeEmpty();
     }
 

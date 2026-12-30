@@ -32,6 +32,7 @@ internal static class AddCommitCommand
 
     private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, AddCommitOptions options, TextWriter output, CancellationToken cancellationToken)
     {
+        SigningSelection.Refuse(environment.ReadVariable);
         var adder = new BranchCommitAdder(environment.WorkingDirectory);
         var commits = await Read(adder, parseResult.GetRequiredValue(options.Commits), parseResult.GetValue(options.AllowOutside), cancellationToken).ConfigureAwait(false);
         foreach (var commit in commits)

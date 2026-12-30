@@ -69,6 +69,10 @@ SharedKernel.GitHubApp.FileChange.Deconstruct(out string! Path, out string? Blob
 SharedKernel.GitHubApp.FileChange.Equals(SharedKernel.GitHubApp.FileChange? other) -> bool
 SharedKernel.GitHubApp.FileChange.FileChange(string! Path, string? BlobId) -> void
 SharedKernel.GitHubApp.FileChange.IsDeletion.get -> bool
+SharedKernel.GitHubApp.FileChange.IsExecutable.get -> bool
+SharedKernel.GitHubApp.FileChange.IsExecutable.init -> void
+SharedKernel.GitHubApp.FileChange.WasExecutable.get -> bool
+SharedKernel.GitHubApp.FileChange.WasExecutable.init -> void
 SharedKernel.GitHubApp.FileChange.Path.get -> string!
 SharedKernel.GitHubApp.FileChange.Path.init -> void
 SharedKernel.GitHubApp.GitCommitReader
@@ -179,6 +183,8 @@ SharedKernel.GitHubApp.TokenFile
 static SharedKernel.GitHubApp.TokenFile.Read(string! path) -> string!
 static SharedKernel.GitHubApp.TokenFile.Write(string! path, string! token) -> void
 SharedKernel.GitHubApp.PlannedCommit.ChangesWorkflows.get -> bool
+SharedKernel.GitHubApp.PlannedCommit.TreeId.get -> string?
+SharedKernel.GitHubApp.PlannedCommit.TreeId.init -> void
 const SharedKernel.GitHubApp.PlannedCommit.WorkflowDirectory = ".github/workflows/" -> string!
 SharedKernel.GitHubApp.GitHubAppException.Failure.get -> SharedKernel.GitHubApp.GitHubAppFailure
 SharedKernel.GitHubApp.GitHubAppException.Failure.init -> void

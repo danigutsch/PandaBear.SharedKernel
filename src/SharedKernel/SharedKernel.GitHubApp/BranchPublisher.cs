@@ -6,7 +6,9 @@ namespace SharedKernel.GitHubApp;
 /// <summary>
 /// Replays local commits onto a remote branch through the <c>createCommitOnBranch</c> GraphQL mutation. GitHub signs a
 /// commit made that way when the request is authenticated as an App and names no author, committer, or signature, so the
-/// author is the App's bot identity and the committer is GitHub; neither can be set here.
+/// author is the App's bot identity and the committer is GitHub; neither can be set here. The mutation has no file modes,
+/// so a commit that sets, keeps or drops an executable bit is made through the Git database endpoints, which GitHub signs
+/// the same way, and the branch moves to it only when GitHub reports the signature as verified.
 /// </summary>
 public sealed class BranchPublisher
 {
@@ -40,7 +42,7 @@ public sealed class BranchPublisher
     /// A branch that exists must already be at <paramref name="baseId"/>. When the first commit fails, a branch that this
     /// call created is deleted in one <c>updateRefs</c> mutation that requires it to be at <paramref name="baseId"/> still,
     /// so a commit that another writer added meanwhile is never removed; the message of the failure says whether the
-    /// branch was deleted or left in place.
+    /// branch was deleted or left in place. A run that is canceled before its first commit tries the same removal.
     /// </summary>
     /// <param name="baseId">The commit that exists on the remote and that the first commit builds on.</param>
     /// <param name="commits">The commits, oldest first.</param>
@@ -69,6 +71,11 @@ public sealed class BranchPublisher
                 head = await CreateCommit(commit, head, readBlob, cancellationToken).ConfigureAwait(false);
                 published.Add(new PublishedCommit(commit.Id, head));
             }
+        }
+        catch (OperationCanceledException) when (created && published.Count == 0)
+        {
+            _ = await RemoveCreatedBranch(baseId).ConfigureAwait(false);
+            throw;
         }
         catch (GitHubAppException exception)
         {
@@ -103,6 +110,23 @@ public sealed class BranchPublisher
 
     private async Task DeleteBranchAt(string baseId, CancellationToken cancellationToken)
     {
+        using var answer = await MoveBranch("branch removal", baseId, DeletedOid, cancellationToken).ConfigureAwait(false);
+        if (JsonText.GraphqlErrors(answer.RootElement) is { } errors)
+        {
+            throw new GitHubAppException($"GitHub did not delete it at the base commit and answered {errors}; it holds another commit, or the token may not delete it.");
+        }
+
+        if (!IsMoved(answer))
+        {
+            throw new GitHubAppException("GitHub did not confirm that it deleted the branch.");
+        }
+    }
+
+    private static bool IsMoved(JsonDocument answer) => JsonText.Find(answer.RootElement, "data", "updateRefs") is { ValueKind: JsonValueKind.Object };
+
+    /// <summary>Moves the branch from one commit to another in one mutation, which fails when the branch is at any other commit.</summary>
+    private async Task<JsonDocument> MoveBranch(string operation, string before, string after, CancellationToken cancellationToken)
+    {
         var parts = _target.Repository.Split('/');
         using var repository = await Graphql("repository lookup", RepositoryIdQuery, writer =>
         {
@@ -110,29 +134,20 @@ public sealed class BranchPublisher
             writer.WriteString("n", parts[1]);
         }, cancellationToken).ConfigureAwait(false);
         var repositoryId = JsonText.FindString(repository.RootElement, "data", "repository", "id")
-            ?? throw new GitHubAppException("GitHub did not return the repository, so the branch was not deleted.");
-        using var answer = await Graphql("branch removal", UpdateRefsMutation, writer =>
+            ?? throw new GitHubAppException("GitHub did not return the repository, so the branch was not changed.");
+        return await Graphql(operation, UpdateRefsMutation, writer =>
         {
             writer.WriteStartObject("input");
             writer.WriteString("repositoryId", repositoryId);
             writer.WriteStartArray("refUpdates");
             writer.WriteStartObject();
             writer.WriteString("name", "refs/heads/" + _target.Branch);
-            writer.WriteString("beforeOid", baseId);
-            writer.WriteString("afterOid", DeletedOid);
+            writer.WriteString("beforeOid", before);
+            writer.WriteString("afterOid", after);
             writer.WriteEndObject();
             writer.WriteEndArray();
             writer.WriteEndObject();
         }, cancellationToken).ConfigureAwait(false);
-        if (JsonText.GraphqlErrors(answer.RootElement) is { } errors)
-        {
-            throw new GitHubAppException($"GitHub did not delete it at the base commit and answered {errors}; it holds another commit, or the token may not delete it.");
-        }
-
-        if (JsonText.Find(answer.RootElement, "data", "updateRefs") is not { ValueKind: JsonValueKind.Object })
-        {
-            throw new GitHubAppException("GitHub did not confirm that it deleted the branch.");
-        }
     }
 
     private async Task<JsonDocument> Graphql(string operation, string query, Action<Utf8JsonWriter> variables, CancellationToken cancellationToken)
@@ -181,6 +196,11 @@ public sealed class BranchPublisher
 
     private async Task<string> CreateCommit(PlannedCommit commit, string expectedHead, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken cancellationToken)
     {
+        if (commit.Changes.Any(static change => change.HasExecutableMode))
+        {
+            return await CreateCommitWithModes(commit, expectedHead, readBlob, cancellationToken).ConfigureAwait(false);
+        }
+
         var body = await CommitMutation.Build(_target, commit, expectedHead, readBlob, cancellationToken).ConfigureAwait(false);
         var answer = await GitHubCall.Send(_client, "commit creation", GitHubCall.Request(HttpMethod.Post, "graphql", HttpStatusCode.OK, body), _token, cancellationToken).ConfigureAwait(false);
         using var document = JsonText.Parse(answer.Content);
@@ -191,5 +211,16 @@ public sealed class BranchPublisher
 
         return JsonText.FindString(document.RootElement, "data", "createCommitOnBranch", "commit", "oid")
             ?? throw new GitHubAppException($"GitHub returned no commit id for the commit {commit.Id}.");
+    }
+
+    private async Task<string> CreateCommitWithModes(PlannedCommit commit, string expectedHead, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken cancellationToken)
+    {
+        var created = await new CommitTree(_client, _token, _target.Repository).Create(commit, expectedHead, readBlob, cancellationToken).ConfigureAwait(false);
+        using var answer = await MoveBranch("branch update", expectedHead, created, cancellationToken).ConfigureAwait(false);
+        return JsonText.GraphqlErrors(answer.RootElement) is { } errors
+            ? throw new GitHubAppException($"GitHub rejected the commit {commit.Id} {errors}.")
+            : IsMoved(answer)
+                ? created
+                : throw new GitHubAppException($"GitHub did not confirm that the branch moved to the commit {commit.Id}.");
     }
 }

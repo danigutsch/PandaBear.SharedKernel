@@ -6,8 +6,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 
 `dotnet github-app` gives an agent GitHub-signed commits and short-lived tokens without a signing key on a personal
 account. A GitHub App holds the credentials; the tool stores them with owner-only modes, mints installation tokens
-narrowed to named permissions, and replays local commits through the `createCommitOnBranch` GraphQL mutation, which GitHub
-signs. [`merge`](#merge) brings one published branch into another as a merge commit that GitHub makes and signs. A
+narrowed to named permissions, and replays local commits through the GitHub API, which signs them. [`merge`](#merge) brings one published branch into another as a merge commit that GitHub makes and signs. A
 commit that the App may not publish goes to the branch with a maintainer's own credentials through
 [`add-commit`](#add-commit). It is a thin command line over [`PandaBear.SharedKernel.GitHubApp`](../../src/SharedKernel/SharedKernel.GitHubApp/README.md).
 It adds no NuGet dependency beyond `System.CommandLine`.
@@ -305,11 +304,16 @@ GitHub signs a commit made this way when the request is authenticated as the App
 signature. The author is the App's bot account and the committer is GitHub; the tool cannot set either. A
 `Co-authored-by:` trailer in the message body lists the person as a co-author on GitHub.
 
-It fails closed, before it sends anything, naming the commit and the path, for what `createCommitOnBranch` cannot
-express: a merge commit, a root commit, an executable file or an executable-bit change, a symlink, a submodule, and a
-commit without file changes. File modes are not expressible, so a file always has mode 100644. Each `git` call has 30
-seconds and reads at most 100 MiB, and each request has 30 seconds. Request size limits are GitHub's; a commit that is
-too large fails at the API.
+`createCommitOnBranch` cannot express a file mode. A commit that adds or changes an executable file, or changes an
+executable bit, is made through the Git database endpoints instead: a tree with the files and their modes, and a commit
+without an author, committer or signature, which GitHub signs the same way. A file that is not UTF-8 text needs one more
+request. The branch moves to the commit with one `updateRefs` mutation that requires the branch to be at the previous
+commit still, and only when the tree has the id of the local one and GitHub reports the commit as verified.
+
+It fails closed, before it sends anything, naming the commit and the path, for what it cannot reproduce: a merge commit,
+a root commit, a symlink, a submodule, and a commit without file changes. Each `git` call has 30 seconds and reads at
+most 100 MiB, and each request has 30 seconds. Request size limits are GitHub's; a commit that is too large fails at the
+API.
 
 ## merge
 
@@ -321,7 +325,7 @@ installation token of `contents=write,metadata=read` that it mints for the repos
 forward, so no forced update is needed.
 
 Use it when a branch that the App published must take a later change of the branch below it, such as the upper branch
-of a stack after a fix on the lower one. `publish` cannot do that, because `createCommitOnBranch` makes no commit with
+of a stack after a fix on the lower one. `publish` cannot do that, because it makes no commit with
 two parents, and a rebase needs a forced update.
 
 ```bash
@@ -359,7 +363,13 @@ publish, such as a change of a workflow file when the App has no `workflows` per
 dotnet github-app add-commit --branch feat/example --commit 1a2b3c4
 ```
 
-That previews. Add `--force` to push. It needs Git 2.43 or later, for the options of `git merge-tree` that it uses, and
+Run it in your own terminal. The command stops with exit code 78 when its environment holds a variable that can select how
+`git` signs, as the session of an agent does: `GIT_CONFIG_COUNT`, `GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_GLOBAL`,
+`GIT_CONFIG_SYSTEM`, `GIT_COMMITTER_NAME` or `GIT_COMMITTER_EMAIL`. `git` receives none of these variables, so it would
+sign with your key instead of the selected one. The message names the variable and not its value, and the preview stops
+too. Unset the variable when it is your own.
+
+The command above previews. Add `--force` to push. It needs Git 2.43 or later, for the options of `git merge-tree` that it uses, and
 says so when the installed one is older.
 
 - Fetches the branch from `--remote` (default `origin`), makes each `--commit` again in the given order on top of its tip,
@@ -420,8 +430,8 @@ when its delete request fails or the process is killed before the request ends. 
 name of its branch; check for both branches then, because one failure can hide the other, and delete them by hand.
 
 A pass shows that the App, its installation and its permissions produce verified commits and a verified merge commit. It does not exercise the rules
-of the default branch, such as required signatures or pull request reviews, and it does not cover file modes, which the
-API cannot express. Run it again when the App is installed on another repository, its key is rotated, or its permissions
+of the default branch, such as required signatures or pull request reviews, and it does not cover file modes: `publish` checks the signature of
+each commit with an executable file before it moves the branch. Run it again when the App is installed on another repository, its key is rotated, or its permissions
 change.
 
 ## Failure messages

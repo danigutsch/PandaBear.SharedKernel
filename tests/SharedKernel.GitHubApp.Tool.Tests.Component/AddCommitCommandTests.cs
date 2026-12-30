@@ -7,6 +7,32 @@ namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 [UnsupportedOSPlatform("windows")]
 public sealed class AddCommitCommandTests
 {
+    [UnixTheory]
+    [InlineData("GIT_CONFIG_COUNT", " 1")]
+    [InlineData("GIT_CONFIG_PARAMETERS", "'include.path'='agent-config'")]
+    [InlineData("GIT_CONFIG_GLOBAL", "/agent/gitconfig")]
+    [InlineData("GIT_CONFIG_SYSTEM", "/agent/gitconfig")]
+    [InlineData("GIT_COMMITTER_NAME", "agent-name")]
+    [InlineData("GIT_COMMITTER_EMAIL", "agent@example.com")]
+    public async Task A_signer_that_the_session_can_select_is_not_exchanged_for_the_person(string variable, string value)
+    {
+        // Arrange
+        using var scenario = await AddCommitScenario.Create();
+        var commit = await scenario.Repository.CommitWorkflow();
+        var before = await scenario.Repository.RemoteTip();
+        scenario.Tool.Variables[variable] = value;
+
+        // Act
+        var result = await scenario.AddCommit("--commit", commit, "--force");
+
+        // Assert
+        result.ExitCode.ShouldBe(78);
+        result.Error.ShouldContain(variable, StringComparison.Ordinal);
+        result.Error.ShouldNotContain(value, StringComparison.Ordinal);
+        var after = await scenario.Repository.RemoteTip();
+        after.ShouldBe(before);
+    }
+
     [UnixFact]
     public async Task Hooks_that_the_remote_branch_published_do_not_run()
     {

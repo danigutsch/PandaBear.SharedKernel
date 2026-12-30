@@ -178,7 +178,7 @@ public sealed class GitCommitReaderTests
     }
 
     [UnixFact]
-    public async Task An_executable_file_and_an_executable_bit_change_are_refused()
+    public async Task An_executable_file_and_an_executable_bit_change_keep_their_modes()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -194,14 +194,16 @@ public sealed class GitCommitReaderTests
         var reader = new GitCommitReader(repository.RootPath);
 
         // Act
-        Func<Task> addition = async () => await reader.Read(baseId, added, ct);
-        Func<Task> change = async () => await reader.Read(added, "HEAD", ct);
-        var first = await addition.ShouldThrow<GitHubAppException>();
-        var second = await change.ShouldThrow<GitHubAppException>();
+        var addition = await reader.Read(baseId, added, ct);
+        var change = await reader.Read(added, "HEAD", ct);
 
         // Assert
-        first.Message.ShouldContain("executable-bit", StringComparison.Ordinal);
-        second.Message.ShouldContain("'run.sh'", StringComparison.Ordinal);
+        var first = addition.ShouldHaveSingleItem().Changes.ShouldHaveSingleItem();
+        var second = change.ShouldHaveSingleItem().Changes.ShouldHaveSingleItem();
+        var tree = await repository.RunGit(["rev-parse", added + "^{tree}"], ct);
+        addition[0].TreeId.ShouldBe(tree.Trim());
+        (first.WasExecutable, first.IsExecutable).ShouldBe((false, true));
+        (second.WasExecutable, second.IsExecutable).ShouldBe((true, false));
     }
 
     [UnixFact]
