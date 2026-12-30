@@ -42,10 +42,7 @@ internal static partial class RepositoryCommandLine
         root.Subcommands.Add(CreateOpenApi(workingDirectory, machine));
         root.Subcommands.Add(CreateInstallPlaywright(workingDirectory, machine));
         root.Subcommands.Add(CreateCoverage(workingDirectory, machine));
-        root.Subcommands.Add(CandidateCommands.CreateStage(workingDirectory, services));
-        root.Subcommands.Add(CandidateCommands.CreateAdopt(workingDirectory, services));
-        root.Subcommands.Add(CandidateCommands.CreatePack(workingDirectory));
-        CandidateCommands.AddToolAssets(root, workingDirectory);
+        CandidateCommands.Add(root, workingDirectory, services);
         root.Subcommands.Add(CreatePrunePrereleases(services));
         root.Subcommands.Add(CreateVerifyCommitMessage(workingDirectory));
         root.Subcommands.Add(CreateVerifyRestoreWarnings(workingDirectory));

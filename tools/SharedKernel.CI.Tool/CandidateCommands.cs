@@ -9,10 +9,21 @@ namespace SharedKernel.CI.Tool;
 /// <summary>Builds the commands that stage a package candidate, move a repository to one, and pack its archive.</summary>
 internal static class CandidateCommands
 {
-    private const string DefaultPin = ".config/sharedkernel-candidate.json";
+    /// <summary>The pin of a repository that follows the convention.</summary>
+    public const string DefaultPin = ".config/sharedkernel-candidate.json";
+
+    /// <summary>Adds the commands of a package candidate to <paramref name="root"/>.</summary>
+    public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
+    {
+        root.Subcommands.Add(CreateStage(workingDirectory, services));
+        root.Subcommands.Add(CreateAdopt(workingDirectory, services));
+        root.Subcommands.Add(CandidateToolCommand.Create(workingDirectory, services));
+        root.Subcommands.Add(CreatePack(workingDirectory));
+        AddToolAssets(root, workingDirectory);
+    }
 
     /// <summary>Creates <c>stage-candidate</c>.</summary>
-    public static Command CreateStage(string workingDirectory, CiToolServices services)
+    private static Command CreateStage(string workingDirectory, CiToolServices services)
     {
         var pinOption = RepositoryCommandLine.PathOption(
             "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
@@ -39,29 +50,7 @@ internal static class CandidateCommands
             forgeOption,
             rootOption,
         };
-        command.Validators.Add(result =>
-        {
-            var hasRepository = result.GetResult(repositoryOption) is not null;
-            var hasFeed = result.GetResult(feedOption) is not null;
-            var hasForge = result.GetResult(forgeOption) is not null;
-            if (hasRepository && hasFeed)
-            {
-                result.AddError($"Options '{repositoryOption.Name}' and '{feedOption.Name}' cannot be combined.");
-            }
-            else if (!hasRepository && !hasFeed && !hasForge)
-            {
-                result.AddError($"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
-            }
-
-            if (hasRepository && !hasForge)
-            {
-                result.AddError($"Option '{repositoryOption.Name}' requires '{forgeOption.Name}'.");
-            }
-            else if (hasForge && hasFeed && !hasRepository)
-            {
-                result.AddError($"Option '{forgeOption.Name}' requires '{repositoryOption.Name}'.");
-            }
-        });
+        RequireSource(command, repositoryOption, feedOption, forgeOption);
         command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
             parseResult,
             async (output, error) =>
@@ -91,8 +80,34 @@ internal static class CandidateCommands
         return command;
     }
 
+    /// <summary>Requires that <paramref name="command"/> names one source of the packages: a release of a forge, or a directory.</summary>
+    public static void RequireSource(Command command, RepositoryOption repositoryOption, Option<string> feedOption, ForgeOption forgeOption) =>
+        command.Validators.Add(result =>
+        {
+            var hasRepository = result.GetResult(repositoryOption) is not null;
+            var hasFeed = result.GetResult(feedOption) is not null;
+            var hasForge = result.GetResult(forgeOption) is not null;
+            if (hasRepository && hasFeed)
+            {
+                result.AddError($"Options '{repositoryOption.Name}' and '{feedOption.Name}' cannot be combined.");
+            }
+            else if (!hasRepository && !hasFeed && !hasForge)
+            {
+                result.AddError($"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
+            }
+
+            if (hasRepository && !hasForge)
+            {
+                result.AddError($"Option '{repositoryOption.Name}' requires '{forgeOption.Name}'.");
+            }
+            else if (hasForge && hasFeed && !hasRepository)
+            {
+                result.AddError($"Option '{forgeOption.Name}' requires '{repositoryOption.Name}'.");
+            }
+        });
+
     /// <summary>Creates <c>adopt-candidate</c>.</summary>
-    public static Command CreateAdopt(string workingDirectory, CiToolServices services)
+    private static Command CreateAdopt(string workingDirectory, CiToolServices services)
     {
         var versionOption = new Option<string>("--version")
         {
@@ -172,14 +187,14 @@ internal static class CandidateCommands
     /// <summary>Adds <c>pack-tool-assets</c> and <c>verify-tool-assets</c>, which publish and check the files of a built tool beside a candidate, to <paramref name="root"/>.</summary>
     /// <param name="root">The root command.</param>
     /// <param name="workingDirectory">The directory that relative paths resolve against.</param>
-    public static void AddToolAssets(Command root, string workingDirectory)
+    private static void AddToolAssets(Command root, string workingDirectory)
     {
         root.Subcommands.Add(ToolAssetCommands.CreatePack(workingDirectory));
         root.Subcommands.Add(ToolAssetCommands.CreateVerify(workingDirectory));
     }
 
     /// <summary>Creates <c>pack-candidate-archive</c>.</summary>
-    public static Command CreatePack(string workingDirectory)
+    private static Command CreatePack(string workingDirectory)
     {
         var candidateOption = RepositoryCommandLine.PathOption(
             "--candidate", "Directory that holds candidate.json and the packages it lists. Relative to the current directory.", "directory");
@@ -219,12 +234,15 @@ internal static class CandidateCommands
             ? new Uri($"https://raw.githubusercontent.com/{repository}/")
             : new Uri($"{forge.Server.AbsoluteUri.TrimEnd('/')}/{repository}/raw/commit/");
 
-    private static async Task<string> PinnedRepository(string pin, CancellationToken ct) =>
+    /// <summary>Returns the repository that the pin names.</summary>
+    /// <exception cref="InvalidOperationException">The pin is missing or names no repository.</exception>
+    public static async Task<string> PinnedRepository(string pin, CancellationToken ct) =>
         (File.Exists(pin) ? await CandidateStager.ReadRepository(pin, ct).ConfigureAwait(false) : null)
         ?? throw new InvalidOperationException($"The pin {pin} does not name libraryRepository. Name the repository with --repository.");
 
-    // Release lookups on Forgejo are anonymous, like the downloads.
-    private static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiToolServices services) =>
+    /// <summary>Returns the release assets of a repository, or <see langword="null"/> without one. Lookups on Forgejo are anonymous, like the downloads.</summary>
+    /// <exception cref="InvalidOperationException">A repository has no forge.</exception>
+    public static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiToolServices services) =>
         repository is null ? null
         : forge switch
         {
