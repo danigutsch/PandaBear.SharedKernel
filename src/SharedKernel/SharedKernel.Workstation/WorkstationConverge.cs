@@ -133,6 +133,7 @@ public sealed class WorkstationConverge
             .. WithoutDocument(configuration).Select(static name => NotRun(name, "a decrypted document")),
             .. credentials.Elsewhere is { } sudo ? [$"sudo: note: {sudo} is not {SudoReset.Sudo}, so converge does not make it forget its credentials. Run sudo -k yourself before converge."] : Array.Empty<string>(),
             .. configuration.GuestVm is null ? [] : (string[])[NotRun("guest-vm", "its own command, workstation guest-vm apply")],
+            .. configuration.Remote is null ? [] : (string[])[NotRun("remote", "its own command, workstation remote, on another computer")],
         ];
         return new WorkstationConvergeReport(report, verification, notes, failure, apply ? [] : documents.NotCompared(report));
 

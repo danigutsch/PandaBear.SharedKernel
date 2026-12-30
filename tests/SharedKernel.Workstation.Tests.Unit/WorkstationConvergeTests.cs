@@ -190,6 +190,20 @@ public sealed class WorkstationConvergeTests
     }
 
     [LinuxFact]
+    public async Task The_section_for_another_computer_is_named_and_not_run()
+    {
+        // Arrange
+        using ConvergeScenario host = new(""" "remote": { "host": "example-box", "directory": "machine" } """);
+
+        // Act
+        var report = await host.Plan();
+
+        // Assert
+        Outcomes(report).ShouldBeEmpty();
+        report.Notes.ShouldBe(["remote: not run by converge, because it needs its own command, workstation remote, on another computer"]);
+    }
+
+    [LinuxFact]
     public async Task A_document_section_is_named_and_not_run()
     {
         // Arrange

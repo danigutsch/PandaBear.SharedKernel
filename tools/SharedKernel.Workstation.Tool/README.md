@@ -9,13 +9,13 @@ units, the timeouts of Windows on mains power, Hyper-V firewall rules of a WSL d
 files and links of the home directory, private files with values of a decrypted document, credentials that Git keeps with such values, the hosts of the SSH client, the keys and the listener of the SSH server, a container
 engine that other hosts reach through SSH, the settings of a WSL distribution, files below `/etc`, dconf keys, the login shell and the
 groups of your account, systemd drop-in files, the package for the processor, and a virtual machine whose network leaves the host only through an allowlist proxy. It also reports the health of a WSL distribution,
-prunes the local rootless Podman, runs the GitHub CLI with the login that another installation keeps in its keyring, and answers Git as a credential helper
+sets up another machine through SSH, prunes the local rootless Podman, runs the GitHub CLI with the login that another installation keeps in its keyring, and answers Git as a credential helper
 that keeps credentials in the keyring of a Linux desktop session. `plan`
 reports what differs and changes nothing; `apply` changes the host and reads the result back.
 
 ## Prerequisites
 
-The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of four others: the program of
+The programs come from fixed paths, and only `sops`, `podman` of `engine client`, `win-sshproxy.exe` of `engine pipe` beside `podman`, `pwsh`, `ssh` and `git` of `remote`, and on Windows `git` from `PATH`, where on every platform only absolute directories count. The settings name the paths of four others: the program of
 `hyperVFirewall.localAddressCommand`, `credentialCli` and `cli` of `gitHubCliBridge`, and `docker` of `engine.local`. Each command needs only its own:
 
 | Command | Needs |
@@ -57,6 +57,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `guest-vm plan`, `guest-vm apply` | Linux with systemd, ZFS, `/usr/bin/sudo`, and a private `XDG_RUNTIME_DIR`, and the programs that [Guest VM](#guest-vm) lists |
 | `guest-vm token` | Linux 5.7 or later with `/usr/bin/ssh` from OpenSSH 8.5 or later, a GitHub App, and a guest that `guest-vm apply` created |
 | `guest-vm connect` | Linux 5.7 or later, the first version that lets an account without rights bind a connection to a network device |
+| `remote` | Linux or macOS with `ssh` of OpenSSH 8.7 or later and `git` on `PATH`; the machine needs what [Another machine](#another-machine) lists |
 | `podman prune` | Linux with a rootless `/usr/bin/podman` |
 | `gh-bridge` | Linux with two installations of the GitHub CLI and a private `XDG_RUNTIME_DIR` |
 
@@ -152,6 +153,8 @@ dotnet workstation guest-vm apply --allow-elevation
 dotnet workstation guest-vm token
 dotnet workstation guest-vm token --credentials /home/example/.config/github-app
 dotnet workstation guest-vm connect sandboxbr0 172.30.5.10 22
+dotnet workstation remote plan --root ../machine-config/profiles/example-box
+dotnet workstation remote apply --root ../machine-config/profiles/example-box
 dotnet workstation podman prune
 dotnet workstation podman prune --force
 dotnet workstation gh-bridge -- pr list
@@ -277,7 +280,7 @@ counts.
 - A change of `wsl-conf` needs a restart of the distribution. Restart it and run `converge` again when a later step needs systemd.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
-`guestVm` never runs in `converge`, which names it on the error output: run `guest-vm apply` for it.
+`guestVm` and `remote` never run in `converge`, which names them on the error output: run `guest-vm apply` for the first one, and `remote` on another computer for the second one.
 `podman prune`, `gh-bridge`, `git-keyring`, `git-token-file`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
@@ -563,6 +566,7 @@ error. Every section is optional, and a command fails when its section is missin
   "cpuPackages": {
     "vendors": { "GenuineIntel": "intel-microcode", "AuthenticAMD": "amd64-microcode" }
   },
+  "remote": { "host": "example-box", "directory": ".local/share/machine-config" },
   "guestVm": {
     "provider": "incus",
     "name": "sandbox",
@@ -668,6 +672,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `guestVm.access.directory` | Required, without a default. A directory below the home directory with the SSH key of the host for the guest and the recorded host key of the guest. |
 | `guestVm.token` | Optional, for `guest-vm token`: the names of the repositories without their owner, at least one, the `permissions` with `read` or `write`, and the absolute path in the guest. The permissions can be only `contents`, `pull_requests`, `issues`, `metadata`, `statuses`, `checks`, and `actions`. |
 | `guestVm.incus` | The `image` with the name of its server, the storage `pool`, and the network `acl`. With `fingerprint`, the full SHA-256 of an image, only that image is used. Without it the server of the image decides, and a run that creates the guest says so in a note. |
+| `remote` | `host` is the machine as your SSH configuration names it, without a user. `directory` is where its files go, relative to the home directory of the login there. |
 
 ## Vault items
 
@@ -1953,6 +1958,46 @@ The tests use stand-ins for every program of the host. Check these on the first 
 | The proxy starts with the host | Restart the host, then `systemctl status guest-sandbox-proxy.service` | Active |
 | The token arrives | `dotnet workstation guest-vm token` | Exit code 0, and the file in the guest is new |
 | Another host key is refused | Change `known_hosts`, then run `guest-vm token` | An error, and no new file in the guest |
+
+## Another machine
+
+`remote` sets up a machine from your own computer, when the machine has no access to the repository that describes it. Each machine has a
+directory below the root of that Git repository, with its own `.config`, and `--root` names it. Its `remote` section names the machine:
+
+```json
+"remote": { "host": "example-box", "directory": ".local/share/machine-config" }
+```
+
+The command compares four things in this order. An apply changes the first three, and each needs the one before it:
+
+| Step | What it compares | What an apply does |
+| --- | --- | --- |
+| `remote-files` | The SHA-256 of each file in `<directory>/files` | Sends the files, checks that they arrived complete, and exchanges the directory. `<directory>/previous` keeps the replaced one, until the next exchange |
+| `remote-dotnet` | The .NET SDK that `global.json` pins | Runs `scripts/bootstrap-dotnet.sh`, which installs into `~/.dotnet` |
+| `remote-tools` | The tools that the profile pins | Runs `scripts/bootstrap-tools.sh`, which installs into `~/.dotnet/tools` and keeps the packages in `<directory>/feed` |
+| `remote-settings` | The settings of the profile, with `workstation converge plan` of the machine | Nothing. Run `workstation converge apply` on the machine yourself |
+
+- It sends the directory of the machine, `global.json`, and the two scripts, with the content that the current commit stores. Filters and attributes of Git do not
+  change it, so a file that a filter encrypts arrives encrypted. Changes without a commit in one of them stop the command, and so does a link or a submodule.
+  Only the content counts, not the executable bit. The baseline profiles `sdk-bootstrap` and `tool-bootstrap` of the
+  [repository tool](../SharedKernel.RepoConfig.Tool/README.md) write the two scripts.
+- The files must hold no secret. Every program of the login can read them on the machine.
+- `<directory>` belongs to the command, so name one that has nothing else in it. An apply moves a file that you add or change in `files` to `previous`, and the plan names it first.
+- A plan sends the files to a temporary directory of the machine and removes it again. It can also download the pinned CI tool there. It compares
+  the settings only when the files and the tools match.
+- The settings are compared without `sudo`, `--device`, `--assets`, and `--secrets-root`. The output names the sections that the machine did not compare. A
+  section whose plan needs `sudo`, such as `ufw`, ends the command with exit code 2.
+- When the machine lacks a program that `scripts/bootstrap-dotnet.sh` needs, the plan names it and still lists the SDK as missing. The apply then fails.
+- SSH uses your own configuration: the address, the user, the key, and `known_hosts`. It never asks a question and refuses an unknown host key, so connect once
+  yourself first. It forwards no port and no agent, and shares no connection.
+- The machine needs Linux or macOS with `tar`, `mktemp`, `sha256sum` or `shasum`, and what the two scripts need: `awk`, `curl`, `jq`, and `unzip`, all on the `PATH` of a session
+  without a terminal. The login shell must be a POSIX shell, `zsh`, or `fish`. The command uses no `sudo` there.
+
+After an interrupted connection, run the command again: every step compares first. An installation can go on on the machine without the connection. Until it ends,
+another apply stops, because `<directory>/lock` exists. When the machine itself stopped during an apply, remove that empty directory. When the exchange of the
+files was interrupted, `previous` has the former files, and the next apply sends the files again and keeps `previous`.
+
+The tests run the shell scripts of the command in a real shell, with fake versions of the two bootstrap scripts, and a script in the place of `ssh`. No test connects to another machine.
 
 ## Behavior
 

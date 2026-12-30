@@ -7,6 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Using Include="SharedKernel.Convergence" />
         <Using Include="SharedKernel.Processes" />
         <Using Include="SharedKernel.Testing" />
         <Using Include="SharedKernel.Testing.Assertions" />
@@ -31,6 +32,7 @@
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\FakeFontStore.cs" Link="Workstation\FakeFontStore.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\GuestSettings.cs" Link="Workstation\GuestSettings.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\LanRouteHost.cs" Link="Workstation\LanRouteHost.cs" />
+        <Compile Include="..\SharedKernel.Workstation.Tests.Unit\RemoteScenario.cs" Link="Workstation\RemoteScenario.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\SshKeys.cs" Link="Workstation\SshKeys.cs" />
         <Compile Include="..\SharedKernel.Workstation.Tests.Unit\TestBytes.cs" Link="Workstation\TestBytes.cs" />
     </ItemGroup>

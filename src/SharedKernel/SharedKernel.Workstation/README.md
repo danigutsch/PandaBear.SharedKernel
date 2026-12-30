@@ -98,6 +98,18 @@ await delivery.Deliver(token, cancellationToken);
 
 The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#guest-vm) describes the section, what each step protects, and how to remove a guest.
 
+## Another machine
+
+`RemoteSteps.Create` reads the committed files of a profile with a `remote` section and returns the steps that send them to the machine through SSH, install
+its SDK and pinned tools, and compare its settings. Print `Notes` with escaped control characters, because the machine wrote them.
+
+```csharp
+var remote = await RemoteSteps.Create(configuration, root, WorkstationHost.Current(), cancellationToken);
+var report = await new ConvergenceRun(remote.Steps).Run(apply: true, cancellationToken: cancellationToken);
+```
+
+The [tool README](../../../tools/SharedKernel.Workstation.Tool/README.md#another-machine) describes the section and what the machine needs.
+
 ## Home directory
 
 `HomeFilesStep` takes the directory of the sources and the home directory, and never leaves either. A host adds a kind of file by
