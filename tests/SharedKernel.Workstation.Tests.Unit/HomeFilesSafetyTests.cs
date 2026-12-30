@@ -259,6 +259,53 @@ public sealed class HomeFilesSafetyTests
         find.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Symbolic links are not followed in repository paths.");
     }
 
+    [SymbolicLinkFact]
+    public void Without_open_directories_a_link_in_the_place_of_the_entry_is_found_only_when_the_entry_is_a_link()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("one"));
+        File.CreateSymbolicLink(home.PathOf("one/target"), "/opt/example/tool");
+        HomeDescent descent = new(home.Home, RepositoryPath.Parse("one/target"), AllowsGroupWrite: true);
+        Action file = () => PathHomeDescent.Find(descent)?.Dispose();
+
+        // Act
+        using var link = PathHomeDescent.Find(descent with { IsLink = true });
+
+        // Assert
+        link.ShouldNotBeNull().Path.ShouldBe(Path.GetFullPath(home.PathOf("one/target")));
+        file.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Symbolic links are not followed in repository paths.");
+    }
+
+    [SymbolicLinkFact]
+    public void Without_open_directories_a_link_directly_in_the_home_directory_is_found()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        File.CreateSymbolicLink(home.PathOf("target"), "/opt/example/tool");
+        HomeDescent descent = new(home.Home, RepositoryPath.Parse("target"), AllowsGroupWrite: true) { IsLink = true };
+
+        // Act
+        using var link = PathHomeDescent.Find(descent);
+
+        // Assert
+        link.ShouldNotBeNull().Path.ShouldBe(Path.GetFullPath(home.PathOf("target")));
+    }
+
+    [SymbolicLinkFact]
+    public void Without_open_directories_a_link_on_the_way_to_a_link_is_refused()
+    {
+        // Arrange
+        using HomeScenario home = new();
+        Directory.CreateDirectory(home.PathOf("real"));
+        Directory.CreateSymbolicLink(home.PathOf("one"), home.PathOf("real"));
+        HomeDescent descent = new(home.Home, RepositoryPath.Parse("one/target"), AllowsGroupWrite: true) { IsLink = true };
+        Action find = () => PathHomeDescent.Find(descent)?.Dispose();
+
+        // Act, Assert
+        find.ShouldThrow<InvalidOperationException>().Message.ShouldBe("Symbolic links are not followed in repository paths.");
+    }
+
     [UnixTheory]
     [UnsupportedOSPlatform("windows")]
     [InlineData("")]
