@@ -1,4 +1,15 @@
 #nullable enable
+SharedKernel.Workstation.EngineDeclaration.Local.get -> SharedKernel.Workstation.EngineLocalDeclaration?
+SharedKernel.Workstation.EngineLocalDeclaration
+SharedKernel.Workstation.EngineLocalDeclaration.ComposePlugin.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.Docker.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.EngineLocalDeclaration(string! docker, string! socketPath, string! owner, string! group, string! mode, string! composePlugin, string! minimumComposeVersion) -> void
+SharedKernel.Workstation.EngineLocalDeclaration.Group.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.MinimumComposeVersion.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.Mode.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.Owner.get -> string!
+SharedKernel.Workstation.EngineLocalDeclaration.SocketPath.get -> string!
+SharedKernel.Workstation.WorkstationSteps.EngineLocal() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.DynamicPortsDeclaration
 SharedKernel.Workstation.DynamicPortsDeclaration.Count.get -> int
 SharedKernel.Workstation.DynamicPortsDeclaration.DynamicPortsDeclaration(int start, int count) -> void
@@ -290,7 +301,7 @@ SharedKernel.Workstation.EngineClientStep.SystemRoot.get -> string!
 SharedKernel.Workstation.EngineClientStep.SystemRoot.init -> void
 SharedKernel.Workstation.EngineDeclaration
 SharedKernel.Workstation.EngineDeclaration.Client.get -> SharedKernel.Workstation.EngineClientDeclaration?
-SharedKernel.Workstation.EngineDeclaration.EngineDeclaration(SharedKernel.Workstation.EngineServerDeclaration? server = null, SharedKernel.Workstation.EngineClientDeclaration? client = null, SharedKernel.Workstation.EnginePipeDeclaration? pipe = null) -> void
+SharedKernel.Workstation.EngineDeclaration.EngineDeclaration(SharedKernel.Workstation.EngineServerDeclaration? server = null, SharedKernel.Workstation.EngineClientDeclaration? client = null, SharedKernel.Workstation.EnginePipeDeclaration? pipe = null, SharedKernel.Workstation.EngineLocalDeclaration? local = null) -> void
 SharedKernel.Workstation.EngineDeclaration.Pipe.get -> SharedKernel.Workstation.EnginePipeDeclaration?
 SharedKernel.Workstation.EngineDeclaration.Server.get -> SharedKernel.Workstation.EngineServerDeclaration?
 SharedKernel.Workstation.EnginePipeDeclaration
