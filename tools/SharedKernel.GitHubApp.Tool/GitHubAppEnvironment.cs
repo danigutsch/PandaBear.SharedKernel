@@ -5,4 +5,5 @@ namespace SharedKernel.GitHubApp.Tool;
 /// <param name="HomeDirectory">The home directory, which holds the token file of <c>token --config</c>.</param>
 /// <param name="CreateClient">Creates the client that talks to GitHub; the command disposes it.</param>
 /// <param name="Time">Tells the issue time of a JSON Web Token.</param>
-internal sealed record GitHubAppEnvironment(string WorkingDirectory, string HomeDirectory, Func<HttpClient> CreateClient, TimeProvider Time);
+/// <param name="ReadVariable">Reads an environment variable of the caller.</param>
+internal sealed record GitHubAppEnvironment(string WorkingDirectory, string HomeDirectory, Func<HttpClient> CreateClient, TimeProvider Time, Func<string, string?> ReadVariable);

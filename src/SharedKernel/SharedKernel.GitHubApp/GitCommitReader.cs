@@ -5,8 +5,8 @@ namespace SharedKernel.GitHubApp;
 
 /// <summary>
 /// Reads the local commits of a range as <see cref="PlannedCommit"/> values and refuses, before anything is sent, every
-/// commit that <c>createCommitOnBranch</c> cannot reproduce: a merge, a root commit, an executable-bit change, a
-/// symlink, a submodule, or a commit without file changes.
+/// commit that <see cref="BranchPublisher"/> cannot reproduce: a merge, a root commit, a symlink, a submodule, or a
+/// commit without file changes.
 /// </summary>
 /// <param name="directory">The working directory of the repository.</param>
 public sealed class GitCommitReader(string directory)
@@ -105,11 +105,10 @@ public sealed class GitCommitReader(string directory)
         };
     }
 
-    private static string? Problem(string oldMode, string newMode, char status) =>
+    private static string? Problem(string oldMode, string newMode) =>
         Submodule == oldMode || Submodule == newMode ? "a submodule"
         : Symlink == oldMode || Symlink == newMode ? "a symlink"
-        : newMode == Executable || (oldMode == Executable && status != 'D') ? "an executable-bit change"
-        : newMode is not (Regular or Absent) ? "an unsupported file mode"
+        : newMode is not (Regular or Executable or Absent) ? "an unsupported file mode"
         : null;
 
     private async Task<PlannedCommit> ReadCommit(string[] fields, CancellationToken cancellationToken)
@@ -118,16 +117,17 @@ public sealed class GitCommitReader(string directory)
         if (fields.Length != 2)
         {
             var kind = fields.Length == 1 ? "a root commit" : "a merge commit";
-            throw new GitHubAppException($"Commit {id} is {kind}, which createCommitOnBranch cannot reproduce.");
+            throw new GitHubAppException($"Commit {id} is {kind}, which publish cannot reproduce.");
         }
 
         var raw = await GitProcess.Run(directory, ["diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
         var changes = ParseChanges(id, Encoding.UTF8.GetString(raw));
         var message = await GitProcess.Run(directory, ["show", "--no-patch", "--format=%B", "--end-of-options", id], cancellationToken).ConfigureAwait(false);
+        var tree = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", id + "^{tree}"], cancellationToken).ConfigureAwait(false);
         var (headline, body) = SplitMessage(Encoding.UTF8.GetString(message));
         return changes.Count == 0 || headline.Length == 0
-            ? throw new GitHubAppException($"Commit {id} has {(changes.Count == 0 ? "no file changes" : "an empty message")}, which createCommitOnBranch cannot reproduce.")
-            : new PlannedCommit(id, headline, body, changes);
+            ? throw new GitHubAppException($"Commit {id} has {(changes.Count == 0 ? "no file changes" : "an empty message")}, which publish cannot reproduce.")
+            : new PlannedCommit(id, headline, body, changes) { TreeId = Encoding.UTF8.GetString(tree).Trim() };
     }
 
     private static List<FileChange> ParseChanges(string id, string raw)
@@ -139,12 +139,12 @@ public sealed class GitCommitReader(string directory)
             var meta = tokens[index].TrimStart(':').Split(' ');
             var path = tokens[index + 1];
             var status = meta[4][0];
-            if (Problem(meta[0], meta[1], status) is { } problem)
+            if (Problem(meta[0], meta[1]) is { } problem)
             {
-                throw new GitHubAppException($"Commit {id} changes '{path}' as {problem}, which createCommitOnBranch cannot reproduce.");
+                throw new GitHubAppException($"Commit {id} changes '{path}' as {problem}, which publish cannot reproduce.");
             }
 
-            changes.Add(new FileChange(path, status == 'D' ? null : meta[3]));
+            changes.Add(new FileChange(path, status == 'D' ? null : meta[3]) { IsExecutable = meta[1] == Executable, WasExecutable = meta[0] == Executable });
         }
 
         return changes;

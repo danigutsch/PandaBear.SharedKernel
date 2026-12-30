@@ -30,8 +30,21 @@ internal sealed class AddCommitScenario : IDisposable
     {
         var dotnet = PathExecutableResolver.Default.Find("dotnet").ShouldNotBeNull();
         string[] arguments = [typeof(GitHubAppCommandLine).Assembly.Location, "add-commit", "--branch", PublishedBranchRepository.Branch, .. more];
-        var result = await TestProcess.Run(dotnet, Repository.RootPath, arguments, TestContext.Current.CancellationToken, Repository.InstallOldGit());
+        var result = await TestProcess.Run(dotnet, Repository.RootPath, arguments, TestContext.Current.CancellationToken, WithoutASigningKey(Repository.InstallOldGit()));
         return new ToolResult(result.ExitCode, result.StandardOutput, result.StandardError);
+    }
+
+    /// <summary>Hides the variables that make the command refuse to run, such as those of an agent's session.</summary>
+    private static Dictionary<string, string?> WithoutASigningKey(IReadOnlyDictionary<string, string?> variables)
+    {
+        string[] refused = ["GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"];
+        Dictionary<string, string?> result = new(variables, StringComparer.Ordinal);
+        foreach (var name in refused)
+        {
+            result[name] = null;
+        }
+
+        return result;
     }
 
     /// <inheritdoc />

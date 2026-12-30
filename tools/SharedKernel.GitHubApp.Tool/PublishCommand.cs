@@ -3,7 +3,7 @@ using SharedKernel.Forge;
 
 namespace SharedKernel.GitHubApp.Tool;
 
-/// <summary>The <c>publish</c> command: replays local commits through <c>createCommitOnBranch</c> so that GitHub signs them.</summary>
+/// <summary>The <c>publish</c> command: replays local commits through the GitHub API so that GitHub signs them.</summary>
 internal static class PublishCommand
 {
     /// <summary>Creates the command.</summary>

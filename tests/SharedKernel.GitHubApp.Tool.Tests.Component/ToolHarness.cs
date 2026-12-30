@@ -85,6 +85,9 @@ internal sealed class ToolHarness : IDisposable
         File.SetLastWriteTimeUtc(TokenFile, written.UtcDateTime);
     }
 
+    /// <summary>Gets the environment variables that the tool is told.</summary>
+    public Dictionary<string, string> Variables { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Gets or sets the token that cancels a run, in place of the token of the test.</summary>
     public CancellationToken? Cancellation { get; set; }
 
@@ -93,7 +96,7 @@ internal sealed class ToolHarness : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new GitHubAppEnvironment(WorkingDirectory, ToldHome ?? Home, GitHub.CreateClient, new FixedTime(Now));
+        var environment = new GitHubAppEnvironment(WorkingDirectory, ToldHome ?? Home, GitHub.CreateClient, new FixedTime(Now), name => Variables.GetValueOrDefault(name));
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)
