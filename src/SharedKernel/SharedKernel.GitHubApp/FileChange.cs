@@ -7,4 +7,13 @@ public sealed record FileChange(string Path, string? BlobId)
 {
     /// <summary>Gets whether the commit removes the file.</summary>
     public bool IsDeletion => BlobId is null;
+
+    /// <summary>Gets whether the file is executable after the commit.</summary>
+    public bool IsExecutable { get; init; }
+
+    /// <summary>Gets whether the file was executable before the commit.</summary>
+    public bool WasExecutable { get; init; }
+
+    /// <summary>Gets whether the commit sets, keeps or drops the executable bit of a file that stays, which <c>createCommitOnBranch</c> cannot express.</summary>
+    internal bool HasExecutableMode => !IsDeletion && (IsExecutable || WasExecutable);
 }

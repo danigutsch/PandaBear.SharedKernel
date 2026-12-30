@@ -10,7 +10,7 @@ namespace SharedKernel.GitHubApp;
 /// <c>Co-authored-by</c> trailer and then a rename to a scratch branch, through the same code as <see cref="BranchPublisher"/>,
 /// merges a second scratch branch into it through the same code as <see cref="BranchMerger"/>, reads back each commit's
 /// signature, author, and committer, and removes the branches even when a step fails. A pass says nothing about the
-/// rules of the default branch, and file modes cannot be expressed.
+/// rules of the default branch. It covers no file modes: <see cref="BranchPublisher"/> checks the signature of each such commit itself.
 /// </summary>
 public sealed class LiveVerifier
 {

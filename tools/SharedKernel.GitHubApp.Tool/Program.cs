@@ -8,7 +8,8 @@ return await GitHubAppCommandLine
         Environment.CurrentDirectory,
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         static () => GitHubApiClient.Create(new SocketsHttpHandler { AllowAutoRedirect = false }, new ProductInfoHeaderValue("sharedkernel-github-app", "1.0"), null),
-        TimeProvider.System))
+        TimeProvider.System,
+        Environment.GetEnvironmentVariable))
     .Parse(args)
     .InvokeUntilTerminated(GitHubAppCommandLine.Invocation(), CancellationToken.None)
     .ConfigureAwait(false);

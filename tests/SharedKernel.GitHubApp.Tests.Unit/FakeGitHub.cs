@@ -138,6 +138,11 @@ internal sealed class FakeGitHub
             return head is null ? new HttpResponseMessage(HttpStatusCode.NotFound) : HttpResponseFactory.Json($$$"""{"object":{"sha":"{{{head}}}"}}""");
         }
 
+        if (path.Contains("/git/", StringComparison.Ordinal) && !path.Contains("/git/ref", StringComparison.Ordinal))
+        {
+            return GitDatabase(request);
+        }
+
         if (path.EndsWith("/git/refs", StringComparison.Ordinal))
         {
             using var created = JsonDocument.Parse(request.Body!);
@@ -160,6 +165,25 @@ internal sealed class FakeGitHub
         }
 
         return Graphql(request.Body ?? string.Empty);
+    }
+
+    /// <summary>Part of the fake: the commit that the Git database endpoints make.</summary>
+    public const string DatabaseCommit = "d000000000000000000000000000000000000000";
+
+    private HttpResponseMessage GitDatabase(CapturedHttpRequest request)
+    {
+        if (request.Method == HttpMethod.Get)
+        {
+            return HttpResponseFactory.Json("""{"tree":{"sha":"base-tree"}}""");
+        }
+
+        var verified = Signed ? "true" : "false";
+        return request.PathAndQuery.Split('/')[^1] switch
+        {
+            "blobs" => HttpResponseFactory.Json("""{"sha":"stored"}""", HttpStatusCode.Created),
+            "trees" => HttpResponseFactory.Json("""{"sha":"new-tree"}""", HttpStatusCode.Created),
+            _ => HttpResponseFactory.Json("""{"sha":"OID","verification":{"verified":FLAG}}""".Replace("OID", DatabaseCommit, StringComparison.Ordinal).Replace("FLAG", verified, StringComparison.Ordinal), HttpStatusCode.Created),
+        };
     }
 
     private HttpResponseMessage Merge(string body)

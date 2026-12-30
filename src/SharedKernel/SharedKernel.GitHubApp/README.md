@@ -5,7 +5,7 @@
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
 The engine of [`dotnet github-app`](../../../tools/SharedKernel.GitHubApp.Tool/README.md): GitHub App credentials, app
-JSON Web Tokens, installation tokens, and replay of local commits through `createCommitOnBranch`, which GitHub signs.
+JSON Web Tokens, installation tokens, and replay of local commits through the GitHub API, which GitHub signs.
 It uses only the base class library (RSA, `Base64Url`, `HttpClient`, `Utf8JsonWriter`), is trimming- and
 NativeAOT-compatible, and references `PandaBear.SharedKernel.GitHub`, `IO`, and `Processes`. Requests go through the
 forge HTTP core that the `PandaBear.SharedKernel.Repositories` providers compile too: 30 seconds for a request, at most
@@ -43,8 +43,8 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   is missing, unreadable, wider than mode 0600, larger than 4096 bytes, or not exactly one token. A process that reads only
   this file publishes without access to the private key.
 - `GitCommitReader` reads the commits of a range from a local repository and refuses, naming the commit and the path, merge
-  commits, root commits, executable files and executable-bit changes, symlinks, submodules, and commits without file
-  changes. It reads blobs as exact bytes. `git` runs as `GitStartInfo` describes it through a `BoundedProcessRunner`,
+  commits, root commits, symlinks, submodules, and commits without file changes. `FileChange.IsExecutable` and
+  `WasExecutable` hold the executable bit after and before the commit. It reads blobs as exact bytes. `git` runs as `GitStartInfo` describes it through a `BoundedProcessRunner`,
   with 30 seconds and at most 100 MiB of output for a call. `PlannedCommit.ChangesWorkflows` says whether a commit
   changes a file under `.github/workflows/`, which GitHub accepts only from a token with the `workflows` permission.
 - `BranchPublisher` creates a missing branch at the base commit, requires an existing branch to be at the base commit, and
@@ -53,7 +53,9 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   returned for a rejected commit, such as `STALE_DATA`, and the `workflows` permission when that commit changes a
   workflow file. When the first commit fails, a branch that the call created is deleted with one `updateRefs` mutation
   whose `beforeOid` is the base commit, so a branch that another writer moved is left in place; the message says which
-  happened. The request names no author, committer, or signature.
+  happened. The request names no author, committer, or signature. A commit that sets, keeps or drops an executable bit
+  is made through the Git database endpoints, and the branch moves to it only when it has the tree of the local
+  commit (`PlannedCommit.TreeId`) and GitHub reports it as verified.
 - `BranchMerger` merges one remote branch into another through the merges endpoint, so that GitHub makes and signs
   the merge commit. It requires both branches to be at the commits that the caller read, sends the commit id and not
   the branch name, and fails when the parents of the merge commit are not those two commits. It resolves no conflict.
