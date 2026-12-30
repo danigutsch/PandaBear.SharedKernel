@@ -602,9 +602,9 @@ error. Every section is optional, and a command fails when its section is missin
 | `acPower.standbySeconds`, `hibernateSeconds` | Idle seconds on mains power in the active power scheme; `0` means never. |
 | `acPower.markerKey` | A key below `HKEY_LOCAL_MACHINE` that only this command uses. It records settings that an interrupted apply wrote but did not activate. |
 | `hyperVFirewall.vmCreatorId` | The creator of the virtual machines, as `Get-NetFirewallHyperVVMCreator` prints it. |
-| `hyperVFirewall.remoteAddresses` | The ranges of the peers, in CIDR notation. |
-| `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. |
-| `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line. |
+| `hyperVFirewall.remoteAddresses` | The ranges of the peers in CIDR notation, at least one. Name each trusted network, such as an overlay network and a local network. A range such as `192.168.0.0/24` also matches a foreign network that uses the same addresses. |
+| `hyperVFirewall.rules` | `protocol` is `TCP` or `UDP`, and `port` a port or a range such as `8000-8010`. An existing rule with one of the `acceptedDisplayNames` and without an address scope is taken over. A rule with the declared `displayName` gets the declared scope, also in place of one that was set by hand. |
+| `hyperVFirewall.localAddressCommand` | An absolute program and its arguments. It prints the addresses of the host in the declared ranges, one in each line, and the rules hold only for these. Optional: without it, or with an empty list, they hold for every address of the host, which suits an address that a router assigns and can change. |
 | `loopbackOrder.preferIpv4` | `true` makes Windows prefer 127.0.0.1 to ::1 for `localhost`. No other value is valid: leave the section out to keep the order. See [below](#the-order-of-localhost-on-windows). |
 | `dynamicPorts` | `start` is the first port, from 1025, and `count` the number of ports, from 255. The last port is at most 65535. See [below](#the-dynamic-tcp-ports-of-windows). |
 | `tailscale.unattended` | `true` keeps Tailscale connected while nobody is signed in. No other value is valid: leave the section out to keep the mode. See [below](#tailscale-without-a-signed-in-user). |
@@ -1885,8 +1885,10 @@ The tests use stand-ins for every program of the host. Check these on the first 
 
 - `units` reloads the user manager before it starts a unit, and never stops or disables one.
 - `power` never selects another power scheme, and stops when another one becomes active.
-- `hyperv-firewall` accepts an address only when it is in a declared range and an active network interface has it, and checks
-  this again before each write. An existing rule with other settings stops it before the first change.
+- `hyperv-firewall` accepts an address of the address command only when it is in a declared range and an active network interface has it,
+  and checks this again before each write. A rule with the declared display name gets the declared addresses, for example after a network
+  was added, and the plan names the addresses that it has now. An existing rule with other settings stops it before the first change. A rule
+  that is no longer declared stays open: remove it with `Remove-NetFirewallHyperVRule -Name <name>` in an elevated Windows PowerShell.
 - `loopback-order` never changes another prefix policy, and stores its own only when all others are stored.
 - `dynamic-ports` changes only the TCP range, and `tailscale` only the unattended mode.
 - `ufw` adds the missing rules first and enables ufw only when all of them were added. It keeps every other rule, and leaves the rules

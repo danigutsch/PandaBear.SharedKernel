@@ -30,6 +30,9 @@ internal sealed class HyperVScenario : IHyperVFirewall
     /// <summary>Gets the declared ranges of the peers.</summary>
     public string[] Ranges { get; init; } = [.. Declaration.RemoteAddresses];
 
+    /// <summary>Gets the declared address command.</summary>
+    public string[] AddressCommand { get; init; } = [.. Declaration.LocalAddressCommand];
+
     /// <summary>Gets the runner of the host.</summary>
     public ScriptedProcessRunner Runner { get; }
 
@@ -61,7 +64,7 @@ internal sealed class HyperVScenario : IHyperVFirewall
 
     /// <summary>Creates the step for this host.</summary>
     public HyperVFirewallStep Step(string distribution = "example") => new(
-        new HyperVFirewallDeclaration(Creator, Ranges, [Rule], Declaration.LocalAddressCommand), distribution, Runner, this)
+        new HyperVFirewallDeclaration(Creator, Ranges, [Rule], AddressCommand), distribution, Runner, this)
     {
         AssignedAddresses = () => [.. Assigned.Select(IPAddress.Parse)],
     };
@@ -81,10 +84,10 @@ internal sealed class HyperVScenario : IHyperVFirewall
     /// <inheritdoc />
     public Task Write(HyperVFirewallRule rule, IReadOnlyList<string> localAddresses, bool create, CancellationToken cancellationToken)
     {
-        Writes.Add($"{(create ? "create" : "limit")} {rule.Name} {string.Join(',', localAddresses)}");
+        Writes.Add($"{(create ? "create" : "change")} {rule.Name} {string.Join(',', localAddresses)}");
         Persistent.Clear();
         Active.Clear();
-        With(Stored with { LocalAddresses = [.. localAddresses] });
+        With(Stored with { LocalAddresses = [.. localAddresses], RemoteAddresses = Ranges });
         return Task.CompletedTask;
     }
 

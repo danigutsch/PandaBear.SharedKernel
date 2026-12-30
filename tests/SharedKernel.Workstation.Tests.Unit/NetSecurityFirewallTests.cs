@@ -33,6 +33,10 @@ public sealed class NetSecurityFirewallTests
     [InlineData("""{"Name":"example-web"}""")]
     [InlineData("""[{"Name":"example-web"}]""")]
     [InlineData("""[{"Name":"a","Name":"b"}]""")]
+    [InlineData("""
+        [{"Name":"a","DisplayName":"A","VMCreatorId":"","Protocol":"TCP","LocalPorts":"1","Direction":"1","Action":"2","Enabled":"1","RulePriority":2,
+          "Profiles":"Any","LocalAddresses":{"value":["198.51.100.7"],"Count":1},"RemoteAddresses":null,"RemotePorts":null,"PolicyStoreSourceType":"1","EnforcementStatus":"1"}]
+        """)]
     public async Task An_output_that_is_not_a_list_of_rules_is_an_error(string output)
     {
         // Arrange
@@ -61,7 +65,8 @@ public sealed class NetSecurityFirewallTests
         rule.DisplayName.ShouldBe("PersistentStore");
         rule.Direction.ShouldBe("Monday");
         rule.LocalAddresses.ShouldBe(["198.51.100.7"]);
-        rule.RemoteAddresses.ShouldBeEmpty();
+        rule.RemoteAddresses.ShouldBe(["198.51.100.0/24", "2001:db8:1::/48"]);
+        rule.RemotePorts.ShouldBeEmpty();
     }
 
     [PowerShellFact]
@@ -75,5 +80,18 @@ public sealed class NetSecurityFirewallTests
 
         // Assert
         module.Written.ShouldBe("example-web|Example web|{aaaaaaaa-1111-2222-3333-444444444444}|2|8443|198.51.100.7,2001:db8:1::7|198.51.100.0/24,2001:db8:1::/48");
+    }
+
+    [PowerShellFact]
+    public async Task PowerShell_gives_an_existing_rule_the_declared_name_and_scope()
+    {
+        // Arrange
+        using FakeNetSecurityModule module = new();
+
+        // Act
+        await module.Firewall.Write(HyperVScenario.Rule, ["Any"], create: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        module.Written.ShouldBe("example-web|Example web|Any|198.51.100.0/24,2001:db8:1::/48");
     }
 }
