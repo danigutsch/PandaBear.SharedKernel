@@ -664,9 +664,10 @@ and explicit merge resolution for `packages.lock.json` and `packages.*.lock.json
 `editorconfig` (UTF-8, LF, final newline, indentation), `gitignore` (environment files, logs, temporary files, OS
 and IDE folders), `readme` (skeleton using the two variables), `pull-request-template`, `issue-form-bug`,
 `issue-form-feature`, `issue-form-agent-task` (YAML issue forms that GitHub and Forgejo read), `pre-commit-diff-check` (staged whitespace),
-`pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), and the
+`pre-push-diff-check` (pushed tip whitespace), `commit-msg-conventional` (Conventional Commits), the
 .NET SDK bootstrap scripts `sdk-bootstrap` (shell) and `sdk-bootstrap-powershell` (PowerShell; see
-[Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)).
+[Verifying the pinned .NET SDK](#verifying-the-pinned-net-sdk)), and `tool-bootstrap` (shell; see
+[Installing the pinned tools](#installing-the-pinned-tools)).
 
 The profiles `msbuild-entry-props` and `msbuild-entry-targets` write a `Directory.Build.props` and a
 `Directory.Build.targets`; the entry must name a file of that name. Such an entry file holds no settings. It imports
@@ -1432,6 +1433,27 @@ the paths it wants, such as `scripts/ensure-dotnet-sdk.sh`, in its `baseline.fil
 missing, outdated or edited copy. The profiles are not enabled in any other generated baseline, and the scripts
 locate the repository root from their own location, so they must stay in a directory directly below the root.
 [Microsoft .NET release metadata](https://github.com/dotnet/core/blob/main/release-notes/releases-index.json)
+
+### Installing the pinned tools
+
+The profile `tool-bootstrap` writes a POSIX shell script, such as `scripts/bootstrap-tools.sh`, that brings the tools of a
+repository to a machine on which only the .NET SDK is installed. It needs `awk`, `curl`, `jq`, `unzip`,
+`sha256sum` or `shasum`, and a `dotnet` on the path or in `~/.dotnet` that runs the CI tool. It runs on Linux and macOS:
+
+```sh
+sh scripts/bootstrap-tools.sh
+sh scripts/bootstrap-tools.sh --install
+sh scripts/bootstrap-tools.sh --install --root <directory> --feed <directory> --tool-path <directory>
+```
+
+The script reads `.config/sharedkernel-candidate.json`, takes the package of the CI tool from the feed or from the GitHub
+release that the pin names, and checks it against its pinned SHA-256 hash before anything in it runs. The CI tool then
+runs from a temporary directory as
+[`install-candidate-tools`](../SharedKernel.CI.Tool/README.md#install-candidate-tools) with the
+`PandaBear.SharedKernel` tools of `.config/dotnet-tools.json`. Without `--install` no tool changes, and the exit code is 0
+when every one of them is current and 1 when one differs. A failure exits with 2. `--root` names another directory that holds `.config`, such as the profile of one
+machine, `--feed` the directory that keeps the packages, `bin/sharedkernel-feed` by default, and `--tool-path` the
+directory of the tools, `~/.dotnet/tools` by default. The script must stay in a directory directly below the repository root.
 
 ### Shell, Nix and Dev Containers
 
