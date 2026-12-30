@@ -239,6 +239,15 @@ public sealed class WorkstationSteps
     /// <summary>Creates the step of <c>fonts</c>, which works only on Windows.</summary>
     public IConvergenceStep Fonts() => WindowsSteps.Fonts(_configuration, _host);
 
+    /// <summary>Creates the step of <c>wslBoot</c>, which works only on Windows.</summary>
+    /// <param name="distribution">The WSL distribution that the task starts.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="distribution"/> is <see langword="null"/>.</exception>
+    public IConvergenceStep WslBoot(string distribution)
+    {
+        ArgumentNullException.ThrowIfNull(distribution);
+        return WindowsSteps.WslBoot(_configuration, _host, distribution);
+    }
+
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;
 

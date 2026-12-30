@@ -112,7 +112,7 @@ public sealed class HyperVFirewallStep : IConvergenceStep
 
     private async Task<string[]> Addresses(CancellationToken cancellationToken)
     {
-        await WslDistributions.Require(_runner, _distribution, cancellationToken).ConfigureAwait(false);
+        _ = await WslDistributions.Require(_runner, _distribution, cancellationToken).ConfigureAwait(false);
         if (_declaration.LocalAddressCommand.Count == 0)
         {
             return [HyperVRuleComparison.AnyAddress];

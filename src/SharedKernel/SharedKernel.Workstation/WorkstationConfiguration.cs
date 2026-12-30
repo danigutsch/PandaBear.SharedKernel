@@ -37,6 +37,9 @@ public sealed class WorkstationConfiguration
     /// <summary>Gets the <c>fonts</c> section, or <see langword="null"/> when the file has none.</summary>
     public FontsDeclaration? Fonts => _document.Fonts;
 
+    /// <summary>Gets the <c>wslBoot</c> section, or <see langword="null"/> when the file has none.</summary>
+    public WslBootDeclaration? WslBoot => _document.WslBoot;
+
     /// <summary>Gets the <c>ufw</c> section, or <see langword="null"/> when the file has none.</summary>
     public UfwDeclaration? Ufw => _document.Ufw;
 

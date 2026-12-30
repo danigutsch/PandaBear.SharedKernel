@@ -1,4 +1,9 @@
 #nullable enable
+SharedKernel.Workstation.WorkstationConfiguration.WslBoot.get -> SharedKernel.Workstation.WslBootDeclaration?
+SharedKernel.Workstation.WorkstationSteps.WslBoot(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WslBootDeclaration
+SharedKernel.Workstation.WslBootDeclaration.Task.get -> string!
+SharedKernel.Workstation.WslBootDeclaration.WslBootDeclaration(string! task) -> void
 static SharedKernel.Workstation.WorkstationSteps.TailscaleSignIn(SharedKernel.Workstation.WorkstationHost! host, SharedKernel.Processes.SudoProcessRunner? sudo, System.Action<string!>! write) -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.FontsDeclaration
 SharedKernel.Workstation.FontsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!

@@ -133,7 +133,7 @@ internal sealed class EnginePipeDistribution(
     /// <exception cref="InvalidOperationException">It is not, or the distribution does not start.</exception>
     public async Task Require(CancellationToken cancellationToken)
     {
-        await WslDistributions.Require(runner, distribution, cancellationToken).ConfigureAwait(false);
+        _ = await WslDistributions.Require(runner, distribution, cancellationToken).ConfigureAwait(false);
         var output = await HostProgram.Output(runner, Start("/usr/bin/id", "-u"), $"id in the WSL distribution {distribution}", cancellationToken).ConfigureAwait(false);
         if (!uint.TryParse(output.AsSpan().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == 0)
         {
