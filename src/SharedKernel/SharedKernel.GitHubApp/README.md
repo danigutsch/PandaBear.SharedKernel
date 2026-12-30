@@ -24,11 +24,11 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
 
 - `CredentialFiles` owns `github-app.pem` and `github-app.json` in the directory that the caller names. `Plan` validates
   the ids and the key and describes the writes; `Install` creates the directory with mode 0700 and each file with mode
-  0600, staged and published whole through `SecureFile`, and removes a key it created when the second file fails. `Plan`
-  and `Install` refuse an existing directory that gives group or others a permission (on Windows, one that lets another account in) and a
+  0600, staged and published whole through `SecureFile`, and removes a key it created when the second file fails. `Plan`,
+  `Install` and `Load` refuse an existing directory that gives group or others a permission (on Windows, one that lets another account in) and a
   directory that is a symbolic link. `Inspect` reports existence, a directory that is a symbolic link, such a
   permission, a file mode wider than 0600, and whether the key and settings parse, without repeating key material.
-  `Load` returns an `AppIdentity` that disposes the key; it checks no mode and no link.
+  `Load` returns an `AppIdentity` that disposes the key; it does not check the modes of the two files.
 - `AppInstallation.Find` authenticates as the App with its App id or client id and returns the App id and the installation id,
   for the only installation or for the one that the caller names.
 - `InstallationToken.Mint` signs an RS256 token issued one minute in the past and valid for nine, requests an installation
@@ -71,5 +71,5 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   merge commit are signed by GitHub, authored by a bot account, and committed by GitHub.
 
 Modes are set and checked on Unix. On Windows, access control lists stand in for them: a new credential directory gets a list for
-your account only, and `Plan`, `Install`, `Inspect`, and `TokenFile.Read` refuse a directory or file that lets an account other
+your account only, and `Plan`, `Install`, `Load`, `Inspect`, and `TokenFile.Read` refuse a directory or file that lets an account other
 than yours, administrators, or the system in.

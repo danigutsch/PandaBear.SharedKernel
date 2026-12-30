@@ -49,7 +49,7 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
 
     private async Task<string> Mint(ParseResult parseResult, GitHubAppEnvironment environment, HttpClient client, string repository, CancellationToken cancellationToken)
     {
-        using var identity = await CredentialDirectory.Load(Directory.Resolve(parseResult, environment), environment.HomeDirectory, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
+        using var identity = CredentialDirectory.Load(Directory.Resolve(parseResult, environment), environment.HomeDirectory);
         var name = repository[(repository.IndexOf('/', StringComparison.Ordinal) + 1)..];
         return await InstallationToken.Mint(client, identity, TokenPermissions.Parse(Permissions), environment.Time, [name], cancellationToken).ConfigureAwait(false);
     }

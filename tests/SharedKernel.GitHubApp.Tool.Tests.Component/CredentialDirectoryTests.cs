@@ -1,5 +1,5 @@
-using System.Net;
 using System.Runtime.Versioning;
+using SharedKernel.IO;
 
 namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 
@@ -8,27 +8,25 @@ namespace SharedKernel.GitHubApp.Tool.Tests.Component;
 [UnsupportedOSPlatform("windows")]
 public sealed class CredentialDirectoryTests
 {
-    private const string Advice = "The command goes on. Run status --directory on it for every problem.\n";
-
     [UnixTheory]
     [InlineData("token")]
     [InlineData("publish")]
     [InlineData("merge")]
     [InlineData("verify-live")]
-    public async Task A_directory_that_lets_the_group_in_is_a_warning_and_the_command_succeeds(string command)
+    public async Task A_directory_that_lets_the_group_in_is_refused(string command)
     {
         // Arrange
         using var scenario = await CredentialDirectoryScenario.Create();
         scenario.LetTheGroupIn();
-        var clean = await CredentialDirectoryScenario.Run(scenario.Clean, command);
 
         // Act
         var result = await CredentialDirectoryScenario.Run(scenario.Tool, command);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
-        result.Output.ShouldBe(clean.Output);
-        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' has mode 0750, which lets group or others in. {Advice}");
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+        result.Error.ShouldBe($"The directory '{scenario.Tool.Credentials}' is refused: it has mode 0750, which lets group or others in; expected mode 0700.\n");
     }
 
     [SymbolicLinkTheory]
@@ -36,20 +34,20 @@ public sealed class CredentialDirectoryTests
     [InlineData("publish")]
     [InlineData("merge")]
     [InlineData("verify-live")]
-    public async Task A_directory_below_a_symbolic_link_is_a_warning_and_the_command_succeeds(string command)
+    public async Task A_directory_below_a_symbolic_link_is_refused(string command)
     {
         // Arrange
         using var scenario = await CredentialDirectoryScenario.Create();
         var link = scenario.LinkTheParent();
-        var clean = await CredentialDirectoryScenario.Run(scenario.Clean, command);
 
         // Act
         var result = await CredentialDirectoryScenario.Run(scenario.Tool, command);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
-        result.Output.ShouldBe(clean.Output);
-        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' is reached through the symbolic link '{link}'. {Advice}");
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+        result.Error.ShouldBe($"The directory '{scenario.Tool.Credentials}' is refused: it is reached through the symbolic link '{link}'. Name the directory that it leads to.\n");
     }
 
     [SymbolicLinkTheory]
@@ -57,36 +55,20 @@ public sealed class CredentialDirectoryTests
     [InlineData("publish")]
     [InlineData("merge")]
     [InlineData("verify-live")]
-    public async Task A_directory_that_is_a_symbolic_link_is_a_warning_and_the_command_succeeds(string command)
+    public async Task A_directory_that_is_a_symbolic_link_is_refused(string command)
     {
         // Arrange
         using var scenario = await CredentialDirectoryScenario.Create();
         scenario.LinkTheDirectory();
-        var clean = await CredentialDirectoryScenario.Run(scenario.Clean, command);
 
         // Act
         var result = await CredentialDirectoryScenario.Run(scenario.Tool, command);
 
         // Assert
-        result.ExitCode.ShouldBe(0, result.Error);
-        result.Output.ShouldBe(clean.Output);
-        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' is a symbolic link. {Advice}");
-    }
-
-    [UnixFact]
-    public async Task Two_problems_are_one_warning_line()
-    {
-        // Arrange
-        using var scenario = await CredentialDirectoryScenario.Create();
-        scenario.LetTheGroupIn();
-        var link = scenario.LinkTheParent();
-
-        // Act
-        var result = await CredentialDirectoryScenario.Run(scenario.Tool, "token");
-
-        // Assert
-        result.Output.ShouldBe(FakeGitHub.Secret + "\n");
-        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' is reached through the symbolic link '{link}' and has mode 0750, which lets group or others in. {Advice}");
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Output.ShouldNotContain(FakeGitHub.Secret, StringComparison.Ordinal);
+        scenario.Tool.GitHub.Handler.Requests.ShouldBeEmpty();
+        result.Error.ShouldBe($"The directory '{scenario.Tool.Credentials}' is refused: it is a symbolic link. Name the directory that it leads to.\n");
     }
 
     [UnixTheory]
@@ -94,7 +76,7 @@ public sealed class CredentialDirectoryTests
     [InlineData("publish")]
     [InlineData("merge")]
     [InlineData("verify-live")]
-    public async Task An_owner_only_directory_gives_no_warning(string command)
+    public async Task An_owner_only_directory_is_read(string command)
     {
         // Arrange
         using var scenario = await CredentialDirectoryScenario.Create();
@@ -111,7 +93,7 @@ public sealed class CredentialDirectoryTests
     [InlineData("publish")]
     [InlineData("merge")]
     [InlineData("verify-live")]
-    public async Task A_run_that_reads_no_credential_file_gives_no_warning(string command)
+    public async Task A_run_that_reads_no_credential_file_does_not_judge_the_directory(string command)
     {
         // Arrange
         using var scenario = await CredentialDirectoryScenario.Create();
@@ -135,21 +117,21 @@ public sealed class CredentialDirectoryTests
         // Arrange
         using var tool = new ToolHarness { ToldHome = "" };
         tool.Install();
+        var directory = FilePaths.ResolveLinks(tool.Credentials);
 
         // Act
-        var token = await CredentialDirectoryScenario.Run(tool, "token");
-        var status = await tool.Run("status", "--directory", tool.Credentials);
+        var token = await tool.Run([.. CredentialDirectoryScenario.CommandLine("token"), "--directory", directory]);
+        var status = await tool.Run("status", "--directory", directory);
 
         // Assert
         token.ExitCode.ShouldBe(0, token.Error);
         token.Output.ShouldBe(FakeGitHub.Secret + "\n");
-        token.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(static line => !line.StartsWith("warning: ", StringComparison.Ordinal)).ShouldBeEmpty();
-        status.ExitCode.ShouldNotBe(78, "The temporary path may cross a link, which is a problem with exit code 1, but the unknown home directory is no error.");
+        status.ExitCode.ShouldBe(0, status.Output);
         status.Error.ShouldBeEmpty();
     }
 
     [AccessDenialFact]
-    public async Task A_directory_that_cannot_be_checked_is_a_warning_and_the_command_keeps_its_exit_code()
+    public async Task A_directory_that_cannot_be_entered_has_the_exit_code_of_missing_credentials()
     {
         // Arrange
         using var tool = new ToolHarness();
@@ -162,30 +144,11 @@ public sealed class CredentialDirectoryTests
         // Assert
         result.ExitCode.ShouldBe(66, result.Error);
         result.Output.ShouldBeEmpty();
-        result.Error.ShouldContain($"warning: the credential directory '{tool.Credentials}' could not be checked (", StringComparison.Ordinal);
         result.Error.ShouldContain("github-app.json' does not exist.\n", StringComparison.Ordinal);
     }
 
     [UnixFact]
-    public async Task A_warning_that_cannot_be_written_does_not_change_the_outcome()
-    {
-        // Arrange
-        using var scenario = await CredentialDirectoryScenario.Create();
-        scenario.LetTheGroupIn();
-        await using var error = new FailingErrorWriter();
-        scenario.Tool.ErrorWriter = error;
-
-        // Act
-        var result = await CredentialDirectoryScenario.Run(scenario.Tool, "token");
-
-        // Assert
-        result.ExitCode.ShouldBe(0);
-        result.Output.ShouldBe(FakeGitHub.Secret + "\n");
-        error.Attempts.ShouldBe(1);
-    }
-
-    [UnixFact]
-    public async Task A_missing_directory_gives_no_warning_and_the_exit_code_of_missing_credentials()
+    public async Task A_missing_directory_has_the_exit_code_of_missing_credentials()
     {
         // Arrange
         using var tool = new ToolHarness();
@@ -196,26 +159,6 @@ public sealed class CredentialDirectoryTests
         // Assert
         result.ExitCode.ShouldBe(66, result.Error);
         result.Error.ShouldBe($"The settings file '{Path.Combine(tool.Credentials, "github-app.json")}' does not exist.\n");
-    }
-
-    [UnixFact]
-    public async Task A_refused_mint_keeps_its_exit_code_and_its_failure_line_after_the_warning()
-    {
-        // Arrange
-        using var scenario = await CredentialDirectoryScenario.Create();
-        scenario.LetTheGroupIn();
-        scenario.Tool.GitHub.TokenStatus = HttpStatusCode.Forbidden;
-        scenario.Clean.GitHub.TokenStatus = HttpStatusCode.Forbidden;
-        var clean = await CredentialDirectoryScenario.Run(scenario.Clean, "token");
-
-        // Act
-        var result = await CredentialDirectoryScenario.Run(scenario.Tool, "token");
-
-        // Assert
-        result.ExitCode.ShouldBe(77, result.Error);
-        result.Output.ShouldBeEmpty();
-        clean.Error.ShouldContain("HTTP 403", StringComparison.Ordinal);
-        result.Error.ShouldBe($"warning: the credential directory '{scenario.Tool.Credentials}' has mode 0750, which lets group or others in. {Advice}{clean.Error}");
     }
 
     [UnixFact]

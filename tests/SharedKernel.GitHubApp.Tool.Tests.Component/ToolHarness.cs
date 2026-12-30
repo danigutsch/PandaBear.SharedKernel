@@ -88,9 +88,6 @@ internal sealed class ToolHarness : IDisposable
     /// <summary>Gets or sets the token that cancels a run, in place of the token of the test.</summary>
     public CancellationToken? Cancellation { get; set; }
 
-    /// <summary>Gets or sets what receives standard error in place of <see cref="ToolResult.Error"/>, which is then empty.</summary>
-    public TextWriter? ErrorWriter { get; set; }
-
     /// <summary>Runs the tool with <paramref name="arguments"/>.</summary>
     public async Task<ToolResult> Run(params string[] arguments)
     {
@@ -100,7 +97,7 @@ internal sealed class ToolHarness : IDisposable
         var exitCode = await GitHubAppCommandLine
             .Create(environment)
             .Parse(arguments)
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = ErrorWriter ?? error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
         return new ToolResult(exitCode, output.ToString(), error.ToString());
     }
 

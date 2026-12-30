@@ -1897,7 +1897,8 @@ hour, so run the command from a timer. It needs no `sudo`. `--credentials` names
 [github-app tool](../SharedKernel.GitHubApp.Tool/README.md) writes them; without it, they are in `access.directory`.
 
 - No token is created before everything that the delivery needs is checked: exactly one recorded host key, the private key, the program of SSH, one IPv4 address of the
-  bridge, and a guest that answers. The two files of the GitHub App must be files of the account, no links, that nobody else can read.
+  bridge, and a guest that answers. The two files of the GitHub App must be files of the account, no links, that nobody else can read,
+  in a directory with mode `0700` that is no link.
 - A token is not sent when GitHub does not list its repositories, or says that it can reach more repositories or do more than the section declares. The command does not
   revoke such a token, which expires within an hour.
 - SSH reads no configuration file, uses only the key and the record of `access.directory`, and connects through `guest-vm connect`.

@@ -28,6 +28,61 @@ public sealed class CredentialFilesTests
         identity.Credentials.ShouldBe(new AppCredentials(12, 34));
     }
 
+    [UnixTheory]
+    [InlineData(UnixFileMode.GroupRead)]
+    [InlineData(UnixFileMode.OtherExecute)]
+    public void Load_refuses_a_directory_that_lets_others_in(UnixFileMode extra)
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var files = new CredentialFiles(Path.Combine(root.Path, "app"));
+        files.Install(new AppCredentials(12, 34), TestKeys.PrivatePem, overwrite: false);
+        File.SetUnixFileMode(files.Directory, File.GetUnixFileMode(files.Directory) | extra);
+
+        // Act
+        Action load = () => files.Load().Dispose();
+        var exception = load.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.Message.ShouldContain("which lets group or others in", StringComparison.Ordinal);
+    }
+
+    [SymbolicLinkFact]
+    public void Load_refuses_a_directory_that_is_a_symbolic_link()
+    {
+        // Arrange
+        using var root = new TemporaryDirectory();
+        var target = new CredentialFiles(Path.Combine(root.Path, "app"));
+        target.Install(new AppCredentials(12, 34), TestKeys.PrivatePem, overwrite: false);
+        var link = Path.Combine(root.Path, "link");
+        Directory.CreateSymbolicLink(link, target.Directory);
+
+        // Act
+        Action load = () => new CredentialFiles(link).Load().Dispose();
+        var exception = load.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.Message.ShouldContain("is a symbolic link", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_directory_whose_access_control_list_cannot_be_read_is_refused()
+    {
+        // Arrange
+        var cause = new UnauthorizedAccessException();
+
+        // Act
+        Action check = () => CredentialFiles.IsClosed("example", _ => throw cause);
+        var exception = check.ShouldThrow<GitHubAppException>();
+
+        // Assert
+        exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
+        exception.InnerException.ShouldBe(cause);
+        exception.Message.ShouldBe("The directory 'example' is refused: its access control list cannot be read.");
+    }
+
     [Fact]
     public void Plan_describes_the_writes_without_writing()
     {

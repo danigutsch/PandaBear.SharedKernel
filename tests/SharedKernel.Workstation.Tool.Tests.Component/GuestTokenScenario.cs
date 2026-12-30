@@ -33,6 +33,7 @@ internal sealed class GuestTokenScenario : IDisposable
         WritePrivate("github-app.json", """{ "appId": 1, "installationId": 2 }""");
         WritePrivate("ssh_ed25519", "a synthetic private key");
         WritePrivate("known_hosts", $"172.30.5.10 ssh-ed25519 {SshKeys.Ed25519(1)}\n");
+        File.SetUnixFileMode(Path.GetDirectoryName(PathOf("github-app.pem"))!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
     /// <summary>Gets the host.</summary>

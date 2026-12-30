@@ -312,6 +312,24 @@ public sealed class GuestVmCommandTests
         host.Requests.ShouldBeEmpty();
     }
 
+    [LinuxFact]
+    public async Task Credentials_in_a_directory_that_lets_the_group_in_are_not_read()
+    {
+        // Arrange
+        using GuestTokenScenario host = new();
+        var directory = Path.GetDirectoryName(host.PathOf("github-app.pem"))!;
+        File.SetUnixFileMode(directory, File.GetUnixFileMode(directory) | UnixFileMode.GroupRead);
+
+        // Act
+        var run = await host.Deliver();
+
+        // Assert
+        run.ExitCode.ShouldBe(ToolExitCodes.NoResult);
+        run.Error.ShouldContain("is refused: it has mode 0740, which lets group or others in", StringComparison.Ordinal);
+        host.Requests.ShouldBeEmpty();
+        host.Clients.ShouldBeEmpty();
+    }
+
     [LinuxTheory]
     [InlineData("github-app.pem", "open")]
     [InlineData("github-app.json", "open")]
