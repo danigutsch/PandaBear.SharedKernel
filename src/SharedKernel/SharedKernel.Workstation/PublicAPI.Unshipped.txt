@@ -1,4 +1,9 @@
 #nullable enable
+SharedKernel.Workstation.FontsDeclaration
+SharedKernel.Workstation.FontsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.FontsDeclaration.FontsDeclaration(System.Collections.Generic.IReadOnlyList<string!>! files) -> void
+SharedKernel.Workstation.WorkstationConfiguration.Fonts.get -> SharedKernel.Workstation.FontsDeclaration?
+SharedKernel.Workstation.WorkstationSteps.Fonts() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.EngineDeclaration.Local.get -> SharedKernel.Workstation.EngineLocalDeclaration?
 SharedKernel.Workstation.EngineLocalDeclaration
 SharedKernel.Workstation.EngineLocalDeclaration.ComposePlugin.get -> string!

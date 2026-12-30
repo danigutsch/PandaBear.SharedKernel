@@ -53,8 +53,8 @@ internal sealed class ConvergeScenario : IDisposable
     /// <summary>The order of the loopback addresses of a Windows host.</summary>
     public const string LoopbackOrder = """ "loopbackOrder": { "preferIpv4": true } """;
 
-    /// <summary>The dynamic ports and the Tailscale mode of a Windows host.</summary>
-    public const string Network = """ "dynamicPorts": { "start": 49152, "count": 16384 }, "tailscale": { "unattended": true } """;
+    /// <summary>The dynamic ports, the Tailscale mode, and a font of a Windows host.</summary>
+    public const string Network = """ "dynamicPorts": { "start": 49152, "count": 16384 }, "tailscale": { "unattended": true }, "fonts": { "files": ["fonts/Example.ttf"] } """;
 
     /// <summary>One private file with a value of the document.</summary>
     public const string PrivateFiles = """ "privateFiles": { "receipt": "receipt", "files": [{ "target": "new/token", "format": "raw", "member": "token" }] } """;
@@ -216,6 +216,7 @@ internal sealed class ConvergeScenario : IDisposable
         RuntimeDirectory = Root,
         OpenPowerStore = _ => PowerStore,
         FindPodman = static () => "/example/podman",
+        OpenFonts = static () => new FakeFontStore(),
         OpenPipeHost = () => new FakeEnginePipeHost { StateDirectory = Path.Join(Root, "state"), Profile = Home ?? Root },
         AssignedAddresses = static () => [IPAddress.Parse("198.51.100.7")],
         SystemRoot = Root,

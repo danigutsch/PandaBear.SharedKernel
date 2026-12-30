@@ -27,6 +27,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `loopback-order` | Windows; `apply` needs an elevated terminal |
 | `dynamic-ports` | Windows; `apply` needs an elevated terminal |
 | `tailscale` | Windows with Tailscale 1.102.1 or later |
+| `fonts` | Windows |
 | `ufw` | Linux with `/usr/sbin/ufw` and `/usr/bin/sudo` |
 | `lan-route` | Linux with `/usr/sbin/ip`, and with `/usr/bin/nmcli`, a running NetworkManager, and `/usr/bin/sudo` for a change |
 | `libvirt-network` | Linux with `/usr/bin/sudo`; without libvirt there is nothing to change |
@@ -88,6 +89,8 @@ dotnet workstation dynamic-ports plan
 dotnet workstation dynamic-ports apply
 dotnet workstation tailscale plan
 dotnet workstation tailscale apply
+dotnet workstation fonts plan
+dotnet workstation fonts apply
 dotnet workstation ufw plan --allow-elevation
 dotnet workstation ufw apply --allow-elevation
 dotnet workstation lan-route plan
@@ -219,6 +222,7 @@ root declare, in this order:
 | 28 | `loopback-order` | `loopbackOrder` | | Windows, elevated |
 | 29 | `dynamic-ports` | `dynamicPorts` | | Windows, elevated |
 | 30 | `tailscale` | `tailscale` | | Windows |
+| 31 | `fonts` | `fonts` | `externals-decoded` | Windows |
 
 The first three steps and `git-credentials` run only when `documents` names the encrypted file or the vault item of their section. Without it such a section is named on the error
 output and does not run, which does not change the exit code; run its own command then.
@@ -397,6 +401,9 @@ error. Every section is optional, and a command fails when its section is missin
   },
   "tailscale": {
     "unattended": true
+  },
+  "fonts": {
+    "files": ["AppData/Local/Microsoft/Windows/Fonts/Example.ttf"]
   },
   "ufw": {
     "rules": [
@@ -608,6 +615,7 @@ error. Every section is optional, and a command fails when its section is missin
 | `loopbackOrder.preferIpv4` | `true` makes Windows prefer 127.0.0.1 to ::1 for `localhost`. No other value is valid: leave the section out to keep the order. See [below](#the-order-of-localhost-on-windows). |
 | `dynamicPorts` | `start` is the first port, from 1025, and `count` the number of ports, from 255. The last port is at most 65535. See [below](#the-dynamic-tcp-ports-of-windows). |
 | `tailscale.unattended` | `true` keeps Tailscale connected while nobody is signed in. No other value is valid: leave the section out to keep the mode. See [below](#tailscale-without-a-signed-in-user). |
+| `fonts.files` | The `.ttf` files that Windows offers to the programs of your account, relative to the home directory. Each file name is used once. See [below](#fonts-of-the-account-on-windows). |
 | `ufw.rules` | `port` is a port or a range with its protocol, such as `8000:8010/udp`; `action` is `allow`, `limit`, `deny`, or `reject`. `aliases` are the service names and application profiles that mean the same port. `from` limits the rule to an IPv4 network without host bits; without it the rule is for traffic from anywhere, also over IPv6. |
 | `lanRoute` | `prefixFile` is a private file below the home directory with the prefix of the local network. `overlayTable` is the number of the routing table that the overlay network fills, `overlayDevice` its network interface, and `priority`, from 1 to 32765, the place of the added rule, before the rule for that table. All four are required. See [below](#the-local-network-beside-an-overlay-network). |
 | `libvirtNetworks` | `connection` is a local system connection, and `stopped` names the networks that do not run and do not start by themselves. |
@@ -1611,6 +1619,13 @@ On Windows Tailscale disconnects while nobody is signed in, so the host cannot b
 `Tailscale\tailscale.exe` below the directory for programs, and stops when that is missing. It needs Tailscale 1.102.1 or later, which has `tailscale get`. The change needs no elevated terminal.
 
 Everyone whom the rules of the tailnet allow can then reach the host whenever it runs. To undo it, remove the section and run `tailscale set --unattended=false`.
+
+## Fonts of the account on Windows
+
+Windows offers a font below your home directory to programs only when it is registered. `fonts` registers each declared file below
+`HKEY_CURRENT_USER\Software\Microsoft\Windows NT\CurrentVersion\Fonts` under the name of the file, and tells the running programs. It needs no elevated terminal.
+It downloads nothing: declare the file in `.config/sharedkernel-externals.json`, for example, which `converge` installs before. A plan does not check that the file
+exists. An entry of a font that is no longer declared stays, so remove it by hand.
 
 ## System files
 

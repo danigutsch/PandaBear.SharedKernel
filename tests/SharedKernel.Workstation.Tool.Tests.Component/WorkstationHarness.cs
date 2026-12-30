@@ -52,6 +52,9 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
 
+    /// <summary>Gets the registered fonts.</summary>
+    public FakeFontStore Fonts { get; } = new();
+
     /// <summary>Gets or sets what sends a notification.</summary>
     public HttpMessageHandler? NotificationHandler { get; set; }
 
@@ -243,6 +246,7 @@ internal sealed class WorkstationHarness : IDisposable
         Workstation = new WorkstationHost
         {
             Observer = Runner,
+            OpenFonts = () => Fonts,
             FindTailscale = static () => "tailscale.exe",
             Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows && !IsMacOS,
