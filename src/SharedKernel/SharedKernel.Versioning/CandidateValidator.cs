@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using SharedKernel.Forge;
 using SharedKernel.IO;
 using SharedKernel.Processes;
 
@@ -99,7 +100,7 @@ public sealed class CandidateValidator
     /// <param name="ct">Cancels the run and ends the running process tree.</param>
     /// <returns>The path of the candidate manifest.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">The working tree is not clean, the baseline mapping is invalid, the pack failed, or a requested symbol inventory is empty.</exception>
+    /// <exception cref="ArgumentException"><see cref="CandidateOptions.Repository"/> is not <c>owner/name</c>, the working tree is not clean, the baseline mapping is invalid, the pack failed, or a requested symbol inventory is empty.</exception>
     /// <exception cref="InvalidOperationException"><c>git</c> or <c>dotnet</c> could not start or failed.</exception>
     /// <exception cref="IOException">The requested symbol inventory cannot be written or already exists.</exception>
     public async Task<string> Create(CandidateOptions options, TextWriter output, CancellationToken ct)
@@ -109,6 +110,11 @@ public sealed class CandidateValidator
         var root = options.RepoRoot;
         var version = options.Version;
         var baselineVersion = options.BaselineVersion;
+        if (options.Repository is not null)
+        {
+            _ = RepositoryName.Parse(options.Repository, nameof(options));
+        }
+
         var status = await _commands.Run("git", ["status", "--porcelain"], root, ct).ConfigureAwait(false);
         if (status.Length != 0)
         {
@@ -167,6 +173,11 @@ public sealed class CandidateValidator
             ["apiValidation"] = "passed",
             ["stablePromotion"] = "pending"
         };
+        if (options.Repository is not null)
+        {
+            evidence.Insert(0, "libraryRepository", options.Repository);
+        }
+
         var manifest = Path.Combine(feed, "candidate.json");
         new CandidateManifest(evidence).Save(manifest);
         return manifest;

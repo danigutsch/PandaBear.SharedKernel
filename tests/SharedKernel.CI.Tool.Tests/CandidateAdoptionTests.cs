@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -48,6 +49,25 @@ public sealed class CandidateAdoptionTests
         second.ShouldSucceed();
         consumer.Files().ShouldBe(adopted, "A second run changes nothing.");
         second.Output.ShouldContain($".config/sharedkernel-candidate.json: already {New}", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CandidateStagingScope.Repository, 0)]
+    [InlineData(null, 2)]
+    public async Task Without_a_repository_the_one_of_the_current_pin_is_used(string? pinned, int exitCode)
+    {
+        // Arrange
+        using var consumer = new CandidateAdoptionScenario();
+        var pin = JsonNode.Parse(consumer.Read(".config/sharedkernel-candidate.json"))!.AsObject();
+        pin["libraryRepository"] = pinned;
+        consumer.Scope.WritePin(pin);
+
+        // Act
+        var result = await consumer.AdoptFromPinnedRepository(TestContext.Current.CancellationToken);
+
+        // Assert
+        result.ExitCode.ShouldBe(exitCode, result.Error);
+        consumer.Server.Addresses.Length.ShouldBe(pinned is null ? 0 : 2, "The manifest and global.json are read only when the repository is known.");
     }
 
     [Fact]

@@ -18,4 +18,10 @@ public sealed record CandidateOptions(string RepoRoot, string? Version = null, s
 
     /// <summary>Gets whether creation requires packed symbol archives and records their hashes in <c>symbols.sha256</c>.</summary>
     public bool RecordSymbols { get; init; }
+
+    /// <summary>
+    /// Gets the repository, as <c>owner/name</c>, whose release will hold the candidate. The manifest names it as <c>libraryRepository</c>;
+    /// <see langword="null"/> leaves that member out.
+    /// </summary>
+    public string? Repository { get; init; }
 }

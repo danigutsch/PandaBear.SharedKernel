@@ -51,7 +51,8 @@ packages. There is no second package ecosystem or forge behind it, so it has no 
 directory; `Load` reads it and verifies that every package in `packageSha256` lies beside it with an unchanged SHA-256
 hash; `Evidence` is its JSON content, to which validation and consumption add their records; `Save` replaces the file
 through a temporary file, so an interrupted write never leaves a truncated manifest. `HashPackage` computes the
-lowercase hexadecimal hash that the manifest records.
+lowercase hexadecimal hash that the manifest records. `CandidateOptions.Repository` becomes the optional member
+`libraryRepository`, the `owner/name` whose release holds the packages.
 
 ## Package identity and availability
 

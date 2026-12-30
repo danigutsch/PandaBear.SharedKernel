@@ -43,6 +43,9 @@ internal static class CandidatePinCases
             case "short-revision":
                 pin["libraryRevision"] = CandidateStagingScope.Revision[..12];
                 break;
+            case "repository":
+                pin["libraryRepository"] = "owner/../name";
+                break;
             case "dirty":
                 pin["libraryDirty"] = true;
                 break;

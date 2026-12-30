@@ -44,7 +44,8 @@ as one holds the changes.
 ## Pinned candidate
 
 The consumer commits `.config/sharedkernel-candidate.json`, the `candidate.json` of a release: the library revision, the
-package version, and the SHA-256 hash of each package.
+package version, the SHA-256 hash of each package, and as `libraryRepository` the `owner/name` whose release holds them.
+Candidates built before that member existed do not have it.
 
 ### On a developer machine
 
