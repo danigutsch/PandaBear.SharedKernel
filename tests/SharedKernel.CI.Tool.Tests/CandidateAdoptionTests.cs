@@ -194,7 +194,7 @@ public sealed class CandidateAdoptionTests
         var before = consumer.Files();
         var other = consumer.Scope.CreatePin();
         other["packageVersion"] = Old;
-        other["packageSha256"] = new System.Text.Json.Nodes.JsonObject { ["PandaBear.SharedKernel.Results." + Old + ".nupkg"] = new string('b', 64) };
+        other["packageSha256"] = new JsonObject { ["PandaBear.SharedKernel.Results." + Old + ".nupkg"] = new string('b', 64) };
         consumer.Server.Set(FakeReleaseServer.ReleaseUrl("candidate.json"), () => FakeReleaseServer.Ok(Encoding.UTF8.GetBytes(other.ToJsonString())));
 
         // Act

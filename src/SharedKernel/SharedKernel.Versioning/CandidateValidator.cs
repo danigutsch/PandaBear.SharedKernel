@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using SharedKernel.Forge;
 using SharedKernel.IO;
 using SharedKernel.Processes;
 
@@ -110,10 +109,7 @@ public sealed class CandidateValidator
         var root = options.RepoRoot;
         var version = options.Version;
         var baselineVersion = options.BaselineVersion;
-        if (options.Repository is not null)
-        {
-            _ = RepositoryName.Parse(options.Repository, nameof(options));
-        }
+        options.RequireRepositoryName();
 
         var status = await _commands.Run("git", ["status", "--porcelain"], root, ct).ConfigureAwait(false);
         if (status.Length != 0)

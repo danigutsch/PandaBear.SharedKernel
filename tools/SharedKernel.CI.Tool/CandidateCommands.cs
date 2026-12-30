@@ -85,10 +85,7 @@ internal static class CandidateCommands
                         libraryRoot is null ? null : Path.GetFullPath(libraryRoot, root),
                         Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
                         feed is null ? null : Path.GetFullPath(feed, root)),
-                    release,
-                    output,
-                    error,
-                    ct).ConfigureAwait(false);
+                    release, output, error, ct).ConfigureAwait(false);
             },
             ct).ConfigureAwait(false));
         return command;

@@ -1,3 +1,5 @@
+using SharedKernel.Forge;
+
 namespace SharedKernel.Versioning;
 
 /// <summary>What <see cref="CandidateValidator.Create"/> and <see cref="CandidateValidator.Validate"/> pack and validate.</summary>
@@ -24,4 +26,14 @@ public sealed record CandidateOptions(string RepoRoot, string? Version = null, s
     /// <see langword="null"/> leaves that member out.
     /// </summary>
     public string? Repository { get; init; }
+
+    /// <summary>Refuses a repository that is not <c>owner/name</c>.</summary>
+    /// <exception cref="ArgumentException"><see cref="Repository"/> is not <c>owner/name</c>.</exception>
+    internal void RequireRepositoryName()
+    {
+        if (Repository is not null)
+        {
+            _ = RepositoryName.Parse(Repository, nameof(Repository));
+        }
+    }
 }
