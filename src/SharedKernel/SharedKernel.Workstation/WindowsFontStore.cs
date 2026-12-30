@@ -24,15 +24,16 @@ internal sealed partial class WindowsFontStore : IFontStore
     /// <inheritdoc />
     public void Register(string name, string file)
     {
-        using (var key = Registry.CurrentUser.CreateSubKey(Key, writable: true))
-        {
-            key.SetValue(name, file, RegistryValueKind.String);
-        }
-
-        // WHY: Windows reads the registry only at a sign-in. A program that starts before it finds the font through this call.
+        // WHY: Windows reads the registry only at a sign-in. A program that starts before it finds the font through this call, which also refuses
+        // a file that is no font before the entry exists.
         if (AddFontResource(file) == 0)
         {
             throw new InvalidOperationException($"Windows does not accept {file} as a font.");
+        }
+
+        using (var key = Registry.CurrentUser.CreateSubKey(Key, writable: true))
+        {
+            key.SetValue(name, file, RegistryValueKind.String);
         }
 
         _ = SendNotifyMessage(AllWindows, FontChange, 0, 0);
