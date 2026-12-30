@@ -11,12 +11,14 @@ namespace SharedKernel.Forge.Tool;
 /// <param name="Time">Tells the time of each reported line.</param>
 /// <param name="StartDetached">Starts this tool again with the given arguments in a session of its own, in the given directory, and returns its process id.</param>
 /// <param name="AskGit">Runs one short <c>git</c> call with the given standard input and returns its exit code and output, such as the URL of a remote or a credential.</param>
+/// <param name="Input">The standard input, or <see langword="null"/> when it is a terminal, which would show a password.</param>
 internal sealed record ForgeToolServices(
     Func<HttpMessageHandler> CreateHandler,
     Func<string, string?> GetEnvironmentVariable,
     TimeProvider Time,
     Func<IReadOnlyList<string>, string, int> StartDetached,
-    Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> AskGit)
+    Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> AskGit,
+    TextReader? Input)
 {
     /// <summary>Gets the user agent of every request: <c>sharedkernel-forge/&lt;version&gt;</c>.</summary>
     public static ProductInfoHeaderValue UserAgent { get; } = new(
@@ -29,7 +31,8 @@ internal sealed record ForgeToolServices(
         Environment.GetEnvironmentVariable,
         TimeProvider.System,
         StartSelf,
-        RunGit);
+        RunGit,
+        Console.IsInputRedirected ? Console.In : null);
 
     private const int MaxAnswerBytes = 64 * 1024;
 
