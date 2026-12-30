@@ -8,6 +8,8 @@ namespace SharedKernel.Workstation;
 /// <param name="LoopbackOrder">Which address of <c>localhost</c> Windows prefers.</param>
 /// <param name="DynamicPorts">The TCP ports that Windows gives to outgoing connections.</param>
 /// <param name="Tailscale">How Tailscale runs on Windows.</param>
+/// <param name="Fonts">The fonts that Windows registers for the account.</param>
+/// <param name="WslBoot">The scheduled task that starts a WSL distribution with Windows.</param>
 /// <param name="Ufw">The ufw rules.</param>
 /// <param name="LanRoute">The local network that the host reaches on its own link.</param>
 /// <param name="LibvirtNetworks">The libvirt networks.</param>
@@ -37,6 +39,8 @@ internal sealed record WorkstationDocument(
     LoopbackOrderDeclaration? LoopbackOrder = null,
     DynamicPortsDeclaration? DynamicPorts = null,
     TailscaleDeclaration? Tailscale = null,
+    FontsDeclaration? Fonts = null,
+    WslBootDeclaration? WslBoot = null,
     UfwDeclaration? Ufw = null,
     LanRouteDeclaration? LanRoute = null,
     LibvirtNetworksDeclaration? LibvirtNetworks = null,
@@ -68,6 +72,8 @@ internal sealed record WorkstationDocument(
         ("loopbackOrder", LoopbackOrder?.Problem),
         ("dynamicPorts", DynamicPorts?.Problem),
         ("tailscale", Tailscale?.Problem),
+        ("fonts", Fonts?.Problem),
+        ("wslBoot", WslBoot?.Problem),
         ("ufw", Ufw?.Problem ?? Ufw?.GuestProblem(GuestVm?.Network?.Address)),
         ("lanRoute", LanRoute?.Problem),
         ("libvirtNetworks", LibvirtNetworks?.Problem),

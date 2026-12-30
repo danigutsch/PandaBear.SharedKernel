@@ -120,12 +120,14 @@ internal sealed class CandidateAdoptionScenario : IDisposable
 
     /// <summary>Runs <c>adopt-candidate</c> for the released version in the consumer, with <paramref name="extra"/> arguments, which name the forge or leave it out.</summary>
     public async Task<CommandRun> AdoptWithoutForge(CancellationToken ct, params string[] extra) =>
+        await Run(["--repository", CandidateStagingScope.Repository, .. extra], ct);
+
+    private async Task<CommandRun> Run(string[] extra, CancellationToken ct) =>
         await RepositoryToolInvocation.Run(
             Scope.Base,
             [
                 "adopt-candidate",
                 "--version", Requested,
-                "--repository", CandidateStagingScope.Repository,
                 "--output", Scope.Output,
                 "--root", Scope.Root,
                 .. extra,
@@ -133,6 +135,10 @@ internal sealed class CandidateAdoptionScenario : IDisposable
             Process,
             CandidateStagingTestServices.Create(new CandidateGit(), Server),
             ct);
+
+    /// <summary>Runs <c>adopt-candidate --forge github</c> without a repository in the consumer.</summary>
+    public async Task<CommandRun> AdoptFromPinnedRepository(CancellationToken ct) =>
+        await Run(["--forge", "github"], ct);
 
     /// <inheritdoc />
     public void Dispose()

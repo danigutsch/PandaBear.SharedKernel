@@ -45,6 +45,8 @@ public sealed class DocumentedCommandLinesTests
         configuration.LoopbackOrder.ShouldNotBeNull();
         configuration.DynamicPorts.ShouldNotBeNull();
         configuration.Tailscale.ShouldNotBeNull();
+        configuration.Fonts.ShouldNotBeNull();
+        configuration.WslBoot.ShouldNotBeNull();
         configuration.Ufw.ShouldNotBeNull();
         configuration.LanRoute.ShouldNotBeNull();
         configuration.LibvirtNetworks.ShouldNotBeNull();

@@ -1,4 +1,15 @@
 #nullable enable
+SharedKernel.Workstation.WorkstationConfiguration.WslBoot.get -> SharedKernel.Workstation.WslBootDeclaration?
+SharedKernel.Workstation.WorkstationSteps.WslBoot(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.WslBootDeclaration
+SharedKernel.Workstation.WslBootDeclaration.Task.get -> string!
+SharedKernel.Workstation.WslBootDeclaration.WslBootDeclaration(string! task) -> void
+static SharedKernel.Workstation.WorkstationSteps.TailscaleSignIn(SharedKernel.Workstation.WorkstationHost! host, SharedKernel.Processes.SudoProcessRunner? sudo, System.Action<string!>! write) -> SharedKernel.Convergence.IConvergenceStep!
+SharedKernel.Workstation.FontsDeclaration
+SharedKernel.Workstation.FontsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Workstation.FontsDeclaration.FontsDeclaration(System.Collections.Generic.IReadOnlyList<string!>! files) -> void
+SharedKernel.Workstation.WorkstationConfiguration.Fonts.get -> SharedKernel.Workstation.FontsDeclaration?
+SharedKernel.Workstation.WorkstationSteps.Fonts() -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.EngineDeclaration.Local.get -> SharedKernel.Workstation.EngineLocalDeclaration?
 SharedKernel.Workstation.EngineLocalDeclaration
 SharedKernel.Workstation.EngineLocalDeclaration.ComposePlugin.get -> string!
@@ -54,7 +65,7 @@ SharedKernel.Workstation.GitHubCliLaunch.Environment.get -> System.Collections.G
 SharedKernel.Workstation.GitHubCliLaunch.OwnerOnlyFiles.get -> bool
 SharedKernel.Workstation.GitHubCliLaunch.Program.get -> string!
 SharedKernel.Workstation.HyperVFirewallDeclaration
-SharedKernel.Workstation.HyperVFirewallDeclaration.HyperVFirewallDeclaration(System.Guid vmCreatorId, System.Collections.Generic.IReadOnlyList<string!>! remoteAddresses, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>! rules, System.Collections.Generic.IReadOnlyList<string!>! localAddressCommand) -> void
+SharedKernel.Workstation.HyperVFirewallDeclaration.HyperVFirewallDeclaration(System.Guid vmCreatorId, System.Collections.Generic.IReadOnlyList<string!>! remoteAddresses, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>! rules, System.Collections.Generic.IReadOnlyList<string!>? localAddressCommand = null) -> void
 SharedKernel.Workstation.HyperVFirewallDeclaration.LocalAddressCommand.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.HyperVFirewallDeclaration.RemoteAddresses.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.HyperVFirewallDeclaration.Rules.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>!

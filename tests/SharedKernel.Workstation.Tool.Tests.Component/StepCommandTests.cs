@@ -102,6 +102,8 @@ public sealed class StepCommandTests
     [InlineData("loopback-order", "loopbackOrder", true)]
     [InlineData("dynamic-ports", "dynamicPorts", true)]
     [InlineData("tailscale", "tailscale", true)]
+    [InlineData("fonts", "fonts", true)]
+    [InlineData("wsl-boot", "wslBoot", true)]
     [InlineData("ufw", "ufw", false)]
     [InlineData("lan-route", "lanRoute", false)]
     [InlineData("libvirt-network", "libvirtNetworks", false)]
@@ -115,7 +117,7 @@ public sealed class StepCommandTests
         using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
         string[] options = command switch
         {
-            "hyperv-firewall" => ["--distribution", "Example"],
+            "hyperv-firewall" or "wsl-boot" => ["--distribution", "Example"],
             "authorized-keys" => ["--device", "desk"],
             _ => [],
         };
@@ -140,13 +142,15 @@ public sealed class StepCommandTests
     [InlineData("loopback-order", false, "This command needs Windows.")]
     [InlineData("dynamic-ports", false, "This command needs Windows.")]
     [InlineData("tailscale", false, "This command needs Windows.")]
+    [InlineData("fonts", false, "This command needs Windows.")]
+    [InlineData("wsl-boot", false, "This command needs Windows.")]
     public async Task Another_operating_system_exits_2(string command, bool isWindows, string message)
     {
         // Arrange
         using WorkstationHarness harness = new(string.Empty) { IsWindows = isWindows };
         string[] options = command switch
         {
-            "hyperv-firewall" => ["--distribution", "Example"],
+            "hyperv-firewall" or "wsl-boot" => ["--distribution", "Example"],
             "authorized-keys" => ["--device", "desk"],
             _ => [],
         };
@@ -191,6 +195,10 @@ public sealed class StepCommandTests
     [InlineData("dynamic-ports apply", true)]
     [InlineData("tailscale plan", true)]
     [InlineData("tailscale apply", true)]
+    [InlineData("fonts plan", true)]
+    [InlineData("fonts apply", true)]
+    [InlineData("wsl-boot plan --distribution Example", true)]
+    [InlineData("wsl-boot apply --distribution Example", true)]
     [InlineData("ufw plan")]
     [InlineData("lan-route plan")]
     [InlineData("libvirt-network plan")]
@@ -309,6 +317,42 @@ public sealed class StepCommandTests
     }
 
     [Fact]
+    public async Task A_fonts_apply_registers_the_declared_file()
+    {
+        // Arrange
+        using WorkstationHarness harness = new(""" "fonts": { "files": ["fonts/Example.ttf"] } """) { IsWindows = true };
+        harness.Write("fonts/Example.ttf", string.Empty);
+
+        // Act
+        var run = await harness.Run("fonts", "apply");
+
+        // Assert
+        run.ExitCode.ShouldBe(0, run.Error);
+        run.Output.ShouldBe("fonts: register the font fonts/Example.ttf\n");
+        harness.Fonts.Entries["Example (TrueType)"].ShouldBe(Path.Join(harness.Root, "fonts", "Example.ttf"));
+    }
+
+    [Theory]
+    [InlineData(true, ToolExitCodes.Success)]
+    [InlineData(false, ToolExitCodes.NoResult)]
+    public async Task A_wsl_boot_apply_registers_the_task_only_in_an_elevated_process(bool isElevated, int exitCode)
+    {
+        // Arrange
+        using WorkstationHarness harness = new(""" "wslBoot": { "task": "example-boot" } """, static _ => new ProcessOutput(0, "Example\r\n"))
+        {
+            IsWindows = true,
+            IsElevated = isElevated,
+        };
+
+        // Act
+        var run = await harness.Run("wsl-boot", "apply", "--distribution", "example");
+
+        // Assert
+        run.ExitCode.ShouldBe(exitCode, run.Error);
+        harness.ScheduledTask.Registrations.Count.ShouldBe(isElevated ? 1 : 0);
+    }
+
+    [Fact]
     public async Task A_firewall_plan_reports_the_missing_rule()
     {
         // Arrange
@@ -327,7 +371,7 @@ public sealed class StepCommandTests
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
-        run.Output.ShouldBe("hyperv-firewall: would create the rule example-web for TCP 8443 at 198.51.100.7\n");
+        run.Output.ShouldBe("hyperv-firewall: would create the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24\n");
     }
 
     [Theory]

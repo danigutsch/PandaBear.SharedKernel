@@ -865,11 +865,12 @@ dotnet tool run ci -- stage-candidate --pin .config/sharedkernel-candidate.json 
 
 Stages the packages of a pinned candidate in a local feed. `--pin` names the candidate manifest that the consumer
 pins and `--output` the local feed. `--library-root` names the SharedKernel checkout that the running tool was built
-from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is required:
+from; a prebuilt tool, which is not built by the consumer, is run without it. Exactly one source is used:
 `--repository`, the `owner/name` whose `v<packageVersion>` release holds the packages, or `--feed`, a directory
 that holds them. `--root` names the consumer repository. `--forge` names the forge that hosts `--repository`: `github`, or
 the address of a Forgejo instance, such as `https://codeberg.org`. No forge is the default: `--repository` requires
-`--forge`, and `--forge` requires `--repository`.
+`--forge`. With `--forge` alone, the repository is the `libraryRepository` of the pin. A candidate built before that
+member existed does not have it, and then `--repository` is needed.
 `--repository` takes two parts of ASCII letters, digits, `-`, `.`, and `_`, neither of which is `.` or `..`; anything else is a
 command-line error. The GitHub client then also applies GitHub's narrower rule, which allows no `.` or `_` in an owner.
 
@@ -877,7 +878,7 @@ Before it sends a request or changes a file, the command checks the pin: strict 
 comments, trailing commas, or a repeated property; `libraryRevision` of 40 lowercase hexadecimal characters;
 `libraryDirty` set to `false`; `packageVersion` of letters, digits, `.`, and `-`; and at least one `packageSha256`
 entry, each a 64-character lowercase hexadecimal hash of a package named
-`PandaBear.SharedKernel.<id>.<packageVersion>.nupkg`, with no two names that differ only in case. Evidence properties,
+`PandaBear.SharedKernel.<id>.<packageVersion>.nupkg`, with no two names that differ only in case. A `libraryRepository`, which is optional, must be `owner/name`. Evidence properties,
 such as `linuxPackageConsumption`, are not checked. With `--library-root` it then checks, in order, that:
 
 1. `sdk.version` and `sdk.rollForward` match in `<root>/global.json` and `<library-root>/global.json`, because the
@@ -955,8 +956,9 @@ dotnet tool run ci -- adopt-candidate --version 1.0.0-alpha.1.1 --repository dan
 ```
 
 Moves the repository at `--root`, a Git work tree, to the published candidate `--version`. Without `--force` it lists
-what would change and writes nothing; with `--force` it writes, and it never commits. `--repository` and `--forge`, both required,
-name the release as for [`stage-candidate`](#stage-candidate), and `--output` is the local feed that the repository's
+what would change and writes nothing; with `--force` it writes, and it never commits. `--forge`, which is required, and
+`--repository` name the release as for [`stage-candidate`](#stage-candidate): without `--repository` it is the
+`libraryRepository` of the current pin, so the first adoption needs the option. `--output` is the local feed that the repository's
 `NuGet.Config` maps `PandaBear.SharedKernel.*` to. The prebuilt `ci` of a release runs the command as well as the
 installed tool does, so no SharedKernel checkout is needed; `git` and `dotnet` must be on `PATH`.
 

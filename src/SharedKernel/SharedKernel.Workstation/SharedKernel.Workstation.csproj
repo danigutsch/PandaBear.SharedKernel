@@ -15,6 +15,18 @@
         <Compile Include="..\SharedKernel.Packages\UnixTrustedFile.cs" Link="UnixTrustedFile.cs" />
     </ItemGroup>
 
+    <!-- WHY: Both libraries register one task of an account in Task Scheduler with the same access rules, and neither library may depend on the other. -->
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Backups.Restic\AccessList.cs" Link="TaskScheduler\AccessList.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\AccessRule.cs" Link="TaskScheduler\AccessRule.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\ITaskStore.cs" Link="TaskScheduler\ITaskStore.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\RegisteredTask.cs" Link="TaskScheduler\RegisteredTask.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\TaskSchedulerJsonContext.cs" Link="TaskScheduler\TaskSchedulerJsonContext.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\TaskSchedulerReply.cs" Link="TaskScheduler\TaskSchedulerReply.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\TaskSchedulerRequest.cs" Link="TaskScheduler\TaskSchedulerRequest.cs" />
+        <Compile Include="..\SharedKernel.Backups.Restic\TaskSchedulerStore.cs" Link="TaskScheduler\TaskSchedulerStore.cs" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="SharedKernel.Workstation.Tests.Unit" />
         <InternalsVisibleTo Include="SharedKernel.Workstation.Tool.Tests.Component" />

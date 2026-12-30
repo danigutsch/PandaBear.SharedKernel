@@ -46,7 +46,7 @@ internal sealed record StoredHyperVRule(
 
     /// <summary>Reads one element of the output.</summary>
     /// <exception cref="KeyNotFoundException">A property is missing.</exception>
-    /// <exception cref="InvalidOperationException">The element is not an object, or its priority is not a number.</exception>
+    /// <exception cref="InvalidOperationException">The element is not an object, its priority is not a number, or a list is an object.</exception>
     /// <exception cref="FormatException">The priority is not an integer.</exception>
     public static StoredHyperVRule Read(JsonElement row) => new(
         Scalar(row, "Name"),
@@ -74,6 +74,7 @@ internal sealed record StoredHyperVRule(
         {
             JsonValueKind.Null => [],
             JsonValueKind.Array => [.. value.EnumerateArray().Select(static item => item.ToString())],
+            JsonValueKind.Object => throw new InvalidOperationException($"{property} is not a list."),
             _ => [value.ToString()],
         };
     }

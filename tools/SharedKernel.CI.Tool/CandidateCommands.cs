@@ -23,9 +23,9 @@ internal static class CandidateCommands
             "path");
         var outputOption = RepositoryCommandLine.PathOption("--output", "Local feed that receives the packages and candidate.json. Relative to the root.", "directory");
         outputOption.Required = true;
-        var repositoryOption = new RepositoryOption("Repository on --forge whose v<version> release supplies the packages.");
+        var repositoryOption = new RepositoryOption("Repository on --forge whose v<version> release supplies the packages. Without it and --feed, the libraryRepository of the pin.");
         var feedOption = RepositoryCommandLine.PathOption("--feed", "Directory that holds the packages. Relative to the root.", "directory");
-        var forgeOption = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org. Required with --repository.");
+        var forgeOption = new ForgeOption("Forge that hosts --repository: github, or the address of a Forgejo instance, such as https://codeberg.org. Required unless --feed is given.");
         var rootOption = RepositoryCommandLine.CreateRootOption(workingDirectory);
         var command = new Command(
             "stage-candidate",
@@ -42,18 +42,24 @@ internal static class CandidateCommands
         command.Validators.Add(result =>
         {
             var hasRepository = result.GetResult(repositoryOption) is not null;
-            if (hasRepository == (result.GetResult(feedOption) is not null))
+            var hasFeed = result.GetResult(feedOption) is not null;
+            var hasForge = result.GetResult(forgeOption) is not null;
+            if (hasRepository && hasFeed)
             {
-                result.AddError(hasRepository
-                    ? $"Options '{repositoryOption.Name}' and '{feedOption.Name}' cannot be combined."
-                    : $"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
+                result.AddError($"Options '{repositoryOption.Name}' and '{feedOption.Name}' cannot be combined.");
+            }
+            else if (!hasRepository && !hasFeed && !hasForge)
+            {
+                result.AddError($"Option '{repositoryOption.Name}' or '{feedOption.Name}' is required.");
             }
 
-            if (result.GetResult(forgeOption) is not null != hasRepository)
+            if (hasRepository && !hasForge)
             {
-                result.AddError(hasRepository
-                    ? $"Option '{repositoryOption.Name}' requires '{forgeOption.Name}'."
-                    : $"Option '{forgeOption.Name}' requires '{repositoryOption.Name}'.");
+                result.AddError($"Option '{repositoryOption.Name}' requires '{forgeOption.Name}'.");
+            }
+            else if (hasForge && hasFeed && !hasRepository)
+            {
+                result.AddError($"Option '{forgeOption.Name}' requires '{repositoryOption.Name}'.");
             }
         });
         command.SetAction(async (parseResult, ct) => await RepositoryCommandLine.Execute(
@@ -63,24 +69,23 @@ internal static class CandidateCommands
                 var root = rootOption.GetExistingDirectory(parseResult);
                 var feed = parseResult.GetValue(feedOption);
                 var libraryRoot = parseResult.GetValue(libraryRootOption);
+                var pin = Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root);
+                var repository = feed is null ? parseResult.GetValue(repositoryOption) ?? await PinnedRepository(pin, ct).ConfigureAwait(false) : null;
                 var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
                 {
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,
                 };
-                var release = ReleaseAssets(parseResult.GetValue(repositoryOption), parseResult.GetValue(forgeOption), services);
+                var release = ReleaseAssets(repository, parseResult.GetValue(forgeOption), services);
                 using var disposable = release as IDisposable;
                 await stager.Stage(
                     new CandidateStagingRequest(
                         root,
-                        Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root),
+                        pin,
                         libraryRoot is null ? null : Path.GetFullPath(libraryRoot, root),
                         Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
                         feed is null ? null : Path.GetFullPath(feed, root)),
-                    release,
-                    output,
-                    error,
-                    ct).ConfigureAwait(false);
+                    release, output, error, ct).ConfigureAwait(false);
             },
             ct).ConfigureAwait(false));
         return command;
@@ -103,7 +108,7 @@ internal static class CandidateCommands
                     $"--version requires a package version without the v of its tag and without build metadata, such as 1.0.0-alpha.1.1: {ControlCharacters.Escape(version)}.");
             }
         });
-        var repositoryOption = new RepositoryOption("GitHub repository whose v<version> release supplies candidate.json and the packages.") { Required = true };
+        var repositoryOption = new RepositoryOption("Repository on --forge whose v<version> release supplies candidate.json and the packages. Without it, the libraryRepository of the current pin.");
         var outputOption = RepositoryCommandLine.PathOption(
             "--output", "Local feed that receives the packages and candidate.json: the one NuGet.Config maps the packages to. Relative to the root.", "directory");
         outputOption.Required = true;
@@ -135,7 +140,8 @@ internal static class CandidateCommands
             async (output, error) =>
             {
                 var root = rootOption.GetExistingDirectory(parseResult);
-                var repository = parseResult.GetRequiredValue(repositoryOption);
+                var pin = Path.GetFullPath(parseResult.GetValue(pinOption) ?? DefaultPin, root);
+                var repository = parseResult.GetValue(repositoryOption) ?? await PinnedRepository(pin, ct).ConfigureAwait(false);
                 var forge = parseResult.GetRequiredValue(forgeOption);
                 var solution = parseResult.GetValue(solutionOption);
                 var adopter = new CandidateAdopter(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
@@ -149,7 +155,7 @@ internal static class CandidateCommands
                     new CandidateAdoptionRequest(
                         root,
                         parseResult.GetRequiredValue(versionOption),
-                        Path.GetFullPath(parseResult.GetValue(pinOption) ?? DefaultPin, root),
+                        pin,
                         Path.GetFullPath(parseResult.GetRequiredValue(outputOption), root),
                         solution is null ? null : Path.GetFullPath(solution, root),
                         RevisionFiles(repository, forge),
@@ -212,6 +218,10 @@ internal static class CandidateCommands
         forge.Kind == ForgeKind.GitHub
             ? new Uri($"https://raw.githubusercontent.com/{repository}/")
             : new Uri($"{forge.Server.AbsoluteUri.TrimEnd('/')}/{repository}/raw/commit/");
+
+    private static async Task<string> PinnedRepository(string pin, CancellationToken ct) =>
+        (File.Exists(pin) ? await CandidateStager.ReadRepository(pin, ct).ConfigureAwait(false) : null)
+        ?? throw new InvalidOperationException($"The pin {pin} does not name libraryRepository. Name the repository with --repository.");
 
     // Release lookups on Forgejo are anonymous, like the downloads.
     private static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiToolServices services) =>

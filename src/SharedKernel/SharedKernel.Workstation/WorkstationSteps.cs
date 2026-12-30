@@ -203,6 +203,51 @@ public sealed class WorkstationSteps
     /// <summary>Creates the step of <c>tailscale</c>, which works only on Windows.</summary>
     public IConvergenceStep Tailscale() => WindowsSteps.Tailscale(_configuration, _host);
 
+    /// <summary>
+    /// Creates the step that signs the host in to its tailnet on Windows or Linux. It needs no configuration. An apply waits until a person
+    /// has completed the sign-in in a browser.
+    /// </summary>
+    /// <param name="host">The host.</param>
+    /// <param name="sudo">Runs the sign-in on Linux, or <see langword="null"/> while elevation is not allowed.</param>
+    /// <param name="write">Gets each line that a person must see, such as the address of the sign-in.</param>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The host runs another system, or on Windows with administrator rights, which the browser would get.</exception>
+    public static IConvergenceStep TailscaleSignIn(WorkstationHost host, SudoProcessRunner? sudo, Action<string> write)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(write);
+        if (!host.IsWindows && !host.IsLinux)
+        {
+            throw new InvalidOperationException("The sign-in to Tailscale needs Windows or Linux.");
+        }
+
+        if (host is { IsWindows: true, IsElevated: true })
+        {
+            throw new InvalidOperationException("The sign-in opens your browser. Run it without administrator rights.");
+        }
+
+        return new TailscaleSignInStep(host.FindTailscale(), host.IsWindows, host.Observer, host.IsWindows ? host.Changer : sudo, (line, address) =>
+        {
+            write(line);
+            if (address is not null)
+            {
+                host.OpenAddress?.Invoke(address);
+            }
+        });
+    }
+
+    /// <summary>Creates the step of <c>fonts</c>, which works only on Windows.</summary>
+    public IConvergenceStep Fonts() => WindowsSteps.Fonts(_configuration, _host);
+
+    /// <summary>Creates the step of <c>wslBoot</c>, which works only on Windows.</summary>
+    /// <param name="distribution">The WSL distribution that the task starts.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="distribution"/> is <see langword="null"/>.</exception>
+    public IConvergenceStep WslBoot(string distribution)
+    {
+        ArgumentNullException.ThrowIfNull(distribution);
+        return WindowsSteps.WslBoot(_configuration, _host, distribution);
+    }
+
     /// <summary>Gets the configuration.</summary>
     internal WorkstationConfiguration Configuration => _configuration;
 

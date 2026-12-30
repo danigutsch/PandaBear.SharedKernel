@@ -41,6 +41,12 @@ internal sealed class CatalogScenario : IDisposable
     /// <summary>Gets or sets the excludes of the Windows task, as JSON.</summary>
     public string WindowsExcludes { get; set; } = """ "AppData/Local/Temp" """;
 
+    /// <summary>Gets or sets the root of the Windows task, as JSON text.</summary>
+    public string WindowsRoot { get; set; } = @"C:\\Users\\example";
+
+    /// <summary>Gets or sets the credential file of the Windows task, as JSON text.</summary>
+    public string WindowsCredentialFile { get; set; } = @"C:\\Users\\example\\restic.env";
+
     /// <summary>Gets or sets the other members of the Windows task, as JSON that starts with a comma.</summary>
     public string MoreOfWindows { get; set; } = string.Empty;
 
@@ -85,6 +91,21 @@ internal sealed class CatalogScenario : IDisposable
     public void AddLinux(string name, string path, string source, string more = "") =>
         Entries.Add($$"""{ "name": "{{name}}", "platform": "linux", "path": "{{path}}", "source": "{{source}}"{{more}} }""");
 
+    /// <summary>Declares the Windows task and its entries below <c>~</c>, without the proof of a machine, whose root is an absolute path.</summary>
+    public void UseWindowsHome()
+    {
+        WindowsRoot = "~";
+        WindowsCredentialFile = "~/restic.env";
+        MachineRoot = Home;
+        Entries.RemoveAll(static entry => entry.Contains("\"windows\"", StringComparison.Ordinal));
+        AddWindows("Notes", "~/notes", "backup");
+        AddWindows("Temp", @"~\\appdata\\local\\temp", "excluded", """, "recovery": "nothing to recover" """);
+    }
+
+    /// <summary>Adds an entry of Windows, whose path is JSON text.</summary>
+    public void AddWindows(string name, string path, string source, string more = "") =>
+        Entries.Add($$"""{ "name": "{{name}}", "platform": "windows", "path": "{{path}}", "source": "{{source}}"{{more}} }""");
+
     /// <summary>Adds a source with its own exclude file.</summary>
     public void AddSource(string name, string root, string home, string excludes)
     {
@@ -103,7 +124,7 @@ internal sealed class CatalogScenario : IDisposable
                 "proofs": [{ "machine": "desktop", "root": "{{MachineRoot}}", "proofs": [{ "path": "notes/kept.txt" }] }] },
               "windowsTask": { "name": "Example backup", "source": "Example.Backup", "directory": "C:\\Tools\\Backup", "workerSha256": "{{Digest}}",
                 "resticSha256": "{{Digest}}", "repository": "https://backup.example.invalid/laptop/files", "account": "laptop",
-                "credentialFile": "C:\\Users\\example\\restic.env", "root": "C:\\Users\\example", "excludes": [{{WindowsExcludes}}]{{MoreOfWindows}} } }
+                "credentialFile": "{{WindowsCredentialFile}}", "root": "{{WindowsRoot}}", "excludes": [{{WindowsExcludes}}]{{MoreOfWindows}} } }
             """);
         var configuration = await BackupsConfiguration.Read(Root, token);
         var catalog = await ReadCatalog(Installed);

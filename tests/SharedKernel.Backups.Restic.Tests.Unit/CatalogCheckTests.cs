@@ -48,6 +48,69 @@ public sealed class CatalogCheckTests : IDisposable
     }
 
     [Fact]
+    public async Task A_windows_task_and_its_entries_can_be_below_the_profile_folder()
+    {
+        // Arrange
+        _scenario.UseWindowsHome();
+        _scenario.AddWindows("Lost", @"~\\AppData\\Local\\Temp\\kept", "backup");
+        _scenario.AddWindows("Credentials", "~/Restic.env", "backup");
+        _scenario.AddWindows("Absolute", @"C:\\Users\\example\\pictures", "backup");
+
+        // Act
+        var findings = await _scenario.Check();
+
+        // Assert
+        findings.ShouldBe(
+        [
+            new BackupFinding("windows/Lost", BackupVerdict.Failed, "The exclude AppData/Local/Temp leaves it out of the backup."),
+            new BackupFinding("windows/Lost", BackupVerdict.Failed, "The entry Temp has the source excluded for the same path or a directory above it."),
+            new BackupFinding("windows/Credentials", BackupVerdict.Failed, "The backup always leaves out its credential file."),
+            new BackupFinding("windows/Absolute", BackupVerdict.Failed, "No backup of the platform has a root that holds the path."),
+        ]);
+    }
+
+    [Fact]
+    public async Task A_windows_entry_below_the_profile_folder_needs_such_a_root()
+    {
+        // Arrange
+        _scenario.AddWindows("Pictures", "~/pictures", "backup");
+
+        // Act
+        var refusal = await CatalogScenario.RefusalOf(_scenario.Check);
+
+        // Assert
+        refusal.ShouldNotBeNull().ShouldContain("$.entries[5].path starts with ~, so", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_exclude_on_a_drive_is_refused_when_the_profile_folder_is_not_known()
+    {
+        // Arrange
+        _scenario.UseWindowsHome();
+        _scenario.WindowsExcludes = """ "C:/Users/example/notes" """;
+
+        // Act
+        var refusal = await CatalogScenario.RefusalOf(_scenario.Check);
+
+        // Assert
+        refusal.ShouldNotBeNull().ShouldContain("$.windowsTask.excludes[0] must not start with a drive", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_root_and_a_credential_file_of_which_one_is_absolute_cannot_be_compared()
+    {
+        // Arrange
+        _scenario.UseWindowsHome();
+        _scenario.WindowsCredentialFile = @"C:\\Users\\example\\restic.env";
+
+        // Act
+        var refusal = await CatalogScenario.RefusalOf(_scenario.Check);
+
+        // Assert
+        refusal.ShouldNotBeNull().ShouldContain("$.windowsTask.root and credentialFile cannot be compared", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_windows_entry_is_hidden_without_regard_to_case()
     {
         // Arrange

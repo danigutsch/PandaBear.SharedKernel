@@ -34,6 +34,25 @@ public sealed class CredentialsCommandTests
         declaration.Vault.ShouldNotBeNull().Distribution.ShouldBe("Example Linux");
     }
 
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("apply")]
+    public async Task Paths_below_the_profile_folder_of_the_caller_are_absolute(string command)
+    {
+        // Arrange
+        using BackupsHarness harness = new() { CallerHome = @"D:\Profiles\person" };
+        harness.WriteConfiguration(Configuration.Replace(@"C:\\Users\\example", "~", StringComparison.Ordinal));
+
+        // Act
+        var run = await harness.Run("credentials", command);
+
+        // Assert
+        run.ShouldSucceed();
+        var (declaration, _) = harness.CredentialRequests.ShouldHaveSingleItem();
+        declaration.CredentialFile.ShouldBe(@"D:\Profiles\person\restic.env");
+        declaration.Root.ShouldBe(@"D:\Profiles\person");
+    }
+
     [Fact]
     public async Task A_configuration_without_the_section_is_refused()
     {

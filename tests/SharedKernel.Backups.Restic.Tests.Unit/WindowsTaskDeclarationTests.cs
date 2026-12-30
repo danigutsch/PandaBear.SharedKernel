@@ -40,7 +40,13 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
     [InlineData("repository", "https://backup.example.invalid/laptop")]
     [InlineData("account", "a b")]
     [InlineData("credentialFile", "restic.env")]
+    [InlineData("credentialFile", "~other/restic.env")]
+    [InlineData("credentialFile", "~/../other/restic.env")]
     [InlineData("root", "C:/Users/example")]
+    [InlineData("root", "~/")]
+    [InlineData("root", "~//notes")]
+    [InlineData("root", "~\\a:b")]
+    [InlineData("directory", "~\\Backup")]
     [InlineData("startTime", "24:00")]
     public async Task An_unsafe_value_is_refused_by_its_name(string property, string value)
     {
@@ -55,6 +61,56 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
 
         // Assert
         exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("~", @"C:\Users\example")]
+    [InlineData("~/notes/kept", @"C:\Users\example\notes\kept")]
+    [InlineData(@"~\notes\kept", @"C:\Users\example\notes\kept")]
+    [InlineData(@"~\notes/kept", @"C:\Users\example\notes\kept")]
+    [InlineData(@"D:\Data", @"D:\Data")]
+    public async Task A_path_below_the_profile_folder_becomes_absolute(string path, string expected)
+    {
+        // Arrange
+        var configuration = await _repository.ReadTaskAt(Section, path);
+
+        // Act
+        var task = configuration.ResolveWindowsTask(@"C:\Users\example");
+
+        // Assert
+        task.Root.ShouldBe(expected);
+        task.CredentialFile.ShouldBe(expected);
+        configuration.WindowsTask.ShouldNotBeNull().Root.ShouldBe(path, "the configuration keeps what the file has, which does not depend on the account");
+    }
+
+    [Theory]
+    [InlineData("/home/example")]
+    [InlineData(@"\\server\profiles\example")]
+    [InlineData("")]
+    public async Task A_profile_folder_that_is_not_on_a_drive_is_refused(string home)
+    {
+        // Arrange
+        var configuration = await _repository.ReadTaskAt(Section, "~/notes");
+        Func<object> resolve = () => configuration.ResolveWindowsTask(home);
+
+        // Act
+        var exception = resolve.ShouldThrow<InvalidOperationException>();
+
+        // Assert
+        exception.Message.ShouldContain("$.windowsTask.credentialFile starts with ~", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Absolute_paths_need_no_profile_folder()
+    {
+        // Arrange
+        var configuration = await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section}} }""");
+
+        // Act
+        var task = configuration.ResolveWindowsTask("/home/example");
+
+        // Assert
+        task.ShouldBe(configuration.WindowsTask);
     }
 
     [Theory]

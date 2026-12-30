@@ -13,6 +13,7 @@ public sealed class CandidateStagingCheckTests
     [InlineData("missing-revision", "libraryRevision")]
     [InlineData("uppercase-revision", "libraryRevision must be 40 lowercase hexadecimal characters")]
     [InlineData("short-revision", "libraryRevision must be 40 lowercase hexadecimal characters")]
+    [InlineData("repository", "libraryRepository must be owner/name")]
     [InlineData("dirty", "libraryDirty must be false")]
     [InlineData("dirty-string", "is not a valid candidate manifest")]
     [InlineData("version-separator", "packageVersion may contain only letters, digits, '.', and '-'")]

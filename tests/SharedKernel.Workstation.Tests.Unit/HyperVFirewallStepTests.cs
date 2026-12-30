@@ -17,6 +17,110 @@ public sealed class HyperVFirewallStepTests
         observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
     }
 
+    [Theory]
+    [InlineData("198.51.100.0/24", "198.51.100.0/255.255.255.0")]
+    [InlineData("198.0.0.0/10", "198.0.0.0/255.192.0.0")]
+    [InlineData("0.0.0.0/0", "0.0.0.0/0.0.0.0")]
+    [InlineData("2001:db8:1::/48", "2001:db8:1::/48")]
+    public async Task A_range_that_windows_returns_with_a_mask_is_the_declared_one(string declared, string returned)
+    {
+        // Arrange
+        string[] ranges = [declared, "198.51.100.7/32"];
+        var stored = HyperVScenario.Stored with { RemoteAddresses = [returned, "198.51.100.7/255.255.255.255"] };
+        HyperVScenario host = new() { Ranges = ranges };
+        host.Persistent.Add(stored);
+        host.Active.Add(stored with { RemoteAddresses = ranges });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("198.51.100.0/255.255.0.0")]
+    [InlineData("198.51.100.0/255.0.255.0")]
+    [InlineData("198.51.100.0/0.0.0.255")]
+    [InlineData("198.51.100.0/99")]
+    [InlineData("198.51.100.0/ffff:ff00::")]
+    [InlineData("LocalSubnet")]
+    public async Task Another_range_is_replaced_by_the_declared_ones(string returned)
+    {
+        // Arrange
+        var host = new HyperVScenario().With(HyperVScenario.Stored with { RemoteAddresses = [returned, "2001:db8:1::/48"] });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Descriptions().ShouldBe([$"change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.7 from {returned}, 2001:db8:1::/48"]);
+    }
+
+    [Fact]
+    public async Task A_network_that_is_added_later_reaches_the_rule()
+    {
+        // Arrange
+        var host = new HyperVScenario { Ranges = [.. HyperVScenario.Declaration.RemoteAddresses, "192.0.2.0/24"] }.With(HyperVScenario.Stored);
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        host.Active[0].RemoteAddresses.ShouldBe(["198.51.100.0/24", "2001:db8:1::/48", "192.0.2.0/24"]);
+    }
+
+    [Fact]
+    public async Task Without_an_address_command_a_rule_holds_for_every_address_of_the_host()
+    {
+        // Arrange
+        HyperVScenario host = new() { AddressCommand = [], Reported = "not used", Assigned = [] };
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        report.Steps[0].Observed.Descriptions().ShouldBe(["create the rule example-web for TCP 8443 at Any from 198.51.100.0/24, 2001:db8:1::/48"]);
+        host.Writes.ShouldBe(["create example-web Any"]);
+        host.Runner.Runs.ShouldNotContain(static run => run.FileName == HyperVScenario.AddressProgram);
+    }
+
+    [Fact]
+    public async Task A_rule_for_one_address_is_widened_when_the_address_command_is_removed()
+    {
+        // Arrange
+        var host = new HyperVScenario { AddressCommand = [] }.With(HyperVScenario.Stored);
+
+        // Act
+        var report = await StepRun.Apply(host.Step());
+
+        // Assert
+        report.IsComplete.ShouldBeTrue(report.Failure());
+        report.Steps[0].Observed.Descriptions().ShouldBe(
+            ["change the rule example-web for TCP 8443 at Any from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48"]);
+        host.Writes.ShouldBe(["change example-web Any"]);
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("*")]
+    [InlineData("Any")]
+    public async Task Without_an_address_command_every_form_of_any_address_is_current(params string[] returned)
+    {
+        // Arrange
+        HyperVScenario host = new() { AddressCommand = [] };
+        host.Persistent.Add(HyperVScenario.Stored with { LocalAddresses = returned });
+        host.Active.Add(HyperVScenario.Stored with { LocalAddresses = ["Any"] });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
+    }
+
     [Fact]
     public async Task A_missing_rule_is_created_for_the_current_address()
     {
@@ -28,7 +132,7 @@ public sealed class HyperVFirewallStepTests
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
-        report.Steps[0].Observed.Descriptions().ShouldBe(["create the rule example-web for TCP 8443 at 198.51.100.7"]);
+        report.Steps[0].Observed.Descriptions().ShouldBe(["create the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48"]);
         host.Writes.ShouldBe(["create example-web 198.51.100.7"]);
     }
 
@@ -43,7 +147,9 @@ public sealed class HyperVFirewallStepTests
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
-        host.Writes.ShouldBe(["limit example-web 198.51.100.7"]);
+        report.Steps[0].Observed.Descriptions().ShouldBe(
+            ["change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at Any from Any, named Old example web"]);
+        host.Writes.ShouldBe(["change example-web 198.51.100.7"]);
     }
 
     [Fact]
@@ -56,7 +162,7 @@ public sealed class HyperVFirewallStepTests
         var observation = await StepRun.Plan(host.Step());
 
         // Assert
-        observation.Descriptions().ShouldBe(["limit the rule example-web for TCP 8443 at 198.51.100.7"]);
+        observation.Descriptions().ShouldBe(["change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.9 from 198.51.100.0/24, 2001:db8:1::/48"]);
         host.Writes.ShouldBeEmpty();
     }
 
@@ -81,7 +187,7 @@ public sealed class HyperVFirewallStepTests
             "policy" => stored with { Source = "GroupPolicy" },
             "enforcement" => stored with { Status = "Inactive" },
             "priority" => stored with { Priority = 1 },
-            "scope" => stored with { RemoteAddresses = ["203.0.113.0/24"] },
+            "scope" => stored with { DisplayName = "Old example web", RemoteAddresses = ["203.0.113.0/24"] },
             _ => stored with { DisplayName = "Someone else" },
         });
 

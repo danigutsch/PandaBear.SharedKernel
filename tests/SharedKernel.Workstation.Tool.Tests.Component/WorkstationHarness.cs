@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Diagnostics;
 using System.Net;
 using System.Runtime.Versioning;
+using SharedKernel.Backups.Restic.Tests.Unit;
 using SharedKernel.Secrets;
 using SharedKernel.Secrets.Tests.Unit;
 using SharedKernel.Workstation.Tests.Unit;
@@ -51,6 +52,15 @@ internal sealed class WorkstationHarness : IDisposable
 
     /// <summary>Gets or sets the power schemes.</summary>
     public IAcPowerStore? PowerStore { get; set; }
+
+    /// <summary>Gets the scheduled task.</summary>
+    public FakeTaskStore ScheduledTask { get; } = new();
+
+    /// <summary>Gets the addresses that a browser opened.</summary>
+    public List<Uri> Opened { get; } = [];
+
+    /// <summary>Gets the registered fonts.</summary>
+    public FakeFontStore Fonts { get; } = new();
 
     /// <summary>Gets or sets what sends a notification.</summary>
     public HttpMessageHandler? NotificationHandler { get; set; }
@@ -243,7 +253,10 @@ internal sealed class WorkstationHarness : IDisposable
         Workstation = new WorkstationHost
         {
             Observer = Runner,
-            FindTailscale = static () => "tailscale.exe",
+            OpenFonts = () => Fonts,
+            OpenTask = _ => new AccountTask("S-1-5-21-1", "Example\\user", ScheduledTask),
+            OpenAddress = Opened.Add,
+            FindTailscale = () => IsWindows ? "tailscale.exe" : "/usr/bin/tailscale",
             Changer = UnlimitedRunner ?? Runner,
             IsLinux = !IsWindows && !IsMacOS,
             IsWindows = IsWindows,

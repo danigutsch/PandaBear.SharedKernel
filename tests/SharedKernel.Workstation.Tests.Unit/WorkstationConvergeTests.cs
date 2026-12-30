@@ -14,7 +14,7 @@ public sealed class WorkstationConvergeTests
         "ufw", "lan-route", "ssh-listener", "libvirt-network", "dconf", "units", "engine-server", "engine-client", "engine-local",
     ];
 
-    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale"];
+    private static readonly string[] WindowsOrder = ["home-files", "engine-pipe", "engine-client", "power", "hyperv-firewall", "loopback-order", "dynamic-ports", "tailscale", "fonts", "wsl-boot"];
 
     [LinuxTheory]
     [InlineData(false)]
@@ -286,7 +286,7 @@ public sealed class WorkstationConvergeTests
         var report = await host.Plan();
 
         // Assert
-        report.Run.Steps.ShouldHaveSingleItem().Observed.Reason.ShouldBe("The rules are for one WSL distribution. Name it with --distribution.");
+        report.Run.Steps.ShouldHaveSingleItem().Observed.Reason.ShouldBe("This section is for one WSL distribution. Name it with --distribution.");
         host.Commands.ShouldBeEmpty();
     }
 
