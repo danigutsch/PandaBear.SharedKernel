@@ -8,7 +8,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | --- | --- |
 | `UserUnitsStep` | systemd user units that are enabled and active, and units that are loaded from their current files |
 | `AcPowerStep` | the standby and hibernate timeouts of the active Windows power scheme on mains power |
-| `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and confirmed addresses of the host |
+| `HyperVFirewallStep` | Hyper-V firewall rules of a WSL distribution, limited to declared peers and, with an address command, to confirmed addresses of the host |
 | `LoopbackOrderStep` | a prefix policy that makes Windows prefer 127.0.0.1 to ::1 for `localhost` |
 | `WorkstationSteps.DynamicPorts` | the TCP ports that Windows gives to outgoing connections |
 | `WorkstationSteps.Tailscale` | the mode of Tailscale on Windows that keeps it connected while nobody is signed in |

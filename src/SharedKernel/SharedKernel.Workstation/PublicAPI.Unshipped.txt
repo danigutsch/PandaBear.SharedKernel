@@ -54,7 +54,7 @@ SharedKernel.Workstation.GitHubCliLaunch.Environment.get -> System.Collections.G
 SharedKernel.Workstation.GitHubCliLaunch.OwnerOnlyFiles.get -> bool
 SharedKernel.Workstation.GitHubCliLaunch.Program.get -> string!
 SharedKernel.Workstation.HyperVFirewallDeclaration
-SharedKernel.Workstation.HyperVFirewallDeclaration.HyperVFirewallDeclaration(System.Guid vmCreatorId, System.Collections.Generic.IReadOnlyList<string!>! remoteAddresses, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>! rules, System.Collections.Generic.IReadOnlyList<string!>! localAddressCommand) -> void
+SharedKernel.Workstation.HyperVFirewallDeclaration.HyperVFirewallDeclaration(System.Guid vmCreatorId, System.Collections.Generic.IReadOnlyList<string!>! remoteAddresses, System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>! rules, System.Collections.Generic.IReadOnlyList<string!>? localAddressCommand = null) -> void
 SharedKernel.Workstation.HyperVFirewallDeclaration.LocalAddressCommand.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.HyperVFirewallDeclaration.RemoteAddresses.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Workstation.HyperVFirewallDeclaration.Rules.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Workstation.HyperVFirewallRule!>!

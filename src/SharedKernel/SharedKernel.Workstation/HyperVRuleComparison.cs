@@ -22,6 +22,9 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
     /// <summary>The profiles of every rule.</summary>
     public const string Profiles = "Any";
 
+    /// <summary>The scope of a rule that holds for every address.</summary>
+    public const string AnyAddress = "Any";
+
     /// <summary>The priority of an allow rule.</summary>
     public const int Priority = 2;
 
@@ -86,17 +89,14 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
 
     private bool NeedsScope(HyperVFirewallRule rule, StoredHyperVRule stored, string[] addresses)
     {
-        if (rule.AcceptedDisplayNames.Contains(stored.DisplayName, StringComparer.Ordinal) && IsAny(stored.LocalAddresses) && IsAny(stored.RemoteAddresses))
+        // WHY: Only this step gives a rule the declared display name, so an earlier declaration may have left another scope.
+        if (stored.DisplayName == rule.DisplayName)
         {
-            return true;
+            return !IsSameScope(stored.LocalAddresses, addresses) || !IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses);
         }
 
-        var isOwnScope = stored.DisplayName == rule.DisplayName
-            && IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses)
-            && stored.LocalAddresses.Length > 0
-            && stored.LocalAddresses.All(value => IPAddress.TryParse(Canonical(value), out var address) && declaration.Contains(address));
-        return isOwnScope
-            ? !IsSameScope(stored.LocalAddresses, addresses)
+        return IsAny(stored.LocalAddresses) && IsAny(stored.RemoteAddresses)
+            ? true
             : throw new InvalidOperationException($"The Hyper-V firewall rule {rule.Name} has an address scope of its own. Resolve it before an apply.");
     }
 
@@ -108,7 +108,7 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
             : throw new InvalidOperationException($"More than one Hyper-V firewall rule is named {name}.");
     }
 
-    private static bool IsAny(string[] values) => values is [] or ["Any" or "*"];
+    private static bool IsAny(string[] values) => values is [] or [AnyAddress or "*"];
 
     private static bool IsSameScope(string[] stored, IReadOnlyCollection<string> other) =>
         (IsAny(stored) && IsAny([.. other]))

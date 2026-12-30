@@ -6,8 +6,9 @@ using SharedKernel.Processes;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// Creates the declared Hyper-V firewall rules for a registered WSL distribution, limited to the current addresses of the host in the
-/// declared ranges. It takes over a rule only when the rule is the declared one, removes no rule, and stops before the first change when a
+/// Creates the declared Hyper-V firewall rules for a registered WSL distribution, limited to the peers in the declared ranges and, with an
+/// address command, to the current addresses of the host in these ranges. A rule with the declared display name gets the declared scope. The
+/// step takes over another rule only when it is the declared one without a scope, removes no rule, and stops before the first change when a
 /// rule conflicts or an address cannot be confirmed. It runs on Windows.
 /// </summary>
 public sealed class HyperVFirewallStep : IConvergenceStep
@@ -60,7 +61,7 @@ public sealed class HyperVFirewallStep : IConvergenceStep
         return StepGuard.Planned(
         [
             .. pending.Select(change => StepGuard.Change(
-                $"{(change.Create ? "create" : "limit")} the rule {change.Rule.Name} for {change.Rule.Protocol} {change.Rule.Port} at {string.Join(", ", addresses)}",
+                $"{(change.Create ? "create" : "limit")} the rule {change.Rule.Name} for {change.Rule.Protocol} {change.Rule.Port} at {string.Join(", ", addresses)} from {string.Join(", ", _declaration.RemoteAddresses)}",
                 ChangePrivilege.Elevated,
                 async token => await Apply(change.Rule, addresses, token).ConfigureAwait(false))),
         ]);
@@ -95,6 +96,11 @@ public sealed class HyperVFirewallStep : IConvergenceStep
     private async Task<string[]> Addresses(CancellationToken cancellationToken)
     {
         await WslDistributions.Require(_runner, _distribution, cancellationToken).ConfigureAwait(false);
+        if (_declaration.LocalAddressCommand.Count == 0)
+        {
+            return [HyperVRuleComparison.AnyAddress];
+        }
+
         var command = HostProgram.StartInfo(_declaration.LocalAddressCommand[0], [.. _declaration.LocalAddressCommand.Skip(1)]);
         var reported = HostProgram.Lines(await HostProgram.Output(_runner, command, "The local address command", cancellationToken).ConfigureAwait(false));
         return Confirmed(reported);

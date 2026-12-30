@@ -4,18 +4,20 @@ using System.Net;
 namespace SharedKernel.Workstation;
 
 /// <summary>
-/// The Hyper-V firewall rules that let peers in declared address ranges reach a WSL distribution through the addresses that the host has in
-/// the same ranges, such as those of a private overlay network.
+/// The Hyper-V firewall rules that let peers in declared address ranges reach a WSL distribution, such as those of a private overlay network
+/// and of a trusted local network.
 /// </summary>
 /// <param name="vmCreatorId">The creator of the virtual machines that the rules are for, as <c>Get-NetFirewallHyperVVMCreator</c> prints it.</param>
 /// <param name="remoteAddresses">The ranges of the peers in CIDR notation, at least one.</param>
 /// <param name="rules">The rules, at least one. Each name is used once, without regard to case.</param>
 /// <param name="localAddressCommand">
 /// The absolute path of a Windows program and its arguments, which prints the addresses of the host in the declared ranges, one in each line.
+/// The rules then hold only for these addresses. Without it, or when it is empty, they hold for every address of the host, which suits a host
+/// whose address can change.
 /// </param>
-/// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+/// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
 public sealed class HyperVFirewallDeclaration(
-    Guid vmCreatorId, IReadOnlyList<string> remoteAddresses, IReadOnlyList<HyperVFirewallRule> rules, IReadOnlyList<string> localAddressCommand)
+    Guid vmCreatorId, IReadOnlyList<string> remoteAddresses, IReadOnlyList<HyperVFirewallRule> rules, IReadOnlyList<string>? localAddressCommand = null)
 {
     /// <summary>Gets the creator of the virtual machines that the rules are for.</summary>
     public Guid VmCreatorId { get; } = vmCreatorId;
@@ -26,8 +28,8 @@ public sealed class HyperVFirewallDeclaration(
     /// <summary>Gets the rules.</summary>
     public IReadOnlyList<HyperVFirewallRule> Rules { get; } = rules ?? throw new ArgumentNullException(nameof(rules));
 
-    /// <summary>Gets the program that prints the addresses of the host, and its arguments.</summary>
-    public IReadOnlyList<string> LocalAddressCommand { get; } = localAddressCommand ?? throw new ArgumentNullException(nameof(localAddressCommand));
+    /// <summary>Gets the program that prints the addresses of the host, and its arguments, or an empty list when the rules hold for every address.</summary>
+    public IReadOnlyList<string> LocalAddressCommand { get; } = localAddressCommand ?? [];
 
     /// <summary>Gets why the declaration is invalid, or <see langword="null"/>.</summary>
     internal string? Problem
@@ -74,9 +76,9 @@ public sealed class HyperVFirewallDeclaration(
     }
 
     private string? CommandProblem() =>
-        LocalAddressCommand.Count > 0
-        && DeclarationRules.IsAbsolutePath(LocalAddressCommand[0])
-        && LocalAddressCommand.All(static argument => argument is not null && !argument.Any(char.IsControl))
+        LocalAddressCommand.Count == 0
+        || (DeclarationRules.IsAbsolutePath(LocalAddressCommand[0])
+            && LocalAddressCommand.All(static argument => argument is not null && !argument.Any(char.IsControl)))
             ? null
             : "localAddressCommand must be the absolute path of a program and its arguments.";
 }

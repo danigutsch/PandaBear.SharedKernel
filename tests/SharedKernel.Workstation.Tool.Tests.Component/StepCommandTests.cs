@@ -327,7 +327,7 @@ public sealed class StepCommandTests
 
         // Assert
         run.ExitCode.ShouldBe(ToolExitCodes.Failed, run.Error);
-        run.Output.ShouldBe("hyperv-firewall: would create the rule example-web for TCP 8443 at 198.51.100.7\n");
+        run.Output.ShouldBe("hyperv-firewall: would create the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24\n");
     }
 
     [Theory]
