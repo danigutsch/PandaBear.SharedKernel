@@ -201,6 +201,21 @@ public sealed class QueuePlannerTests
     }
 
     [Fact]
+    public void With_a_batch_size_of_one_behind_pull_requests_are_re_synced_and_never_batched()
+    {
+        // Arrange
+        QueuedPullRequest[] rows = [Rows.Row(1, behind: 3), Rows.Row(2, behind: 1)];
+        var policy = Rows.Policy with { BatchSize = 1 };
+
+        // Act
+        var step = QueuePlanner.Plan(rows, policy, QueueMemory.Empty with { Waited = true });
+
+        // Assert
+        step.Batch.ShouldBeEmpty("a candidate is a new pull request, and it has none of the approvals of its members");
+        step.Sync.ShouldNotBeNull().Number.ShouldBe(2);
+    }
+
+    [Fact]
     public void Without_the_up_to_date_rule_a_behind_pull_request_lands_and_nothing_is_rebased()
     {
         // Arrange

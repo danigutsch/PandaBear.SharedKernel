@@ -313,6 +313,13 @@ library's. The prebuilt `ci` runs it, so the move needs no SharedKernel checkout
 [CI tool guide](../tools/SharedKernel.CI.Tool/README.md#adopt-candidate) describes the files it expects and the order
 of its steps.
 
+### Installing tools for an account
+
+`ci install-candidate-tools --output <feed> --repository <owner/name> --forge github` compares the tools in `~/.dotnet/tools`
+with the tool manifest and the pin of the repository, and exits with 1 when one differs. With `--force` it installs the
+pinned versions from verified packages. A schedule or a setup step can run both. The
+[CI tool guide](../tools/SharedKernel.CI.Tool/README.md#install-candidate-tools) describes the options and the checks.
+
 ### Building the tool from source
 
 A consumer on a platform without prebuilt tool files builds the tool
