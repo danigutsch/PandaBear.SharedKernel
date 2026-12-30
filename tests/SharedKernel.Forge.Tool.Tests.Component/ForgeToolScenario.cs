@@ -52,6 +52,9 @@ internal sealed class ForgeToolScenario : IDisposable
     /// </summary>
     public string? Credential { get; set; }
 
+    /// <summary>Gets or sets what standard input holds; <see langword="null"/> when it is a terminal.</summary>
+    public string? Input { get; set; }
+
     /// <summary>Gets each start of <c>git credential fill</c> with what it was given on standard input.</summary>
     public List<(ProcessStartInfo Start, string Input)> CredentialQueries { get; } = [];
 
@@ -108,6 +111,7 @@ internal sealed class ForgeToolScenario : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
+        using var input = Input is null ? null : new StringReader(Input);
         var services = new ForgeToolServices(
             () => Forgejo,
             name => name == "FORGEJO_TOKEN" ? Token : null,
@@ -117,7 +121,8 @@ internal sealed class ForgeToolScenario : IDisposable
                 Detached.Add(detached);
                 return 4242;
             },
-            AskGit);
+            AskGit,
+            input);
         var exitCode = await ForgeCommandLine
             .Create(Root, services)
             .Parse(arguments)

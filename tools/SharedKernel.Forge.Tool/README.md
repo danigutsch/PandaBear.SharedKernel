@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-`dotnet forge` lands the pull requests of a Forgejo repository. Forgejo has no merge queue and no stack of pull requests,
+`dotnet forge` lands the pull requests of a Forgejo repository and creates the accounts of coding agents. Forgejo has no merge queue and no stack of pull requests,
 so every pull request that is behind its base costs a rebase and a round of checks of its own. The tool gives both:
 
 - `forge train` lands the open pull requests one after another and tests several behind branches with one round of checks.
@@ -28,12 +28,15 @@ dotnet forge stack view 44
 dotnet forge stack submit feat/parser feat/printer --force
 dotnet forge stack restack 44 --force
 dotnet forge stack land 44 --force
+dotnet forge account create someone-agents --type agent --email someone-agents@example.com --forge https://forge.example.com --admin site-admin
 ```
 
-Each command runs in a clone of the repository and names nothing else: the clone tells which forge and which
+`train` and `stack` run in a clone of the repository and name nothing else: the clone tells which forge and which
 repository, and git holds the token.
 
 ## Common options
+
+These options and the token below are for `train` and `stack`. [`account create`](#account-create) has its own.
 
 | Option | Meaning |
 | --- | --- |
@@ -194,6 +197,40 @@ deleted. No layer is rebased, so no layer needs a round of its own, and the laye
 A layer that conflicts stops the command before anything is built. A red candidate, or one whose time is up, is closed
 and its branch deleted, and the stack is left as it was. The command takes the lock of the train, because a running
 train closes a candidate that it did not open.
+
+## account create
+
+`forge account create <name> --type agent --email <address> --forge <url> --admin <name> [--force]`
+
+Creates an account. `--type` decides its rights, and `agent` is the only type so far. An agent is an account for coding
+agents, so that the forge can tell their work from the work of a person. It is restricted, which means that it sees only
+what it is added to. It has no administrator rights and can create no repository and no organization.
+
+Forgejo knows administrators and restricted accounts, but not agents. The command therefore marks an agent with the full
+name `<name> (agent)`, which people also see, and tells the accounts apart like this:
+
+| Account | Administrator | Restricted | Full name |
+| --- | --- | --- | --- |
+| Administrator | yes | any | any |
+| Agent | no | yes | `<name> (agent)` |
+| User | no | any | any other |
+
+The first line of standard input is the password of the administrator, from a pipe or a file. It is never an argument,
+and the command refuses a terminal, which would show it. Pipe it from the program that keeps it:
+
+```text
+<print the password> | dotnet forge account create someone-agents --type agent --email someone-agents@example.com --forge https://forge.example.com --admin site-admin --force
+```
+
+- The new account gets a random password that is neither printed nor kept, so nobody can sign in with it. An
+  administrator can set another one. Do not turn off the sign-in of the account: Forgejo then refuses its tokens and
+  SSH keys too.
+- Forgejo takes the limits on repositories and organizations only for an account that exists, so the command creates the
+  account first and limits it second. When the second request fails, run the command again.
+- An agent that exists with the same email is only limited again. An administrator, a user or an agent with another email
+  fails the command, which names what the account is and does not change it. Do not change the full name of an agent.
+- An administrator with two-factor authentication cannot be used, because the command sends no one-time code.
+- The command creates no token, adds no key and gives no access to a repository.
 
 ## Configuration
 
