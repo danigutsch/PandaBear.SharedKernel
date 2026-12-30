@@ -228,7 +228,8 @@ public sealed class RemoteStepsTests
         // Arrange
         using var scenario = await RemoteScenario.Create();
         scenario.CutInput();
-        scenario.UseShellProfile("mkfifo \"${directory}/gone\"; (: < \"${directory}/gone\") & exec 2> \"${directory}/gone\"; wait; rm \"${directory}/gone\"\n");
+        // WHY: One shell holds both ends until standard error is open, so no signal of a second process can interrupt that open.
+        scenario.UseShellProfile("mkfifo \"${directory}/gone\"; exec 3<> \"${directory}/gone\"; exec 2> \"${directory}/gone\"; exec 3>&-; rm \"${directory}/gone\"\n");
 
         // Act
         _ = await scenario.Run(apply: true);
