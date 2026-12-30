@@ -110,8 +110,8 @@ its base, and whether it merges. Then it does one thing:
    head that was judged, so the forge refuses it when the head moved meanwhile, and it deletes the head branch, which
    moves a pull request stacked on it to the trunk. One merge puts every other pull request behind, so the queue is read
    again.
-2. **Batch**: when at least `batchSize` green pull requests are behind the trunk, or at least two and the queue has not
-   changed for `batchWaitSeconds`, build a candidate. The candidate branch is the trunk plus one merge commit per member,
+2. **Batch**, unless `batchSize` is 1: when at least `batchSize` green pull requests are behind the trunk, or at least two
+   and the queue has not changed for `batchWaitSeconds`, build a candidate. The candidate branch is the trunk plus one merge commit per member,
    built in a throwaway worktree and opened as a pull request, so the ordinary checks judge all members with one round.
    A green candidate lands with `candidateMergeStyle`, after each member is checked to be at the head that was merged
    in; then every member is closed with a comment and its branch is deleted. A red candidate is closed and its members
@@ -220,7 +220,7 @@ train closes a candidate that it did not open.
 | `remote` | The Git remote of the forge repository. |
 | `trunk` | The branch that pull requests land on. |
 | `candidatePrefix` | The start of the name of a candidate branch. An open pull request of this repository whose head starts with it and that the running train did not open is closed as left behind, so use the prefix for nothing else. |
-| `batchSize` | The most pull requests in one candidate, and the number that starts one without waiting; 2 to 32. |
+| `batchSize` | The most pull requests in one candidate, and the number that starts one without waiting; 1 to 32. With 1 the train builds no candidate and re-syncs behind pull requests one at a time. Use 1 when the protection of the trunk requires approvals: a candidate is a new pull request, and the approvals of its members do not count for it. `stack land` builds its candidate with every value. |
 | `batchWaitSeconds` | How long an unchanged queue of at least two candidates for a batch waits for more; 0 to 86400. |
 | `firstTypes` | Conventional Commits types whose pull requests go first among those that are equally ready. |
 | `mergeStyle` | How a single pull request lands: `merge`, `squash` or `fast-forward-only`. |
