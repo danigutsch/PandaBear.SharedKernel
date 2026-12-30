@@ -27,6 +27,9 @@ internal sealed class HyperVScenario : IHyperVFirewall
         "example-web", "Example web", Creator.ToString("B"), "TCP", ["8443"], "Inbound", "Allow", "True", 2, "Any",
         ["198.51.100.7"], ["198.51.100.0/24", "2001:db8:1::/48"], ["Any"], "Local", "OK");
 
+    /// <summary>Gets the declared ranges of the peers.</summary>
+    public string[] Ranges { get; init; } = [.. Declaration.RemoteAddresses];
+
     /// <summary>Gets the runner of the host.</summary>
     public ScriptedProcessRunner Runner { get; }
 
@@ -57,7 +60,8 @@ internal sealed class HyperVScenario : IHyperVFirewall
     }
 
     /// <summary>Creates the step for this host.</summary>
-    public HyperVFirewallStep Step(string distribution = "example") => new(Declaration, distribution, Runner, this)
+    public HyperVFirewallStep Step(string distribution = "example") => new(
+        new HyperVFirewallDeclaration(Creator, Ranges, [Rule], Declaration.LocalAddressCommand), distribution, Runner, this)
     {
         AssignedAddresses = () => [.. Assigned.Select(IPAddress.Parse)],
     };

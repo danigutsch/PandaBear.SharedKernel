@@ -1,4 +1,8 @@
+using System.Buffers.Binary;
+using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
+using System.Numerics;
 
 namespace SharedKernel.Workstation;
 
@@ -110,7 +114,7 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
         (IsAny(stored) && IsAny([.. other]))
         || stored.Select(Canonical).ToHashSet(StringComparer.Ordinal).SetEquals(other.Select(Canonical));
 
-    /// <summary>Writes an address and the range that holds only it in the same way.</summary>
+    /// <summary>Writes an address and the range that holds only it in the same way, and a range with a mask as one with a prefix.</summary>
     private static string Canonical(string value)
     {
         if (IPAddress.TryParse(value, out var address))
@@ -118,11 +122,29 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
             return address.ToString();
         }
 
-        if (!IPNetwork.TryParse(value, out var network))
+        if (!IPNetwork.TryParse(WithPrefix(value), out var network))
         {
             return value;
         }
 
         return network.PrefixLength == network.BaseAddress.GetAddressBytes().Length * 8 ? network.BaseAddress.ToString() : network.ToString();
+    }
+
+    /// <summary>Replaces a contiguous IPv4 mask with its prefix length, because Windows returns the range 198.51.100.0/24 as 198.51.100.0/255.255.255.0.</summary>
+    private static string WithPrefix(string value)
+    {
+        var separator = value.IndexOf('/', StringComparison.Ordinal);
+        if (separator < 0
+            || !IPAddress.TryParse(value[(separator + 1)..], out var mask)
+            || mask.AddressFamily != AddressFamily.InterNetwork
+            || mask.ToString() != value[(separator + 1)..])
+        {
+            return value;
+        }
+
+        var hostBits = ~BinaryPrimitives.ReadUInt32BigEndian(mask.GetAddressBytes());
+        return (hostBits & (hostBits + 1)) == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{value[..separator]}/{BitOperations.LeadingZeroCount(hostBits)}")
+            : value;
     }
 }
