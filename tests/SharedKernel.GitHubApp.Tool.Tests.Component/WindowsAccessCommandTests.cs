@@ -65,7 +65,7 @@ public sealed class WindowsAccessCommandTests
     }
 
     [WindowsFact]
-    public async Task A_credential_directory_that_another_account_can_read_is_a_warning()
+    public async Task A_credential_directory_that_another_account_can_read_is_refused()
     {
         // Arrange
         using var tool = new ToolHarness();
@@ -76,7 +76,9 @@ public sealed class WindowsAccessCommandTests
         var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--repository", "r");
 
         // Assert
-        result.ExitCode.ShouldBe(0);
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Output.ShouldBeEmpty();
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
         result.Error.ShouldContain("lets another account in", StringComparison.Ordinal);
     }
 }
