@@ -196,6 +196,7 @@ non-interactive commands and to how they start a UI.
   dconf keys, the login shell and the groups of the account, systemd drop-in files with limits, marker files, and the microcode package for the processor.
   `private-files`, `git-credentials`, `ssh-client`, `authorized-keys`, and `wsl health --notify` take their protected document only on standard input.
   `git-keyring` reads no configuration: it is a credential helper of Git that keeps credentials in the Secret Service keyring of a Linux desktop session through `/usr/bin/secret-tool`.
+  `git-token-file` reads none either: it answers Git with the token of the file that `--file` names, for one user of one address.
   `converge` runs every declared section that has a step, and the declared packages and release assets, in one fixed order. It decrypts
   the documents of `private-files`, `ssh-client`, `authorized-keys`, and `git-credentials` from the SOPS files that `documents` names, under the rules of `.config/sharedkernel-secrets.json`.
   `authorized-keys match` decrypts the declared keys in the same way, also with the root of the encrypted files that `--secrets-root` names, and compares them with the keys of a JSON object on standard input: it exits 0

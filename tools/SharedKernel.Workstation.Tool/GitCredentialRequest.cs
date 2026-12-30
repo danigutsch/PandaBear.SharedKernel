@@ -8,7 +8,7 @@ namespace SharedKernel.Workstation.Tool;
 /// <see href="https://git-scm.com/docs/git-credential#IOFMT">lines of <c>key=value</c></see>. The password stays bytes, so no text of
 /// it is left in memory after <see cref="Dispose"/>.
 /// </summary>
-internal sealed class GitKeyringRequest : IDisposable
+internal sealed class GitCredentialRequest : IDisposable
 {
     /// <summary>The most bytes that a description may have.</summary>
     public const int MaxBytes = 64 * 1024;
@@ -18,7 +18,7 @@ internal sealed class GitKeyringRequest : IDisposable
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    private GitKeyringRequest()
+    private GitCredentialRequest()
     {
     }
 
@@ -40,14 +40,14 @@ internal sealed class GitKeyringRequest : IDisposable
     /// The input is too large, a line has no <c>=</c>, or one of the four values has a control character, is not UTF-8, starts with
     /// <c>-</c>, or is a password that is too long. No message has a part of a value.
     /// </exception>
-    public static GitKeyringRequest Parse(ReadOnlySpan<byte> input)
+    public static GitCredentialRequest Parse(ReadOnlySpan<byte> input)
     {
         if (input.Length > MaxBytes)
         {
             throw new InvalidOperationException("The description of the credential is larger than 64 KiB.");
         }
 
-        GitKeyringRequest request = new();
+        GitCredentialRequest request = new();
         try
         {
             foreach (var range in input.Split((byte)'\n'))

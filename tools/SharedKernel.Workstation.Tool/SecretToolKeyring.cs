@@ -117,7 +117,7 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
             || !TryLine(ref output, "created = "u8, out _)
             || !TryLine(ref output, "modified = "u8, out _)
             || secret.IsEmpty
-            || GitKeyringRequest.HasControlCharacter(secret))
+            || GitCredentialRequest.HasControlCharacter(secret))
         {
             return null;
         }

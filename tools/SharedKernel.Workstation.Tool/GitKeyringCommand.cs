@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Security.Cryptography;
-using System.Text;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Workstation.Tool;
@@ -34,7 +33,7 @@ internal static class GitKeyringCommand
                 throw new InvalidOperationException($"{host.SecretTool} is missing. Install the package libsecret-tools.");
             }
 
-            using var request = await Read(host, cancellationToken).ConfigureAwait(false);
+            using var request = await GitCredentialExchange.Read(host, "git-keyring", cancellationToken).ConfigureAwait(false);
             if (request.Protocol is { } protocol && request.Host is { } address)
             {
                 await Run(requested, new SecretToolKeyring(host.SecretTool, host.RunKeyring), request, protocol, address, host.OpenOutput, cancellationToken).ConfigureAwait(false);
@@ -45,18 +44,8 @@ internal static class GitKeyringCommand
         return command;
     }
 
-    private static async Task<GitKeyringRequest> Read(ToolHost host, CancellationToken cancellationToken)
-    {
-        var input = host.OpenInput()
-            ?? throw new InvalidOperationException("git-keyring reads the description of a credential from standard input, as Git writes it.");
-        await using (input.ConfigureAwait(false))
-        {
-            return await ProtectedInput.Read(input, host.InputLimit, GitKeyringRequest.Parse, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
     private static async Task Run(
-        string operation, SecretToolKeyring keyring, GitKeyringRequest request, string protocol, string host, Func<Stream> openOutput, CancellationToken cancellationToken)
+        string operation, SecretToolKeyring keyring, GitCredentialRequest request, string protocol, string host, Func<Stream> openOutput, CancellationToken cancellationToken)
     {
         if (operation == "store")
         {
@@ -82,27 +71,13 @@ internal static class GitKeyringCommand
 
         if (operation == "get")
         {
-            await Answer(openOutput(), item, cancellationToken).ConfigureAwait(false);
+            await GitCredentialExchange.Answer(openOutput(), item.UserName, item.Password, cancellationToken).ConfigureAwait(false);
         }
         else if (CryptographicOperations.FixedTimeEquals(item.Password, request.Password))
         {
             // WHY: Git tells every helper to erase a credential that a server refused, also one that another helper answered. Only the
             // password that Git names is erased, as the helpers of Git do, so a refused password of another source keeps this one.
             await keyring.Clear(protocol, host, item.UserName, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private static async Task Answer(Stream output, GitKeyringItem item, CancellationToken cancellationToken)
-    {
-        byte[] answer = [.. "username="u8, .. Encoding.UTF8.GetBytes(item.UserName), .. "\npassword="u8, .. item.Password, (byte)'\n'];
-        try
-        {
-            await output.WriteAsync(answer, cancellationToken).ConfigureAwait(false);
-            await output.FlushAsync(cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(answer);
         }
     }
 }
