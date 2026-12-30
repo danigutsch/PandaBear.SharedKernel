@@ -47,6 +47,31 @@ public static class CandidateSymbolInventoryTests
     }
 
     [Theory]
+    [InlineData("owner/library", 0, "owner/library")]
+    [InlineData("", 0, null)]
+    [InlineData("owner", 2, null)]
+    public static async Task Candidate_creation_records_the_repository_of_the_build(string repository, int exitCode, string? expected)
+    {
+        // Arrange
+        using var variable = new EnvironmentVariableScope("GITHUB_REPOSITORY", repository);
+        using var archives = new CandidateSourceLinkTestFeed();
+        using var candidate = new CandidateSymbolPackFixture();
+        var ct = TestContext.Current.CancellationToken;
+        await archives.Write(CandidateSourceLinkTestFeed.CandidateRevision, mismatchedAssembly: false, ct);
+        var command = await candidate.CreateCommand(archives.DirectoryPath, ct);
+
+        // Act
+        var result = await VersioningCommandLineRunner.Invoke(
+            command, ["create-candidate", "--repo-root", candidate.Root, "--version", CandidateSourceLinkTestFeed.PackageVersion], ct);
+
+        // Assert
+        result.ExitCode.ShouldBe(exitCode, result.Error);
+        var manifest = Path.Combine(candidate.PackageDirectory, "candidate.json");
+        var recorded = File.Exists(manifest) ? CandidateManifest.Load(manifest).Evidence["libraryRepository"]?.GetValue<string>() : null;
+        recorded.ShouldBe(expected);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public static async Task Candidate_creation_requires_a_nonempty_inventory_only_when_requested(bool record)

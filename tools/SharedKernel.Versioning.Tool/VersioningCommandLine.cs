@@ -434,6 +434,7 @@ internal static class VersioningCommandLine
                 parseResult.GetValue(baselineVersion)?.ToString())
             {
                 RecordSymbols = parseResult.GetValue(recordSymbols),
+                Repository = BuildRepository(),
             },
             output,
             ct).ConfigureAwait(false));
@@ -463,12 +464,17 @@ internal static class VersioningCommandLine
                 parseResult.GetValue(aot))
             {
                 Frameworks = parseResult.GetValue(framework) is { Length: > 0 } frameworks ? frameworks : null,
+                Repository = BuildRepository(),
             },
             output,
             parseResult.InvocationConfiguration.Error,
             ct).ConfigureAwait(false));
         return command;
     }
+
+    /// <summary>Returns the repository of the running build, which GitHub and Forgejo Actions name, or <see langword="null"/> outside one.</summary>
+    private static string? BuildRepository() =>
+        Environment.GetEnvironmentVariable("GITHUB_REPOSITORY") is { Length: > 0 } repository ? repository : null;
 
     private static Command CreateCompareCandidates(CandidateValidator candidates)
     {

@@ -301,6 +301,8 @@ SharedKernel.Versioning.CandidateOptions.RecordSymbols.get -> bool
 SharedKernel.Versioning.CandidateOptions.RecordSymbols.init -> void
 SharedKernel.Versioning.CandidateOptions.RepoRoot.get -> string!
 SharedKernel.Versioning.CandidateOptions.RepoRoot.init -> void
+SharedKernel.Versioning.CandidateOptions.Repository.get -> string?
+SharedKernel.Versioning.CandidateOptions.Repository.init -> void
 SharedKernel.Versioning.CandidateOptions.Version.get -> string?
 SharedKernel.Versioning.CandidateOptions.Version.init -> void
 SharedKernel.Versioning.CandidateValidator

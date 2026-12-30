@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SharedKernel.Forge;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CI;
@@ -20,6 +21,12 @@ internal sealed partial record CandidatePin(
 {
     /// <summary>The largest candidate manifest that is read.</summary>
     public const int MaxBytes = 1024 * 1024;
+
+    /// <summary>
+    /// Gets the repository whose release holds the packages, as <c>owner/name</c>, or <see langword="null"/> in a manifest
+    /// that does not name it. It says where the candidate is, so it is not part of the identity.
+    /// </summary>
+    public string? LibraryRepository { get; init; }
 
     private const string PackagePrefix = "PandaBear.SharedKernel.";
 
@@ -84,6 +91,11 @@ internal sealed partial record CandidatePin(
         if (!Revision().IsMatch(LibraryRevision))
         {
             throw new InvalidDataException($"{source}: libraryRevision must be 40 lowercase hexadecimal characters.");
+        }
+
+        if (LibraryRepository is not null && !RepositoryName.TryParse(LibraryRepository, out _, out _))
+        {
+            throw new InvalidDataException($"{source}: libraryRepository must be owner/name.");
         }
 
         if (LibraryDirty)
