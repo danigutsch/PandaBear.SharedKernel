@@ -54,7 +54,7 @@ public sealed class HyperVFirewallStepTests
         var observation = await StepRun.Plan(host.Step());
 
         // Assert
-        observation.Descriptions().ShouldBe(["limit the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48"]);
+        observation.Descriptions().ShouldBe([$"change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.7 from {returned}, 2001:db8:1::/48"]);
     }
 
     [Fact]
@@ -98,7 +98,27 @@ public sealed class HyperVFirewallStepTests
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
-        host.Writes.ShouldBe(["limit example-web Any"]);
+        report.Steps[0].Observed.Descriptions().ShouldBe(
+            ["change the rule example-web for TCP 8443 at Any from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48"]);
+        host.Writes.ShouldBe(["change example-web Any"]);
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("*")]
+    [InlineData("Any")]
+    public async Task Without_an_address_command_every_form_of_any_address_is_current(params string[] returned)
+    {
+        // Arrange
+        HyperVScenario host = new() { AddressCommand = [] };
+        host.Persistent.Add(HyperVScenario.Stored with { LocalAddresses = returned });
+        host.Active.Add(HyperVScenario.Stored with { LocalAddresses = ["Any"] });
+
+        // Act
+        var observation = await StepRun.Plan(host.Step());
+
+        // Assert
+        observation.Kind.ShouldBe(ObservationKind.Satisfied, observation.Reason ?? string.Empty);
     }
 
     [Fact]
@@ -127,7 +147,9 @@ public sealed class HyperVFirewallStepTests
 
         // Assert
         report.IsComplete.ShouldBeTrue(report.Failure());
-        host.Writes.ShouldBe(["limit example-web 198.51.100.7"]);
+        report.Steps[0].Observed.Descriptions().ShouldBe(
+            ["change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at Any from Any, named Old example web"]);
+        host.Writes.ShouldBe(["change example-web 198.51.100.7"]);
     }
 
     [Fact]
@@ -140,7 +162,7 @@ public sealed class HyperVFirewallStepTests
         var observation = await StepRun.Plan(host.Step());
 
         // Assert
-        observation.Descriptions().ShouldBe(["limit the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48"]);
+        observation.Descriptions().ShouldBe(["change the rule example-web for TCP 8443 at 198.51.100.7 from 198.51.100.0/24, 2001:db8:1::/48; now it is at 198.51.100.9 from 198.51.100.0/24, 2001:db8:1::/48"]);
         host.Writes.ShouldBeEmpty();
     }
 

@@ -11,6 +11,8 @@ internal sealed class FakeNetSecurityModule : IDisposable
                     PolicyStoreSourceType='Local'; EnforcementStatus='OK' } } }
         function New-NetFirewallHyperVRule { param($Name,$DisplayName,$VMCreatorId,$Direction,$Action,$Enabled,$Profiles,$RulePriority,$Protocol,$LocalPorts,$LocalAddresses,$RemoteAddresses)
             Set-Content -LiteralPath (Join-Path $PSScriptRoot 'written') -NoNewline -Value "$Name|$DisplayName|$VMCreatorId|$RulePriority|$LocalPorts|$($LocalAddresses -join ',')|$($RemoteAddresses -join ',')" }
+        function Set-NetFirewallHyperVRule { param($Name,$NewDisplayName,$LocalAddresses,$RemoteAddresses)
+            Set-Content -LiteralPath (Join-Path $PSScriptRoot 'written') -NoNewline -Value "$Name|$NewDisplayName|$($LocalAddresses -join ',')|$($RemoteAddresses -join ',')" }
         Export-ModuleMember -Function *
         """;
 

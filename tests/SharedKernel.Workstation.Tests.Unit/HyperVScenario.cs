@@ -84,7 +84,7 @@ internal sealed class HyperVScenario : IHyperVFirewall
     /// <inheritdoc />
     public Task Write(HyperVFirewallRule rule, IReadOnlyList<string> localAddresses, bool create, CancellationToken cancellationToken)
     {
-        Writes.Add($"{(create ? "create" : "limit")} {rule.Name} {string.Join(',', localAddresses)}");
+        Writes.Add($"{(create ? "create" : "change")} {rule.Name} {string.Join(',', localAddresses)}");
         Persistent.Clear();
         Active.Clear();
         With(Stored with { LocalAddresses = [.. localAddresses], RemoteAddresses = Ranges });

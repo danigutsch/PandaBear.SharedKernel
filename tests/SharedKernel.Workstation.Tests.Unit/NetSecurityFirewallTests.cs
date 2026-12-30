@@ -76,4 +76,17 @@ public sealed class NetSecurityFirewallTests
         // Assert
         module.Written.ShouldBe("example-web|Example web|{aaaaaaaa-1111-2222-3333-444444444444}|2|8443|198.51.100.7,2001:db8:1::7|198.51.100.0/24,2001:db8:1::/48");
     }
+
+    [PowerShellFact]
+    public async Task PowerShell_gives_an_existing_rule_the_declared_name_and_scope()
+    {
+        // Arrange
+        using FakeNetSecurityModule module = new();
+
+        // Act
+        await module.Firewall.Write(HyperVScenario.Rule, ["Any"], create: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        module.Written.ShouldBe("example-web|Example web|Any|198.51.100.0/24,2001:db8:1::/48");
+    }
 }

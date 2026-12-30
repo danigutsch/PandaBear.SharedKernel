@@ -28,21 +28,21 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
     /// <summary>The priority of an allow rule.</summary>
     public const int Priority = 2;
 
-    /// <summary>Returns the declared rules that must be created or given other addresses.</summary>
+    /// <summary>Returns the declared rules that must be created or given other addresses, each with the stored rule, if there is one.</summary>
     /// <param name="persistent">The rules of the persistent store.</param>
     /// <param name="active">The rules of the active store.</param>
     /// <param name="addresses">The addresses of the host.</param>
     /// <exception cref="InvalidOperationException">An existing rule is not the declared one, so it is not changed.</exception>
-    public List<(HyperVFirewallRule Rule, bool Create)> Pending(StoredHyperVRule[] persistent, StoredHyperVRule[] active, string[] addresses)
+    public List<(HyperVFirewallRule Rule, StoredHyperVRule? Current)> Pending(StoredHyperVRule[] persistent, StoredHyperVRule[] active, string[] addresses)
     {
-        List<(HyperVFirewallRule, bool)> pending = [];
+        List<(HyperVFirewallRule, StoredHyperVRule?)> pending = [];
         foreach (var rule in declaration.Rules)
         {
             var saved = Find(persistent, rule.Name);
             var effective = Find(active, rule.Name);
             if (saved is null && effective is null)
             {
-                pending.Add((rule, true));
+                pending.Add((rule, null));
                 continue;
             }
 
@@ -54,7 +54,7 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
 
             if (NeedsScope(rule, saved, addresses))
             {
-                pending.Add((rule, false));
+                pending.Add((rule, saved));
             }
         }
 
@@ -89,7 +89,7 @@ internal sealed class HyperVRuleComparison(HyperVFirewallDeclaration declaration
 
     private bool NeedsScope(HyperVFirewallRule rule, StoredHyperVRule stored, string[] addresses)
     {
-        // WHY: Only this step gives a rule the declared display name, so an earlier declaration may have left another scope.
+        // WHY: The declared display name marks a rule of this step, whose scope can come from an earlier declaration.
         if (stored.DisplayName == rule.DisplayName)
         {
             return !IsSameScope(stored.LocalAddresses, addresses) || !IsSameScope(stored.RemoteAddresses, declaration.RemoteAddresses);

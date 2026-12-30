@@ -61,11 +61,28 @@ public sealed class HyperVFirewallStep : IConvergenceStep
         return StepGuard.Planned(
         [
             .. pending.Select(change => StepGuard.Change(
-                $"{(change.Create ? "create" : "limit")} the rule {change.Rule.Name} for {change.Rule.Protocol} {change.Rule.Port} at {string.Join(", ", addresses)} from {string.Join(", ", _declaration.RemoteAddresses)}",
+                Description(change.Rule, change.Current, addresses),
                 ChangePrivilege.Elevated,
                 async token => await Apply(change.Rule, addresses, token).ConfigureAwait(false))),
         ]);
     }).ConfigureAwait(false);
+
+    private string Description(HyperVFirewallRule rule, StoredHyperVRule? current, string[] addresses)
+    {
+        var target = $"the rule {rule.Name} for {rule.Protocol} {rule.Port} at {Scope(addresses, _declaration.RemoteAddresses)}";
+        if (current is null)
+        {
+            return $"create {target}";
+        }
+
+        var name = current.DisplayName == rule.DisplayName ? string.Empty : $", named {current.DisplayName}";
+        return $"change {target}; now it is at {Scope(current.LocalAddresses, current.RemoteAddresses)}{name}";
+    }
+
+    private static string Scope(IReadOnlyCollection<string> local, IReadOnlyCollection<string> remote) => $"{Join(local)} from {Join(remote)}";
+
+    private static string Join(IReadOnlyCollection<string> addresses) =>
+        addresses.Count == 0 ? HyperVRuleComparison.AnyAddress : string.Join(", ", addresses);
 
     private async Task Apply(HyperVFirewallRule rule, string[] addresses, CancellationToken cancellationToken)
     {
@@ -83,10 +100,10 @@ public sealed class HyperVFirewallStep : IConvergenceStep
             throw new InvalidOperationException("The addresses of the host changed. Plan again before an apply.");
         }
 
-        await _firewall.Write(rule, addresses, current[index].Create, cancellationToken).ConfigureAwait(false);
+        await _firewall.Write(rule, addresses, create: current[index].Current is null, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<List<(HyperVFirewallRule Rule, bool Create)>> Pending(string[] addresses, CancellationToken cancellationToken)
+    private async Task<List<(HyperVFirewallRule Rule, StoredHyperVRule? Current)>> Pending(string[] addresses, CancellationToken cancellationToken)
     {
         var persistent = await _firewall.Read("PersistentStore", cancellationToken).ConfigureAwait(false);
         var active = await _firewall.Read("ActiveStore", cancellationToken).ConfigureAwait(false);
