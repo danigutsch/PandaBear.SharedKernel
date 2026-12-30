@@ -37,6 +37,7 @@ The programs come from fixed paths, and only `sops`, `podman` of `engine client`
 | `private-files` | Nothing |
 | `git-credentials` | Linux with Git (`/run/current-system/sw/bin/git` on NixOS, `/usr/bin/git` otherwise) and a credential helper of your account for each declared address |
 | `git-keyring` | Linux with `/usr/bin/secret-tool`, which the package `libsecret-tools` of Debian and Ubuntu installs, and the Secret Service keyring of a desktop session, such as GNOME Keyring, on the session bus that `DBUS_SESSION_BUS_ADDRESS` names |
+| `git-token-file` | Nothing |
 | `ssh-client` | Linux or macOS |
 | `authorized-keys` | Linux with glibc; `match` needs `sops` on `PATH` |
 | `ssh-listener` | Linux with systemd, `/usr/bin/sudo`, the OpenSSH server of Debian or Ubuntu, and a private `XDG_RUNTIME_DIR` |
@@ -112,6 +113,7 @@ dotnet workstation git-credentials status --revision 0123abcd
 dotnet workstation git-credentials plan --revision 0123abcd
 dotnet workstation git-credentials apply --revision 0123abcd
 dotnet workstation git-keyring get
+dotnet workstation git-token-file --address https://forge.example.com --username example-agent --file /home/example/.config/example/forge-token get
 dotnet workstation ssh-client plan
 dotnet workstation ssh-client apply
 dotnet workstation authorized-keys plan --device example-desk
@@ -276,7 +278,7 @@ counts.
 
 A section of another operating system, or of WSL on another Linux host, is named on the error output and does not run. It does not change the exit code.
 `guestVm` never runs in `converge`, which names it on the error output: run `guest-vm apply` for it.
-`podman prune`, `gh-bridge`, `git-keyring`, and `wsl health` are no steps, and `converge` does not mention them.
+`podman prune`, `gh-bridge`, `git-keyring`, `git-token-file`, and `wsl health` are no steps, and `converge` does not mention them.
 
 ### Documents
 
@@ -1189,6 +1191,32 @@ The source `git/forge-helper` sets the helper of that one address, and `git/forg
   would cut.
 - Other programs of your account can read the keyring while it is unlocked, as with every Secret Service keyring.
 
+### Token file helper
+
+`git-token-file` is a credential helper of Git for a session that has no keyring, or that must not get the credential of the person, such as
+a coding agent in a sandbox. It answers with the token of one file, for one user of one address. It reads no configuration and takes no
+`--root`.
+
+```ini
+[credential "https://forge.example.invalid"]
+    helper =
+    helper = !workstation git-token-file --address https://forge.example.invalid --username example-agent --file ~/.config/example/forge-token
+    username = example-agent
+```
+
+The empty `helper` clears every helper that Git read before it for the address. Without it, Git asks those too, and a session whose own token
+is missing or refused gets the credential of the person. Give these settings to the session only, for example through `GIT_CONFIG_COUNT`, and
+keep them after every other setting. As with the keyring helper, `workstation` stands for a command that starts the tool from every directory.
+
+- It answers `get` only for `https`, for exactly the host and port of `--address`, and for the user of `--username` or when Git names no user.
+  For any other question it prints nothing and exits with 0.
+- `store`, `erase`, and any other operation do nothing and exit with 0. Git erases a credential that a server refused, and the file stays.
+- `--file` must be an absolute path, because Git runs a helper in the directory of the repository. It must name a file and not a link, with mode 0600 or
+  narrower, or on Windows closed to other accounts. The file holds one token of at most 4096 bytes; white space around it is ignored.
+- A missing or refused file prints the reason on standard error, answers nothing, and exits with 2.
+- The token is only on the standard output of the helper. It is never an argument, a variable, or part of a message.
+- The file is readable for every program of your account. A sandbox decides which sessions can read it.
+
 ## SSH
 
 `ssh-client` and `authorized-keys` read a JSON document from standard input, so its content is never an argument, a variable, or
@@ -1962,6 +1990,7 @@ The tests use stand-ins for every program of the host. Check these on the first 
 
 A command line that does not parse exits with 1, and so does a canceled run that ends in time. `gh-bridge` exits with the code of the program that it becomes.
 `git-keyring` exits with 0 also when it has no answer for Git, as the [keyring helper](#keyring-helper) describes.
+`git-token-file` does the same when Git asks for another address or user.
 
 ## Package identity
 
