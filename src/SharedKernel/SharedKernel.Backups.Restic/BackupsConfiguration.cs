@@ -42,6 +42,9 @@ public sealed class BackupsConfiguration
     /// <summary>Gets the report of a backup to check, or <see langword="null"/> when the file has none.</summary>
     public BackupReportDeclaration? Report => _document.Report;
 
+    /// <summary>Gets whether the root of the Windows task starts with <c>~</c>.</summary>
+    internal bool HasWindowsHomeRoot => WindowsTask is { } task && WindowsPath.IsHome(task.Root);
+
     /// <summary>Returns the scheduled backup of a Windows machine with the profile folder in place of <c>~</c>, so that every path is absolute.</summary>
     /// <param name="home">The profile folder of the account that runs the backup, which is read only when a path starts with <c>~</c>.</param>
     /// <returns>The declaration with absolute paths.</returns>

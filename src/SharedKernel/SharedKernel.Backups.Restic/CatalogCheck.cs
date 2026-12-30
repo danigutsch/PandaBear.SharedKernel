@@ -62,7 +62,7 @@ internal sealed class CatalogCheck(
         }
 
         // WHY: With an absolute root, an exclude can name the profile folder, and nothing would show that it leaves out the entry.
-        string WindowsHome(CatalogItem item) => configuration.WindowsTask is { } task && WindowsPath.IsHome(task.Root) ? WindowsPath.AnyHome : throw new InvalidOperationException(
+        string WindowsHome(CatalogItem item) => configuration.HasWindowsHomeRoot ? WindowsPath.AnyHome : throw new InvalidOperationException(
             $"{item.Location}.path starts with ~, so {BackupsConfiguration.RelativePath} needs a windowsTask.root that starts with ~ too.");
 
         // WHY: An entry does not say which source it is for, so a source without a home directory makes ~ ambiguous too.
