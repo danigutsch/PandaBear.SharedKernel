@@ -12,8 +12,18 @@ internal static class CandidateCommands
     /// <summary>The pin of a repository that follows the convention.</summary>
     public const string DefaultPin = ".config/sharedkernel-candidate.json";
 
+    /// <summary>Adds the commands of a package candidate to <paramref name="root"/>.</summary>
+    public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
+    {
+        root.Subcommands.Add(CreateStage(workingDirectory, services));
+        root.Subcommands.Add(CreateAdopt(workingDirectory, services));
+        root.Subcommands.Add(CandidateToolCommand.Create(workingDirectory, services));
+        root.Subcommands.Add(CreatePack(workingDirectory));
+        AddToolAssets(root, workingDirectory);
+    }
+
     /// <summary>Creates <c>stage-candidate</c>.</summary>
-    public static Command CreateStage(string workingDirectory, CiToolServices services)
+    private static Command CreateStage(string workingDirectory, CiToolServices services)
     {
         var pinOption = RepositoryCommandLine.PathOption(
             "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
@@ -97,7 +107,7 @@ internal static class CandidateCommands
         });
 
     /// <summary>Creates <c>adopt-candidate</c>.</summary>
-    public static Command CreateAdopt(string workingDirectory, CiToolServices services)
+    private static Command CreateAdopt(string workingDirectory, CiToolServices services)
     {
         var versionOption = new Option<string>("--version")
         {
@@ -177,14 +187,14 @@ internal static class CandidateCommands
     /// <summary>Adds <c>pack-tool-assets</c> and <c>verify-tool-assets</c>, which publish and check the files of a built tool beside a candidate, to <paramref name="root"/>.</summary>
     /// <param name="root">The root command.</param>
     /// <param name="workingDirectory">The directory that relative paths resolve against.</param>
-    public static void AddToolAssets(Command root, string workingDirectory)
+    private static void AddToolAssets(Command root, string workingDirectory)
     {
         root.Subcommands.Add(ToolAssetCommands.CreatePack(workingDirectory));
         root.Subcommands.Add(ToolAssetCommands.CreateVerify(workingDirectory));
     }
 
     /// <summary>Creates <c>pack-candidate-archive</c>.</summary>
-    public static Command CreatePack(string workingDirectory)
+    private static Command CreatePack(string workingDirectory)
     {
         var candidateOption = RepositoryCommandLine.PathOption(
             "--candidate", "Directory that holds candidate.json and the packages it lists. Relative to the current directory.", "directory");
