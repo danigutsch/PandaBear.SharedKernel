@@ -29,6 +29,7 @@ dotnet forge stack submit feat/parser feat/printer --force
 dotnet forge stack restack 44 --force
 dotnet forge stack land 44 --force
 dotnet forge account create someone-agents --type agent --email someone-agents@example.com --forge https://forge.example.com --admin site-admin
+dotnet forge account token create someone-agents --title agent-desk --scope read:user --scope write:repository --output agent-desk.token --forge https://forge.example.com --admin site-admin
 ```
 
 `train` and `stack` run in a clone of the repository and name nothing else: the clone tells which forge and which
@@ -36,7 +37,8 @@ repository, and git holds the token.
 
 ## Common options
 
-These options and the token below are for `train` and `stack`. [`account create`](#account-create) has its own.
+These options and the token below are for `train` and `stack`. [`account create`](#account-create) and
+[`account token create`](#account-token-create) have their own.
 
 | Option | Meaning |
 | --- | --- |
@@ -231,6 +233,29 @@ and the command refuses a terminal, which would show it. Pipe it from the progra
   fails the command, which names what the account is and does not change it. Do not change the full name of an agent.
 - An administrator with two-factor authentication cannot be used, because the command sends no one-time code.
 - The command creates no token, adds no key and gives no access to a repository.
+
+## account token create
+
+`forge account token create <name> --title <title> --scope <scope>... --output <path> --forge <url> --admin <name> [--force]`
+
+Creates an access token for an agent that [`account create`](#account-create) made, and writes it to a new file. The
+password of the administrator comes from standard input in the same way.
+
+```text
+<print the password> | dotnet forge account token create someone-agents --title agent-desk --scope read:user --scope write:issue --scope write:repository --output agent-desk.token --forge https://forge.example.com --admin site-admin --force
+```
+
+- The token is never printed. The output names its title, scopes and id, and the file.
+- The file must not exist, and its directory must. On Linux and macOS only your account can read the file. On Windows it
+  gets the permissions of its directory, so choose a directory that is closed to other accounts.
+- When the file cannot be written, the command deletes the token again.
+- `--scope` is `read:` or `write:` with `activitypub`, `issue`, `misc`, `notification`, `organization`, `package`,
+  `repository` or `user`, and `write:` includes `read:`. At least one is required, because Forgejo can give a token
+  without a scope every right. `all` and the scopes for administration are refused.
+- The token reaches what the account reaches: give the account access to the repositories.
+- Only an agent gets a token. For a person or an administrator with the name, the command fails and changes nothing.
+- Forgejo refuses a title that the account already uses with HTTP 400. To replace a token, create one with a new title,
+  use it, and delete the old one in the settings of the account or through the API.
 
 ## Configuration
 
