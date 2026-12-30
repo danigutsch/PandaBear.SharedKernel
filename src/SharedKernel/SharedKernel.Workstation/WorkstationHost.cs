@@ -58,7 +58,17 @@ public sealed class WorkstationHost
 
     /// <summary>Gets what returns the absolute path of the Tailscale command, or <see langword="null"/>.</summary>
     internal Func<string?> FindTailscale { get; init; } = static () =>
-        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe") is var path && File.Exists(path) ? path : null;
+    {
+        var path = OperatingSystem.IsWindows()
+            ? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Tailscale", "tailscale.exe")
+            : "/usr/bin/tailscale";
+        return File.Exists(path) ? path : null;
+    };
+
+    /// <summary>Gets what opens an address in the browser of the account, or <see langword="null"/> where a person opens it.</summary>
+    internal Action<Uri>? OpenAddress { get; init; } = OperatingSystem.IsWindows()
+        ? static address => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose()
+        : null;
 
     /// <summary>Gets what opens the fonts of the account.</summary>
     internal Func<IFontStore> OpenFonts { get; init; } = static () => OperatingSystem.IsWindows()

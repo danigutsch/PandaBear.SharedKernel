@@ -12,6 +12,7 @@ with its own steps in a `ConvergenceRun`. Targets .NET 11.
 | `LoopbackOrderStep` | a prefix policy that makes Windows prefer 127.0.0.1 to ::1 for `localhost` |
 | `WorkstationSteps.DynamicPorts` | the TCP ports that Windows gives to outgoing connections |
 | `WorkstationSteps.Fonts` | the fonts below the home directory that Windows offers to the programs of the account |
+| `WorkstationSteps.TailscaleSignIn` | the sign-in of a Windows or Linux host to its tailnet, which a person completes in a browser |
 | `WorkstationSteps.Tailscale` | the mode of Tailscale on Windows that keeps it connected while nobody is signed in |
 | `UfwStep` | ufw rules, and that ufw is enabled |
 | `LanRouteStep` | a routing rule that keeps the local network on the link while an overlay network has a route for the same prefix |
