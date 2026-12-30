@@ -28,7 +28,7 @@ internal static class TaskCommand
             async output =>
             {
                 var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
-                var declaration = configuration.WindowsTask ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no windowsTask section.");
+                var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
                 TaskRequest request = new(
                     declaration, Resolve(workingDirectory, parseResult.GetValue(worker)), Resolve(workingDirectory, parseResult.GetValue(restic)), isApply);
                 return await BackupsCommandLine.Report(output, await host.RunTask(request, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);

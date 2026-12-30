@@ -206,6 +206,7 @@ the section that it needs is missing.
 | `fleet.vault.program` | The absolute path of the vault program. A bare name is an error, because the `PATH` of the caller would choose the program. It is called with `unlocked`, and with `get --field FIELD -- ITEM`. |
 | `fleet.vault.*Field` | The fields with the password of the account and of the repository, `password` without a value. |
 | `windowsTask.workerSha256` | Optional: the digest of a [worker](../SharedKernel.Backups.Worker/README.md) of your own build, which `--worker` names. Without it `task` installs the worker of the tool package, whose digest covers it. |
+| `windowsTask.root`, `windowsTask.credentialFile` | The directory to back up and the [credential file](#credentials-from-a-vault), as absolute paths on a drive, or as `~` or below `~/` or `~\`, see [Home directory](#home-directory). |
 | `windowsTask.vault.distribution` | The name of the WSL distribution with the vault: up to 128 letters, digits, spaces, and `-_.` characters. |
 | `windowsTask.vault.program` | The Linux path of the vault program, absolute or below `~/`, the home directory of the default user of the distribution, without quotes, backslashes, `:`, and `=`. It is called like `fleet.vault.program`. |
 | `windowsTask.vault.*Item` | The names of the vault items with the password of the account and of the repository, never the passwords. |
@@ -295,7 +296,7 @@ of at most 1 MiB, not through a link. This example agrees with the configuration
 | --- | --- |
 | `entries[].name` | The name, which is unique for the platform. |
 | `entries[].platform` | `linux` or `wsl` for the backups of `sources`, `windows` for that of `windowsTask`, or `macos` or `android`, for which no backup can be declared. |
-| `entries[].path` | A file or directory, as an absolute path or, except on Windows, below `~/`. On Android it is any line of text, because the settings of an app often have no path. |
+| `entries[].path` | A file or directory, as an absolute path or below `~/`, on Windows also `~\`. On Android it is any line of text, because the settings of an app often have no path. |
 | `entries[].source` | `backup`, `declared` in a file of the repository, or `excluded` from the backup. `backup` is an error on `macos` and `android`. |
 | `entries[].recovery` | How the entry is recovered when it is not in the backup. |
 | `entries[].declaration` | The file that declares the entry, relative to the repository root. Only for `declared`. |
@@ -392,11 +393,19 @@ that runs it. `~` and `$HOME` stand for `sources[].home`:
   missing property.
 - In a `linux` or `wsl` entry of the catalog, `~` stands for the home directory of the sources. The check is refused unless every source declares the same one,
   because an entry does not say which source it is for. An absolute path is always accepted.
+- In `windowsTask.root`, `windowsTask.credentialFile`, and a `windows` entry, `~` stands for a profile folder that the check does not know. It compares these paths
+  only with each other, so it is refused when only one of `root` and `credentialFile` starts with `~`, when an entry does but `root` does not, and when an exclude starts
+  with a drive although `root` starts with `~`. An entry with an absolute path is then below no root. The same goes for a file of `fleet.proofs`, whose `root` is always
+  absolute. An exclude that has the name of the profile folder in it is not found.
 - In a `macos` entry `~` is the home directory of the Mac. It is not resolved.
 
 `status` and `restore-proof` run on the machine of the backup and use the home directory of the account that runs them, also for the restic program and the
 credential file. They do not read `sources[].home`. Run them as the account whose home directory is declared, or write `root` as an absolute path: otherwise
 they look for another directory than the one that the catalog describes.
+
+`task` and `credentials` replace the `~` of `windowsTask.root` and `windowsTask.credentialFile` with the profile folder of the account that runs them, so run `task apply`
+elevated as the account of the backup, not as another administrator. The profile folder must be on a drive. The installed job has only absolute paths and does not
+depend on the environment of the worker. A path such as `~name/file` is refused, and so are `.`, `..`, and empty segments.
 
 ### Exclude patterns
 

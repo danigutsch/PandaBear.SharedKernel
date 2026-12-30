@@ -63,11 +63,12 @@ file of this machine with the same repository, else the first one of its account
 An expected failure of one source or machine becomes a `Refused` finding, so it does not hide the others. No finding and no exception message
 holds a password, the content of a file, or the output of restic or the vault, except for the paths of a snapshot in the details.
 
-`WindowsBackupCredentials.Run` needs a runner with a time limit, because a WSL distribution can fail to start:
+`BackupsConfiguration.ResolveWindowsTask` returns the Windows task with the profile folder in place of a leading `~`. `WindowsBackupTask.Run` and
+`WindowsBackupCredentials.Run` refuse a declaration that still has one. The latter needs a runner with a time limit, because a WSL distribution can fail to start:
 
 ```csharp
 var findings = await WindowsBackupCredentials.Run(
-    configuration.WindowsTask!, apply: false, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), cancellationToken);
+    configuration.ResolveWindowsTask(home), apply: false, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), cancellationToken);
 ```
 
 The library uses source-generated JSON and no reflection, so it supports trimming and NativeAOT.

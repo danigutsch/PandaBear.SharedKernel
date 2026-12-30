@@ -103,6 +103,7 @@ SharedKernel.Backups.Restic.BackupsConfiguration.Fleet.get -> SharedKernel.Backu
 SharedKernel.Backups.Restic.BackupsConfiguration.MaxAgeDays.get -> int
 SharedKernel.Backups.Restic.BackupsConfiguration.Report.get -> SharedKernel.Backups.Restic.BackupReportDeclaration?
 SharedKernel.Backups.Restic.BackupsConfiguration.Restic.get -> SharedKernel.Backups.Restic.ResticDeclaration?
+SharedKernel.Backups.Restic.BackupsConfiguration.ResolveWindowsTask(string! home) -> SharedKernel.Backups.Restic.WindowsTaskDeclaration!
 SharedKernel.Backups.Restic.BackupsConfiguration.Sources.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupSourceDeclaration!>!
 SharedKernel.Backups.Restic.BackupsConfiguration.WindowsTask.get -> SharedKernel.Backups.Restic.WindowsTaskDeclaration?
 SharedKernel.Backups.Restic.FleetDeclaration
