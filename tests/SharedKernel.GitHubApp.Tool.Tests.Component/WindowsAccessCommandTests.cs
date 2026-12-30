@@ -81,4 +81,21 @@ public sealed class WindowsAccessCommandTests
         tool.GitHub.Handler.Requests.ShouldBeEmpty();
         result.Error.ShouldContain("lets another account in", StringComparison.Ordinal);
     }
+
+    [WindowsFact]
+    public async Task A_credential_directory_whose_access_control_list_cannot_be_read_is_refused()
+    {
+        // Arrange
+        using var tool = new ToolHarness();
+        tool.Install();
+        SharedAccess.HideList(new DirectoryInfo(tool.Credentials));
+
+        // Act
+        var result = await tool.Run("token", "--directory", tool.Credentials, "--permissions", "contents=read", "--repository", "r");
+
+        // Assert
+        result.ExitCode.ShouldBe(78, result.Error);
+        result.Error.ShouldBe($"The directory '{tool.Credentials}' is refused: its access control list cannot be read.\n");
+        tool.GitHub.Handler.Requests.ShouldBeEmpty();
+    }
 }
