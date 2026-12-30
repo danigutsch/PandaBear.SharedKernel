@@ -42,7 +42,10 @@ public sealed class HyperVFirewallStepTests
     [InlineData("198.51.100.0/255.255.0.0")]
     [InlineData("198.51.100.0/255.0.255.0")]
     [InlineData("198.51.100.0/0.0.0.255")]
-    public async Task A_range_with_another_mask_blocks_the_step(string returned)
+    [InlineData("198.51.100.0/99")]
+    [InlineData("198.51.100.0/ffff:ff00::")]
+    [InlineData("LocalSubnet")]
+    public async Task Another_range_blocks_the_step(string returned)
     {
         // Arrange
         var host = new HyperVScenario().With(HyperVScenario.Stored with { RemoteAddresses = [returned, "2001:db8:1::/48"] });
