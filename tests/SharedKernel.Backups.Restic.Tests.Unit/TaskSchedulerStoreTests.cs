@@ -35,6 +35,20 @@ public sealed class TaskSchedulerStoreTests
         request.RootElement.GetProperty("Security").GetString().ShouldBe($"O:BAG:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;{WindowsTaskScenario.Sid})");
     }
 
+    [WindowsFact]
+    public async Task An_update_closes_the_access_of_an_existing_task()
+    {
+        // Arrange
+        var runner = new ExistingTaskRunner();
+        var store = TaskStores.Create(runner);
+
+        // Act
+        await store.Register("<Task />", update: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        runner.AccessRules.ShouldBe($"16 O:BAG:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;{WindowsTaskScenario.Sid})");
+    }
+
     [Fact]
     public async Task A_task_with_the_expected_access_is_protected()
     {

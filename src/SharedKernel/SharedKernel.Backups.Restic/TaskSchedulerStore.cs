@@ -45,7 +45,9 @@ internal sealed class TaskSchedulerStore(string name, string sid, string account
             $access = @{ Owner = [string]$d.Owner; Protected = ([int]$d.ControlFlags -band 0x1000) -ne 0; Rules = $rules }
             [Console]::Write((ConvertTo-Json -InputObject @{ Xml = [string]$task.Xml; Access = $access } -Depth 5 -Compress))
         } elseif ($r.Operation -eq 'Register') {
-            $folder.RegisterTask($r.Name, $r.Xml, $r.Flags, $r.Account, $null, 2, $r.Security) | Out-Null
+            $task = $folder.RegisterTask($r.Name, $r.Xml, $r.Flags, $r.Account, $null, 2, $r.Security)
+            # An update keeps the access rules that the task had. 0x10 adds no entry for the account.
+            $task.SetSecurityDescriptor($r.Security, 0x10)
         } else { throw 'Unknown operation.' }
         """;
 
