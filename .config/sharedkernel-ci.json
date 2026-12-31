@@ -166,6 +166,21 @@
       ]
     },
     {
+      "name": "macos",
+      "runner": "macos-latest",
+      "projects": [
+        "tests/SharedKernel.IO.Tests.Unit/SharedKernel.IO.Tests.Unit.csproj",
+        "tests/SharedKernel.Packages.Tests.Unit/SharedKernel.Packages.Tests.Unit.csproj",
+        "tests/SharedKernel.Packages.Tool.Tests.Component/SharedKernel.Packages.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.Processes.OpenSsh.Tests.Component/SharedKernel.Processes.OpenSsh.Tests.Component.csproj",
+        "tests/SharedKernel.Processes.Tests.Component/SharedKernel.Processes.Tests.Component.csproj",
+        "tests/SharedKernel.Secrets.Tests.Unit/SharedKernel.Secrets.Tests.Unit.csproj",
+        "tests/SharedKernel.Secrets.Tool.Tests.Component/SharedKernel.Secrets.Tool.Tests.Component.csproj",
+        "tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj",
+        "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj"
+      ]
+    },
+    {
       "name": "browser",
       "projects": [
         "tests/SharedKernel.Blazor.Consent.Tests.System/SharedKernel.Blazor.Consent.Tests.System.csproj",

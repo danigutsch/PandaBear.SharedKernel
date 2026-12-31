@@ -37,7 +37,7 @@ jobs:
       matrix: ${{ needs.selection.outputs.matrix }}
       base-sha: ${{ needs.selection.outputs.base_sha }}
       tool-artifact-id: ${{ needs.selection.outputs.ci_tool_artifact_id }}
-      slice-runners: '["windows-latest"]'
+      slice-runners: '["windows-latest", "macos-latest"]'
       # The hosted Ubuntu runner provides these to the unprivileged runner user; see docs/TEST_GUIDELINES.md.
       host-capabilities: unix-tools,symbolic-links,access-denial,shared-memory,powershell,podman
       require-browser-tests: true

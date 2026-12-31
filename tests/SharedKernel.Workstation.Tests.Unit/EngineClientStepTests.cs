@@ -286,7 +286,7 @@ public sealed class EngineClientStepTests
         var observation = await StepRun.Plan(account.Step());
 
         // Assert
-        observation.Reason.ShouldContain("a symbolic link is not followed", StringComparison.Ordinal);
+        observation.Reason.ShouldContain(SymbolicLinks.Refusal, StringComparison.Ordinal);
         account.Runner.Runs.ShouldBeEmpty();
     }
 

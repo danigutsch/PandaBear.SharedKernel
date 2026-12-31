@@ -168,7 +168,7 @@ public sealed class SshListenerSourceTests
         scenario.Active.ShouldBe(["ssh.socket"]);
     }
 
-    [UnprivilegedUnixFact]
+    [Fact(SkipUnless = nameof(UnprivilegedLinux.IsHost), SkipType = typeof(UnprivilegedLinux), Skip = UnprivilegedLinux.Reason)]
     public async Task Settings_that_the_account_cannot_read_keep_a_working_listener()
     {
         // Arrange

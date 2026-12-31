@@ -34,7 +34,9 @@ internal sealed record PrivateReceipt(
         Dictionary<string, string> files = new(StringComparer.Ordinal);
         foreach (var target in declaration.Targets)
         {
-            if (Identity(new HomeDescent(home, RepositoryPath.Parse(target), AllowsGroupWrite: false)) is not { } identity)
+            // WHY: A link in place of a file is a changed file, which the next delivery reports or replaces, and not a failure of this check.
+            HomeDescent descent = new(home, RepositoryPath.Parse(target), AllowsGroupWrite: false) { IsLink = true };
+            if (Identity(descent) is not { } identity)
             {
                 return null;
             }

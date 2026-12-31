@@ -39,7 +39,7 @@ public sealed class LinuxDirectoryTests : IDisposable
         isOwned.ShouldBeFalse();
     }
 
-    [AccessDenialFact]
+    [LinuxFact]
     public void A_directory_that_the_owner_cannot_read_is_still_its_own()
     {
         // Arrange
