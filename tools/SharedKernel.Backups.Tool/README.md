@@ -524,9 +524,9 @@ and `--worker` with `workerSha256`, are needed only while the declared version i
 
 At each run the worker checks its own path, the settings, and restic in the same way before it starts anything, and keeps restic open while it runs.
 `root` must be on a fixed local drive too. The [exit code of the worker](../SharedKernel.Backups.Worker/README.md) is the last run result of the task.
-restic gets the directories of Windows from Windows and not from variables of the account, a `temp` directory in `directory` for its temporary files, which
-only administrators and the system can read,
-and `--no-cache`, because a cache in the profile could be changed without administrator rights. It therefore reads more from the server at each run. It creates the repository only when the server says
+restic gets the directories of Windows from Windows and not from variables of the account, a `temp` directory in `directory` for its temporary files, and a
+`cache` directory beside it for its cache. Only administrators and the system have access to both, because a cache in the profile could be changed without administrator rights.
+The cache holds the directories of the snapshots, so a run asks the server only for what the cache lacks. The first run fills it and takes longer. You can delete the content of `cache` while no backup runs. It creates the repository only when the server says
 that there is none. The credential file is always left out of the backup. A backup that restic ends with diagnostics counts as incomplete, because
 restic reports a failed snapshot of the volume only that way.
 

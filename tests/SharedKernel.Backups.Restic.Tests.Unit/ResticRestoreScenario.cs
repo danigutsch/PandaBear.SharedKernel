@@ -53,6 +53,26 @@ internal sealed class ResticRestoreScenario : IDisposable
     /// <summary>Marks a directory as a cache.</summary>
     public void MarkCache(string directory) => Write(directory + "/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n");
 
+    /// <summary>Hides the directories and files that the repository holds, so that a backup which asks for one of them is incomplete.</summary>
+    public void HideRepositoryData()
+    {
+        var data = Path.Join(_directory.Path, "repository", "data");
+        Directory.Move(data, data + "-hidden");
+    }
+
+    /// <summary>Overwrites the directories of the earlier snapshots in the cache.</summary>
+    public void DamageCache()
+    {
+        var cached = Directory.GetFiles(Path.Join(_declaration.Directory, "cache"), "*", SearchOption.AllDirectories)
+            .Where(static path => Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) == "data").ToArray();
+        cached.ShouldNotBeEmpty();
+        foreach (var path in cached)
+        {
+            File.SetAttributes(path, FileAttributes.Normal);
+            File.WriteAllBytes(path, new byte[new FileInfo(path).Length]);
+        }
+    }
+
     /// <summary>Returns the files that the check of the catalog expects in the backup, when no directory is a cache.</summary>
     public string[] Expected()
     {
