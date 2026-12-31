@@ -64,6 +64,7 @@ internal sealed class WindowsJob(
 
         using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), cancellationToken).ConfigureAwait(false);
         files.PreparePrivateDirectory(TemporaryDirectory(job));
+        files.PreparePrivateDirectory(CacheDirectory(job));
         var credentials = await ReadCredentials(files.OpenPrivate(job.CredentialFile), job.CredentialFile, job.Repository, job.Account, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -92,6 +93,9 @@ internal sealed class WindowsJob(
 
     /// <summary>Returns the directory for the temporary files of restic, which is as protected as restic itself.</summary>
     private static string TemporaryDirectory(WindowsJobDocument job) => WindowsPath.Join(WindowsPath.Directory(job.Restic), "temp");
+
+    /// <summary>Returns the directory for the cache of restic. Without a cache, restic asks the server for each directory of the previous snapshot.</summary>
+    private static string CacheDirectory(WindowsJobDocument job) => WindowsPath.Join(WindowsPath.Directory(job.Restic), "cache");
 
     /// <summary>Returns a path as a pattern that matches only itself.</summary>
     public static string Literal(string path) => path.Replace('\\', '/').Replace("[", "[[]", StringComparison.Ordinal);
@@ -158,8 +162,8 @@ internal sealed class WindowsJob(
 
     private ProcessStartInfo StartInfo(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments)
     {
-        // WHY: The account can change its own variables without administrator rights, so no value and no cache directory comes from them.
-        ProcessStartInfo startInfo = new(job.Restic, ["--no-cache", .. arguments])
+        // WHY: The account can change its own variables without administrator rights, so no value comes from them, and the cache is not in the profile.
+        ProcessStartInfo startInfo = new(job.Restic, ["--cache-dir", CacheDirectory(job), .. arguments])
         {
             UseShellExecute = false,
             RedirectStandardInput = true,

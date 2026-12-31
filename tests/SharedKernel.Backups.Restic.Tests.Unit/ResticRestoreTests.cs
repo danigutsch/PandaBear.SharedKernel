@@ -39,4 +39,41 @@ public sealed class ResticRestoreTests
         run.ShouldSucceed();
         restored.ShouldBe(["Documents/letter.txt", "cache/CACHEDIR.TAG"]);
     }
+
+    [Fact(SkipType = typeof(ResticProgram), SkipUnless = nameof(ResticProgram.IsAvailable), Skip = ResticProgram.UnavailableReason)]
+    public async Task A_second_backup_reads_unchanged_directories_from_the_cache()
+    {
+        // Arrange
+        using ResticRestoreScenario backup = new();
+        backup.Write("Documents/letter.txt", "Documents/deep/note.txt");
+        var first = await backup.BackUp();
+        first.ShouldSucceed();
+        backup.HideRepositoryData();
+
+        // Act
+        var second = await backup.BackUp();
+
+        // Assert
+        second.ShouldSucceed();
+    }
+
+    [Fact(SkipType = typeof(ResticProgram), SkipUnless = nameof(ResticProgram.IsAvailable), Skip = ResticProgram.UnavailableReason)]
+    public async Task A_damaged_cache_does_not_change_the_backup()
+    {
+        // Arrange
+        using ResticRestoreScenario backup = new();
+        backup.Write("Documents/letter.txt");
+        var first = await backup.BackUp();
+        first.ShouldSucceed();
+        backup.DamageCache();
+        backup.Write("Documents/new.txt");
+
+        // Act
+        var second = await backup.BackUp();
+        var restored = await backup.Restore();
+
+        // Assert
+        second.ShouldSucceed();
+        restored.ShouldBe(["Documents/letter.txt", "Documents/new.txt"]);
+    }
 }

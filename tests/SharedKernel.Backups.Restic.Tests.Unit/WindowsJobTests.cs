@@ -36,9 +36,9 @@ public sealed class WindowsJobTests
         // Assert
         run.ShouldSucceed();
         job.Runner.Runs.Select(static call => call.FileName).Distinct().ShouldBe([job.Restic.Path]);
-        job.Runner.Runs[0].Arguments.ShouldBe(["--no-cache", "--no-lock", "cat", "config"]);
+        job.Runner.Runs[0].Arguments.ShouldBe(["--cache-dir", @"C:\Tools\Backup\cache", "--no-lock", "cat", "config"]);
         job.Runner.Runs[1].Arguments.ShouldBe([
-            "--no-cache", "backup", "--json", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
+            "--cache-dir", @"C:\Tools\Backup\cache", "backup", "--json", "--quiet", "--use-fs-snapshot", "--exclude-caches", "--iexclude", "*.vhdx", "--iexclude", ".ssh", "--iexclude", "C:/Users/example/restic.env", "--", @"C:\Users\example"]);
     }
 
     [Fact]
@@ -93,13 +93,14 @@ public sealed class WindowsJobTests
         var environment = job.Runner.Runs[1].StartInfo.Environment;
         string?[] values = [environment["TEMP"], environment["TMP"], environment["PATH"], environment["SystemRoot"], environment["SystemDrive"], environment["ProgramData"]];
         values.ShouldBe([@"C:\Tools\Backup\temp", @"C:\Tools\Backup\temp", @"C:\Windows\System32", @"C:\Windows", "C:", @"C:\ProgramData"]);
-        job.Files.Prepared.ShouldBe([@"C:\Tools\Backup\temp"]);
+        job.Files.Prepared.ShouldBe([@"C:\Tools\Backup\temp", @"C:\Tools\Backup\cache"]);
     }
 
     [Theory]
     [InlineData(WindowsJobScenario.WorkerPath)]
     [InlineData(@"C:\Tools\Backup\temp")]
-    public async Task A_worker_or_temporary_directory_that_another_account_can_replace_starts_nothing(string path)
+    [InlineData(@"C:\Tools\Backup\cache")]
+    public async Task A_worker_or_directory_of_restic_that_another_account_can_replace_starts_nothing(string path)
     {
         // Arrange
         WindowsJobScenario job = new(0, 0);
@@ -124,7 +125,7 @@ public sealed class WindowsJobTests
 
         // Assert
         run.ShouldSucceed();
-        job.Runner.Runs[1].Arguments.ShouldBe(["--no-cache", "init"]);
+        job.Runner.Runs[1].Arguments.ShouldBe(["--cache-dir", @"C:\Tools\Backup\cache", "init"]);
     }
 
     [Fact]
