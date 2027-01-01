@@ -613,7 +613,7 @@ public static class SelectionCommandTests
     [Theory]
     [InlineData("src/SharedKernel/SharedKernel.Results/Result.cs", "src/SharedKernel/SharedKernel.Results/SharedKernel.Results.csproj")]
     [InlineData("src/SharedKernel/SharedKernel.Tabular/CsvDocument.cs", "src/SharedKernel/SharedKernel.Tabular/SharedKernel.Tabular.csproj")]
-    public static async Task A_library_change_in_this_repository_selects_only_the_test_projects_that_depend_on_the_library(string path, string library)
+    public static async Task A_library_change_in_this_repository_selects_the_dependent_and_the_always_selected_test_projects(string path, string library)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -634,11 +634,11 @@ public static class SelectionCommandTests
         // WHY: A slice with a runner repeats test projects of another slice.
         var selected = plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         selected.ShouldNotBeEmpty();
-        selected.ShouldBe([.. graph.Tests.Where(test => graph.Closure(test).Contains(library)).Order(StringComparer.Ordinal)]);
+        selected.ShouldBe([.. graph.Tests.Where(test => graph.Closure(test).Contains(library)).Union(configuration.Selection.AlwaysSelected).Order(StringComparer.Ordinal)]);
     }
 
     [Fact]
-    public static async Task A_leaf_library_change_in_this_repository_runs_only_its_own_tests()
+    public static async Task A_leaf_library_change_in_this_repository_selects_only_its_own_tests_besides_the_always_selected_ones()
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
@@ -653,6 +653,6 @@ public static class SelectionCommandTests
 
         // Assert
         result.ShouldSucceed();
-        plan.Slices.SelectMany(static slice => slice.Tests).Select(static test => test.Project).ShouldBe(["tests/SharedKernel.Tabular.Tests.Unit/SharedKernel.Tabular.Tests.Unit.csproj"]);
+        plan.Slices.SelectMany(static slice => slice.Tests).Where(static test => test.SelectedBy is not ["alwaysSelected"]).Select(static test => test.Project).ShouldBe(["tests/SharedKernel.Tabular.Tests.Unit/SharedKernel.Tabular.Tests.Unit.csproj"]);
     }
 }

@@ -60,7 +60,7 @@ on:
         type: string
         default: ''
       require-browser-tests:
-        description: Fail a browser test that cannot start its browser instead of skipping it.
+        description: Fail a browser test that cannot start its browser instead of skipping it. A slice that names a runner of its own skips it.
         type: boolean
         default: false
       playwright-dependencies:
@@ -158,8 +158,8 @@ jobs:
         env:
           SLICE: ${{ matrix.slice }}
           SHARD: ${{ matrix.shard }}
-          REQUIRE_BROWSER_TESTS: ${{ inputs.require-browser-tests }}
-          # A slice on a runner of its own is another kind of host, so the capabilities of the input say nothing about it.
+          # A slice on a runner of its own is another kind of host, so these two inputs say nothing about it.
+          REQUIRE_BROWSER_TESTS: ${{ !matrix.runner && inputs.require-browser-tests }}
           REQUIRE_HOST_CAPABILITIES: ${{ !matrix.runner && inputs.host-capabilities || '' }}
           PLAYWRIGHT_DEPENDENCIES: ${{ inputs.playwright-dependencies }}
         shell: bash

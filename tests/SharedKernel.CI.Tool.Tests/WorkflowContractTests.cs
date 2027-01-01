@@ -18,7 +18,6 @@ public sealed class WorkflowContractTests
 
         // Act
         var quality = WorkflowJobs.Read(caller, "repository-quality");
-        var contracts = WorkflowJobs.Read(caller, "contract-tests");
 
         // Assert
         foreach (var job in new[] { "build", "format" })
@@ -27,7 +26,6 @@ public sealed class WorkflowContractTests
         }
 
         WorkflowJobs.Read(reusable, "tests").ShouldContain("    if: inputs.build-required == 'true' && inputs.matrix != '[]'\n", StringComparison.Ordinal);
-        contracts.ShouldContain("    needs: selection\n    if: needs.selection.outputs.build_required == 'true'\n", StringComparison.Ordinal);
         quality.ShouldNotContain("needs:", StringComparison.Ordinal, "The documentation checks wait for no other job.");
         quality.ShouldNotContain("dotnet restore", StringComparison.Ordinal);
         quality.ShouldNotContain("dotnet test", StringComparison.Ordinal);
@@ -310,11 +308,9 @@ public sealed class WorkflowContractTests
         // Assert
         needs.ShouldContain("source-build");
         needs.ShouldContain("validate");
-        needs.ShouldContain("contract-tests");
         summary.ShouldContain("          SOURCE_BUILD_RESULT: ${{ needs.source-build.result }}\n", StringComparison.Ordinal);
         summary.ShouldContain(
             "            test \"$VALIDATE_RESULT\" = success || exit 1\n"
-                + "            test \"$CONTRACT_RESULT\" = success || exit 1\n"
                 + "            test \"$SOURCE_BUILD_RESULT\" = success || exit 1\n",
             StringComparison.Ordinal);
     }
