@@ -2,13 +2,18 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace SharedKernel.Documentation.Tool;
+namespace SharedKernel.Documentation;
 
 /// <summary>
 /// Runs the queries of provisioned Grafana dashboards through the Grafana datasource proxy and judges the result with
 /// <see cref="GrafanaVerification"/>.
 /// </summary>
-internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long nowUnixSeconds, TextWriter output, TextWriter error)
+/// <param name="http">The client, such as the one of <see cref="CreateClient"/>. The caller disposes it.</param>
+/// <param name="grafana">The address of Grafana.</param>
+/// <param name="nowUnixSeconds">The time that the queries end at, in seconds since the Unix epoch.</param>
+/// <param name="output">Receives a line for each verified query.</param>
+/// <param name="error">Receives a line for each dashboard or request that failed.</param>
+public sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long nowUnixSeconds, TextWriter output, TextWriter error)
 {
     private const string DataMode = "data";
     private const string IdleMode = "idle-ok";
@@ -16,8 +21,14 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
     private readonly string _grafana = grafana.ToString().TrimEnd('/');
 
     /// <summary>Creates the HTTP client, sending Basic credentials only over https or to a loopback address.</summary>
+    /// <param name="grafana">The address of Grafana.</param>
+    /// <param name="user">The user name, or <see langword="null"/> or empty for an anonymous client.</param>
+    /// <param name="password">The password.</param>
+    /// <returns>The client, which the caller disposes.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="grafana"/> is <see langword="null"/>.</exception>
     public static HttpClient CreateClient(Uri grafana, string? user, string? password)
     {
+        ArgumentNullException.ThrowIfNull(grafana);
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         if (!string.IsNullOrEmpty(user) && (grafana.Scheme == Uri.UriSchemeHttps || grafana.IsLoopback))
         {
@@ -33,9 +44,13 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
     /// <param name="checkedIn">Dashboard files whose targets the live dashboards must equal, keyed by UID. Dashboards not listed are verified from their live definition.</param>
     /// <param name="ct">The cancellation token.</param>
     /// <returns>The titles of the failed verifications.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="checkedIn"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">A dashboard queries a datasource of an unknown type.</exception>
+    /// <exception cref="HttpRequestException">Grafana was not reached.</exception>
     public async Task<IReadOnlyList<string>> Verify(
         string? dashboardUid, IReadOnlyDictionary<string, JsonDocument> checkedIn, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(checkedIn);
         var uids = dashboardUid is not null
             ? [dashboardUid]
             : await ListProvisionedUids(checkedIn, ct).ConfigureAwait(false);
@@ -93,7 +108,9 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
     }
 
     /// <summary>Reads the query targets of a dashboard, skipping row and text panels.</summary>
-    public static List<GrafanaQueryTarget> ReadTargets(JsonElement dashboard)
+    /// <param name="dashboard">The dashboard definition.</param>
+    /// <returns>The targets in the order of the panels.</returns>
+    private static List<GrafanaQueryTarget> ReadTargets(JsonElement dashboard)
     {
         var targets = new List<GrafanaQueryTarget>();
         foreach (var panel in dashboard.GetProperty("panels").EnumerateArray())

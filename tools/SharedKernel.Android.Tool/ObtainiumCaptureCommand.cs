@@ -10,7 +10,7 @@ namespace SharedKernel.Android.Tool;
 internal static class ObtainiumCaptureCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, PhoneHost host) => PhoneCommandLine.Pair(
+    public static Command Create(string workingDirectory, PhoneCommandLine host) => CommandExecution.Pair(
         "capture",
         "Keep the apps that Obtainium tracks on the phone in an encrypted document.",
         "Report whether the document is current. Reads an attached phone and never connects to one.",
@@ -29,7 +29,7 @@ internal static class ObtainiumCaptureCommand
                 command.Options.Add(option);
             }
 
-            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
+            CommandExecution.SetAction(command, async (parseResult, output, ct) =>
             {
                 var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var settings = configuration.Obtainium;
@@ -79,11 +79,11 @@ internal static class ObtainiumCaptureCommand
     {
         if (status == PhoneSelectionStatus.ConnectionPending)
         {
-            await PhoneCommandLine.WriteLines(output, "No phone is attached. The apply command would connect to a configured endpoint.").ConfigureAwait(false);
+            await CommandExecution.WriteLines(output, "No phone is attached. The apply command would connect to a configured endpoint.").ConfigureAwait(false);
             return ToolExitCodes.Failed;
         }
 
-        await PhoneCommandLine.WriteLines(output, "No selected and authorized phone is attached. Nothing was captured.").ConfigureAwait(false);
+        await CommandExecution.WriteLines(output, "No selected and authorized phone is attached. Nothing was captured.").ConfigureAwait(false);
         return isAllowed ? ToolExitCodes.Success : ToolExitCodes.NoResult;
     }
 }

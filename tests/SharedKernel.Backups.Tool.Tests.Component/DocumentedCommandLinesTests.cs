@@ -11,7 +11,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_tool_command()
     {
         // Arrange
-        var root = BackupsCommandLine.Create(Path.GetTempPath(), BackupsHost.Current());
+        var root = new BackupsCommandLine().Create(Path.GetTempPath());
         var commandLines = ToolReadme.CommandLines();
 
         // Act

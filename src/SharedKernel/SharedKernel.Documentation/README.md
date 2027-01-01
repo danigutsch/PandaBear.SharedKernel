@@ -205,8 +205,11 @@ provide required-data panel titles, renderer observations, and the expected and 
 query targets. The panel result identifies missing required panels, rendering failures,
 query errors, and empty panels that should contain data. Provisioning checks compare
 ordered target identities and original query expressions. A `GrafanaQueryObservation`
-checks expected data after query execution. Hosts own browser observation, datasource
-requests, dashboard inputs, smoke traffic, and alert requirements.
+checks expected data after query execution. Hosts own browser observation, dashboard
+inputs, smoke traffic, and alert requirements.
+
+`GrafanaQueryVerifier` runs the queries of file-provisioned dashboards through the datasource proxy of a live Grafana and
+judges each result. `CreateClient` sends Basic credentials only over HTTPS or to a loopback address.
 
 `GrafanaDashboardContract.Check` validates the static contract of one dashboard JSON file: the UID equals the file name,
 the first panel is a text panel with the Purpose, Audience and Decision headings, every data panel has a description, a

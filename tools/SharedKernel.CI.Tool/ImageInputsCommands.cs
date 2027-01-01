@@ -36,7 +36,7 @@ internal static partial class RepositoryCommandLine
             return command;
         }
 
-        public static Command CreateFetch(string workingDirectory, CiToolServices services)
+        public static Command CreateFetch(string workingDirectory, CiServices services)
         {
             var urlOption = new Option<Uri>("--url")
             {
@@ -88,7 +88,7 @@ internal static partial class RepositoryCommandLine
             };
             command.SetAction(async (parseResult, ct) => await Execute(
                 parseResult,
-                async (output, _) => await new ImageInputsArchive(services.CreateDownloadHandler, CiToolServices.UserAgent)
+                async (output, _) => await new ImageInputsArchive(services.CreateDownloadHandler, services.UserAgent)
                 {
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,

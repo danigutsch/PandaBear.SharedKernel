@@ -128,7 +128,7 @@ public sealed class FleetCommandTests
         BackupFinding finding = new("home", BackupVerdict.Passed, "Current.", ["path: /a\npassed   other  forged\u001b[2J\r\n"]);
 
         // Act
-        await BackupsCommandLine.Report(output, [finding]);
+        await CommandExecution.Report(output, [finding]);
 
         // Assert
         output.ToString().ShouldBe("passed   home  Current.\ndetail   home  path: /a\\u000Apassed   other  forged\\u001B[2J\\u000D\\u000A\n");

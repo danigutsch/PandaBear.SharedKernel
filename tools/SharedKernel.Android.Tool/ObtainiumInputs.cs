@@ -11,7 +11,7 @@ namespace SharedKernel.Android.Tool;
 internal sealed class ObtainiumInputs
 {
     private readonly string _workingDirectory;
-    private readonly PhoneHost _host;
+    private readonly PhoneCommandLine _host;
     private readonly RootOption _root;
     private readonly Option<string> _kind = new("--kind") { Description = "import: a file that Obtainium imports. links: links that Obtainium opens, also for apps that the phone does not know yet.", Required = true };
     private readonly FileOption _declaration;
@@ -21,7 +21,7 @@ internal sealed class ObtainiumInputs
     private readonly Option<string> _rulesRoot;
 
     /// <summary>Adds the options to a command.</summary>
-    public ObtainiumInputs(Command command, string workingDirectory, PhoneHost host)
+    public ObtainiumInputs(Command command, string workingDirectory, PhoneCommandLine host)
     {
         _workingDirectory = workingDirectory;
         _host = host;
@@ -60,7 +60,7 @@ internal sealed class ObtainiumInputs
     /// <summary>Says that a plan leaves encrypted inputs alone, and returns the exit code for a result that is not current.</summary>
     public static async Task<int> ReportNotCompared(TextWriter output)
     {
-        await PhoneCommandLine.WriteLines(output, "Not compared: the inputs are encrypted, and a plan decrypts nothing. The apply command compares them.").ConfigureAwait(false);
+        await CommandExecution.WriteLines(output, "Not compared: the inputs are encrypted, and a plan decrypts nothing. The apply command compares them.").ConfigureAwait(false);
         return ToolExitCodes.Failed;
     }
 
@@ -108,7 +108,7 @@ internal sealed class ObtainiumInputs
 
     private async Task<SecretBytes> ReadPlain(string path, CancellationToken ct)
     {
-        var content = await PhoneCommandLine.ReadInput(path, _workingDirectory, _host, ObtainiumImport.MaxBytes, ct).ConfigureAwait(false);
+        var content = await CommandExecution.ReadInput(path, _workingDirectory, _host, ObtainiumImport.MaxBytes, ct).ConfigureAwait(false);
         var kept = SecretBytes.CopyOf(content);
         CryptographicOperations.ZeroMemory(content);
         return kept;

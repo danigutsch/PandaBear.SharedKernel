@@ -92,7 +92,7 @@ internal sealed class CandidateToolScenario : IDisposable
     public async Task<bool> Install(TextWriter output, CancellationToken ct)
     {
         var machine = Machine();
-        var stager = new CandidateStager(machine, () => _server, CiToolServices.UserAgent);
+        var stager = new CandidateStager(machine, () => _server, new("sharedkernel-ci", "0"));
         return await new CandidateToolInstaller(machine, stager).Install(
             new CandidateToolRequest(
                 new CandidateStagingRequest(Scope.Root, Scope.PinPath, null, Scope.Output, Scope.Feed),
@@ -125,7 +125,7 @@ internal sealed class CandidateToolScenario : IDisposable
 
     private async Task<CommandRun> RunFrom(string[] source, string[] extra, CancellationToken ct)
     {
-        var services = new CiToolServices(
+        var services = new CiServices(
             Machine(), () => _server, CandidateDownloadLimits.Default, static () => throw new InvalidOperationException("No command of these tests calls the API."), static _ => null);
         return await RepositoryToolInvocation.Run(
             Scope.Base,

@@ -9,17 +9,16 @@ internal static class StatusCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host)
+    public static Command Create(string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Option<bool> fleet = new("--fleet") { Description = "Check every machine of the inventory instead of the sources of this machine." };
         Command command = new("status", "Check that the latest snapshot of every declared source is not older than its maximum age.") { root, fleet };
         CheckOptions options = new(command, fleet);
-        command.SetAction(async (parseResult, ct) => await CheckCommandRun.Run(
+        CheckCommandRun check = new(root, host, options);
+        command.SetAction(async (parseResult, ct) => await check.Run(
             parseResult,
-            root,
-            host,
-            new CheckRequest(parseResult.GetValue(fleet), Options: options.Read(parseResult)),
+            parseResult.GetValue(fleet),
             ct).ConfigureAwait(false));
         return command;
     }

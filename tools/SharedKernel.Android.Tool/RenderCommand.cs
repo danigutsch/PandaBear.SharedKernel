@@ -13,7 +13,7 @@ internal static class RenderCommand
     private const UnixFileMode Owner = UnixFileMode.UserRead | UnixFileMode.UserWrite;
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, PhoneHost host) => PhoneCommandLine.Pair(
+    public static Command Create(string workingDirectory, PhoneCommandLine host) => CommandExecution.Pair(
         "render",
         "Merge the app declaration with the state of the phone into a file to review. Uses no phone.",
         "Report whether the file is current.",
@@ -23,7 +23,7 @@ internal static class RenderCommand
             ObtainiumInputs inputs = new(command, workingDirectory, host);
             FileOption outputFile = new("--output", workingDirectory) { Aliases = { "-o" }, Description = "The file to write. An existing file is replaced.", HelpName = "file", Required = true };
             command.Options.Add(outputFile);
-            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
+            CommandExecution.SetAction(command, async (parseResult, output, ct) =>
             {
                 var target = parseResult.GetRequiredValue(outputFile)!;
                 inputs.CheckOutput(parseResult, target);
@@ -37,7 +37,7 @@ internal static class RenderCommand
                 {
                     if (undiscovered > 0 && !inputs.IsLinks(parseResult))
                     {
-                        await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{undiscovered} declared apps are unknown to the phone and are not in the import. Use --kind links to add them.")).ConfigureAwait(false);
+                        await CommandExecution.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{undiscovered} declared apps are unknown to the phone and are not in the import. Use --kind links to add them.")).ConfigureAwait(false);
                     }
 
                     return await Write(target, content, isApply, output, ct).ConfigureAwait(false);
@@ -53,18 +53,18 @@ internal static class RenderCommand
     {
         if (await IsCurrent(target, content, ct).ConfigureAwait(false))
         {
-            await PhoneCommandLine.WriteLines(output, "The rendered file is current.").ConfigureAwait(false);
+            await CommandExecution.WriteLines(output, "The rendered file is current.").ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
         if (!isApply)
         {
-            await PhoneCommandLine.WriteLines(output, "The rendered file is missing or differs.").ConfigureAwait(false);
+            await CommandExecution.WriteLines(output, "The rendered file is missing or differs.").ConfigureAwait(false);
             return ToolExitCodes.Failed;
         }
 
         SecureFile.WriteAllBytes(target, content, overwrite: true, ct);
-        await PhoneCommandLine.WriteLines(output, "Wrote the rendered file. Review it before the delivery.").ConfigureAwait(false);
+        await CommandExecution.WriteLines(output, "Wrote the rendered file. Review it before the delivery.").ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 

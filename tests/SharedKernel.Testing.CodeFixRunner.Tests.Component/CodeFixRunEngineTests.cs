@@ -4,7 +4,7 @@ using SharedKernel.CodeFixes.MSBuild;
 
 namespace SharedKernel.Testing.CodeFixRunner.Tests.Component;
 
-/// <summary>Tests that <c>CodeFixRunEngine.Run</c> applies, skips and reports code fixes against temporary project files.</summary>
+/// <summary>Tests that the runner of the tool applies, skips and reports code fixes against temporary project files.</summary>
 public sealed class CodeFixRunEngineTests : IDisposable
 {
     private readonly TemporaryDirectory projectDirectory = new();
@@ -51,12 +51,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
         var sourcePath = Path.Combine(projectDirectory.Path, "SampleTests.cs");
         await File.WriteAllTextAsync(projectPath, CodeFixRunnerTestProject.ProjectFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sourcePath, CodeFixRunnerTestProject.SourceFile, TestContext.Current.CancellationToken);
-
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST006");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST006", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -76,12 +74,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
         var helperPath = Path.Combine(projectDirectory.Path, "SampleTestsHelpers.cs");
         await File.WriteAllTextAsync(projectPath, CodeFixRunnerTestProject.ProjectFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sourcePath, CodeFixRunnerTestProject.HelperSourceFile, TestContext.Current.CancellationToken);
-
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST004");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST004", error, TestContext.Current.CancellationToken);
 
         // Assert
         fixedCount.ShouldBe(1);
@@ -102,12 +98,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
         var sourcePath = Path.Combine(projectDirectory.Path, "SampleTests.cs");
         await File.WriteAllTextAsync(projectPath, CodeFixRunnerTestProject.ProjectFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sourcePath, CodeFixRunnerTestProject.CleanSourceFile, TestContext.Current.CancellationToken);
-
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST006");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST006", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -124,12 +118,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
         var sourcePath = Path.Combine(projectDirectory.Path, "SampleTests.cs");
         await File.WriteAllTextAsync(projectPath, CodeFixRunnerTestProject.ProjectFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sourcePath, CodeFixRunnerTestProject.SupportedAndUnsupportedSourceFile, TestContext.Current.CancellationToken);
-
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST006");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST006", error, TestContext.Current.CancellationToken);
 
         // Assert
         fixedCount.ShouldBe(1);
@@ -147,12 +139,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
         var sourcePath = Path.Combine(projectDirectory.Path, "SampleTests.cs");
         await File.WriteAllTextAsync(projectPath, CodeFixRunnerTestProject.ProjectFile, TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(sourcePath, CodeFixRunnerTestProject.MultipleSupportedSourceFile, TestContext.Current.CancellationToken);
-
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST006");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST006", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -177,14 +167,13 @@ public sealed class CodeFixRunEngineTests : IDisposable
             Path.Combine(projectDirectory.Path, ".editorconfig"),
             CodeFixRunnerTestProject.UserMessageOverloadEditorConfigFile,
             TestContext.Current.CancellationToken);
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST017");
         using var error = new InvariantStringWriter();
         using var secondError = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST017", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
-        var secondFixedCount = await CodeFixRunEngine.Run(options, secondError, TestContext.Current.CancellationToken);
+        var secondFixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST017", secondError, TestContext.Current.CancellationToken);
         var secondSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -212,11 +201,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
             Path.Combine(projectDirectory.Path, ".editorconfig"),
             "root = true\n\n[*.cs]\ndotnet_diagnostic.SKTEST017.severity = none\n",
             TestContext.Current.CancellationToken);
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST017");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST017", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -238,11 +226,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
             Path.Combine(projectDirectory.Path, ".editorconfig"),
             CodeFixRunnerTestProject.UserMessageOverloadEditorConfigFile,
             TestContext.Current.CancellationToken);
-        var options = new CodeFixRunnerOptions(projectPath, "SKTEST017");
         using var error = new InvariantStringWriter();
 
         // Act
-        var fixedCount = await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken);
+        var fixedCount = await CodeFixRunnerCommandLine.Runner.Run(projectPath, "SKTEST017", error, TestContext.Current.CancellationToken);
         var updatedSource = await File.ReadAllTextAsync(sourcePath, TestContext.Current.CancellationToken);
 
         // Assert
@@ -259,11 +246,10 @@ public sealed class CodeFixRunEngineTests : IDisposable
     public async Task Run_rejects_non_project_or_solution_path()
     {
         // Arrange
-        var options = new CodeFixRunnerOptions(Path.Combine(projectDirectory.Path, "sample.txt"), "SKTEST006");
         using var error = new InvariantStringWriter();
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await CodeFixRunEngine.Run(options, error, TestContext.Current.CancellationToken)));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>((Func<Task>)(async () => await CodeFixRunnerCommandLine.Runner.Run(Path.Combine(projectDirectory.Path, "sample.txt"), "SKTEST006", error, TestContext.Current.CancellationToken)));
 
         // Assert
         exception.Message.ShouldContain("Expected a .csproj, .sln, or .slnx path.", StringComparison.Ordinal);

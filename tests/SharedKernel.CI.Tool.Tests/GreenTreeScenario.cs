@@ -87,7 +87,7 @@ internal sealed class GreenTreeScenario : IDisposable
     /// <summary>Runs the command for the Forgejo repository with <paramref name="arguments"/>.</summary>
     public async Task<GreenTreeRun> Invoke(string[] arguments)
     {
-        var services = new CiToolServices(
+        var services = new CiServices(
             new CiMachine(new SystemProcessRunner(), PathExecutableResolver.Default, TimeProvider.System),
             static () => throw new InvalidOperationException("find-green-tree downloads nothing."),
             CandidateDownloadLimits.Default,

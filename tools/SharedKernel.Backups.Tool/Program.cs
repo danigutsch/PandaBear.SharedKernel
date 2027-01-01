@@ -8,8 +8,8 @@ var configuration = new InvocationConfiguration
     ProcessTerminationTimeout = TimeSpan.FromSeconds(20),
 };
 
-return await BackupsCommandLine
-    .Create(Environment.CurrentDirectory, BackupsHost.Current())
+return await new BackupsCommandLine()
+    .Create(Environment.CurrentDirectory)
     .Parse(args)
     .InvokeUntilTerminated(configuration, CancellationToken.None)
     .ConfigureAwait(false);

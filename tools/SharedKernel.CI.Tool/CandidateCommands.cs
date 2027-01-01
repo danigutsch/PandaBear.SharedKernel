@@ -13,7 +13,7 @@ internal static class CandidateCommands
     public const string DefaultPin = ".config/sharedkernel-candidate.json";
 
     /// <summary>Adds the commands of a package candidate to <paramref name="root"/>.</summary>
-    public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
+    public static void Add(RootCommand root, string workingDirectory, CiServices services)
     {
         root.Subcommands.Add(CreateStage(workingDirectory, services));
         root.Subcommands.Add(CreateAdopt(workingDirectory, services));
@@ -23,7 +23,7 @@ internal static class CandidateCommands
     }
 
     /// <summary>Creates <c>stage-candidate</c>.</summary>
-    private static Command CreateStage(string workingDirectory, CiToolServices services)
+    private static Command CreateStage(string workingDirectory, CiServices services)
     {
         var pinOption = RepositoryCommandLine.PathOption(
             "--pin", "Candidate manifest that pins the library revision, the package version, and the package hashes. Relative to the root.", "file");
@@ -60,7 +60,7 @@ internal static class CandidateCommands
                 var libraryRoot = parseResult.GetValue(libraryRootOption);
                 var pin = Path.GetFullPath(parseResult.GetRequiredValue(pinOption), root);
                 var repository = feed is null ? parseResult.GetValue(repositoryOption) ?? await PinnedRepository(pin, ct).ConfigureAwait(false) : null;
-                var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
+                var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, services.UserAgent)
                 {
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,
@@ -107,7 +107,7 @@ internal static class CandidateCommands
         });
 
     /// <summary>Creates <c>adopt-candidate</c>.</summary>
-    private static Command CreateAdopt(string workingDirectory, CiToolServices services)
+    private static Command CreateAdopt(string workingDirectory, CiServices services)
     {
         var versionOption = new Option<string>("--version")
         {
@@ -159,7 +159,7 @@ internal static class CandidateCommands
                 var repository = parseResult.GetValue(repositoryOption) ?? await PinnedRepository(pin, ct).ConfigureAwait(false);
                 var forge = parseResult.GetRequiredValue(forgeOption);
                 var solution = parseResult.GetValue(solutionOption);
-                var adopter = new CandidateAdopter(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
+                var adopter = new CandidateAdopter(services.Machine, services.CreateDownloadHandler, services.UserAgent)
                 {
                     Limits = services.DownloadLimits,
                     DownloadTimeProvider = services.DownloadTimeProvider,
@@ -242,12 +242,12 @@ internal static class CandidateCommands
 
     /// <summary>Returns the release assets of a repository, or <see langword="null"/> without one. Lookups on Forgejo are anonymous, like the downloads.</summary>
     /// <exception cref="InvalidOperationException">A repository has no forge.</exception>
-    public static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiToolServices services) =>
+    public static IReleaseAssets? ReleaseAssets(string? repository, ForgeAddress? forge, CiServices services) =>
         repository is null ? null
         : forge switch
         {
             { Kind: ForgeKind.GitHub } => new GitHubReleaseAssets(repository),
-            { Kind: ForgeKind.Forgejo } => new ForgejoReleaseAssets(services.CreateApiHandler(), forge.Server, repository, CiToolServices.UserAgent),
+            { Kind: ForgeKind.Forgejo } => new ForgejoReleaseAssets(services.CreateApiHandler(), forge.Server, repository, services.UserAgent),
             _ => throw new InvalidOperationException("--repository requires --forge."),
         };
 }

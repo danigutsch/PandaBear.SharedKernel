@@ -7,8 +7,8 @@ var configuration = new InvocationConfiguration
     ProcessTerminationTimeout = TimeSpan.FromSeconds(20),
 };
 
-return await PhoneCommandLine
-    .Create(Environment.CurrentDirectory, PhoneHost.Current())
+return await new PhoneCommandLine()
+    .Create(Environment.CurrentDirectory)
     .Parse(args)
     .InvokeAsync(configuration)
     .ConfigureAwait(false);

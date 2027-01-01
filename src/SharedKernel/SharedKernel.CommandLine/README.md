@@ -46,6 +46,7 @@ command.SetAction(parseResult =>
 
 - `SiteOption` is the required `--site <path>` of a tool that acts on a declared state: the declaration file that
   describes the site.
+- `ToolUserAgent.Create` names a tool and its version in the requests that it sends, such as `sharedkernel-ci/1.2.3`.
 
 Each option takes its help text, so a tool says what the root holds or what the repository is for. `Required` and the
 rest of `Option<T>` stay available.

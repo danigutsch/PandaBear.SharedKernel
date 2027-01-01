@@ -9,6 +9,8 @@ namespace SharedKernel.Sandbox.Tool;
 /// <summary>The <c>settings plan|apply|verify</c> command group.</summary>
 internal static class SettingsCommand
 {
+    private const string Apply = "apply";
+    private const string Verify = "verify";
     private const int DriftExitCode = 1;
     private const int FailureExitCode = 2;
 
@@ -23,14 +25,14 @@ internal static class SettingsCommand
         ArgumentNullException.ThrowIfNull(environment);
         var settings = new Command("settings", "Generate, verify, and merge the sandbox section of an agent settings file from .config/sharedkernel-sandbox.json.")
         {
-            Build("plan", "Show what would be added to the settings file. Writes nothing.", SettingsMode.Plan, workingDirectory, environment, beforeCommit),
-            Build("apply", "Add the managed entries to the settings file: a preview unless --force is given. Never removes an entry that is not listed for removal.", SettingsMode.Apply, workingDirectory, environment, beforeCommit),
-            Build("verify", "Report managed entries that the settings file lacks. Exits 1 on drift.", SettingsMode.Verify, workingDirectory, environment, beforeCommit),
+            Build("plan", "Show what would be added to the settings file. Writes nothing.", workingDirectory, environment, beforeCommit),
+            Build(Apply, "Add the managed entries to the settings file: a preview unless --force is given. Never removes an entry that is not listed for removal.", workingDirectory, environment, beforeCommit),
+            Build(Verify, "Report managed entries that the settings file lacks. Exits 1 on drift.", workingDirectory, environment, beforeCommit),
         };
         return settings;
     }
 
-    private static Command Build(string name, string description, SettingsMode mode, string workingDirectory, ISandboxEnvironment environment, Action? beforeCommit)
+    private static Command Build(string name, string description, string workingDirectory, ISandboxEnvironment environment, Action? beforeCommit)
     {
         var rootOption = new RootOption(workingDirectory, "Repository root directory that holds .config/sharedkernel-sandbox.json. Defaults to the current directory.");
         var sockets = new Option<bool>("--accept-risk-allow-all-unix-sockets")
@@ -62,7 +64,7 @@ internal static class SettingsCommand
             Description = "Write the settings file. Without it, apply only previews.",
         };
         var command = new Command(name, description) { rootOption, sockets, excluded, denyRead, broadWrite, sensitiveWrite, gitConfiguration };
-        if (mode is SettingsMode.Apply)
+        if (name == Apply)
         {
             command.Options.Add(force);
         }
@@ -75,7 +77,18 @@ internal static class SettingsCommand
                 var root = rootOption.GetExistingDirectory(parseResult);
 
                 var flags = new SettingsRiskFlags(parseResult.GetValue(sockets), parseResult.GetValue(excluded), parseResult.GetValue(denyRead), parseResult.GetValue(broadWrite), parseResult.GetValue(sensitiveWrite), parseResult.GetValue(gitConfiguration));
-                return await Run(root, mode, parseResult.GetValue(force), flags, environment, parseResult.InvocationConfiguration.Output, beforeCommit, ct).ConfigureAwait(false);
+                var isWrite = name == Apply && parseResult.GetValue(force);
+                var output = parseResult.InvocationConfiguration.Output;
+                var (file, plan, warnings) = await Plan(root, flags, environment, isWrite, ct).ConfigureAwait(false);
+                await Show(output, file, plan, warnings, ct).ConfigureAwait(false);
+                if (isWrite && plan.Changes.Count > 0)
+                {
+                    file.Write(plan, beforeCommit);
+                    await WriteLine(output, string.Create(CultureInfo.InvariantCulture, $"Wrote {plan.Changes.Count} changes to {file.Target}."), ct).ConfigureAwait(false);
+                    return 0;
+                }
+
+                return await Conclude(output, name, plan.Changes.Count, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
@@ -86,14 +99,18 @@ internal static class SettingsCommand
         return command;
     }
 
-    private static async Task<int> Run(string root, SettingsMode mode, bool force, SettingsRiskFlags flags, ISandboxEnvironment environment, TextWriter output, Action? beforeCommit, CancellationToken ct)
+    private static async Task<(ClaudeCodeSettingsFile File, SettingsPlan Plan, IEnumerable<string> Warnings)> Plan(string root, SettingsRiskFlags flags, ISandboxEnvironment environment, bool enforce, CancellationToken ct)
     {
         var configuration = await SandboxConfigurationFile.Read(root, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{SandboxConfigurationFile.RelativePath} does not exist; the settings command needs its $.settings section.");
-        var desired = DesiredSettings.Build(configuration, flags, [environment.HomeDirectory, environment.AccountHomeDirectory ?? string.Empty], enforce: mode is SettingsMode.Apply && force);
+        var desired = DesiredSettings.Build(configuration, flags, [environment.HomeDirectory, environment.AccountHomeDirectory ?? string.Empty], enforce);
         var file = ClaudeCodeSettingsFile.Locate(root, desired.Target);
         var plan = await file.Plan(desired, ct).ConfigureAwait(false);
+        return (file, plan, desired.RiskWarnings.Concat(plan.Warnings));
+    }
 
+    private static async Task Show(TextWriter output, ClaudeCodeSettingsFile file, SettingsPlan plan, IEnumerable<string> warnings, CancellationToken ct)
+    {
         await WriteLine(output, "settings: " + file.Target, ct).ConfigureAwait(false);
         foreach (var change in plan.Changes)
         {
@@ -106,31 +123,26 @@ internal static class SettingsCommand
             await WriteLine(output, $"{verb} {change.Location}: {change.Value}", ct).ConfigureAwait(false);
         }
 
-        foreach (var warning in desired.RiskWarnings.Concat(plan.Warnings))
+        foreach (var warning in warnings)
         {
             await WriteLine(output, "warning: " + warning, ct).ConfigureAwait(false);
         }
+    }
 
-        if (plan.Changes.Count == 0)
+    // Says what a run that wrote nothing found, and returns its exit code.
+    private static async Task<int> Conclude(TextWriter output, string name, int changes, CancellationToken ct)
+    {
+        var count = changes.ToString(CultureInfo.InvariantCulture);
+        var (text, exitCode) = (name, changes) switch
         {
-            await WriteLine(output, mode is SettingsMode.Verify ? "No drift: every managed entry is present." : "Up to date: nothing to change.", ct).ConfigureAwait(false);
-            return 0;
-        }
-
-        var count = plan.Changes.Count.ToString(CultureInfo.InvariantCulture);
-        switch (mode)
-        {
-            case SettingsMode.Verify:
-                await WriteLine(output, $"Drift: {count} managed entries differ. Run 'settings apply --force' to add them.", ct).ConfigureAwait(false);
-                return DriftExitCode;
-            case SettingsMode.Apply when force:
-                file.Write(plan, beforeCommit);
-                await WriteLine(output, $"Wrote {count} changes to {file.Target}.", ct).ConfigureAwait(false);
-                return 0;
-            default:
-                await WriteLine(output, $"{count} changes planned. Preview only; nothing was written." + (mode is SettingsMode.Apply ? " Pass --force to write." : " Use 'settings apply --force' to write."), ct).ConfigureAwait(false);
-                return 0;
-        }
+            (Verify, 0) => ("No drift: every managed entry is present.", 0),
+            (_, 0) => ("Up to date: nothing to change.", 0),
+            (Verify, _) => ($"Drift: {count} managed entries differ. Run 'settings apply --force' to add them.", DriftExitCode),
+            (Apply, _) => ($"{count} changes planned. Preview only; nothing was written. Pass --force to write.", 0),
+            _ => ($"{count} changes planned. Preview only; nothing was written. Use 'settings apply --force' to write.", 0),
+        };
+        await WriteLine(output, text, ct).ConfigureAwait(false);
+        return exitCode;
     }
 
     private static async Task WriteLine(TextWriter output, string text, CancellationToken ct) =>

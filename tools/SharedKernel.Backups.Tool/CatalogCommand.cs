@@ -11,19 +11,19 @@ internal static class CatalogCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host) =>
+    public static Command Create(string workingDirectory, BackupsCommandLine host) =>
         new("catalog", $"What {BackupCatalog.RelativePath} says about where a new machine gets its files from.")
         {
             CreateCheck(workingDirectory, host),
             CreateShow(workingDirectory, host),
         };
 
-    private static Command CreateCheck(string workingDirectory, BackupsHost host)
+    private static Command CreateCheck(string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         var inventory = CreateInventoryOption();
         Command command = new("check", "Compare the catalog with the declared backups and their excludes. Reads no backup.") { root, inventory };
-        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(
             parseResult,
             async output =>
             {
@@ -31,12 +31,12 @@ internal static class CatalogCommand
                 var configuration = await BackupsConfiguration.Read(directory, ct).ConfigureAwait(false);
                 var catalog = await Read(directory, host, parseResult.GetValue(inventory), ct).ConfigureAwait(false);
                 var findings = await catalog.Check(directory, configuration, ct).ConfigureAwait(false);
-                return await BackupsCommandLine.Report(output, findings).ConfigureAwait(false);
+                return await CommandExecution.Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }
 
-    private static Command CreateShow(string workingDirectory, BackupsHost host)
+    private static Command CreateShow(string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         var inventory = CreateInventoryOption();
@@ -44,7 +44,7 @@ internal static class CatalogCommand
         platform.AcceptOnlyFromAmong("linux", "wsl", "windows", "macos", "android");
         Argument<string> name = new("name") { Description = "The name of the entry." };
         Command command = new("show", "Print what the catalog says about one name.") { platform, name, root, inventory };
-        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(
             parseResult,
             async output =>
             {
@@ -59,7 +59,7 @@ internal static class CatalogCommand
 
                 foreach (var (label, value) in properties)
                 {
-                    await BackupsCommandLine.WriteLines(output, $"{label}: {value}").ConfigureAwait(false);
+                    await CommandExecution.WriteLines(output, $"{label}: {value}").ConfigureAwait(false);
                 }
 
                 return ToolExitCodes.Success;
@@ -72,7 +72,7 @@ internal static class CatalogCommand
         Description = "Read the private inventory from standard input and add it to the catalog.",
     };
 
-    private static async Task<BackupCatalog> Read(string directory, BackupsHost host, bool hasInventory, CancellationToken ct)
+    private static async Task<BackupCatalog> Read(string directory, BackupsCommandLine host, bool hasInventory, CancellationToken ct)
     {
         var catalog = await BackupCatalog.Read(directory, ct).ConfigureAwait(false);
         if (!hasInventory)

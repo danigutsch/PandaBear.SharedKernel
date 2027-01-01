@@ -8,7 +8,7 @@ internal static partial class RepositoryCommandLine
     /// <summary>Adds the commands that check, move and publish the job images of workflow files, and that pack, fetch and upload their inputs.</summary>
     private static class JobImageCommands
     {
-        public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
+        public static void Add(RootCommand root, string workingDirectory, CiServices services)
         {
             var machine = services.Machine;
             root.Subcommands.Add(WorkflowLintCommand.Create(workingDirectory, machine));

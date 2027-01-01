@@ -10,7 +10,7 @@ namespace SharedKernel.CI.Tool;
 internal static class WorkflowRunCommands
 {
     /// <summary>Adds <c>find-green-tree</c>, <c>write-run-manifest</c>, <c>rerun-cancelled-run</c> and <c>rerun-pull-request-runs</c> to <paramref name="root"/>.</summary>
-    public static void Add(RootCommand root, string workingDirectory, CiToolServices services)
+    public static void Add(RootCommand root, string workingDirectory, CiServices services)
     {
         root.Subcommands.Add(GreenTreeCommandLine.Create(workingDirectory, services));
         root.Subcommands.Add(RunManifestCommandLine.Create(workingDirectory));
@@ -18,7 +18,7 @@ internal static class WorkflowRunCommands
         root.Subcommands.Add(CreateRerunPullRequestRuns(services));
     }
 
-    private static Command CreateRerun(CiToolServices services)
+    private static Command CreateRerun(CiServices services)
     {
         var repositoryOption = new RepositoryOption("GitHub repository that holds the run.") { Required = true };
         var runOption = new Option<string>("--run")
@@ -49,7 +49,7 @@ internal static class WorkflowRunCommands
                 var runId = long.Parse(parseResult.GetRequiredValue(runOption), NumberStyles.None, CultureInfo.InvariantCulture);
                 var token = GitHubToken.Find(services.GetEnvironmentVariable)
                     ?? throw new InvalidOperationException($"Set GH_TOKEN or GITHUB_TOKEN to a token that may rerun the workflow runs of {repository} (actions: write); no request was sent.");
-                using var runs = new GitHubWorkflowRuns(services.CreateApiHandler(), repository, CiToolServices.UserAgent, token);
+                using var runs = new GitHubWorkflowRuns(services.CreateApiHandler(), repository, services.UserAgent, token);
                 var outcome = await runs.RerunCancelledDuplicate(runId, ct).ConfigureAwait(false);
                 var action = outcome.Rerun ? "Reran" : "Did not rerun";
                 await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"{action} run {runId}: {outcome.Reason}.").AsMemory(), ct).ConfigureAwait(false);
@@ -58,7 +58,7 @@ internal static class WorkflowRunCommands
         return command;
     }
 
-    private static Command CreateRerunPullRequestRuns(CiToolServices services)
+    private static Command CreateRerunPullRequestRuns(CiServices services)
     {
         var repositoryOption = new RepositoryOption("GitHub repository that holds the runs.") { Required = true };
         var shaOption = new Option<string>("--sha")
@@ -106,7 +106,7 @@ internal static class WorkflowRunCommands
                     : throw new InvalidOperationException("Name at least one workflow with --workflow; no request was sent.");
                 var token = GitHubToken.Find(services.GetEnvironmentVariable)
                     ?? throw new InvalidOperationException($"Set GH_TOKEN or GITHUB_TOKEN to a token that may rerun the workflow runs of {repository} (actions: write); no request was sent.");
-                using var runs = new GitHubWorkflowRuns(services.CreateApiHandler(), repository, CiToolServices.UserAgent, token);
+                using var runs = new GitHubWorkflowRuns(services.CreateApiHandler(), repository, services.UserAgent, token);
                 var outcomes = await runs.RerunPullRequestRuns(sha, workflows, ct).ConfigureAwait(false);
                 foreach (var outcome in outcomes.Where(static outcome => outcome.RunId is not null))
                 {

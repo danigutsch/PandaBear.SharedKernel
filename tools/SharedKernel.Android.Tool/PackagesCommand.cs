@@ -9,14 +9,14 @@ namespace SharedKernel.Android.Tool;
 internal static class PackagesCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, PhoneHost host) => new("packages", "Preinstalled packages of the phone, for one Android user.")
+    public static Command Create(string workingDirectory, PhoneCommandLine host) => new("packages", "Preinstalled packages of the phone, for one Android user.")
     {
         Create("remove", "Uninstall the packages of a list. Android can delete the data of an app; an undo does not bring it back.", PackageAction.Remove, workingDirectory, host),
         Create("disable", "Disable the packages of a list and keep their data.", PackageAction.Disable, workingDirectory, host),
         Create("undo", "Return changed packages to their original state. Needs the original list.", PackageAction.Undo, workingDirectory, host),
     };
 
-    private static Command Create(string name, string description, PackageAction action, string workingDirectory, PhoneHost host) => PhoneCommandLine.Pair(
+    private static Command Create(string name, string description, PackageAction action, string workingDirectory, PhoneCommandLine host) => CommandExecution.Pair(
         name,
         description,
         "Report the packages that differ, by the line of the list.",
@@ -42,9 +42,9 @@ internal static class PackagesCommand
                 command.Options.Add(force);
             }
 
-            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
+            CommandExecution.SetAction(command, async (parseResult, output, ct) =>
             {
-                var content = await PhoneCommandLine.ReadInput(parseResult.GetRequiredValue(list)!, workingDirectory, host, PackageList.MaxBytes, ct).ConfigureAwait(false);
+                var content = await CommandExecution.ReadInput(parseResult.GetRequiredValue(list)!, workingDirectory, host, PackageList.MaxBytes, ct).ConfigureAwait(false);
                 var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var makesChange = isApply && (!needsForce || parseResult.GetValue(force));
                 PackageChanges changes = new(
@@ -61,10 +61,10 @@ internal static class PackagesCommand
                         Apply = makesChange,
                     });
                 var count = await changes.Run(output, ct).ConfigureAwait(false);
-                await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{(makesChange ? "Changed" : "Pending")} packages: {count}.")).ConfigureAwait(false);
+                await CommandExecution.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{(makesChange ? "Changed" : "Pending")} packages: {count}.")).ConfigureAwait(false);
                 if (isApply && !makesChange && count > 0)
                 {
-                    await PhoneCommandLine.WriteLines(output, "Nothing was changed. Run again with --force to change the packages.").ConfigureAwait(false);
+                    await CommandExecution.WriteLines(output, "Nothing was changed. Run again with --force to change the packages.").ConfigureAwait(false);
                 }
 
                 return makesChange || count == 0 ? ToolExitCodes.Success : ToolExitCodes.Failed;

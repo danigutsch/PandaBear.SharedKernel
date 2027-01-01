@@ -8,7 +8,7 @@ namespace SharedKernel.Android.Tool;
 internal static class ReleasesCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, PhoneHost host)
+    public static Command Create(string workingDirectory, PhoneCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Option<bool> network = new("--network") { Description = "Also request the published releases from api.github.com and f-droid.org, without an account." };
@@ -23,10 +23,10 @@ internal static class ReleasesCommand
                 result.AddError("--allow-unproven needs --network.");
             }
         });
-        PhoneCommandLine.SetAction(check, async (parseResult, output, ct) =>
+        CommandExecution.SetAction(check, async (parseResult, output, ct) =>
         {
             var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
-            var policy = await PhoneCommandLine.ReadInput("-", workingDirectory, host, ReleaseCheck.MaxBytes, ct).ConfigureAwait(false);
+            var policy = await CommandExecution.ReadInput("-", workingDirectory, host, ReleaseCheck.MaxBytes, ct).ConfigureAwait(false);
             var settings = parseResult.GetValue(window) is { } own ? configuration.Releases.WithWindow(own) : configuration.Releases;
             var releases = ReleaseCheck.Create(policy, settings, parseResult.GetValue(details));
             using var client = parseResult.GetValue(network) ? host.CreateHttpClient() : null;

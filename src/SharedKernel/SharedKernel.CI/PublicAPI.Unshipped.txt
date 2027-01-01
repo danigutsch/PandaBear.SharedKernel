@@ -1,4 +1,7 @@
 #nullable enable
+override SharedKernel.CI.CiServices.Equals(object? obj) -> bool
+override SharedKernel.CI.CiServices.GetHashCode() -> int
+override SharedKernel.CI.CiServices.ToString() -> string!
 SharedKernel.CI.AnonymousDownload
 SharedKernel.CI.AnonymousDownload.AnonymousDownload(System.Func<System.Net.Http.HttpMessageHandler!>! createHttpHandler, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> void
 SharedKernel.CI.AnonymousDownload.Limits.get -> SharedKernel.CI.CandidateDownloadLimits!
@@ -102,6 +105,27 @@ SharedKernel.CI.CiMachine.ProcessRunner.get -> SharedKernel.Processes.IProcessRu
 SharedKernel.CI.CiMachine.StartService.get -> System.Func<System.Diagnostics.ProcessStartInfo!, System.Diagnostics.Process!>!
 SharedKernel.CI.CiMachine.StartService.init -> void
 SharedKernel.CI.CiMachine.TimeProvider.get -> System.TimeProvider!
+SharedKernel.CI.CiServices
+SharedKernel.CI.CiServices.<Clone>$() -> SharedKernel.CI.CiServices!
+SharedKernel.CI.CiServices.CiServices(SharedKernel.CI.CiMachine! Machine, System.Func<System.Net.Http.HttpMessageHandler!>! CreateDownloadHandler, SharedKernel.CI.CandidateDownloadLimits! DownloadLimits, System.Func<System.Net.Http.HttpMessageHandler!>! CreateApiHandler, System.Func<string!, string?>! GetEnvironmentVariable, System.TimeProvider? DownloadTimeProvider = null) -> void
+SharedKernel.CI.CiServices.CreateApiHandler.get -> System.Func<System.Net.Http.HttpMessageHandler!>!
+SharedKernel.CI.CiServices.CreateApiHandler.init -> void
+SharedKernel.CI.CiServices.CreateDownloadHandler.get -> System.Func<System.Net.Http.HttpMessageHandler!>!
+SharedKernel.CI.CiServices.CreateDownloadHandler.init -> void
+SharedKernel.CI.CiServices.Deconstruct(out SharedKernel.CI.CiMachine! Machine, out System.Func<System.Net.Http.HttpMessageHandler!>! CreateDownloadHandler, out SharedKernel.CI.CandidateDownloadLimits! DownloadLimits, out System.Func<System.Net.Http.HttpMessageHandler!>! CreateApiHandler, out System.Func<string!, string?>! GetEnvironmentVariable, out System.TimeProvider? DownloadTimeProvider) -> void
+SharedKernel.CI.CiServices.DownloadLimits.get -> SharedKernel.CI.CandidateDownloadLimits!
+SharedKernel.CI.CiServices.DownloadLimits.init -> void
+SharedKernel.CI.CiServices.DownloadTimeProvider.get -> System.TimeProvider?
+SharedKernel.CI.CiServices.DownloadTimeProvider.init -> void
+SharedKernel.CI.CiServices.Equals(SharedKernel.CI.CiServices? other) -> bool
+SharedKernel.CI.CiServices.GetEnvironmentVariable.get -> System.Func<string!, string?>!
+SharedKernel.CI.CiServices.GetEnvironmentVariable.init -> void
+SharedKernel.CI.CiServices.Machine.get -> SharedKernel.CI.CiMachine!
+SharedKernel.CI.CiServices.Machine.init -> void
+SharedKernel.CI.CiServices.RemoveEnvironmentVariable.get -> System.Action<string!>!
+SharedKernel.CI.CiServices.RemoveEnvironmentVariable.init -> void
+SharedKernel.CI.CiServices.UserAgent.get -> System.Net.Http.Headers.ProductInfoHeaderValue!
+SharedKernel.CI.CiServices.UserAgent.init -> void
 SharedKernel.CI.CoverageConfiguration.Ownership.get -> SharedKernel.CI.CoverageOwnership?
 SharedKernel.CI.CoverageConfiguration.Ownership.init -> void
 SharedKernel.CI.CoverageOwner
@@ -494,6 +518,9 @@ static SharedKernel.CI.CiConfigurationFile.IsBrowser(string! browser) -> bool
 static SharedKernel.CI.CiConfigurationFile.IsName(string! name) -> bool
 static SharedKernel.CI.CiConfigurationFile.IsSliceName(string! name) -> bool
 static SharedKernel.CI.CiConfigurationFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.CI.CiConfiguration!>!
+static SharedKernel.CI.CiServices.CreateDefault() -> SharedKernel.CI.CiServices!
+static SharedKernel.CI.CiServices.operator !=(SharedKernel.CI.CiServices? left, SharedKernel.CI.CiServices? right) -> bool
+static SharedKernel.CI.CiServices.operator ==(SharedKernel.CI.CiServices? left, SharedKernel.CI.CiServices? right) -> bool
 static SharedKernel.CI.CommitMessageVerifier.VerifyEvent(string! eventPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CommitMessageVerifier.VerifyFile(string! messagePath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.CI.CoverageConfiguration.operator !=(SharedKernel.CI.CoverageConfiguration? left, SharedKernel.CI.CoverageConfiguration? right) -> bool

@@ -2,6 +2,8 @@ extern alias testinganalyzers;
 
 using System.CommandLine;
 using System.CommandLine.Parsing;
+using SharedKernel.CodeFixes.MSBuild;
+using SharedKernel.Testing.CodeFixes;
 
 namespace SharedKernel.Testing.CodeFixRunner;
 
@@ -10,15 +12,19 @@ internal static class CodeFixRunnerCommandLine
 {
     private const int LoadFailureExitCode = 2;
 
+    /// <summary>Gets the runner of the testing analyzer and its code fixes.</summary>
+    public static MSBuildCodeFixRunner Runner { get; } =
+        new(new testinganalyzers::SharedKernel.Testing.Analyzers.TestingAnalyzer(), new TestingCodeFixProvider());
+
     /// <summary>Creates the command tree.</summary>
     /// <param name="workingDirectory">The directory that a relative project or solution path resolves against.</param>
     /// <param name="run">
-    /// Fixes the target, writes diagnostics to the given error writer, and returns the number of fixed diagnostics, or
+    /// Fixes the given target for the given diagnostic ID, writes diagnostics to the given error writer, and returns the number of fixed diagnostics, or
     /// <see langword="null"/> when MSBuild or the target did not load.
     /// </param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="workingDirectory"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="run"/> is <see langword="null"/>.</exception>
-    public static RootCommand Create(string workingDirectory, Func<CodeFixRunnerOptions, TextWriter, CancellationToken, Task<int?>> run)
+    public static RootCommand Create(string workingDirectory, Func<string, string, TextWriter, CancellationToken, Task<int?>> run)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workingDirectory);
         ArgumentNullException.ThrowIfNull(run);
@@ -30,7 +36,7 @@ internal static class CodeFixRunnerCommandLine
             CustomParser = result => ParseTarget(result, baseDirectory),
         };
 
-        string[] fixableDiagnosticIds = [.. CodeFixRunEngine.FixableDiagnosticIds.Order(StringComparer.Ordinal)];
+        string[] fixableDiagnosticIds = [.. Runner.FixableDiagnosticIds.Order(StringComparer.Ordinal)];
         var diagnostic = new Option<string>("--diagnostic")
         {
             Description = $"The diagnostic ID to fix: {string.Join(", ", fixableDiagnosticIds)}.",
@@ -46,11 +52,11 @@ internal static class CodeFixRunnerCommandLine
         rootCommand.Options.Add(diagnostic);
         rootCommand.SetAction(async (parseResult, ct) =>
         {
-            var options = new CodeFixRunnerOptions(parseResult.GetRequiredValue(target).FullName, parseResult.GetRequiredValue(diagnostic));
+            var diagnosticId = parseResult.GetRequiredValue(diagnostic);
             int? fixedCount;
             try
             {
-                fixedCount = await run(options, parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false);
+                fixedCount = await run(parseResult.GetRequiredValue(target).FullName, diagnosticId, parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (ct.IsCancellationRequested)
             {
@@ -65,7 +71,7 @@ internal static class CodeFixRunnerCommandLine
             }
 
             var output = parseResult.InvocationConfiguration.Output;
-            await output.WriteLineAsync($"Fixed {fixedCount} {options.DiagnosticId} diagnostic(s).".AsMemory(), CancellationToken.None).ConfigureAwait(false);
+            await output.WriteLineAsync($"Fixed {fixedCount} {diagnosticId} diagnostic(s).".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 0;
         });
 

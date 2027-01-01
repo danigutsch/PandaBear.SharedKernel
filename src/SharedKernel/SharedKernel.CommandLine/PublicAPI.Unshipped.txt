@@ -19,6 +19,7 @@ SharedKernel.CommandLine.DeclaredStateVerb.Name.get -> string!
 SharedKernel.CommandLine.DeclaredStateVerb.Name.init -> void
 SharedKernel.CommandLine.SiteOption
 SharedKernel.CommandLine.SiteOption.SiteOption(string! description) -> void
+SharedKernel.CommandLine.ToolUserAgent
 static SharedKernel.CommandLine.DeclaredStateCommand.Add(System.CommandLine.Command! parent, string! siteDescription, System.Collections.Generic.IEnumerable<SharedKernel.CommandLine.DeclaredStateVerb!>! verbs, System.Func<System.CommandLine.ParseResult!, string!, string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! run, System.Action<string!, System.CommandLine.Command!>? extend = null) -> void
 SharedKernel.CommandLine.DeclaredStateVerb.<Clone>$() -> SharedKernel.CommandLine.DeclaredStateVerb!
 SharedKernel.CommandLine.DeclaredStateVerb.Deconstruct(out string! Name, out string! Description) -> void
@@ -38,3 +39,4 @@ SharedKernel.CommandLine.FileOption.AcceptsStandardInput.init -> void
 SharedKernel.CommandLine.FileOption.FileOption(string! name, string? workingDirectory) -> void
 SharedKernel.CommandLine.FilesOption
 SharedKernel.CommandLine.FilesOption.FilesOption(string! name, string? workingDirectory) -> void
+static SharedKernel.CommandLine.ToolUserAgent.Create(string! name, System.Reflection.Assembly! tool) -> System.Net.Http.Headers.ProductInfoHeaderValue!

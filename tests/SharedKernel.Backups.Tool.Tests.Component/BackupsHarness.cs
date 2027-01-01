@@ -59,7 +59,7 @@ internal sealed class BackupsHarness : IDisposable
     public ScriptedProcessRunner Runner { get; }
 
     /// <summary>Gets what the task commands asked for.</summary>
-    public List<TaskRequest> TaskRequests { get; } = [];
+    public List<(WindowsTaskDeclaration Declaration, WindowsTaskFiles Files, bool IsApply)> TaskRequests { get; } = [];
 
     /// <summary>Gets what the credentials commands asked for: the declaration, and whether to write.</summary>
     public List<(WindowsTaskDeclaration Declaration, bool IsApply)> CredentialRequests { get; } = [];
@@ -145,7 +145,7 @@ internal sealed class BackupsHarness : IDisposable
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
         using RecordingHandler handler = new(Sent, NotificationAnswer);
-        BackupsHost host = new()
+        BackupsCommandLine host = new()
         {
             OpenInput = () => Input is null ? null : new MemoryStream(Encoding.UTF8.GetBytes(Input)),
             NotificationHandler = handler,
@@ -157,11 +157,11 @@ internal sealed class BackupsHarness : IDisposable
                 Sops = static () => throw new InvalidOperationException("The host has no sops."),
                 Time = new FixedTimeProvider(Now),
             },
-            RunTask = (request, _) =>
+            RunTask = (declaration, files, isApply, _) =>
             {
-                TaskRequests.Add(request);
+                TaskRequests.Add((declaration, files, isApply));
                 return TaskFailure is null
-                    ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(request.Declaration.Name, TaskVerdict, "The result.")])
+                    ? Task.FromResult<IReadOnlyList<BackupFinding>>([new BackupFinding(declaration.Name, TaskVerdict, "The result.")])
                     : throw TaskFailure;
             },
             RunCredentials = (declaration, isApply, _) =>
@@ -172,7 +172,7 @@ internal sealed class BackupsHarness : IDisposable
                     : throw TaskFailure;
             },
         };
-        var exitCode = await BackupsCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, ct);
+        var exitCode = await host.Create(Root).Parse(arguments).InvokeAsync(configuration, ct);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
