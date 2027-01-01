@@ -47,6 +47,28 @@ public sealed class ProcessReplacementTests
         File.GetUnixFileMode(after).ShouldBe(File.GetUnixFileMode(before));
     }
 
+    [LinuxFact]
+    public async Task A_failed_replacement_leaves_writes_to_a_closed_pipe_an_error_of_this_process()
+    {
+        // Arrange
+        using var directory = new TemporaryDirectory();
+        var program = Path.Combine(directory.Path, "missing");
+        using var writer = new ClosedPipeWriter();
+
+        // Act
+        var writes = writer.WriteUntilStopped(TestContext.Current.CancellationToken);
+        for (var attempt = 0; attempt < 5000; attempt++)
+        {
+            ShouldAssertionExtensions.ShouldThrow<Win32Exception>(() => ProcessReplacement.ForwardArguments(program, 0, NoVariables));
+        }
+
+        writer.Stop();
+        var failures = await writes;
+
+        // Assert
+        failures.ShouldBeGreaterThan(0, "the signal of a closed pipe must not end the process that stays");
+    }
+
     [LinuxTheory]
     [InlineData("program")]
     [InlineData("bin/program")]
