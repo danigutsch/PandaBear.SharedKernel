@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using SharedKernel.IO;
 using SharedKernel.Processes;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
-namespace SharedKernel.RepoConfig.Tool;
+namespace SharedKernel.DevContainers;
 
 /// <summary>Runs the literal command and observes its Linux process tree when stopped.</summary>
 internal static class ResourceBudgetProcess

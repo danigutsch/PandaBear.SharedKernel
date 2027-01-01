@@ -1,8 +1,8 @@
 using System.Globalization;
 using SharedKernel.IO;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
-namespace SharedKernel.RepoConfig.Tool;
+namespace SharedKernel.DevContainers;
 
 /// <summary>Reads Linux host memory, memory pressure, visible cgroup-v2 limits, and a selected filesystem.</summary>
 internal static class LinuxResourceBudgetSampler

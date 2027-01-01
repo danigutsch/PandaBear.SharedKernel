@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using SharedKernel.Processes;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 

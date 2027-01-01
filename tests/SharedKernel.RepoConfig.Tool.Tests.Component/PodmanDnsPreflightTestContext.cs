@@ -252,7 +252,7 @@ internal sealed class PodmanDnsPreflightTestContext : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new RepoConfigToolEnvironment(RootPath)
+        var environment = new RepoConfigCommandLine(RootPath)
         {
             PodmanHost = new PodmanDnsHost(podmanExecutable, statExecutable, ProcRoot, isLinux, RunProcess)
         };

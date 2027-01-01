@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 
@@ -50,7 +50,7 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
             .Any(path => Directory.EnumerateFiles(path, "*.retained").Any());
 
     /// <summary>Advances deterministic samples only after the actual nested workload enters the private workspace.</summary>
-    public async Task<Report> TripBudget(Limits limits, Func<Sample> measure, bool cooperate, CancellationToken ct)
+    public async Task<Report> TripBudget(ResourceBudgetLimits limits, Func<Sample> measure, bool cooperate, CancellationToken ct)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(Deadline);

@@ -9,7 +9,7 @@ namespace SharedKernel.RepoConfig.Tool;
 internal static class SigningCommandLine
 {
     /// <summary>Creates <c>signing</c> with its commands.</summary>
-    public static Command Create(RepoConfigToolEnvironment environment, RootOption root) =>
+    public static Command Create(RepoConfigCommandLine environment, RootOption root) =>
         new("signing", "Sign the commits of an agent with your own key, and manage signing keys.")
         {
             CreateSignHeadCommand(root),
@@ -24,7 +24,7 @@ internal static class SigningCommandLine
         Option<bool> force = new("--force") { Description = "Add the signed commit. Without it, sign-head only previews." };
         Command command = new("sign-head", "Add an empty commit with your signature on top of a HEAD that your key did not sign.") { force, root };
         var review = AddReview(command, force);
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignHead(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignHead(
             root.GetExistingDirectory(parseResult), parseResult.GetValue(force), parseResult.GetValue(review), output, error, ct).ConfigureAwait(false));
         return command;
     }
@@ -43,12 +43,12 @@ internal static class SigningCommandLine
             baseRevision, force, root
         };
         var review = AddReview(command, force);
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignBranch(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await CommitSigner.SignBranch(
             root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(baseRevision), parseResult.GetValue(force), parseResult.GetValue(review), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
-    private static Command CreateCreateKeyCommand(RepoConfigToolEnvironment environment)
+    private static Command CreateCreateKeyCommand(RepoConfigCommandLine environment)
     {
         var path = CreatePathOption("--path", "Path of the private key. The public key gets the same path with .pub.");
         Option<string> comment = new("--comment")
@@ -58,26 +58,26 @@ internal static class SigningCommandLine
             DefaultValueFactory = static _ => SigningKeyProvisioner.DefaultComment,
         };
         Command command = new("create-key", "Create an SSH signing key without a passphrase for an agent, or check the one that exists.") { path, comment };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await SigningKeyProvisioner.Create(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await SigningKeyProvisioner.Create(
             Resolve(environment, parseResult.GetRequiredValue(path)), parseResult.GetRequiredValue(comment), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
-    private static Command CreateVerifyKeyCommand(RepoConfigToolEnvironment environment)
+    private static Command CreateVerifyKeyCommand(RepoConfigCommandLine environment)
     {
         Option<string> account = new("--account") { Required = true, Description = "GitHub account whose public signing keys are read.", HelpName = "name" };
         var publicKey = CreatePathOption("--public-key", "Path of the OpenSSH public key.");
         Command command = new("verify-key", "Verify that a GitHub account lists an SSH key as a signing key. This does not check the committer address of a commit.") { account, publicKey };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) =>
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) =>
         {
-            using var owned = environment.HttpClient is null ? GitHubConnections.CreateAnonymousClient() : null;
+            using var owned = environment.HttpClient is null ? GitHubConnections.CreateAnonymousClient(RepoConfigCommandLine.UserAgent) : null;
             return await GitHubSigningKeyVerifier.Run(environment.HttpClient ?? owned!, parseResult.GetRequiredValue(account),
                 Resolve(environment, parseResult.GetRequiredValue(publicKey)), output, error, ct).ConfigureAwait(false);
         });
         return command;
     }
 
-    private static Command CreateImportWebFlowKeyCommand(RepoConfigToolEnvironment environment)
+    private static Command CreateImportWebFlowKeyCommand(RepoConfigCommandLine environment)
     {
         var file = CreatePathOption("--file", "Path of the key file, such as a reviewed copy of https://github.com/web-flow.gpg.");
         Option<bool> force = new("--force") { Description = "Import the file when the current key is missing. Without it, import-web-flow-key only reads the file and the keyring." };
@@ -85,7 +85,7 @@ internal static class SigningCommandLine
         {
             file, force
         };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) => await GitHubWebFlowKey.Import(
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) => await GitHubWebFlowKey.Import(
             Resolve(environment, parseResult.GetRequiredValue(file)), parseResult.GetValue(force), output, error, ct).ConfigureAwait(false));
         return command;
     }
@@ -121,5 +121,5 @@ internal static class SigningCommandLine
         return option;
     }
 
-    private static string Resolve(RepoConfigToolEnvironment environment, string path) => Path.GetFullPath(path, environment.WorkingDirectory);
+    private static string Resolve(RepoConfigCommandLine environment, string path) => Path.GetFullPath(path, environment.WorkingDirectory);
 }

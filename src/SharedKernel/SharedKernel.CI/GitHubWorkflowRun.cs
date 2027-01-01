@@ -1,22 +1,24 @@
 using System.Text;
-using SharedKernel.CI;
 
-namespace SharedKernel.RepoConfig.Tool;
+namespace SharedKernel.CI;
 
 /// <summary>
-/// Reads the environment of the GitHub Actions run that roadmap automation runs in, and appends to its output and step
-/// summary files.
+/// Reads the environment of the GitHub Actions run that a command runs in, and appends to its output and step summary
+/// files.
 /// </summary>
-internal static class GitHubWorkflowFiles
+/// <param name="operation">What needs the run, as the start of the message about a missing variable.</param>
+public sealed class GitHubWorkflowRun(string operation)
 {
     /// <summary>Returns the value of a required environment variable of the workflow run.</summary>
     /// <exception cref="InvalidOperationException">The variable is unset, empty, or white space.</exception>
-    public static string RequireEnvironmentVariable(string name)
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    public string RequireVariable(string name)
     {
+        ArgumentNullException.ThrowIfNull(name);
         var value = Environment.GetEnvironmentVariable(name);
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new InvalidOperationException($"Roadmap automation requires {name}.");
+            throw new InvalidOperationException($"{operation} requires {name}.");
         }
 
         return value;
@@ -24,9 +26,11 @@ internal static class GitHubWorkflowFiles
 
     /// <summary>Appends the named values to the file that <c>GITHUB_OUTPUT</c> names.</summary>
     /// <exception cref="InvalidOperationException"><c>GITHUB_OUTPUT</c> is unset.</exception>
-    public static async Task AppendWorkflowOutput(IEnumerable<(string Name, string Value)> values, CancellationToken ct)
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    public async Task AppendOutput(IEnumerable<(string Name, string Value)> values, CancellationToken ct)
     {
-        var path = RequireEnvironmentVariable("GITHUB_OUTPUT");
+        ArgumentNullException.ThrowIfNull(values);
+        var path = RequireVariable("GITHUB_OUTPUT");
         await new KeyValueOutputFile(Path.GetFullPath(path))
             .Write([.. values.Select(static value => new KeyValuePair<string, string>(value.Name, value.Value))], ct)
             .ConfigureAwait(false);
@@ -34,9 +38,12 @@ internal static class GitHubWorkflowFiles
 
     /// <summary>Appends a heading and a list of the named values to the file that <c>GITHUB_STEP_SUMMARY</c> names.</summary>
     /// <exception cref="InvalidOperationException"><c>GITHUB_STEP_SUMMARY</c> is unset.</exception>
-    public static async Task AppendWorkflowSummary(string heading, IEnumerable<(string Name, string Value)> values, CancellationToken ct)
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
+    public async Task AppendSummary(string heading, IEnumerable<(string Name, string Value)> values, CancellationToken ct)
     {
-        var path = RequireEnvironmentVariable("GITHUB_STEP_SUMMARY");
+        ArgumentNullException.ThrowIfNull(heading);
+        ArgumentNullException.ThrowIfNull(values);
+        var path = RequireVariable("GITHUB_STEP_SUMMARY");
         var content = new StringBuilder()
             .Append("## ").AppendLine(heading)
             .AppendLine();

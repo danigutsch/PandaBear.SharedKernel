@@ -21,7 +21,7 @@ internal static class ForgejoLabelSyncTestOperations
             arguments.Add("--force");
         }
 
-        var environment = new RepoConfigToolEnvironment(Path.GetTempPath()) { ForgejoHandler = handler };
+        var environment = new RepoConfigCommandLine(Path.GetTempPath()) { ForgejoHandler = handler };
         var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, environment, TestContext.Current.CancellationToken);
         return (exitCode, output.ToString(), error.ToString());
     }

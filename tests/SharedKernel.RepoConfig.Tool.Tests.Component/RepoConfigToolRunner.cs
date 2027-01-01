@@ -17,7 +17,7 @@ internal static class RepoConfigToolRunner
         TextWriter error,
         string workingDirectory,
         CancellationToken ct) =>
-        await Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory), ct);
+        await Run(args, output, error, new RepoConfigCommandLine(workingDirectory), ct);
 
     /// <summary>Runs the command line with an environment that uses <paramref name="httpClient"/> for GitHub requests.</summary>
     /// <param name="args">The command-line arguments.</param>
@@ -33,7 +33,7 @@ internal static class RepoConfigToolRunner
         string workingDirectory,
         HttpClient? httpClient,
         CancellationToken ct) =>
-        await Run(args, output, error, new RepoConfigToolEnvironment(workingDirectory) { HttpClient = httpClient }, ct);
+        await Run(args, output, error, new RepoConfigCommandLine(workingDirectory) { HttpClient = httpClient }, ct);
 
     /// <summary>Runs the command line with an environment that uses <paramref name="httpClient"/> and <paramref name="gitRepository"/> instead of real GitHub and Git access.</summary>
     /// <param name="args">The command-line arguments.</param>
@@ -55,7 +55,7 @@ internal static class RepoConfigToolRunner
             args,
             output,
             error,
-            new RepoConfigToolEnvironment(workingDirectory) { HttpClient = httpClient, GitRepository = gitRepository },
+            new RepoConfigCommandLine(workingDirectory) { HttpClient = httpClient, GitRepository = gitRepository },
             ct);
 
     /// <summary>Runs the command line with fresh writers and returns the exit code and the text it wrote.</summary>
@@ -85,9 +85,9 @@ internal static class RepoConfigToolRunner
         IReadOnlyList<string> args,
         TextWriter output,
         TextWriter error,
-        RepoConfigToolEnvironment environment,
+        RepoConfigCommandLine environment,
         CancellationToken ct) =>
-        await RepoConfigCommandLine.Create(environment)
+        await environment.Create()
             .Parse(args)
             .InvokeAsync(
                 new InvocationConfiguration

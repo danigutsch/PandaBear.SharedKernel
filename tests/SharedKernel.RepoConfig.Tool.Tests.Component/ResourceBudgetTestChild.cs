@@ -1,4 +1,4 @@
-using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
+using static SharedKernel.DevContainers.ResourceBudgetGuard;
 
 namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 

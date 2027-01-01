@@ -185,6 +185,11 @@ SharedKernel.CI.CoverageVerifier.RecordSymbols(string! root, string! evidencePat
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, SharedKernel.CI.CoverageVerificationOptions! options, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.CI.CoverageVerifier.Verify(string! root, System.Collections.Generic.IReadOnlyList<string!>! reports, string! baseRevision, string! symbolEvidencePath, string! gateEvidencePath, bool details, string? detailsPath, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.GitHubWorkflowRun
+SharedKernel.CI.GitHubWorkflowRun.AppendOutput(System.Collections.Generic.IEnumerable<(string! Name, string! Value)>! values, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.GitHubWorkflowRun.AppendSummary(string! heading, System.Collections.Generic.IEnumerable<(string! Name, string! Value)>! values, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.CI.GitHubWorkflowRun.GitHubWorkflowRun(string! operation) -> void
+SharedKernel.CI.GitHubWorkflowRun.RequireVariable(string! name) -> string!
 SharedKernel.CI.IReleaseAssets
 SharedKernel.CI.IReleaseAssets.Locate(string! tag, string! asset, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Uri!>!
 SharedKernel.CI.IReleaseStore

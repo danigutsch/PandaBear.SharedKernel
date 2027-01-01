@@ -9,7 +9,7 @@ public sealed class RepoConfigToolCallerTests
     {
         // Arrange
         var root = RepositoryRoot.Locate("SharedKernel.slnx");
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(root));
+        var rootCommand = new RepoConfigCommandLine(root).Create();
 
         // Act
         var callers = RepoConfigToolCallers.Find(root).ToArray();
@@ -34,7 +34,7 @@ public sealed class RepoConfigToolCallerTests
     {
         // Arrange
         var root = RepositoryRoot.Locate("SharedKernel.slnx");
-        var rootCommand = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(root));
+        var rootCommand = new RepoConfigCommandLine(root).Create();
 
         // Act
         var commandNames = RepoConfigToolCallers.Find(root)

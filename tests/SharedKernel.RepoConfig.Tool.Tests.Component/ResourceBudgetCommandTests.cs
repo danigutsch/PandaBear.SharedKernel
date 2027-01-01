@@ -46,7 +46,7 @@ public sealed class ResourceBudgetCommandTests
         string[] arguments = ["run-with-budget", .. options.SelectMany(static pair => new[] { pair.Key, pair.Value }), "--", "fixture"];
 
         // Act
-        var result = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(directory.Path)).Parse(arguments);
+        var result = new RepoConfigCommandLine(directory.Path).Create().Parse(arguments);
 
         // Assert
         var error = result.Errors.ShouldHaveSingleItem();

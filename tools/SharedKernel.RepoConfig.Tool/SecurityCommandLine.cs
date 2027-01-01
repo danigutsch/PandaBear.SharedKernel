@@ -12,7 +12,7 @@ internal static class SecurityCommandLine
     public static Command Create(RootOption root)
     {
         Command baseline = new("baseline", "Verify repository security document contracts.") { root };
-        RepoConfigCommandLine.SetGuardedAction(baseline, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
+        CommandExecution.SetGuardedAction(baseline, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
             root.GetExistingDirectory(parseResult), null, output, error, ct).ConfigureAwait(false));
         Option<string> destination = new("--output")
         {
@@ -32,7 +32,7 @@ internal static class SecurityCommandLine
             },
         };
         Command scan = new("scan", "Verify the baseline and scan current source with the pinned Gitleaks executable.") { root, destination };
-        RepoConfigCommandLine.SetGuardedAction(scan, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
+        CommandExecution.SetGuardedAction(scan, async (parseResult, output, error, ct) => await RepositorySecurity.Run(
             root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(destination), output, error, ct).ConfigureAwait(false));
         return new Command("security", "Verify security document contracts, scan current source and scan Git history.") { baseline, scan, CreateScanHistory(root) };
     }
@@ -53,7 +53,7 @@ internal static class SecurityCommandLine
         {
             selection, configuration, root
         };
-        RepoConfigCommandLine.SetGuardedAction(command, async (parseResult, output, error, ct) =>
+        CommandExecution.SetGuardedAction(command, async (parseResult, output, error, ct) =>
         {
             var scanner = SecretHistoryScanner.CreateInstalled(parseResult.GetValue(configuration));
             return await scanner.Run(root.GetExistingDirectory(parseResult), parseResult.GetValue(selection) ?? [], output, error, ct).ConfigureAwait(false);
