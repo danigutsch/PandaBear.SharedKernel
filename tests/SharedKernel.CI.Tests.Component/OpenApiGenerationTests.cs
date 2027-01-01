@@ -39,7 +39,7 @@ public sealed class OpenApiGenerationTests : IDisposable
     public void Generation_environment_rejects_a_relative_dotnet_host()
     {
         // Arrange
-        var startInfo = new ProcessStartInfo("dotnet") { WorkingDirectory = scope.Root };
+        var startInfo = new ProcessStartInfo("bin/dotnet") { WorkingDirectory = scope.Root };
 
         // Act
         Action apply = () => OpenApiGeneration.ApplyEnvironment(startInfo);

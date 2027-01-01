@@ -692,9 +692,9 @@ The lanes run in order, each reported as `passed`, `FAILED`, or `SKIPPED` with i
 1. `whitespace`: `dotnet format whitespace --folder <directory> --verify-no-changes --exclude bin/ obj/` for the
    directory of each selected project (a directory inside another selected one is covered by it). A failure names each file
    and the command that fixes it.
-2. `build`: `dotnet restore <filter> --locked-mode -m:1 -nodeReuse:false`, then `dotnet build <filter> -c <configuration>
-   --no-restore -m:1 -nodeReuse:false`. Every child process runs with `MSBUILDDISABLENODEREUSE=1`,
-   `DOTNET_CLI_USE_MSBUILD_SERVER=0`, and `DOTNET_CLI_TELEMETRY_OPTOUT=1`. Code-style enforcement in the build fails it,
+2. `build`: `dotnet restore <filter> --locked-mode -m:1`, then `dotnet build <filter> -c <configuration>
+   --no-restore -m:1`. Every child process runs with `MSBUILDDISABLENODEREUSE=1`,
+   `DOTNET_CLI_USE_MSBUILD_SERVER=false`, and `DOTNET_CLI_TELEMETRY_OPTOUT=1`. Code-style enforcement in the build fails it,
    but not every IDE rule: see below.
 3. `tests`: for each selected test project, `dotnet msbuild <project> -getProperty:TargetPath` finds the built assembly, and
    the test executable next to it (or `dotnet <assembly>` without one) runs with `--progress off` and the arguments after

@@ -24,7 +24,6 @@ public sealed class CodeFixRunnerProcessTests : IDisposable
 
         // Assert
         BuildServerVariables.Of(startInfo).ShouldBe(BuildServerVariables.OptOut);
-        startInfo.ArgumentList.ShouldContain("-nodeReuse:false");
         Path.IsPathFullyQualified(startInfo.FileName).ShouldBeTrue(startInfo.FileName);
     }
 

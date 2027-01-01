@@ -185,8 +185,8 @@ internal sealed class WorkstationHarness : IDisposable
     /// <summary>Runs the real tool as a process whose home and runtime directory is the root.</summary>
     public async Task<ProcessOutput> RunProcess(params string[] arguments)
     {
-        ProcessStartInfo startInfo = new(
-            PathExecutableResolver.Default.Resolve("dotnet"),
+        var startInfo = DotnetStartInfo.Create(
+            Environment.CurrentDirectory,
             [Path.Combine(AppContext.BaseDirectory, "SharedKernel.Workstation.Tool.dll"), .. arguments]);
         startInfo.Environment["HOME"] = Root;
         startInfo.Environment["XDG_RUNTIME_DIR"] = Root;

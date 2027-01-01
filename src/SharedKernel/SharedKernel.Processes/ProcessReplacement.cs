@@ -49,8 +49,11 @@ public static partial class ProcessReplacement
         Apply(environment);
         var mask = ownerOnlyFiles ? SetFileMask(OwnerOnly) : 0;
 
-        // WHY: .NET ignores SIGPIPE, and an ignored signal stays ignored in the new program.
-        var handler = SetSignalHandler(BrokenPipe, 0);
+        // WHY: .NET ignores SIGPIPE, and an ignored signal stays ignored in the new program. A handled signal gets its default
+        // action there. Setting the default action here would let a write to a closed pipe on another thread end this process
+        // while the start can still fail. abs takes the signal number as its argument and changes nothing, so it is a handler that
+        // any thread can run.
+        var handler = SetSignalHandler(BrokenPipe, NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "abs"));
         var error = Execute(program, commandLine.AsSpan(start), argumentCount);
         _ = SetSignalHandler(BrokenPipe, handler);
         if (ownerOnlyFiles)

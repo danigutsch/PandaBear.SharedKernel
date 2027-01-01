@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CI;
 
@@ -72,7 +73,7 @@ internal static class OpenApiGeneration
     /// <summary>
     /// Replaces the child environment with the profile and temporary directories, the repository NuGet cache when the
     /// parent uses it, the variables that the target lists, a <c>PATH</c> of the dotnet host and system directories, and the
-    /// telemetry and first-run settings, which a listed variable cannot replace. The host environment of the document
+    /// telemetry, first-run and MSBuild server settings, which a listed variable cannot replace. The host environment of the document
     /// generator is not set here: the project's <c>OpenApiGenerationEnvironment</c> MSBuild property selects it.
     /// </summary>
     /// <param name="startInfo">The process start information whose environment is replaced.</param>
@@ -148,5 +149,6 @@ internal static class OpenApiGeneration
         startInfo.Environment["OTEL_METRICS_EXPORTER"] = "none";
         startInfo.Environment["OTEL_SDK_DISABLED"] = "true";
         startInfo.Environment["OTEL_TRACES_EXPORTER"] = "none";
+        ProcessEnvironment.DisableMSBuildServers(startInfo);
     }
 }

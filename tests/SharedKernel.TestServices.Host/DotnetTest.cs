@@ -62,14 +62,10 @@ internal static class DotnetTest
     /// <returns>The test command with each service value in its environment.</returns>
     public static ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments, IReadOnlyList<(string Variable, string Value)> values)
     {
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { UseShellExecute = false };
+        var startInfo = DotnetStartInfo.CreateWithCompilerServer(Environment.CurrentDirectory, ["test", .. arguments]);
+        startInfo.RedirectStandardError = false;
+        startInfo.RedirectStandardOutput = false;
         ProcessEnvironment.RemoveForgeTokens(startInfo);
-        startInfo.ArgumentList.Add("test");
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
         foreach (var (variable, value) in values)
         {
             startInfo.Environment[variable] = value;

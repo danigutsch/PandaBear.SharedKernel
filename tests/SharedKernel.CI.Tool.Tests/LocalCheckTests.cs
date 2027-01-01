@@ -18,8 +18,8 @@ public sealed class LocalCheckTests
         // Assert
         result.ShouldSucceed();
         check.Processes.Commands.ShouldContain(command => command.StartsWith("dotnet format whitespace --folder " + LocalCheckScript.FullPath(check.Repository.Root, "src/Core") + " --verify-no-changes --exclude bin/ obj/", StringComparison.Ordinal));
-        check.Processes.Commands.ShouldContain(command => command.StartsWith("dotnet restore ", StringComparison.Ordinal) && command.EndsWith(" --locked-mode -m:1 -nodeReuse:false", StringComparison.Ordinal));
-        check.Processes.Commands.ShouldContain(command => command.StartsWith("dotnet build ", StringComparison.Ordinal) && command.EndsWith(" -c Debug --no-restore -m:1 -nodeReuse:false", StringComparison.Ordinal));
+        check.Processes.Commands.ShouldContain(command => command.StartsWith("dotnet restore ", StringComparison.Ordinal) && command.EndsWith(" --locked-mode -m:1", StringComparison.Ordinal));
+        check.Processes.Commands.ShouldContain(command => command.StartsWith("dotnet build ", StringComparison.Ordinal) && command.EndsWith(" -c Debug --no-restore -m:1", StringComparison.Ordinal));
         check.Processes.Commands.ShouldContain(host + " --progress off --filter-trait Category=Fast");
         check.Processes.Commands.ShouldNotContain(command => command.StartsWith("dotnet test", StringComparison.Ordinal), "dotnet test needs a socket.");
         check.Processes.Commands.ShouldNotContain(command => command.Contains("--coverlet", StringComparison.Ordinal));
@@ -29,7 +29,7 @@ public sealed class LocalCheckTests
         {
             call.Environment.ShouldNotBeNull();
             call.Environment["MSBUILDDISABLENODEREUSE"].ShouldBe("1");
-            call.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"].ShouldBe("0");
+            call.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"].ShouldBe("false");
         }
     }
 

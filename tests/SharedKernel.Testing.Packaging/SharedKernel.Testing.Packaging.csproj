@@ -5,4 +5,8 @@
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../../src/SharedKernel/SharedKernel.Processes/SharedKernel.Processes.csproj" />
+    </ItemGroup>
+
 </Project>

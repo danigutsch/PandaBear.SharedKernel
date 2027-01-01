@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CodeMetrics.Tool;
 
@@ -74,7 +75,9 @@ internal static class ProjectScan
 
     private static int Measure(IEnumerable<(string Project, string Framework)> measured, string output)
     {
-        var start = new ProcessStartInfo("dotnet") { ArgumentList = { typeof(ProjectScan).Assembly.Location } };
+        var start = DotnetStartInfo.CreateWithCompilerServer(".", [typeof(ProjectScan).Assembly.Location]);
+        start.RedirectStandardError = false;
+        start.RedirectStandardOutput = false;
         foreach (var (project, framework) in measured)
         {
             start.ArgumentList.Add(project);

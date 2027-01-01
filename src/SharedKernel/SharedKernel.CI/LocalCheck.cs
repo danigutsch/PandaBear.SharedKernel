@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.IO;
 using SharedKernel.InputNormalization;
-using SharedKernel.Processes;
 
 namespace SharedKernel.CI;
 
@@ -22,10 +21,6 @@ internal static partial class LocalCheck
         "whitespace of source files that a project compiles from outside its own directory, such as the diagnostic IDs a code-fix project links from its analyzer project, because folder mode visits only project directories.",
         "`dotnet test` itself, so the test executables run directly and test projects that need a slice service, generated OpenAPI documents, or Playwright browsers are not run.",
     ];
-
-    private const int MaxLines = 20;
-
-    private const int MaxLineLength = 300;
 
     private const int MaxLogLength = 256 * 1024;
 
@@ -56,6 +51,7 @@ internal static partial class LocalCheck
         TimeProvider? timeProvider = null)
     {
         var time = timeProvider ?? TimeProvider.System;
+        var process = new LocalCheckProcess(runConfigured, options.Timeout, time);
         string inside;
         try
         {
@@ -63,7 +59,7 @@ internal static partial class LocalCheck
         }
         catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
         {
-            throw new InvalidOperationException("local-check needs a Git work tree, and `git rev-parse --is-inside-work-tree` failed: " + Bound(exception.Message), exception);
+            throw new InvalidOperationException("local-check needs a Git work tree, and `git rev-parse --is-inside-work-tree` failed: " + LocalCheckProcess.Bound(exception.Message), exception);
         }
 
         if (inside != "true")
@@ -150,7 +146,7 @@ internal static partial class LocalCheck
             foreach (var directory in directories)
             {
                 var path = Path.GetFullPath(directory, root);
-                var (status, text) = await Attempt("dotnet", ["format", "whitespace", "--folder", path, "--verify-no-changes", "--exclude", "bin/", "obj/"], root).ConfigureAwait(false);
+                var (status, text) = await process.Attempt("dotnet", ["format", "whitespace", "--folder", path, "--verify-no-changes", "--exclude", "bin/", "obj/"], root, ct).ConfigureAwait(false);
                 if (status == LaneStatus.Passed)
                 {
                     continue;
@@ -164,7 +160,7 @@ internal static partial class LocalCheck
                 var files = WhitespaceFinding().Matches(text).Select(static match => match.Groups["file"].Value).Distinct(StringComparer.Ordinal).ToArray();
                 if (files.Length == 0)
                 {
-                    other.Add(directory + ": " + Describe(text));
+                    other.Add(directory + ": " + LocalCheckProcess.Describe(text));
                     continue;
                 }
 
@@ -182,8 +178,8 @@ internal static partial class LocalCheck
             var detail = new StringBuilder();
             if (wrong.Count > 0)
             {
-                detail.Append("wrong whitespace in ").Append(Count(wrong.Count, "file", "files")).Append(": ").Append(string.Join("; ", wrong.Take(MaxLines)));
-                detail.Append(wrong.Count > MaxLines ? "; and " + (wrong.Count - MaxLines).ToString(CultureInfo.InvariantCulture) + " more." : ".");
+                detail.Append("wrong whitespace in ").Append(Count(wrong.Count, "file", "files")).Append(": ").Append(string.Join("; ", wrong.Take(LocalCheckProcess.MaxLines)));
+                detail.Append(wrong.Count > LocalCheckProcess.MaxLines ? "; and " + (wrong.Count - LocalCheckProcess.MaxLines).ToString(CultureInfo.InvariantCulture) + " more." : ".");
             }
 
             foreach (var line in other)
@@ -198,14 +194,13 @@ internal static partial class LocalCheck
         {
             var filter = Path.Combine(selection, "local-check.slnf");
             await SolutionFilter.Write(root, configuration.Solution, filter, projects, ct).ConfigureAwait(false);
-            string[] nodeReuse = ["-m:1", "-nodeReuse:false"];
-            var (restore, restoreText) = await Attempt("dotnet", ["restore", filter, "--locked-mode", .. nodeReuse], root).ConfigureAwait(false);
+            var (restore, restoreText) = await process.Attempt("dotnet", ["restore", filter, "--locked-mode", "-m:1"], root, ct).ConfigureAwait(false);
             if (restore != LaneStatus.Passed)
             {
                 return (restore, "restore --locked-mode: " + restoreText);
             }
 
-            var (build, buildText) = await Attempt("dotnet", ["build", filter, "-c", options.Configuration, "--no-restore", .. nodeReuse], root).ConfigureAwait(false);
+            var (build, buildText) = await process.Attempt("dotnet", ["build", filter, "-c", options.Configuration, "--no-restore", "-m:1"], root, ct).ConfigureAwait(false);
             return build == LaneStatus.Passed
                 ? (LaneStatus.Passed, "restore --locked-mode and build of " + Count(projects.Length, "project", "projects") + " with node reuse off.")
                 : (build, "build: " + buildText);
@@ -224,7 +219,7 @@ internal static partial class LocalCheck
             {
                 var name = Path.GetFileNameWithoutExtension(project);
                 var projectPath = Path.GetFullPath(project, root);
-                var (evaluation, target) = await Attempt("dotnet", ["msbuild", projectPath, "-getProperty:TargetPath", "-p:Configuration=" + options.Configuration, "-m:1", "-nodeReuse:false"], root).ConfigureAwait(false);
+                var (evaluation, target) = await process.Attempt("dotnet", ["msbuild", projectPath, "-getProperty:TargetPath", "-p:Configuration=" + options.Configuration, "-m:1"], root, ct).ConfigureAwait(false);
                 if (evaluation == LaneStatus.Passed && target.Trim().Length == 0)
                 {
                     notRun.Add(name + ": multi-target project: not supported, set a single target (its TargetPath is empty).");
@@ -249,8 +244,8 @@ internal static partial class LocalCheck
                 var host = Path.ChangeExtension(library, OperatingSystem.IsWindows() ? ".exe" : null);
                 string[] platform = ["--progress", "off", .. options.TestArguments];
                 var (status, text) = File.Exists(host)
-                    ? await Attempt(host, platform, Path.GetDirectoryName(library)!).ConfigureAwait(false)
-                    : await Attempt("dotnet", [library, .. platform], Path.GetDirectoryName(library)!).ConfigureAwait(false);
+                    ? await process.Attempt(host, platform, Path.GetDirectoryName(library)!, ct).ConfigureAwait(false)
+                    : await process.Attempt("dotnet", [library, .. platform], Path.GetDirectoryName(library)!, ct).ConfigureAwait(false);
                 switch (status)
                 {
                     case LaneStatus.Passed:
@@ -274,36 +269,6 @@ internal static partial class LocalCheck
                 ? (LaneStatus.Skipped, "no test executable could run; see the list below.")
                 : (LaneStatus.Passed, Count(passed.Count, "test project", "test projects") + " run directly with `--progress off`: " + string.Join(", ", passed) + ".");
         }
-
-        // WHY: A missing tool skips the lane, a refused socket and any other failure fail it, and the text is bounded and escaped either way.
-        async Task<(LaneStatus Status, string Text)> Attempt(string fileName, string[] arguments, string directory)
-        {
-            using var timeout = new CancellationTokenSource(options.Timeout, time);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
-            try
-            {
-                return (LaneStatus.Passed, await runConfigured(fileName, arguments, directory, ApplyEnvironment, linked.Token).ConfigureAwait(false));
-            }
-            catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
-            {
-                // WHY: The runner terminates the process tree before it reports the cancellation.
-                return (LaneStatus.Failed, ControlCharacters.Escape(Path.GetFileName(fileName)) + " timed out after " + options.Timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture) + " seconds and its process tree was killed. Raise --timeout-minutes if it needs longer.");
-            }
-            catch (InvalidOperationException exception) when (!ct.IsCancellationRequested)
-            {
-                return exception is ProcessStartException
-                    ? (LaneStatus.Skipped, ControlCharacters.Escape(Path.GetFileName(fileName)) + " could not start, so it is not installed or not in an absolute PATH directory.")
-                    : (LaneStatus.Failed, Describe(exception.Message));
-            }
-        }
-    }
-
-    /// <summary>Gives a child process the settings that keep MSBuild from starting worker nodes or a build server that need a socket.</summary>
-    public static void ApplyEnvironment(ProcessStartInfo startInfo)
-    {
-        startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
-        startInfo.Environment["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0";
-        startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
     }
 
     private static string[] SelectTests(SelectionPlan plan, CiConfiguration configuration, List<string> notRun)
@@ -387,25 +352,6 @@ internal static partial class LocalCheck
         var incomplete = lanes.Any(static lane => lane.Status == LaneStatus.Skipped) || notRun.Count > 0;
         report.Append("Result: ").Append(failed ? "FAILED." : nonePassed ? "FAILED. No lane passed, so nothing was checked." : "the lanes that ran passed" + (incomplete ? ", but some could not run" : string.Empty) + "; this is not the whole of CI.").Append('\n');
         await output.WriteAsync(report.ToString()).ConfigureAwait(false);
-    }
-
-    private static string Describe(string text)
-    {
-        if (SocketRefusal.IsRefused(text))
-        {
-            return SocketRefusal.Message;
-        }
-
-        var hint = text.StartsWith("Command failed (8)", StringComparison.Ordinal) ? "no test ran (exit code 8), so nothing was checked. " : string.Empty;
-        return hint + Bound(text);
-    }
-
-    // Process output is untrusted text: keep the last lines, shorten each, and escape what could drive a terminal.
-    private static string Bound(string text)
-    {
-        var lines = text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var kept = lines.TakeLast(MaxLines).Select(static line => ControlCharacters.Escape(line.Length > MaxLineLength ? line[..MaxLineLength] + "..." : line));
-        return string.Join(" | ", kept);
     }
 
     private static string Count(int count, string singular, string plural) =>

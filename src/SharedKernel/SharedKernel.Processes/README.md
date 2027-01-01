@@ -70,7 +70,11 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
   configuration, and `Remove(startInfo, names)` drops named variables. Names compare without regard to case.
   `DisableBuildServers` sets the variables of `BuildServerOptOut` (`UseSharedCompilation=false`,
   `MSBUILDDISABLENODEREUSE=1`, and `DOTNET_CLI_USE_MSBUILD_SERVER=false`) over inherited values, so a child that builds
-  .NET code leaves no compiler server, MSBuild node or MSBuild server running after it exits.
+  .NET code leaves no compiler server, MSBuild node or MSBuild server running after it exits. `DisableMSBuildServers` leaves
+  the compiler server available, for a child that builds many projects.
+- `DotnetStartInfo` describes a `dotnet` run: `Create` applies `DisableBuildServers`, and `CreateWithCompilerServer` applies
+  `DisableMSBuildServers`. Start every `dotnet` child through it. A runner that starts any program asks `IsDotnet` and applies
+  the variables itself.
 - `SudoProcessRunner` runs each program through `/usr/bin/sudo` and `env -i` with a fixed `PATH`, `LC_ALL=C`, and the
   variables that the caller gives it, such as `DEBIAN_FRONTEND`, so nothing in the caller's environment selects or changes
   what runs elevated. It refuses a program whose path is not absolute or contains `=`, which `env` would read as a variable.

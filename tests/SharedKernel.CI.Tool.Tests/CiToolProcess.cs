@@ -30,20 +30,7 @@ internal static class CiToolProcess
         IReadOnlyDictionary<string, string?> environment)
     {
         // WHY: The test process resolves dotnet, so a dotnet on the PATH that the tool gets cannot stand in for the host.
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet"))
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        startInfo.ArgumentList.Add("exec");
-        startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "SharedKernel.CI.Tool.dll"));
-        foreach (var arg in args)
-        {
-            startInfo.ArgumentList.Add(arg);
-        }
-
+        var startInfo = DotnetStartInfo.Create(workingDirectory, ["exec", Path.Combine(AppContext.BaseDirectory, "SharedKernel.CI.Tool.dll"), .. args]);
         foreach (var (name, value) in environment)
         {
             startInfo.Environment[name] = value;

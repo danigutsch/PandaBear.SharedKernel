@@ -60,14 +60,17 @@ public sealed class GitHubCliBridgeCommandTests
         // Arrange
         using WorkstationHarness harness = new(WorkstationHarness.GitHubSection);
         harness.WriteScript("credential-gh", $"printf '%s\\n' {Token}");
-        harness.WriteScript("gh", """printf '%s|' "$GH_TOKEN" "$GH_HOST" "${GH_REPO-unset}" "$(umask)" "$@"; exit 7""");
+        harness.WriteScript("gh", """
+            ignored=$(sed -n 's/^SigIgn:[[:space:]]*//p' /proc/self/status)
+            printf '%s|' "$GH_TOKEN" "$GH_HOST" "${GH_REPO-unset}" "$(umask)" "ignores closed pipes: $(( (0x$ignored >> 12) & 1 ))" "$@"; exit 7
+            """);
 
         // Act
         var result = await harness.RunProcess("gh-bridge", "--root", harness.Root, "--", "pr", "two words", "", "@file", "\u00fc");
 
         // Assert
         result.StandardError.ShouldBeEmpty();
-        result.StandardOutput.ShouldBe($"{Token}|github.com|unset|0077|pr|two words||@file|\u00fc|");
+        result.StandardOutput.ShouldBe($"{Token}|github.com|unset|0077|ignores closed pipes: 0|pr|two words||@file|\u00fc|");
         result.ExitCode.ShouldBe(7);
     }
 }

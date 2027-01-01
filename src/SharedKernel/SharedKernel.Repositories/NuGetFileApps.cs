@@ -20,7 +20,7 @@ internal static class NuGetFileApps
         var path = NuGetTrialWorkspace.RepositoryPath(root, file);
         // WORKAROUND: A verbose SDK context can print a telemetry preamble before the JSON.
         var result = await NuGetRestoreGraphComparison.RunDotnet(root, new BoundedProcessRunner(),
-            ["build", path, "--no-restore", "--nologo", "--disable-build-servers",
+            ["build", path, "--no-restore", "--nologo",
                 "-getProperty:ManagePackageVersionsCentrally,TargetFramework,RestorePackagesWithLockFile,NuGetLockFilePath,MSBuildProjectFullPath",
                 "-getItem:PackageReference,PackageVersion,ProjectReference"], ct,
             environment: new Dictionary<string, string> { ["DOTNET_CLI_CONTEXT_VERBOSE"] = "false" }).ConfigureAwait(false);
@@ -92,7 +92,7 @@ internal static class NuGetFileApps
             var path = NuGetTrialWorkspace.RepositoryPath(root, file);
             var spec = Path.Combine(directory.FullName, "restore.json");
             var result = await NuGetRestoreGraphComparison.RunDotnet(root, new BoundedProcessRunner(),
-                ["build", path, "--no-restore", "--nologo", "--disable-build-servers", "-t:GenerateRestoreGraphFile",
+                ["build", path, "--no-restore", "--nologo", "-t:GenerateRestoreGraphFile",
                     "-p:RestoreGraphOutputPath=" + spec, "-p:RestoreLockedMode=true", .. restoreOptions], ct).ConfigureAwait(false);
             if (result.ExitCode == 0 && File.Exists(spec))
             {

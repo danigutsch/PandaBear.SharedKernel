@@ -122,7 +122,7 @@ section) of a coding agent's settings file, in the Claude Code format (`.claude/
 `deniedReadPaths` is always added to `sandbox.filesystem.denyRead`, so the paths the sandbox must hide are in the settings.
 
 **Profile `dotnet`** adds `api.nuget.org`, the one host a plain restore from nuget.org needs, and, unless
-`"environment": false`, the `env` entries `MSBUILDDISABLENODEREUSE=1`, `DOTNET_CLI_USE_MSBUILD_SERVER=0`, and
+`"environment": false`, the `env` entries `MSBUILDDISABLENODEREUSE=1`, `DOTNET_CLI_USE_MSBUILD_SERVER=false`, and
 `DOTNET_CLI_TELEMETRY_OPTOUT=1`, which keep build servers from outliving a sandboxed command. Opt-ins, each off by
 default: `writeNuGetFolders` (write access to `~/.nuget/packages` and `~/.local/share/NuGet`), `writeDotnetHome` (write
 access to `~/.dotnet`), and `allowSdkDownload` (the host `builds.dotnet.microsoft.com`).

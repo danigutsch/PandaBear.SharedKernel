@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Versioning.Tests.Component;
 
@@ -20,27 +21,18 @@ internal static class VersioningToolProcess
     public static async Task<CommandRun> Run(
         string workingDirectory, IReadOnlyList<string> args, string path, CancellationToken ct, string? umask = null)
     {
-        var startInfo = new ProcessStartInfo(umask is null ? "dotnet" : "/bin/sh")
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
+        string[] command = ["exec", Path.Combine(AppContext.BaseDirectory, "SharedKernel.Versioning.Tool.dll"), .. args];
+        var startInfo = DotnetStartInfo.Create(workingDirectory, command);
         if (umask is not null)
         {
             // WORKAROUND: A process cannot change the mask of a child it starts directly, so a shell sets it and replaces itself with the tool.
-            startInfo.ArgumentList.Add("-c");
-            startInfo.ArgumentList.Add("umask \"$0\" && exec \"$@\"");
-            startInfo.ArgumentList.Add(umask);
-            startInfo.ArgumentList.Add("dotnet");
-        }
-
-        startInfo.ArgumentList.Add("exec");
-        startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "SharedKernel.Versioning.Tool.dll"));
-        foreach (var arg in args)
-        {
-            startInfo.ArgumentList.Add(arg);
+            var dotnet = startInfo.FileName;
+            startInfo.FileName = "/bin/sh";
+            startInfo.ArgumentList.Clear();
+            foreach (var argument in (string[])["-c", "umask \"$0\" && exec \"$@\"", umask, dotnet, .. command])
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
         }
 
         startInfo.Environment["PATH"] = path;

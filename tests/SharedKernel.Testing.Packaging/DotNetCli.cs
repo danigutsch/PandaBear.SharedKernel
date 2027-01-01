@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Testing.Packaging;
 
@@ -73,20 +74,7 @@ public static class DotNetCli
         ArgumentNullException.ThrowIfNull(arguments);
 
         using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = "dotnet",
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-
-        foreach (var argument in arguments)
-        {
-            process.StartInfo.ArgumentList.Add(argument);
-        }
-
+        process.StartInfo = DotnetStartInfo.Create(workingDirectory, arguments);
         var outputBuilder = new StringBuilder();
         process.OutputDataReceived += (_, eventArgs) =>
         {

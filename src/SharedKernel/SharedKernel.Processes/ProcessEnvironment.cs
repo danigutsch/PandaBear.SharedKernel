@@ -34,6 +34,14 @@ public static class ProcessEnvironment
     }.AsReadOnly();
 
     /// <summary>
+    /// Gets the variables of <see cref="BuildServerOptOut"/> that concern MSBuild, with their values. The compiler server is
+    /// not among them.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> MSBuildServerOptOut { get; } =
+        BuildServerOptOut.Where(static variable => variable.Key != "UseSharedCompilation")
+            .ToDictionary(StringComparer.Ordinal).AsReadOnly();
+
+    /// <summary>
     /// Reports whether <paramref name="name"/> is one of <see cref="ForgeTokenVariableNames"/>, compared without regard to
     /// case.
     /// </summary>
@@ -77,15 +85,15 @@ public static class ProcessEnvironment
     /// </summary>
     /// <param name="startInfo">The start information of a child process.</param>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
-    public static void DisableBuildServers(ProcessStartInfo startInfo)
-    {
-        ArgumentNullException.ThrowIfNull(startInfo);
-        Remove(startInfo, BuildServerOptOut.Keys);
-        foreach (var (name, value) in BuildServerOptOut)
-        {
-            startInfo.Environment[name] = value;
-        }
-    }
+    public static void DisableBuildServers(ProcessStartInfo startInfo) => Replace(startInfo, BuildServerOptOut);
+
+    /// <summary>
+    /// Sets every variable of <see cref="MSBuildServerOptOut"/> as <see cref="DisableBuildServers"/> does, for a child that
+    /// builds many projects and is faster with the compiler server.
+    /// </summary>
+    /// <param name="startInfo">The start information of a child process.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
+    public static void DisableMSBuildServers(ProcessStartInfo startInfo) => Replace(startInfo, MSBuildServerOptOut);
 
     /// <summary>
     /// Removes every <c>GIT_*</c> variable, in any case, from the environment that <paramref name="startInfo"/> gives the
@@ -98,6 +106,16 @@ public static class ProcessEnvironment
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         RemoveWhere(startInfo, static name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void Replace(ProcessStartInfo startInfo, IReadOnlyDictionary<string, string> variables)
+    {
+        ArgumentNullException.ThrowIfNull(startInfo);
+        Remove(startInfo, variables.Keys);
+        foreach (var (name, value) in variables)
+        {
+            startInfo.Environment[name] = value;
+        }
     }
 
     private static void RemoveWhere(ProcessStartInfo startInfo, Func<string, bool> predicate)

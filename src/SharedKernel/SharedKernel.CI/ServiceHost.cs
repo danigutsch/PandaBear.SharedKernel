@@ -128,19 +128,9 @@ internal sealed class ServiceHost
     /// </summary>
     public static ProcessStartInfo CreateStartInfo(ServiceConfiguration configuration, string buildConfiguration, string root, string readyFile, IReadOnlyList<string>? selectedVariables = null)
     {
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet"))
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            WorkingDirectory = root,
-        };
-        string[] arguments = ["run", "--project", configuration.Project, "-c", buildConfiguration, "--no-build", "--no-restore", "--no-launch-profile"];
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
+        var startInfo = DotnetStartInfo.Create(
+            root, ["run", "--project", configuration.Project, "-c", buildConfiguration, "--no-build", "--no-restore", "--no-launch-profile"]);
+        startInfo.RedirectStandardInput = true;
 
         if (selectedVariables is not null)
         {
