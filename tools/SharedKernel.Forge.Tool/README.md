@@ -146,6 +146,10 @@ or a branch outlived its pull request. `--detach` starts the train in a session 
 outlives the shell, and writes its lines to `merge-train.log` in that Git directory; `--log <path>` names another file
 for a train in the foreground.
 
+A session that has a signing key of its own, such as that of a coding agent, selects it with `GIT_CONFIG_COUNT` and the
+variables that belong to it. The tool takes `gpg.format` and `user.signingkey` from there and no other setting. When the
+variables are incomplete the command stops, because git would otherwise sign with the key of the account.
+
 No hook of the clone runs in any `git` call of the tool. The candidate worktree holds the commits of pull requests, and
 a hooks directory can be a tracked one.
 
