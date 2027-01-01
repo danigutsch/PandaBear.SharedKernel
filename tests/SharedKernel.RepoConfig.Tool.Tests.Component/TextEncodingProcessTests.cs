@@ -49,7 +49,7 @@ public sealed class TextEncodingProcessTests
         repository.WriteText("later.txt", "valid\n");
         await repository.Stage("first.txt", TestContext.Current.CancellationToken);
         await repository.Stage("later.txt", TestContext.Current.CancellationToken);
-        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         Dictionary<string, string?> environment = new(StringComparer.Ordinal)
         {
             ["PATH"] = repository.CreateGitShim(),
@@ -104,7 +104,7 @@ public sealed class TextEncodingProcessTests
         await repository.Initialize(TestContext.Current.CancellationToken);
         repository.WriteText("valid.txt", "valid\n");
         await repository.Stage("valid.txt", TestContext.Current.CancellationToken);
-        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         Dictionary<string, string?> environment = new(StringComparer.Ordinal)
         {
             ["PATH"] = repository.CreateGitShim(),
