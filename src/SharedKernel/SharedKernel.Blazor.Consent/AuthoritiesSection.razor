@@ -11,7 +11,7 @@
         <ul class="privacy-notice__list">
             @foreach (var authority in Profile.SupervisoryAuthorities)
             {
-                <li>
+                <li @key="authority">
                     @if (authority is { Name.Length: > 0, ComplaintAddress: { } address })
                     {
                         @Link(address.AbsoluteUri, authority.Name)

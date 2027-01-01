@@ -21,14 +21,14 @@ public sealed class PackageConvergence
     /// <param name="desired">The desired packages grouped by owning manager.</param>
     /// <param name="apply">Enables application of the freshly observed plan.</param>
     /// <param name="ports">Execution and authorization ports required when applying.</param>
-    /// <param name="cancellationToken">Cancels observation or stops before the next change.</param>
+    /// <param name="ct">Cancels observation or stops before the next change.</param>
     /// <returns>The plan and observed outcome of the requested operation.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="desired"/> is null or apply was requested without ports.</exception>
     public async Task<PackageConvergenceReport> Run(
-        DeclaredPackages desired, bool apply = false, PackageApplyPorts? ports = null, CancellationToken cancellationToken = default)
+        DeclaredPackages desired, bool apply = false, PackageApplyPorts? ports = null, CancellationToken ct = default)
     {
         var selected = apply ? ports ?? throw new ArgumentNullException(nameof(ports)) : null;
-        var plan = await _inventory.Plan(desired, cancellationToken).ConfigureAwait(false);
+        var plan = await _inventory.Plan(desired, ct).ConfigureAwait(false);
         if (selected is null || plan.Managers.Any(static manager => manager.Error is not null))
         {
             return new PackageConvergenceReport(plan, apply, [], null);
@@ -39,17 +39,17 @@ public sealed class PackageConvergence
         {
             foreach (var change in manager.Changes)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                changes.Add(await ApplyChange(selected, manager.Manager, change, cancellationToken).ConfigureAwait(false));
+                ct.ThrowIfCancellationRequested();
+                changes.Add(await ApplyChange(selected, manager.Manager, change, ct).ConfigureAwait(false));
             }
         }
 
-        var remaining = changes.Count == 0 ? plan : await _inventory.Plan(desired, cancellationToken).ConfigureAwait(false);
+        var remaining = changes.Count == 0 ? plan : await _inventory.Plan(desired, ct).ConfigureAwait(false);
         return new PackageConvergenceReport(plan, apply, changes, remaining);
     }
 
     private static async Task<PackageChangeExecution> ApplyChange(
-        PackageApplyPorts ports, PackageManagerKind manager, PackageChange change, CancellationToken cancellationToken)
+        PackageApplyPorts ports, PackageManagerKind manager, PackageChange change, CancellationToken ct)
     {
         PackageChangePrivilege? privilege = null;
         try
@@ -81,8 +81,8 @@ public sealed class PackageConvergence
                         PackageChangeOutcome.Unsupported, "The configured backend does not support this change.");
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            var result = await executor.Apply(manager, change, cancellationToken).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            var result = await executor.Apply(manager, change, ct).ConfigureAwait(false);
             return result.IsSuccess
                 ? new PackageChangeExecution(manager, change, privilege, PackageChangeOutcome.Applied, null)
                 : new PackageChangeExecution(manager, change, privilege, PackageChangeOutcome.Failed, result.ErrorDetails?.Detail);

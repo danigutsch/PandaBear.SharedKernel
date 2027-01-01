@@ -19,14 +19,14 @@ public static class AppInstallation
     /// <param name="privateKeyPem">The private key of the App as PEM text.</param>
     /// <param name="installationId">The installation to use, or <see langword="null"/> for the only one.</param>
     /// <param name="time">Tells the issue time of the JSON Web Token.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="ct">Cancels the request.</param>
     /// <returns>The App id and the installation id.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">
     /// The issuer or the key is malformed, GitHub refuses the request or cannot be reached, or the App has no installation, has
     /// not the named one, or has several and none is named. The message names installations by their ids only.
     /// </exception>
-    public static async Task<AppCredentials> Find(HttpClient client, string issuer, string privateKeyPem, long? installationId, TimeProvider time, CancellationToken cancellationToken)
+    public static async Task<AppCredentials> Find(HttpClient client, string issuer, string privateKeyPem, long? installationId, TimeProvider time, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(issuer);
@@ -39,7 +39,7 @@ public static class AppInstallation
 
         using var key = GitHubAppKey.Parse(privateKeyPem);
         var request = GitHubCall.Request(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"app/installations?per_page={PageSize}"), HttpStatusCode.OK);
-        var answer = await GitHubCall.Send(client, "installation lookup", request, AppJwt.Create(key, issuer, time.GetUtcNow()), cancellationToken).ConfigureAwait(false);
+        var answer = await GitHubCall.Send(client, "installation lookup", request, AppJwt.Create(key, issuer, time.GetUtcNow()), ct).ConfigureAwait(false);
         using var document = JsonText.Parse(answer.Content);
         return Choose(Read(document.RootElement), installationId);
     }

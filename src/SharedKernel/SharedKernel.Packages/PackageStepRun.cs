@@ -15,10 +15,10 @@ internal sealed class PackageStepRun(Func<bool, CancellationToken, Task<PackageS
     /// <param name="mayElevate">
     /// Whether the run that this change starts may use <c>sudo</c>. The changes of root come first, so the first one that the run authorized starts it.
     /// </param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public async Task<Result> Change(string description, bool mayElevate, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public async Task<Result> Change(string description, bool mayElevate, CancellationToken ct)
     {
-        var report = await Report(mayElevate, cancellationToken).ConfigureAwait(false);
+        var report = await Report(mayElevate, ct).ConfigureAwait(false);
         var failures = PackageStepText.Failures(report);
         string[] reasons =
         [
@@ -31,16 +31,16 @@ internal sealed class PackageStepRun(Func<bool, CancellationToken, Task<PackageS
 
     /// <summary>Returns whether a problem of the plan is gone after the run.</summary>
     /// <param name="problem">The text of the problem.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public async Task<Result> Problem(string problem, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public async Task<Result> Problem(string problem, CancellationToken ct)
     {
-        var report = await Report(mayElevate: false, cancellationToken).ConfigureAwait(false);
+        var report = await Report(mayElevate: false, ct).ConfigureAwait(false);
         return PackageStepText.Problems(report.Remaining).Contains(problem) ? Result.Error("It is still not known.") : Result.Ok();
     }
 
-    private async Task<PackageSetupReport> Report(bool mayElevate, CancellationToken cancellationToken)
+    private async Task<PackageSetupReport> Report(bool mayElevate, CancellationToken ct)
     {
-        _run ??= apply(mayElevate, cancellationToken);
+        _run ??= apply(mayElevate, ct);
         return await _run.ConfigureAwait(false);
     }
 }

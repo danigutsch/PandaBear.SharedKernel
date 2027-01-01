@@ -18,7 +18,7 @@ internal static class BoundedHttp
     /// <param name="maxBytes">The longest body that is accepted.</param>
     /// <param name="timeout">The time allowed for the whole exchange.</param>
     /// <param name="what">What is being fetched, for messages.</param>
-    /// <param name="cancellationToken">Cancels the call; this throws, a timeout does not.</param>
+    /// <param name="ct">Cancels the call; this throws, a timeout does not.</param>
     public static async Task<Result<byte[]>> Send(
         HttpClient client,
         HttpRequestMessage request,
@@ -26,7 +26,7 @@ internal static class BoundedHttp
         int maxBytes,
         TimeSpan timeout,
         string what,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (request.RequestUri is not { Scheme: "https" } uri || !string.Equals(uri.Host, host, StringComparison.Ordinal))
         {
@@ -36,14 +36,14 @@ internal static class BoundedHttp
         request.Headers.UserAgent.ParseAdd(PackageHttp.UserAgent);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(timeout);
         try
         {
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
             return await Read(response, host, maxBytes, what, limit.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return Result.Unavailable<byte[]>($"{what}: no answer within {timeout.TotalSeconds:0} seconds.");
         }
@@ -58,7 +58,7 @@ internal static class BoundedHttp
         }
     }
 
-    private static async Task<Result<byte[]>> Read(HttpResponseMessage response, string host, int maxBytes, string what, CancellationToken cancellationToken)
+    private static async Task<Result<byte[]>> Read(HttpResponseMessage response, string host, int maxBytes, string what, CancellationToken ct)
     {
         var status = (int)response.StatusCode;
         if (status is >= 300 and < 400)
@@ -81,7 +81,7 @@ internal static class BoundedHttp
             return Result.Unavailable<byte[]>($"{what}: the answer came from another host or over plain HTTP, which is refused.");
         }
 
-        var body = await BoundedReader.ReadContent(response.Content, maxBytes, cancellationToken).ConfigureAwait(false);
+        var body = await BoundedReader.ReadContent(response.Content, maxBytes, ct).ConfigureAwait(false);
         return body is null
             ? Result.Unavailable<byte[]>($"{what}: the response is larger than {maxBytes} bytes.")
             : Result.Ok(body);

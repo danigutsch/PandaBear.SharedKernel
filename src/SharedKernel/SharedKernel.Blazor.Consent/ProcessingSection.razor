@@ -11,7 +11,7 @@
         <ul class="privacy-notice__list">
             @foreach (var declaration in Catalog.Declarations)
             {
-                <li class="privacy-notice__item">
+                <li @key="declaration" class="privacy-notice__item">
                     @Words.DeclaredText(declaration.Purpose)
                     <ul class="privacy-notice__list">
                         <li>@Words.Get(NoticeKeys.ProcessingBasis) @Value(BasisName(declaration))</li>
@@ -19,9 +19,9 @@
                         {
                             <li>@Words.Get(NoticeKeys.ProcessingInterest) @Value(statement.Interest)</li>
                         }
-                        @foreach (var detail in Details(declaration))
+                        @foreach (var (position, detail) in Details(declaration).Index())
                         {
-                            <li>@detail</li>
+                            <li @key="position">@detail</li>
                         }
                     </ul>
                 </li>

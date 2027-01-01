@@ -26,7 +26,7 @@ public static class ForgejoPager
     /// <param name="readPage">Reads the page with the given 1-based number, requested with <c>limit=</c><see cref="PageSize"/>.</param>
     /// <param name="maxPages">The most pages to read; a longer list fails instead of being returned in part.</param>
     /// <param name="description">What the list is, such as <c>The releases of owner/name</c>, for the failure message.</param>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <returns>Every item of the list.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="readPage"/> or <paramref name="description"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxPages"/> is less than 1.</exception>
@@ -35,7 +35,7 @@ public static class ForgejoPager
         Func<int, CancellationToken, Task<ForgejoPage<T>>> readPage,
         int maxPages,
         string description,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(readPage);
         ArgumentNullException.ThrowIfNull(description);
@@ -44,7 +44,7 @@ public static class ForgejoPager
         List<T> items = [];
         for (var number = 1; number <= maxPages; number++)
         {
-            var page = await readPage(number, cancellationToken).ConfigureAwait(false);
+            var page = await readPage(number, ct).ConfigureAwait(false);
             items.AddRange(page.Items);
             if (IsLast(page, items.Count))
             {

@@ -9,12 +9,17 @@ namespace SharedKernel.CommandLine.Analyzers;
 /// Reports implementation that a command-line tool executable holds itself instead of delegating it to a library: direct HTTP
 /// requests and types besides the type of its entry point.
 /// </summary>
-/// <remarks>The analyzer has no switch: referencing its package from a project is the opt-in.</remarks>
+/// <remarks>
+/// Referencing the package from a project is the opt-in. A build that references it from every project makes the
+/// <c>PackAsTool</c> property visible to the compiler, and the analyzer then reports only in projects that set it to true.
+/// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ThinToolWrapperAnalyzer : DiagnosticAnalyzer
 {
     private const string HelpLinkBase =
         "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md";
+
+    private const string PackAsToolKey = "build_property.PackAsTool";
 
     private static readonly DiagnosticDescriptor ToolHttpRequestRule = new(
         CommandLineDiagnosticIds.ToolHttpRequest,
@@ -52,6 +57,11 @@ public sealed class ThinToolWrapperAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static compilationContext =>
         {
+            if (!IsTool(compilationContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions))
+            {
+                return;
+            }
+
             var compilation = compilationContext.Compilation;
             var httpClient = compilation.GetTypeByMetadataName("System.Net.Http.HttpClient");
             var invoker = compilation.GetTypeByMetadataName("System.Net.Http.HttpMessageInvoker");
@@ -71,6 +81,11 @@ public sealed class ThinToolWrapperAnalyzer : DiagnosticAnalyzer
             }
         });
     }
+
+    // The compiler sees the property only where the build makes it visible; it is then empty in a project that does not set it.
+    private static bool IsTool(AnalyzerConfigOptions options) =>
+        !options.TryGetValue(PackAsToolKey, out var packAsTool)
+        || string.Equals(packAsTool, "true", StringComparison.OrdinalIgnoreCase);
 
     private static void AnalyzeType(SymbolAnalysisContext context, INamedTypeSymbol entryPointType)
     {

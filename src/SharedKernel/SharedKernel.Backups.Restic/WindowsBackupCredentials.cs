@@ -11,7 +11,7 @@ public static class WindowsBackupCredentials
     /// <param name="declaration">The declaration.</param>
     /// <param name="apply">Whether to write a file that differs.</param>
     /// <param name="runner">Runs <c>wsl.exe</c>. It must have a time limit, because a distribution can fail to start.</param>
-    /// <param name="cancellationToken">Cancels the run. A write that has started is completed.</param>
+    /// <param name="ct">Cancels the run. A write that has started is completed.</param>
     /// <returns>One finding: passed, or pending when the file must be written.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -21,14 +21,14 @@ public static class WindowsBackupCredentials
     /// <exception cref="IOException">A file cannot be read or written.</exception>
     [SupportedOSPlatform("windows")]
     public static async Task<IReadOnlyList<BackupFinding>> Run(
-        WindowsTaskDeclaration declaration, bool apply, IProcessRunner runner, CancellationToken cancellationToken)
+        WindowsTaskDeclaration declaration, bool apply, IProcessRunner runner, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(runner);
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new InvalidOperationException("The current account has no security identifier.");
         return await Plan(declaration, sid.Value, Environment.SystemDirectory, runner, new WindowsFileSystem(), new PrivateFiles(sid))
-            .Run(apply, cancellationToken).ConfigureAwait(false);
+            .Run(apply, ct).ConfigureAwait(false);
     }
 
     /// <summary>Builds the plan of a declaration for an account.</summary>

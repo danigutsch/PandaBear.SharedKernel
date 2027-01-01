@@ -29,13 +29,13 @@
                     {
                         @if (item.Children is { Count: > 0 } children)
                         {
-                            <li class="site-nav__item">
+                            <li class="site-nav__item" @key="item">
                                 <details class="site-nav__group">
                                     <summary aria-current="@CurrentGroup(item)">@item.Text</summary>
                                     <ul class="site-nav__sublist">
                                         @foreach (var child in children)
                                         {
-                                            <li><a href="@child.Href?.Value" aria-current="@Current(child)">@child.Text</a></li>
+                                            <li @key="child"><a href="@child.Href?.Value" aria-current="@Current(child)">@child.Text</a></li>
                                         }
                                     </ul>
                                 </details>
@@ -43,7 +43,7 @@
                         }
                         else
                         {
-                            <li class="site-nav__item"><a href="@item.Href?.Value" aria-current="@Current(item)">@item.Text</a></li>
+                            <li class="site-nav__item" @key="item"><a href="@item.Href?.Value" aria-current="@Current(item)">@item.Text</a></li>
                         }
                     }
                 </ul>

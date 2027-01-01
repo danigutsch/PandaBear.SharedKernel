@@ -21,7 +21,7 @@ public sealed class ExternalsConfiguration
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>
     /// The configuration, or an <c>invalid</c> error that names the file, the JSON path and the target of the entry: the file is
     /// missing, larger than 1 MiB, or not strict JSON of version 1, or an entry is invalid. The text can hold a declared
@@ -30,13 +30,13 @@ public sealed class ExternalsConfiguration
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<Result<ExternalsConfiguration>> Read(string root, CancellationToken cancellationToken)
+    public static async Task<Result<ExternalsConfiguration>> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         try
         {
             var document = await JsonConfigurationFile.Read(
-                root, RelativePath, ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument, cancellationToken).ConfigureAwait(false);
+                root, RelativePath, ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument, ct).ConfigureAwait(false);
             return Result.Ok(Validate(document, PathComparer()));
         }
         catch (InvalidOperationException exception)
@@ -50,7 +50,7 @@ public sealed class ExternalsConfiguration
     /// change the file or a directory above it, as <see cref="PackagesConfiguration.ReadTrusted"/> describes, also on Windows.
     /// </summary>
     /// <param name="root">The absolute repository root directory. Except on Windows, its path must not lead through a symbolic link.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -59,10 +59,10 @@ public sealed class ExternalsConfiguration
     /// </exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<ExternalsConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<ExternalsConfiguration> ReadTrusted(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var content = await RepositoryFile.ReadConfiguration(root, RelativePath, Use, checksWindows: true, cancellationToken).ConfigureAwait(false);
+        var content = await RepositoryFile.ReadConfiguration(root, RelativePath, Use, checksWindows: true, ct).ConfigureAwait(false);
         return Validate(JsonConfigurationFile.Parse(content, RelativePath, ExternalsConfigurationJsonContext.Default.ExternalsConfigurationDocument), PathComparer());
     }
 

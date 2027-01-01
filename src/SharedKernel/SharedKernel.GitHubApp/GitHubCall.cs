@@ -30,25 +30,25 @@ internal static class GitHubCall
     /// <param name="operation">What the request is for, such as <c>branch lookup</c>; it names the request in a failure message.</param>
     /// <param name="request">The request.</param>
     /// <param name="bearer">The JSON Web Token of the App, or an installation token.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="ct">Cancels the request.</param>
     /// <exception cref="GitHubAppException">
     /// GitHub answers another status, which <see cref="GitHubAppException.StatusCode"/> holds, the answer is too large, the
     /// request times out, or the transport fails. <see cref="GitHubAppException.Failure"/> is <see cref="GitHubAppFailure.Refused"/>
     /// for a status that the same request meets again, and <see cref="GitHubAppFailure.Unreachable"/> for every other of these failures.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<ForgeAnswer> Send(HttpClient client, string operation, ForgeRequest request, string bearer, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<ForgeAnswer> Send(HttpClient client, string operation, ForgeRequest request, string bearer, CancellationToken ct)
     {
         var http = new ForgeHttp("GitHub " + operation, MaxResponseBytes, TimeProvider.System, AddHeaders, static (message, status) => new GitHubAppException(message) { StatusCode = status, Failure = Kind(status) });
         try
         {
-            return await http.Send(client, request, cancellationToken).ConfigureAwait(false);
+            return await http.Send(client, request, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is (InvalidOperationException and not GitHubAppException) or TimeoutException)
         {
             throw new GitHubAppException(exception.Message) { Failure = GitHubAppFailure.Unreachable };
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw new GitHubAppException($"GitHub {operation} timed out.") { Failure = GitHubAppFailure.Unreachable };
         }

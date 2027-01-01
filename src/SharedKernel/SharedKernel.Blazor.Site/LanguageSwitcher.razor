@@ -5,7 +5,7 @@
         <ul>
             @foreach (var language in Languages)
             {
-                <li><button type="submit" formaction="@language.Href.Value" lang="@language.Culture.Value" aria-current="@(language.IsCurrent ? "true" : null)">@language.Label</button></li>
+                <li @key="language.Culture.Value"><button type="submit" formaction="@language.Href.Value" lang="@language.Culture.Value" aria-current="@(language.IsCurrent ? "true" : null)">@language.Label</button></li>
             }
         </ul>
     </form>
@@ -16,7 +16,7 @@ else
         <ul>
             @foreach (var language in Languages)
             {
-                <li><a href="@language.Href.Value" hreflang="@language.Culture.Value" lang="@language.Culture.Value" aria-current="@(language.IsCurrent ? "true" : null)">@language.Label</a></li>
+                <li @key="language.Culture.Value"><a href="@language.Href.Value" hreflang="@language.Culture.Value" lang="@language.Culture.Value" aria-current="@(language.IsCurrent ? "true" : null)">@language.Label</a></li>
             }
         </ul>
     </nav>

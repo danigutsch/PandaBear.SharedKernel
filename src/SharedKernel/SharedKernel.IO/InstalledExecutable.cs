@@ -78,9 +78,9 @@ public static class InstalledExecutable
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         await AtomicFile.Replace(
             destination,
-            async (stream, token) =>
+            async (stream, ct) =>
             {
-                await stream.WriteAsync(content, token).ConfigureAwait(false);
+                await stream.WriteAsync(content, ct).ConfigureAwait(false);
                 if (!OperatingSystem.IsWindows() && stream is FileStream file)
                 {
                     File.SetUnixFileMode(file.SafeFileHandle, mode);

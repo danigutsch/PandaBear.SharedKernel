@@ -64,15 +64,15 @@ public sealed class BackupsConfiguration
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, or not a valid configuration of version 1.</exception>
-    public static async Task<BackupsConfiguration> Read(string root, CancellationToken cancellationToken)
+    public static async Task<BackupsConfiguration> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         var document = await JsonConfigurationFile.Read(
-            root, RelativePath, BackupsJsonContext.Default.BackupsDocument, cancellationToken).ConfigureAwait(false);
+            root, RelativePath, BackupsJsonContext.Default.BackupsDocument, ct).ConfigureAwait(false);
         return document.Problem is { } problem
             ? throw new InvalidOperationException($"{RelativePath}: $.{problem}")
             : new BackupsConfiguration(document);

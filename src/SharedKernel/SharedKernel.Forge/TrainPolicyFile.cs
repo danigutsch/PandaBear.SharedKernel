@@ -14,16 +14,16 @@ public static class TrainPolicyFile
 
     /// <summary>Reads and checks the file.</summary>
     /// <param name="root">The root of the repository.</param>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <returns>The policy.</returns>
     /// <exception cref="ArgumentException"><paramref name="root"/> is blank.</exception>
     /// <exception cref="InvalidDataException">The file holds a value outside the rules; the message names the file and the property.</exception>
     /// <exception cref="InvalidOperationException">The file does not exist, or is not valid JSON of the format, such as with an unknown or a missing property.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<TrainPolicy> Read(string root, CancellationToken cancellationToken)
+    public static async Task<TrainPolicy> Read(string root, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
-        var document = await JsonConfigurationFile.Read(root, RelativePath, TrainPolicyJsonContext.Default.TrainPolicyDocument, cancellationToken).ConfigureAwait(false);
+        var document = await JsonConfigurationFile.Read(root, RelativePath, TrainPolicyJsonContext.Default.TrainPolicyDocument, ct).ConfigureAwait(false);
         return Check(document);
     }
 

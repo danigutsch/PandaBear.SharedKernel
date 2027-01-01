@@ -25,12 +25,12 @@ public sealed class SiteCustody
     /// <summary>Creates the custody of one run.</summary>
     /// <param name="map">Where each mapped name takes its value from.</param>
     /// <param name="store">Reads the encrypted files.</param>
-    /// <param name="token">Cancels a read.</param>
-    internal SiteCustody(CredentialMap map, SiteStore store, CancellationToken token)
+    /// <param name="ct">Cancels a read.</param>
+    internal SiteCustody(CredentialMap map, SiteStore store, CancellationToken ct)
     {
         this.map = map;
         this.store = store;
-        this.token = token;
+        this.token = ct;
     }
 
     /// <summary>Gets the store of the active run, or <see langword="null"/> when the run has none.</summary>

@@ -35,7 +35,7 @@ public sealed class StackedPullRequests
         _git = new TrainGit(_clone, policy);
         _stackGit = new StackGit(_clone, policy);
         _time = TimeProvider.System;
-        _delay = static async (time, cancellationToken) => await Task.Delay(time, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        _delay = static async (time, ct) => await Task.Delay(time, TimeProvider.System, ct).ConfigureAwait(false);
     }
 
     /// <summary>Creates the stack commands with their Git work, clock, pauses and journal replaced.</summary>
@@ -52,12 +52,12 @@ public sealed class StackedPullRequests
 
     /// <summary>Describes the stack that ends at <paramref name="top"/>, bottom first, without changing anything.</summary>
     /// <param name="top">The number of the highest pull request of the stack.</param>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <returns>One line per layer, or one line that says why there is no such stack.</returns>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
-    public async Task<IReadOnlyList<string>> View(long top, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> View(long top, CancellationToken ct)
     {
-        var (layers, problem) = await Read(top, cancellationToken).ConfigureAwait(false);
+        var (layers, problem) = await Read(top, ct).ConfigureAwait(false);
         return problem is not null
             ? [problem]
             : [.. layers.Select(static (layer, index) => string.Create(CultureInfo.InvariantCulture, $"{index + 1}. #{layer.Number} {layer.Head} -> {layer.Base}: {layer.Status.ToString().ToLowerInvariant()}, {layer.Behind} behind, {(layer.Mergeable ? "mergeable" : "not mergeable")} {layer.Title}"))];
@@ -72,16 +72,16 @@ public sealed class StackedPullRequests
     /// <param name="options">How long to wait for the checks and how often to ask.</param>
     /// <param name="force">Whether to act; without it the plan is only described.</param>
     /// <param name="say">Receives one line for everything that happens.</param>
-    /// <param name="cancellationToken">The token that stops the waiting; the candidate is then removed.</param>
+    /// <param name="ct">The token that stops the waiting; the candidate is then removed.</param>
     /// <returns>Whether the stack landed and no branch was left behind; for a preview, whether it could land.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="say"/> is <see langword="null"/>.</exception>
     /// <exception cref="ForgeException">The forge refuses a read or does not answer.</exception>
     /// <exception cref="GitCommandException">The clone cannot be read.</exception>
-    public async Task<bool> Land(long top, TrainOptions options, bool force, Action<string> say, CancellationToken cancellationToken)
+    public async Task<bool> Land(long top, TrainOptions options, bool force, Action<string> say, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(say);
-        var (layers, problem) = await Read(top, cancellationToken).ConfigureAwait(false);
+        var (layers, problem) = await Read(top, ct).ConfigureAwait(false);
         problem ??= layers.FirstOrDefault(static layer => !layer.Mergeable) is { } conflicting
             ? string.Create(CultureInfo.InvariantCulture, $"#{conflicting.Number} {conflicting.Head} conflicts with {conflicting.Base}; restack first.")
             : null;
@@ -98,7 +98,7 @@ public sealed class StackedPullRequests
             return true;
         }
 
-        var journal = _journal ?? (_clone is null ? null : new TrainJournal(await _clone.CommonDirectory(cancellationToken).ConfigureAwait(false)));
+        var journal = _journal ?? (_clone is null ? null : new TrainJournal(await _clone.CommonDirectory(ct).ConfigureAwait(false)));
 
         // WHY: the lock of the train. A running train closes a candidate that it did not open.
         using var held = journal?.TryLock();
@@ -108,7 +108,7 @@ public sealed class StackedPullRequests
             return false;
         }
 
-        return await new StackLanding(_forge, _policy, _time, _delay, say).Land(layers, options, new Candidates(_forge, _git, _policy, say), cancellationToken).ConfigureAwait(false);
+        return await new StackLanding(_forge, _policy, _time, _delay, say).Land(layers, options, new Candidates(_forge, _git, _policy, say), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -119,14 +119,14 @@ public sealed class StackedPullRequests
     /// <param name="oldBase">The commit that the lowest layer was built on when the trunk no longer contains it, such as the tip of a parent that landed as a squash; otherwise <see langword="null"/>.</param>
     /// <param name="force">Whether to act; without it the plan is only described.</param>
     /// <param name="say">Receives one line for everything that happens.</param>
-    /// <param name="cancellationToken">The token that cancels the work.</param>
+    /// <param name="ct">The token that cancels the work.</param>
     /// <returns>Whether the stack is rebased on the forge; for a preview, whether there is a stack.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="say"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="oldBase"/> is not a full Git object ID.</exception>
     /// <exception cref="ForgeException">The forge refuses a read or does not answer.</exception>
     /// <exception cref="GitCommandException"><c>git</c> fails outside a rebase conflict.</exception>
     /// <exception cref="InvalidOperationException">The stack has no clone.</exception>
-    public async Task<bool> Restack(long top, string? oldBase, bool force, Action<string> say, CancellationToken cancellationToken)
+    public async Task<bool> Restack(long top, string? oldBase, bool force, Action<string> say, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(say);
 
@@ -137,7 +137,7 @@ public sealed class StackedPullRequests
         }
 
         var stackGit = _stackGit ?? throw new InvalidOperationException("The stack has no clone to rebase in.");
-        var (layers, problem) = await Read(top, cancellationToken).ConfigureAwait(false);
+        var (layers, problem) = await Read(top, ct).ConfigureAwait(false);
         problem ??= layers.FirstOrDefault(static layer => TrainGit.IsBranchless(layer.Head)) is { } branchless
             ? string.Create(CultureInfo.InvariantCulture, $"#{branchless.Number} has no branch on the forge, so nothing can be stacked on it or restacked.")
             : null;
@@ -158,7 +158,7 @@ public sealed class StackedPullRequests
             return true;
         }
 
-        return await stackGit.Restack(layers, oldBase, say, cancellationToken).ConfigureAwait(false);
+        return await stackGit.Restack(layers, oldBase, say, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -169,24 +169,24 @@ public sealed class StackedPullRequests
     /// <param name="branches">The local branches, bottom first.</param>
     /// <param name="force">Whether to act; without it the plan is only described.</param>
     /// <param name="say">Receives one line for everything that happens.</param>
-    /// <param name="cancellationToken">The token that cancels the work.</param>
+    /// <param name="ct">The token that cancels the work.</param>
     /// <returns>Whether every branch has a pull request; for a preview, <see langword="true"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="branches"/> or <paramref name="say"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="branches"/> is empty, repeats a branch, or names the trunk.</exception>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
     /// <exception cref="GitCommandException">A branch does not exist, or the remote refuses the push.</exception>
     /// <exception cref="InvalidOperationException">The stack has no clone.</exception>
-    public async Task<bool> Submit(IReadOnlyList<string> branches, bool force, Action<string> say, CancellationToken cancellationToken)
+    public async Task<bool> Submit(IReadOnlyList<string> branches, bool force, Action<string> say, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(branches);
         ArgumentNullException.ThrowIfNull(say);
         var stackGit = _stackGit ?? throw new InvalidOperationException("The stack has no clone to push from.");
-        return await StackSubmission.Submit(_forge, stackGit, _policy.Trunk, branches, (force, say), cancellationToken).ConfigureAwait(false);
+        return await StackSubmission.Submit(_forge, stackGit, _policy.Trunk, branches, (force, say), ct).ConfigureAwait(false);
     }
 
-    private async Task<(IReadOnlyList<QueuedPullRequest> Layers, string? Problem)> Read(long top, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<QueuedPullRequest> Layers, string? Problem)> Read(long top, CancellationToken ct)
     {
-        var rows = await new QueueSurvey(_forge, _policy).Read(new Dictionary<long, string>(), cancellationToken).ConfigureAwait(false);
+        var rows = await new QueueSurvey(_forge, _policy).Read(new Dictionary<long, string>(), ct).ConfigureAwait(false);
 
         // WHY: a pull request from another repository is no layer and no parent, so its head cannot join a stack by its name.
         // A draft of this repository is a layer, and one draft holds the whole stack.

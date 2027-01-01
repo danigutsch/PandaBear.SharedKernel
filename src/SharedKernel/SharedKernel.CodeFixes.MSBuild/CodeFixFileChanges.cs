@@ -60,7 +60,7 @@ internal static class CodeFixFileChanges
             foreach (var addition in additions)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(addition.Path)!);
-                if (!await AtomicFile.CreateIfAbsent(addition.Path, async (stream, token) => await Write(stream, addition.Text, token).ConfigureAwait(false), ct).ConfigureAwait(false))
+                if (!await AtomicFile.CreateIfAbsent(addition.Path, async (stream, ct) => await Write(stream, addition.Text, ct).ConfigureAwait(false), ct).ConfigureAwait(false))
                 {
                     throw new IOException($"The new source file already exists: {addition.Path}");
                 }
@@ -144,7 +144,7 @@ internal static class CodeFixFileChanges
     private static async ValueTask Replace(string path, SourceText text, CancellationToken ct)
     {
         var destination = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
-        await AtomicFile.Replace(destination, async (stream, token) => await Write(stream, text, token).ConfigureAwait(false), ct).ConfigureAwait(false);
+        await AtomicFile.Replace(destination, async (stream, ct) => await Write(stream, text, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     private static async ValueTask Write(Stream stream, SourceText text, CancellationToken ct)

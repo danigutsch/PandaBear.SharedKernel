@@ -48,7 +48,7 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="version"/> is <see langword="null"/>.</exception>
-    public async Task<Result<DateTimeOffset>> GetReleaseDate(PackageManagerKind manager, PackageName name, PackageVersion version, NetworkAccess access, CancellationToken cancellationToken)
+    public async Task<Result<DateTimeOffset>> GetReleaseDate(PackageManagerKind manager, PackageName name, PackageVersion version, NetworkAccess access, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(version);
@@ -65,8 +65,8 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
         }
 
         var date = manager == PackageManagerKind.Cargo
-            ? await CrateDate(name, version, cancellationToken).ConfigureAwait(false)
-            : await NpmDate(name, version, cancellationToken).ConfigureAwait(false);
+            ? await CrateDate(name, version, ct).ConfigureAwait(false)
+            : await NpmDate(name, version, ct).ConfigureAwait(false);
         if (date.IsSuccess)
         {
             _dateCache.Set(key, date.Value);
@@ -77,7 +77,7 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public async Task<Result<PackageVersion>> GetLatest(PackageManagerKind manager, PackageName name, NetworkAccess access, CancellationToken cancellationToken)
+    public async Task<Result<PackageVersion>> GetLatest(PackageManagerKind manager, PackageName name, NetworkAccess access, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
         var refusal = Refuse<PackageVersion>(manager, access);
@@ -93,8 +93,8 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
         }
 
         var latest = manager == PackageManagerKind.Cargo
-            ? await CrateLatest(name, cancellationToken).ConfigureAwait(false)
-            : await NpmLatest(name, cancellationToken).ConfigureAwait(false);
+            ? await CrateLatest(name, ct).ConfigureAwait(false)
+            : await NpmLatest(name, ct).ConfigureAwait(false);
         if (latest.IsSuccess)
         {
             _latestCache.Set(key, latest.Value.Value);
@@ -139,25 +139,25 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
         }
     }
 
-    private async Task<Result<T>> Get<T>(string host, string path, string what, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info, CancellationToken cancellationToken)
+    private async Task<Result<T>> Get<T>(string host, string path, string what, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info, CancellationToken ct)
         where T : class
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"https://{host}{path}"));
-        var sent = await BoundedHttp.Send(_client, request, host, MaxResponseBytes, _timeout, what, cancellationToken).ConfigureAwait(false);
+        var sent = await BoundedHttp.Send(_client, request, host, MaxResponseBytes, _timeout, what, ct).ConfigureAwait(false);
         return sent.IsFailure ? Result<T>.FromError(sent.ErrorDetails) : Parse(sent.Value, info, what);
     }
 
-    private async Task<Result<DateTimeOffset>> CrateDate(PackageName name, PackageVersion version, CancellationToken cancellationToken)
+    private async Task<Result<DateTimeOffset>> CrateDate(PackageName name, PackageVersion version, CancellationToken ct)
     {
         const string what = "crates.io version lookup";
-        var answer = await Get(CratesHost, $"/api/v1/crates/{Uri.EscapeDataString(name.Value)}/{Uri.EscapeDataString(version.Value)}", what, RegistryJsonContext.Default.CrateVersionAnswer, cancellationToken).ConfigureAwait(false);
+        var answer = await Get(CratesHost, $"/api/v1/crates/{Uri.EscapeDataString(name.Value)}/{Uri.EscapeDataString(version.Value)}", what, RegistryJsonContext.Default.CrateVersionAnswer, ct).ConfigureAwait(false);
         return answer.IsFailure ? Result<DateTimeOffset>.FromError(answer.ErrorDetails) : ParseDate(answer.Value.Version?.CreatedAt, what);
     }
 
-    private async Task<Result<PackageVersion>> CrateLatest(PackageName name, CancellationToken cancellationToken)
+    private async Task<Result<PackageVersion>> CrateLatest(PackageName name, CancellationToken ct)
     {
         const string what = "crates.io crate lookup";
-        var answer = await Get(CratesHost, $"/api/v1/crates/{Uri.EscapeDataString(name.Value)}", what, RegistryJsonContext.Default.CrateAnswer, cancellationToken).ConfigureAwait(false);
+        var answer = await Get(CratesHost, $"/api/v1/crates/{Uri.EscapeDataString(name.Value)}", what, RegistryJsonContext.Default.CrateAnswer, ct).ConfigureAwait(false);
         if (answer.IsFailure)
         {
             return Result<PackageVersion>.FromError(answer.ErrorDetails);
@@ -168,7 +168,7 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
             : Result.NotFound<PackageVersion>($"{what}: the crate has no stable version.");
     }
 
-    private async Task<Result<RegistryWire.NpmAnswer>> Npm(PackageName name, CancellationToken cancellationToken)
+    private async Task<Result<RegistryWire.NpmAnswer>> Npm(PackageName name, CancellationToken ct)
     {
         var key = name.Value;
         if (_npmCache.TryGet(key, out var cached))
@@ -176,7 +176,7 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
             return Result.Ok(cached);
         }
 
-        var answer = await Get(NpmHost, $"/{Uri.EscapeDataString(name.Value)}", "npm registry lookup", RegistryJsonContext.Default.NpmAnswer, cancellationToken).ConfigureAwait(false);
+        var answer = await Get(NpmHost, $"/{Uri.EscapeDataString(name.Value)}", "npm registry lookup", RegistryJsonContext.Default.NpmAnswer, ct).ConfigureAwait(false);
         if (answer.IsSuccess)
         {
             _npmCache.Set(key, answer.Value);
@@ -185,9 +185,9 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
         return answer;
     }
 
-    private async Task<Result<DateTimeOffset>> NpmDate(PackageName name, PackageVersion version, CancellationToken cancellationToken)
+    private async Task<Result<DateTimeOffset>> NpmDate(PackageName name, PackageVersion version, CancellationToken ct)
     {
-        var answer = await Npm(name, cancellationToken).ConfigureAwait(false);
+        var answer = await Npm(name, ct).ConfigureAwait(false);
         if (answer.IsFailure)
         {
             return Result<DateTimeOffset>.FromError(answer.ErrorDetails);
@@ -198,9 +198,9 @@ public sealed class RegistryReleaseSource : IReleaseDateSource, ILatestVersionSo
             : Result.NotFound<DateTimeOffset>("npm registry lookup: the version has no release time.");
     }
 
-    private async Task<Result<PackageVersion>> NpmLatest(PackageName name, CancellationToken cancellationToken)
+    private async Task<Result<PackageVersion>> NpmLatest(PackageName name, CancellationToken ct)
     {
-        var answer = await Npm(name, cancellationToken).ConfigureAwait(false);
+        var answer = await Npm(name, ct).ConfigureAwait(false);
         if (answer.IsFailure)
         {
             return Result<PackageVersion>.FromError(answer.ErrorDetails);

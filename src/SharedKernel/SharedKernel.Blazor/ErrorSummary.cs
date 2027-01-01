@@ -107,9 +107,10 @@ public sealed class ErrorSummary : ComponentBase
         }
 
         builder.OpenElement(8, "ul");
-        foreach (var item in Items)
+        foreach (var (position, item) in Items.Index())
         {
             builder.OpenElement(9, "li");
+            builder.SetKey(position);
             builder.OpenElement(10, "a");
             builder.AddAttribute(11, "href", pageAddress + "#" + Uri.EscapeDataString(item.TargetId));
             builder.AddAttribute(12, "target", "_top");

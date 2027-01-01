@@ -44,10 +44,10 @@ internal sealed class HomebrewServiceRunner(
         };
     }
 
-    private async Task<ProcessOutput> Install(string name, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Install(string name, CancellationToken ct)
     {
         var output = await runWithInput(
-            AsService(["bundle", "install", "--no-upgrade", "--file=-"]), Encoding.UTF8.GetBytes($"brew \"{name}\"\n"), cancellationToken).ConfigureAwait(false);
+            AsService(["bundle", "install", "--no-upgrade", "--file=-"]), Encoding.UTF8.GetBytes($"brew \"{name}\"\n"), ct).ConfigureAwait(false);
 
         // WHY: The output is captured, so the reason, such as a missing sudo grant, would otherwise be lost.
         return output.ExitCode == 0 ? output : throw new InvalidOperationException(PackageReaderSupport.Failed("brew", output.ExitCode, output.StandardError));

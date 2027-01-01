@@ -10,17 +10,17 @@ internal sealed class WindowsCredentialPlan(WindowsTaskDeclaration task, WslVaul
 {
     /// <summary>Reports whether the file differs, or writes it.</summary>
     /// <param name="apply">Whether to write a file that differs.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The vault has no usable password, or a file or a directory is not trusted. No message holds a secret.</exception>
     /// <exception cref="IOException">A file cannot be read or written.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> Run(bool apply, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> Run(bool apply, CancellationToken ct)
     {
-        var credentials = await vault.Read(cancellationToken).ConfigureAwait(false);
+        var credentials = await vault.Read(ct).ConfigureAwait(false);
         var content = credentials.Encode();
         try
         {
-            await RequireAccepted(content, cancellationToken).ConfigureAwait(false);
-            if (await file.Difference(credentials, cancellationToken).ConfigureAwait(false) is not { } difference)
+            await RequireAccepted(content, ct).ConfigureAwait(false);
+            if (await file.Difference(credentials, ct).ConfigureAwait(false) is not { } difference)
             {
                 return [Found(BackupVerdict.Passed, $"{task.CredentialFile} holds the credentials of the vault.")];
             }
@@ -30,7 +30,7 @@ internal sealed class WindowsCredentialPlan(WindowsTaskDeclaration task, WslVaul
                 return [Found(BackupVerdict.Pending, $"Write {task.CredentialFile}: {difference}.")];
             }
 
-            await file.Publish(credentials, content, cancellationToken).ConfigureAwait(false);
+            await file.Publish(credentials, content, ct).ConfigureAwait(false);
             return [Found(BackupVerdict.Passed, $"{task.CredentialFile} now holds the credentials of the vault. Before: {difference}.")];
         }
         finally
@@ -40,10 +40,10 @@ internal sealed class WindowsCredentialPlan(WindowsTaskDeclaration task, WslVaul
     }
 
     /// <summary>Checks that the job accepts a content, so that a file that it refuses is never written.</summary>
-    private async Task RequireAccepted(byte[] content, CancellationToken cancellationToken)
+    private async Task RequireAccepted(byte[] content, CancellationToken ct)
     {
         using MemoryStream stream = new(content, writable: false);
-        _ = await WindowsJob.ReadCredentials(stream, task.CredentialFile, task.Repository, task.Account, cancellationToken).ConfigureAwait(false);
+        _ = await WindowsJob.ReadCredentials(stream, task.CredentialFile, task.Repository, task.Account, ct).ConfigureAwait(false);
     }
 
     private BackupFinding Found(BackupVerdict verdict, string message) => new(task.Name, verdict, message);

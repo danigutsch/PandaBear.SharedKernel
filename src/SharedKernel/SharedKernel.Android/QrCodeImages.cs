@@ -62,12 +62,12 @@ public sealed class QrCodeImages
     /// <summary>Compares the files with the list, and writes the ones that differ when asked. On Unix the files get mode 0600, because an address can grant access.</summary>
     /// <param name="directory">The directory. It is created when needed.</param>
     /// <param name="apply">Whether files are written.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The names of the files that differed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="directory"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A file or the directory itself is a symbolic link.</exception>
     /// <exception cref="IOException">A file cannot be read or written.</exception>
-    public async Task<IReadOnlyList<string>> Write(string directory, bool apply, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> Write(string directory, bool apply, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(directory);
         var target = OwnerOnly.Resolve(Path.GetFullPath(directory));
@@ -75,7 +75,7 @@ public sealed class QrCodeImages
         foreach (var (name, content) in _images)
         {
             var path = RepositoryPath.Parse(name).ResolveUnder(target);
-            if (await IsCurrent(path, content, cancellationToken).ConfigureAwait(false))
+            if (await IsCurrent(path, content, ct).ConfigureAwait(false))
             {
                 continue;
             }
@@ -84,17 +84,17 @@ public sealed class QrCodeImages
             if (apply)
             {
                 OwnerOnly.CreateDirectory(target);
-                SecureFile.WriteAllBytes(path, content, overwrite: true, cancellationToken);
+                SecureFile.WriteAllBytes(path, content, overwrite: true, ct);
             }
         }
 
         return pending;
     }
 
-    private static async Task<bool> IsCurrent(string path, byte[] content, CancellationToken cancellationToken) =>
+    private static async Task<bool> IsCurrent(string path, byte[] content, CancellationToken ct) =>
         File.Exists(path)
         && (OperatingSystem.IsWindows() || File.GetUnixFileMode(path) == (UnixFileMode.UserRead | UnixFileMode.UserWrite))
-        && await BoundedReader.ReadFile(path, MaxImageBytes, cancellationToken).ConfigureAwait(false) is { } existing
+        && await BoundedReader.ReadFile(path, MaxImageBytes, ct).ConfigureAwait(false) is { } existing
         && existing.AsSpan().SequenceEqual(content);
 
     private static bool IsAddress(string value) =>

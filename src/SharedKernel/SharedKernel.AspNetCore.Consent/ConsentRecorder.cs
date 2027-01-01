@@ -27,10 +27,10 @@ internal sealed class ConsentRecorder(
     /// <param name="granted">The categories the visitor granted.</param>
     /// <param name="action">What the visitor did.</param>
     /// <param name="decidedAt">When the visitor decided.</param>
-    /// <param name="requestAborted">Cancelled when the visitor's request ends.</param>
+    /// <param name="ct">Cancelled when the visitor's request ends.</param>
     /// <returns>The id of the stored record, or <see langword="null"/> when there is no store or it did not store the record.</returns>
     /// <exception cref="OperationCanceledException">The visitor's request ended.</exception>
-    public async ValueTask<string?> Record(string catalogVersion, ConsentCategory[] granted, ConsentAction action, DateTimeOffset decidedAt, CancellationToken requestAborted)
+    public async ValueTask<string?> Record(string catalogVersion, ConsentCategory[] granted, ConsentAction action, DateTimeOffset decidedAt, CancellationToken ct)
     {
         if (_store is null)
         {
@@ -40,13 +40,13 @@ internal sealed class ConsentRecorder(
         var settings = options.Value;
         var record = new ConsentRecord(ConsentRecord.NewId(), decidedAt, catalogVersion, granted, action, settings.NoticeVersion);
         using var waitOver = new CancellationTokenSource(settings.RecordTimeout, time);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(requestAborted, waitOver.Token);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct, waitOver.Token);
         try
         {
             await _store.Record(record, stop.Token).AsTask().WaitAsync(stop.Token).ConfigureAwait(false);
             return record.Id;
         }
-        catch (Exception exception) when (!requestAborted.IsCancellationRequested && exception is not (OutOfMemoryException or AccessViolationException))
+        catch (Exception exception) when (!ct.IsCancellationRequested && exception is not (OutOfMemoryException or AccessViolationException))
         {
             var failure = exception is OperationCanceledException && waitOver.IsCancellationRequested ? typeof(TimeoutException) : exception.GetType();
             metrics.RecordFailed();

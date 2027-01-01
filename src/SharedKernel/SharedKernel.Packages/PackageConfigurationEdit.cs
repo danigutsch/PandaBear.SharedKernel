@@ -30,16 +30,16 @@ public sealed class PackageConfigurationEdit
 
     /// <summary>Opens the repository's package declaration for editing without changing it.</summary>
     /// <param name="root">The repository root. Except on Windows, its path must not lead through a symbolic link.</param>
-    /// <param name="cancellationToken">Cancels reading the declaration.</param>
+    /// <param name="ct">Cancels reading the declaration.</param>
     /// <returns>The edit, holding the snapshot that <see cref="Save"/> compares the file with.</returns>
     /// <exception cref="InvalidOperationException">
     /// The path is linked, another account can change the declaration as <see cref="PackagesConfiguration.Read"/> describes, or the declaration is
     /// missing, oversized or invalid.
     /// </exception>
     /// <exception cref="IOException">The declaration or a directory cannot be read.</exception>
-    public static async Task<PackageConfigurationEdit> Open(string root, CancellationToken cancellationToken)
+    public static async Task<PackageConfigurationEdit> Open(string root, CancellationToken ct)
     {
-        var original = await PackagesConfiguration.ReadContent(root, cancellationToken).ConfigureAwait(false);
+        var original = await PackagesConfiguration.ReadContent(root, ct).ConfigureAwait(false);
         var document = PackagesConfiguration.Parse(original);
         return new PackageConfigurationEdit(root, original, document, PackagesConfiguration.Validate(document));
     }
@@ -81,18 +81,18 @@ public sealed class PackageConfigurationEdit
 
     /// <summary>Saves an explicitly confirmed replacement if the original file still matches.</summary>
     /// <param name="replacement">The replacement returned by <see cref="Prepare"/>.</param>
-    /// <param name="cancellationToken">Cancels the save before the file is replaced.</param>
+    /// <param name="ct">Cancels the save before the file is replaced.</param>
     /// <returns>A task that completes when the file is replaced.</returns>
     /// <exception cref="InvalidOperationException">
     /// The path is linked, another edit holds the lock, the file changed, or another account can change it as <see cref="PackagesConfiguration.Read"/>
     /// describes.
     /// </exception>
-    public async Task Save(byte[] replacement, CancellationToken cancellationToken)
+    public async Task Save(byte[] replacement, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var path = ResolvePath(_root);
         using var writeLock = AcquireLock(path);
-        await VerifyOriginal(cancellationToken).ConfigureAwait(false);
+        await VerifyOriginal(ct).ConfigureAwait(false);
 
         var options = new FileStreamOptions
         {
@@ -114,8 +114,8 @@ public sealed class PackageConfigurationEdit
             ownsTemporary = true;
             await using (output.ConfigureAwait(false))
             {
-                await output.WriteAsync(replacement, cancellationToken).ConfigureAwait(false);
-                await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await output.WriteAsync(replacement, ct).ConfigureAwait(false);
+                await output.FlushAsync(ct).ConfigureAwait(false);
             }
 
             if (!OperatingSystem.IsWindows())
@@ -123,8 +123,8 @@ public sealed class PackageConfigurationEdit
                 File.SetUnixFileMode(temporary, options.UnixCreateMode.GetValueOrDefault());
             }
 
-            await VerifyOriginal(cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
+            await VerifyOriginal(ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
             if (OperatingSystem.IsWindows())
             {
                 File.Replace(temporary, path, destinationBackupFileName: null);
@@ -160,14 +160,14 @@ public sealed class PackageConfigurationEdit
         }
     }
 
-    private async Task VerifyOriginal(CancellationToken cancellationToken)
+    private async Task VerifyOriginal(CancellationToken ct)
     {
         byte[]? current;
         try
         {
             // WHY: PackagesConfiguration.ReadContent has the same rule, but reports a missing or larger file, which is a change here.
             current = await RepositoryFile.Read(
-                _root, RepositoryPath.Parse(PackagesConfiguration.RelativePath), JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+                _root, RepositoryPath.Parse(PackagesConfiguration.RelativePath), JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false);
         }
         catch (FileNotFoundException exception)
         {

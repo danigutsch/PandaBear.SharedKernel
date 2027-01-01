@@ -20,10 +20,10 @@ internal static class SyncthingProof
     /// <param name="stream">The restored certificate.</param>
     /// <param name="directory">The directory of the restore.</param>
     /// <param name="proof">The declaration, which has a device.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
-    public static async Task<BackupFinding> Check(Stream stream, string directory, RestoreProofDeclaration proof, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the check.</param>
+    public static async Task<BackupFinding> Check(Stream stream, string directory, RestoreProofDeclaration proof, CancellationToken ct)
     {
-        var pem = await BoundedReader.ReadToEnd(stream, MaxPemBytes, cancellationToken).ConfigureAwait(false) is { } content ? Encoding.ASCII.GetString(content) : string.Empty;
+        var pem = await BoundedReader.ReadToEnd(stream, MaxPemBytes, ct).ConfigureAwait(false) is { } content ? Encoding.ASCII.GetString(content) : string.Empty;
         using var certificate = Certificate(pem);
         if (certificate is null || !SyncthingDeviceId.MatchesFingerprint(proof.SyncthingDevice!, certificate.GetCertHash(HashAlgorithmName.SHA256)))
         {

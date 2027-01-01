@@ -126,6 +126,8 @@ internal static class BenchmarkCompilationFactory
 
         var references = trustedPlatformAssemblies
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            // WHY: A test host adds its framework, and several rules do not check test code.
+            .Where(static path => !Path.GetFileName(path).StartsWith("xunit", StringComparison.OrdinalIgnoreCase))
             .Select(static path => MetadataReference.CreateFromFile(path))
             .Cast<MetadataReference>()
             .ToList();

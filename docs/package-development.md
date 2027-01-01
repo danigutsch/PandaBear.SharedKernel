@@ -118,9 +118,11 @@ only that shape, and the samples it consumes set no selector property, so they g
 `PackageReference`, or a `NoWarn` without an explaining comment directly above it; see the
 [repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#msbuild-overrides).
 
-`dotnet repo verify-analyzer-policy` runs in the same job and keeps the rules of the `analyzerPolicy` section enforced: no
-`SuppressMessage`, disabled analyzer run, excluded analyzer asset, missing catalog or generated-code disguise; see the
-[repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#analyzer-policy). Rules that must never be hidden are marked
+`dotnet repo verify-analyzer-policy` runs in the same job and keeps the rules of the `analyzerPolicy` section enforced, here
+every `SK*` rule: no lowered severity, `NoWarn`, `#pragma warning disable`, `SuppressMessage`, disabled analyzer run, excluded analyzer asset, missing catalog or generated-code disguise; see the
+[repo tool README](../tools/SharedKernel.RepoConfig.Tool/README.md#analyzer-policy). The root `Directory.Build.props` gives every project every analyzer of
+this repository. Teach a rule a legitimate shape instead of suppressing it; `exceptions` names the few cases that remain, each with a
+reason. Rules that must never be hidden are marked
 `NotConfigurable` in their analyzer, which already makes the compiler ignore `NoWarn`, severity settings and `#pragma warning`.
 
 ## Type placement
@@ -201,8 +203,8 @@ A project that sets `IsRoslynComponent` builds under the Roslyn authoring rules.
   `<project>` is the analyzer or generator project whose README documents the rule.
 - That README has a heading that is the rule ID alone, such as `## SKDOM001`, and a table row
   ``| `SKDOM001` | Warning | ... |`` whose second cell is the default severity of the descriptor: `Error`, `Warning`, `Info` or
-  `Hidden`, optionally followed by a qualifier after a semicolon (`Warning; requires catalog`), or `Disabled; opt-in warning` for a
-  rule that is off by default.
+  `Hidden`, optionally followed by a qualifier after a semicolon (`Warning; requires catalog`). Every rule of this repository is at least a
+  warning by default.
 
 The files in `tests/Shared/RuleDocumentation` check the link, the heading and the table row. `tests/Directory.Build.props` compiles
 them into every `*.Analyzers.Tests.Unit` and `*.SourceGenerator.Tests.Unit` project, where they read the descriptors of the

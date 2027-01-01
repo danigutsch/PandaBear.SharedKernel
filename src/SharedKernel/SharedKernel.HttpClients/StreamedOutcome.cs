@@ -70,7 +70,7 @@ internal static class StreamedOutcome
         HttpResponseMessage response,
         string? requiredMediaType,
         Func<HttpResponseMessage, Stream, TValue> takeOwnership,
-        CancellationToken requestToken)
+        CancellationToken ct)
         where TValue : class
     {
         if (requiredMediaType is not null
@@ -79,7 +79,7 @@ internal static class StreamedOutcome
             return (HttpOutcomeMapper.Status<TValue>(HttpOutcomeKind.UnsupportedContentType, response.StatusCode, UnsupportedStreamContentTypeMessage), false);
         }
 
-        var stream = await response.Content.ReadAsStreamAsync(requestToken).ConfigureAwait(false);
+        var stream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         var value = takeOwnership(response, stream)
             ?? throw new InvalidOperationException("The response ownership factory returned null.");
         var outcome = HttpOutcomeMapper.Succeeded(response.StatusCode, value, response.Headers.Location) with

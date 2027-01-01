@@ -104,7 +104,7 @@ internal sealed class ExternalArchive : ExternalEntry
         _ => Tar,
     };
 
-    private async Task Unpack(byte[] content, string directory, ExternalDecoder decoder, ExternalLimits limits, CancellationToken cancellationToken)
+    private async Task Unpack(byte[] content, string directory, ExternalDecoder decoder, ExternalLimits limits, CancellationToken ct)
     {
         if (CompressionIn(content) is { } compression)
         {
@@ -112,33 +112,33 @@ internal sealed class ExternalArchive : ExternalEntry
                 compression,
                 content,
                 limits.ExpandedBytes,
-                async (tar, token) =>
+                async (tar, ct) =>
                 {
-                    await Extract(tar, directory, limits, token).ConfigureAwait(false);
+                    await Extract(tar, directory, limits, ct).ConfigureAwait(false);
                     return true;
                 },
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             return;
         }
 
         using var input = new MemoryStream(content, writable: false);
         if ((Format ?? Detect(content)) == Tar)
         {
-            await Extract(input, directory, limits, cancellationToken).ConfigureAwait(false);
+            await Extract(input, directory, limits, ct).ConfigureAwait(false);
             return;
         }
 
         var gzip = new GZipStream(input, CompressionMode.Decompress);
         await using (gzip.ConfigureAwait(false))
         {
-            await Extract(gzip, directory, limits, cancellationToken).ConfigureAwait(false);
+            await Extract(gzip, directory, limits, ct).ConfigureAwait(false);
         }
     }
 
-    private async Task Extract(Stream tar, string directory, ExternalLimits limits, CancellationToken cancellationToken) =>
+    private async Task Extract(Stream tar, string directory, ExternalLimits limits, CancellationToken ct) =>
         await TarContent.Extract(
             tar,
             directory,
             new TarExtraction(limits.ExpandedBytes, limits.Entries) { StripComponents = StripComponents, SymbolicLinks = true },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 }

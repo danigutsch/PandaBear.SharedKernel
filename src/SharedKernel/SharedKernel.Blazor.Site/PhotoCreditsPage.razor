@@ -6,7 +6,7 @@
         <ul class="site-photo-credits__items" role="list">
             @foreach (var item in Items)
             {
-                <li class="site-photo-credits__item" id="@item.Id" tabindex="-1">
+                <li @key="item.Id" class="site-photo-credits__item" id="@item.Id" tabindex="-1">
                     @HeadingMarkup.Render(Level + 1, "site-photo-credits__title", null, builder => builder.AddContent(0, item.Title))
                     <PhotoCredit Item="@item" Labels="@Labels" />
                 </li>

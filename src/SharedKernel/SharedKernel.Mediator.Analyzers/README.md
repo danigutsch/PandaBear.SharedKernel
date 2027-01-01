@@ -20,9 +20,9 @@ already implemented in the base packages.
 | `SKMED005` | Warning | Handler public `Handle` method returns the wrong `ValueTask<TResponse>` shape. |
 | `SKMED006` | Warning | Mediator `Send` or `Publish` call does not forward the available `CancellationToken`. |
 | `SKMED007` | Warning | Async stream `Handle` iterators must annotate `CancellationToken ct` with `[EnumeratorCancellation]`. |
-| `SKMED008` | Info | Non-iterator async stream `Handle` methods should not declare an ineffective `CancellationToken ct`. |
+| `SKMED008` | Warning | Non-iterator async stream `Handle` methods should not declare an ineffective `CancellationToken ct`. |
 | `SKMED020` | Warning | Open generic pipeline behavior declares an invalid type-parameter count. |
-| `SKMED500` | Info | Handler calls mediator send APIs directly while CQRS strict rules are enabled. |
+| `SKMED500` | Warning | Handler calls mediator send APIs directly while CQRS strict rules are enabled. |
 
 ### SKMED003
 
@@ -60,6 +60,8 @@ Non-iterator async stream `Handle` methods should not declare an ineffective `Ca
 
 Message: `CancellationToken parameter '{0}' in non-iterator stream handler '{1}' has no effect via WithCancellation(); pass the token explicitly to the inner IAsyncEnumerable<T>`
 
+A stream pipeline behavior that only returns `next()` is not reported, because the continuation takes no token.
+
 ### SKMED020
 
 Open generic pipeline behavior declares an invalid type-parameter count.
@@ -79,7 +81,7 @@ Use `.editorconfig` to tune analyzer behavior:
 ```ini
 dotnet_diagnostic.SKMED006.severity = warning
 dotnet_diagnostic.SKMED007.severity = warning
-dotnet_diagnostic.SKMED500.severity = suggestion
+dotnet_diagnostic.SKMED500.severity = warning
 
 sharedkernel_mediator_cqrs_strict = true
 sharedkernel_mediator_allow_handler_to_handler_calls = false

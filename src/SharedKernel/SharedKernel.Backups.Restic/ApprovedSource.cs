@@ -10,11 +10,11 @@ internal static class ApprovedSource
 
     /// <summary>Returns the digest of the worker that comes with the tool.</summary>
     /// <param name="path">The worker, or <see langword="null"/> when the tool has none.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">There is no worker, or it is too large.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<string> Digest(string? path, CancellationToken cancellationToken) =>
-        path is not null && await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false) is { } content
+    public static async Task<string> Digest(string? path, CancellationToken ct) =>
+        path is not null && await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false) is { } content
             ? Convert.ToHexString(SHA256.HashData(content))
             : throw new InvalidOperationException("This build of the tool comes without the backup worker. Declare workerSha256 and pass --worker.");
 
@@ -22,17 +22,17 @@ internal static class ApprovedSource
     /// <param name="path">The file, or <see langword="null"/> when the command line names none.</param>
     /// <param name="option">The option that names the file.</param>
     /// <param name="sha256">The approved digest.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The file is not given, too large, or not the approved one.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<byte[]> Read(string? path, string option, string sha256, CancellationToken cancellationToken)
+    public static async Task<byte[]> Read(string? path, string option, string sha256, CancellationToken ct)
     {
         if (path is null)
         {
             throw new InvalidOperationException($"The approved file is not installed. Pass {option} with its path.");
         }
 
-        var content = await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false);
+        var content = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false);
         return content is not null && Convert.ToHexString(SHA256.HashData(content)).Equals(sha256, StringComparison.OrdinalIgnoreCase)
             ? content
             : throw new InvalidOperationException($"{path} does not have the declared SHA-256.");

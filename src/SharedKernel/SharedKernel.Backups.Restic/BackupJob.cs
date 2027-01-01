@@ -12,9 +12,9 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
     /// <summary>Returns every declared backup.</summary>
     /// <param name="root">The repository root.</param>
     /// <param name="configuration">The configuration.</param>
-    /// <param name="cancellationToken">Cancels the read of the exclude files.</param>
+    /// <param name="ct">Cancels the read of the exclude files.</param>
     /// <exception cref="InvalidOperationException">An exclude file cannot be used, a pattern is not supported, a source needs a home directory, or <c>~</c> and an absolute path of the Windows task cannot be compared.</exception>
-    public static async Task<IReadOnlyList<BackupJob>> Read(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<BackupJob>> Read(string root, BackupsConfiguration configuration, CancellationToken ct)
     {
         List<BackupJob> jobs = [];
         foreach (var (index, source) in configuration.Sources.Index())
@@ -25,7 +25,7 @@ internal sealed record BackupJob(string Platform, BackupPath Root, IReadOnlyList
                 throw new InvalidOperationException($"{BackupsConfiguration.RelativePath}: {homeMember} is required, because root starts with ~.");
             }
 
-            var excludes = source.ExcludeFile is null ? [] : await ExcludeFile.Read(root, source.ExcludeFile, source.Home, homeMember, cancellationToken).ConfigureAwait(false);
+            var excludes = source.ExcludeFile is null ? [] : await ExcludeFile.Read(root, source.ExcludeFile, source.Home, homeMember, ct).ConfigureAwait(false);
             jobs.Add(new BackupJob(BackupPlatform.Linux, new BackupPath(BackupPlatform.Linux, BackupRules.ResolveHome(source.Root, source.Home!)), excludes));
         }
 

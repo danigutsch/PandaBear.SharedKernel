@@ -22,11 +22,11 @@ internal sealed class WindowsJob(
 
     /// <summary>Runs the backup.</summary>
     /// <param name="settings">The settings, with the digest that the task names.</param>
-    /// <param name="cancellationToken">Cancels the backup.</param>
+    /// <param name="ct">Cancels the backup.</param>
     /// <returns>The exit code and the message, which holds no secret and no output of restic.</returns>
     /// <exception cref="InvalidOperationException">A file is not trusted, or the credentials are for another repository.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
-    public async Task<(int ExitCode, string Message)> Run(ApprovedFile settings, CancellationToken cancellationToken)
+    public async Task<(int ExitCode, string Message)> Run(ApprovedFile settings, CancellationToken ct)
     {
         if (!host.IsElevated)
         {
@@ -38,7 +38,7 @@ internal sealed class WindowsJob(
         (int ExitCode, string Message, ResticOutput Restic, string? Log) run;
         try
         {
-            run = await Execute(settings, reports, cancellationToken).ConfigureAwait(false);
+            run = await Execute(settings, reports, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException
             or NotSupportedException or ArgumentException or Win32Exception)
@@ -53,24 +53,24 @@ internal sealed class WindowsJob(
     }
 
     private async Task<(int ExitCode, string Message, ResticOutput Restic, string? Log)> Execute(
-        ApprovedFile settings, WindowsJobReports reports, CancellationToken cancellationToken)
+        ApprovedFile settings, WindowsJobReports reports, CancellationToken ct)
     {
-        var job = await WindowsJobSettings.Read(files, settings, cancellationToken).ConfigureAwait(false);
+        var job = await WindowsJobSettings.Read(files, settings, ct).ConfigureAwait(false);
         if (!files.IsOnFixedDrive(job.Root))
         {
             // WHY: restic reads a network path without a snapshot and does not say so.
             throw new InvalidOperationException("The directory to back up must be on a fixed local drive.");
         }
 
-        using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), cancellationToken).ConfigureAwait(false);
+        using var program = await files.Hold(new ApprovedFile(job.Restic, job.ResticSha256), ct).ConfigureAwait(false);
         files.PreparePrivateDirectory(TemporaryDirectory(job));
         files.PreparePrivateDirectory(CacheDirectory(job));
-        var credentials = await ReadCredentials(files.OpenPrivate(job.CredentialFile), job.CredentialFile, job.Repository, job.Account, cancellationToken).ConfigureAwait(false);
+        var credentials = await ReadCredentials(files.OpenPrivate(job.CredentialFile), job.CredentialFile, job.Repository, job.Account, ct).ConfigureAwait(false);
         try
         {
-            return await PrepareRepository(job, credentials, cancellationToken).ConfigureAwait(false) is { } problem
+            return await PrepareRepository(job, credentials, ct).ConfigureAwait(false) is { } problem
                 ? (ToolExitCodes.Failed, problem, ResticOutput.None, null)
-                : await BackUp(job, credentials, reports, cancellationToken).ConfigureAwait(false);
+                : await BackUp(job, credentials, reports, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is Win32Exception or TimeoutException or IOException or InvalidOperationException)
         {
@@ -82,10 +82,10 @@ internal sealed class WindowsJob(
     /// <summary>Reads and closes a credential file, and accepts only the credentials of a repository and an account.</summary>
     /// <exception cref="InvalidOperationException">The content is not valid, or it is for another repository or account.</exception>
     public static async Task<RepositoryCredentials> ReadCredentials(
-        Stream stream, string path, string repository, string account, CancellationToken cancellationToken)
+        Stream stream, string path, string repository, string account, CancellationToken ct)
     {
         await using var scope = stream.ConfigureAwait(false);
-        var credentials = await RepositoryCredentials.Read(stream, path, cancellationToken).ConfigureAwait(false);
+        var credentials = await RepositoryCredentials.Read(stream, path, ct).ConfigureAwait(false);
         return credentials.AccountPassword is not null && credentials.Account == account && credentials.Repository == BackupRules.Endpoint(repository)
             ? credentials
             : throw new InvalidOperationException($"{path} is for another repository or account than the task.");
@@ -101,10 +101,10 @@ internal sealed class WindowsJob(
     public static string Literal(string path) => path.Replace('\\', '/').Replace("[", "[[]", StringComparison.Ordinal);
 
     /// <summary>Creates the repository when the server has none, and returns the problem that prevents a backup, or <see langword="null"/>.</summary>
-    private async Task<string?> PrepareRepository(WindowsJobDocument job, RepositoryCredentials credentials, CancellationToken cancellationToken)
+    private async Task<string?> PrepareRepository(WindowsJobDocument job, RepositoryCredentials credentials, CancellationToken ct)
     {
         string[] probe = ["--no-lock", "cat", "config"];
-        var found = await Restic(job, credentials, probe, cancellationToken).ConfigureAwait(false);
+        var found = await Restic(job, credentials, probe, ct).ConfigureAwait(false);
         if (found.ExitCode == 0)
         {
             return null;
@@ -115,21 +115,21 @@ internal sealed class WindowsJob(
             return string.Create(CultureInfo.InvariantCulture, $"restic cannot open the repository and ended with exit code {found.ExitCode}.");
         }
 
-        var created = await Restic(job, credentials, ["init"], cancellationToken).ConfigureAwait(false);
+        var created = await Restic(job, credentials, ["init"], ct).ConfigureAwait(false);
         if (created.ExitCode == 0)
         {
             return null;
         }
 
         // WHY: Another run can have created the repository since the probe.
-        var retried = await Restic(job, credentials, probe, cancellationToken).ConfigureAwait(false);
+        var retried = await Restic(job, credentials, probe, ct).ConfigureAwait(false);
         return retried.ExitCode == 0
             ? null
             : string.Create(CultureInfo.InvariantCulture, $"restic cannot create the repository and ended with exit code {created.ExitCode}.");
     }
 
     private async Task<(int ExitCode, string Message, ResticOutput Restic, string? Log)> BackUp(
-        WindowsJobDocument job, RepositoryCredentials credentials, WindowsJobReports reports, CancellationToken cancellationToken)
+        WindowsJobDocument job, RepositoryCredentials credentials, WindowsJobReports reports, CancellationToken ct)
     {
         string[] excludes = [.. job.Excludes, Literal(job.CredentialFile)];
         string[] cloud = job.ExcludeCloudFiles ? ["--exclude-cloud-files"] : [];
@@ -142,11 +142,11 @@ internal sealed class WindowsJob(
         using MemoryStream output = new();
         var (error, log) = reports.CreateLog(job.KeptLogs);
         await using var errorScope = error.ConfigureAwait(false);
-        var exitCode = await stream(StartInfo(job, credentials, arguments), output, error, cancellationToken).ConfigureAwait(false);
+        var exitCode = await stream(StartInfo(job, credentials, arguments), output, error, ct).ConfigureAwait(false);
         var hasDiagnostics = error.Length > 0;
         output.Position = 0;
         error.Position = 0;
-        var restic = await ResticOutput.Read(output, error, cancellationToken).ConfigureAwait(false);
+        var restic = await ResticOutput.Read(output, error, ct).ConfigureAwait(false);
         return exitCode switch
         {
             // WHY: restic reports a failed snapshot of the volume only as a diagnostic and then reads the live files.
@@ -157,8 +157,8 @@ internal sealed class WindowsJob(
         };
     }
 
-    private async Task<ProcessOutput> Restic(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments, CancellationToken cancellationToken) =>
-        await runner.Run(StartInfo(job, credentials, arguments), null, cancellationToken).ConfigureAwait(false);
+    private async Task<ProcessOutput> Restic(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments, CancellationToken ct) =>
+        await runner.Run(StartInfo(job, credentials, arguments), null, ct).ConfigureAwait(false);
 
     private ProcessStartInfo StartInfo(WindowsJobDocument job, RepositoryCredentials credentials, string[] arguments)
     {

@@ -13,13 +13,13 @@ internal sealed class TrainMerge(TrainParts train, TrainParks parks, Candidates 
     /// Sends the merge once, at the head that was judged, and reads the pull request back. Returns the error of the reading
     /// when the forge did not say whether it landed; otherwise <see langword="null"/>.
     /// </summary>
-    public async Task<ForgeException?> Merge(QueuedPullRequest row, CancellationToken cancellationToken)
+    public async Task<ForgeException?> Merge(QueuedPullRequest row, CancellationToken ct)
     {
         string? refused = null;
         try
         {
             // WHY: the merge deletes the head branch, which is what moves a pull request stacked on it to the trunk.
-            await train.Forge.Merge(row.Number, new MergeRequest(row.Sha, train.Policy.MergeStyle, DeleteBranch: true), cancellationToken).ConfigureAwait(false);
+            await train.Forge.Merge(row.Number, new MergeRequest(row.Sha, train.Policy.MergeStyle, DeleteBranch: true), ct).ConfigureAwait(false);
         }
         catch (ForgeException exception)
         {
@@ -30,7 +30,7 @@ internal sealed class TrainMerge(TrainParts train, TrainParks parks, Candidates 
 
         try
         {
-            var after = await train.Forge.Read(row.Number, cancellationToken).ConfigureAwait(false);
+            var after = await train.Forge.Read(row.Number, ct).ConfigureAwait(false);
             if (!after.IsMerged)
             {
                 if (refused is not null)
@@ -47,7 +47,7 @@ internal sealed class TrainMerge(TrainParts train, TrainParks parks, Candidates 
         }
 
         say(string.Create(CultureInfo.InvariantCulture, $"#{row.Number} {row.Head} MERGED"));
-        if (await candidates.BranchSurvived(row.Head, cancellationToken).ConfigureAwait(false) == true)
+        if (await candidates.BranchSurvived(row.Head, ct).ConfigureAwait(false) == true)
         {
             candidates.Strand(row);
         }

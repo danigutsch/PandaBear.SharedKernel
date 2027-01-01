@@ -26,7 +26,7 @@ public static class RateLimitRejectionExtensions
 
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         var inner = options.OnRejected;
-        options.OnRejected = async (context, cancellationToken) =>
+        options.OnRejected = async (context, ct) =>
         {
             var headers = context.HttpContext.Response.Headers;
             headers.CacheControl = "no-store";
@@ -39,7 +39,7 @@ public static class RateLimitRejectionExtensions
 
             if (inner is not null)
             {
-                await inner(context, cancellationToken).ConfigureAwait(false);
+                await inner(context, ct).ConfigureAwait(false);
             }
         };
 

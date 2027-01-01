@@ -51,7 +51,7 @@ public sealed class ForgejoCommitStatuses : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commit);
         return await ForgejoPager.ReadAll(
-            async (page, token) => await ReadPage(commit, page, token).ConfigureAwait(false), MaxPages, "The statuses of commit " + commit, ct).ConfigureAwait(false);
+            async (page, ct) => await ReadPage(commit, page, ct).ConfigureAwait(false), MaxPages, "The statuses of commit " + commit, ct).ConfigureAwait(false);
     }
 
     /// <summary>Disposes the client and its handler.</summary>

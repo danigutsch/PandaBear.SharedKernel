@@ -19,10 +19,10 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
     /// Lists the repositories whose files differ in content, owner, or mode. The index refresh is the last step; it is
     /// pending after a change and when apt has no index of a repository.
     /// </summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         var codename = sources.Any(static source => source.NeedsCodename)
-            ? await ReadCodename(cancellationToken).ConfigureAwait(false)
+            ? await ReadCodename(ct).ConfigureAwait(false)
             : Result.Ok(string.Empty);
         List<SetupStep> steps = [];
         List<string> problems = [];
@@ -36,23 +36,23 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
             }
 
             var release = codename.IsSuccess ? codename.Value : string.Empty;
-            var files = await Files(source, release, cancellationToken).ConfigureAwait(false);
+            var files = await Files(source, release, ct).ConfigureAwait(false);
             if (files.IsFailure)
             {
                 problems.Add($"{source.Name}: {files.ErrorDetails!.Detail}");
                 continue;
             }
 
-            var installed = await AreInstalled(files.Value, cancellationToken).ConfigureAwait(false);
+            var installed = await AreInstalled(files.Value, ct).ConfigureAwait(false);
             if (!installed)
             {
                 steps.Add(new SetupStep(
-                    $"configure the apt repository {source.Name}{await Replacements(files.Value, cancellationToken).ConfigureAwait(false)}",
+                    $"configure the apt repository {source.Name}{await Replacements(files.Value, ct).ConfigureAwait(false)}",
                     PackageChangePrivilege.Elevated,
-                    async token => await Configure(files.Value, source.IndexPaths(release), token).ConfigureAwait(false)));
+                    async ct => await Configure(files.Value, source.IndexPaths(release), ct).ConfigureAwait(false)));
             }
 
-            refresh |= !installed || !await HasIndex(source.IndexPaths(release), cancellationToken).ConfigureAwait(false);
+            refresh |= !installed || !await HasIndex(source.IndexPaths(release), ct).ConfigureAwait(false);
         }
 
         if (refresh)
@@ -63,9 +63,9 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         return new SetupObservation(steps, problems);
     }
 
-    private async Task<Result<string>> ReadCodename(CancellationToken cancellationToken)
+    private async Task<Result<string>> ReadCodename(CancellationToken ct)
     {
-        var release = await AptBootstrap.Command(observer, "cat", ["--", "/etc/os-release"], cancellationToken).ConfigureAwait(false);
+        var release = await AptBootstrap.Command(observer, "cat", ["--", "/etc/os-release"], ct).ConfigureAwait(false);
         var codename = release.IsFailure
             ? null
             : release.Value.Split('\n').FirstOrDefault(static line => line.StartsWith(CodenameField, StringComparison.Ordinal))?[CodenameField.Length..].Trim('"');
@@ -74,11 +74,11 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
             : Result.Error<string>("/etc/os-release names no release codename.");
     }
 
-    private async Task<Result<SystemFile[]>> Files(AptSource source, string codename, CancellationToken cancellationToken)
+    private async Task<Result<SystemFile[]>> Files(AptSource source, string codename, CancellationToken ct)
     {
         try
         {
-            var key = await RepositoryFile.Read(repositoryRoot, RepositoryPath.Parse(source.KeyFile), MaxKeyBytes, cancellationToken).ConfigureAwait(false);
+            var key = await RepositoryFile.Read(repositoryRoot, RepositoryPath.Parse(source.KeyFile), MaxKeyBytes, ct).ConfigureAwait(false);
             var file = key is null ? null : new SystemFile(source.KeyPath, key);
             return file switch
             {
@@ -93,11 +93,11 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         }
     }
 
-    private async Task<bool> AreInstalled(SystemFile[] files, CancellationToken cancellationToken)
+    private async Task<bool> AreInstalled(SystemFile[] files, CancellationToken ct)
     {
         foreach (var file in files)
         {
-            if (!await file.IsInstalled(observer, cancellationToken).ConfigureAwait(false))
+            if (!await file.IsInstalled(observer, ct).ConfigureAwait(false))
             {
                 return false;
             }
@@ -106,12 +106,12 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         return true;
     }
 
-    private async Task<string> Replacements(SystemFile[] files, CancellationToken cancellationToken)
+    private async Task<string> Replacements(SystemFile[] files, CancellationToken ct)
     {
         List<string> replaced = [];
         foreach (var file in files)
         {
-            if (await file.ReplacesOther(observer, cancellationToken).ConfigureAwait(false))
+            if (await file.ReplacesOther(observer, ct).ConfigureAwait(false))
             {
                 replaced.Add(file.Path);
             }
@@ -120,11 +120,11 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         return replaced.Count == 0 ? string.Empty : $" and replace {string.Join(" and ", replaced)}";
     }
 
-    private async Task<bool> HasIndex(string[] paths, CancellationToken cancellationToken)
+    private async Task<bool> HasIndex(string[] paths, CancellationToken ct)
     {
         foreach (var path in paths)
         {
-            var status = await AptBootstrap.Command(observer, "stat", ["--format=%f", "--", path], cancellationToken).ConfigureAwait(false);
+            var status = await AptBootstrap.Command(observer, "stat", ["--format=%f", "--", path], ct).ConfigureAwait(false);
             if (status.IsSuccess)
             {
                 return true;
@@ -134,18 +134,18 @@ internal sealed class AptSourceSetup(IReadOnlyList<AptSource> sources, IProcessR
         return false;
     }
 
-    private async Task<Result> Configure(SystemFile[] files, string[] index, CancellationToken cancellationToken)
+    private async Task<Result> Configure(SystemFile[] files, string[] index, CancellationToken ct)
     {
         // WHY: Without the old index, a refresh that fails after this change stays pending in the next run.
-        var removed = await AptBootstrap.Command(privileged, "rm", ["--force", "--", .. index], cancellationToken).ConfigureAwait(false);
+        var removed = await AptBootstrap.Command(privileged, "rm", ["--force", "--", .. index], ct).ConfigureAwait(false);
         return removed.IsFailure
             ? removed.ToResult()
-            : await SystemFile.Install(privileged, files, cancellationToken).ConfigureAwait(false);
+            : await SystemFile.Install(privileged, files, ct).ConfigureAwait(false);
     }
 
-    private async Task<Result> Refresh(CancellationToken cancellationToken)
+    private async Task<Result> Refresh(CancellationToken ct)
     {
-        var update = await AptBootstrap.Command(privileged, "apt-get", ["--error-on=any", "update"], cancellationToken).ConfigureAwait(false);
+        var update = await AptBootstrap.Command(privileged, "apt-get", ["--error-on=any", "update"], ct).ConfigureAwait(false);
         return update.ToResult();
     }
 }

@@ -7,7 +7,7 @@
     {
         var step = Steps[index];
         var position = index + 1;
-        <li class="site-step-list__item">
+        <li @key="index" class="site-step-list__item">
             @if (step.Image is null)
             {
                 @StepText(step, position)

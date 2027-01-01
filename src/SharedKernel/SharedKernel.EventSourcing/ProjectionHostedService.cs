@@ -33,14 +33,14 @@ public sealed class ProjectionHostedService : PollingBackgroundService
     }
 
     /// <summary>Runs one projection batch and returns the number of events processed.</summary>
-    /// <param name="stoppingToken">The token signaled when the host is shutting down.</param>
+    /// <param name="ct">The token signaled when the host is shutting down.</param>
     /// <returns>The number of projected events.</returns>
-    protected override async ValueTask<int> ExecuteBatch(CancellationToken stoppingToken)
+    protected override async ValueTask<int> ExecuteBatch(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
         var runner = scope.ServiceProvider.GetRequiredService<ProjectionRunner>();
 
-        return await runner.Project(stoppingToken).ConfigureAwait(false);
+        return await runner.Project(ct).ConfigureAwait(false);
     }
 
     private static ProjectionRunnerOptions Checked(ProjectionRunnerOptions options)

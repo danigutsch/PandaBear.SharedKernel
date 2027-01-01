@@ -11,7 +11,7 @@
             {
                 if (page is { } number)
                 {
-                    <li class="site-pager__item"><a href="@HrefOf(number)" aria-current="@(number == Window.Page ? "page" : null)" aria-label="@PageLabel(number)">@PageText(number)</a></li>
+                    <li @key="number" class="site-pager__item"><a href="@HrefOf(number)" aria-current="@(number == Window.Page ? "page" : null)" aria-label="@PageLabel(number)">@PageText(number)</a></li>
                 }
                 else
                 {

@@ -10,15 +10,15 @@ public static class InventorySecretVerifier
     /// <summary>Verifies recipient declarations and the SOPS metadata of every referenced file.</summary>
     /// <param name="inventory">The site declarations.</param>
     /// <param name="root">Absolute root of a stable checkout containing the encrypted files.</param>
-    /// <param name="cancellationToken">Cancels the verification.</param>
+    /// <param name="ct">Cancels the verification.</param>
     /// <returns>Success or indexed errors without file content or recipient identities.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="inventory"/> or <paramref name="root"/> is null.</exception>
     /// <exception cref="OperationCanceledException">Verification was cancelled.</exception>
-    public static async Task<Result> Verify(Inventory inventory, string root, CancellationToken cancellationToken)
+    public static async Task<Result> Verify(Inventory inventory, string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(root);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var validation = InventoryValidator.Validate(inventory);
         if (validation.IsFailure)
         {
@@ -34,9 +34,9 @@ public static class InventorySecretVerifier
         var errors = new ValidationErrors();
         for (var index = 0; index < inventory.Secrets.Count; index++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var secret = inventory.Secrets[index];
-            var problem = await CheckFile(root, secret.Path, groups[secret.RecipientGroup], cancellationToken).ConfigureAwait(false);
+            var problem = await CheckFile(root, secret.Path, groups[secret.RecipientGroup], ct).ConfigureAwait(false);
             if (problem is not null)
             {
                 errors.Add(string.Create(CultureInfo.InvariantCulture, $"secrets[{index}].path"), problem);
@@ -46,7 +46,7 @@ public static class InventorySecretVerifier
         return errors.HasErrors ? errors.ToResult() : Result.Ok();
     }
 
-    private static async Task<string?> CheckFile(string root, string path, AgeRecipientSet expected, CancellationToken cancellationToken)
+    private static async Task<string?> CheckFile(string root, string path, AgeRecipientSet expected, CancellationToken ct)
     {
         var file = EncryptedFilePath.Create(path).Value;
         try
@@ -56,7 +56,7 @@ public static class InventorySecretVerifier
                 return "The encrypted file path contains a symbolic link.";
             }
 
-            var metadata = await SopsFileReader.ReadDirectAgeRecipients(resolved, cancellationToken).ConfigureAwait(false);
+            var metadata = await SopsFileReader.ReadDirectAgeRecipients(resolved, ct).ConfigureAwait(false);
             if (!metadata.TryGetValue(out var recipients))
             {
                 return metadata.Status == ResultStatus.NotFound

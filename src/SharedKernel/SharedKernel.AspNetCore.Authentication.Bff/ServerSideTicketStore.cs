@@ -248,12 +248,12 @@ public sealed partial class ServerSideTicketStore : ITicketStore
     }
 
     [RuleExemption(RuleIds.SKSTYLE021, ThrowsCacheFailure)]
-    private Task RemoveFromCache(string key, CancellationToken cancellationToken)
+    private Task RemoveFromCache(string key, CancellationToken ct)
     {
         Task removal;
         try
         {
-            removal = _cache.RemoveAsync(key, cancellationToken);
+            removal = _cache.RemoveAsync(key, ct);
         }
         catch (Exception exception) when (CanRecord(exception))
         {

@@ -91,10 +91,10 @@ public sealed class PackageSetupHost
     internal bool RunsElevated => IsElevated ?? Environment.IsPrivilegedProcess;
 
     /// <summary>Runs a real process with <paramref name="standardInput"/> for at most one hour.</summary>
-    internal static async Task<ProcessOutput> RunBoundedWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
+    internal static async Task<ProcessOutput> RunBoundedWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken ct)
     {
         var output = await new BoundedProcessRunner(TimeSpan.FromHours(1))
-            .Capture(startInfo, standardInput, OutputLimit, OutputLimit, cancellationToken).ConfigureAwait(false);
+            .Capture(startInfo, standardInput, OutputLimit, OutputLimit, ct).ConfigureAwait(false);
         return new ProcessOutput(output.ExitCode, Encoding.UTF8.GetString(output.StandardOutput.Span), output.StandardError);
     }
 }

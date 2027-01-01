@@ -5,7 +5,7 @@
         @foreach (var item in Items)
         {
             var hasTitle = !string.IsNullOrWhiteSpace(item.Title);
-            <li class="site-credits-list__item">
+            <li @key="item" class="site-credits-list__item">
                 @if (item.Thumbnail is not null)
                 {
                     <div class="site-credits-list__thumbnail">@ResponsiveImageMarkup.Render(item.Thumbnail, eager: false, highPriority: false)</div>

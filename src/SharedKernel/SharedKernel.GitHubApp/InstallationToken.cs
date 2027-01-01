@@ -15,12 +15,12 @@ public static class InstallationToken
     /// <param name="permissions">The permissions of the token, from <see cref="TokenPermissions.Parse"/>; at least one.</param>
     /// <param name="time">Tells the issue time of the JSON Web Token.</param>
     /// <param name="repositories">The names, without owner, of the repositories that the token may reach, or <see langword="null"/> for every repository of the installation.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="ct">Cancels the request.</param>
     /// <returns>The token. Write it to a file or a pipe, never to an argument, a log, or a message.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="permissions"/> is empty.</exception>
     /// <exception cref="GitHubAppException">GitHub refuses the request, answers something other than a token, or cannot be reached.</exception>
-    public static async Task<string> Mint(HttpClient client, AppIdentity identity, IReadOnlyDictionary<string, string> permissions, TimeProvider time, IReadOnlyList<string>? repositories, CancellationToken cancellationToken)
+    public static async Task<string> Mint(HttpClient client, AppIdentity identity, IReadOnlyDictionary<string, string> permissions, TimeProvider time, IReadOnlyList<string>? repositories, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(identity);
@@ -30,7 +30,7 @@ public static class InstallationToken
 
         var jwt = AppJwt.Create(identity.Key, identity.Credentials.AppId.ToString(CultureInfo.InvariantCulture), time.GetUtcNow());
         var request = GitHubCall.Request(HttpMethod.Post, $"app/installations/{identity.Credentials.InstallationId}/access_tokens", HttpStatusCode.Created, Body(permissions, repositories));
-        var answer = await GitHubCall.Send(client, "token minting", request, jwt, cancellationToken).ConfigureAwait(false);
+        var answer = await GitHubCall.Send(client, "token minting", request, jwt, ct).ConfigureAwait(false);
         using var document = JsonText.Parse(answer.Content);
         return JsonText.FindString(document.RootElement, "token") is { } token && !string.IsNullOrWhiteSpace(token)
             ? token

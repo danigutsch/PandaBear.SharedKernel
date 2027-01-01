@@ -10,7 +10,7 @@ public interface IReleaseDateSource
     /// <param name="name">The package name.</param>
     /// <param name="version">The version.</param>
     /// <param name="access">Whether the call may contact the network.</param>
-    /// <param name="cancellationToken">Cancels the call; cancellation throws.</param>
+    /// <param name="ct">Cancels the call; cancellation throws.</param>
     /// <returns>
     /// The release time, or a failure: <c>Forbidden</c> when the network is denied, <c>Invalid</c> when the manager has no
     /// release-date source, <c>NotFound</c> when the package or version is unknown, <c>Unavailable</c> otherwise.
@@ -20,5 +20,5 @@ public interface IReleaseDateSource
         PackageName name,
         PackageVersion version,
         NetworkAccess access,
-        CancellationToken cancellationToken);
+        CancellationToken ct);
 }

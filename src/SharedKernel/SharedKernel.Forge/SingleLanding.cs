@@ -10,9 +10,9 @@ internal static class SingleLanding
     /// succeeded or are ignored. Without force it only says whether it would be sent to the forge.
     /// </summary>
     /// <exception cref="ForgeException">The forge refuses a read or does not answer.</exception>
-    public static async Task<bool> Land(TrainParts train, long number, (bool IgnoreChecks, bool Force) mode, Action<string> say, CancellationToken cancellationToken)
+    public static async Task<bool> Land(TrainParts train, long number, (bool IgnoreChecks, bool Force) mode, Action<string> say, CancellationToken ct)
     {
-        var rows = await new QueueSurvey(train.Forge, train.Policy).Read(new Dictionary<long, string>(), cancellationToken).ConfigureAwait(false);
+        var rows = await new QueueSurvey(train.Forge, train.Policy).Read(new Dictionary<long, string>(), ct).ConfigureAwait(false);
         var row = rows.FirstOrDefault(candidate => candidate.Number == number);
         var refusal = row switch
         {
@@ -38,7 +38,7 @@ internal static class SingleLanding
         string? refused = null;
         try
         {
-            await train.Forge.Merge(number, new MergeRequest(row.Sha, train.Policy.MergeStyle, DeleteBranch: true), cancellationToken).ConfigureAwait(false);
+            await train.Forge.Merge(number, new MergeRequest(row.Sha, train.Policy.MergeStyle, DeleteBranch: true), ct).ConfigureAwait(false);
         }
         catch (ForgeException exception)
         {
@@ -46,7 +46,7 @@ internal static class SingleLanding
             refused = exception.Message;
         }
 
-        var after = await train.Forge.Read(number, cancellationToken).ConfigureAwait(false);
+        var after = await train.Forge.Read(number, ct).ConfigureAwait(false);
         say(after.IsMerged
             ? string.Create(CultureInfo.InvariantCulture, $"#{number} {row.Head} MERGED")
             : string.Create(CultureInfo.InvariantCulture, $"#{number} not merged: {refused ?? "the forge accepted the call and has not merged it"}"));

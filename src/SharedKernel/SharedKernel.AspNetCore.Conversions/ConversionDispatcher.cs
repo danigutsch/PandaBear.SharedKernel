@@ -68,20 +68,20 @@ internal sealed class ConversionDispatcher(
     /// <inheritdoc />
     public void Dispose() => _abort.Dispose();
 
-    private async Task SendQueued(ConversionTargetQueue queue, CancellationToken abort)
+    private async Task SendQueued(ConversionTargetQueue queue, CancellationToken ct)
     {
         var reader = queue.Reader;
         try
         {
-            while (await reader.WaitToReadAsync(abort).ConfigureAwait(false))
+            while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
             {
-                while (!abort.IsCancellationRequested && Take(reader) is { Count: > 0 } batch)
+                while (!ct.IsCancellationRequested && Take(reader) is { Count: > 0 } batch)
                 {
-                    await Send(queue, batch, abort).ConfigureAwait(false);
+                    await Send(queue, batch, ct).ConfigureAwait(false);
                 }
             }
         }
-        catch (OperationCanceledException) when (abort.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // The dispatcher is stopping; its shutdown counts and logs what is still queued.
         }
@@ -98,13 +98,13 @@ internal sealed class ConversionDispatcher(
         return batch;
     }
 
-    private async Task Send(ConversionTargetQueue queue, List<ConversionDelivery> batch, CancellationToken abort)
+    private async Task Send(ConversionTargetQueue queue, List<ConversionDelivery> batch, CancellationToken ct)
     {
         try
         {
-            await queue.Target.Send(batch, abort).ConfigureAwait(false);
+            await queue.Target.Send(batch, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (abort.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             queue.Abandon(batch.Count);
         }

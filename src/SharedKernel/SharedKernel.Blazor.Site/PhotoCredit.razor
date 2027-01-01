@@ -95,9 +95,9 @@
                     <dt>@Labels.PreviousModifications</dt>
                     <dd>
                         <ul>
-                            @foreach (var previous in Credit.PreviousModificationNotices)
+                            @foreach (var (position, previous) in Credit.PreviousModificationNotices.Index())
                             {
-                                <li>@previous</li>
+                                <li @key="position">@previous</li>
                             }
                         </ul>
                     </dd>

@@ -22,9 +22,9 @@ internal static class RestoreProof
     /// <param name="root">The repository root.</param>
     /// <param name="proof">The declaration.</param>
     /// <param name="host">The host.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     public static async Task<BackupFinding> Check(
-        string directory, string root, RestoreProofDeclaration proof, BackupHost host, CancellationToken cancellationToken)
+        string directory, string root, RestoreProofDeclaration proof, BackupHost host, CancellationToken ct)
     {
         try
         {
@@ -43,12 +43,12 @@ internal static class RestoreProof
 
             return proof switch
             {
-                { Sha256: not null } => await HasDigest(stream, proof.Sha256, cancellationToken).ConfigureAwait(false)
+                { Sha256: not null } => await HasDigest(stream, proof.Sha256, ct).ConfigureAwait(false)
                     ? Passed("The restored file has the declared SHA-256.")
                     : Failed("The restored file does not have the declared SHA-256."),
-                { Content: not null } or { Reader: not null } => await CheckContent(stream, root, proof, host, cancellationToken).ConfigureAwait(false),
-                { EqualsFile: not null } => await CheckEquality(stream, root, proof, cancellationToken).ConfigureAwait(false),
-                { SyncthingDevice: not null } => await SyncthingProof.Check(stream, directory, proof, cancellationToken).ConfigureAwait(false),
+                { Content: not null } or { Reader: not null } => await CheckContent(stream, root, proof, host, ct).ConfigureAwait(false),
+                { EqualsFile: not null } => await CheckEquality(stream, root, proof, ct).ConfigureAwait(false),
+                { SyncthingDevice: not null } => await SyncthingProof.Check(stream, directory, proof, ct).ConfigureAwait(false),
                 _ => Passed("The file was restored."),
             };
         }
@@ -61,20 +61,20 @@ internal static class RestoreProof
         BackupFinding Failed(string message) => new(proof.Path, BackupVerdict.Failed, message);
     }
 
-    private static async Task<bool> HasDigest(Stream stream, string sha256, CancellationToken cancellationToken) =>
-        Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false)).Equals(sha256, StringComparison.OrdinalIgnoreCase);
+    private static async Task<bool> HasDigest(Stream stream, string sha256, CancellationToken ct) =>
+        Convert.ToHexString(await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false)).Equals(sha256, StringComparison.OrdinalIgnoreCase);
 
     private static async Task<BackupFinding> CheckContent(
-        Stream stream, string root, RestoreProofDeclaration proof, BackupHost host, CancellationToken cancellationToken)
+        Stream stream, string root, RestoreProofDeclaration proof, BackupHost host, CancellationToken ct)
     {
-        if (await BoundedReader.ReadToEnd(stream, MaxContentBytes, cancellationToken).ConfigureAwait(false) is not { } content)
+        if (await BoundedReader.ReadToEnd(stream, MaxContentBytes, ct).ConfigureAwait(false) is not { } content)
         {
             return new BackupFinding(proof.Path, BackupVerdict.Failed, "The restored file is larger than 16 MiB, so its content is not checked.");
         }
 
         if (proof.Reader is not null)
         {
-            return await new ApplicationReader(host, root).Check(content, proof, cancellationToken).ConfigureAwait(false);
+            return await new ApplicationReader(host, root).Check(content, proof, ct).ConfigureAwait(false);
         }
 
         var member = proof switch
@@ -89,9 +89,9 @@ internal static class RestoreProof
             : new BackupFinding(proof.Path, BackupVerdict.Passed, $"The restored file is valid {proof.Content}{member}.");
     }
 
-    private static async Task<BackupFinding> CheckEquality(Stream stream, string root, RestoreProofDeclaration proof, CancellationToken cancellationToken)
+    private static async Task<BackupFinding> CheckEquality(Stream stream, string root, RestoreProofDeclaration proof, CancellationToken ct)
     {
-        if (await RepositoryFile.Read(root, proof.EqualsFile!, MaxContentBytes, cancellationToken).ConfigureAwait(false) is not { } expected)
+        if (await RepositoryFile.Read(root, proof.EqualsFile!, MaxContentBytes, ct).ConfigureAwait(false) is not { } expected)
         {
             return new BackupFinding(proof.Path, BackupVerdict.Refused, $"{proof.EqualsFile} is not a readable file of at most 16 MiB that is reached without links.");
         }
@@ -101,7 +101,7 @@ internal static class RestoreProof
             return new BackupFinding(proof.Path, BackupVerdict.Refused, $"{proof.EqualsFile} is empty, so the restored file is not compared.");
         }
 
-        var content = await BoundedReader.ReadToEnd(stream, expected.Length, cancellationToken).ConfigureAwait(false);
+        var content = await BoundedReader.ReadToEnd(stream, expected.Length, ct).ConfigureAwait(false);
         if (content is not null && content.AsSpan().SequenceEqual(expected))
         {
             return new BackupFinding(proof.Path, BackupVerdict.Passed, $"The restored file is equal to {proof.EqualsFile}.");

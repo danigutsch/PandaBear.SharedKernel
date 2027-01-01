@@ -289,8 +289,29 @@
     "commandFiles": [".github/*", "*.sh", "*.ps1", "*.md"]
   },
   "analyzerPolicy": {
-    "protectedRules": ["SKASPNET002", "SKASPNET003"],
-    "sources": ["src/SharedKernel/SharedKernel.AspNetCore*/*.cs"],
+    "protectedRules": ["SK*"],
+    "sources": ["*.cs"],
+    "exclude": [
+      { "path": "samples/*/Generated/*.cs", "reason": "The sample commits the generator output for readers." },
+      { "path": "src/SharedKernel/SharedKernel.CodeAnalysis/RuleIds.cs", "reason": "Declares the rule constants." },
+      { "path": "src/SharedKernel/*Emitter.cs", "reason": "The source generators write the marker into their output." },
+      { "path": "src/SharedKernel/SharedKernel.Style.Analyzers/GeneratedSource.cs", "reason": "Recognizes the marker." },
+      { "path": "src/SharedKernel/SharedKernel.Repositories/AnalyzerPolicyTextChecks.cs", "reason": "Recognizes the marker." },
+      { "path": "tests/*.Analyzers.Tests.Unit/*.cs", "reason": "The analyzer tests hide rules in source text on purpose." },
+      { "path": "tests/*.CodeFixes.Tests.Unit/*.cs", "reason": "The code fix tests hide rules in source text on purpose." },
+      { "path": "tests/*.SourceGenerator.Tests.Unit/*.cs", "reason": "The generator tests hold generated source text." },
+      { "path": "tests/SharedKernel.CI.Tool.Tests/CodeMetricsSuppressionTests.cs", "reason": "The tests read suppressions in source text." },
+      { "path": "tests/SharedKernel.RepoConfig.Tool.Tests.Component/VerifyAnalyzerPolicyCommandTests.cs", "reason": "The tests hide rules in source text on purpose." }
+    ],
+    "exceptions": [
+      { "rule": "SKCLI001", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKCLI002", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKIO001", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKSTYLE003", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKSTYLE011", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKSTYLE020", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." },
+      { "rule": "SKTEST023", "path": ".editorconfig", "reason": "The findings in the existing code are fixed in the next change, which removes this exception." }
+    ],
     "allowedGeneratedSections": ["**/Migrations/*.cs"]
   }
 }

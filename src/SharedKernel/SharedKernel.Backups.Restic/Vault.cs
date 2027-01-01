@@ -12,10 +12,10 @@ internal sealed class Vault(VaultDeclaration declaration, BackupHost host)
 {
     /// <summary>Returns the credentials of a repository.</summary>
     /// <exception cref="InvalidOperationException">The vault is missing or locked, or has no such value. The message holds no value.</exception>
-    public async Task<RepositoryCredentials> Read(FleetRepository repository, CancellationToken cancellationToken) =>
-        await new VaultReader(declaration.AccountPasswordField, declaration.RepositoryPasswordField, Run).Read(repository, cancellationToken).ConfigureAwait(false);
+    public async Task<RepositoryCredentials> Read(FleetRepository repository, CancellationToken ct) =>
+        await new VaultReader(declaration.AccountPasswordField, declaration.RepositoryPasswordField, Run).Read(repository, ct).ConfigureAwait(false);
 
-    private async Task<ProcessOutput> Run(string[] arguments, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Run(string[] arguments, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(declaration.Program, arguments) { UseShellExecute = false };
         startInfo.Environment.Clear();
@@ -27,6 +27,6 @@ internal sealed class Vault(VaultDeclaration declaration, BackupHost host)
             startInfo.Environment["XDG_RUNTIME_DIR"] = runtimeDirectory;
         }
 
-        return await host.Runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        return await host.Runner.Run(startInfo, null, ct).ConfigureAwait(false);
     }
 }

@@ -45,7 +45,7 @@ public sealed class MutationTestRunner
             mutation,
             only,
             shard,
-            async (fileName, arguments, directory, token) => await _machine.RunStreaming(fileName, arguments, directory, output, token).ConfigureAwait(false),
+            async (fileName, arguments, directory, ct) => await _machine.RunStreaming(fileName, arguments, directory, output, ct).ConfigureAwait(false),
             output,
             ct).ConfigureAwait(false);
     }

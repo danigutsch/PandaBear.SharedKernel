@@ -106,29 +106,29 @@ internal sealed partial class TrainGit(GitClone git, TrainPolicy policy, bool ve
         }
     }
 
-    private async Task<SyncOutcome> Rebase(QueuedPullRequest row, string worktree, string branch, bool branchless, CancellationToken cancellationToken)
+    private async Task<SyncOutcome> Rebase(QueuedPullRequest row, string worktree, string branch, bool branchless, CancellationToken ct)
     {
         if (branch == row.Base)
         {
             return new SyncOutcome($"{branch} is the base branch, not a pull request branch", null);
         }
 
-        var changes = await git.Run(worktree, GitClone.Local, cancellationToken, "status", "--porcelain").ConfigureAwait(false);
+        var changes = await git.Run(worktree, GitClone.Local, ct, "status", "--porcelain").ConfigureAwait(false);
         if (changes.Length > 0)
         {
             return new SyncOutcome(null, Uncommitted);
         }
 
         var target = $"{policy.Remote}/{row.Base}";
-        await git.Run(worktree, GitClone.Network, cancellationToken, "fetch", "--quiet", policy.Remote, row.Base).ConfigureAwait(false);
-        var rebased = await git.Try(worktree, GitClone.Local, cancellationToken, "rebase", target).ConfigureAwait(false);
+        await git.Run(worktree, GitClone.Network, ct, "fetch", "--quiet", policy.Remote, row.Base).ConfigureAwait(false);
+        var rebased = await git.Try(worktree, GitClone.Local, ct, "rebase", target).ConfigureAwait(false);
         if (rebased.ExitCode != 0)
         {
-            await git.Try(worktree, GitClone.Local, cancellationToken, "rebase", "--abort").ConfigureAwait(false);
+            await git.Try(worktree, GitClone.Local, ct, "rebase", "--abort").ConfigureAwait(false);
             return new SyncOutcome($"the rebase onto {target} conflicts and needs its author", null);
         }
 
-        if (verifySignatures && (await git.UnsignedCommits(worktree, $"{target}..HEAD", cancellationToken).ConfigureAwait(false)) is { Count: > 0 } unsigned)
+        if (verifySignatures && (await git.UnsignedCommits(worktree, $"{target}..HEAD", ct).ConfigureAwait(false)) is { Count: > 0 } unsigned)
         {
             return new SyncOutcome($"the rebased commits are not signed ({string.Join(", ", unsigned)}); check commit.gpgsign and user.signingkey", null);
         }
@@ -148,14 +148,14 @@ internal sealed partial class TrainGit(GitClone git, TrainPolicy policy, bool ve
             push = ["push", "--quiet", $"--force-with-lease=refs/heads/{branch}:{row.Sha}", policy.Remote, $"HEAD:refs/heads/{branch}"];
         }
 
-        var pushed = await git.Run(worktree, GitClone.Local, cancellationToken, "rev-parse", "HEAD").ConfigureAwait(false);
-        await git.Run(worktree, GitClone.Network, cancellationToken, push).ConfigureAwait(false);
+        var pushed = await git.Run(worktree, GitClone.Local, ct, "rev-parse", "HEAD").ConfigureAwait(false);
+        await git.Run(worktree, GitClone.Network, ct, push).ConfigureAwait(false);
         return new SyncOutcome(null, null, pushed);
     }
 
-    private async Task RequireSigned(string directory, string range, string what, CancellationToken cancellationToken)
+    private async Task RequireSigned(string directory, string range, string what, CancellationToken ct)
     {
-        if (verifySignatures && (await git.UnsignedCommits(directory, range, cancellationToken).ConfigureAwait(false)) is { Count: > 0 } unsigned)
+        if (verifySignatures && (await git.UnsignedCommits(directory, range, ct).ConfigureAwait(false)) is { Count: > 0 } unsigned)
         {
             throw new GitCommandException($"The {what} has commits that are not signed ({string.Join(", ", unsigned)}); check commit.gpgsign and user.signingkey.");
         }

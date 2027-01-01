@@ -41,11 +41,11 @@ internal sealed record RepositoryCredentials(Uri Repository, string Password, st
 
     /// <summary>Reads the variables of a file of mode 0600 that belongs to the account.</summary>
     /// <param name="path">The file. A link is not followed.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The mode or the content of the file is not valid. The message holds nothing of the content.</exception>
     /// <exception cref="IOException">The file cannot be read, or it does not belong to the account.</exception>
     [SupportedOSPlatform("linux")]
-    public static async Task<RepositoryCredentials> Read(string path, CancellationToken cancellationToken)
+    public static async Task<RepositoryCredentials> Read(string path, CancellationToken ct)
     {
         // WHY: The mode is checked first only for a better message; the open file is what counts.
         const UnixFileMode required = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -55,17 +55,17 @@ internal sealed record RepositoryCredentials(Uri Repository, string Password, st
         }
 
         using var stream = new FileStream(LinuxRegularFile.OpenRead(path, requireOwnerOnly: true), FileAccess.Read);
-        return await Read(stream, path, cancellationToken).ConfigureAwait(false);
+        return await Read(stream, path, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads the variables of an open file.</summary>
     /// <param name="stream">The file, whose access was checked.</param>
     /// <param name="path">The path for messages.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The content is not valid. The message holds nothing of it.</exception>
-    public static async Task<RepositoryCredentials> Read(Stream stream, string path, CancellationToken cancellationToken)
+    public static async Task<RepositoryCredentials> Read(Stream stream, string path, CancellationToken ct)
     {
-        var content = await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false)
+        var content = await BoundedReader.ReadToEnd(stream, MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{path} is larger than 16 KiB.");
         try
         {

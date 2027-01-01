@@ -17,24 +17,24 @@ public static class WindowsBackupWorker
     /// <param name="arguments">The arguments: <c>run --settings PATH --sha256 DIGEST</c>, or <c>--identity</c>.</param>
     /// <param name="output">Receives the result.</param>
     /// <param name="error">Receives the reason of a refusal.</param>
-    /// <param name="cancellationToken">Cancels the backup.</param>
+    /// <param name="ct">Cancels the backup.</param>
     /// <returns>0 for a complete backup, 1 for a failed one, 2 for a refusal before restic starts, and 3 for an incomplete backup.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static async Task<int> Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(IReadOnlyList<string> arguments, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return await Run(arguments, OperatingSystem.IsWindows() ? CreateJob : null, output, error, cancellationToken).ConfigureAwait(false);
+        return await Run(arguments, OperatingSystem.IsWindows() ? CreateJob : null, output, error, ct).ConfigureAwait(false);
     }
 
     /// <summary>Runs the backup with a job that can be replaced.</summary>
     internal static async Task<int> Run(
-        IReadOnlyList<string> arguments, Func<WindowsJob>? createJob, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        IReadOnlyList<string> arguments, Func<WindowsJob>? createJob, TextWriter output, TextWriter error, CancellationToken ct)
     {
         if (arguments is ["--identity"])
         {
-            await output.WriteLineAsync(Encoding.ASCII.GetString(WorkerImage.Identity).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(Encoding.ASCII.GetString(WorkerImage.Identity).AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
@@ -46,8 +46,8 @@ public static class WindowsBackupWorker
             }
 
             var job = createJob?.Invoke() ?? throw new InvalidOperationException("The backup worker needs Windows.");
-            var (exitCode, message) = await job.Run(new ApprovedFile(path, digest), cancellationToken).ConfigureAwait(false);
-            await output.WriteLineAsync(message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            var (exitCode, message) = await job.Run(new ApprovedFile(path, digest), ct).ConfigureAwait(false);
+            await output.WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return exitCode;
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -71,8 +71,8 @@ public static class WindowsBackupWorker
         return new WindowsJob(
             WindowsFiles.For(sid),
             runner,
-            async (startInfo, output, error, token) =>
-                await runner.RunToStreams(startInfo, ReadOnlyMemory<byte>.Empty, output, MaxSummaryBytes, error, MaxLogBytes, token).ConfigureAwait(false),
+            async (startInfo, output, error, ct) =>
+                await runner.RunToStreams(startInfo, ReadOnlyMemory<byte>.Empty, output, MaxSummaryBytes, error, MaxLogBytes, ct).ConfigureAwait(false),
             new WorkerHost(
                 Environment.ProcessPath ?? string.Empty,
                 Environment.SystemDirectory,

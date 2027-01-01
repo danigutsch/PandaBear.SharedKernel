@@ -43,16 +43,16 @@ public sealed class BranchMerger
     /// <param name="from">The branch to merge, without <c>refs/heads/</c>.</param>
     /// <param name="branchTip">The commit that the caller read as the tip of the receiving branch.</param>
     /// <param name="fromTip">The commit that the caller read as the tip of <paramref name="from"/>.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The merge commit, or <see langword="null"/> when GitHub reports that the branch already holds <paramref name="fromTip"/>.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">
     /// <paramref name="from"/> is no plain branch name, a branch does not exist or is at another commit, GitHub reports
     /// a conflict or refuses the request, or the merge commit has other parents than the two commits.
     /// </exception>
-    public async Task<MergedCommit?> Merge(string from, string branchTip, string fromTip, CancellationToken cancellationToken)
+    public async Task<MergedCommit?> Merge(string from, string branchTip, string fromTip, CancellationToken ct)
     {
-        await RequireTips(from, branchTip, fromTip, cancellationToken).ConfigureAwait(false);
+        await RequireTips(from, branchTip, fromTip, ct).ConfigureAwait(false);
         var source = BranchTarget.Create(_target.Repository, from).Branch;
         var json = JsonText.Write(writer =>
         {
@@ -63,7 +63,7 @@ public sealed class BranchMerger
             writer.WriteEndObject();
         });
         var request = GitHubCall.Request(HttpMethod.Post, $"repos/{_target.Repository}/merges", HttpStatusCode.Created, json) with { Handled = HttpStatusCode.NoContent };
-        var answer = await Send(source, request, cancellationToken).ConfigureAwait(false);
+        var answer = await Send(source, request, ct).ConfigureAwait(false);
         if (answer.Status == HttpStatusCode.NoContent)
         {
             return null;
@@ -82,17 +82,17 @@ public sealed class BranchMerger
     /// <param name="from">The branch to merge, without <c>refs/heads/</c>.</param>
     /// <param name="branchTip">The commit that the caller read as the tip of the receiving branch.</param>
     /// <param name="fromTip">The commit that the caller read as the tip of <paramref name="from"/>.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException"><paramref name="from"/> is no plain branch name, a branch does not exist or is at another commit, or GitHub refuses a request.</exception>
-    public async Task RequireTips(string from, string branchTip, string fromTip, CancellationToken cancellationToken)
+    public async Task RequireTips(string from, string branchTip, string fromTip, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(branchTip);
         ArgumentNullException.ThrowIfNull(fromTip);
         var source = BranchTarget.Create(_target.Repository, from).Branch;
-        await RequireTip(_target.Branch, branchTip, cancellationToken).ConfigureAwait(false);
-        await RequireTip(source, fromTip, cancellationToken).ConfigureAwait(false);
+        await RequireTip(_target.Branch, branchTip, ct).ConfigureAwait(false);
+        await RequireTip(source, fromTip, ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns the Git object id at <paramref name="path"/>, or <see langword="null"/> when the value is none, so that no other text of the answer reaches a message.</summary>
@@ -104,11 +104,11 @@ public sealed class BranchMerger
             ? [.. parents.EnumerateArray().Select(static parent => JsonText.FindString(parent, "sha"))]
             : [];
 
-    private async Task<ForgeAnswer> Send(string source, ForgeRequest request, CancellationToken cancellationToken)
+    private async Task<ForgeAnswer> Send(string source, ForgeRequest request, CancellationToken ct)
     {
         try
         {
-            return await GitHubCall.Send(_client, "merge", request, _token, cancellationToken).ConfigureAwait(false);
+            return await GitHubCall.Send(_client, "merge", request, _token, ct).ConfigureAwait(false);
         }
         catch (GitHubAppException exception) when (exception.StatusCode == HttpStatusCode.Conflict)
         {
@@ -116,10 +116,10 @@ public sealed class BranchMerger
         }
     }
 
-    private async Task RequireTip(string branch, string expected, CancellationToken cancellationToken)
+    private async Task RequireTip(string branch, string expected, CancellationToken ct)
     {
         var request = GitHubCall.Request(HttpMethod.Get, $"repos/{_target.Repository}/git/ref/heads/{branch}", HttpStatusCode.OK) with { Handled = HttpStatusCode.NotFound };
-        var answer = await GitHubCall.Send(_client, "branch lookup", request, _token, cancellationToken).ConfigureAwait(false);
+        var answer = await GitHubCall.Send(_client, "branch lookup", request, _token, ct).ConfigureAwait(false);
         if (answer.Status == HttpStatusCode.NotFound)
         {
             throw new GitHubAppException($"The remote branch {branch} does not exist.");

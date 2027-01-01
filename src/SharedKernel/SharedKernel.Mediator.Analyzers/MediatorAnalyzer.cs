@@ -323,7 +323,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                     method.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                     cancellationTokenParameter.Name));
         }
-        else if (!ExplicitlyForwardsCancellationToken(method, cancellationTokenParameter))
+        else if (!ExplicitlyForwardsCancellationToken(method, cancellationTokenParameter) && !OnlyCallsContinuation(method, symbols))
         {
             // Non-iterator: CT has no effect via WithCancellation(); must be threaded explicitly → SKMED008
             context.ReportDiagnostic(
@@ -333,6 +333,23 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                     cancellationTokenParameter.Name,
                     method.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
         }
+    }
+
+    // A behavior that hands the next stream back unchanged has nothing to pass the token to: the continuation takes none.
+    private static bool OnlyCallsContinuation(IMethodSymbol method, DiscoverySymbols symbols)
+    {
+        var continuation = method.Parameters.FirstOrDefault(parameter =>
+            SymbolEqualityComparer.Default.Equals(parameter.Type.OriginalDefinition, symbols.StreamHandlerContinuation));
+        if (continuation is null)
+        {
+            return false;
+        }
+
+        var calls = method.DeclaringSyntaxReferences
+            .SelectMany(static reference => reference.GetSyntax().DescendantNodes().OfType<InvocationExpressionSyntax>())
+            .ToList();
+        return calls.Count > 0 && calls.All(call => call.Expression is IdentifierNameSyntax identifier
+            && string.Equals(identifier.Identifier.ValueText, continuation.Name, StringComparison.Ordinal));
     }
 
     private static bool ExplicitlyForwardsCancellationToken(IMethodSymbol method, IParameterSymbol cancellationTokenParameter)

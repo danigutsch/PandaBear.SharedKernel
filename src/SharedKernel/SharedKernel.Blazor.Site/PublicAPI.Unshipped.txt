@@ -1358,7 +1358,7 @@ SharedKernel.Blazor.Site.CulturePageBase<TContent>.InSection(System.Func<SharedK
 SharedKernel.Blazor.Site.CulturePageBase<TContent>.Language.get -> SharedKernel.BuildingBlocks.ContentCulture!
 abstract SharedKernel.Blazor.Site.CulturePageBase<TContent>.Cultures.get -> SharedKernel.BuildingBlocks.SupportedCultures!
 abstract SharedKernel.Blazor.Site.CulturePageBase<TContent>.Load(TContent! content) -> bool
-abstract SharedKernel.Blazor.Site.CulturePageBase<TContent>.ReadContent(SharedKernel.BuildingBlocks.ContentCulture! culture, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TContent!>!
+abstract SharedKernel.Blazor.Site.CulturePageBase<TContent>.ReadContent(SharedKernel.BuildingBlocks.ContentCulture! culture, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<TContent!>!
 override SharedKernel.Blazor.Site.CulturePageBase<TContent>.OnParametersSetAsync() -> System.Threading.Tasks.Task!
 SharedKernel.Blazor.Site.CulturePageBase<TContent>.HttpContext.get -> Microsoft.AspNetCore.Http.HttpContext?
 static SharedKernel.Blazor.Site.ImageAlternative.From(SharedKernel.BuildingBlocks.ImageAltText! alt) -> SharedKernel.Blazor.Site.ImageAlternative!

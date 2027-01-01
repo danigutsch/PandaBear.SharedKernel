@@ -49,23 +49,23 @@ public sealed class AdbDevice
     /// <param name="script">The fixed text of the script. Never put data in it: the phone would run it.</param>
     /// <param name="standardInput">The data of the script.</param>
     /// <param name="maxOutputBytes">The largest output accepted.</param>
-    /// <param name="cancellationToken">Cancels the script.</param>
+    /// <param name="ct">Cancels the script.</param>
     /// <returns>The exit code and the output.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="script"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxOutputBytes"/> is not positive.</exception>
     /// <exception cref="InvalidOperationException">The output is not UTF-8 or larger than the limit, or another phone answers than the required one.</exception>
     /// <exception cref="TimeoutException">The script did not end in time.</exception>
-    internal async Task<AdbShellOutput> Run(string script, ReadOnlyMemory<byte> standardInput, int maxOutputBytes, CancellationToken cancellationToken)
+    internal async Task<AdbShellOutput> Run(string script, ReadOnlyMemory<byte> standardInput, int maxOutputBytes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(script);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
         if (_hardwareSerial is null)
         {
-            return await _client.Invoke(["-s", Serial.Value, "shell", "-T", script], standardInput, maxOutputBytes, cancellationToken).ConfigureAwait(false);
+            return await _client.Invoke(["-s", Serial.Value, "shell", "-T", script], standardInput, maxOutputBytes, ct).ConfigureAwait(false);
         }
 
         byte[] input = [.. Encoding.UTF8.GetBytes(_hardwareSerial + "\n"), .. standardInput.Span];
-        var result = await _client.Invoke(["-s", Serial.Value, "shell", "-T", Guard + script], input, maxOutputBytes, cancellationToken).ConfigureAwait(false);
+        var result = await _client.Invoke(["-s", Serial.Value, "shell", "-T", Guard + script], input, maxOutputBytes, ct).ConfigureAwait(false);
         return result.ExitCode == PhoneHardware.OtherPhone ? throw PhoneHardware.Replaced() : result;
     }
 
@@ -73,25 +73,25 @@ public sealed class AdbDevice
     /// <param name="script">The fixed text of the script.</param>
     /// <param name="standardInput">The data of the script.</param>
     /// <param name="maxOutputBytes">The largest output accepted.</param>
-    /// <param name="cancellationToken">Cancels the script.</param>
+    /// <param name="ct">Cancels the script.</param>
     /// <returns>The standard output.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="script"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxOutputBytes"/> is not positive.</exception>
     /// <exception cref="IOException">The script failed. The message holds nothing that the phone said.</exception>
     /// <exception cref="InvalidOperationException">The output is not UTF-8 or larger than the limit.</exception>
     /// <exception cref="TimeoutException">The script did not end in time.</exception>
-    internal async Task<string> Read(string script, ReadOnlyMemory<byte> standardInput, int maxOutputBytes, CancellationToken cancellationToken)
+    internal async Task<string> Read(string script, ReadOnlyMemory<byte> standardInput, int maxOutputBytes, CancellationToken ct)
     {
-        var result = await Run(script, standardInput, maxOutputBytes, cancellationToken).ConfigureAwait(false);
+        var result = await Run(script, standardInput, maxOutputBytes, ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? result.Output : throw new IOException("The phone refused or could not complete a request.");
     }
 
     /// <summary>Reads the serial that the phone reports for its hardware. It proves that two answers come from one phone, not which phone it is.</summary>
-    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <param name="ct">Cancels the call.</param>
     /// <exception cref="IOException">The phone could not be read.</exception>
-    public async Task<string> ReadHardwareSerial(CancellationToken cancellationToken)
+    public async Task<string> ReadHardwareSerial(CancellationToken ct)
     {
-        var serial = await Read("getprop ro.serialno", default, 1024, cancellationToken).ConfigureAwait(false);
+        var serial = await Read("getprop ro.serialno", default, 1024, ct).ConfigureAwait(false);
         return serial.Trim();
     }
 }

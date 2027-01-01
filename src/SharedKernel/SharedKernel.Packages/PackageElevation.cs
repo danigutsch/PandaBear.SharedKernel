@@ -15,10 +15,10 @@ internal static class PackageElevation
     /// <summary>Makes <c>sudo</c> forget its cached credentials, or fails with why no program of the account may start.</summary>
     /// <param name="privileged">The runner of the elevated programs.</param>
     /// <param name="observer">Runs the read-only programs.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
-    public static async Task<Result> End(SudoProcessRunner privileged, IProcessRunner observer, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the work.</param>
+    public static async Task<Result> End(SudoProcessRunner privileged, IProcessRunner observer, CancellationToken ct)
     {
-        var failure = await privileged.Forget(observer, cancellationToken).ConfigureAwait(false);
+        var failure = await privileged.Forget(observer, ct).ConfigureAwait(false);
         return failure is null ? Result.Ok() : Result.Error(Refusal(failure));
     }
 

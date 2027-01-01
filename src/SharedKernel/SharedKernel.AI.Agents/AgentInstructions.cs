@@ -8,18 +8,18 @@ public static class AgentInstructions
 
     /// <summary>Returns the content of every <c>AGENTS.md</c> in a directory and below, from the root down, each with the directory it applies to.</summary>
     /// <param name="directory">The repository. Use a checkout that the agent cannot change, or it could rewrite its own rules.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The instructions, or an empty text when there are none. A file that does not fit into 65,536 characters with those before it is only named.</returns>
     /// <exception cref="AgentToolException">A file cannot be read.</exception>
-    public static async Task<string> Read(string directory, CancellationToken cancellationToken)
+    public static async Task<string> Read(string directory, CancellationToken ct)
     {
         var workspace = new AgentWorkspace(directory);
-        var files = WorkspaceFiles.In(workspace, workspace.Root, WorkspaceFiles.Most, cancellationToken).Files.Where(static file => Path.GetFileName(file.Relative) == FileName).OrderBy(static file => file.Relative.Count(static character => character == '/'));
+        var files = WorkspaceFiles.In(workspace, workspace.Root, WorkspaceFiles.Most, ct).Files.Where(static file => Path.GetFileName(file.Relative) == FileName).OrderBy(static file => file.Relative.Count(static character => character == '/'));
         var sections = new List<string>();
         var left = MostCharacters;
         foreach (var file in files)
         {
-            var content = await TextFile.Read(file, cancellationToken).ConfigureAwait(false);
+            var content = await TextFile.Read(file, ct).ConfigureAwait(false);
             var text = content.Text.Trim();
             if (text.Length > left)
             {

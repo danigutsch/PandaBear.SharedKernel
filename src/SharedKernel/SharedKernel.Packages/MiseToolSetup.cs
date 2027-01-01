@@ -17,7 +17,7 @@ internal sealed class MiseToolSetup(
     private const string Mise = "mise";
 
     /// <summary>Lists the tools whose active global version differs.</summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         if (tools.Count == 0)
         {
@@ -31,7 +31,7 @@ internal sealed class MiseToolSetup(
 
         var start = PackageReaderSupport.CreateStartInfo(mise, ["ls", "--global", "--json"]);
         MisePackageTools.Isolate(start, homeDirectory);
-        var (output, failure) = await PackageReaderSupport.Run(observer, start, Mise, cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(observer, start, Mise, ct).ConfigureAwait(false);
         if (failure is not null)
         {
             return SetupObservation.Unknown(failure);
@@ -58,10 +58,10 @@ internal sealed class MiseToolSetup(
     private SetupStep Use(string mise, MiseTool tool) => new(
         $"select {tool.Name}@{tool.Version} with mise",
         PackageChangePrivilege.Unprivileged,
-        async token =>
+        async ct =>
         {
             var start = CreateUse(mise, tool);
-            var (_, failure) = await PackageReaderSupport.Run(installer, start, Mise, token).ConfigureAwait(false);
+            var (_, failure) = await PackageReaderSupport.Run(installer, start, Mise, ct).ConfigureAwait(false);
             return failure is null ? Result.Ok() : Result.Error(failure);
         });
 

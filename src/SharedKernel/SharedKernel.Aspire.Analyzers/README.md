@@ -23,6 +23,8 @@ Repository Aspire resources must pin both a human-readable image tag and a verif
 
 Message: `Aspire container image call '{0}' should pair WithImageTag with WithImageSHA256 using a verified bare 64-character digest without the sha256: prefix`
 
+A tag passed as the `tag` argument of `WithImage` or `AddContainer` counts as the image tag.
+
 ## Configuration
 
 Use `.editorconfig` to tune analyzer behavior:

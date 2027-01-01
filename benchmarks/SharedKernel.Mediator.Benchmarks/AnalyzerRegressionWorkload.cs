@@ -45,10 +45,10 @@ internal sealed class AnalyzerRegressionWorkload(DiagnosticAnalyzer analyzer, st
 
     /// <summary>Runs the analyzer over a compilation with the additional files of the workload.</summary>
     /// <param name="compilation">The compilation to analyze.</param>
-    public Task<AnalysisResult> Analyze(CSharpCompilation compilation)
+    public async Task<AnalysisResult> Analyze(CSharpCompilation compilation)
     {
         _analysisOptions ??= new CompilationWithAnalyzersOptions(
             new AnalyzerOptions(AdditionalFiles), null, ConcurrentAnalysis, LogAnalyzerExecutionTime, ReportSuppressedDiagnostics);
-        return compilation.WithAnalyzers([Analyzer], _analysisOptions).GetAnalysisResultAsync(CancellationToken.None);
+        return await compilation.WithAnalyzers([Analyzer], _analysisOptions).GetAnalysisResultAsync(CancellationToken.None).ConfigureAwait(false);
     }
 }

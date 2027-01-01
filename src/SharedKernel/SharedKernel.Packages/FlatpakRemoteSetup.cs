@@ -15,19 +15,19 @@ internal sealed class FlatpakRemoteSetup(
     private const int MaxDescriptionBytes = 1024 * 1024;
 
     /// <summary>Lists the remotes that do not exist, and reports a remote that is not as declared.</summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         if (remotes.Count == 0)
         {
             return SetupObservation.Nothing;
         }
 
-        if (!await SystemProgram.Exists(observer, Flatpak, cancellationToken).ConfigureAwait(false))
+        if (!await SystemProgram.Exists(observer, Flatpak, ct).ConfigureAwait(false))
         {
             return new SetupObservation([.. remotes.Select(Step)], []);
         }
 
-        var existing = await List(cancellationToken).ConfigureAwait(false);
+        var existing = await List(ct).ConfigureAwait(false);
         return existing.IsFailure
             ? SetupObservation.Unknown(existing.ErrorDetails.Detail)
             : new SetupObservation(
@@ -51,10 +51,10 @@ internal sealed class FlatpakRemoteSetup(
         return state is null ? null : $"the system remote {remote.Name} exists {state}; it is not changed.";
     }
 
-    private async Task<Result<ILookup<string, string[]>>> List(CancellationToken cancellationToken)
+    private async Task<Result<ILookup<string, string[]>>> List(CancellationToken ct)
     {
         var listed = await AptBootstrap.Command(
-            observer, Flatpak, ["remotes", "--system", "--show-disabled", "--columns=name,url,options"], cancellationToken).ConfigureAwait(false);
+            observer, Flatpak, ["remotes", "--system", "--show-disabled", "--columns=name,url,options"], ct).ConfigureAwait(false);
         return listed.IsFailure
             ? Result.Error<ILookup<string, string[]>>(listed.ErrorDetails.Detail)
             : Result.Ok(listed.Value.Split('\n').Select(static line => line.Split('\t')).ToLookup(static columns => columns[0], StringComparer.Ordinal));
@@ -63,22 +63,22 @@ internal sealed class FlatpakRemoteSetup(
     private SetupStep Step(FlatpakRemote remote) => new(
         $"add the Flatpak remote {remote.Name} from {remote.Url}",
         PackageChangePrivilege.Elevated,
-        async token =>
+        async ct =>
         {
-            if (!await SystemProgram.Exists(observer, Flatpak, token).ConfigureAwait(false))
+            if (!await SystemProgram.Exists(observer, Flatpak, ct).ConfigureAwait(false))
             {
                 return Result.Unavailable("/usr/bin/flatpak is not installed.");
             }
 
             var added = remote.Sha256 is { } sha256
-                ? await AddPinned(remote, sha256, token).ConfigureAwait(false)
-                : await Add(remote, remote.Url, token).ConfigureAwait(false);
-            return added.IsFailure ? added : await Verify(remote, token).ConfigureAwait(false);
+                ? await AddPinned(remote, sha256, ct).ConfigureAwait(false)
+                : await Add(remote, remote.Url, ct).ConfigureAwait(false);
+            return added.IsFailure ? added : await Verify(remote, ct).ConfigureAwait(false);
         });
 
-    private async Task<Result> AddPinned(FlatpakRemote remote, string sha256, CancellationToken cancellationToken)
+    private async Task<Result> AddPinned(FlatpakRemote remote, string sha256, CancellationToken ct)
     {
-        var description = await PinnedAsset.Fetch(createClient, remote.Url, sha256, MaxDescriptionBytes, cancellationToken).ConfigureAwait(false);
+        var description = await PinnedAsset.Fetch(createClient, remote.Url, sha256, MaxDescriptionBytes, ct).ConfigureAwait(false);
         if (description.IsFailure)
         {
             return description.ToResult();
@@ -88,15 +88,15 @@ internal sealed class FlatpakRemoteSetup(
         return await VerifiedCopies.Use(
             privileged,
             [(name, description.Value)],
-            async (directory, token) => await Add(remote, $"{directory}/{name}", token).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false);
+            async (directory, ct) => await Add(remote, $"{directory}/{name}", ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Adds the remote. Without <c>--if-not-exists</c>, with which flatpak resets the filter of a remote that exists.</summary>
-    private async Task<Result> Add(FlatpakRemote remote, string location, CancellationToken cancellationToken)
+    private async Task<Result> Add(FlatpakRemote remote, string location, CancellationToken ct)
     {
         var added = await AptBootstrap.Command(
-            privileged, Flatpak, ["remote-add", "--system", "--", remote.Name, location], cancellationToken).ConfigureAwait(false);
+            privileged, Flatpak, ["remote-add", "--system", "--", remote.Name, location], ct).ConfigureAwait(false);
         return added.ToResult();
     }
 
@@ -104,9 +104,9 @@ internal sealed class FlatpakRemoteSetup(
     /// Reads the added remote back. flatpak adds a remote without signature verification when its description holds no key, and the
     /// description decides the repository address.
     /// </summary>
-    private async Task<Result> Verify(FlatpakRemote remote, CancellationToken cancellationToken)
+    private async Task<Result> Verify(FlatpakRemote remote, CancellationToken ct)
     {
-        var listed = await List(cancellationToken).ConfigureAwait(false);
+        var listed = await List(ct).ConfigureAwait(false);
         if (listed.IsFailure)
         {
             return listed.ToResult();

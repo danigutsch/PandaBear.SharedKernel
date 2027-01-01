@@ -36,15 +36,15 @@ public sealed class ObtainiumMirror
     /// <summary>Reads the files.</summary>
     /// <param name="device">The phone.</param>
     /// <param name="settings">The directory on the phone.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The directory cannot be read, or holds something else than regular files with that name.</exception>
     /// <exception cref="InvalidOperationException">A record is incomplete, is not JSON, has no id, or shares its id with another.</exception>
-    public static async Task<ObtainiumMirror> Read(AdbDevice device, ObtainiumSettings settings, CancellationToken cancellationToken)
+    public static async Task<ObtainiumMirror> Read(AdbDevice device, ObtainiumSettings settings, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(settings);
-        return Parse(await device.Read(ReadFiles, Encoding.UTF8.GetBytes(settings.MirrorDirectory + "\n"), MaxBytes, cancellationToken).ConfigureAwait(false));
+        return Parse(await device.Read(ReadFiles, Encoding.UTF8.GetBytes(settings.MirrorDirectory + "\n"), MaxBytes, ct).ConfigureAwait(false));
     }
 
     /// <summary>Renders an export with the apps sorted by id and without the settings of Obtainium itself, which can hold access tokens.</summary>

@@ -12,12 +12,12 @@ internal sealed class TaskPlan(
     /// <param name="localTime">The local time.</param>
     /// <param name="apply">Whether to change what differs.</param>
     /// <param name="isElevated">Whether the process has administrator rights.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">A file or the task is not trusted, or an approved file is not the approved one.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> Run(DateTime localTime, bool apply, bool isElevated, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> Run(DateTime localTime, bool apply, bool isElevated, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(localTime);
-        var registered = await store.Read(cancellationToken).ConfigureAwait(false);
+        var registered = await store.Read(ct).ConfigureAwait(false);
         var state = definition.Inspect(registered, today);
         if (state == TaskState.Unknown)
         {
@@ -27,9 +27,9 @@ internal sealed class TaskPlan(
         List<(ApprovedFile File, byte[] Content)> missing = [];
         foreach (var (file, read) in sources)
         {
-            if (!await files.IsInstalled(file, cancellationToken).ConfigureAwait(false))
+            if (!await files.IsInstalled(file, ct).ConfigureAwait(false))
             {
-                missing.Add((file, await read(cancellationToken).ConfigureAwait(false)));
+                missing.Add((file, await read(ct).ConfigureAwait(false)));
             }
         }
 
@@ -44,14 +44,14 @@ internal sealed class TaskPlan(
         }
 
         return isElevated
-            ? await Apply(registered, state, missing, localTime, cancellationToken).ConfigureAwait(false)
+            ? await Apply(registered, state, missing, localTime, ct).ConfigureAwait(false)
             : [Found(BackupVerdict.Refused, "The change needs an elevated terminal.")];
     }
 
     private async Task<IReadOnlyList<BackupFinding>> Apply(
-        RegisteredTask? registered, TaskState state, List<(ApprovedFile File, byte[] Content)> missing, DateTime localTime, CancellationToken cancellationToken)
+        RegisteredTask? registered, TaskState state, List<(ApprovedFile File, byte[] Content)> missing, DateTime localTime, CancellationToken ct)
     {
-        if (await HasChanged(registered, cancellationToken).ConfigureAwait(false))
+        if (await HasChanged(registered, ct).ConfigureAwait(false))
         {
             return [Changed()];
         }
@@ -59,7 +59,7 @@ internal sealed class TaskPlan(
         foreach (var (file, content) in missing)
         {
             files.Publish(file, content);
-            if (!await files.IsInstalled(file, cancellationToken).ConfigureAwait(false))
+            if (!await files.IsInstalled(file, ct).ConfigureAwait(false))
             {
                 return [Found(BackupVerdict.Refused, $"{file.Path} does not have its approved SHA-256 after the installation.")];
             }
@@ -69,16 +69,16 @@ internal sealed class TaskPlan(
         if (state != TaskState.Current)
         {
             // WHY: The task that was judged must still be the one that the registration replaces.
-            if (await HasChanged(registered, cancellationToken).ConfigureAwait(false))
+            if (await HasChanged(registered, ct).ConfigureAwait(false))
             {
                 return [Changed()];
             }
 
             var firstDay = TimeOnly.FromDateTime(localTime) < definition.Declaration.Start ? today : today.AddDays(1);
-            await store.Register(definition.Render(firstDay), update: registered is not null, cancellationToken).ConfigureAwait(false);
+            await store.Register(definition.Render(firstDay), update: registered is not null, ct).ConfigureAwait(false);
         }
 
-        var result = await store.Read(cancellationToken).ConfigureAwait(false);
+        var result = await store.Read(ct).ConfigureAwait(false);
         return definition.Inspect(result, today) == TaskState.Current
             ? [Found(BackupVerdict.Passed, "The task and its files are now as declared.")]
             : [Found(BackupVerdict.Refused, "Task Scheduler did not keep the declared task.")];
@@ -95,8 +95,8 @@ internal sealed class TaskPlan(
         return findings;
     }
 
-    private async Task<bool> HasChanged(RegisteredTask? registered, CancellationToken cancellationToken) =>
-        await store.Read(cancellationToken).ConfigureAwait(false) != registered;
+    private async Task<bool> HasChanged(RegisteredTask? registered, CancellationToken ct) =>
+        await store.Read(ct).ConfigureAwait(false) != registered;
 
     private BackupFinding Changed() => Found(BackupVerdict.Refused, "The task changed in the meantime. Start again with a new plan.");
 

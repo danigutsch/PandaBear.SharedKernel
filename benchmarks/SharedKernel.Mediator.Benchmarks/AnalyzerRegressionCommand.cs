@@ -177,6 +177,6 @@ internal static class AnalyzerRegressionCommand
         }
     }
 
-    private static Task Write(string path, AnalyzerRegressionBaseline baseline) =>
-        File.WriteAllTextAsync(path, JsonSerializer.Serialize(baseline, JsonOptions) + Environment.NewLine);
+    private static async Task Write(string path, AnalyzerRegressionBaseline baseline) =>
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(baseline, JsonOptions) + Environment.NewLine).ConfigureAwait(false);
 }

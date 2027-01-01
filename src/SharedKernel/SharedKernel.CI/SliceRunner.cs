@@ -54,6 +54,6 @@ public sealed class SliceRunner
             ct,
             _machine.TimeProvider,
             _machine.StartService,
-            async (fileName, arguments, directory, token) => await _machine.RunStreaming(fileName, arguments, directory, error, token).ConfigureAwait(false)).ConfigureAwait(false);
+            async (fileName, arguments, directory, ct) => await _machine.RunStreaming(fileName, arguments, directory, error, ct).ConfigureAwait(false)).ConfigureAwait(false);
     }
 }

@@ -9,9 +9,9 @@ internal static class AptPrivateDirectory
     private const string Prefix = "/var/tmp/apt-bootstrap.";
 
     /// <summary>Runs a transaction in its private directory and removes it on success, failure or cancellation.</summary>
-    public static async Task<Result> Run(IProcessRunner runner, Func<string, CancellationToken, Task<Result>> action, CancellationToken token)
+    public static async Task<Result> Run(IProcessRunner runner, Func<string, CancellationToken, Task<Result>> action, CancellationToken ct)
     {
-        var create = await AptBootstrap.Command(runner, "mktemp", ["--directory", "--", Prefix + "XXXXXXXXXX"], token).ConfigureAwait(false);
+        var create = await AptBootstrap.Command(runner, "mktemp", ["--directory", "--", Prefix + "XXXXXXXXXX"], ct).ConfigureAwait(false);
         if (create.IsFailure)
         {
             return create.ToResult();
@@ -27,7 +27,7 @@ internal static class AptPrivateDirectory
         Result<string> cleanup;
         try
         {
-            result = await action(directory, token).ConfigureAwait(false);
+            result = await action(directory, ct).ConfigureAwait(false);
         }
         finally
         {

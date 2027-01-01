@@ -77,7 +77,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformer : IOpenApiDocume
         OpenApiSchema schema,
         IReadOnlyCollection<ApiParameterDescription> formParameters,
         OpenApiDocumentTransformerContext context,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var (existingProperties, existingRequiredFields) = CollectExistingMultipartFields(schema);
         var (properties, requiredFields) = ResetMultipartSchema(schema);
@@ -88,7 +88,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformer : IOpenApiDocume
             existingProperties,
             existingRequiredFields,
             context,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         if (requiredFields.Count == 0)
         {
@@ -157,7 +157,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformer : IOpenApiDocume
         Dictionary<string, IOpenApiSchema> existingProperties,
         HashSet<string> existingRequiredFields,
         OpenApiDocumentTransformerContext context,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         foreach (var parameter in formParameters)
         {
@@ -168,7 +168,7 @@ public sealed class MultipartFormRequestBodyDocumentTransformer : IOpenApiDocume
 
             var parameterSchema = existingProperties.TryGetValue(parameter.Name, out var existingSchema)
                 ? existingSchema
-                : await context.GetOrCreateSchemaAsync(parameter.Type, parameter, cancellationToken).ConfigureAwait(false);
+                : await context.GetOrCreateSchemaAsync(parameter.Type, parameter, ct).ConfigureAwait(false);
             properties[parameter.Name] = parameterSchema;
 
             if (existingRequiredFields.Contains(parameter.Name) || IsRequired(parameter))

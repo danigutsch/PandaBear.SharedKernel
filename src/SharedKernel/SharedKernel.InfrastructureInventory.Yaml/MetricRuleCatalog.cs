@@ -13,9 +13,9 @@ public static class MetricRuleCatalog
     /// <summary>Reads alert and recording rules in filename and declaration order, retaining the native rule fields.</summary>
     /// <param name="root">The trusted site root.</param>
     /// <param name="directory">The declared relative directory of native YAML files.</param>
-    /// <param name="token">Cancels file reads.</param>
+    /// <param name="ct">Cancels file reads.</param>
     /// <exception cref="OperationCanceledException">The caller canceled the read.</exception>
-    public static async Task<Result<JsonArray>> Read(string root, string directory, CancellationToken token)
+    public static async Task<Result<JsonArray>> Read(string root, string directory, CancellationToken ct)
     {
         try
         {
@@ -24,10 +24,10 @@ public static class MetricRuleCatalog
             var size = 0;
             foreach (var file in Directory.EnumerateFiles(folder, "*.yml").Order(StringComparer.Ordinal))
             {
-                token.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
                 var name = Path.GetFileName(file);
                 var path = RepositoryPath.Parse(directory + "/" + name).ResolveUnder(root);
-                var body = await BoundedReader.ReadFile(path, 1024 * 1024, token).ConfigureAwait(false);
+                var body = await BoundedReader.ReadFile(path, 1024 * 1024, ct).ConfigureAwait(false);
                 if (body is null || (size += body.Length) > 16 * 1024 * 1024)
                 {
                     return Result.Error<JsonArray>("The native rule files exceed the supported size.");

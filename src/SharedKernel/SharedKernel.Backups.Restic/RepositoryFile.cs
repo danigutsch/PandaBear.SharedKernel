@@ -14,13 +14,13 @@ internal static class RepositoryFile
     /// <param name="root">The repository root.</param>
     /// <param name="path">The path relative to the root.</param>
     /// <param name="maxBytes">The largest size.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    public static async Task<byte[]?> Read(string root, string path, int maxBytes, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<byte[]?> Read(string root, string path, int maxBytes, CancellationToken ct)
     {
         try
         {
             using var stream = new FileStream(LinuxRegularFile.OpenRead(RepositoryPath.Parse(path).ResolveUnder(root)), FileAccess.Read);
-            return await BoundedReader.ReadToEnd(stream, maxBytes, cancellationToken).ConfigureAwait(false);
+            return await BoundedReader.ReadToEnd(stream, maxBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException)
         {

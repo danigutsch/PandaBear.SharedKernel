@@ -9,9 +9,11 @@ namespace SharedKernel.Domain.Analyzers;
 /// Reports diagnostics for SharedKernel domain-model encapsulation conventions.
 /// </summary>
 /// <remarks>
-/// Reference this analyzer only from domain-model projects. Every property in the compilation is
-/// treated as domain state and every static class that only creates results as a domain error
-/// catalog, so the project reference is the activation boundary.
+/// Referencing the analyzer marks a project as a domain-model project: every property is domain state
+/// and every static class that only creates results is a domain error catalog. A build that references
+/// it from every project makes the <c>SharedKernelDomainProject</c> property visible to the compiler.
+/// A project that does not set it to true is then checked only inside its entities, aggregate roots
+/// and value objects.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
@@ -64,14 +66,20 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(static compilationContext =>
         {
+            var scope = new DomainScope(compilationContext.Compilation, compilationContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions);
+            if (scope.IsEmpty)
+            {
+                return;
+            }
+
             var collectionTypes = new MutableCollectionTypes(compilationContext.Compilation);
             compilationContext.RegisterSymbolAction(
-                symbolContext => AnalyzeProperty(symbolContext, collectionTypes),
+                symbolContext => AnalyzeProperty(symbolContext, scope, collectionTypes),
                 SymbolKind.Property);
 
             var result = compilationContext.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result");
             var genericResult = compilationContext.Compilation.GetTypeByMetadataName("SharedKernel.Results.Result`1");
-            if (result is not null && genericResult is not null)
+            if (scope.IsDomainProject && result is not null && genericResult is not null)
             {
                 compilationContext.RegisterSymbolAction(
                     symbolContext => AnalyzeErrorClass(symbolContext, result, genericResult),
@@ -81,7 +89,7 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
             if (compilationContext.Compilation.GetTypeByMetadataName("System.Guid") is { } guid)
             {
                 compilationContext.RegisterOperationAction(
-                    operationContext => AnalyzeIdentifierCreation(operationContext, guid),
+                    operationContext => AnalyzeIdentifierCreation(operationContext, scope, guid),
                     OperationKind.Invocation);
             }
 
@@ -93,14 +101,14 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
             }
 
             compilationContext.RegisterOperationAction(
-                operationContext => AnalyzePropertyReference(operationContext, dateTime, dateTimeOffset),
+                operationContext => AnalyzePropertyReference(operationContext, scope, dateTime, dateTimeOffset),
                 OperationKind.PropertyReference);
         });
     }
 
-    private static void AnalyzeProperty(SymbolAnalysisContext context, MutableCollectionTypes collectionTypes)
+    private static void AnalyzeProperty(SymbolAnalysisContext context, DomainScope scope, MutableCollectionTypes collectionTypes)
     {
-        if (context.Symbol is not IPropertySymbol property || property.IsImplicitlyDeclared || property.IsOverride)
+        if (context.Symbol is not IPropertySymbol property || property.IsImplicitlyDeclared || property.IsOverride || !scope.Contains(property.ContainingType))
         {
             return;
         }
@@ -111,6 +119,7 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzePropertyReference(
         OperationAnalysisContext context,
+        DomainScope scope,
         INamedTypeSymbol? dateTime,
         INamedTypeSymbol? dateTimeOffset)
     {
@@ -125,7 +134,7 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
         var isDateTime = SymbolEqualityComparer.Default.Equals(containingType, dateTime);
         var isDateTimeOffset = SymbolEqualityComparer.Default.Equals(containingType, dateTimeOffset)
             && property.Name is ("Now" or "UtcNow");
-        if (!isDateTime && !isDateTimeOffset)
+        if ((!isDateTime && !isDateTimeOffset) || !scope.Contains(context.ContainingSymbol.ContainingType))
         {
             return;
         }
@@ -143,11 +152,14 @@ public sealed partial class DomainAnalyzer : DiagnosticAnalyzer
     }
 
     // The overload without a timestamp stamps the identifier with the machine clock.
-    private static void AnalyzeIdentifierCreation(OperationAnalysisContext context, INamedTypeSymbol guid)
+    private static void AnalyzeIdentifierCreation(OperationAnalysisContext context, DomainScope scope, INamedTypeSymbol guid)
     {
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
-        if (method.Name == "CreateVersion7" && method.Parameters.IsEmpty && SymbolEqualityComparer.Default.Equals(method.ContainingType, guid))
+        if (method.Name == "CreateVersion7"
+            && method.Parameters.IsEmpty
+            && SymbolEqualityComparer.Default.Equals(method.ContainingType, guid)
+            && scope.Contains(context.ContainingSymbol.ContainingType))
         {
             context.ReportDiagnostic(Diagnostic.Create(AmbientClockRule, invocation.Syntax.GetLocation(), "Guid.CreateVersion7()"));
         }

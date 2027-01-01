@@ -58,7 +58,7 @@ public sealed class FileSystemObjectStore : IObjectStore
         var publicUri = PublicUri(key);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await AtomicFile.Replace(path, options.TemporaryFilePrefix,
-            async (destination, token) => await VerifiedObjectContent.CopyTo(request, destination, token).ConfigureAwait(false),
+            async (destination, ct) => await VerifiedObjectContent.CopyTo(request, destination, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
         return new ObjectWriteResult(request.ObjectKey, new Uri(path), publicUri, request.ContentType, request.Length, request.Checksum);
     }

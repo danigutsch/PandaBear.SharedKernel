@@ -14,13 +14,13 @@ public sealed class AgentRunner(IChatClient client, TimeProvider timeProvider)
     /// <summary>Runs one session from its start to its end. An exception of the model, the log or a tool ends it, after the log got the reason.</summary>
     /// <param name="assignment">What to do.</param>
     /// <param name="log">Where every step is kept.</param>
-    /// <param name="cancellationToken">Cancels the session.</param>
+    /// <param name="ct">Cancels the session.</param>
     /// <returns>How it ended. A limit is a result.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A limit is not positive, the time is longer than a day, or a tool waits for an approval.</exception>
     /// <exception cref="AggregateException">The session failed, and the log could not keep the reason.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<AgentResult> Run(AgentAssignment assignment, IAgentLog log, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<AgentResult> Run(AgentAssignment assignment, IAgentLog log, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(assignment);
         ArgumentNullException.ThrowIfNull(log);
@@ -36,7 +36,7 @@ public sealed class AgentRunner(IChatClient client, TimeProvider timeProvider)
         }
 
         using var time = new CancellationTokenSource(limits.Time, timeProvider);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, time.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, time.Token);
         var progress = new SessionProgress(limits, log, timeProvider);
         try
         {
@@ -49,11 +49,11 @@ public sealed class AgentRunner(IChatClient client, TimeProvider timeProvider)
         {
             return await End(progress, outcome, "").ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (time.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (time.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             return await End(progress, AgentOutcome.TimeLimit, "").ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await progress.Add(AgentEventKind.End, "Canceled", CancellationToken.None).ConfigureAwait(false);
             throw;

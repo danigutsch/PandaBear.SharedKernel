@@ -24,9 +24,9 @@ public sealed class AptBootstrap
 
     /// <summary>Returns the differences from the target's dpkg database without changing the host.</summary>
     /// <param name="desired">Required native Debian package names and optional exact versions.</param>
-    /// <param name="cancellationToken">Cancels observation.</param>
+    /// <param name="ct">Cancels observation.</param>
     /// <exception cref="ArgumentNullException">The declaration is null.</exception>
-    public async Task<Result<IReadOnlyList<PackageChange>>> Plan(PackageSet desired, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<PackageChange>>> Plan(PackageSet desired, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(desired);
         if (desired.Requirements.Any(static r => !AptNativeNames.ValidDeclaration(r.Name.Value) || r.Version is not null && !ValidVersion(r.Version.Value)))
@@ -34,45 +34,45 @@ public sealed class AptBootstrap
             return Result.Error<IReadOnlyList<PackageChange>>("The apt declaration contains an invalid binary package name or version.");
         }
 
-        var installed = await _reader.ListInstalled(cancellationToken).ConfigureAwait(false);
+        var installed = await _reader.ListInstalled(ct).ConfigureAwait(false);
         return installed.IsSuccess
-            ? await AptNativeNames.Plan(_observer, desired, installed.Value, cancellationToken).ConfigureAwait(false)
+            ? await AptNativeNames.Plan(_observer, desired, installed.Value, ct).ConfigureAwait(false)
             : Result.Error<IReadOnlyList<PackageChange>>(installed.ErrorDetails!.Detail);
     }
 
     /// <summary>Installs the missing requirements in one apt transaction and independently reads back the result.</summary>
     /// <param name="desired">Required native packages.</param>
     /// <param name="bundle">An authenticated, caller-staged offline lock. Omitting it uses the host's configured apt repositories.</param>
-    /// <param name="cancellationToken">Cancels the operation.</param>
-    public async Task<Result> Apply(PackageSet desired, AptBundle? bundle = null, CancellationToken cancellationToken = default) => await Converge(
+    /// <param name="ct">Cancels the operation.</param>
+    public async Task<Result> Apply(PackageSet desired, AptBundle? bundle = null, CancellationToken ct = default) => await Converge(
         desired,
-        async (changes, token) => bundle is null
-            ? await InstallOnline(changes, token).ConfigureAwait(false)
-            : await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: true, token).ConfigureAwait(false),
-        cancellationToken).ConfigureAwait(false);
+        async (changes, ct) => bundle is null
+            ? await InstallOnline(changes, ct).ConfigureAwait(false)
+            : await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: true, ct).ConfigureAwait(false),
+        ct).ConfigureAwait(false);
 
     /// <summary>Installs the missing requirements from verified files, as <see cref="Apply"/> does, with their dependencies from the configured apt sources.</summary>
-    internal async Task<Result> ApplyFile(PackageSet desired, AptBundle bundle, CancellationToken cancellationToken) => await Converge(
+    internal async Task<Result> ApplyFile(PackageSet desired, AptBundle bundle, CancellationToken ct) => await Converge(
         desired,
-        async (changes, token) => await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: false, token).ConfigureAwait(false),
-        cancellationToken).ConfigureAwait(false);
+        async (changes, ct) => await AptOfflineInstall.Run(_privileged, changes, bundle, isolated: false, ct).ConfigureAwait(false),
+        ct).ConfigureAwait(false);
 
-    private async Task<Result> Converge(PackageSet desired, Func<PackageRequirement[], CancellationToken, Task<Result>> install, CancellationToken cancellationToken)
+    private async Task<Result> Converge(PackageSet desired, Func<PackageRequirement[], CancellationToken, Task<Result>> install, CancellationToken ct)
     {
-        var before = await Plan(desired, cancellationToken).ConfigureAwait(false);
+        var before = await Plan(desired, ct).ConfigureAwait(false);
         if (before.IsFailure || before.Value.Count == 0)
         {
             return before.ToResult();
         }
 
         var changes = before.Value.Select(static c => AptNativeNames.Unqualified(c.Requirement)).ToArray();
-        var result = await install(changes, cancellationToken).ConfigureAwait(false);
+        var result = await install(changes, ct).ConfigureAwait(false);
         if (result.IsFailure)
         {
             return result;
         }
 
-        var after = await Plan(desired, cancellationToken).ConfigureAwait(false);
+        var after = await Plan(desired, ct).ConfigureAwait(false);
         return after.IsSuccess && after.Value.Count != 0 ? Result.Error("Apt exited successfully but the required packages are still missing or at a different version.") : after.ToResult();
     }
 
@@ -85,26 +85,26 @@ public sealed class AptBootstrap
         && value.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '~' or '-' or ':');
 
     /// <summary>Runs a guest tool with distinct arguments and records a bounded failure.</summary>
-    internal static async Task<Result<string>> Command(IProcessRunner runner, string tool, IReadOnlyList<string> args, CancellationToken token)
+    internal static async Task<Result<string>> Command(IProcessRunner runner, string tool, IReadOnlyList<string> args, CancellationToken ct)
     {
-        var (output, failure) = await PackageReaderSupport.Run(runner, "/usr/bin/" + tool, tool, args, token).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(runner, "/usr/bin/" + tool, tool, args, ct).ConfigureAwait(false);
         return failure is null ? Result.Ok(output!.StandardOutput) : Result.Error<string>(failure);
     }
 
     /// <summary>Installs exact selectors in one noninteractive transaction without removals or recommended extras.</summary>
-    internal static async Task<Result> Install(IProcessRunner runner, IReadOnlyList<string> options, IReadOnlyList<string> selectors, CancellationToken token)
+    internal static async Task<Result> Install(IProcessRunner runner, IReadOnlyList<string> options, IReadOnlyList<string> selectors, CancellationToken ct)
     {
         var args = new List<string> { "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C", "/usr/bin/apt-get", "--assume-yes", "--no-install-recommends", "--no-remove" };
         args.AddRange(options);
         args.Add("install");
         args.AddRange(selectors);
-        var installation = await Command(runner, "env", args, token).ConfigureAwait(false);
+        var installation = await Command(runner, "env", args, ct).ConfigureAwait(false);
         return installation.ToResult();
     }
 
-    private async Task<Result> InstallOnline(PackageRequirement[] changes, CancellationToken token)
+    private async Task<Result> InstallOnline(PackageRequirement[] changes, CancellationToken ct)
     {
-        var update = await Command(_privileged, "apt-get", ["--error-on=any", "update"], token).ConfigureAwait(false);
+        var update = await Command(_privileged, "apt-get", ["--error-on=any", "update"], ct).ConfigureAwait(false);
         if (update.IsFailure)
         {
             return update.ToResult();
@@ -113,7 +113,7 @@ public sealed class AptBootstrap
         List<string> selectors = [];
         foreach (var requirement in changes)
         {
-            var show = await Command(_privileged, "apt-cache", ["--no-all-versions", "show", requirement.ToString()], token).ConfigureAwait(false);
+            var show = await Command(_privileged, "apt-cache", ["--no-all-versions", "show", requirement.ToString()], ct).ConfigureAwait(false);
             if (show.IsFailure)
             {
                 return show.ToResult();
@@ -144,7 +144,7 @@ public sealed class AptBootstrap
         }
 
         return changes.Any(static requirement => requirement.Pin is not null)
-            ? await AptVerifiedDownload.Run(_privileged, changes, selectors, token).ConfigureAwait(false)
-            : await Install(_privileged, [], selectors, token).ConfigureAwait(false);
+            ? await AptVerifiedDownload.Run(_privileged, changes, selectors, ct).ConfigureAwait(false)
+            : await Install(_privileged, [], selectors, ct).ConfigureAwait(false);
     }
 }

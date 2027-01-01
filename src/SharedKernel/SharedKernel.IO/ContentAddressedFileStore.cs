@@ -63,7 +63,7 @@ public sealed class ContentAddressedFileStore
         Directory.CreateDirectory(root);
         var created = await AtomicFile.CreateIfAbsent(
             Path.Combine(root, name),
-            async (stream, token) => await stream.WriteAsync(content, token).ConfigureAwait(false),
+            async (stream, ct) => await stream.WriteAsync(content, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
         return new StoredFile(name, created);
     }

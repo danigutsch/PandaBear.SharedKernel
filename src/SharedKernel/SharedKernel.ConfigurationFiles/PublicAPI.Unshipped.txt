@@ -19,9 +19,9 @@ SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Scalar = 0 -> SharedKernel.Co
 SharedKernel.ConfigurationFiles.Yaml.YamlValueKind.Sequence = 2 -> SharedKernel.ConfigurationFiles.Yaml.YamlValueKind
 const SharedKernel.ConfigurationFiles.JsonConfigurationFile.MaxBytes = 1048576 -> int
 static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Parse<T>(System.ReadOnlySpan<byte> content, string! description, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo) -> T!
-static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Read<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T!>!
-static SharedKernel.ConfigurationFiles.JsonConfigurationFile.ReadOptional<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T?>!
+static SharedKernel.ConfigurationFiles.JsonConfigurationFile.Read<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<T!>!
+static SharedKernel.ConfigurationFiles.JsonConfigurationFile.ReadOptional<T>(string! root, string! relativePath, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T!>! typeInfo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<T?>!
 static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.Read(string! source, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!
 static SharedKernel.ConfigurationFiles.Yaml.YamlDocument.ResolveAliases(SharedKernel.ConfigurationFiles.Yaml.YamlValue! root, int maximumDepth = 32) -> SharedKernel.ConfigurationFiles.Yaml.YamlValue!
 SharedKernel.ConfigurationFiles.ConfigurationTextFile
-static SharedKernel.ConfigurationFiles.ConfigurationTextFile.Read(string! path, string! description, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.ConfigurationFiles.ConfigurationTextFile.Read(string! path, string! description, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!

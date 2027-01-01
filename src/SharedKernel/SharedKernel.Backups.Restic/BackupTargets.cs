@@ -14,9 +14,9 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
 
     /// <summary>Returns the target of a declared source.</summary>
     /// <exception cref="InvalidOperationException">The credentials or the root are not valid.</exception>
-    public async Task<BackupTarget> Find(BackupSourceDeclaration source, CancellationToken cancellationToken)
+    public async Task<BackupTarget> Find(BackupSourceDeclaration source, CancellationToken ct)
     {
-        var credentials = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), cancellationToken).ConfigureAwait(false);
+        var credentials = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), ct).ConfigureAwait(false);
         var root = SnapshotPath.Archive(BackupRules.ResolveHome(source.Root, host.Home))
             ?? throw new InvalidOperationException("The home directory has characters that restic reads as a pattern.");
         return new BackupTarget(source.Name, credentials, root, source.MaxAgeDays ?? configuration.MaxAgeDays, CredentialFile);
@@ -24,16 +24,16 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
 
     /// <summary>Returns the target of a machine that makes a backup, with the credentials of a file of this machine or else of the vault.</summary>
     /// <exception cref="InvalidOperationException">No source and no vault has the credentials.</exception>
-    public async Task<BackupTarget> Find(FleetMachine machine, FleetInventory inventory, FleetDeclaration fleet, string? root, CancellationToken cancellationToken)
+    public async Task<BackupTarget> Find(FleetMachine machine, FleetInventory inventory, FleetDeclaration fleet, string? root, CancellationToken ct)
     {
-        if (await Local(inventory, machine.Repository!, cancellationToken).ConfigureAwait(false) is { } local)
+        if (await Local(inventory, machine.Repository!, ct).ConfigureAwait(false) is { } local)
         {
             return Target(machine, local, root, CredentialFile);
         }
 
         return options.UsesOnlyCredentialFiles
             ? throw new InvalidOperationException("No readable credential file of this machine belongs to the account of the repository.")
-            : await FindInVault(machine, fleet, root, cancellationToken).ConfigureAwait(false);
+            : await FindInVault(machine, fleet, root, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -41,13 +41,13 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
     /// proof must show that the vault has what a recovery without that machine needs.
     /// </summary>
     /// <exception cref="InvalidOperationException">The credentials are not found.</exception>
-    public async Task<BackupTarget> FindForProof(FleetMachine machine, FleetInventory inventory, FleetDeclaration fleet, string? root, CancellationToken cancellationToken) =>
+    public async Task<BackupTarget> FindForProof(FleetMachine machine, FleetInventory inventory, FleetDeclaration fleet, string? root, CancellationToken ct) =>
         options.UsesOnlyCredentialFiles
-            ? await Find(machine, inventory, fleet, root, cancellationToken).ConfigureAwait(false)
-            : await FindInVault(machine, fleet, root, cancellationToken).ConfigureAwait(false);
+            ? await Find(machine, inventory, fleet, root, ct).ConfigureAwait(false)
+            : await FindInVault(machine, fleet, root, ct).ConfigureAwait(false);
 
-    private async Task<BackupTarget> FindInVault(FleetMachine machine, FleetDeclaration fleet, string? root, CancellationToken cancellationToken) =>
-        Target(machine, await new Vault(fleet.Vault, host).Read(machine.Repository!, cancellationToken).ConfigureAwait(false), root, VaultProgram);
+    private async Task<BackupTarget> FindInVault(FleetMachine machine, FleetDeclaration fleet, string? root, CancellationToken ct) =>
+        Target(machine, await new Vault(fleet.Vault, host).Read(machine.Repository!, ct).ConfigureAwait(false), root, VaultProgram);
 
     private BackupTarget Target(FleetMachine machine, RepositoryCredentials credentials, string? root, string source) =>
         new(machine.Name, credentials, root, configuration.MaxAgeDays, source);
@@ -56,14 +56,14 @@ internal sealed class BackupTargets(BackupsConfiguration configuration, BackupHo
     /// Returns the credentials of the declared source with exactly this repository, or else of the first one of the same account, or
     /// <see langword="null"/>.
     /// </summary>
-    private async Task<RepositoryCredentials?> Local(FleetInventory inventory, FleetRepository repository, CancellationToken cancellationToken)
+    private async Task<RepositoryCredentials?> Local(FleetInventory inventory, FleetRepository repository, CancellationToken ct)
     {
         RepositoryCredentials? sameAccount = null;
         foreach (var source in configuration.Sources)
         {
             try
             {
-                var local = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), cancellationToken).ConfigureAwait(false);
+                var local = await RepositoryCredentials.Read(BackupRules.ResolveHome(source.EnvironmentFile, host.Home), ct).ConfigureAwait(false);
                 if (!inventory.Owns(local, repository))
                 {
                     continue;

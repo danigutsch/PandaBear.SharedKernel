@@ -35,7 +35,7 @@ internal sealed class ExternalDecoder(
         ReadOnlyMemory<byte> content,
         long maxBytes,
         Func<Stream, CancellationToken, Task<T>> read,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var program = executables.Find(compression.Program) ?? throw new InvalidOperationException(compression.MissingMessage);
         var directory = Directory.CreateTempSubdirectory("sharedkernel-externals-");
@@ -43,7 +43,7 @@ internal sealed class ExternalDecoder(
         {
             var decoded = Path.Combine(directory.FullName, "content");
             var source = decoded + compression.Extension;
-            await File.WriteAllBytesAsync(source, content, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(source, content, ct).ConfigureAwait(false);
             var stream = new FileStream(
                 decoded,
                 new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Options = FileOptions.Asynchronous | FileOptions.SequentialScan });
@@ -53,9 +53,9 @@ internal sealed class ExternalDecoder(
                 start.WorkingDirectory = directory.FullName;
                 ProcessEnvironment.RemoveForgeTokens(start);
                 ProcessEnvironment.Remove(start, OptionVariables);
-                await Run(compression.Program, start, stream, maxBytes, cancellationToken).ConfigureAwait(false);
+                await Run(compression.Program, start, stream, maxBytes, ct).ConfigureAwait(false);
                 stream.Position = 0;
-                return await read(stream, cancellationToken).ConfigureAwait(false);
+                return await read(stream, ct).ConfigureAwait(false);
             }
         }
         finally
@@ -64,13 +64,13 @@ internal sealed class ExternalDecoder(
         }
     }
 
-    private async Task Run(string program, ProcessStartInfo start, Stream output, long maxBytes, CancellationToken cancellationToken)
+    private async Task Run(string program, ProcessStartInfo start, Stream output, long maxBytes, CancellationToken ct)
     {
         using var error = new MemoryStream();
         int exitCode;
         try
         {
-            exitCode = await run(start, output, maxBytes, error, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+            exitCode = await run(start, output, maxBytes, error, MaxErrorBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

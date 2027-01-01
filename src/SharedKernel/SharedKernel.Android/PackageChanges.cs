@@ -33,37 +33,37 @@ public sealed class PackageChanges
 
     /// <summary>Compares the packages with the request, and changes them when the request says so.</summary>
     /// <param name="output">Receives one line for each pending package, with the line of the list and never the name.</param>
-    /// <param name="cancellationToken">Cancels the run between two packages.</param>
+    /// <param name="ct">Cancels the run between two packages.</param>
     /// <returns>The number of packages that differed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The phone, the receipt or a package is not in a state that the run can continue from. The message names the line of the list.</exception>
     /// <exception cref="IOException">The receipt is in use or cannot be written, or the phone could not be read.</exception>
-    public async Task<int> Run(TextWriter output, CancellationToken cancellationToken)
+    public async Task<int> Run(TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         RefuseProtected();
         PackageReceipt receipt = new(_request.StateDirectory, _request.HardwareSerial.Value, _request.User);
-        var device = await _adb.Open(_request.Serial, cancellationToken).ConfigureAwait(false);
-        if (await device.ReadHardwareSerial(cancellationToken).ConfigureAwait(false) != _request.HardwareSerial.Value)
+        var device = await _adb.Open(_request.Serial, ct).ConfigureAwait(false);
+        if (await device.ReadHardwareSerial(ct).ConfigureAwait(false) != _request.HardwareSerial.Value)
         {
             throw new InvalidOperationException("The attached phone reports another hardware serial.");
         }
 
         using var held = receipt.Lock(_request.Apply);
-        await receipt.Load(cancellationToken).ConfigureAwait(false);
+        await receipt.Load(ct).ConfigureAwait(false);
         if (_request.Action == PackageAction.Undo && receipt.Changes.Keys.Except(_request.List.Packages.Select(static package => package.Name), StringComparer.Ordinal).Any())
         {
             throw new InvalidOperationException("The undo needs a list with every package that is still changed. Use the original list.");
         }
 
         PackageEditor editor = new(new UserPackages(device, _request.HardwareSerial.Value, _request.User), receipt);
-        var pending = await Pending(editor, cancellationToken).ConfigureAwait(false);
+        var pending = await Pending(editor, ct).ConfigureAwait(false);
         if (held is null && receipt.HasLock)
         {
             throw new IOException("Another run started to change the packages. Repeat the preview.");
         }
 
-        await Report(editor, pending, output, cancellationToken).ConfigureAwait(false);
+        await Report(editor, pending, output, ct).ConfigureAwait(false);
         return pending.Count;
     }
 
@@ -79,12 +79,12 @@ public sealed class PackageChanges
         }
     }
 
-    private async Task<List<(int Line, string Name)>> Pending(PackageEditor editor, CancellationToken cancellationToken)
+    private async Task<List<(int Line, string Name)>> Pending(PackageEditor editor, CancellationToken ct)
     {
         List<(int, string)> pending = [];
         foreach (var package in _request.List.Packages)
         {
-            if (await At(package.Line, async () => await editor.IsPending(_request.Action, package.Name, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false))
+            if (await At(package.Line, async () => await editor.IsPending(_request.Action, package.Name, ct).ConfigureAwait(false)).ConfigureAwait(false))
             {
                 pending.Add(package);
             }
@@ -93,11 +93,11 @@ public sealed class PackageChanges
         return pending;
     }
 
-    private async Task Report(PackageEditor editor, List<(int Line, string Name)> pending, TextWriter output, CancellationToken cancellationToken)
+    private async Task Report(PackageEditor editor, List<(int Line, string Name)> pending, TextWriter output, CancellationToken ct)
     {
         if (pending.Count > 0 && _request.Action == PackageAction.Remove)
         {
-            await output.WriteLineAsync("Android can delete the data of an app when it removes the app. An undo restores the app and whether it is enabled, not its data. Disable the packages to keep their data.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync("Android can delete the data of an app when it removes the app. An undo restores the app and whether it is enabled, not its data. Disable the packages to keep their data.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         var verb = _request.Action switch
@@ -108,10 +108,10 @@ public sealed class PackageChanges
         };
         foreach (var (line, name) in pending)
         {
-            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Line {line}: {verb} for Android user {_request.User}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Line {line}: {verb} for Android user {_request.User}.").AsMemory(), ct).ConfigureAwait(false);
             if (_request.Apply)
             {
-                _ = await At(line, async () => await editor.Apply(_request.Action, name, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+                _ = await At(line, async () => await editor.Apply(_request.Action, name, ct).ConfigureAwait(false)).ConfigureAwait(false);
             }
         }
     }

@@ -4,7 +4,7 @@
 
 Packages remain preview (prerelease); stable packages, tags, and releases require separate authorization.
 
-Opt-in Roslyn analyzers that keep a command-line tool executable a thin wrapper over libraries. The package has no
+Roslyn analyzers that keep a command-line tool executable a thin wrapper over libraries. The package has no
 runtime dependency and does not require `PandaBear.SharedKernel.CommandLine`.
 
 ## Purpose
@@ -13,13 +13,23 @@ A thin tool parses arguments, loads its configuration, composes dependencies, wr
 Everything else (clients, parsing, planning, validation, rendering) lives in a library, where it is tested and reused
 without the executable.
 
-Referencing the package is the opt-in: it has no property and no `.editorconfig` switch. Reference it only from the
-projects that must stay thin wrappers, never from `Directory.Build.props`, `Directory.Packages.props`
-(`GlobalPackageReference`), or a library, because both rules then apply to every project that receives the reference.
+Referencing the package is the opt-in. Without further configuration both rules apply to every project that receives
+the reference, so reference it only from the projects that must stay thin wrappers.
 
 ```xml
 <ItemGroup>
     <PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />
+</ItemGroup>
+```
+
+To reference it from every project, for example in `Directory.Build.props`, also make the `PackAsTool` property visible to
+the compiler. Both rules then apply only to projects that set `PackAsTool` to `true`; libraries, tests, benchmarks and
+other executables are not checked.
+
+```xml
+<ItemGroup>
+    <PackageReference Include="PandaBear.SharedKernel.CommandLine.Analyzers" PrivateAssets="all" />
+    <CompilerVisibleProperty Include="PackAsTool" />
 </ItemGroup>
 ```
 
@@ -48,8 +58,7 @@ var items = await client.ReadItems(http);         // fine: the library client se
 
 Not reported: creating, configuring, and disposing an `HttpClient` or a handler for composition (`new HttpClient()`,
 `BaseAddress`, `DefaultRequestHeaders`, `CancelPendingRequests`, `Dispose`), and calls of same-named methods on other
-types. The rule applies wherever the package is referenced, including the entry point and projects that are not
-executables.
+types. The entry point is checked too.
 
 ### SKCLI002
 

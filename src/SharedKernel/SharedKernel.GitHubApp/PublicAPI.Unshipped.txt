@@ -13,7 +13,7 @@ SharedKernel.GitHubApp.AppIdentity.Credentials.get -> SharedKernel.GitHubApp.App
 SharedKernel.GitHubApp.AppIdentity.Dispose() -> void
 SharedKernel.GitHubApp.BranchPublisher
 SharedKernel.GitHubApp.BranchPublisher.BranchPublisher(System.Net.Http.HttpClient! client, string! token, SharedKernel.GitHubApp.BranchTarget! target) -> void
-SharedKernel.GitHubApp.BranchPublisher.Publish(string! baseId, System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PlannedCommit!>! commits, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<byte[]!>!>! readBlob, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PublishedCommit!>!>!
+SharedKernel.GitHubApp.BranchPublisher.Publish(string! baseId, System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PlannedCommit!>! commits, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<byte[]!>!>! readBlob, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PublishedCommit!>!>!
 SharedKernel.GitHubApp.BranchTarget
 SharedKernel.GitHubApp.BranchTarget.<Clone>$() -> SharedKernel.GitHubApp.BranchTarget!
 SharedKernel.GitHubApp.BranchTarget.Branch.get -> string!
@@ -77,9 +77,9 @@ SharedKernel.GitHubApp.FileChange.Path.get -> string!
 SharedKernel.GitHubApp.FileChange.Path.init -> void
 SharedKernel.GitHubApp.GitCommitReader
 SharedKernel.GitHubApp.GitCommitReader.GitCommitReader(string! directory) -> void
-SharedKernel.GitHubApp.GitCommitReader.Read(string! baseId, string! headId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PlannedCommit!>!>!
-SharedKernel.GitHubApp.GitCommitReader.ReadBlob(string! blobId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
-SharedKernel.GitHubApp.GitCommitReader.Resolve(string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.GitHubApp.GitCommitReader.Read(string! baseId, string! headId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.PlannedCommit!>!>!
+SharedKernel.GitHubApp.GitCommitReader.ReadBlob(string! blobId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
+SharedKernel.GitHubApp.GitCommitReader.Resolve(string! revision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 SharedKernel.GitHubApp.GitHubAppException
 SharedKernel.GitHubApp.GitHubAppException.GitHubAppException() -> void
 SharedKernel.GitHubApp.GitHubAppException.GitHubAppException(string! message) -> void
@@ -100,7 +100,7 @@ SharedKernel.GitHubApp.LiveVerification.LiveVerification(string! Branch, bool Br
 SharedKernel.GitHubApp.LiveVerification.Passed.get -> bool
 SharedKernel.GitHubApp.LiveVerifier
 SharedKernel.GitHubApp.LiveVerifier.LiveVerifier(System.Net.Http.HttpClient! client, string! token, string! repository) -> void
-SharedKernel.GitHubApp.LiveVerifier.Run(System.DateTimeOffset now, bool keep, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.LiveVerification!>!
+SharedKernel.GitHubApp.LiveVerifier.Run(System.DateTimeOffset now, bool keep, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.LiveVerification!>!
 SharedKernel.GitHubApp.PlannedCommit
 SharedKernel.GitHubApp.PlannedCommit.<Clone>$() -> SharedKernel.GitHubApp.PlannedCommit!
 SharedKernel.GitHubApp.PlannedCommit.Body.get -> string?
@@ -168,7 +168,7 @@ static SharedKernel.GitHubApp.CredentialFinding.operator !=(SharedKernel.GitHubA
 static SharedKernel.GitHubApp.CredentialFinding.operator ==(SharedKernel.GitHubApp.CredentialFinding? left, SharedKernel.GitHubApp.CredentialFinding? right) -> bool
 static SharedKernel.GitHubApp.FileChange.operator !=(SharedKernel.GitHubApp.FileChange? left, SharedKernel.GitHubApp.FileChange? right) -> bool
 static SharedKernel.GitHubApp.FileChange.operator ==(SharedKernel.GitHubApp.FileChange? left, SharedKernel.GitHubApp.FileChange? right) -> bool
-static SharedKernel.GitHubApp.InstallationToken.Mint(System.Net.Http.HttpClient! client, SharedKernel.GitHubApp.AppIdentity! identity, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! permissions, System.TimeProvider! time, System.Collections.Generic.IReadOnlyList<string!>? repositories, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.GitHubApp.InstallationToken.Mint(System.Net.Http.HttpClient! client, SharedKernel.GitHubApp.AppIdentity! identity, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! permissions, System.TimeProvider! time, System.Collections.Generic.IReadOnlyList<string!>? repositories, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.GitHubApp.LiveVerification.operator !=(SharedKernel.GitHubApp.LiveVerification? left, SharedKernel.GitHubApp.LiveVerification? right) -> bool
 static SharedKernel.GitHubApp.LiveVerification.operator ==(SharedKernel.GitHubApp.LiveVerification? left, SharedKernel.GitHubApp.LiveVerification? right) -> bool
 static SharedKernel.GitHubApp.LiveVerifier.BranchName(System.DateTimeOffset now) -> string!
@@ -196,10 +196,10 @@ SharedKernel.GitHubApp.GitHubAppFailure.Refused = 3 -> SharedKernel.GitHubApp.Gi
 SharedKernel.GitHubApp.GitHubAppFailure.Unreachable = 4 -> SharedKernel.GitHubApp.GitHubAppFailure
 const SharedKernel.GitHubApp.BranchCommitAdder.DefaultDirectory = ".github/" -> string!
 SharedKernel.GitHubApp.BranchCommitAdder
-SharedKernel.GitHubApp.BranchCommitAdder.Add(string! remote, string! branch, System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>! commits, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.GitHubApp.BranchCommitAdder.Add(string! remote, string! branch, System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>! commits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.GitHubApp.BranchCommitAdder.BranchCommitAdder(string! directory) -> void
-SharedKernel.GitHubApp.BranchCommitAdder.Read(System.Collections.Generic.IReadOnlyList<string!>! revisions, bool allowOutsideDefaultDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>!>!
-SharedKernel.GitHubApp.BranchCommitAdder.ReadSignature(string! commitId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.GitHubApp.BranchCommitAdder.Read(System.Collections.Generic.IReadOnlyList<string!>! revisions, bool allowOutsideDefaultDirectory, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.LocalCommit!>!>!
+SharedKernel.GitHubApp.BranchCommitAdder.ReadSignature(string! commitId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 SharedKernel.GitHubApp.LocalCommit
 SharedKernel.GitHubApp.LocalCommit.<Clone>$() -> SharedKernel.GitHubApp.LocalCommit!
 SharedKernel.GitHubApp.LocalCommit.Deconstruct(out string! Id, out string! Headline, out System.Collections.Generic.IReadOnlyList<string!>! Paths) -> void
@@ -218,9 +218,9 @@ static SharedKernel.GitHubApp.LocalCommit.operator !=(SharedKernel.GitHubApp.Loc
 static SharedKernel.GitHubApp.LocalCommit.operator ==(SharedKernel.GitHubApp.LocalCommit? left, SharedKernel.GitHubApp.LocalCommit? right) -> bool
 SharedKernel.GitHubApp.BranchMerger
 SharedKernel.GitHubApp.BranchMerger.BranchMerger(System.Net.Http.HttpClient! client, string! token, SharedKernel.GitHubApp.BranchTarget! target) -> void
-SharedKernel.GitHubApp.BranchMerger.Merge(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.MergedCommit?>!
-SharedKernel.GitHubApp.GitCommitReader.IsAncestor(string! ancestorId, string! descendantId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-SharedKernel.GitHubApp.GitCommitReader.MergeTree(string! oursId, string! theirsId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.GitHubApp.BranchMerger.Merge(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.MergedCommit?>!
+SharedKernel.GitHubApp.GitCommitReader.IsAncestor(string! ancestorId, string! descendantId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.GitHubApp.GitCommitReader.MergeTree(string! oursId, string! theirsId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
 SharedKernel.GitHubApp.MergedCommit
 SharedKernel.GitHubApp.MergedCommit.<Clone>$() -> SharedKernel.GitHubApp.MergedCommit!
 SharedKernel.GitHubApp.MergedCommit.Deconstruct(out string! Id, out string! TreeId, out bool Verified) -> void
@@ -241,7 +241,7 @@ SharedKernel.GitHubApp.BranchMerger.Branch.get -> string!
 SharedKernel.GitHubApp.LiveVerification.SideBranch.get -> string?
 SharedKernel.GitHubApp.LiveVerification.SideBranch.init -> void
 static SharedKernel.GitHubApp.LiveVerifier.SideBranchName(System.DateTimeOffset now) -> string!
-SharedKernel.GitHubApp.BranchMerger.RequireTips(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.GitHubApp.BranchMerger.RequireTips(string! from, string! branchTip, string! fromTip, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.GitHubApp.LiveVerifier.CleanupTime.get -> System.TimeSpan
 SharedKernel.GitHubApp.AppInstallation
-static SharedKernel.GitHubApp.AppInstallation.Find(System.Net.Http.HttpClient! client, string! issuer, string! privateKeyPem, long? installationId, System.TimeProvider! time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.AppCredentials!>!
+static SharedKernel.GitHubApp.AppInstallation.Find(System.Net.Http.HttpClient! client, string! issuer, string! privateKeyPem, long? installationId, System.TimeProvider! time, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.AppCredentials!>!

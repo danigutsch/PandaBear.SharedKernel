@@ -16,12 +16,12 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
     /// <param name="layers">The stack, bottom first, each at the head that the forge has.</param>
     /// <param name="oldBase">The commit that the lowest layer was built on when the trunk no longer contains it, such as the tip of a parent that landed as a squash; otherwise <see langword="null"/>.</param>
     /// <param name="say">Reports what happens.</param>
-    /// <param name="cancellationToken">The token that cancels the work.</param>
+    /// <param name="ct">The token that cancels the work.</param>
     /// <returns>Whether the stack is rebased on the forge.</returns>
     /// <exception cref="GitCommandException"><c>git</c> fails outside a rebase conflict.</exception>
-    public async Task<bool> Restack(IReadOnlyList<QueuedPullRequest> layers, string? oldBase, Action<string> say, CancellationToken cancellationToken)
+    public async Task<bool> Restack(IReadOnlyList<QueuedPullRequest> layers, string? oldBase, Action<string> say, CancellationToken ct)
     {
-        await git.Run(git.Root, GitClone.Network, cancellationToken, "fetch", "--quiet", policy.Remote, policy.Trunk).ConfigureAwait(false);
+        await git.Run(git.Root, GitClone.Network, ct, "fetch", "--quiet", policy.Remote, policy.Trunk).ConfigureAwait(false);
         List<string> temporary = [];
         List<(string Directory, string OldTip)> rebased = [];
         try
@@ -30,34 +30,34 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
             var upstream = oldBase;
             foreach (var layer in layers)
             {
-                var directory = await Checkout(layer, temporary, say, cancellationToken).ConfigureAwait(false);
+                var directory = await Checkout(layer, temporary, say, ct).ConfigureAwait(false);
                 if (directory is null)
                 {
-                    await Restore(rebased, cancellationToken).ConfigureAwait(false);
+                    await Restore(rebased, ct).ConfigureAwait(false);
                     return false;
                 }
 
                 rebased.Add((directory, layer.Sha));
                 string[] rebase = upstream is null ? ["rebase", onto] : ["rebase", "--onto", onto, upstream];
-                var result = await git.Try(directory, GitClone.Local, cancellationToken, rebase).ConfigureAwait(false);
+                var result = await git.Try(directory, GitClone.Local, ct, rebase).ConfigureAwait(false);
                 if (result.ExitCode != 0)
                 {
-                    await git.Try(directory, GitClone.Local, cancellationToken, "rebase", "--abort").ConfigureAwait(false);
-                    await Restore(rebased, cancellationToken).ConfigureAwait(false);
+                    await git.Try(directory, GitClone.Local, ct, "rebase", "--abort").ConfigureAwait(false);
+                    await Restore(rebased, ct).ConfigureAwait(false);
                     say(Line(layer, $"the rebase onto {onto} conflicts; every branch is back where it was. Resolve it in {directory} and run the command again"));
                     return false;
                 }
 
-                if (verifySignatures && await git.UnsignedCommits(directory, $"{onto}..HEAD", cancellationToken).ConfigureAwait(false) is { Count: > 0 } unsigned)
+                if (verifySignatures && await git.UnsignedCommits(directory, $"{onto}..HEAD", ct).ConfigureAwait(false) is { Count: > 0 } unsigned)
                 {
-                    await Restore(rebased, cancellationToken).ConfigureAwait(false);
+                    await Restore(rebased, ct).ConfigureAwait(false);
                     say(Line(layer, $"the rebased commits are not signed ({string.Join(", ", unsigned)}); check commit.gpgsign and user.signingkey. Every branch is back where it was"));
                     return false;
                 }
 
                 // WHY: the next layer moves from the old tip of this one onto its new tip, so only its own commits are replayed.
                 upstream = layer.Sha;
-                onto = await git.Run(directory, GitClone.Local, cancellationToken, "rev-parse", "HEAD").ConfigureAwait(false);
+                onto = await git.Run(directory, GitClone.Local, ct, "rev-parse", "HEAD").ConfigureAwait(false);
                 say(Line(layer, onto == layer.Sha ? "already up to date" : $"rebased, {Short(layer.Sha)} -> {Short(onto)}"));
             }
 
@@ -65,7 +65,7 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
             await git.Run(
                 git.Root,
                 GitClone.Network,
-                cancellationToken,
+                ct,
                 ["push", "--quiet", "--atomic", .. layers.Select(static layer => $"--force-with-lease=refs/heads/{layer.Head}:{layer.Sha}"), policy.Remote, .. layers.Select(static layer => $"refs/heads/{layer.Head}:refs/heads/{layer.Head}")]).ConfigureAwait(false);
             say(string.Create(CultureInfo.InvariantCulture, $"pushed {layers.Count} branch(es) in one atomic push"));
             return true;
@@ -81,15 +81,15 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
 
     /// <summary>Pushes the branches of a new stack in one atomic push, without force.</summary>
     /// <exception cref="GitCommandException">A branch does not exist, or the remote refuses the push, such as for a branch that has diverged.</exception>
-    public async Task Push(IReadOnlyList<string> branches, CancellationToken cancellationToken) =>
-        await git.Run(git.Root, GitClone.Network, cancellationToken, ["push", "--quiet", "--atomic", policy.Remote, .. branches.Select(static branch => $"refs/heads/{branch}:refs/heads/{branch}")]).ConfigureAwait(false);
+    public async Task Push(IReadOnlyList<string> branches, CancellationToken ct) =>
+        await git.Run(git.Root, GitClone.Network, ct, ["push", "--quiet", "--atomic", policy.Remote, .. branches.Select(static branch => $"refs/heads/{branch}:refs/heads/{branch}")]).ConfigureAwait(false);
 
     /// <summary>Returns the subject and the body of the newest commit of a branch, for the pull request that is opened for it.</summary>
     /// <exception cref="GitCommandException">The branch does not exist.</exception>
-    public async Task<(string Subject, string Body)> Describe(string branch, CancellationToken cancellationToken)
+    public async Task<(string Subject, string Body)> Describe(string branch, CancellationToken ct)
     {
-        var subject = await git.Run(git.Root, GitClone.Local, cancellationToken, "log", "-1", "--format=%s", $"refs/heads/{branch}").ConfigureAwait(false);
-        var body = await git.Run(git.Root, GitClone.Local, cancellationToken, "log", "-1", "--format=%b", $"refs/heads/{branch}").ConfigureAwait(false);
+        var subject = await git.Run(git.Root, GitClone.Local, ct, "log", "-1", "--format=%s", $"refs/heads/{branch}").ConfigureAwait(false);
+        var body = await git.Run(git.Root, GitClone.Local, ct, "log", "-1", "--format=%b", $"refs/heads/{branch}").ConfigureAwait(false);
         return (subject, body);
     }
 
@@ -98,9 +98,9 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
     private static string Short(string sha) => sha[..Math.Min(12, sha.Length)];
 
     // Returns a clean worktree with the branch at the head that the forge has, or null after saying why there is none.
-    private async Task<string?> Checkout(QueuedPullRequest layer, List<string> temporary, Action<string> say, CancellationToken cancellationToken)
+    private async Task<string?> Checkout(QueuedPullRequest layer, List<string> temporary, Action<string> say, CancellationToken ct)
     {
-        var local = await git.Try(git.Root, GitClone.Local, cancellationToken, "rev-parse", "--verify", "--quiet", $"refs/heads/{layer.Head}").ConfigureAwait(false);
+        var local = await git.Try(git.Root, GitClone.Local, ct, "rev-parse", "--verify", "--quiet", $"refs/heads/{layer.Head}").ConfigureAwait(false);
         if (local.ExitCode != 0 || local.Output != layer.Sha)
         {
             say(Line(layer, local.ExitCode != 0
@@ -109,17 +109,17 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
             return null;
         }
 
-        var worktrees = await git.Worktrees(cancellationToken).ConfigureAwait(false);
+        var worktrees = await git.Worktrees(ct).ConfigureAwait(false);
         var directory = worktrees.FirstOrDefault(entry => entry.Branch == layer.Head).Path;
         if (directory is null)
         {
             directory = Directory.CreateTempSubdirectory("forge-stack-").FullName;
             temporary.Add(directory);
-            await git.Run(git.Root, GitClone.Local, cancellationToken, "worktree", "add", "--quiet", "--force", directory, layer.Head).ConfigureAwait(false);
+            await git.Run(git.Root, GitClone.Local, ct, "worktree", "add", "--quiet", "--force", directory, layer.Head).ConfigureAwait(false);
             return directory;
         }
 
-        var changes = await git.Run(directory, GitClone.Local, cancellationToken, "status", "--porcelain").ConfigureAwait(false);
+        var changes = await git.Run(directory, GitClone.Local, ct, "status", "--porcelain").ConfigureAwait(false);
         if (changes.Length > 0)
         {
             say(Line(layer, $"the worktree {directory} has uncommitted changes; commit them first"));
@@ -129,12 +129,12 @@ internal sealed class StackGit(GitClone git, TrainPolicy policy, bool verifySign
         return directory;
     }
 
-    private async Task Restore(List<(string Directory, string OldTip)> rebased, CancellationToken cancellationToken)
+    private async Task Restore(List<(string Directory, string OldTip)> rebased, CancellationToken ct)
     {
         // WHY: each of these worktrees was clean and at the old tip before this run, so the reset only undoes this run.
         foreach (var (directory, oldTip) in rebased)
         {
-            await git.Try(directory, GitClone.Local, cancellationToken, "reset", "--quiet", "--hard", oldTip).ConfigureAwait(false);
+            await git.Try(directory, GitClone.Local, ct, "reset", "--quiet", "--hard", oldTip).ConfigureAwait(false);
         }
     }
 }

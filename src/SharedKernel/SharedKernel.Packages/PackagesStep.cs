@@ -36,10 +36,10 @@ public sealed class PackagesStep : IConvergenceStep
     public bool ChangesAreIndependent => true;
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken)
+    public async Task<StepObservation> Observe(CancellationToken ct)
     {
         // WHY: The plan starts programs of the account, and an earlier apply can have left credentials that sudo did not forget.
-        var ended = await _setup.EndElevation(cancellationToken).ConfigureAwait(false);
+        var ended = await _setup.EndElevation(ct).ConfigureAwait(false);
         if (ended.IsFailure)
         {
             return StepObservation.Blocked(ended.ErrorDetails.Detail);
@@ -49,7 +49,7 @@ public sealed class PackagesStep : IConvergenceStep
         try
         {
             // WHY: A step reports changes and problems only, and reading the upgrades can update Homebrew.
-            plan = await _setup.Plan(HomebrewUpgradeCheck.Skip, cancellationToken).ConfigureAwait(false);
+            plan = await _setup.Plan(HomebrewUpgradeCheck.Skip, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -73,19 +73,19 @@ public sealed class PackagesStep : IConvergenceStep
     {
         var pending = PackageStepText.Pending(plan);
         PackageStepRun run = new(
-            async (mayElevate, cancellationToken) => await _setup.Apply(mayElevate, HomebrewUpgradeCheck.Skip, cancellationToken).ConfigureAwait(false),
+            async (mayElevate, ct) => await _setup.Apply(mayElevate, HomebrewUpgradeCheck.Skip, ct).ConfigureAwait(false),
             [.. pending.Select(static change => change.Description)]);
         return
         [
             .. pending.Select(change => new PlannedChange(
                 change.Description,
                 change.Privilege,
-                async cancellationToken => await run.Change(
-                    change.Description, _allowElevation && change.Privilege == ChangePrivilege.Elevated, cancellationToken).ConfigureAwait(false))),
+                async ct => await run.Change(
+                    change.Description, _allowElevation && change.Privilege == ChangePrivilege.Elevated, ct).ConfigureAwait(false))),
             .. problems.Select(problem => new PlannedChange(
                 $"read again what is not known yet: {problem}",
                 ChangePrivilege.Unprivileged,
-                async cancellationToken => await run.Problem(problem, cancellationToken).ConfigureAwait(false))),
+                async ct => await run.Problem(problem, ct).ConfigureAwait(false))),
         ];
     }
 }

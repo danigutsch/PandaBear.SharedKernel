@@ -17,12 +17,12 @@ internal sealed record ResticOutput(string? Snapshot, int Errors, IReadOnlyList<
     public static ResticOutput None { get; } = new(null, 0, [], []);
 
     /// <summary>Reads the standard output, which holds the summary, and the standard error, which holds one line for each error.</summary>
-    public static async Task<ResticOutput> Read(Stream output, Stream error, CancellationToken cancellationToken)
+    public static async Task<ResticOutput> Read(Stream output, Stream error, CancellationToken ct)
     {
         string? snapshot = null;
         using (var reader = new StreamReader(output, leaveOpen: true))
         {
-            while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
+            while (await reader.ReadLineAsync(ct).ConfigureAwait(false) is { } line)
             {
                 snapshot = Text(line, "summary", "snapshot_id") ?? snapshot;
             }
@@ -36,7 +36,7 @@ internal sealed record ResticOutput(string? Snapshot, int Errors, IReadOnlyList<
         var errors = 0;
         using (var reader = new StreamReader(error, leaveOpen: true))
         {
-            while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
+            while (await reader.ReadLineAsync(ct).ConfigureAwait(false) is { } line)
             {
                 if (string.IsNullOrWhiteSpace(line))
                 {

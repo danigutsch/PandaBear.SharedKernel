@@ -14,13 +14,13 @@ internal static class ExcludeFile
     /// <param name="path">The file, relative to the root.</param>
     /// <param name="home">The declared home directory in place of <c>$HOME</c>, or <see langword="null"/>.</param>
     /// <param name="homeMember">The path of the member that declares the home directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">
     /// The file is missing, reached through a link, too large, or cannot be read, or it has a pattern that is not supported or needs a home directory.
     /// </exception>
-    public static async Task<IReadOnlyList<ExcludePattern>> Read(string root, string path, string? home, string homeMember, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<ExcludePattern>> Read(string root, string path, string? home, string homeMember, CancellationToken ct)
     {
-        var text = await ReadText(root, path, cancellationToken).ConfigureAwait(false);
+        var text = await ReadText(root, path, ct).ConfigureAwait(false);
         List<ExcludePattern> patterns = [];
         foreach (var (index, line) in text.Split('\n').Index())
         {
@@ -40,11 +40,11 @@ internal static class ExcludeFile
         return patterns;
     }
 
-    private static async Task<string> ReadText(string root, string path, CancellationToken cancellationToken)
+    private static async Task<string> ReadText(string root, string path, CancellationToken ct)
     {
         try
         {
-            return await ConfigurationTextFile.Read(RepositoryPath.Parse(path).ResolveUnder(root), path, MaxBytes, cancellationToken).ConfigureAwait(false);
+            return await ConfigurationTextFile.Read(RepositoryPath.Parse(path).ResolveUnder(root), path, MaxBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

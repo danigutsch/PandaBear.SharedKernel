@@ -5,6 +5,7 @@ using System.Net;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Mvc;
 
 const int maximum = 32 * 1024 * 1024;
 var builder = WebApplication.CreateBuilder(args);
@@ -47,7 +48,7 @@ app.MapPost("/{strategy}", async (HttpContext context, string strategy) =>
     }
 
     context.Response.StatusCode = StatusCodes.Status204NoContent;
-});
+}).WithMetadata(new RequestSizeLimitAttribute(maximum));
 await app.StartAsync().ConfigureAwait(false);
 var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 using var client = new HttpClient { BaseAddress = new Uri(address) };

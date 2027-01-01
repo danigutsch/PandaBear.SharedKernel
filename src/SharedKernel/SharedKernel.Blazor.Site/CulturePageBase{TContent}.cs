@@ -100,9 +100,9 @@ public abstract class CulturePageBase<TContent> : ComponentBase
 
     /// <summary>Reads the content of a language.</summary>
     /// <param name="culture">The supported culture of the route.</param>
-    /// <param name="cancellationToken">The request's aborted token.</param>
+    /// <param name="ct">The request's aborted token.</param>
     /// <returns>The content.</returns>
-    protected abstract Task<TContent> ReadContent(ContentCulture culture, CancellationToken cancellationToken);
+    protected abstract Task<TContent> ReadContent(ContentCulture culture, CancellationToken ct);
 
     /// <summary>Picks what the page shows from the content of its language.</summary>
     /// <param name="content">The content of <see cref="Language" />.</param>

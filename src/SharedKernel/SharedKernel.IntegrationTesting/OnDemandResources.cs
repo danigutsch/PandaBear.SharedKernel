@@ -149,8 +149,8 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
 
             Task[] releasing = [.. _releasing.Where(entry => string.Equals(entry.Key, key, StringComparison.Ordinal)).Select(static entry => entry.Released)];
             OnDemandResource<T> resource = releasing.Length == 0
-                ? new(async token => await _start(key, token).ConfigureAwait(false))
-                : new(async token => await StartAfter(Task.WhenAll(releasing), key, token).ConfigureAwait(false));
+                ? new(async ct => await _start(key, ct).ConfigureAwait(false))
+                : new(async ct => await StartAfter(Task.WhenAll(releasing), key, ct).ConfigureAwait(false));
             _resources.Add(key, resource);
             return resource;
         }
@@ -177,11 +177,11 @@ public sealed class OnDemandResources<T>(Func<string, CancellationToken, Task<T>
         }
     }
 
-    private async Task<T> StartAfter(Task previous, string key, CancellationToken token)
+    private async Task<T> StartAfter(Task previous, string key, CancellationToken ct)
     {
         // WHY: The previous value's release reports its own failure; the next start only waits for it to end.
-        await previous.WaitAsync(token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        token.ThrowIfCancellationRequested();
-        return await _start(key, token).ConfigureAwait(false);
+        await previous.WaitAsync(ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        ct.ThrowIfCancellationRequested();
+        return await _start(key, ct).ConfigureAwait(false);
     }
 }

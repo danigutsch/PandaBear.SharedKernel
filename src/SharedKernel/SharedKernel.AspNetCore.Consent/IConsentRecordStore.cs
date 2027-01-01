@@ -13,12 +13,12 @@ public interface IConsentRecordStore
 {
     /// <summary>Stores one record. The request of the visitor waits for it at most <see cref="ConsentOptions.RecordTimeout" />.</summary>
     /// <param name="record">The record of the decision.</param>
-    /// <param name="cancellationToken">Cancelled when the visitor's request ends or the wait is over.</param>
+    /// <param name="ct">Cancelled when the visitor's request ends or the wait is over.</param>
     /// <returns>A task that completes when the record is stored.</returns>
     /// <remarks>
     /// A failure or a wait that runs out never fails the visitor's request: it is counted and logged. Consent is never honoured without
     /// its record, so a decision that grants a category is then not stored in the cookie and the visitor is asked again. A decision that
     /// grants nothing needs no proof and is stored in the cookie without a record id.
     /// </remarks>
-    ValueTask Record(ConsentRecord record, CancellationToken cancellationToken);
+    ValueTask Record(ConsentRecord record, CancellationToken ct);
 }

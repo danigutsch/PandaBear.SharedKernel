@@ -29,14 +29,14 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
     public IReadOnlyList<long> Waiting { get; private set; } = [];
 
     /// <summary>Runs rounds until the queue is clear, the time is up, or the forge stays unreachable.</summary>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<TrainResult> Drive(CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<TrainResult> Drive(CancellationToken ct)
     {
         var finished = false;
         while (!finished && !_gaveUp && train.Time.GetUtcNow() < _deadline)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            finished = await Round(cancellationToken).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            finished = await Round(ct).ConfigureAwait(false);
         }
 
         if (!finished && !_gaveUp)
@@ -48,16 +48,16 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
     }
 
     // Returns whether the queue is clear and the train may end.
-    private async Task<bool> Round(CancellationToken cancellationToken)
+    private async Task<bool> Round(CancellationToken ct)
     {
         IReadOnlyList<QueuedPullRequest> rows;
         try
         {
-            rows = await new QueueSurvey(train.Forge, train.Policy).Read(Parks.Heads(), cancellationToken).ConfigureAwait(false);
+            rows = await new QueueSurvey(train.Forge, train.Policy).Read(Parks.Heads(), ct).ConfigureAwait(false);
         }
         catch (ForgeException exception)
         {
-            await Hiccup(exception, "reading the queue", cancellationToken).ConfigureAwait(false);
+            await Hiccup(exception, "reading the queue", ct).ConfigureAwait(false);
             return false;
         }
 
@@ -69,7 +69,7 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         // WHY: from here on a refused pull request does not exist for the train, so nothing below can act on its head name.
         rows = Resyncs.HoldDuplicates([.. rows.Where(static row => row.Refused is null || row.Parked)]);
         Unpark(rows);
-        if (await DropStale(rows, cancellationToken).ConfigureAwait(false))
+        if (await DropStale(rows, ct).ConfigureAwait(false))
         {
             return false;
         }
@@ -78,7 +78,7 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         {
             var mine = rows.FirstOrDefault(row => row.Number == candidate.Number);
             rows = [.. rows.Where(row => row.Number != candidate.Number)];
-            if (await JudgeCandidate(candidate, mine, rows, cancellationToken).ConfigureAwait(false))
+            if (await JudgeCandidate(candidate, mine, rows, ct).ConfigureAwait(false))
             {
                 return false;
             }
@@ -95,11 +95,11 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
                 return true;
             }
 
-            await train.Delay(options.Interval, cancellationToken).ConfigureAwait(false);
+            await train.Delay(options.Interval, ct).ConfigureAwait(false);
             return false;
         }
 
-        await Act(rows, Plan(rows, active), cancellationToken).ConfigureAwait(false);
+        await Act(rows, Plan(rows, active), ct).ConfigureAwait(false);
         return false;
     }
 
@@ -116,13 +116,13 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         return QueuePlanner.Plan(rows, train.Policy, new QueueMemory(_resynced, _suspects?.ToHashSet(), _culprits, waited));
     }
 
-    private async Task Act(IReadOnlyList<QueuedPullRequest> rows, QueueStep step, CancellationToken cancellationToken)
+    private async Task Act(IReadOnlyList<QueuedPullRequest> rows, QueueStep step, CancellationToken ct)
     {
         if (step.Merge is [var ready])
         {
-            await Merge(ready, cancellationToken).ConfigureAwait(false);
+            await Merge(ready, ct).ConfigureAwait(false);
             Announce(rows, step);
-            await train.Delay(AfterMerge, cancellationToken).ConfigureAwait(false);
+            await train.Delay(AfterMerge, ct).ConfigureAwait(false);
             return;
         }
 
@@ -133,13 +133,13 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
 
         if (step.Batch.Count > 0)
         {
-            _candidate = await _candidates.Start(step.Batch, allOrNothing: false, cancellationToken).ConfigureAwait(false);
+            _candidate = await _candidates.Start(step.Batch, allOrNothing: false, ct).ConfigureAwait(false);
             Announce(rows, step);
             if (_candidate is null)
             {
                 // WHY: the members that did not become a candidate are not batched again in this run, so the queue moves one at a time.
                 _culprits.UnionWith(step.Batch.Select(static row => row.Number));
-                await train.Delay(options.Interval, cancellationToken).ConfigureAwait(false);
+                await train.Delay(options.Interval, ct).ConfigureAwait(false);
             }
 
             return;
@@ -147,7 +147,7 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
 
         if (step.Sync is { } sync)
         {
-            await Sync(sync, cancellationToken).ConfigureAwait(false);
+            await Sync(sync, ct).ConfigureAwait(false);
         }
         else if (step.Park.Count == 0)
         {
@@ -155,7 +155,7 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         }
 
         Announce(rows, step);
-        await train.Delay(options.Interval, cancellationToken).ConfigureAwait(false);
+        await train.Delay(options.Interval, ct).ConfigureAwait(false);
     }
 
     private void Unpark(IReadOnlyList<QueuedPullRequest> rows)
@@ -168,21 +168,21 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         }
     }
 
-    private async Task<bool> DropStale(IReadOnlyList<QueuedPullRequest> rows, CancellationToken cancellationToken)
+    private async Task<bool> DropStale(IReadOnlyList<QueuedPullRequest> rows, CancellationToken ct)
     {
         // WHY: the lock means no other train runs, so a candidate that this run did not open was left behind. Judged as an ordinary pull request, it would land members that nobody tracks.
         var stale = rows.Where(row => row.Head.StartsWith(train.Policy.CandidatePrefix, StringComparison.Ordinal) && row.Number != _candidate?.Number).ToArray();
         foreach (var row in stale)
         {
             say(string.Create(CultureInfo.InvariantCulture, $"candidate #{row.Number} {row.Head}: left behind by an earlier train, closing"));
-            await _candidates.Drop(row.Number, row.Head, cancellationToken).ConfigureAwait(false);
+            await _candidates.Drop(row.Number, row.Head, ct).ConfigureAwait(false);
         }
 
         return stale.Length > 0;
     }
 
     // Returns whether the round is over.
-    private async Task<bool> JudgeCandidate(Candidate candidate, QueuedPullRequest? mine, IReadOnlyList<QueuedPullRequest> rows, CancellationToken cancellationToken)
+    private async Task<bool> JudgeCandidate(Candidate candidate, QueuedPullRequest? mine, IReadOnlyList<QueuedPullRequest> rows, CancellationToken ct)
     {
         _candidate = null;
         if (mine is null)
@@ -193,18 +193,18 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
 
         if (mine is { Status: CheckState.Success, Mergeable: true, Behind: 0 })
         {
-            if (!await _candidates.Land(candidate, cancellationToken).ConfigureAwait(false))
+            if (!await _candidates.Land(candidate, ct).ConfigureAwait(false))
             {
                 return false;
             }
 
             NextHalf();
-            await train.Delay(AfterMerge, cancellationToken).ConfigureAwait(false);
+            await train.Delay(AfterMerge, ct).ConfigureAwait(false);
         }
         else if (mine.Status == CheckState.Failure)
         {
             say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number} is RED with {candidate.Members.Count} members; halving"));
-            await _candidates.Drop(candidate.Number, candidate.Branch, cancellationToken).ConfigureAwait(false);
+            await _candidates.Drop(candidate.Number, candidate.Branch, ct).ConfigureAwait(false);
             (_suspects, _waitingHalf) = QueuePlanner.Narrow([.. candidate.Members.Select(static member => member.Number)]);
             if (_suspects.Count < 2)
             {
@@ -217,14 +217,14 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         {
             // WHY: rebuilt and never bisected. A candidate on a base that has moved is no evidence against any member.
             say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number}: {train.Policy.Trunk} moved under it, rebuilding"));
-            await _candidates.Drop(candidate.Number, candidate.Branch, cancellationToken).ConfigureAwait(false);
+            await _candidates.Drop(candidate.Number, candidate.Branch, ct).ConfigureAwait(false);
         }
         else
         {
             _candidate = candidate;
             Announce(rows, QueueStep.Idle);
             say(string.Create(CultureInfo.InvariantCulture, $"waiting on candidate #{candidate.Number} ({TrainText.Of(mine.Status)})"));
-            await train.Delay(options.Interval, cancellationToken).ConfigureAwait(false);
+            await train.Delay(options.Interval, ct).ConfigureAwait(false);
         }
 
         return true;
@@ -236,25 +236,25 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
         _waitingHalf = [];
     }
 
-    private async Task Merge(QueuedPullRequest row, CancellationToken cancellationToken)
+    private async Task Merge(QueuedPullRequest row, CancellationToken ct)
     {
-        if (await new TrainMerge(train, Parks, _candidates, say).Merge(row, cancellationToken).ConfigureAwait(false) is { } unread)
+        if (await new TrainMerge(train, Parks, _candidates, say).Merge(row, ct).ConfigureAwait(false) is { } unread)
         {
             await Hiccup(unread, string.Create(CultureInfo.InvariantCulture, $"reading #{row.Number} back"), CancellationToken.None).ConfigureAwait(false);
         }
     }
 
-    private async Task Sync(QueuedPullRequest row, CancellationToken cancellationToken)
+    private async Task Sync(QueuedPullRequest row, CancellationToken ct)
     {
         if (row.Status == CheckState.Contradicted)
         {
             _resynced.Add(row.Number);
         }
 
-        await Resyncs.Sync(row, cancellationToken).ConfigureAwait(false);
+        await Resyncs.Sync(row, ct).ConfigureAwait(false);
     }
 
-    private async Task Hiccup(ForgeException exception, string doing, CancellationToken cancellationToken)
+    private async Task Hiccup(ForgeException exception, string doing, CancellationToken ct)
     {
         if (!exception.IsTransient)
         {
@@ -266,7 +266,7 @@ internal sealed class TrainSession(TrainParts train, TrainOptions options, Actio
 
         _retried++;
         say($"forge hiccup {doing}: {exception.Message}");
-        await train.Delay(options.Interval, cancellationToken).ConfigureAwait(false);
+        await train.Delay(options.Interval, ct).ConfigureAwait(false);
     }
 
     private void Announce(IReadOnlyList<QueuedPullRequest> rows, QueueStep step) =>
