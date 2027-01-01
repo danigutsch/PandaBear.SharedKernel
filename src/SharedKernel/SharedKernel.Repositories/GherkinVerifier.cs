@@ -23,7 +23,7 @@ public static class GherkinVerifier
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
     /// <param name="paths">Tracked feature files or directories relative to the root; empty to use the configured include patterns.</param>
-    /// <param name="cancellationToken">The token that cancels the check.</param>
+    /// <param name="ct">The token that cancels the check.</param>
     /// <returns>The rule violations in path order.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="paths"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -31,14 +31,14 @@ public static class GherkinVerifier
     /// cannot list the index.
     /// </exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, IReadOnlyList<string> paths, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(paths);
 
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var gherkin = configuration.Gherkin
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no gherkin section.");
-        return await Verify(rootPath, gherkin, paths, cancellationToken).ConfigureAwait(false);
+        return await Verify(rootPath, gherkin, paths, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -55,16 +55,16 @@ public static class GherkinVerifier
         string rootPath,
         GherkinConfiguration configuration,
         IReadOnlyList<string> paths,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
-        var tracked = await GitTrackedFiles.Read(root, ["*.feature"], cancellationToken).ConfigureAwait(false);
+        var tracked = await GitTrackedFiles.Read(root, ["*.feature"], ct).ConfigureAwait(false);
         var allowedTags = configuration.AllowedTagPatterns.Select(GherkinConfiguration.CompileTagPattern).ToArray();
         Dictionary<string, int> featureNames = new(StringComparer.Ordinal);
         List<VerificationIssue> issues = [];
         foreach (var path in Select(tracked, configuration, paths))
         {
-            var (text, failure) = await Read(root, path, cancellationToken).ConfigureAwait(false);
+            var (text, failure) = await Read(root, path, ct).ConfigureAwait(false);
             if (failure is not null)
             {
                 issues.Add(new VerificationIssue(path, failure));
@@ -109,12 +109,12 @@ public static class GherkinVerifier
     private static bool Matches(string[] patterns, string file) =>
         patterns.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, file, ignoreCase: false));
 
-    private static async Task<(string? Text, string? Failure)> Read(string root, string path, CancellationToken cancellationToken)
+    private static async Task<(string? Text, string? Failure)> Read(string root, string path, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

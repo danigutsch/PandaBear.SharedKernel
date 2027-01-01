@@ -8,6 +8,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// Tests that staging from a release takes the packages from the release's one archive first, treats the archive as
 /// untrusted input, and downloads each package that the archive did not supply.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingArchiveTests
 {
     [Fact]

@@ -78,8 +78,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await locks.Acquire([new(1, "hold-guard")], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquireLowerTier = async () => await locks.Acquire([new(0, "tour-capacity")], TestContext.Current.CancellationToken).AsTask();
-        var exception = await acquireLowerTier.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await locks.Acquire([new(0, "tour-capacity")], TestContext.Current.CancellationToken).AsTask());
 
         // Assert
         exception.Message.ShouldContain("tour-capacity", StringComparison.Ordinal);
@@ -97,8 +96,7 @@ public sealed class PostgreSqlOrderedTransactionLocksTests(PostgreSqlTestServerF
         await locks.Acquire([new(1, names[1])], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> acquireSmallerKey = async () => await locks.Acquire([new(1, names[0])], TestContext.Current.CancellationToken).AsTask();
-        var exception = await acquireSmallerKey.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await locks.Acquire([new(1, names[0])], TestContext.Current.CancellationToken).AsTask());
 
         // Assert
         exception.Message.ShouldContain(names[0], StringComparison.Ordinal);

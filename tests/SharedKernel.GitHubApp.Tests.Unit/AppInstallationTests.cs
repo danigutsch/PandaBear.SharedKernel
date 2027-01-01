@@ -53,10 +53,9 @@ public sealed class AppInstallationTests
     {
         // Arrange
         using var client = new FakeGitHub { InstallationsAnswer = answer }.CreateClient();
-        Func<Task> find = async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, installationId, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await find.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, installationId, TimeProvider.System, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(expected);
@@ -74,10 +73,9 @@ public sealed class AppInstallationTests
     {
         // Arrange
         using var client = new FakeGitHub { InstallationsAnswer = answer }.CreateClient();
-        Func<Task> find = async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await find.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub returned a malformed list of installations.");
@@ -93,10 +91,9 @@ public sealed class AppInstallationTests
         // Arrange
         var github = new FakeGitHub();
         using var client = github.CreateClient();
-        Func<Task> find = async () => await AppInstallation.Find(client, issuer, TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await find.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await AppInstallation.Find(client, issuer, TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
@@ -108,10 +105,9 @@ public sealed class AppInstallationTests
     {
         // Arrange
         using var client = new FakeGitHub { Refusal = HttpStatusCode.Unauthorized }.CreateClient();
-        Func<Task> find = async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await find.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await AppInstallation.Find(client, "11", TestKeys.PrivatePem, null, TimeProvider.System, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub installation lookup failed with HTTP 401.");

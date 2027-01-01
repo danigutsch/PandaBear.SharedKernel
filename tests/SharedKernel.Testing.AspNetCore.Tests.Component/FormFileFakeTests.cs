@@ -22,10 +22,9 @@ public sealed class FormFileFakeTests
     {
         // Arrange
         var file = new FakeFormFile([1], "a.bin", "image/png", "upload");
-        Func<Task> copy = async () => await file.CopyToAsync(null!, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await copy.ShouldThrow<ArgumentNullException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await file.CopyToAsync(null!, TestContext.Current.CancellationToken));
 
         // Assert
         failure.ParamName.ShouldBe("target");
@@ -53,10 +52,9 @@ public sealed class FormFileFakeTests
         using var content = new MemoryStream([4, 5, 6]);
         var file = new StreamFormFile(content, content.Length, "b.bin");
         using var target = new MemoryStream();
-        Func<Task> copy = async () => await file.CopyToAsync(target, new CancellationToken(canceled: true));
 
         // Act
-        await copy.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await file.CopyToAsync(target, new CancellationToken(canceled: true)));
 
         // Assert
         target.Length.ShouldBe(0);

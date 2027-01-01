@@ -49,8 +49,7 @@ public sealed class AssertionInvocationCodeFixTests
         var method = type.GetMethod("Checks_behavior").ShouldNotBeNull();
 
         // Act
-        Func<object?> invoke = () => method.Invoke(instance, null);
-        var exception = invoke.ShouldThrow<System.Reflection.TargetInvocationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<System.Reflection.TargetInvocationException>(() => method.Invoke(instance, null));
 
         // Assert
         exception.InnerException.ShouldNotBeNull().GetType().Name.ShouldBe("NotNullException");

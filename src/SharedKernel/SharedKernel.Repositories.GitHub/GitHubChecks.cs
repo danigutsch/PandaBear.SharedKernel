@@ -12,7 +12,7 @@ internal static class GitHubChecks
 
     /// <summary>Reads the check runs and the statuses of a commit.</summary>
     /// <exception cref="InvalidOperationException">GitHub refuses a request or returns an invalid answer, or there are more check runs than are read.</exception>
-    public static async Task<CommitChecks> Read(GitHubRepositoryApi api, string repository, string commit, CancellationToken cancellationToken)
+    public static async Task<CommitChecks> Read(GitHubRepositoryApi api, string repository, string commit, CancellationToken ct)
     {
         ForgeMerges.CheckCommit(commit, nameof(commit));
         var checks = new List<(string Name, bool? Passed)>();
@@ -25,7 +25,7 @@ internal static class GitHubChecks
             }
 
             var path = string.Create(CultureInfo.InvariantCulture, $"commits/{commit}/check-runs?filter=latest&per_page={ChecksPerPage}&page={page}");
-            var answer = await api.Send(api.Request(HttpMethod.Get, path, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+            var answer = await api.Send(api.Request(HttpMethod.Get, path, HttpStatusCode.OK), ct).ConfigureAwait(false);
             var (total, read) = GitHubPullRequestStore.Read(answer.Content, root => AddRuns(root, checks, pending));
             if (read == 0 || checks.Count + pending.Count >= total)
             {
@@ -34,7 +34,7 @@ internal static class GitHubChecks
         }
 
         var statusPath = string.Create(CultureInfo.InvariantCulture, $"commits/{commit}/status?per_page={ChecksPerPage}");
-        var combined = await api.Send(api.Request(HttpMethod.Get, statusPath, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var combined = await api.Send(api.Request(HttpMethod.Get, statusPath, HttpStatusCode.OK), ct).ConfigureAwait(false);
         GitHubPullRequestStore.Read(combined.Content, root => AddStatuses(root, checks, pending));
         return ForgeMerges.Combine(checks, pending);
     }

@@ -14,15 +14,15 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
     private const int MissingRepository = 10;
 
     /// <summary>Checks the age of the latest snapshot.</summary>
-    public async Task<IReadOnlyList<BackupFinding>> Check(PinnedRestic restic, BackupTarget target, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> Check(PinnedRestic restic, BackupTarget target, CancellationToken ct)
     {
-        var (finding, _) = await Inspect(restic, target, null, cancellationToken).ConfigureAwait(false);
+        var (finding, _) = await Inspect(restic, target, null, ct).ConfigureAwait(false);
         return [finding];
     }
 
-    private async Task<(BackupFinding Finding, Snapshot? Snapshot)> Inspect(PinnedRestic restic, BackupTarget target, string? snapshotId, CancellationToken cancellationToken)
+    private async Task<(BackupFinding Finding, Snapshot? Snapshot)> Inspect(PinnedRestic restic, BackupTarget target, string? snapshotId, CancellationToken ct)
     {
-        var output = await restic.Run(target.Credentials, ["snapshots", "--json"], cancellationToken).ConfigureAwait(false);
+        var output = await restic.Run(target.Credentials, ["snapshots", "--json"], ct).ConfigureAwait(false);
         if (output.ExitCode != 0)
         {
             return output.ExitCode == MissingRepository
@@ -60,7 +60,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
         IReadOnlyList<RestoreProofDeclaration> proofs,
         string? snapshotId,
         RestoreOutput restoreOutput,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (snapshotId is not null && !BackupRules.IsSha256(snapshotId))
         {
@@ -72,7 +72,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
             return [new BackupFinding(target.Name, BackupVerdict.Refused, "A target is always kept, so it cannot be combined with keeping the temporary files.")];
         }
 
-        var (finding, snapshot) = await Inspect(restic, target, snapshotId, cancellationToken).ConfigureAwait(false);
+        var (finding, snapshot) = await Inspect(restic, target, snapshotId, ct).ConfigureAwait(false);
         if (snapshot is null)
         {
             return [finding];
@@ -86,7 +86,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
         }
 
         var output = await restic.Run(
-            target.Credentials, RestoreProof.Arguments(snapshot.Id, target.Root!, destination.Path, proofs), cancellationToken).ConfigureAwait(false);
+            target.Credentials, RestoreProof.Arguments(snapshot.Id, target.Root!, destination.Path, proofs), ct).ConfigureAwait(false);
         if (output.ExitCode != 0)
         {
             return [finding, new BackupFinding(target.Name, BackupVerdict.Refused, string.Create(CultureInfo.InvariantCulture, $"The restore failed with exit code {output.ExitCode}."))];
@@ -97,7 +97,7 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
         {
             try
             {
-                findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, cancellationToken).ConfigureAwait(false));
+                findings.Add(await RestoreProof.Check(destination.Path, root, proof, host, ct).ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (IsCanceledAfterRefusal())
             {
@@ -114,6 +114,6 @@ internal sealed class SnapshotCheck(BackupHost host, string root, IReadOnlyList<
 
         return findings;
 
-        bool IsCanceledAfterRefusal() => cancellationToken.IsCancellationRequested && findings.Any(static item => item.Verdict == BackupVerdict.Refused);
+        bool IsCanceledAfterRefusal() => ct.IsCancellationRequested && findings.Any(static item => item.Verdict == BackupVerdict.Refused);
     }
 }

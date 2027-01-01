@@ -47,8 +47,8 @@ internal static class HomeFileKinds
             ["line"] = new(new ComputedFileKind(static context => LineText.Ensure(context.Installed, context.Source)), HomeFileAccess.Kept),
             [PowerShell] = new(copy, HomeFileAccess.Readable)
             {
-                Planner = async (script, source, cancellationToken) =>
-                    await new PowerShellProfile(new PowerShellProgram(script.Home), note).Plan(script, source, cancellationToken).ConfigureAwait(false),
+                Planner = async (script, source, ct) =>
+                    await new PowerShellProfile(new PowerShellProgram(script.Home), note).Plan(script, source, ct).ConfigureAwait(false),
             },
         };
         if (declaration.Git is { } git)

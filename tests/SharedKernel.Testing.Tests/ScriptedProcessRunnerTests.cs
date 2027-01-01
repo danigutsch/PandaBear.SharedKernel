@@ -3,6 +3,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the process runner that answers runs from a script and records them.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ScriptedProcessRunnerTests
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -47,9 +48,9 @@ public sealed class ScriptedProcessRunnerTests
         // Arrange
         using var source = new CancellationTokenSource();
         CancellationToken seen = default;
-        var runner = ScriptedProcessRunner.AnswersInOrder((startInfo, token) =>
+        var runner = ScriptedProcessRunner.AnswersInOrder((startInfo, ct) =>
         {
-            seen = token;
+            seen = ct;
             return new ProcessOutput(0, startInfo.ArgumentList[0]);
         });
 

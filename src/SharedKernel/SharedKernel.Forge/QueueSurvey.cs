@@ -28,12 +28,12 @@ internal sealed class QueueSurvey(IPullRequestForge forge, TrainPolicy policy)
     /// is a verdict about a head, and the pull request is judged again as soon as its head moves.
     /// </summary>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
-    public async Task<IReadOnlyList<QueuedPullRequest>> Read(IReadOnlyDictionary<long, string> parkedHeads, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<QueuedPullRequest>> Read(IReadOnlyDictionary<long, string> parkedHeads, CancellationToken ct)
     {
         Dictionary<string, ForgeBranch?> branches = new(StringComparer.Ordinal);
         IReadOnlyList<ActionTask>? tasks = null;
         List<QueuedPullRequest> rows = [];
-        var open = await forge.ListOpen(cancellationToken).ConfigureAwait(false);
+        var open = await forge.ListOpen(ct).ConfigureAwait(false);
         var heads = open.Where(static pull => !pull.FromFork).Select(static pull => pull.Head).ToHashSet(StringComparer.Ordinal);
         foreach (var pull in open)
         {
@@ -55,7 +55,7 @@ internal sealed class QueueSurvey(IPullRequestForge forge, TrainPolicy policy)
             // WHY: each base is read once. Most pull requests ask for the trunk, and a stack asks for the same branch repeatedly.
             if (!branches.TryGetValue(pull.Base, out var target))
             {
-                target = await forge.FindBranch(pull.Base, cancellationToken).ConfigureAwait(false);
+                target = await forge.FindBranch(pull.Base, ct).ConfigureAwait(false);
                 branches[pull.Base] = target;
             }
 
@@ -66,10 +66,10 @@ internal sealed class QueueSurvey(IPullRequestForge forge, TrainPolicy policy)
                 continue;
             }
 
-            (var status, tasks) = await Judge(pull.HeadSha, target, tasks, cancellationToken).ConfigureAwait(false);
+            (var status, tasks) = await Judge(pull.HeadSha, target, tasks, ct).ConfigureAwait(false);
 
             // WHY: against its own base, never the trunk. A stacked head is behind the trunk by every commit of its parent.
-            var behind = await forge.CountBehind(pull.HeadSha, target.CommitId, cancellationToken).ConfigureAwait(false);
+            var behind = await forge.CountBehind(pull.HeadSha, target.CommitId, ct).ConfigureAwait(false);
             rows.Add(row with { Status = status, Behind = behind, Mergeable = pull.Mergeable });
         }
 
@@ -113,16 +113,16 @@ internal sealed class QueueSurvey(IPullRequestForge forge, TrainPolicy policy)
     }
 
     // Returns the verdict of the checks of a head, and the action tasks when they had to be read to explain a failure.
-    private async Task<(CheckState Status, IReadOnlyList<ActionTask>? Tasks)> Judge(string sha, ForgeBranch target, IReadOnlyList<ActionTask>? tasks, CancellationToken cancellationToken)
+    private async Task<(CheckState Status, IReadOnlyList<ActionTask>? Tasks)> Judge(string sha, ForgeBranch target, IReadOnlyList<ActionTask>? tasks, CancellationToken ct)
     {
-        var checks = await forge.ReadChecks(sha, cancellationToken).ConfigureAwait(false);
+        var checks = await forge.ReadChecks(sha, ct).ConfigureAwait(false);
         var status = CheckVerdict.Combine(checks, target.RequiredContexts);
         if (status != CheckState.Failure)
         {
             return (status, tasks);
         }
 
-        tasks ??= await forge.ListTasks(cancellationToken).ConfigureAwait(false);
+        tasks ??= await forge.ListTasks(ct).ConfigureAwait(false);
         return (CheckVerdict.JudgeFailure(checks, target.RequiredContexts, sha, tasks), tasks);
     }
 }

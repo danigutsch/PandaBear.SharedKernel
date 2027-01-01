@@ -110,6 +110,7 @@ public sealed class SectionsSample : ComponentBase
         for (var day = 1; day <= 2; day++)
         {
             builder.OpenComponent<Section>(0);
+            builder.SetKey(day);
             builder.AddAttribute(1, "id", $"day-{day}");
             builder.AddComponentParameter(2, nameof(Section.Heading), $"Day {day}");
             builder.AddComponentParameter(3, nameof(Section.Level), 3);

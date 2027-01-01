@@ -3,6 +3,7 @@ using System.Globalization;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the scope that switches the current culture and UI culture.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CultureScopeTests
 {
     [Fact]

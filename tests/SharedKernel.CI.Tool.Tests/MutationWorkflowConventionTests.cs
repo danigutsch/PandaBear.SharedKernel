@@ -4,6 +4,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the mutation configs of <c>.config/sharedkernel-ci.json</c> and the workflows that run them.</summary>
+[TestScope(TestScope.Architecture)]
 public static class MutationWorkflowConventionTests
 {
     [Fact]

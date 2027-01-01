@@ -26,7 +26,7 @@ internal sealed class IntegrationEventInboxDuplicateDbContextConfiguration<TCont
         entity.ToTable(tableName, parent.GetSchema());
         entity.HasKey(row => new { row.Scope, row.Key });
         entity.Property(row => row.ConsumerName).HasMaxLength(IntegrationEventTransportMessage.ConsumerNameMaxLength);
-        entity.HasIndex(row => new { row.ConsumerName, row.EventId }).IsUnique();
+        entity.HasIndex(row => new { row.ConsumerName, row.EventId }).HasUniqueRule("integration-event.inbox-observation");
         entity.HasIndex(row => new { row.ConsumerName, row.LastObservedAt, row.EventId }).IsDescending(false, true, true);
         entity.HasOne(parent.Name, navigationName: null).WithOne()
             .HasForeignKey(

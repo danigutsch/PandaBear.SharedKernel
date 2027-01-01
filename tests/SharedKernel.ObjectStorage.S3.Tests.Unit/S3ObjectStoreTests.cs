@@ -36,10 +36,9 @@ public sealed class S3ObjectStoreTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = async () => await store.OpenRead("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<FileNotFoundException>(async () => await store.OpenRead("media/image.jpg", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<FileNotFoundException>();
         client.Operations.ShouldBe(["GetObject:media/media/image.jpg"]);
     }
 
@@ -108,8 +107,7 @@ public sealed class S3ObjectStoreTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> act = async () => await store.Exists("media/image.jpg", cancellation.Token).AsTask();
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await store.Exists("media/image.jpg", cancellation.Token).AsTask());
         bucketCreated.SetResult(new PutBucketResponse());
         var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
 
@@ -131,8 +129,7 @@ public sealed class S3ObjectStoreTests
         var store = S3ObjectStoreTestFactory.CreateStore(client);
 
         // Act
-        Func<Task> act = async () => await store.Exists("media/image.jpg", TestContext.Current.CancellationToken).AsTask();
-        await act.ShouldThrow<AmazonS3Exception>();
+        await ShouldAssertionExtensions.ShouldThrow<AmazonS3Exception>(async () => await store.Exists("media/image.jpg", TestContext.Current.CancellationToken).AsTask());
         client.PutBucketTask = null;
         var exists = await store.Exists("media/image.jpg", TestContext.Current.CancellationToken);
 

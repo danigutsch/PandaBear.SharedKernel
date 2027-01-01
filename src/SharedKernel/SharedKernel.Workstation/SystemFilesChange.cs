@@ -27,14 +27,14 @@ internal sealed class SystemFilesChange(IReadOnlyList<SystemFile> files, SshList
 
     /// <summary>Applies the change.</summary>
     /// <exception cref="InvalidOperationException">A part failed. The message says whether the previous files came back.</exception>
-    public async Task Apply(CancellationToken cancellationToken)
+    public async Task Apply(CancellationToken ct)
     {
         var staging = Path.Join(StagingDirectory.Require(runtimeDirectory), $"workstation-{Guid.NewGuid():N}");
         PrivateDirectory.Create(staging);
         try
         {
-            await Stage(staging, cancellationToken).ConfigureAwait(false);
-            await InstallOrRestore(staging, cancellationToken).ConfigureAwait(false);
+            await Stage(staging, ct).ConfigureAwait(false);
+            await InstallOrRestore(staging, ct).ConfigureAwait(false);
             if (Receipt is { } receipt)
             {
                 var source = Path.Join(staging, "receipt");
@@ -52,26 +52,26 @@ internal sealed class SystemFilesChange(IReadOnlyList<SystemFile> files, SshList
 
     private static string Old(string staging, int index) => Path.Join(staging, $"old-{index}");
 
-    private async Task Stage(string staging, CancellationToken cancellationToken)
+    private async Task Stage(string staging, CancellationToken ct)
     {
         for (var index = 0; index < files.Count; index++)
         {
             var file = files[index];
-            var current = await InstalledFile.ReadSystem(Path.Join(systemRoot, file.Path), cancellationToken).ConfigureAwait(false);
+            var current = await InstalledFile.ReadSystem(Path.Join(systemRoot, file.Path), ct).ConfigureAwait(false);
             if (!InstalledFile.AreSame(current, file.Previous))
             {
                 throw new InvalidOperationException($"{file.Path} changed after it was read, and was kept. Run the command again.");
             }
 
-            await File.WriteAllBytesAsync(New(staging, index), file.Content, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(New(staging, index), file.Content, ct).ConfigureAwait(false);
             if (file.Previous is { } previous)
             {
-                await File.WriteAllBytesAsync(Old(staging, index), previous.Content, cancellationToken).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(Old(staging, index), previous.Content, ct).ConfigureAwait(false);
             }
         }
     }
 
-    private async Task InstallOrRestore(string staging, CancellationToken cancellationToken)
+    private async Task InstallOrRestore(string staging, CancellationToken ct)
     {
         try
         {
@@ -81,13 +81,13 @@ internal sealed class SystemFilesChange(IReadOnlyList<SystemFile> files, SshList
                 _replaced = index + 1;
                 if (file.KeepsPrevious)
                 {
-                    await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, cancellationToken).ConfigureAwait(false);
+                    await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, ct).ConfigureAwait(false);
                 }
 
-                await programs.Copy(New(staging, index), file.Path, SystemFile.Mode, cancellationToken).ConfigureAwait(false);
+                await programs.Copy(New(staging, index), file.Path, SystemFile.Mode, ct).ConfigureAwait(false);
             }
 
-            await Activate(cancellationToken).ConfigureAwait(false);
+            await Activate(ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception) || exception is OperationCanceledException)
         {
@@ -142,20 +142,20 @@ internal sealed class SystemFilesChange(IReadOnlyList<SystemFile> files, SshList
         }
     }
 
-    private static async Task RestoreFile(SshListenerPrograms restoring, SystemFile file, string old, CancellationToken cancellationToken)
+    private static async Task RestoreFile(SshListenerPrograms restoring, SystemFile file, string old, CancellationToken ct)
     {
         if (file.Previous is { } previous)
         {
-            await restoring.Copy(old, file.Path, previous.Mode!.Value, cancellationToken).ConfigureAwait(false);
+            await restoring.Copy(old, file.Path, previous.Mode!.Value, ct).ConfigureAwait(false);
         }
         else
         {
-            await restoring.Remove(file.Path, cancellationToken).ConfigureAwait(false);
+            await restoring.Remove(file.Path, ct).ConfigureAwait(false);
         }
 
         if (file.KeepsPrevious)
         {
-            await restoring.Remove(file.Backup, cancellationToken).ConfigureAwait(false);
+            await restoring.Remove(file.Backup, ct).ConfigureAwait(false);
         }
     }
 }

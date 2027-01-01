@@ -37,11 +37,11 @@ internal static class InboxCommand
             command.Options.Add(deleteCaptured);
         }
 
-        PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+        PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
         {
-            var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+            var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
             var settings = configuration.GetCapture(parseResult.GetRequiredValue(name));
-            using var export = await AppExport.ReadLatest(parseResult.GetValue(home) ?? host.Home, settings, cancellationToken).ConfigureAwait(false);
+            using var export = await AppExport.ReadLatest(parseResult.GetValue(home) ?? host.Home, settings, ct).ConfigureAwait(false);
             if (export is null)
             {
                 await PhoneCommandLine.WriteLines(output, "No export has arrived.").ConfigureAwait(false);
@@ -58,7 +58,7 @@ internal static class InboxCommand
                 SameAudienceFiles = settings.SameAudienceDocuments ?? [],
                 Apply = isApply,
             };
-            var exitCode = await capture.Store(parseResult, replacement, output, cancellationToken).ConfigureAwait(false);
+            var exitCode = await capture.Store(parseResult, replacement, output, ct).ConfigureAwait(false);
             if (isApply && exitCode == ToolExitCodes.Success && parseResult.GetValue(deleteCaptured))
             {
                 export.DeleteFile();

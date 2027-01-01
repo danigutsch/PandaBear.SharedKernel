@@ -28,7 +28,7 @@ public static class GitHubSubissueLinker
         bool force,
         GitHubConnection connection,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(output);
@@ -48,17 +48,17 @@ public static class GitHubSubissueLinker
             throw new InvalidOperationException("An issue cannot be its own parent.");
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var description = string.Create(CultureInfo.InvariantCulture, $"{repository}#{child} to {repository}#{parent}");
         if (!force)
         {
-            await output.WriteLineAsync($"preview: would link {description}; remote issues and parent are checked only with --force.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"preview: would link {description}; remote issues and parent are checked only with --force.".AsMemory(), ct).ConfigureAwait(false);
             return;
         }
 
         var client = connection.Client;
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration);
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         var writeMayHaveSucceeded = false;
         try
         {
@@ -75,7 +75,7 @@ public static class GitHubSubissueLinker
                     throw new InvalidOperationException("The child already has a different parent; reparenting is not supported.");
                 }
 
-                await output.WriteLineAsync($"Already linked {description}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync($"Already linked {description}.".AsMemory(), ct).ConfigureAwait(false);
                 return;
             }
 
@@ -103,12 +103,12 @@ public static class GitHubSubissueLinker
                 throw new InvalidOperationException("Could not verify the requested parent after linking.");
             }
 
-            await output.WriteLineAsync($"Linked {description}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"Linked {description}.".AsMemory(), ct).ConfigureAwait(false);
             return;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
@@ -136,25 +136,25 @@ public static class GitHubSubissueLinker
         ? message + " The remote write may have succeeded. Inspect the child before retrying."
         : message;
 
-    private static async Task<GitHubSubissueIdentity> GetIssue(HttpClient client, Uri endpoint, CancellationToken cancellationToken)
+    private static async Task<GitHubSubissueIdentity> GetIssue(HttpClient client, Uri endpoint, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-        using var response = await Send(client, request, cancellationToken).ConfigureAwait(false);
+        using var response = await Send(client, request, ct).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
             throw StatusFailure(response.StatusCode);
         }
 
-        var issue = await ReadIssue(response, cancellationToken).ConfigureAwait(false);
+        var issue = await ReadIssue(response, ct).ConfigureAwait(false);
         return string.Equals(issue.Url, endpoint.AbsoluteUri, StringComparison.OrdinalIgnoreCase)
             ? issue
             : throw InvalidIssue();
     }
 
-    private static async Task<GitHubSubissueIdentity?> GetParent(HttpClient client, Uri childEndpoint, CancellationToken cancellationToken)
+    private static async Task<GitHubSubissueIdentity?> GetParent(HttpClient client, Uri childEndpoint, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, childEndpoint.AbsoluteUri + "/parent");
-        using var response = await Send(client, request, cancellationToken).ConfigureAwait(false);
+        using var response = await Send(client, request, ct).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             // WHY: The caller has already verified the child exists and is readable.
@@ -166,20 +166,20 @@ public static class GitHubSubissueLinker
             throw StatusFailure(response.StatusCode);
         }
 
-        return await ReadIssue(response, cancellationToken).ConfigureAwait(false);
+        return await ReadIssue(response, ct).ConfigureAwait(false);
     }
 
-    private static async Task<HttpResponseMessage> Send(HttpClient client, HttpRequestMessage request, CancellationToken cancellationToken)
+    private static async Task<HttpResponseMessage> Send(HttpClient client, HttpRequestMessage request, CancellationToken ct)
     {
         request.Headers.Add("X-GitHub-Api-Version", GitHubApiClient.ApiVersion);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
     }
 
-    private static async Task<GitHubSubissueIdentity> ReadIssue(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<GitHubSubissueIdentity> ReadIssue(HttpResponseMessage response, CancellationToken ct)
     {
         var content = await BoundedHttpContentReader.Read(response.Content, MaxResponseBytes,
-            "GitHub subissue linking response exceeded the allowed size.", cancellationToken).ConfigureAwait(false);
+            "GitHub subissue linking response exceeded the allowed size.", ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(content, new JsonDocumentOptions { AllowDuplicateProperties = false });
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object

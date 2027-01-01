@@ -78,16 +78,16 @@ internal sealed class GitHubRoadmapReconcileClient
     /// <summary>Reads the open and required issues of the repository, optionally resolving references that moved.</summary>
     /// <param name="repository">Repository in <c>owner/name</c> form.</param>
     /// <param name="requiredIssueNumbers">Numbers of issues that must be included.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <param name="project">Roadmap project whose references are resolved, if any.</param>
     /// <param name="resolveExternalReferences">Whether to resolve issue references that live in other repositories.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="requiredIssueNumbers"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="ct"/> is canceled.</exception>
     /// <exception cref="TimeoutException">The snapshot is not read within 120 seconds.</exception>
     public async Task<GitHubRoadmapReconcileSnapshot> ReadSnapshot(
         string repository,
         int[] requiredIssueNumbers,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         RoadmapProject? project = null,
         bool resolveExternalReferences = false)
     {
@@ -95,7 +95,7 @@ internal sealed class GitHubRoadmapReconcileClient
 
         using var timeout = new CancellationTokenSource(SnapshotTimeout, _timeProvider);
         using var snapshotCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
+            ct,
             timeout.Token);
         try
         {
@@ -117,9 +117,9 @@ internal sealed class GitHubRoadmapReconcileClient
                 }
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
@@ -132,13 +132,13 @@ internal sealed class GitHubRoadmapReconcileClient
         int[] requiredIssueNumbers,
         RoadmapProject? project,
         bool resolveExternalReferences,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var (owner, name) = SplitRepository(repository);
-        var (repositoryCommit, issuesByNumber) = await ReadOpenIssues(owner, name, cancellationToken).ConfigureAwait(false);
+        var (repositoryCommit, issuesByNumber) = await ReadOpenIssues(owner, name, ct).ConfigureAwait(false);
         var supplementalIssueNumbers = DiscoverSupplementalIssueNumbers(requiredIssueNumbers, issuesByNumber.Values, repository);
         Dictionary<string, GitHubIssueReferenceResolution> resolutions = new(StringComparer.Ordinal);
-        await AddSupplementalIssues(owner, name, supplementalIssueNumbers, issuesByNumber, project, resolutions, cancellationToken).ConfigureAwait(false);
+        await AddSupplementalIssues(owner, name, supplementalIssueNumbers, issuesByNumber, project, resolutions, ct).ConfigureAwait(false);
         if (project is not null)
         {
             foreach (var item in project.Items.Where(item => item.GitHubIssue is int))
@@ -152,11 +152,11 @@ internal sealed class GitHubRoadmapReconcileClient
                 else if (resolveExternalReferences && !item.HasLocalGitHubIssue(repository))
                 {
                     resolutions[item.Id] = await new GitHubIssueReferenceResolver(_httpClient)
-                        .Resolve(item.GitHubRepository ?? repository, item.GitHubIssue.GetValueOrDefault(), item.GitHubNodeId, cancellationToken).ConfigureAwait(false);
+                        .Resolve(item.GitHubRepository ?? repository, item.GitHubIssue.GetValueOrDefault(), item.GitHubNodeId, ct).ConfigureAwait(false);
                 }
             }
         }
-        var finalRepositoryCommit = await ReadCurrentRepositoryCommit(owner, name, cancellationToken).ConfigureAwait(false);
+        var finalRepositoryCommit = await ReadCurrentRepositoryCommit(owner, name, ct).ConfigureAwait(false);
         RequireStableRepositoryCommit(repositoryCommit, finalRepositoryCommit);
 
         return new GitHubRoadmapReconcileSnapshot(finalRepositoryCommit, issuesByNumber.Values.OrderBy(issue => issue.Number).ToArray())
@@ -168,7 +168,7 @@ internal sealed class GitHubRoadmapReconcileClient
     private async Task<(string? RepositoryCommit, Dictionary<int, GitHubRoadmapReconcileIssue> IssuesByNumber)> ReadOpenIssues(
         string owner,
         string name,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         Dictionary<int, GitHubRoadmapReconcileIssue> issuesByNumber = [];
         string? repositoryCommit = null;
@@ -189,7 +189,7 @@ internal sealed class GitHubRoadmapReconcileClient
                 name,
                 cursor,
                 issuesByNumber,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (!repositoryCommitRead)
             {
                 repositoryCommit = page.RepositoryCommit;
@@ -218,18 +218,18 @@ internal sealed class GitHubRoadmapReconcileClient
         string name,
         string? cursor,
         Dictionary<int, GitHubRoadmapReconcileIssue> issuesByNumber,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             ReconcileQuery,
             writer => WriteReconcileVariables(writer, owner, name, cursor),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var repositoryElement = GetRepository(document.RootElement);
         var repositoryCommit = ReadRepositoryCommit(repositoryElement);
         var connection = GetRequiredObject(repositoryElement, "issues");
         foreach (var node in GetRequiredArray(connection, "nodes").EnumerateArray())
         {
-            var issue = await ReadIssue(node, owner, name, cancellationToken).ConfigureAwait(false);
+            var issue = await ReadIssue(node, owner, name, ct).ConfigureAwait(false);
             AddOpenIssue(issuesByNumber, issue);
         }
 
@@ -298,7 +298,7 @@ internal sealed class GitHubRoadmapReconcileClient
         Dictionary<int, GitHubRoadmapReconcileIssue> issuesByNumber,
         RoadmapProject? project,
         Dictionary<string, GitHubIssueReferenceResolution> resolutions,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var orderedIssueNumbers = supplementalIssueNumbers.Order().ToArray();
         if (orderedIssueNumbers.Length > MaxSupplementalIssues)
@@ -313,7 +313,7 @@ internal sealed class GitHubRoadmapReconcileClient
             {
                 foreach (var batch in pendingIssueNumbers.Chunk(SupplementalIssueBatchSize))
                 {
-                    await AddSupplementalIssueBatch(owner, name, batch, issuesByNumber, cancellationToken).ConfigureAwait(false);
+                    await AddSupplementalIssueBatch(owner, name, batch, issuesByNumber, ct).ConfigureAwait(false);
                 }
 
                 return;
@@ -331,7 +331,7 @@ internal sealed class GitHubRoadmapReconcileClient
             GitHubRoadmapReconcileIssue issue;
             try
             {
-                issue = await ReadIssueByNumber(owner, name, issueNumber, cancellationToken).ConfigureAwait(false);
+                issue = await ReadIssueByNumber(owner, name, issueNumber, ct).ConfigureAwait(false);
             }
             catch (GitHubIssueLookupUnavailableException) when (project is not null)
             {
@@ -339,7 +339,7 @@ internal sealed class GitHubRoadmapReconcileClient
                     ?? throw new InvalidOperationException($"GitHub reconciliation cannot resolve required issue {owner}/{name}#{issueNumber}; review its explicit transition or blocker reference.");
 
                 var resolution = await new GitHubIssueReferenceResolver(_httpClient)
-                    .Resolve($"{owner}/{name}", issueNumber, item.GitHubNodeId, cancellationToken).ConfigureAwait(false);
+                    .Resolve($"{owner}/{name}", issueNumber, item.GitHubNodeId, ct).ConfigureAwait(false);
                 resolutions[item.Id] = resolution;
                 if (!resolution.IsResolved || !string.Equals(resolution.Repository, $"{owner}/{name}", StringComparison.OrdinalIgnoreCase))
                 {
@@ -347,7 +347,7 @@ internal sealed class GitHubRoadmapReconcileClient
                 }
 
                 expectedIssueNumber = resolution.Number;
-                issue = await ReadIssueByNumber(owner, name, resolution.Number, cancellationToken).ConfigureAwait(false);
+                issue = await ReadIssueByNumber(owner, name, resolution.Number, ct).ConfigureAwait(false);
             }
 
             AddSupplementalIssue(issuesByNumber, expectedIssueNumber, issue);
@@ -359,7 +359,7 @@ internal sealed class GitHubRoadmapReconcileClient
         string name,
         int[] issueNumbers,
         Dictionary<int, GitHubRoadmapReconcileIssue> issuesByNumber,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var query = new StringBuilder("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){");
         for (var index = 0; index < issueNumbers.Length; index++)
@@ -376,13 +376,13 @@ internal sealed class GitHubRoadmapReconcileClient
                 writer.WriteString("owner", owner);
                 writer.WriteString("name", name);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var repository = GetRepository(document.RootElement);
         for (var index = 0; index < issueNumbers.Length; index++)
         {
             var propertyName = string.Create(CultureInfo.InvariantCulture, $"supplemental{index}");
             var node = GetRequiredLookupNode(repository, propertyName);
-            var issue = await ReadIssue(node, owner, name, cancellationToken).ConfigureAwait(false);
+            var issue = await ReadIssue(node, owner, name, ct).ConfigureAwait(false);
             AddSupplementalIssue(issuesByNumber, issueNumbers[index], issue);
         }
     }
@@ -407,7 +407,7 @@ internal sealed class GitHubRoadmapReconcileClient
         string owner,
         string name,
         int issueNumber,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             IssueQuery,
@@ -417,9 +417,9 @@ internal sealed class GitHubRoadmapReconcileClient
                 writer.WriteString("name", name);
                 writer.WriteNumber("number", issueNumber);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var node = GetRequiredLookupNode(GetRepository(document.RootElement), "issueOrPullRequest");
-        return await ReadIssue(node, owner, name, cancellationToken).ConfigureAwait(false);
+        return await ReadIssue(node, owner, name, ct).ConfigureAwait(false);
     }
 
     private static JsonElement GetRequiredLookupNode(JsonElement repository, string propertyName)
@@ -435,7 +435,7 @@ internal sealed class GitHubRoadmapReconcileClient
     private async Task<string?> ReadCurrentRepositoryCommit(
         string owner,
         string name,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             RepositoryCommitQuery,
@@ -444,7 +444,7 @@ internal sealed class GitHubRoadmapReconcileClient
                 writer.WriteString("owner", owner);
                 writer.WriteString("name", name);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return ReadRepositoryCommit(GetRepository(document.RootElement));
     }
 
@@ -469,17 +469,17 @@ internal sealed class GitHubRoadmapReconcileClient
         }
     }
 
-    private async Task<JsonDocument> Send(string query, Action<Utf8JsonWriter> writeVariables, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Send(string query, Action<Utf8JsonWriter> writeVariables, CancellationToken ct)
     {
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration, _timeProvider);
-        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             return await SendRequest(query, writeVariables, requestCancellation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
@@ -487,7 +487,7 @@ internal sealed class GitHubRoadmapReconcileClient
         }
     }
 
-    private async Task<JsonDocument> SendRequest(string query, Action<Utf8JsonWriter> writeVariables, CancellationToken cancellationToken)
+    private async Task<JsonDocument> SendRequest(string query, Action<Utf8JsonWriter> writeVariables, CancellationToken ct)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -513,7 +513,7 @@ internal sealed class GitHubRoadmapReconcileClient
             response = await _httpClient.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         }
         catch (HttpRequestException exception)
         {
@@ -534,7 +534,7 @@ internal sealed class GitHubRoadmapReconcileClient
                     response.Content,
                     MaxResponseBytes,
                     "GitHub reconciliation response exceeded the allowed size.",
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
                 document = JsonDocument.Parse(content);
             }
             catch (Exception exception) when (exception is JsonException or HttpRequestException or IOException)
@@ -562,7 +562,7 @@ internal sealed class GitHubRoadmapReconcileClient
         JsonElement root,
         string owner,
         string name,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var typename = GetRequiredString(root, "__typename");
         if (!string.Equals(typename, "Issue", StringComparison.Ordinal))
@@ -571,10 +571,10 @@ internal sealed class GitHubRoadmapReconcileClient
         }
 
         var number = GetRequiredPositiveInteger(root, "number");
-        var labels = await ReadAllLabels(root, owner, name, number, cancellationToken).ConfigureAwait(false);
-        var subIssues = await ReadAllRelations(root, "subIssues", owner, name, number, cancellationToken).ConfigureAwait(false);
-        var blockedBy = await ReadAllRelations(root, "blockedBy", owner, name, number, cancellationToken).ConfigureAwait(false);
-        var blocking = await ReadAllRelations(root, "blocking", owner, name, number, cancellationToken).ConfigureAwait(false);
+        var labels = await ReadAllLabels(root, owner, name, number, ct).ConfigureAwait(false);
+        var subIssues = await ReadAllRelations(root, "subIssues", owner, name, number, ct).ConfigureAwait(false);
+        var blockedBy = await ReadAllRelations(root, "blockedBy", owner, name, number, ct).ConfigureAwait(false);
+        var blocking = await ReadAllRelations(root, "blocking", owner, name, number, ct).ConfigureAwait(false);
         return new GitHubRoadmapReconcileIssue(
             number,
             GetRequiredString(root, "title"),
@@ -603,7 +603,7 @@ internal sealed class GitHubRoadmapReconcileClient
         string owner,
         string name,
         int issueNumber,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var labels = GetRequiredObject(root, "labels");
         HashSet<string> values = new(StringComparer.Ordinal);
@@ -620,7 +620,7 @@ internal sealed class GitHubRoadmapReconcileClient
             }
 
             var requestCursor = RequireConnectionCursor(cursor, "labels", cursors);
-            using var document = await ReadConnectionPage(owner, name, issueNumber, "labels", requestCursor, cancellationToken).ConfigureAwait(false);
+            using var document = await ReadConnectionPage(owner, name, issueNumber, "labels", requestCursor, ct).ConfigureAwait(false);
             var connection = GetIssueConnection(document.RootElement, "labels");
             AddLabels(connection, values);
             (hasNextPage, cursor) = ReadPageInfo(connection);
@@ -657,7 +657,7 @@ internal sealed class GitHubRoadmapReconcileClient
         string owner,
         string name,
         int issueNumber,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var connection = GetRequiredObject(root, propertyName);
         Dictionary<(string Repository, int Number), GitHubRoadmapReconcileRelation> relations = [];
@@ -674,7 +674,7 @@ internal sealed class GitHubRoadmapReconcileClient
             }
 
             var requestCursor = RequireConnectionCursor(cursor, propertyName, cursors);
-            using var document = await ReadConnectionPage(owner, name, issueNumber, propertyName, requestCursor, cancellationToken).ConfigureAwait(false);
+            using var document = await ReadConnectionPage(owner, name, issueNumber, propertyName, requestCursor, ct).ConfigureAwait(false);
             connection = GetIssueConnection(document.RootElement, propertyName);
             AddRelations(connection, relations);
             (hasNextPage, cursor) = ReadPageInfo(connection);
@@ -715,7 +715,7 @@ internal sealed class GitHubRoadmapReconcileClient
         int issueNumber,
         string connectionName,
         string? cursor,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(cursor))
         {
@@ -732,7 +732,7 @@ internal sealed class GitHubRoadmapReconcileClient
                 writer.WriteNumber("number", issueNumber);
                 writer.WriteString("after", cursor);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     private static string RequireConnectionCursor(

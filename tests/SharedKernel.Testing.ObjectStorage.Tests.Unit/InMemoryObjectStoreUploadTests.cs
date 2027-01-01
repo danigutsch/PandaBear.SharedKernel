@@ -42,10 +42,9 @@ public sealed class InMemoryObjectStoreUploadTests
         var request = new ObjectUploadRequest("media/a.jpg", contentType, length, TimeSpan.FromSeconds(lifetimeSeconds));
 
         // Act
-        Func<Task> act = async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<ArgumentException>(async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrowAssignableTo<ArgumentException>();
         store.Calls.ShouldBeEmpty();
     }
 }

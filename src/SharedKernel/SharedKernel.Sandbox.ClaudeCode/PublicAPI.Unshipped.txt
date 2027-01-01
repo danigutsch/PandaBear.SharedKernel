@@ -1,6 +1,6 @@
 #nullable enable
 SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile
-SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile.Plan(SharedKernel.Sandbox.DesiredSettings! desired, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.SettingsPlan!>!
+SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile.Plan(SharedKernel.Sandbox.DesiredSettings! desired, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.SettingsPlan!>!
 SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile.Target.get -> string!
 SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile.Write(SharedKernel.Sandbox.SettingsPlan! plan, System.Action? beforeCommit = null) -> void
 const SharedKernel.Sandbox.ClaudeCode.ClaudeCodeSettingsFile.DefaultTarget = ".claude/settings.json" -> string!

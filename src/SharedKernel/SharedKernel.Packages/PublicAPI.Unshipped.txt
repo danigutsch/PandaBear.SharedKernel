@@ -12,21 +12,21 @@ SharedKernel.Packages.AdvisorySeverity.Low = 0 -> SharedKernel.Packages.Advisory
 SharedKernel.Packages.AdvisorySeverity.Medium = 1 -> SharedKernel.Packages.AdvisorySeverity
 SharedKernel.Packages.AptPackageReader
 SharedKernel.Packages.AptPackageReader.AptPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! dpkgQueryPath) -> void
-SharedKernel.Packages.AptPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.AptPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.BrewPackageReader
 SharedKernel.Packages.BrewPackageReader.BrewPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! brewPath) -> void
-SharedKernel.Packages.BrewPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.BrewPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.CargoPackageReader
 SharedKernel.Packages.CargoPackageReader.CargoPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! cargoPath) -> void
-SharedKernel.Packages.CargoPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.CargoPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.DeclaredPackages
 SharedKernel.Packages.DeclaredPackages.For(SharedKernel.Packages.PackageManagerKind manager) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageRequirement!>!
 SharedKernel.Packages.DeclaredPackages.Managers.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageManagerKind>!
 SharedKernel.Packages.FlatpakPackageReader
 SharedKernel.Packages.FlatpakPackageReader.FlatpakPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! flatpakPath) -> void
-SharedKernel.Packages.FlatpakPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.FlatpakPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.IPackageReader
-SharedKernel.Packages.IPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.IPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.InstalledPackage
 SharedKernel.Packages.InstalledPackage.InstalledPackage(SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion! version) -> void
 SharedKernel.Packages.InstalledPackage.Name.get -> SharedKernel.Packages.PackageName!
@@ -34,7 +34,7 @@ SharedKernel.Packages.InstalledPackage.Version.get -> SharedKernel.Packages.Pack
 SharedKernel.Packages.MinimumReleaseAge
 SharedKernel.Packages.MinimumReleaseAge.Value.get -> System.TimeSpan
 SharedKernel.Packages.NpmPackageReader
-SharedKernel.Packages.NpmPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.NpmPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.NpmPackageReader.NpmPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! npmPath) -> void
 SharedKernel.Packages.PackageChange
 SharedKernel.Packages.PackageChange.InstalledVersion.get -> SharedKernel.Packages.PackageVersion?
@@ -62,7 +62,7 @@ SharedKernel.Packages.PackageRequirement.Version.get -> SharedKernel.Packages.Pa
 SharedKernel.Packages.PackageVersion
 SharedKernel.Packages.PackageVersion.Value.get -> string!
 SharedKernel.Packages.SnapPackageReader
-SharedKernel.Packages.SnapPackageReader.ListInstalled(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
+SharedKernel.Packages.SnapPackageReader.ListInstalled(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.InstalledPackage!>!>>!
 SharedKernel.Packages.SnapPackageReader.SnapPackageReader(SharedKernel.Processes.IProcessRunner! runner, string! snapPath) -> void
 SharedKernel.Packages.UpdateCandidate
 SharedKernel.Packages.UpdateCandidate.CandidateVersion.get -> SharedKernel.Packages.PackageVersion!
@@ -105,11 +105,11 @@ static SharedKernel.Packages.PackagePlanner.Plan(System.Collections.Generic.IEnu
 static SharedKernel.Packages.PackageVersion.Create(string? value, string! field = "version") -> SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>
 static SharedKernel.Packages.UpdatePolicy.Decide(SharedKernel.Packages.UpdateCandidate! candidate, System.Collections.Generic.IEnumerable<SharedKernel.Packages.Advisory!>! advisories, SharedKernel.Packages.MinimumReleaseAge! minimumAge, System.DateTimeOffset now) -> SharedKernel.Packages.UpdateDecision!
 SharedKernel.Packages.IAdvisorySource
-SharedKernel.Packages.IAdvisorySource.Query(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Packages.InstalledPackage!>! packages, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.Advisory!>!>>!
+SharedKernel.Packages.IAdvisorySource.Query(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Packages.InstalledPackage!>! packages, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.Advisory!>!>>!
 SharedKernel.Packages.IReleaseDateSource
-SharedKernel.Packages.IReleaseDateSource.GetReleaseDate(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion! version, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.DateTimeOffset>>!
+SharedKernel.Packages.IReleaseDateSource.GetReleaseDate(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion! version, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.DateTimeOffset>>!
 SharedKernel.Packages.ILatestVersionSource
-SharedKernel.Packages.ILatestVersionSource.GetLatest(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>>!
+SharedKernel.Packages.ILatestVersionSource.GetLatest(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>>!
 SharedKernel.Packages.NetworkAccess
 SharedKernel.Packages.NetworkAccess.Allowed = 1 -> SharedKernel.Packages.NetworkAccess
 SharedKernel.Packages.NetworkAccess.Denied = 0 -> SharedKernel.Packages.NetworkAccess
@@ -120,7 +120,7 @@ const SharedKernel.Packages.OsvAdvisorySource.MaxPages = 20 -> int
 const SharedKernel.Packages.OsvAdvisorySource.MaxResponseBytes = 8388608 -> int
 const SharedKernel.Packages.OsvAdvisorySource.MaxVulnerabilities = 1000 -> int
 SharedKernel.Packages.OsvAdvisorySource.OsvAdvisorySource(System.Net.Http.HttpClient! client, System.TimeProvider! timeProvider, string? aptEcosystem = null, System.TimeSpan? cacheLifetime = null, System.TimeSpan? requestTimeout = null) -> void
-SharedKernel.Packages.OsvAdvisorySource.Query(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Packages.InstalledPackage!>! packages, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.Advisory!>!>>!
+SharedKernel.Packages.OsvAdvisorySource.Query(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IReadOnlyCollection<SharedKernel.Packages.InstalledPackage!>! packages, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.Advisory!>!>>!
 SharedKernel.Packages.OsvEcosystems
 static SharedKernel.Packages.OsvEcosystems.For(SharedKernel.Packages.PackageManagerKind manager, string? aptEcosystem = null) -> SharedKernel.Results.Result<string!>
 SharedKernel.Packages.PackageHttp
@@ -133,14 +133,14 @@ SharedKernel.Packages.PackageUpdate.Package.get -> SharedKernel.Packages.Package
 SharedKernel.Packages.PackageUpdate.PackageUpdate(SharedKernel.Packages.PackageName! package, SharedKernel.Packages.PackageVersion! installedVersion, SharedKernel.Packages.PackageVersion! candidateVersion) -> void
 SharedKernel.Packages.RegistryReleaseSource
 const SharedKernel.Packages.RegistryReleaseSource.MaxResponseBytes = 33554432 -> int
-SharedKernel.Packages.RegistryReleaseSource.GetLatest(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>>!
-SharedKernel.Packages.RegistryReleaseSource.GetReleaseDate(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion! version, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.DateTimeOffset>>!
+SharedKernel.Packages.RegistryReleaseSource.GetLatest(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>>!
+SharedKernel.Packages.RegistryReleaseSource.GetReleaseDate(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion! version, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.DateTimeOffset>>!
 SharedKernel.Packages.RegistryReleaseSource.RegistryReleaseSource(System.Net.Http.HttpClient! client, System.TimeProvider! timeProvider, System.TimeSpan? cacheLifetime = null, System.TimeSpan? requestTimeout = null) -> void
 SharedKernel.Packages.UpdatePlanner
-SharedKernel.Packages.UpdatePlanner.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IEnumerable<SharedKernel.Packages.PackageUpdate!>! updates, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.UpdateDecision!>!>>!
+SharedKernel.Packages.UpdatePlanner.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IEnumerable<SharedKernel.Packages.PackageUpdate!>! updates, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.UpdateDecision!>!>>!
 SharedKernel.Packages.UpdatePlanner.UpdatePlanner(SharedKernel.Packages.IAdvisorySource! advisories, SharedKernel.Packages.IReleaseDateSource! releaseDates, SharedKernel.Packages.ILatestVersionSource! latest, System.TimeProvider! timeProvider) -> void
 override SharedKernel.Packages.PackageUpdate.ToString() -> string!
-SharedKernel.Packages.UpdatePlanner.FindUpdates(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IEnumerable<SharedKernel.Packages.InstalledPackage!>! installed, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.UpdateSearch!>>!
+SharedKernel.Packages.UpdatePlanner.FindUpdates(SharedKernel.Packages.PackageManagerKind manager, System.Collections.Generic.IEnumerable<SharedKernel.Packages.InstalledPackage!>! installed, SharedKernel.Packages.NetworkAccess access, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.UpdateSearch!>>!
 SharedKernel.Packages.UpdateSearch
 SharedKernel.Packages.UpdateSearch.NotOnRegistry.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageName!>!
 SharedKernel.Packages.UpdateSearch.UpdateSearch(System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageUpdate!>! updates, System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageName!>! notOnRegistry) -> void
@@ -161,9 +161,9 @@ SharedKernel.Packages.MissingTool
 SharedKernel.Packages.MissingTool.Executable.get -> string!
 SharedKernel.Packages.MissingTool.Manager.get -> SharedKernel.Packages.PackageManagerKind
 SharedKernel.Packages.PackageInventory
-SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
+SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
 SharedKernel.Packages.PackageInventory.PackageInventory(SharedKernel.Processes.IProcessRunner! runner, SharedKernel.Processes.IExecutableResolver! executables) -> void
-SharedKernel.Packages.PackageInventory.Plan(SharedKernel.Packages.DeclaredPackages! declared, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagePlanReport!>!
+SharedKernel.Packages.PackageInventory.Plan(SharedKernel.Packages.DeclaredPackages! declared, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagePlanReport!>!
 SharedKernel.Packages.PackagePlanReport
 SharedKernel.Packages.PackagePlanReport.ChangeCount.get -> int
 SharedKernel.Packages.PackagePlanReport.DeclaredCount.get -> int
@@ -189,10 +189,10 @@ SharedKernel.Packages.UpdateSources.ReleaseDates.get -> SharedKernel.Packages.IR
 SharedKernel.Packages.UpdateSources.Time.get -> System.TimeProvider!
 SharedKernel.Packages.UpdateSources.UpdateSources(SharedKernel.Packages.IAdvisorySource! advisories, SharedKernel.Packages.IReleaseDateSource! releaseDates, SharedKernel.Packages.ILatestVersionSource! latest, System.TimeProvider! time, System.IDisposable? owned = null) -> void
 const SharedKernel.Packages.PackagesConfiguration.RelativePath = ".config/sharedkernel-packages.json" -> string!
-static SharedKernel.Packages.PackagesConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!
+static SharedKernel.Packages.PackagesConfiguration.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!
 static SharedKernel.Packages.UpdateSources.CreateDefault() -> SharedKernel.Packages.UpdateSources!
 SharedKernel.Packages.IPackageChangeExecutor
-SharedKernel.Packages.IPackageChangeExecutor.Apply(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Packages.IPackageChangeExecutor.Apply(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Packages.PackageApplyPorts
 SharedKernel.Packages.PackageApplyPorts.PackageApplyPorts(SharedKernel.Packages.IPackageChangeExecutor! unprivileged, System.Func<SharedKernel.Packages.PackageManagerKind, SharedKernel.Packages.PackageChange!, SharedKernel.Packages.PackageChangePrivilege>! classify, SharedKernel.Packages.IPackageChangeExecutor? elevated = null, System.Func<SharedKernel.Packages.PackageManagerKind, SharedKernel.Packages.PackageChange!, bool>? authorizeElevation = null) -> void
 SharedKernel.Packages.PackageChangeExecution
@@ -213,7 +213,7 @@ SharedKernel.Packages.PackageChangePrivilege.Unprivileged = 1 -> SharedKernel.Pa
 SharedKernel.Packages.PackageChangePrivilege.Elevated = 2 -> SharedKernel.Packages.PackageChangePrivilege
 SharedKernel.Packages.PackageConvergence
 SharedKernel.Packages.PackageConvergence.PackageConvergence(SharedKernel.Packages.PackageInventory! inventory) -> void
-SharedKernel.Packages.PackageConvergence.Run(SharedKernel.Packages.DeclaredPackages! desired, bool apply = false, SharedKernel.Packages.PackageApplyPorts? ports = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConvergenceReport!>!
+SharedKernel.Packages.PackageConvergence.Run(SharedKernel.Packages.DeclaredPackages! desired, bool apply = false, SharedKernel.Packages.PackageApplyPorts? ports = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConvergenceReport!>!
 SharedKernel.Packages.PackageConvergenceReport
 SharedKernel.Packages.PackageConvergenceReport.ApplyRequested.get -> bool
 SharedKernel.Packages.PackageConvergenceReport.Changes.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChangeExecution!>!
@@ -252,9 +252,9 @@ SharedKernel.Packages.AptArchive.Name.init -> void
 SharedKernel.Packages.AptArchive.Pin.get -> SharedKernel.Packages.PackagePin!
 SharedKernel.Packages.AptArchive.Pin.init -> void
 SharedKernel.Packages.AptBootstrap
-SharedKernel.Packages.AptBootstrap.Apply(SharedKernel.Packages.PackageSet! desired, SharedKernel.Packages.AptBundle? bundle = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Packages.AptBootstrap.Apply(SharedKernel.Packages.PackageSet! desired, SharedKernel.Packages.AptBundle? bundle = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Packages.AptBootstrap.AptBootstrap(SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
-SharedKernel.Packages.AptBootstrap.Plan(SharedKernel.Packages.PackageSet! desired, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChange!>!>>!
+SharedKernel.Packages.AptBootstrap.Plan(SharedKernel.Packages.PackageSet! desired, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChange!>!>>!
 SharedKernel.Packages.AptBundle
 SharedKernel.Packages.AptBundle.AptBundle(string! directory, System.Collections.Generic.IEnumerable<SharedKernel.Packages.AptArchive!>! archives) -> void
 SharedKernel.Packages.AptBundle.Archives.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.AptArchive!>!
@@ -268,8 +268,8 @@ SharedKernel.Packages.PackageConfigurationEdit
 SharedKernel.Packages.PackageConfigurationEdit.Configuration.get -> SharedKernel.Packages.PackagesConfiguration!
 SharedKernel.Packages.PackageConfigurationEdit.EntriesFor(SharedKernel.Packages.PackageManagerKind manager) -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Packages.PackageConfigurationEdit.Prepare(SharedKernel.Packages.PackageManagerKind manager, string![]! entries) -> byte[]?
-SharedKernel.Packages.PackageConfigurationEdit.Save(byte[]! replacement, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-static SharedKernel.Packages.PackageConfigurationEdit.Open(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConfigurationEdit!>!
+SharedKernel.Packages.PackageConfigurationEdit.Save(byte[]! replacement, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.Packages.PackageConfigurationEdit.Open(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageConfigurationEdit!>!
 SharedKernel.Packages.MisePackageTools
 SharedKernel.Packages.MisePackageTools.Find(string! command) -> string?
 SharedKernel.Packages.MisePackageTools.Wrap(SharedKernel.Processes.IProcessRunner! runner) -> SharedKernel.Processes.IProcessRunner!
@@ -279,9 +279,9 @@ SharedKernel.Packages.PackageInstallationPolicy.FlatpakRemote.get -> string!
 SharedKernel.Packages.PackageInstallationPolicy.NpmThroughMise.get -> bool
 SharedKernel.Packages.PackagesConfiguration.Installation.get -> SharedKernel.Packages.PackageInstallationPolicy!
 SharedKernel.Packages.SystemPackageInstaller
-SharedKernel.Packages.SystemPackageInstaller.Apply(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
+SharedKernel.Packages.SystemPackageInstaller.Apply(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Packages.SystemPackageInstaller.SystemPackageInstaller(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! runner, SharedKernel.Packages.PackageInstallationPolicy! policy, string! workingDirectory) -> void
-static SharedKernel.Packages.MisePackageTools.Select(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! observer, string! workingDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.MisePackageTools!>!
+static SharedKernel.Packages.MisePackageTools.Select(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! observer, string! workingDirectory, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.MisePackageTools!>!
 static SharedKernel.Packages.PackageInstallationPolicy.Default.get -> SharedKernel.Packages.PackageInstallationPolicy!
 static SharedKernel.Packages.SystemPackageInstaller.Classify(SharedKernel.Packages.PackageManagerKind manager, SharedKernel.Packages.PackageChange! change) -> SharedKernel.Packages.PackageChangePrivilege
 SharedKernel.Packages.ExternalAsset
@@ -290,9 +290,9 @@ SharedKernel.Packages.ExternalAsset.Problem.get -> string?
 SharedKernel.Packages.ExternalAsset.Replaces.get -> bool
 SharedKernel.Packages.ExternalAsset.Target.get -> string!
 SharedKernel.Packages.ExternalAssetInstaller
-SharedKernel.Packages.ExternalAssetInstaller.Apply(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetReport!>!
+SharedKernel.Packages.ExternalAssetInstaller.Apply(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetReport!>!
 SharedKernel.Packages.ExternalAssetInstaller.ExternalAssetInstaller(System.Net.Http.HttpClient! client, SharedKernel.Processes.IExecutableResolver! executables, string! homeDirectory, string! repositoryRoot) -> void
-SharedKernel.Packages.ExternalAssetInstaller.Plan(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetPlan!>!
+SharedKernel.Packages.ExternalAssetInstaller.Plan(SharedKernel.Packages.ExternalsConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalAssetPlan!>!
 SharedKernel.Packages.ExternalAssetKind
 SharedKernel.Packages.ExternalAssetKind.Archive = 0 -> SharedKernel.Packages.ExternalAssetKind
 SharedKernel.Packages.ExternalAssetKind.Executable = 1 -> SharedKernel.Packages.ExternalAssetKind
@@ -309,14 +309,14 @@ SharedKernel.Packages.ExternalAssetReport.Outcomes.get -> System.Collections.Gen
 SharedKernel.Packages.ExternalAssetReport.Remaining.get -> SharedKernel.Packages.ExternalAssetPlan!
 SharedKernel.Packages.ExternalsConfiguration
 const SharedKernel.Packages.ExternalsConfiguration.RelativePath = ".config/sharedkernel-externals.json" -> string!
-static SharedKernel.Packages.ExternalsConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.ExternalsConfiguration!>>!
+static SharedKernel.Packages.ExternalsConfiguration.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Packages.ExternalsConfiguration!>>!
 SharedKernel.Packages.PackageInstallationPolicy.PackageInstallationPolicy(bool npmThroughMise = false, string! flatpakRemote = "flathub", System.Collections.Generic.IEnumerable<SharedKernel.Packages.PackageName!>? aptWithoutRecommends = null, System.Collections.Generic.IEnumerable<string!>? searchPaths = null) -> void
 SharedKernel.Packages.PackageInstallationPolicy.SearchPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Packages.PackageSetup
 static SharedKernel.Packages.PackageSetup.PhaseOf(SharedKernel.Packages.PackageManagerKind manager) -> SharedKernel.Packages.PackageSetupPhase
-SharedKernel.Packages.PackageSetup.Apply(bool allowElevation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupReport!>!
+SharedKernel.Packages.PackageSetup.Apply(bool allowElevation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupReport!>!
 SharedKernel.Packages.PackageSetup.PackageSetup(SharedKernel.Packages.PackagesConfiguration! configuration, SharedKernel.Packages.PackageSetupHost! host) -> void
-SharedKernel.Packages.PackageSetup.Plan(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
+SharedKernel.Packages.PackageSetup.Plan(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
 SharedKernel.Packages.PackageSetupHost
 SharedKernel.Packages.PackageSetupHost.PackageSetupHost(SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! installer, System.Func<System.Net.Http.HttpClient!>! createClient, string! homeDirectory, string! repositoryRoot) -> void
 SharedKernel.Packages.PackageSetupPhase
@@ -362,11 +362,11 @@ SharedKernel.Packages.PackageSetupHost.RunWithInput.init -> void
 SharedKernel.Packages.PackageSetupPlan.ExcludedHomebrewOwner.get -> string?
 SharedKernel.Packages.PackageSetupPlan.UndeclaredHomebrewPackages.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Packages.MissingTool.Detail.get -> string?
-SharedKernel.Packages.PackageSetup.Inventory(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageInventory!>!
+SharedKernel.Packages.PackageSetup.Inventory(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageInventory!>!
 SharedKernel.Packages.PackageManagerKind.Winget = 6 -> SharedKernel.Packages.PackageManagerKind
 SharedKernel.Packages.DeclaredPackages.Only(SharedKernel.Packages.PackageManagerKind manager) -> SharedKernel.Packages.DeclaredPackages!
-SharedKernel.Packages.PackageSetup.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
-SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, bool includePinned, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
+SharedKernel.Packages.PackageSetup.Plan(SharedKernel.Packages.PackageManagerKind manager, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageSetupPlan!>!
+SharedKernel.Packages.PackageInventory.CheckUpdates(SharedKernel.Packages.DeclaredPackages! declared, SharedKernel.Packages.MinimumReleaseAge! minimumAge, SharedKernel.Packages.NetworkAccess access, System.Func<SharedKernel.Packages.UpdateSources!>! createSources, bool includePinned, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackageUpdatesReport!>!
 SharedKernel.Packages.NixDaemonDeclaration
 SharedKernel.Packages.NixDaemonDeclaration.ArchiveDirectory.get -> string?
 SharedKernel.Packages.NixDaemonDeclaration.ArchiveSha256.get -> string!
@@ -383,17 +383,17 @@ SharedKernel.Packages.ExternalAssetsStep.AfterPackages() -> SharedKernel.Converg
 SharedKernel.Packages.ExternalAssetsStep.ChangesAreIndependent.get -> bool
 SharedKernel.Packages.ExternalAssetsStep.ExternalAssetsStep(SharedKernel.Packages.ExternalAssetInstaller! installer, SharedKernel.Packages.ExternalsConfiguration! configuration) -> void
 SharedKernel.Packages.ExternalAssetsStep.Name.get -> string!
-SharedKernel.Packages.ExternalAssetsStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Packages.ExternalAssetsStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Packages.ExternalAssetsStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Packages.PackagesStep
 SharedKernel.Packages.PackagesStep.ChangesAreIndependent.get -> bool
 SharedKernel.Packages.PackagesStep.Name.get -> string!
-SharedKernel.Packages.PackagesStep.Observe(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
+SharedKernel.Packages.PackagesStep.Observe(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Convergence.StepObservation!>!
 SharedKernel.Packages.PackagesStep.PackagesStep(SharedKernel.Packages.PackageSetup! setup, bool allowElevation) -> void
 SharedKernel.Packages.PackagesStep.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static SharedKernel.Packages.ExternalsConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalsConfiguration!>!
+static SharedKernel.Packages.ExternalsConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.ExternalsConfiguration!>!
 static SharedKernel.Packages.PackageHttp.CreateDownloadClient() -> System.Net.Http.HttpClient!
-static SharedKernel.Packages.PackagesConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!
+static SharedKernel.Packages.PackagesConfiguration.ReadTrusted(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Packages.PackagesConfiguration!>!
 SharedKernel.Packages.PackageSetupPhase.BeforePackages = 8 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPhase.AfterPackages = 12 -> SharedKernel.Packages.PackageSetupPhase
 SharedKernel.Packages.PackageSetupPlan.HomebrewUpgrades.get -> System.Collections.Generic.IReadOnlyList<string!>!

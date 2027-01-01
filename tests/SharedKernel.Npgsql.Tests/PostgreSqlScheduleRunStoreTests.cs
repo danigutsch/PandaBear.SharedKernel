@@ -83,8 +83,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
 
         // Act
         await using var privateRead = DataSource.CreateCommand("""SELECT credentials FROM "Scheduling ops"."Safe report" LIMIT 1""");
-        Func<Task> readPrivate = async () => await privateRead.ExecuteScalarAsync(ct);
-        var privateFailure = await readPrivate.ShouldThrow<PostgresException>();
+        var privateFailure = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await privateRead.ExecuteScalarAsync(ct));
         var first = await store.ReadPage(Job, null, 100, ct);
         var second = await store.ReadPage(Job, first.Next, 100, ct);
 
@@ -257,8 +256,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
         var store = new PostgreSqlScheduleRunStore(DataSource, Schema, Table);
 
         // Act
-        Func<Task> read = async () => await store.ReadPage(Job, null, size, ct);
-        var exception = await read.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await store.ReadPage(Job, null, size, ct));
 
         // Assert
         exception.ParamName.ShouldBe("pageSize");
@@ -277,8 +275,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
         var retryAt = supplyRetryTime ? DateTimeOffset.UnixEpoch : (DateTimeOffset?)null;
 
         // Act
-        Func<Task> complete = async () => await store.Complete(Job, Guid.NewGuid(), outcome, retryAt, ct);
-        var exception = await complete.ShouldThrowAssignableTo<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<ArgumentException>(async () => await store.Complete(Job, Guid.NewGuid(), outcome, retryAt, ct));
 
         // Assert
         exception.ParamName.ShouldBe(parameter);
@@ -294,8 +291,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
         var store = new PostgreSqlScheduleRunStore(DataSource, Schema, Table);
 
         // Act
-        Func<Task> start = async () => await store.Start(Job, Guid.NewGuid(), null, TimeSpan.FromMinutes(minutes), ct);
-        var exception = await start.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await store.Start(Job, Guid.NewGuid(), null, TimeSpan.FromMinutes(minutes), ct));
 
         // Assert
         exception.ParamName.ShouldBe("observationWindow");
@@ -326,8 +322,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
         var jobName = name + new string('x', suffixLength);
 
         // Act
-        Func<Task> read = async () => await store.ReadPage(jobName, null, 1, ct);
-        var exception = await read.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await store.ReadPage(jobName, null, 1, ct));
 
         // Assert
         exception.ParamName.ShouldBe("jobName");
@@ -341,8 +336,7 @@ public sealed class PostgreSqlScheduleRunStoreTests(PostgreSqlTestServerFixture 
         var store = new PostgreSqlScheduleRunStore(DataSource, Schema, Table);
 
         // Act
-        Func<Task> start = async () => await store.Start(Job, Guid.Empty, null, ObservationWindow, ct);
-        var exception = await start.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await store.Start(Job, Guid.Empty, null, ObservationWindow, ct));
 
         // Assert
         exception.ParamName.ShouldBe("runId");

@@ -312,17 +312,4 @@ public sealed class InlineCommentAnalyzerTests
         // Assert
         diagnostics.Select(JustificationRuleScenario.Text).ShouldBeEmpty();
     }
-
-    [Fact]
-    public async Task The_rule_is_disabled_until_it_is_configured()
-    {
-        // Arrange
-        var source = InlineCommentScenario.Source("int Count(int[] items)\n    {\n        // Count the items.\n        return items.Length;\n    }");
-
-        // Act
-        var diagnostics = await InlineCommentScenario.Analyze(source, severity: ReportDiagnostic.Default);
-
-        // Assert
-        diagnostics.ShouldBeEmpty();
-    }
 }

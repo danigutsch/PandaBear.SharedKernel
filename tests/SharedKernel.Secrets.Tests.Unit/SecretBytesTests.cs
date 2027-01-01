@@ -47,8 +47,8 @@ public sealed class SecretBytesTests
         view.ToArray().ShouldBe(new byte[7]);
         secret.IsDisposed.ShouldBeTrue();
         secret.Length.ShouldBe(0);
-        Func<object?> read = () => secret.RevealUtf8();
-        read.ShouldThrow<ObjectDisposedException>();
+
+        ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(() => secret.RevealUtf8());
     }
 
     [Fact]

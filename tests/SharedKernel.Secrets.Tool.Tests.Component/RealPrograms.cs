@@ -43,10 +43,10 @@ internal static class RealPrograms
     public static bool AllWithGitAvailable => AllAvailable & Installed("git");
 
     /// <summary>Runs git with no user configuration in <paramref name="directory"/> and returns its exit code.</summary>
-    public static async Task<int> Git(string directory, CancellationToken cancellationToken, params string[] arguments)
+    public static async Task<int> Git(string directory, CancellationToken ct, params string[] arguments)
     {
         var environment = new Dictionary<string, string> { ["GIT_CONFIG_GLOBAL"] = "/dev/null", ["GIT_CONFIG_NOSYSTEM"] = "1" };
-        using var result = await new SystemToolRunner().Run(new ToolRequest(Find("git")!, ["-C", directory, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", .. arguments], environment), cancellationToken);
+        using var result = await new SystemToolRunner().Run(new ToolRequest(Find("git")!, ["-C", directory, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", .. arguments], environment), ct);
         return result.ExitCode;
     }
 

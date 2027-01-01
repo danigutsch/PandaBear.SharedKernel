@@ -1,6 +1,7 @@
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Verifies the shared filter used to select database integration tests.</summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 public sealed class IntegrationTestTraitValuesTests
 {
     [Fact]

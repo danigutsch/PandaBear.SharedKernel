@@ -50,8 +50,7 @@ public sealed class ExecutablePublishTests
         var github = new FakeGitHub { BranchHead = FakeGitHub.BaseOid, Signed = verified };
 
         // Act
-        Func<Task> publish = async () => await SingleCommitPublish.Run(github, Script with { TreeId = localTree });
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await SingleCommitPublish.Run(github, Script with { TreeId = localTree }));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -67,8 +66,7 @@ public sealed class ExecutablePublishTests
         var github = new FakeGitHub { BranchHead = FakeGitHub.BaseOid, UpdateRefsAnswer = answer };
 
         // Act
-        Func<Task> publish = async () => await SingleCommitPublish.Run(github, Script);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await SingleCommitPublish.Run(github, Script));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);

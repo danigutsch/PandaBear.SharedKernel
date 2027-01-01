@@ -11,10 +11,9 @@ public sealed class TargetStorageTests
         var site = runtime.Instance();
 
         // Act
-        Func<Task> open = async () => await TargetStorage.Open(site, "synthetic-run", TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await TargetStorage.Open(site, "synthetic-run", TestContext.Current.CancellationToken));
 
         // Assert
-        await open.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
 
@@ -28,10 +27,9 @@ public sealed class TargetStorageTests
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
         // Act
-        Func<Task> prepare = async () => await storage.Prepare(runtime.Root, "run", TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await storage.Prepare(runtime.Root, "run", TestContext.Current.CancellationToken));
 
         // Assert
-        await prepare.ShouldThrow<RecoveryException>();
         runtime.Requests.Count.ShouldBe(2);
         runtime.Requests.Any(request => request.Arguments.Contains("cp")).ShouldBeFalse();
     }
@@ -44,10 +42,9 @@ public sealed class TargetStorageTests
         var storage = new TargetStorage(runtime.Instance(), "helper", "/site/.stage");
 
         // Act
-        Func<Task> install = async () => await storage.Install(TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await storage.Install(TestContext.Current.CancellationToken));
 
         // Assert
-        await install.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
 

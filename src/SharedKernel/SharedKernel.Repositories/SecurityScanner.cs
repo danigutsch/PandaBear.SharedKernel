@@ -10,10 +10,10 @@ namespace SharedKernel.Repositories;
 public static class SecurityScanner
 {
     /// <summary>Runs Gitleaks resolved from PATH with the real process runner.</summary>
-    public static async Task<int> Run(string root, string destination, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
+    public static async Task<int> Run(string root, string destination, TextWriter output, TextWriter error, CancellationToken ct) =>
         await Run(root, destination, output, error,
             PathExecutableResolver.Default.Find("gitleaks"),
-            RunProcess, cancellationToken).ConfigureAwait(false);
+            RunProcess, ct).ConfigureAwait(false);
 
     /// <summary>Runs the scan with an injected executable and process runner, validates the SARIF report, and returns 0 for no findings, 1 for findings, 3 for scanner failure.</summary>
     /// <param name="root">The repository root that Gitleaks scans.</param>
@@ -22,11 +22,11 @@ public static class SecurityScanner
     /// <param name="error">The writer that receives failures.</param>
     /// <param name="executable">The absolute Gitleaks path, or <see langword="null"/> when Gitleaks is not installed.</param>
     /// <param name="runProcess">Runs Gitleaks and returns its exit code.</param>
-    /// <param name="cancellationToken">The token that cancels the scan.</param>
+    /// <param name="ct">The token that cancels the scan.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/>, <paramref name="error"/>, or <paramref name="runProcess"/> is <see langword="null"/>.</exception>
     public static async Task<int> Run(
         string root, string destination, TextWriter output, TextWriter error, string? executable,
-        Func<ProcessStartInfo, CancellationToken, Task<int>> runProcess, CancellationToken cancellationToken)
+        Func<ProcessStartInfo, CancellationToken, Task<int>> runProcess, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
@@ -64,14 +64,14 @@ public static class SecurityScanner
 
             startInfo.Environment.Remove("GITLEAKS_CONFIG");
             startInfo.Environment.Remove("GITLEAKS_CONFIG_TOML");
-            var exitCode = await runProcess(startInfo, cancellationToken).ConfigureAwait(false);
+            var exitCode = await runProcess(startInfo, ct).ConfigureAwait(false);
             if (exitCode is not (0 or 10))
             {
                 await error.WriteLineAsync($"security: Gitleaks failed with exit code {exitCode.ToString(CultureInfo.InvariantCulture)}.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
                 return 3;
             }
 
-            var findings = await CountFindings(report, cancellationToken).ConfigureAwait(false);
+            var findings = await CountFindings(report, ct).ConfigureAwait(false);
             if ((exitCode == 0) != (findings == 0))
             {
                 throw new InvalidOperationException("Inconsistent scanner result.");
@@ -82,7 +82,7 @@ public static class SecurityScanner
             await output.WriteLineAsync($"Security scan completed: {findings.ToString(CultureInfo.InvariantCulture)} finding(s).".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return findings == 0 ? 0 : 1;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await error.WriteLineAsync("security: Gitleaks was canceled.".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             return 3;
@@ -102,11 +102,11 @@ public static class SecurityScanner
     /// <summary>Runs a scanner, discards what it writes, and stops it after ten minutes.</summary>
     /// <exception cref="InvalidOperationException">The scanner cannot start.</exception>
     /// <exception cref="TimeoutException">The scanner ran longer than ten minutes.</exception>
-    internal static async Task<int> RunProcess(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    internal static async Task<int> RunProcess(ProcessStartInfo startInfo, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start Gitleaks.");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
         try
         {
@@ -124,7 +124,7 @@ public static class SecurityScanner
                 await process.WaitForExitAsync(cleanupTimeout.Token).ConfigureAwait(false);
             }
 
-            if (cancellationToken.IsCancellationRequested)
+            if (ct.IsCancellationRequested)
             {
                 throw;
             }
@@ -134,7 +134,7 @@ public static class SecurityScanner
     }
 
     /// <summary>Reads the report of the scanner and counts its findings.</summary>
-    private static async Task<int> CountFindings(string report, CancellationToken cancellationToken)
+    private static async Task<int> CountFindings(string report, CancellationToken ct)
     {
         if (!File.Exists(report) || new FileInfo(report).Length > SarifReport.DefaultMaxBytes)
         {
@@ -144,7 +144,7 @@ public static class SecurityScanner
         var reading = File.OpenRead(report);
         await using (reading.ConfigureAwait(false))
         {
-            var sarif = await SarifReport.Read(reading, SarifReport.DefaultMaxBytes, cancellationToken).ConfigureAwait(false);
+            var sarif = await SarifReport.Read(reading, SarifReport.DefaultMaxBytes, ct).ConfigureAwait(false);
             return sarif.Runs == 0 ? throw new InvalidOperationException("Invalid scanner report.") : sarif.Results.Count;
         }
     }

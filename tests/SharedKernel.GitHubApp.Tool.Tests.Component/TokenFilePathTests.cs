@@ -40,8 +40,7 @@ public sealed class TokenFilePathTests
         }
 
         // Act
-        Action prove = () => TokenFilePath.RequireHolds(path, home.Path, Token);
-        var exception = prove.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => TokenFilePath.RequireHolds(path, home.Path, Token));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -60,8 +59,7 @@ public sealed class TokenFilePathTests
         File.CreateSymbolicLink(path, real);
 
         // Act
-        Action prove = () => TokenFilePath.RequireHolds(path, home.Path, Token);
-        var exception = prove.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => TokenFilePath.RequireHolds(path, home.Path, Token));
 
         // Assert
         exception.Message.ShouldContain("is a symbolic link", StringComparison.Ordinal);

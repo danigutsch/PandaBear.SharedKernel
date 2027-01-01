@@ -47,9 +47,9 @@ public interface ICallProbe : ICallProbeBase
 
     /// <summary>Counts up to a number and honours cancellation.</summary>
     /// <param name="value">The number.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>A task with the number.</returns>
-    Task<int> Count(int value, CancellationToken cancellationToken);
+    Task<int> Count(int value, CancellationToken ct);
 
     /// <summary>Saves nothing, without a result.</summary>
     /// <returns>A task that completes when done.</returns>

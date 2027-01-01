@@ -90,10 +90,8 @@ public sealed class GitStartInfoTests
         // Arrange
         var resolver = new ExecutableMap(_ => found);
 
-        Func<object?> create = () => GitStartInfo.Create("/tmp", ["status"], resolver);
-
         // Act
-        var exception = create.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => GitStartInfo.Create("/tmp", ["status"], resolver));
 
         // Assert
         exception.Message.ShouldBe("Could not resolve git to an absolute executable path.");

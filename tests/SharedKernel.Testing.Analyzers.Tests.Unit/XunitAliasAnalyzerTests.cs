@@ -121,7 +121,7 @@ public sealed class XunitAliasAnalyzerTests
 
         // Assert
         compilerErrors.ShouldBeEmpty();
-        var helper = diagnostics.Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning).ShouldHaveSingleItem();
+        var helper = diagnostics.Where(static diagnostic => diagnostic.Id != TestingDiagnosticIds.XunitTestScope).ShouldHaveSingleItem();
         helper.Id.ShouldBe(TestingDiagnosticIds.XunitTestClassHelperMethod);
         var text = await helper.Location.SourceTree.ShouldNotBeNull().GetTextAsync(TestContext.Current.CancellationToken);
         text.ToString(helper.Location.SourceSpan).ShouldBe("CreateSharedValue");

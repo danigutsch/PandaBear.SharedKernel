@@ -18,8 +18,8 @@ public static class RepositorySeedDrift
         string? sdkVersion,
         IReadOnlyList<string> featureIds,
         TextWriter output,
-        CancellationToken cancellationToken) =>
-        await Run(rootPath, name, sdkVersion, featureIds, null, output, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(rootPath, name, sdkVersion, featureIds, null, output, ct).ConfigureAwait(false);
 
     /// <summary>Compares selected write-once seeds, including a caller-supplied local .NET tool manifest.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
@@ -31,8 +31,8 @@ public static class RepositorySeedDrift
         IReadOnlyList<string> featureIds,
         string? toolManifestSource,
         TextWriter output,
-        CancellationToken cancellationToken) =>
-        await RunWithSources(rootPath, name, sdkVersion, featureIds, new RepositoryPolicySources { ToolManifestSource = toolManifestSource }, output, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await RunWithSources(rootPath, name, sdkVersion, featureIds, new RepositoryPolicySources { ToolManifestSource = toolManifestSource }, output, ct).ConfigureAwait(false);
 
     /// <summary>Compares selected write-once files using the same tool manifest and NuGet feed policy as scaffold creation.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="featureIds"/> or <paramref name="output"/> is null.</exception>
@@ -44,7 +44,7 @@ public static class RepositorySeedDrift
         IReadOnlyList<string> featureIds,
         RepositoryPolicySources? sources,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(featureIds);
         ArgumentNullException.ThrowIfNull(output);
@@ -85,10 +85,10 @@ public static class RepositorySeedDrift
         }
 
         var hasDrift = false;
-        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, cancellationToken).ConfigureAwait(false);
+        var seeds = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
         foreach (var (path, expected) in seeds)
         {
-            var actual = await ReadSeed(root, path, cancellationToken).ConfigureAwait(false);
+            var actual = await ReadSeed(root, path, ct).ConfigureAwait(false);
             var status = actual switch
             {
                 null => "missing",
@@ -96,15 +96,15 @@ public static class RepositorySeedDrift
                 _ => "different",
             };
             hasDrift |= status != "current";
-            await output.WriteLineAsync($"{status}: {path}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{status}: {path}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         return hasDrift ? 1 : 0;
     }
 
-    private static async Task<string?> ReadSeed(string root, string path, CancellationToken cancellationToken)
+    private static async Task<string?> ReadSeed(string root, string path, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var fullPath = RepositoryPath.Parse(path).ResolveUnder(root);
         if (Directory.Exists(fullPath))
         {
@@ -113,7 +113,7 @@ public static class RepositorySeedDrift
 
         try
         {
-            var bytes = await BoundedReader.ReadFile(fullPath, MaxSeedBytes, cancellationToken).ConfigureAwait(false)
+            var bytes = await BoundedReader.ReadFile(fullPath, MaxSeedBytes, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"{path} exceeds the 1 MiB limit.");
             return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
                 .GetString(RepositoryFile.WithoutUtf8ByteOrderMark(bytes).Span)

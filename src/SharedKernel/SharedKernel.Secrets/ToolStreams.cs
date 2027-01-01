@@ -28,13 +28,13 @@ internal sealed class ToolStreams : IAsyncDisposable
         Stream error,
         ToolOutputBuffer errorBuffer,
         CancellationTokenSource overflow,
-        CancellationToken cancellationToken) =>
-        new(Write(input, bytes, cancellationToken), Read(output, outputBuffer, overflow, cancellationToken), Read(error, errorBuffer, overflow, cancellationToken));
+        CancellationToken ct) =>
+        new(Write(input, bytes, ct), Read(output, outputBuffer, overflow, ct), Read(error, errorBuffer, overflow, ct));
 
     /// <summary>Waits for all three transfers, at most <paramref name="drainTimeout"/>.</summary>
     /// <exception cref="TimeoutException">A stream stayed open.</exception>
-    public async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
-        await Task.WhenAll(_input, _output, _error).WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
+    public async Task Completed(TimeSpan drainTimeout, CancellationToken ct) =>
+        await Task.WhenAll(_input, _output, _error).WaitAsync(drainTimeout, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
@@ -52,7 +52,7 @@ internal sealed class ToolStreams : IAsyncDisposable
         }
     }
 
-    private static async Task Write(Stream stream, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    private static async Task Write(Stream stream, ReadOnlyMemory<byte> bytes, CancellationToken ct)
     {
         try
         {
@@ -60,7 +60,7 @@ internal sealed class ToolStreams : IAsyncDisposable
             {
                 if (!bytes.IsEmpty)
                 {
-                    await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+                    await stream.WriteAsync(bytes, ct).ConfigureAwait(false);
                 }
             }
         }
@@ -70,13 +70,13 @@ internal sealed class ToolStreams : IAsyncDisposable
         }
     }
 
-    private static async Task Read(Stream stream, ToolOutputBuffer buffer, CancellationTokenSource overflow, CancellationToken cancellationToken)
+    private static async Task Read(Stream stream, ToolOutputBuffer buffer, CancellationTokenSource overflow, CancellationToken ct)
     {
         var chunk = new byte[8192];
         try
         {
             int read;
-            while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+            while ((read = await stream.ReadAsync(chunk, ct).ConfigureAwait(false)) > 0)
             {
                 buffer.Append(chunk.AsSpan(0, read));
                 if (buffer.Overflowed)

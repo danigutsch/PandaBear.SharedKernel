@@ -35,11 +35,8 @@ public sealed class ChangeTopicTests
     [InlineData("  ")]
     public void A_blank_channel_is_refused(string channel)
     {
-        // Arrange
-        Func<object?> act = () => new ChangeTopic(channel);
-
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ChangeTopic(channel));
 
         // Assert
         exception.ParamName.ShouldBe("channel");
@@ -48,11 +45,8 @@ public sealed class ChangeTopicTests
     [Fact]
     public void An_empty_key_is_refused_because_no_key_already_means_every_key()
     {
-        // Arrange
-        Func<object?> act = () => new ChangeTopic("runs", "");
-
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ChangeTopic("runs", ""));
 
         // Assert
         exception.ParamName.ShouldBe("key");

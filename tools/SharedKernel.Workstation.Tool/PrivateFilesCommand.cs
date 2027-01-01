@@ -20,10 +20,10 @@ internal static class PrivateFilesCommand
             new Command("private-files", "Put declared values of the decrypted JSON document on standard input into files that only their owner can read."),
             workingDirectory,
             [revision],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 var declaration = Declaration(request.Configuration);
-                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
+                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, ct).ConfigureAwait(false);
                 PrivateFilesStep step;
                 try
                 {
@@ -34,7 +34,7 @@ internal static class PrivateFilesCommand
                     throw new InvalidOperationException(exception.Message, exception);
                 }
 
-                return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
             });
         command.Subcommands.Add(CreateStatus(workingDirectory, host.Workstation));
         return command;
@@ -48,15 +48,15 @@ internal static class PrivateFilesCommand
         RootOption root = new(workingDirectory);
         Option<string> revision = new("--revision") { Description = RevisionDescription, Required = true };
         Command command = new("status", "Report without the document whether the last delivery was of this revision and is unchanged. Does not check access control lists on Windows. Changes nothing.") { root, revision };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             var declaration = Declaration(await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false));
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false));
             bool isDelivered;
             try
             {
                 isDelivered = await PrivateFilesStep.IsDelivered(
-                    declaration, host.RequireHome(), parseResult.GetRequiredValue(revision), cancellationToken).ConfigureAwait(false);
+                    declaration, host.RequireHome(), parseResult.GetRequiredValue(revision), ct).ConfigureAwait(false);
             }
             catch (ArgumentException exception)
             {

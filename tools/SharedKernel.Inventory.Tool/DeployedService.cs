@@ -59,19 +59,19 @@ internal abstract class DeployedService(string id, string storageRoot, IReadOnly
     /// <param name="host">The host.</param>
     /// <param name="process">One of <see cref="Processes"/>.</param>
     /// <param name="container">The observed container.</param>
-    /// <param name="token">Cancels the reads.</param>
+    /// <param name="ct">Cancels the reads.</param>
     /// <returns>The change that makes it ready, or <see langword="null"/> when it is.</returns>
-    public virtual Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken token) => Task.FromResult<string?>(null);
+    public virtual Task<string?> Unready(IProcessRunner observer, InventoryHost host, string process, string container, CancellationToken ct) => Task.FromResult<string?>(null);
 
     /// <summary>Waits until a service that was just applied has finished its own setup.</summary>
-    public virtual Task<Result> Commission(IProcessRunner observer, InventoryHost host, TimeProvider time, CancellationToken token) => Task.FromResult(Result.Ok());
+    public virtual Task<Result> Commission(IProcessRunner observer, InventoryHost host, TimeProvider time, CancellationToken ct) => Task.FromResult(Result.Ok());
 
     /// <summary>Requires the credentials that persistent state was initialized with to equal the approved ones, before anything is changed.</summary>
-    public virtual Task<Result> CheckInitialized(ServiceGuest guest, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
+    public virtual Task<Result> CheckInitialized(ServiceGuest guest, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken ct)
         => Task.FromResult(Result.Ok());
 
     /// <summary>Requires the approved credentials to pass a protected read of the running service.</summary>
-    public virtual Task<Result> VerifyCredentials(ServiceGuest guest, InventoryHost host, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken token)
+    public virtual Task<Result> VerifyCredentials(ServiceGuest guest, InventoryHost host, ServicePasswords passwords, IReadOnlyDictionary<string, string> containers, CancellationToken ct)
         => Task.FromResult(Result.Ok());
 
     /// <summary>Selects the services that run now. An identity service that waits as a physical standby runs only its database until an explicit role switch.</summary>

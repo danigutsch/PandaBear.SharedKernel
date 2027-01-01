@@ -13,17 +13,17 @@ public static class MetricDashboardFiles
     /// <param name="root">A trusted site root.</param>
     /// <param name="source">The declared dashboard directory and fallback picker window.</param>
     /// <param name="scrape">The native, checksum-pinned scrape configuration.</param>
-    /// <param name="token">Cancels file reads.</param>
+    /// <param name="ct">Cancels file reads.</param>
     /// <exception cref="ArgumentNullException">A declaration is null.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the read.</exception>
     public static async Task<Result<IReadOnlyDictionary<string, GrafanaMetricDashboard>>> Read(
-        string root, MetricDashboardSource source, MetricsScrapeFile scrape, CancellationToken token)
+        string root, MetricDashboardSource source, MetricsScrapeFile scrape, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(scrape);
         try
         {
-            var bytes = await VerifiedArtifact.Read(root, scrape.Path, scrape.Sha256, FileLimit, token).ConfigureAwait(false);
+            var bytes = await VerifiedArtifact.Read(root, scrape.Path, scrape.Sha256, FileLimit, ct).ConfigureAwait(false);
             var period = NativeScrapeInterval.Read(bytes);
             var directory = RepositoryPath.Parse(source.Directory).ResolveUnder(root);
             var files = Directory.EnumerateFiles(directory, "*.json").Take(257).Order(StringComparer.Ordinal).ToArray();
@@ -38,7 +38,7 @@ public static class MetricDashboardFiles
             {
                 var name = Path.GetFileName(file);
                 var path = RepositoryPath.Parse(source.Directory + "/" + name).ResolveUnder(root);
-                var body = await BoundedReader.ReadFile(path, FileLimit, token).ConfigureAwait(false);
+                var body = await BoundedReader.ReadFile(path, FileLimit, ct).ConfigureAwait(false);
                 if (body is null || (budget -= body.Length) < 0)
                 {
                     return Result.Error<IReadOnlyDictionary<string, GrafanaMetricDashboard>>("The provisioned dashboard JSON exceeds its size limit.");

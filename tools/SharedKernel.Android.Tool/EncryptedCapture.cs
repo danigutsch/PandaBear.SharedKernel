@@ -44,11 +44,11 @@ internal sealed class EncryptedCapture
     /// <param name="parseResult">The parsed command line.</param>
     /// <param name="capture">The document, the content and the recipients. The directories of the command line are added.</param>
     /// <param name="output">Receives the outcome.</param>
-    /// <param name="cancellationToken">Cancels the encryption.</param>
+    /// <param name="ct">Cancels the encryption.</param>
     /// <exception cref="InvalidOperationException">The document cannot be compared or replaced.</exception>
-    public async Task<int> Store(ParseResult parseResult, ReplaceSettings capture, TextWriter output, CancellationToken cancellationToken)
+    public async Task<int> Store(ParseResult parseResult, ReplaceSettings capture, TextWriter output, CancellationToken ct)
     {
-        var (message, exitCode) = await Replace(parseResult, capture, cancellationToken).ConfigureAwait(false) switch
+        var (message, exitCode) = await Replace(parseResult, capture, ct).ConfigureAwait(false) switch
         {
             ReplaceOutcome.Unchanged => ("is current.", ToolExitCodes.Success),
             ReplaceOutcome.Replaced => ("was encrypted again.", ToolExitCodes.Success),
@@ -60,13 +60,13 @@ internal sealed class EncryptedCapture
 
     /// <summary>Reports whether an existing document holds, as far as the receipts prove, another content.</summary>
     /// <exception cref="InvalidOperationException">The document cannot be compared.</exception>
-    public async Task<bool> WouldReplace(ParseResult parseResult, ReplaceSettings capture, CancellationToken cancellationToken) =>
+    public async Task<bool> WouldReplace(ParseResult parseResult, ReplaceSettings capture, CancellationToken ct) =>
         Path.Exists(Path.Join(Root(parseResult), capture.File))
-        && await Replace(parseResult, capture with { Apply = false }, cancellationToken).ConfigureAwait(false) == ReplaceOutcome.Pending;
+        && await Replace(parseResult, capture with { Apply = false }, ct).ConfigureAwait(false) == ReplaceOutcome.Pending;
 
     private string Root(ParseResult parseResult) => FilePaths.ResolveLinks(parseResult.GetRequiredValue(_secretsRoot)!);
 
-    private async Task<ReplaceOutcome> Replace(ParseResult parseResult, ReplaceSettings capture, CancellationToken cancellationToken)
+    private async Task<ReplaceOutcome> Replace(ParseResult parseResult, ReplaceSettings capture, CancellationToken ct)
     {
         var outcome = await SopsDocumentReplacement.Replace(
             Root(parseResult),
@@ -76,7 +76,7 @@ internal sealed class EncryptedCapture
                 StateDirectory = parseResult.GetRequiredValue(_state)!,
                 RulesRoot = parseResult.GetValue(_rulesRoot),
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return outcome.IsSuccess ? outcome.Value : throw new InvalidOperationException(outcome.ErrorDetails.Detail);
     }
 }

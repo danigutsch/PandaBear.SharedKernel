@@ -46,7 +46,7 @@ internal sealed class ForgeTarget
     /// The remote does not name a repository of a Forgejo instance, the credential of git is not usable, or <c>--force</c> is given and
     /// there is no token.
     /// </exception>
-    public async Task<ForgeDestination> Resolve(ParseResult parseResult, ForgeToolServices services, string root, TrainPolicy policy, CancellationToken cancellationToken)
+    public async Task<ForgeDestination> Resolve(ParseResult parseResult, ForgeToolServices services, string root, TrainPolicy policy, CancellationToken ct)
     {
         var forgejo = parseResult.GetValue(Forge)?.Server;
         var repository = parseResult.GetValue(Repository);
@@ -57,7 +57,7 @@ internal sealed class ForgeTarget
         var source = "token from FORGEJO_TOKEN";
         if (forgejo is null || repository is null)
         {
-            var read = await RemoteAddress.Read(services, root, policy.Remote, cancellationToken).ConfigureAwait(false);
+            var read = await RemoteAddress.Read(services, root, policy.Remote, ct).ConfigureAwait(false);
             if (forgejo is null && ForgeAddress.FromServer(read.Forgejo) is not { Kind: ForgeKind.Forgejo })
             {
                 throw new InvalidDataException($"The Git remote '{policy.Remote}' is not on a Forgejo instance, and this command works only on Forgejo.");
@@ -69,7 +69,7 @@ internal sealed class ForgeTarget
 
         if (token is null)
         {
-            token = await GitCredential.Find(services, root, forgejo, cancellationToken).ConfigureAwait(false);
+            token = await GitCredential.Find(services, root, forgejo, ct).ConfigureAwait(false);
             source = token is null ? "no token" : "token from the git credential of the forge";
         }
 

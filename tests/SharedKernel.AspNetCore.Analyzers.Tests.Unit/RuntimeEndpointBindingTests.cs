@@ -8,6 +8,8 @@ namespace SharedKernel.AspNetCore.Analyzers.Tests.Unit;
 /// <summary>Exercises runtime mapping diagnostics and fixes against ASP.NET Core framework symbols.</summary>
 public sealed class RuntimeEndpointBindingTests
 {
+    private static readonly CodeFixWorkspaceOptions Production = new() { ReferencesTestFramework = false };
+
     private const string Source = """
         using Microsoft.AspNetCore.Builder;
         using Microsoft.AspNetCore.Http;
@@ -41,7 +43,7 @@ public sealed class RuntimeEndpointBindingTests
             source = source.Replace("using System.Diagnostics.CodeAnalysis;\n", string.Empty, StringComparison.Ordinal);
         }
 
-        var workspace = CodeFixWorkspace.Create(source);
+        var workspace = CodeFixWorkspace.Create(source, Production);
         var analyzer = new RuntimeEndpointBindingAnalyzer();
         var provider = new RuntimeEndpointBindingCodeFixProvider();
         var diagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
@@ -74,7 +76,7 @@ public sealed class RuntimeEndpointBindingTests
     {
         // Arrange
         var source = Source.Replace("Delegate handler", "RequestDelegate handler", StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
+        var workspace = CodeFixWorkspace.Create(source, Production);
         var analyzer = new RuntimeEndpointBindingAnalyzer();
 
         // Act
@@ -92,7 +94,7 @@ public sealed class RuntimeEndpointBindingTests
             """routes.MapGet("/one", handler);""",
             """void Local() => routes.MapGet("/one", handler); Local();""",
             StringComparison.Ordinal).Replace("""routes.MapPost("/two", handler);""", string.Empty, StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
+        var workspace = CodeFixWorkspace.Create(source, Production);
         var analyzer = new RuntimeEndpointBindingAnalyzer();
         var diagnostics = await workspace.GetAnalyzerDiagnostics(analyzer);
         var diagnostic = diagnostics.ShouldHaveSingleItem();
@@ -115,7 +117,7 @@ public sealed class RuntimeEndpointBindingTests
             """routes.MapGet("/one", handler);""",
             """Action callback = () => routes.MapGet("/one", handler); callback();""",
             StringComparison.Ordinal).Replace("""routes.MapPost("/two", handler);""", string.Empty, StringComparison.Ordinal);
-        var workspace = CodeFixWorkspace.Create(source);
+        var workspace = CodeFixWorkspace.Create(source, Production);
         var analyzer = new RuntimeEndpointBindingAnalyzer();
 
         // Act
@@ -130,10 +132,9 @@ public sealed class RuntimeEndpointBindingTests
     {
         // Arrange
         var analyzer = new RuntimeEndpointBindingAnalyzer();
-        Action initialize = () => analyzer.Initialize(null!);
 
         // Act
-        var failure = initialize.ShouldThrow<ArgumentNullException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => analyzer.Initialize(null!));
 
         // Assert
         failure.ParamName.ShouldBe("context");
@@ -143,7 +144,7 @@ public sealed class RuntimeEndpointBindingTests
     public async Task The_fix_requires_a_named_mapping_declaration_and_annotation_details()
     {
         // Arrange
-        var workspace = CodeFixWorkspace.Create(Source);
+        var workspace = CodeFixWorkspace.Create(Source, Production);
         var provider = new RuntimeEndpointBindingCodeFixProvider();
         var noMethod = await workspace.CreateDocumentDiagnostic("SKASPNET001", "using Microsoft.AspNetCore.Builder");
         var noDetails = await workspace.CreateDocumentDiagnostic("SKASPNET001", "Register");
@@ -157,5 +158,18 @@ public sealed class RuntimeEndpointBindingTests
         provider.GetFixAllProvider().ShouldNotBeNull();
         missingMethodActions.ShouldBeEmpty();
         missingDetailsActions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_runtime_mapping_in_test_code_is_accepted()
+    {
+        // Arrange
+        var workspace = CodeFixWorkspace.Create(Source);
+
+        // Act
+        var diagnostics = await workspace.GetAnalyzerDiagnostics(new RuntimeEndpointBindingAnalyzer());
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
     }
 }

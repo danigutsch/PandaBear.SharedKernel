@@ -32,10 +32,7 @@ public sealed class ScopedSenderTests
         await using var provider = new ServiceCollection().BuildServiceProvider();
         var sender = new ScopedSender(provider.GetRequiredService<IServiceScopeFactory>(), provider);
 
-        // Act
-        Func<Task> act = async () => await sender.Send<Guid>(null!, CancellationToken.None);
-
-        // Assert
-        await act.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await sender.Send<Guid>(null!, CancellationToken.None));
     }
 }

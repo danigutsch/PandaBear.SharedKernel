@@ -5,6 +5,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the text of the GitHub workflow files against changes that would break the CI contract.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class WorkflowContractTests
 {
     [Fact]

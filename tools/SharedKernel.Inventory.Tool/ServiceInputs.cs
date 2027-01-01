@@ -32,7 +32,7 @@ internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, stri
     public string SecretRoot => snapshot.FullName;
 
     /// <summary>Reads the exact reviewed artifact and prepares encrypted snapshots before contacting a guest.</summary>
-    public static async Task<Result<ServiceInputs>> Read(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string path, string digest, CancellationToken token)
+    public static async Task<Result<ServiceInputs>> Read(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string path, string digest, CancellationToken ct)
     {
         if (site.Services.OfType<RetainedSyncthingService>().Any(service => service.Host == hostId))
         {
@@ -47,7 +47,7 @@ internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, stri
         DirectoryInfo? temporary = null;
         try
         {
-            var bytes = await BoundedReader.ReadFile(relative.ResolveUnder(siteRoot), 1_048_576, token).ConfigureAwait(false);
+            var bytes = await BoundedReader.ReadFile(relative.ResolveUnder(siteRoot), 1_048_576, ct).ConfigureAwait(false);
             var actual = bytes is null ? null : Convert.ToHexStringLower(SHA256.HashData(bytes));
             if (bytes is null || actual is null || !actual.Equals(digest, StringComparison.OrdinalIgnoreCase))
             {
@@ -60,14 +60,14 @@ internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, stri
                 return Result<ServiceInputs>.FromError(invalid);
             }
 
-            var assets = await ReadAssets(site, hostId, siteRoot, token).ConfigureAwait(false);
+            var assets = await ReadAssets(site, hostId, siteRoot, ct).ConfigureAwait(false);
             if (assets.TryGetError(out var invalidFiles))
             {
                 return Result<ServiceInputs>.FromError(invalidFiles);
             }
 
             temporary = Directory.CreateTempSubdirectory("inventory-services-");
-            var credentials = await ServiceCredentialSnapshot.Capture(site, hostId, siteRoot, temporary.FullName, token).ConfigureAwait(false);
+            var credentials = await ServiceCredentialSnapshot.Capture(site, hostId, siteRoot, temporary.FullName, ct).ConfigureAwait(false);
             if (credentials.TryGetError(out var policy))
             {
                 return Result<ServiceInputs>.FromError(policy);
@@ -87,12 +87,12 @@ internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, stri
         }
     }
 
-    private static async Task<Result<IReadOnlyDictionary<string, byte[]>>> ReadAssets(InfrastructureInventory.Inventory site, string hostId, string siteRoot, CancellationToken token)
+    private static async Task<Result<IReadOnlyDictionary<string, byte[]>>> ReadAssets(InfrastructureInventory.Inventory site, string hostId, string siteRoot, CancellationToken ct)
     {
         Dictionary<string, byte[]> assets = new(StringComparer.Ordinal);
         foreach (var service in site.Services.OfType<VictoriaMetricsService>().Where(service => service.Host == hostId && service.Scrape is not null))
         {
-            var files = await MetricsScrapeFiles.Read(siteRoot, service.Scrape!, token).ConfigureAwait(false);
+            var files = await MetricsScrapeFiles.Read(siteRoot, service.Scrape!, ct).ConfigureAwait(false);
             if (files.TryGetError(out var invalidFiles))
             {
                 return Result<IReadOnlyDictionary<string, byte[]>>.FromError(invalidFiles);
@@ -107,7 +107,7 @@ internal sealed class ServiceInputs(DirectoryInfo snapshot, byte[] compose, stri
 
         foreach (var service in site.Services.OfType<AuthentikService>().Where(service => service.Host == hostId))
         {
-            var files = await AuthentikBlueprintFiles.Read(siteRoot, service, token).ConfigureAwait(false);
+            var files = await AuthentikBlueprintFiles.Read(siteRoot, service, ct).ConfigureAwait(false);
             if (files.TryGetError(out var invalidFiles))
             {
                 return Result<IReadOnlyDictionary<string, byte[]>>.FromError(invalidFiles);

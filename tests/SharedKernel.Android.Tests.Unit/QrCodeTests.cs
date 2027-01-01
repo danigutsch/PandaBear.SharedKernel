@@ -107,8 +107,7 @@ public sealed class QrCodeTests
     public void Content_without_a_version_is_refused(int length)
     {
         // Act
-        Func<object?> act = () => QrCode.Encode(new byte[length]);
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => QrCode.Encode(new byte[length]));
 
         // Assert
         exception.Message.ShouldContain("1 to 2331 bytes", StringComparison.Ordinal);

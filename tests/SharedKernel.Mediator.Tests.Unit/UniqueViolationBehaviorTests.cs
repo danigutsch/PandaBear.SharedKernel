@@ -183,9 +183,8 @@ public sealed class UniqueViolationBehaviorTests
         var failure = new InvalidOperationException("boom");
 
         // Act
-        Func<Task> act = async () =>
-            await behavior.Handle(new UniqueViolationTestTypes.CreateTour(), () => throw failure, CancellationToken.None);
-        var thrown = await act.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () =>
+            await behavior.Handle(new UniqueViolationTestTypes.CreateTour(), () => throw failure, CancellationToken.None));
 
         // Assert
         thrown.ShouldBeSameAs(failure);
@@ -201,9 +200,8 @@ public sealed class UniqueViolationBehaviorTests
         var cancellation = new OperationCanceledException(cts.Token);
 
         // Act
-        Func<Task> act = async () =>
-            await behavior.Handle(new UniqueViolationTestTypes.CreateTour(), () => throw cancellation, cts.Token);
-        var thrown = await act.ShouldThrow<OperationCanceledException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () =>
+            await behavior.Handle(new UniqueViolationTestTypes.CreateTour(), () => throw cancellation, cts.Token));
 
         // Assert
         thrown.ShouldBeSameAs(cancellation);

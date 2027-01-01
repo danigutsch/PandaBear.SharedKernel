@@ -11,7 +11,7 @@
         <ul class="privacy-notice__list">
             @foreach (var processor in _processors)
             {
-                <li>
+                <li @key="processor">
                     @ProcessorName(processor), @Words.DeclaredText(processor.Region)
                     @if (processor.NoticeLink is { } notice)
                     {

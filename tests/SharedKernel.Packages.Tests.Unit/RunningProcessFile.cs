@@ -7,21 +7,21 @@ internal static class RunningProcessFile
 {
     /// <summary>Waits until the script has written its ID, then returns it.</summary>
     /// <exception cref="TimeoutException">No complete ID appeared within ten seconds.</exception>
-    public static async Task<int> WaitForProcessId(string path, CancellationToken cancellationToken)
+    public static async Task<int> WaitForProcessId(string path, CancellationToken ct)
     {
         var deadline = TimeProvider.System.GetUtcNow().AddSeconds(10);
         while (TimeProvider.System.GetUtcNow() < deadline)
         {
             if (File.Exists(path))
             {
-                var content = await File.ReadAllTextAsync(path, cancellationToken);
+                var content = await File.ReadAllTextAsync(path, ct);
                 if (int.TryParse(content.Trim(), out var id))
                 {
                     return id;
                 }
             }
 
-            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
+            await Task.Delay(TimeSpan.FromMilliseconds(20), ct);
         }
 
         throw new TimeoutException("The script did not write its process ID.");

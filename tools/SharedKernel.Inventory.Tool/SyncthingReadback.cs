@@ -9,11 +9,11 @@ namespace SharedKernel.Inventory.Tool;
 internal static class SyncthingReadback
 {
     /// <summary>Checks the effective native state using the peer's container-local authenticated control plane.</summary>
-    public static async Task<bool> Check(IProcessRunner observer, SyncthingService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, SyncthingService service, string container, CancellationToken ct)
     {
         async Task<ProcessOutput> Query(params string[] args) =>
             await observer.Run(HostCommandLine.Command("/usr/bin/docker",
-                ["exec", container, "syncthing", "cli", "--home=/dev/shm/site-syncthing", .. args]), null, token).ConfigureAwait(false);
+                ["exec", container, "syncthing", "cli", "--home=/dev/shm/site-syncthing", .. args]), null, ct).ConfigureAwait(false);
 
         var system = await Query("show", "system").ConfigureAwait(false);
         if (!HasIdentity(system, service.Identity.DeviceId))

@@ -84,9 +84,9 @@ internal sealed class PackageConvergenceFixture : IProcessRunner
         return Task.FromResult(new ProcessOutput(0, string.Concat(lines)));
     }
 
-    private Result Apply(PackageManagerKind manager, PackageChange change, string boundary, CancellationToken cancellationToken)
+    private Result Apply(PackageManagerKind manager, PackageChange change, string boundary, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         Record(boundary, manager, change);
         _attempts.Add(change);
         var name = change.Requirement.Name.Value;

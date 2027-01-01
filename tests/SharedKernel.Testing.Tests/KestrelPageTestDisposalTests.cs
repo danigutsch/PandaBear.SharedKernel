@@ -5,6 +5,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the order in which a browser test with an application of its own lets go of its pages and its application.</summary>
+[TestScope(TestScope.System)]
 public sealed class KestrelPageTestDisposalTests : OwnHostPageTest
 {
     private bool[]? _pagesClosedWhenStopping;

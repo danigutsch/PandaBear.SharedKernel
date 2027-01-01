@@ -19,14 +19,14 @@ public static class GitHubDependencySnapshot
     /// <see cref="DependencySnapshotOptions.Sha"/>, without restoring packages.
     /// </summary>
     /// <param name="options">The reviewed commit, the snapshot identity, and the destination.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>
     /// <see langword="true"/> when the snapshot was written; <see langword="false"/> when the arguments are invalid, a
     /// path is unsafe, the committed dependency inputs are incomplete, or a size limit is exceeded. The reason is not
     /// reported because it can name repository content.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <see langword="null"/>.</exception>
-    public static async Task<bool> TryWrite(DependencySnapshotOptions options, CancellationToken cancellationToken)
+    public static async Task<bool> TryWrite(DependencySnapshotOptions options, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
 
@@ -49,14 +49,14 @@ public static class GitHubDependencySnapshot
             }
 
             var git = new RoadmapGitRepository();
-            if (await git.ReadHead(root, cancellationToken).ConfigureAwait(false) != sha
-                || await git.ReadStatus(root, cancellationToken).ConfigureAwait(false) is not [])
+            if (await git.ReadHead(root, ct).ConfigureAwait(false) != sha
+                || await git.ReadStatus(root, ct).ConfigureAwait(false) is not [])
             {
                 throw new InvalidOperationException("Snapshot inputs must be the exact clean reviewed commit.");
             }
 
-            var content = await Build(root, sha, options.Reference, options.Job, options.Correlator, git, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
+            var content = await Build(root, sha, options.Reference, options.Job, options.Correlator, git, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
             RollbackFileWriteBatch.ValidateWritePath(root, destination);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             RollbackFileWriteBatch.Apply(root, [new AtomicFileWrite(destination, content, null)]);
@@ -69,9 +69,9 @@ public static class GitHubDependencySnapshot
         }
     }
 
-    private static async Task<string> Build(string root, string sha, string reference, string job, string correlator, RoadmapGitRepository git, CancellationToken cancellationToken)
+    private static async Task<string> Build(string root, string sha, string reference, string job, string correlator, RoadmapGitRepository git, CancellationToken ct)
     {
-        var rootPaths = await git.ReadCommittedRootPaths(root, sha, cancellationToken).ConfigureAwait(false);
+        var rootPaths = await git.ReadCommittedRootPaths(root, sha, ct).ConfigureAwait(false);
         var solutions = rootPaths
             .Where(path => path.EndsWith(".slnx", StringComparison.OrdinalIgnoreCase))
             .Select(path => Path.GetFullPath(path, root))
@@ -82,7 +82,7 @@ public static class GitHubDependencySnapshot
         }
 
         var remainingBytes = MaximumInputBytes;
-        var solutionBytes = await ReadInput(root, solutions[0], sha, git, remainingBytes, cancellationToken).ConfigureAwait(false);
+        var solutionBytes = await ReadInput(root, solutions[0], sha, git, remainingBytes, ct).ConfigureAwait(false);
         remainingBytes -= solutionBytes.Length;
         var projects = ReadProjects(root, solutionBytes);
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -91,7 +91,7 @@ public static class GitHubDependencySnapshot
             throw new InvalidOperationException("Solution projects must be nonempty and unique.");
         }
 
-        var exempt = await ReadLockExemptProjects(root, sha, projects, comparer, git, cancellationToken).ConfigureAwait(false);
+        var exempt = await ReadLockExemptProjects(root, sha, projects, comparer, git, ct).ConfigureAwait(false);
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true }))
         {
@@ -115,8 +115,8 @@ public static class GitHubDependencySnapshot
             var remainingEdgeVisits = MaximumEdgeVisits;
             foreach (var project in projects.Order(StringComparer.Ordinal))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var projectBytes = await ReadInput(root, project, sha, git, remainingBytes, cancellationToken).ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                var projectBytes = await ReadInput(root, project, sha, git, remainingBytes, ct).ConfigureAwait(false);
                 remainingBytes -= projectBytes.Length;
                 if (exempt.Contains(project))
                 {
@@ -129,7 +129,7 @@ public static class GitHubDependencySnapshot
                     throw new InvalidOperationException("Each solution project must have its own lockfile.");
                 }
 
-                var bytes = await ReadInput(root, lockPath, sha, git, remainingBytes, cancellationToken).ConfigureAwait(false);
+                var bytes = await ReadInput(root, lockPath, sha, git, remainingBytes, ct).ConfigureAwait(false);
                 remainingBytes -= bytes.Length;
                 using var document = JsonDocument.Parse(bytes);
                 var manifest = Path.GetRelativePath(root, lockPath).Replace('\\', '/');
@@ -166,16 +166,16 @@ public static class GitHubDependencySnapshot
         string[] projects,
         StringComparer comparer,
         RoadmapGitRepository git,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         HashSet<string> exempt = new(comparer);
-        if (!await git.CommittedPathExists(root, sha, ConsumerConfigurationFile.RelativePath, cancellationToken).ConfigureAwait(false))
+        if (!await git.CommittedPathExists(root, sha, ConsumerConfigurationFile.RelativePath, ct).ConfigureAwait(false))
         {
             return exempt;
         }
 
         var lockExemptProjects = ConsumerConfigurationFile.ParseLockExemptProjects(
-            await git.ReadCommittedFile(root, sha, ConsumerConfigurationFile.RelativePath, cancellationToken).ConfigureAwait(false));
+            await git.ReadCommittedFile(root, sha, ConsumerConfigurationFile.RelativePath, ct).ConfigureAwait(false));
         var solutionProjects = projects.ToHashSet(comparer);
         foreach (var relativePath in lockExemptProjects)
         {
@@ -186,7 +186,7 @@ public static class GitHubDependencySnapshot
             }
 
             var lockPath = Path.Combine(Path.GetDirectoryName(project)!, "packages.lock.json");
-            if (await git.CommittedPathExists(root, sha, Path.GetRelativePath(root, lockPath).Replace('\\', '/'), cancellationToken).ConfigureAwait(false))
+            if (await git.CommittedPathExists(root, sha, Path.GetRelativePath(root, lockPath).Replace('\\', '/'), ct).ConfigureAwait(false))
             {
                 throw new InvalidOperationException("A lock-exempt project must not have a committed lockfile.");
             }
@@ -197,11 +197,11 @@ public static class GitHubDependencySnapshot
         return exempt;
     }
 
-    private static async Task<byte[]> ReadInput(string root, string path, string revision, RoadmapGitRepository git, int remainingBytes, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadInput(string root, string path, string revision, RoadmapGitRepository git, int remainingBytes, CancellationToken ct)
     {
         RollbackFileWriteBatch.ValidateWritePath(root, path);
         var relativePath = Path.GetRelativePath(root, path).Replace('\\', '/');
-        var bytes = await git.ReadCommittedFile(root, revision, relativePath, cancellationToken).ConfigureAwait(false);
+        var bytes = await git.ReadCommittedFile(root, revision, relativePath, ct).ConfigureAwait(false);
         if (bytes.Length > remainingBytes)
         {
             throw new InvalidOperationException("Dependency input budget exceeded.");

@@ -28,11 +28,8 @@ public sealed class EventuallyUntilTests
     [Fact]
     public async Task A_probe_that_never_returns_a_value_times_out_with_the_attempt_count()
     {
-        // Arrange
-        Func<Task> waiting = async () => await Eventually.Until(_ => Task.FromResult<string?>(null), TimeSpan.FromMilliseconds(100), Interval, TestContext.Current.CancellationToken);
-
         // Act
-        var timeout = await waiting.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await Eventually.Until(_ => Task.FromResult<string?>(null), TimeSpan.FromMilliseconds(100), Interval, TestContext.Current.CancellationToken));
 
         // Assert
         timeout.Message.ShouldContain("attempts", StringComparison.Ordinal);
@@ -41,19 +38,16 @@ public sealed class EventuallyUntilTests
     [Fact]
     public async Task A_probe_that_hangs_is_cancelled_at_the_deadline_and_reported_as_a_timeout()
     {
-        // Arrange
-        Func<Task> waiting = async () => await Eventually.Until<string>(
-            async token =>
+        // Act
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await Eventually.Until<string>(
+            async ct =>
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
                 return null;
             },
             TimeSpan.FromMilliseconds(100),
             Interval,
-            TestContext.Current.CancellationToken);
-
-        // Act
-        var timeout = await waiting.ShouldThrow<TimeoutException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         timeout.InnerException.ShouldBeNull("the deadline is the timeout, not a failure of the probe");
@@ -64,14 +58,13 @@ public sealed class EventuallyUntilTests
     {
         // Arrange
         var attempts = 0;
-        Func<Task> waiting = async () => await Eventually.Until<string>(_ =>
+
+        // Act
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Eventually.Until<string>(_ =>
         {
             attempts++;
             throw new InvalidOperationException("broken probe");
-        }, TimeSpan.FromSeconds(30), Interval, TestContext.Current.CancellationToken);
-
-        // Act
-        var failure = await waiting.ShouldThrow<InvalidOperationException>();
+        }, TimeSpan.FromSeconds(30), Interval, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("broken probe");
@@ -84,10 +77,9 @@ public sealed class EventuallyUntilTests
         // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await caller.CancelAsync();
-        Func<Task> waiting = async () => await Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(30), caller.Token);
 
         // Act
-        var cancelled = await waiting.ShouldThrowAssignableTo<OperationCanceledException>();
+        var cancelled = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await Eventually.Until(_ => Task.FromResult<string?>("found"), TimeSpan.FromSeconds(30), caller.Token));
 
         // Assert
         cancelled.CancellationToken.ShouldBe(caller.Token);

@@ -216,10 +216,9 @@ public sealed class GitHelperOrderTests
         {
             Executable = git.Home.Program("git", $"printf '%s\\n' \"$@\" >> '{seen}'\nexec /usr/bin/git \"$@\"\n"),
         };
-        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await decide.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith($"Git refuses a credential setting of {git.Home.PathOf(Config)}: ", StringComparison.Ordinal);
@@ -238,10 +237,9 @@ public sealed class GitHelperOrderTests
         {
             Executable = git.Home.Program("git", $"echo \"$@\" >> '{seen}'\n[ \"$1\" = --version ] && {{ echo 'git version 2.31.1'; exit 0; }}\nexec /usr/bin/git \"$@\"\n"),
         };
-        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await decide.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Git 2.32 or later is needed to find the place of the credential helper. An older one would run the helpers of the user.");
@@ -261,10 +259,9 @@ public sealed class GitHelperOrderTests
             Executable = git.Home.Program("git", $"echo \"$@\" >> '{seen}'\nexec /usr/bin/git \"$@\"\n"),
             Scratch = new ScratchDirectory(shared.Home),
         };
-        Func<Task> decide = async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await decide.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Order(program).Decide(git.Home.PathOf(Config), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith($"{shared.Home} cannot hold private files.", StringComparison.Ordinal);

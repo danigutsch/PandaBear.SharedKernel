@@ -53,6 +53,6 @@ public sealed class PlaywrightInstaller
             _machine.Run,
             ct,
             onlyShell: onlyShell,
-            runInstaller: async (fileName, arguments, directory, token) => await _machine.RunStreaming(fileName, arguments, directory, progress, token).ConfigureAwait(false)).ConfigureAwait(false);
+            runInstaller: async (fileName, arguments, directory, ct) => await _machine.RunStreaming(fileName, arguments, directory, progress, ct).ConfigureAwait(false)).ConfigureAwait(false);
     }
 }

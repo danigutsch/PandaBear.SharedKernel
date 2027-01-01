@@ -31,10 +31,9 @@ public sealed class WindowsConfigurationTests
         var security = file.GetAccessControl();
         security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.Write, AccessControlType.Allow));
         file.SetAccessControl(security);
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("must be a file that only the account, administrators, and the system can change.", StringComparison.Ordinal);

@@ -279,10 +279,9 @@ public sealed class ConsentRecordTests
     public async Task A_notice_version_that_is_not_a_short_plain_label_stops_the_host_without_repeating_it(string version)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.NoticeVersion = version);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.NoticeVersion = version));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.NoticeVersion), StringComparison.Ordinal);
         exception.Message.ShouldNotContain("versão", StringComparison.Ordinal);
     }
@@ -310,10 +309,9 @@ public sealed class ConsentRecordTests
     public async Task A_record_timeout_outside_zero_to_thirty_seconds_stops_the_host(int milliseconds)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.RecordTimeout = TimeSpan.FromMilliseconds(milliseconds));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.RecordTimeout = TimeSpan.FromMilliseconds(milliseconds)));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.RecordTimeout), StringComparison.Ordinal);
     }
 

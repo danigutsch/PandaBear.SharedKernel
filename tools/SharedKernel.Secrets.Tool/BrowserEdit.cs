@@ -9,7 +9,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class BrowserEdit
 {
     /// <summary>Returns the browser status after reviewing one selected document.</summary>
-    public static async Task<string> Open(SecretsRepository repository, string file, string? identity, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<string> Open(SecretsRepository repository, string file, string? identity, SecretsEnvironment environment, CancellationToken ct)
     {
         if (identity is null)
         {
@@ -26,7 +26,7 @@ internal static class BrowserEdit
             }
 
             int ageResult = await AgeBrowserEditor.Run(repository, file, key.Value,
-                (title, reveal) => ReviewText(title, reveal, cancellationToken), report, cancellationToken).ConfigureAwait(false);
+                (title, reveal) => ReviewText(title, reveal, ct), report, ct).ConfigureAwait(false);
             return Status(ageResult, report);
         }
 
@@ -37,16 +37,16 @@ internal static class BrowserEdit
         }
 
         var settings = Settings(environment, file, identity, command.Value.Executable) with { EditorArguments = command.Value.Arguments };
-        int result = await repository.Edit(settings, report, report, cancellationToken).ConfigureAwait(false);
+        int result = await repository.Edit(settings, report, report, ct).ConfigureAwait(false);
         return Status(result, report);
     }
 
     /// <summary>Reviews the existing ordered policy and conditionally replaces it after confirmation.</summary>
-    public static async Task<string> Rules(SecretsRepository repository, CancellationToken cancellationToken)
+    public static async Task<string> Rules(SecretsRepository repository, CancellationToken ct)
     {
         using var report = new StringWriter(CultureInfo.InvariantCulture);
         int result = await CreationRuleBrowserEditor.Run(repository,
-            (title, text) => ReviewText(title, () => text, cancellationToken), report, cancellationToken).ConfigureAwait(false);
+            (title, text) => ReviewText(title, () => text, ct), report, ct).ConfigureAwait(false);
         return Status(result, report);
     }
 
@@ -98,16 +98,16 @@ internal static class BrowserEdit
     public static string? ReviewText(string title, Func<string> reveal) =>
         ReviewText(title, reveal, CancellationToken.None);
 
-    private static string? ReviewText(string title, Func<string> reveal, CancellationToken cancellationToken)
+    private static string? ReviewText(string title, Func<string> reveal, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         using IApplication app = Application.Create();
         app.Init();
         using var window = new SecretTextWindow(title, reveal);
-        using var registration = cancellationToken.Register(() => app.Invoke(() => app.RequestStop(window)));
-        cancellationToken.ThrowIfCancellationRequested();
+        using var registration = ct.Register(() => app.Invoke(() => app.RequestStop(window)));
+        ct.ThrowIfCancellationRequested();
         app.Run(window, null);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         return window.Finish();
     }
 }

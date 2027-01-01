@@ -20,22 +20,22 @@ internal sealed class EnginePipePin(string home, string name, IEnginePipeHost ho
 
     /// <summary>Reports whether the helper finds a key of the server, which then is the given one.</summary>
     /// <param name="key">The key as <c>&lt;type&gt; &lt;Base64&gt;</c>.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <param name="ct">Cancels the reading.</param>
     /// <exception cref="InvalidOperationException">The file pins another key, revokes this one, or can be changed by another account.</exception>
-    public async Task<bool> IsPinned(string key, CancellationToken cancellationToken)
+    public async Task<bool> IsPinned(string key, CancellationToken ct)
     {
-        var (_, _, isPinned) = await Read(key, cancellationToken).ConfigureAwait(false);
+        var (_, _, isPinned) = await Read(key, ct).ConfigureAwait(false);
         return isPinned;
     }
 
     /// <summary>Adds the key at the end of the file, unless the file changed meanwhile.</summary>
     /// <param name="key">The key as <c>&lt;type&gt; &lt;Base64&gt;</c>.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <exception cref="InvalidOperationException">The file pins another key, revokes this one, or changed.</exception>
-    public async Task Add(string key, CancellationToken cancellationToken)
+    public async Task Add(string key, CancellationToken ct)
     {
         host.EnsureDirectory(Path.Join(home, ".ssh"));
-        var (file, text, isPinned) = await Read(key, cancellationToken).ConfigureAwait(false);
+        var (file, text, isPinned) = await Read(key, ct).ConfigureAwait(false);
         if (isPinned)
         {
             return;
@@ -43,8 +43,8 @@ internal sealed class EnginePipePin(string home, string name, IEnginePipeHost ho
 
         var added = Encoding.ASCII.GetBytes($"{(text.Length == 0 || text[^1] == '\n' ? string.Empty : "\n")}{name} {key}\n");
         ReadOnlyMemory<byte> content = (byte[])[.. file?.Content.ToArray() ?? [], .. added];
-        await new HomeWrite(Descent, file, content, HomeFileAccess.OwnerOnly).Apply(cancellationToken).ConfigureAwait(false);
-        if (!await IsPinned(key, cancellationToken).ConfigureAwait(false))
+        await new HomeWrite(Descent, file, content, HomeFileAccess.OwnerOnly).Apply(ct).ConfigureAwait(false);
+        if (!await IsPinned(key, ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException($"{Target.Value} did not keep the key of {name}.");
         }
@@ -52,10 +52,10 @@ internal sealed class EnginePipePin(string home, string name, IEnginePipeHost ho
 
     private HomeDescent Descent => new(home, Target, AllowsGroupWrite: false);
 
-    private async Task<(InstalledFile? File, string Text, bool IsPinned)> Read(string key, CancellationToken cancellationToken)
+    private async Task<(InstalledFile? File, string Text, bool IsPinned)> Read(string key, CancellationToken ct)
     {
         host.RequireTrusted(Target.ResolveUnder(home));
-        var file = await HomeWrite.Observe(Descent, cancellationToken).ConfigureAwait(false);
+        var file = await HomeWrite.Observe(Descent, ct).ConfigureAwait(false);
 
         // WHY: Latin-1 keeps one character for each byte, so the length of a line is the one that the helper sees.
         var text = file is null ? string.Empty : Encoding.Latin1.GetString(file.Content.Span);

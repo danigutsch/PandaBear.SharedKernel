@@ -27,7 +27,7 @@ internal sealed class HomebrewSetup(
     /// is written while one exists. With declared packages, the package plan reports a Homebrew that cannot be used. The Homebrew of
     /// an excluded account needs nothing.
     /// </summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         if ((section is null && declared.Count == 0) || programs.ExcludedHomebrewOwner is not null)
         {
@@ -39,9 +39,9 @@ internal sealed class HomebrewSetup(
             return declared.Count > 0 ? SetupObservation.Nothing : SetupObservation.Unknown(programs.Problem(PackageManagerKind.Brew)!);
         }
 
-        var formulae = await List(brew, ["--formula", "-1"], cancellationToken).ConfigureAwait(false);
-        var casks = await List(brew, ["--cask", "-1"], cancellationToken).ConfigureAwait(false);
-        var requested = await List(brew, ["--formula", "--installed-on-request", "-1"], cancellationToken).ConfigureAwait(false);
+        var formulae = await List(brew, ["--formula", "-1"], ct).ConfigureAwait(false);
+        var casks = await List(brew, ["--cask", "-1"], ct).ConfigureAwait(false);
+        var requested = await List(brew, ["--formula", "--installed-on-request", "-1"], ct).ConfigureAwait(false);
         if ((formulae.ErrorDetails ?? casks.ErrorDetails ?? requested.ErrorDetails) is { } unread)
         {
             return SetupObservation.Unknown(unread.Detail);
@@ -52,13 +52,13 @@ internal sealed class HomebrewSetup(
             .. requested.Value.Concat(casks.Value).Except(declared.Select(static package => package.Name.Value), StringComparer.Ordinal).Order(StringComparer.Ordinal),
         ];
         string[] problems = [.. Forbidden(formulae.Value, casks.Value), .. Contradicting(formulae.Value, casks.Value)];
-        var observation = problems.Length > 0 ? new SetupObservation([], problems) : await ObserveAnalytics(brew, cancellationToken).ConfigureAwait(false);
-        var (newer, notice) = await ReadUpgrades(brew, cancellationToken).ConfigureAwait(false);
+        var observation = problems.Length > 0 ? new SetupObservation([], problems) : await ObserveAnalytics(brew, ct).ConfigureAwait(false);
+        var (newer, notice) = await ReadUpgrades(brew, ct).ConfigureAwait(false);
         return observation with { Undeclared = undeclared, Upgrades = newer, UpgradesNotice = notice };
     }
 
     /// <summary>Returns the packages with a newer version, or why they are not known, which is no problem of the host.</summary>
-    private async Task<(IReadOnlyList<string> Names, string? Notice)> ReadUpgrades(string brew, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<string> Names, string? Notice)> ReadUpgrades(string brew, CancellationToken ct)
     {
         if (!_section.ReportOutdated || upgrades == HomebrewUpgradeCheck.Skip)
         {
@@ -70,16 +70,16 @@ internal sealed class HomebrewSetup(
             return ([], $"the available upgrades are listed only after an apply, because brew outdated can update Homebrew when it runs as {service}.");
         }
 
-        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["outdated", "--quiet"], cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["outdated", "--quiet"], ct).ConfigureAwait(false);
         return failure is null ? ([.. Lines(output!).Order(StringComparer.Ordinal)], null) : ([], $"the available upgrades could not be read: {failure}");
     }
 
     private static string[] Lines(ProcessOutput output) =>
         output.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    private async Task<Result<string[]>> List(string brew, string[] arguments, CancellationToken cancellationToken)
+    private async Task<Result<string[]>> List(string brew, string[] arguments, CancellationToken ct)
     {
-        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["list", .. arguments], cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["list", .. arguments], ct).ConfigureAwait(false);
         return failure is null
             ? Result.Ok(Lines(output!))
             : Result.Error<string[]>(failure);
@@ -106,14 +106,14 @@ internal sealed class HomebrewSetup(
         }
     }
 
-    private async Task<SetupObservation> ObserveAnalytics(string brew, CancellationToken cancellationToken)
+    private async Task<SetupObservation> ObserveAnalytics(string brew, CancellationToken ct)
     {
         if (!_section.DisableAnalytics)
         {
             return SetupObservation.Nothing;
         }
 
-        var enabled = await AnalyticsEnabled(brew, cancellationToken).ConfigureAwait(false);
+        var enabled = await AnalyticsEnabled(brew, ct).ConfigureAwait(false);
         if (enabled.IsFailure)
         {
             return SetupObservation.Unknown(enabled.ErrorDetails.Detail);
@@ -121,19 +121,19 @@ internal sealed class HomebrewSetup(
 
         return enabled.Value
             ? new SetupObservation(
-                [new SetupStep("turn off the Homebrew analytics", PackageChangePrivilege.Unprivileged, async token => await TurnOff(brew, token).ConfigureAwait(false))], [])
+                [new SetupStep("turn off the Homebrew analytics", PackageChangePrivilege.Unprivileged, async ct => await TurnOff(brew, ct).ConfigureAwait(false))], [])
             : SetupObservation.Nothing;
     }
 
-    private async Task<Result> TurnOff(string brew, CancellationToken cancellationToken)
+    private async Task<Result> TurnOff(string brew, CancellationToken ct)
     {
-        var (_, failure) = await PackageReaderSupport.Run(installer, brew, HomebrewCommand, ["analytics", "off"], cancellationToken).ConfigureAwait(false);
+        var (_, failure) = await PackageReaderSupport.Run(installer, brew, HomebrewCommand, ["analytics", "off"], ct).ConfigureAwait(false);
         if (failure is not null)
         {
             return Result.Error(failure);
         }
 
-        var enabled = await AnalyticsEnabled(brew, cancellationToken).ConfigureAwait(false);
+        var enabled = await AnalyticsEnabled(brew, ct).ConfigureAwait(false);
         if (enabled.IsFailure)
         {
             return enabled.ToResult();
@@ -142,9 +142,9 @@ internal sealed class HomebrewSetup(
         return enabled.Value ? Result.Error("The Homebrew analytics are still on.") : Result.Ok();
     }
 
-    private async Task<Result<bool>> AnalyticsEnabled(string brew, CancellationToken cancellationToken)
+    private async Task<Result<bool>> AnalyticsEnabled(string brew, CancellationToken ct)
     {
-        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["analytics"], cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(observer, brew, HomebrewCommand, ["analytics"], ct).ConfigureAwait(false);
         if (failure is not null)
         {
             return Result.Error<bool>(failure);

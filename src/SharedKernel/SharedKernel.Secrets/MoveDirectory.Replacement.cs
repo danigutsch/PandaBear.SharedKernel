@@ -13,31 +13,31 @@ internal sealed partial class MoveDirectory
 
     /// <summary>Stages the complete replacement and publishes only the exact file captured from this directory.</summary>
     /// <exception cref="InvalidOperationException">The captured file or its mode has changed.</exception>
-    public async Task ReplaceReviewed(string name, byte[] original, string updated, CancellationToken token)
+    public async Task ReplaceReviewed(string name, byte[] original, string updated, CancellationToken ct)
     {
-        var mode = await CheckOriginal(name, original, token).ConfigureAwait(false);
+        var mode = await CheckOriginal(name, original, ct).ConfigureAwait(false);
         using var handle = CreateTemporary(out string temporary);
         bool installed = false;
         try
         {
             using (var staged = new FileStream(handle, FileAccess.Write))
             {
-                await staged.WriteAsync(Encoding.UTF8.GetBytes(updated), token).ConfigureAwait(false);
+                await staged.WriteAsync(Encoding.UTF8.GetBytes(updated), ct).ConfigureAwait(false);
                 if (!OperatingSystem.IsWindows())
                 {
                     File.SetUnixFileMode(handle, mode);
                 }
 
-                await Task.Run(() => staged.Flush(flushToDisk: true), token).ConfigureAwait(false);
+                await Task.Run(() => staged.Flush(flushToDisk: true), ct).ConfigureAwait(false);
             }
 
             await Capture(name, async captured =>
             {
-                if (await CheckOriginal(captured, original, token).ConfigureAwait(false) != mode)
+                if (await CheckOriginal(captured, original, ct).ConfigureAwait(false) != mode)
                 {
                     throw new InvalidOperationException("The file permissions changed since review. Open the document again.");
                 }
-                token.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
                 Rename(temporary, this, name);
                 installed = true;
             }).ConfigureAwait(false);
@@ -58,10 +58,10 @@ internal sealed partial class MoveDirectory
         }
     }
 
-    private async Task<UnixFileMode> CheckOriginal(string name, byte[] expected, CancellationToken token)
+    private async Task<UnixFileMode> CheckOriginal(string name, byte[] expected, CancellationToken ct)
     {
         using var file = OpenFile(name);
-        var bytes = await BoundedReader.ReadToEnd(file, expected.Length, token).ConfigureAwait(false);
+        var bytes = await BoundedReader.ReadToEnd(file, expected.Length, ct).ConfigureAwait(false);
         if (bytes is null || !expected.AsSpan().SequenceEqual(bytes))
         {
             throw new InvalidOperationException("The file changed since it was reviewed. Open the document again.");

@@ -17,13 +17,13 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
     /// <param name="root">The repository root.</param>
     /// <param name="declaration">The declaration.</param>
     /// <param name="host">The host.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The inventory is refused. The message holds nothing of its content.</exception>
-    public static async Task<FleetInventory> Read(string root, FleetDeclaration declaration, BackupHost host, CancellationToken cancellationToken)
+    public static async Task<FleetInventory> Read(string root, FleetDeclaration declaration, BackupHost host, CancellationToken ct)
     {
         var inventory = declaration.AgeIdentityFile is { } identityFile
-            ? await ReadEncrypted(root, declaration.Inventory, identityFile, host, cancellationToken).ConfigureAwait(false)
-            : await ReadPlain(root, declaration.Inventory, cancellationToken).ConfigureAwait(false);
+            ? await ReadEncrypted(root, declaration.Inventory, identityFile, host, ct).ConfigureAwait(false)
+            : await ReadPlain(root, declaration.Inventory, ct).ConfigureAwait(false);
 
         // WHY: The passwords go to the server of the inventory, so a changed one could send them to a server of its own. Encryption does not
         // prevent that, because the recipients are public.
@@ -43,12 +43,12 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
         && $"{local.Repository.AbsolutePath.TrimEnd('/')}/".StartsWith($"{Server.AbsolutePath.TrimEnd('/')}/{repository.Account}/", StringComparison.Ordinal);
 
     /// <summary>Reads the document after its recipients were checked, and decrypts exactly the checked bytes.</summary>
-    private static async Task<FleetInventory> ReadEncrypted(string root, string path, string identityFile, BackupHost host, CancellationToken cancellationToken)
+    private static async Task<FleetInventory> ReadEncrypted(string root, string path, string identityFile, BackupHost host, CancellationToken ct)
     {
-        var document = await VerifiedSopsDocument.Read(Path.GetFullPath(root), EncryptedFilePath.Create(path).Value, MaxBytes, cancellationToken).ConfigureAwait(false);
+        var document = await VerifiedSopsDocument.Read(Path.GetFullPath(root), EncryptedFilePath.Create(path).Value, MaxBytes, ct).ConfigureAwait(false);
         if (document.IsFailure)
         {
-            var content = await RepositoryFile.Read(root, path, MaxBytes, cancellationToken).ConfigureAwait(false);
+            var content = await RepositoryFile.Read(root, path, MaxBytes, ct).ConfigureAwait(false);
             throw new InvalidOperationException(content is not null && HasSopsMetadata(content) == false
                 ? $"{path} is not encrypted with SOPS. Encrypt it, or name it *.json and remove fleet.ageIdentityFile."
                 : document.ErrorDetails!.Detail);
@@ -60,7 +60,7 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
             throw new InvalidOperationException(identity.ErrorDetails!.Detail);
         }
 
-        var decrypted = await document.Value.Decrypt(host.Sops(), identity.Value, cancellationToken).ConfigureAwait(false);
+        var decrypted = await document.Value.Decrypt(host.Sops(), identity.Value, ct).ConfigureAwait(false);
         if (decrypted.IsFailure)
         {
             throw new InvalidOperationException(decrypted.ErrorDetails!.Detail);
@@ -70,9 +70,9 @@ internal sealed record FleetInventory(Uri Server, IReadOnlyList<FleetMachine> Ma
         return Parse(plaintext.AsSpan()) ?? throw Invalid(path);
     }
 
-    private static async Task<FleetInventory> ReadPlain(string root, string path, CancellationToken cancellationToken)
+    private static async Task<FleetInventory> ReadPlain(string root, string path, CancellationToken ct)
     {
-        var content = await RepositoryFile.Read(root, path, MaxBytes, cancellationToken).ConfigureAwait(false)
+        var content = await RepositoryFile.Read(root, path, MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{path} is not a readable file of at most 1 MiB that is reached without links.");
         return Parse(content) ?? throw (HasSopsMetadata(content) == true
             ? new InvalidOperationException($"{path} is encrypted with SOPS. Name it *.sops.json and declare fleet.ageIdentityFile, or store it as plain JSON.")

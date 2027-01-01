@@ -39,12 +39,12 @@ internal sealed class GitBase
 
     /// <summary>Checks the revision's spelling, finds git, and confirms that the revision names a commit.</summary>
     /// <exception cref="InvalidOperationException">The revision is not a plain revision name, git is missing, or the revision is not a commit.</exception>
-    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, CancellationToken cancellationToken) =>
-        await Open(programs, root, revision, GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, CancellationToken ct) =>
+        await Open(programs, root, revision, GitStartInfo.Timeout, ct).ConfigureAwait(false);
 
     /// <summary>Opens the base revision as <see cref="Open(SecretsPrograms, string, string, CancellationToken)"/> does, ending each git call after <paramref name="timeout"/>.</summary>
     /// <exception cref="InvalidOperationException">The revision is not a plain revision name, git is missing, git does not finish in time, or the revision is not a commit.</exception>
-    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<GitBase> Open(SecretsPrograms programs, string root, string revision, TimeSpan timeout, CancellationToken ct)
     {
         if (revision.Length is 0 or > MaxRevisionLength || revision[0] == '-' || !revision.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '/' or '@' or '^' or '~' or '{' or '}' or '+' or ',' or '-'))
         {
@@ -52,23 +52,23 @@ internal sealed class GitBase
         }
 
         var git = new GitBase(programs.Runner, programs.ExecutableResolver.Find("git") ?? throw new InvalidOperationException("git was not found on PATH."), root, revision, timeout);
-        await git.Run(["rev-parse", "--verify", "--quiet", revision + "^{commit}"], cancellationToken).ConfigureAwait(false);
+        await git.Run(["rev-parse", "--verify", "--quiet", revision + "^{commit}"], ct).ConfigureAwait(false);
         return git;
     }
 
     /// <summary>Reads the key holders that <paramref name="relativePath"/> named at the base revision, or <see langword="null"/> when the file did not exist or cannot be read there.</summary>
     /// <exception cref="InvalidOperationException">Git failed.</exception>
-    public async Task<SopsFileRecipients?> ReadHolders(string relativePath, CancellationToken cancellationToken)
+    public async Task<SopsFileRecipients?> ReadHolders(string relativePath, CancellationToken ct)
     {
         // WHY: './' makes git resolve the path from the directory it runs in (-C root), as the working tree does, not from the top of the repository: with
         // the root in a subdirectory a plain 'rev:path' would read a different file, possibly an attacker's twin at the top level.
-        var listing = await Run(["ls-tree", "-z", _revision, "--", "./" + relativePath], cancellationToken).ConfigureAwait(false);
+        var listing = await Run(["ls-tree", "-z", _revision, "--", "./" + relativePath], ct).ConfigureAwait(false);
         if (!listing.Contains(" blob ", StringComparison.Ordinal))
         {
             return null;
         }
 
-        var content = await Run(["show", $"{_revision}:./{relativePath}"], cancellationToken).ConfigureAwait(false);
+        var content = await Run(["show", $"{_revision}:./{relativePath}"], ct).ConfigureAwait(false);
         var format = SopsSniffer.FormatOf(relativePath);
         if (format is null)
         {
@@ -79,16 +79,16 @@ internal sealed class GitBase
         return holders.IsSuccess ? holders.Value : null;
     }
 
-    private async Task<string> Run(string[] arguments, CancellationToken cancellationToken)
+    private async Task<string> Run(string[] arguments, CancellationToken ct)
     {
         ToolResult result;
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(_timeout);
         try
         {
             result = await _runner.Run(new ToolRequest(_git, ["-C", _root, .. arguments], GitEnvironment, default, _root), limit.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException(
                 string.Create(CultureInfo.InvariantCulture, $"git could not run: git did not finish within {_timeout.TotalSeconds} seconds."),

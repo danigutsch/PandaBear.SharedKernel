@@ -15,6 +15,7 @@ public sealed class CultureSectionPage : SampleCulturePage
     /// <summary>The section path of a language: <c>/pt/viagens</c> or <c>/en/tours</c>.</summary>
     /// <param name="culture">The language.</param>
     /// <returns>The path.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="culture"/> is <see langword="null"/>.</exception>
     public static string Section(ContentCulture culture)
     {
         ArgumentNullException.ThrowIfNull(culture);

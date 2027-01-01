@@ -137,8 +137,8 @@ public sealed class FontSanitizerRobustnessTests
             Woff2Samples.Write(bytes, Woff2Samples.MetaOffset + 8, uint.MaxValue);
             Woff2Samples.Write(bytes, Woff2Samples.PrivateOffset + 4, uint.MaxValue);
         });
-        FontSanitizer.Sanitize(file, FontSanitizerOptions.Default);
-        FontSanitizer.SanitizeInPlace(file, FontSanitizerOptions.Default);
+        _ = FontSanitizer.Sanitize(file, FontSanitizerOptions.Default);
+        _ = FontSanitizer.SanitizeInPlace(file, FontSanitizerOptions.Default);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
         // Act

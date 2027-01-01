@@ -45,10 +45,9 @@ public sealed class InstalledExecutableTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var path = Path.Combine(_directory.Path, "tool");
         await File.WriteAllTextAsync(path, "previous", ct);
-        Func<Task> replace = async () => await InstalledExecutable.Replace(path, new byte[] { 1, 2, 3 }, Pin, OwnerOnly, ct).AsTask();
 
         // Act
-        var exception = await replace.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await InstalledExecutable.Replace(path, new byte[] { 1, 2, 3 }, Pin, OwnerOnly, ct).AsTask());
         var kept = await File.ReadAllTextAsync(path, ct);
 
         // Assert
@@ -65,10 +64,9 @@ public sealed class InstalledExecutableTests : IDisposable
         var path = Path.Combine(_directory.Path, "tool");
         await File.WriteAllTextAsync(path, "previous", ct);
         var canceled = new CancellationToken(canceled: true);
-        Func<Task> replace = async () => await InstalledExecutable.Replace(path, Content, Pin, OwnerOnly, canceled).AsTask();
 
         // Act
-        await replace.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await InstalledExecutable.Replace(path, Content, Pin, OwnerOnly, canceled).AsTask());
         var kept = await File.ReadAllTextAsync(path, ct);
         var matches = await InstalledExecutable.Matches(path, Pin, ct);
 

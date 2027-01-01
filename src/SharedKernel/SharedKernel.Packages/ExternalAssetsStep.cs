@@ -48,16 +48,16 @@ public sealed class ExternalAssetsStep : IConvergenceStep
     }
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken)
+    public async Task<StepObservation> Observe(CancellationToken ct)
     {
-        var plan = await _installer.Plan(_configuration, cancellationToken).ConfigureAwait(false);
+        var plan = await _installer.Plan(_configuration, ct).ConfigureAwait(false);
         _deferred = _defers ? [.. plan.Pending.Where(asset => asset.WaitsForDecoder || _left.Contains(asset.Target)).Select(static asset => asset.Target)] : [];
         return Observation(plan, asset => !_deferred.Contains(asset.Target), _defers);
     }
 
     /// <summary>Observes the assets that the last observation of this step left to the later one.</summary>
-    internal async Task<StepObservation> ObserveDeferred(CancellationToken cancellationToken) =>
-        Observation(await _installer.Plan(_configuration, cancellationToken).ConfigureAwait(false), asset => _deferred.Contains(asset.Target), leavesUndecoded: false);
+    internal async Task<StepObservation> ObserveDeferred(CancellationToken ct) =>
+        Observation(await _installer.Plan(_configuration, ct).ConfigureAwait(false), asset => _deferred.Contains(asset.Target), leavesUndecoded: false);
 
     private StepObservation Observation(ExternalAssetPlan plan, Func<ExternalAsset, bool> isSelected, bool leavesUndecoded)
     {
@@ -68,9 +68,9 @@ public sealed class ExternalAssetsStep : IConvergenceStep
             .. plan.Pending.Where(isSelected).Select(asset => new PlannedChange(
                 leavesUndecoded && asset.MayWaitForDecoder ? $"{Describe(asset)}, or after the packages when its format needs a missing program" : Describe(asset),
                 asset.Problem is null ? ChangePrivilege.Unprivileged : ChangePrivilege.Unsupported,
-                async cancellationToken =>
+                async ct =>
                 {
-                    run ??= _installer.Apply(_configuration, cancellationToken);
+                    run ??= _installer.Apply(_configuration, ct);
                     return Outcome(await run.ConfigureAwait(false), asset, leavesUndecoded);
                 })),
         ];

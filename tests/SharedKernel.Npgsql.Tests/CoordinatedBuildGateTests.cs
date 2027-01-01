@@ -91,10 +91,9 @@ public sealed class CoordinatedBuildGateTests : IDisposable
             return Task.CompletedTask;
         }, Bound, ct);
         var startingSecond = second.Start(gate, Bound, () => first.Stopped.IsCompleted, ct);
-        Func<Task> failedStart = async () => await startingFirst.WaitAsync(Bound, ct);
 
         // Act
-        var timeout = await failedStart.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await startingFirst.WaitAsync(Bound, ct));
         await using var secondApplication = await startingSecond.WaitAsync(Bound, ct);
 
         // Assert
@@ -157,10 +156,9 @@ public sealed class CoordinatedBuildGateTests : IDisposable
         }, Bound, ct);
         var startingSecond = second.Start(gate, TimeSpan.FromSeconds(5), () => true, ct);
         var startingThird = third.Start(gate, Bound, () => GatedApplication.JournalHas(_folder.FullName, "end-first"), ct);
-        Func<Task> waitingSecond = async () => await startingSecond.WaitAsync(Bound, ct);
 
         // Act
-        var timeout = await waitingSecond.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await startingSecond.WaitAsync(Bound, ct));
         first.ReleaseBuild();
         await using var firstApplication = await startingFirst.WaitAsync(Bound, ct);
         await using var thirdApplication = await startingThird.WaitAsync(Bound, ct);

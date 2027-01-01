@@ -15,27 +15,27 @@ internal static class IdentityCheckOperation
     /// <summary>Runs the operation and returns its exit code.</summary>
     /// <exception cref="InvalidOperationException">The path or a recipient is invalid, a tool is missing, or the content cannot be judged.</exception>
     /// <exception cref="IOException">The file or a directory on its path cannot be examined.</exception>
-    public static async Task<int> Run(Func<IAgeTool> findAge, CheckIdentitySettings settings, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> Run(Func<IAgeTool> findAge, CheckIdentitySettings settings, TextWriter output, CancellationToken ct)
     {
         var path = IdentityLocation.Require(settings.IdentityPath);
         AgeRecipient[] recipients = [.. settings.Recipients.Select(IdentityLocation.RequireRecipient)];
         if (Problem(path) is { } problem)
         {
             // WHY: The content of a file that is not private is not judged: the finding stands whatever it holds.
-            await EscapedOutput.Line(output, problem, cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, problem, ct).ConfigureAwait(false);
             return ToolExitCodes.Failed;
         }
 
-        await EscapedOutput.Line(output, $"{path}: private identity file", cancellationToken).ConfigureAwait(false);
+        await EscapedOutput.Line(output, $"{path}: private identity file", ct).ConfigureAwait(false);
         if (recipients.Length == 0 && !settings.RequireSingle)
         {
             return ToolExitCodes.Success;
         }
 
-        var held = await Held(findAge(), path, settings.RequireSingle, cancellationToken).ConfigureAwait(false);
+        var held = await Held(findAge(), path, settings.RequireSingle, ct).ConfigureAwait(false);
         foreach (var recipient in recipients)
         {
-            await EscapedOutput.Line(output, $"{path}: {(held.Contains(recipient) ? "holds" : "does not hold")} the identity of {recipient}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{path}: {(held.Contains(recipient) ? "holds" : "does not hold")} the identity of {recipient}", ct).ConfigureAwait(false);
         }
 
         var isCountAccepted = !settings.RequireSingle || held.Count == 1;
@@ -44,7 +44,7 @@ internal static class IdentityCheckOperation
             var finding = isCountAccepted
                 ? "holds exactly one identity"
                 : string.Create(CultureInfo.InvariantCulture, $"holds {held.Count} different identities, but must hold exactly one");
-            await EscapedOutput.Line(output, $"{path}: {finding}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{path}: {finding}", ct).ConfigureAwait(false);
         }
 
         return isCountAccepted && recipients.All(held.Contains) ? ToolExitCodes.Success : ToolExitCodes.Failed;
@@ -54,15 +54,15 @@ internal static class IdentityCheckOperation
         IdentityLocation.DirectoryProblem(Path.GetDirectoryName(path)!)
         ?? (IdentityLocation.Status(path) is { } status ? IdentityLocation.FileProblem(path, status) : $"{path}: does not exist");
 
-    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, bool mayBeEmpty, CancellationToken cancellationToken)
+    private static async Task<HashSet<AgeRecipient>> Held(IAgeTool age, string path, bool mayBeEmpty, CancellationToken ct)
     {
-        var content = await ReadPrivate(path, mayBeEmpty, cancellationToken).ConfigureAwait(false);
+        var content = await ReadPrivate(path, mayBeEmpty, ct).ConfigureAwait(false);
         try
         {
             HashSet<AgeRecipient> held = [];
             foreach (var line in KeyLines(content))
             {
-                var recipient = await age.ReadRecipient(content.AsMemory(line), cancellationToken).ConfigureAwait(false);
+                var recipient = await age.ReadRecipient(content.AsMemory(line), ct).ConfigureAwait(false);
                 held.Add(recipient.IsFailure ? throw new InvalidOperationException($"{path}: {recipient.ErrorDetails.Detail}") : recipient.Value);
             }
 
@@ -75,7 +75,7 @@ internal static class IdentityCheckOperation
     }
 
     /// <summary>Reads the file through one handle whose status is checked again, so that a file swapped in since the first check is not read.</summary>
-    private static async Task<byte[]> ReadPrivate(string path, bool mayBeEmpty, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadPrivate(string path, bool mayBeEmpty, CancellationToken ct)
     {
         // WHY: The path is absolute, so the parent descriptor is not used.
         using var handle = MoveNative.OpenUnix(Libc.AT_FDCWD, path, directory: false);
@@ -94,7 +94,7 @@ internal static class IdentityCheckOperation
                 return [];
             }
 
-            return await PlaintextInput.Read(stream, IdentityLocation.MaxBytes, $"{path}: must hold between 1 byte and 16 KiB.", cancellationToken).ConfigureAwait(false);
+            return await PlaintextInput.Read(stream, IdentityLocation.MaxBytes, $"{path}: must hold between 1 byte and 16 KiB.", ct).ConfigureAwait(false);
         }
     }
 

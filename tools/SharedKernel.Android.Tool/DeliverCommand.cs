@@ -39,7 +39,7 @@ internal static class DeliverCommand
                     result.AddError("--ack-timeout must be from 1 to 600.");
                 }
             });
-            PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
             {
                 var isLinks = inputs.IsLinks(parseResult);
                 var isOffline = !isApply && parseResult.GetValue(offline);
@@ -54,7 +54,7 @@ internal static class DeliverCommand
                     return await ObtainiumInputs.ReportNotCompared(output).ConfigureAwait(false);
                 }
 
-                var content = await ReadReviewed(inputs, parseResult, parseResult.GetRequiredValue(reviewed)!, workingDirectory, host, cancellationToken).ConfigureAwait(false);
+                var content = await ReadReviewed(inputs, parseResult, parseResult.GetRequiredValue(reviewed)!, workingDirectory, host, ct).ConfigureAwait(false);
                 try
                 {
                     var count = isLinks ? ObtainiumDelivery.CountLinks(content) : 0;
@@ -64,16 +64,16 @@ internal static class DeliverCommand
                         return ToolExitCodes.Success;
                     }
 
-                    var configuration = await inputs.Configuration(parseResult, cancellationToken).ConfigureAwait(false);
+                    var configuration = await inputs.Configuration(parseResult, ct).ConfigureAwait(false);
                     var device = await PhoneOptions.Open(
                         host.Adb(parseResult.GetValue(adb)),
                         PhoneOptions.ToSerial(parseResult.GetRequiredValue(serial), "--serial"),
                         PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId)),
-                        cancellationToken).ConfigureAwait(false);
+                        ct).ConfigureAwait(false);
                     ObtainiumDelivery delivery = new(device, configuration.Obtainium, host.Time);
                     return isLinks
-                        ? await DeliverLinks(delivery, content, isApply ? TimeSpan.FromSeconds(parseResult.GetValue(timeout)) : null, output, cancellationToken).ConfigureAwait(false)
-                        : await DeliverImport(delivery, content, isApply, output, cancellationToken).ConfigureAwait(false);
+                        ? await DeliverLinks(delivery, content, isApply ? TimeSpan.FromSeconds(parseResult.GetValue(timeout)) : null, output, ct).ConfigureAwait(false)
+                        : await DeliverImport(delivery, content, isApply, output, ct).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -83,13 +83,13 @@ internal static class DeliverCommand
         });
 
     /// <summary>Reads the reviewed file after comparing it with a new rendering, which is overwritten.</summary>
-    private static async Task<byte[]> ReadReviewed(ObtainiumInputs inputs, ParseResult parseResult, string path, string workingDirectory, PhoneHost host, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadReviewed(ObtainiumInputs inputs, ParseResult parseResult, string path, string workingDirectory, PhoneHost host, CancellationToken ct)
     {
-        var content = await PhoneCommandLine.ReadInput(path, workingDirectory, host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var content = await PhoneCommandLine.ReadInput(path, workingDirectory, host, ObtainiumImport.MaxBytes, ct).ConfigureAwait(false);
         var isEqual = false;
         try
         {
-            var (rendered, _) = await inputs.Render(parseResult, cancellationToken).ConfigureAwait(false);
+            var (rendered, _) = await inputs.Render(parseResult, ct).ConfigureAwait(false);
             isEqual = content.AsSpan().SequenceEqual(rendered);
             CryptographicOperations.ZeroMemory(rendered);
         }
@@ -104,9 +104,9 @@ internal static class DeliverCommand
         return isEqual ? content : throw new InvalidOperationException("The reviewed file differs from a new rendering of the inputs. Render and review it again.");
     }
 
-    private static async Task<int> DeliverImport(ObtainiumDelivery delivery, byte[] content, bool isApply, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> DeliverImport(ObtainiumDelivery delivery, byte[] content, bool isApply, TextWriter output, CancellationToken ct)
     {
-        if (await delivery.IsImportCurrent(content, cancellationToken).ConfigureAwait(false))
+        if (await delivery.IsImportCurrent(content, ct).ConfigureAwait(false))
         {
             await PhoneCommandLine.WriteLines(output, "The phone has the import file.").ConfigureAwait(false);
             return ToolExitCodes.Success;
@@ -118,21 +118,21 @@ internal static class DeliverCommand
             return ToolExitCodes.Failed;
         }
 
-        await delivery.CopyImport(content, cancellationToken).ConfigureAwait(false);
+        await delivery.CopyImport(content, ct).ConfigureAwait(false);
         await PhoneCommandLine.WriteLines(output, "Copied the import file. Open Import/Export in Obtainium and select it.").ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 
-    private static async Task<int> DeliverLinks(ObtainiumDelivery delivery, byte[] content, TimeSpan? timeout, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> DeliverLinks(ObtainiumDelivery delivery, byte[] content, TimeSpan? timeout, TextWriter output, CancellationToken ct)
     {
         if (timeout is { } limit)
         {
-            await delivery.OpenLinks(content, limit, output, cancellationToken).ConfigureAwait(false);
+            await delivery.OpenLinks(content, limit, output, ct).ConfigureAwait(false);
             await PhoneCommandLine.WriteLines(output, "The phone shows the result of every link.").ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
-        var pending = await delivery.CountPendingLinks(content, cancellationToken).ConfigureAwait(false);
+        var pending = await delivery.CountPendingLinks(content, ct).ConfigureAwait(false);
         await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"Pending links: {pending}.")).ConfigureAwait(false);
         return pending == 0 ? ToolExitCodes.Success : ToolExitCodes.Failed;
     }

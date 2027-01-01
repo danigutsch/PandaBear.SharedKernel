@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests applying the migrations of a context from the root service provider.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "Migrations")]
 public sealed class ApplyMigrationsTests
 {
@@ -58,10 +57,7 @@ public sealed class ApplyMigrationsTests
     [Fact]
     public async Task A_null_service_provider_is_rejected()
     {
-        // Act
-        Func<Task> act = async () => await DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!);
-
-        // Assert
-        await act.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!));
     }
 }

@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL tests of the idempotency retention owner and the retention purge.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class PostgreSqlIdempotencyRetentionTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -459,10 +460,10 @@ public sealed class PostgreSqlIdempotencyRetentionTests(PostgreSqlFixture fixtur
         var ct = TestContext.Current.CancellationToken;
         var entry = await Scenario.Seed(UntrackedScope, "document-8", Old, ct);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var purge = async () => await Scenario.Purge(Cutoff, null, [], 100, async (_, token) =>
+        var purge = async () => await Scenario.Purge(Cutoff, null, [], 100, async (_, ct) =>
         {
             await cts.CancelAsync();
-            token.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             return new HashSet<string>();
         }, cts.Token);
 

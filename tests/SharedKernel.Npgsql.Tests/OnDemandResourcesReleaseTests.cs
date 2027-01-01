@@ -55,7 +55,7 @@ public sealed class OnDemandResourcesReleaseTests
     {
         // Arrange
         var starts = 0;
-        await using var resources = new OnDemandResources<string>((key, token) =>
+        await using var resources = new OnDemandResources<string>((key, ct) =>
         {
             _ = Interlocked.Increment(ref starts);
             return Task.FromResult(key);
@@ -78,10 +78,9 @@ public sealed class OnDemandResourcesReleaseTests
         await using var resources = new OnDemandResources<AsyncDisposableMarker>((_, _) =>
             Task.FromResult(Interlocked.Increment(ref attempt) == 1 ? new AsyncDisposableMarker(failure) : new AsyncDisposableMarker()));
         var first = await resources.Get("stack", ct);
-        Func<Task> release = async () => await resources.Release("stack");
 
         // Act
-        var reported = await release.ShouldThrow<InvalidOperationException>();
+        var reported = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await resources.Release("stack"));
         var second = await resources.Get("stack", ct);
 
         // Assert
@@ -97,8 +96,8 @@ public sealed class OnDemandResourcesReleaseTests
         var ct = TestContext.Current.CancellationToken;
         var pending = new ControlledStart<string>();
         var starts = 0;
-        await using var resources = new OnDemandResources<string>(async (_, token) =>
-            Interlocked.Increment(ref starts) == 1 ? await pending.Start(token) : "restarted");
+        await using var resources = new OnDemandResources<string>(async (_, ct) =>
+            Interlocked.Increment(ref starts) == 1 ? await pending.Start(ct) : "restarted");
         var demand = resources.Get("stack", ct);
 
         // Act
@@ -120,7 +119,7 @@ public sealed class OnDemandResourcesReleaseTests
         var ct = TestContext.Current.CancellationToken;
         var start = new ControlledStart<string>();
         var failure = new ObjectDisposedException("start dependency");
-        await using var resources = new OnDemandResources<string>(async (_, token) => await start.Start(token));
+        await using var resources = new OnDemandResources<string>(async (_, ct) => await start.Start(ct));
         var pending = resources.Get("stack", ct);
         var release = resources.Release("stack").AsTask();
         await start.TokenCancelled;
@@ -238,10 +237,9 @@ public sealed class OnDemandResourcesReleaseTests
     {
         // Arrange
         await using var resources = new OnDemandResources<string>((key, _) => Task.FromResult(key));
-        Func<Task> blank = async () => await resources.Release(" ");
 
         // Act
-        var refused = await blank.ShouldThrow<ArgumentException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await resources.Release(" "));
 
         // Assert
         refused.ParamName.ShouldBe("key");

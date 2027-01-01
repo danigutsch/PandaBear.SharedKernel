@@ -20,16 +20,16 @@ public static class MetricSnapshotReader
     /// <param name="client">Site HTTP transport with its authentication, timeout and redirect policy.</param>
     /// <param name="origin">HTTP or HTTPS origin of the native query endpoint.</param>
     /// <param name="selectors">Signal names and the reviewed MetricsQL selector for each.</param>
-    /// <param name="cancellationToken">Cancellation of both requests.</param>
+    /// <param name="ct">Cancellation of both requests.</param>
     /// <returns>One optional sample per declared signal, or a content-free transport diagnostic.</returns>
     /// <exception cref="ArgumentNullException">The client, origin or selectors are null.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the observation.</exception>
-    public static async Task<Result<IReadOnlyDictionary<string, MetricSample?>>> Read(HttpClient client, Uri origin, IReadOnlyDictionary<string, string> selectors, CancellationToken cancellationToken)
+    public static async Task<Result<IReadOnlyDictionary<string, MetricSample?>>> Read(HttpClient client, Uri origin, IReadOnlyDictionary<string, string> selectors, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(origin);
         ArgumentNullException.ThrowIfNull(selectors);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (!MetricQuery.ValidOrigin(origin))
         {
             return Result.Error<IReadOnlyDictionary<string, MetricSample?>>("Supply a metrics endpoint without user information, query or fragment.");
@@ -41,13 +41,13 @@ public static class MetricSnapshotReader
         }
 
         var signals = selectors.OrderBy(item => item.Key, StringComparer.Ordinal).ToArray();
-        var values = await Query(client, origin, Expression(signals, false), cancellationToken).ConfigureAwait(false);
+        var values = await Query(client, origin, Expression(signals, false), ct).ConfigureAwait(false);
         if (values.TryGetError(out var invalidValues))
         {
             return Result<IReadOnlyDictionary<string, MetricSample?>>.FromError(invalidValues);
         }
 
-        var timestamps = await Query(client, origin, Expression(signals, true), cancellationToken).ConfigureAwait(false);
+        var timestamps = await Query(client, origin, Expression(signals, true), ct).ConfigureAwait(false);
         if (timestamps.TryGetError(out var invalidTimes))
         {
             return Result<IReadOnlyDictionary<string, MetricSample?>>.FromError(invalidTimes);
@@ -69,9 +69,9 @@ public static class MetricSnapshotReader
         }));
     }
 
-    private static async Task<Result<JsonElement>> Query(HttpClient client, Uri origin, string expression, CancellationToken token)
+    private static async Task<Result<JsonElement>> Query(HttpClient client, Uri origin, string expression, CancellationToken ct)
     {
-        var response = await MetricQuery.Instant(expression).Read(client, origin, token).ConfigureAwait(false);
+        var response = await MetricQuery.Instant(expression).Read(client, origin, ct).ConfigureAwait(false);
         if (response.IsFailure)
         {
             return response.Status == ResultStatus.Forbidden ? Result.Forbidden<JsonElement>("Metrics authorization was refused.")

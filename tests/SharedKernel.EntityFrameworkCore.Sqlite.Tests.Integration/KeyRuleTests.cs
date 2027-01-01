@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that a repeated key in a real SQLite database is reported by the rule of that key.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "UniqueViolations")]
 public sealed class KeyRuleTests : IAsyncLifetime
 {

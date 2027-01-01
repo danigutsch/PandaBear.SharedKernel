@@ -75,8 +75,7 @@ public sealed class ForgejoGenericPackagesTests
         using var hanging = new HangingHandler();
 
         // Act
-        Func<Task> act = async () => await upload.Upload(() => hanging, TimeSpan.FromMilliseconds(1));
-        var exception = await act.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await upload.Upload(() => hanging, TimeSpan.FromMilliseconds(1)));
 
         // Assert
         exception.Message.ShouldStartWith("PUT " + PackageUploadScenario.Address + " did not finish within ", StringComparison.Ordinal);
@@ -194,8 +193,7 @@ public sealed class ForgejoGenericPackagesTests
         var file = new ForgejoPackageFile(new Uri("https://forge.example"), owner, package, version, "/work/inputs.tar", new string('0', 64));
 
         // Act
-        Func<object?> act = () => ForgejoGenericPackages.Address(file);
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ForgejoGenericPackages.Address(file));
 
         // Assert
         exception.ParamName.ShouldBe("file");
@@ -208,8 +206,7 @@ public sealed class ForgejoGenericPackagesTests
         var file = new ForgejoPackageFile(new Uri("https://forge.example"), "team", "tools", "1", "/work/image inputs.tar", new string('0', 64));
 
         // Act
-        Func<object?> act = () => ForgejoGenericPackages.Address(file);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ForgejoGenericPackages.Address(file));
 
         // Assert
         exception.Message.ShouldBe(

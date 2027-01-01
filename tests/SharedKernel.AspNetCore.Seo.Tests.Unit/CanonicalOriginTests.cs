@@ -45,10 +45,9 @@ public sealed class CanonicalOriginTests
         using var host = builder.Build();
 
         // Act
-        Func<Task> start = async () => await host.StartAsync(TestContext.Current.CancellationToken);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await host.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var failure = await start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldContain(Key, StringComparison.Ordinal);
     }
 

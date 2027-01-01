@@ -13,10 +13,10 @@ internal static class BlockedAdvisoryLocks
     /// <returns>A task that completes when a session waits.</returns>
     public static async Task WaitForOne(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        await Eventually.Succeeds(async token =>
+        await Eventually.Succeeds(async ct =>
         {
             await using var query = dataSource.CreateCommand("SELECT count(*) FROM pg_catalog.pg_locks WHERE locktype = 'advisory' AND NOT granted");
-            var waiting = (long)(await query.ExecuteScalarAsync(token))!;
+            var waiting = (long)(await query.ExecuteScalarAsync(ct))!;
             waiting.ShouldBeGreaterThan(0);
         }, Budget, TimeSpan.FromMilliseconds(25), ct);
     }

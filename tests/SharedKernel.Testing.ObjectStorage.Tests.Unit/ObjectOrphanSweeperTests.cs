@@ -94,10 +94,9 @@ public sealed class ObjectOrphanSweeperTests
         store.Seed("media/a.jpg", [1], "image/jpeg");
         store.FailNext(ObjectStoreOperation.Delete, new FormatException("unexpected"));
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> sweep = async () => await sweeper.Sweep("media/", [], deleteOrphans: true, TimeSpan.Zero, ct);
 
         // Act, Assert
-        await sweep.ShouldThrow<FormatException>();
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await sweeper.Sweep("media/", [], deleteOrphans: true, TimeSpan.Zero, ct));
     }
 
     [Fact]
@@ -106,10 +105,9 @@ public sealed class ObjectOrphanSweeperTests
         // Arrange
         var (_, sweeper) = ObjectOrphanSweeperTestFactory.Create();
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> sweep = async () => await sweeper.Sweep("media/", [], deleteOrphans: true, TimeSpan.FromSeconds(-1), ct);
 
         // Act
-        var exception = await sweep.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await sweeper.Sweep("media/", [], deleteOrphans: true, TimeSpan.FromSeconds(-1), ct));
 
         // Assert
         exception.ParamName.ShouldBe("orphanGracePeriod");

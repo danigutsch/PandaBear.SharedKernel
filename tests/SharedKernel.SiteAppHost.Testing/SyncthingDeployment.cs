@@ -30,6 +30,7 @@ internal sealed class SyncthingDeployment(SyncthingRuntime runtime, string root,
     }.ConnectionString;
 
     /// <summary>Receives an existing fixture. A malformed handover fails before any native operation.</summary>
+    /// <exception cref="FormatException"><paramref name="value"/> is not a valid deployment handover.</exception>
     public static SyncthingDeployment Read(string value)
     {
         var fields = new DbConnectionStringBuilder { ConnectionString = value };

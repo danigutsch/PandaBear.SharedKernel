@@ -13,10 +13,10 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
 
     /// <summary>Reads the upstream of a branch. The remote can lack the upstream branch, because the push can create it.</summary>
     /// <exception cref="InvalidOperationException">No remote-tracking upstream is configured, or one of its names is not valid or too long to review.</exception>
-    public static async Task<SigningUpstream> Read(SigningGit git, string branch, CancellationToken cancellationToken)
+    public static async Task<SigningUpstream> Read(SigningGit git, string branch, CancellationToken ct)
     {
         var fields = await git.Read(
-            ["for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)", "--", branch], cancellationToken).ConfigureAwait(false);
+            ["for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(upstream)", "--", branch], ct).ConfigureAwait(false);
         if (fields.Split('\0') is not [var remote, var target, var tracking]
             || remote is "" or "."
             || remote.StartsWith('-', StringComparison.Ordinal)
@@ -28,7 +28,7 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
 
         foreach (var name in (string[])["refs/remotes/" + remote + "/name", target, tracking])
         {
-            await git.RequireReferenceName(name, cancellationToken).ConfigureAwait(false);
+            await git.RequireReferenceName(name, ct).ConfigureAwait(false);
         }
 
         foreach (var (name, value) in ((string, string)[])[("push remote", remote), ("push target", target), ("tracking reference", tracking)])
@@ -36,8 +36,8 @@ internal sealed partial record SigningUpstream(string Remote, string Target, str
             SigningPreview.RequireReviewable(name, value);
         }
 
-        var hasFetched = await git.FindReference(tracking, cancellationToken).ConfigureAwait(false) is not null;
-        return new SigningUpstream(remote, target, tracking, hasFetched ? await git.ReadCommit(tracking, cancellationToken).ConfigureAwait(false) : null);
+        var hasFetched = await git.FindReference(tracking, ct).ConfigureAwait(false) is not null;
+        return new SigningUpstream(remote, target, tracking, hasFetched ? await git.ReadCommit(tracking, ct).ConfigureAwait(false) : null);
     }
 
     /// <summary>Refuses a main branch and a base that is the branch itself.</summary>

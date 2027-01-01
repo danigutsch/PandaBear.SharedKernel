@@ -26,14 +26,14 @@ public sealed class CulturePageReader
 
     /// <summary>Reads the content of a language.</summary>
     /// <param name="culture">The language.</param>
-    /// <param name="cancellationToken">The token of the read.</param>
+    /// <param name="ct">The token of the read.</param>
     /// <returns>The content.</returns>
-    public Task<CulturePageContent> Read(ContentCulture culture, CancellationToken cancellationToken)
+    public Task<CulturePageContent> Read(ContentCulture culture, CancellationToken ct)
     {
         lock (_gate)
         {
             _cultures.Add(culture);
-            ReadWithCancellableToken &= cancellationToken.CanBeCanceled;
+            ReadWithCancellableToken &= ct.CanBeCanceled;
         }
 
         return Task.FromResult(new CulturePageContent(culture));

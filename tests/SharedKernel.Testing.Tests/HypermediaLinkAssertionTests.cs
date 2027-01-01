@@ -3,6 +3,7 @@ using SharedKernel.Testing.Http;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the hypermedia link assertions on parsed JSON payloads.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HypermediaLinkAssertionTests
 {
     [Fact]

@@ -36,9 +36,9 @@ internal static class IdentityCommands
             recipients,
             single,
         };
-        check.SetAction(async (parseResult, cancellationToken) =>
+        check.SetAction(async (parseResult, ct) =>
         {
-            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
+            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await Files(environment).Check(
@@ -50,7 +50,7 @@ internal static class IdentityCommands
                     },
                     parseResult.InvocationConfiguration.Output,
                     parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
         });
         return check;
     }
@@ -68,9 +68,9 @@ internal static class IdentityCommands
             recipient,
             forceOption,
         };
-        restore.SetAction(async (parseResult, cancellationToken) =>
+        restore.SetAction(async (parseResult, ct) =>
         {
-            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
+            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await Files(environment).Restore(
@@ -83,7 +83,7 @@ internal static class IdentityCommands
                     },
                     parseResult.InvocationConfiguration.Output,
                     parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
         });
         return restore;
     }

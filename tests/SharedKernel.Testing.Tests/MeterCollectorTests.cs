@@ -4,6 +4,7 @@ using SharedKernel.Testing.Metrics;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests collecting measurements of every numeric type, observable instruments and meters of a host's factory.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class MeterCollectorTests
 {
     private static readonly string[] Names = ["i", "s", "b", "f", "d"];
@@ -123,10 +124,9 @@ public sealed class MeterCollectorTests
     {
         // Arrange
         using var collector = new MeterCollector();
-        Func<object> last = () => collector.Last("none");
 
         // Act, Assert
-        last.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => collector.Last("none"));
     }
 
     [Fact]

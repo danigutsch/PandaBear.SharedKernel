@@ -18,24 +18,24 @@ public static class WindowsBackupTask
     /// <param name="apply">Whether to change what differs, which needs administrator rights.</param>
     /// <param name="runner">Runs Windows PowerShell.</param>
     /// <param name="time">The clock with the local time zone.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>A finding for each difference, or one for the result.</returns>
     /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A file, its access rules, or the registered task is not trusted, or Task Scheduler failed.</exception>
     [SupportedOSPlatform("windows")]
     public static async Task<IReadOnlyList<BackupFinding>> Run(
-        WindowsTaskDeclaration declaration, WindowsTaskFiles files, bool apply, IProcessRunner runner, TimeProvider time, CancellationToken cancellationToken)
+        WindowsTaskDeclaration declaration, WindowsTaskFiles files, bool apply, IProcessRunner runner, TimeProvider time, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(declaration);
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(time);
-        (declaration, var worker) = await ChooseWorker(declaration, files, cancellationToken).ConfigureAwait(false);
+        (declaration, var worker) = await ChooseWorker(declaration, files, ct).ConfigureAwait(false);
         using var identity = WindowsIdentity.GetCurrent();
         var sid = identity.User ?? throw new InvalidOperationException("The current account has no security identifier.");
         var plan = Plan(
             declaration, worker, files.Restic, sid.Value, identity.Name, new TaskSchedulerStore(declaration.Name, sid.Value, identity.Name, runner), WindowsFiles.For(sid));
-        return await plan.Run(time.GetLocalNow().DateTime, apply, Environment.IsPrivilegedProcess, cancellationToken).ConfigureAwait(false);
+        return await plan.Run(time.GetLocalNow().DateTime, apply, Environment.IsPrivilegedProcess, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ public static class WindowsBackupTask
     /// <exception cref="InvalidOperationException">A named worker has no declared digest, or the tool has no worker.</exception>
     /// <exception cref="IOException">The worker cannot be read.</exception>
     internal static async Task<(WindowsTaskDeclaration Declaration, string? Worker)> ChooseWorker(
-        WindowsTaskDeclaration declaration, WindowsTaskFiles files, CancellationToken cancellationToken)
+        WindowsTaskDeclaration declaration, WindowsTaskFiles files, CancellationToken ct)
     {
         if (declaration.WorkerSha256 is not null)
         {
@@ -57,7 +57,7 @@ public static class WindowsBackupTask
             throw new InvalidOperationException("--worker needs the digest of that file as workerSha256 in the declaration.");
         }
 
-        return (declaration with { WorkerSha256 = await ApprovedSource.Digest(files.BundledWorker, cancellationToken).ConfigureAwait(false) }, files.BundledWorker);
+        return (declaration with { WorkerSha256 = await ApprovedSource.Digest(files.BundledWorker, ct).ConfigureAwait(false) }, files.BundledWorker);
     }
 
     /// <summary>Builds the plan of a declaration for an account.</summary>
@@ -74,15 +74,15 @@ public static class WindowsBackupTask
             store,
             files,
             [
-                (program, async token => await ApprovedSource.Read(restic, "--restic", program.Sha256, token).ConfigureAwait(false)),
-                (workerFile, async token => await ReadWorker(worker, workerFile.Sha256, token).ConfigureAwait(false)),
+                (program, async ct => await ApprovedSource.Read(restic, "--restic", program.Sha256, ct).ConfigureAwait(false)),
+                (workerFile, async ct => await ReadWorker(worker, workerFile.Sha256, ct).ConfigureAwait(false)),
                 (settingsFile, _ => Task.FromResult(settings)),
             ]);
     }
 
-    private static async Task<byte[]> ReadWorker(string? path, string sha256, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadWorker(string? path, string sha256, CancellationToken ct)
     {
-        var content = await ApprovedSource.Read(path, "--worker", sha256, cancellationToken).ConfigureAwait(false);
+        var content = await ApprovedSource.Read(path, "--worker", sha256, ct).ConfigureAwait(false);
         return WorkerImage.IsWorker(content)
             ? content
             : throw new InvalidOperationException($"{path} is not the backup worker published with NativeAOT for Windows x64.");

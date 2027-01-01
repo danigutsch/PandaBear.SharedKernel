@@ -50,19 +50,21 @@
 		<PackageProjectUrl Condition="'$(PackageProjectUrl)' == ''">$(RepositoryUrl)</PackageProjectUrl>
 	</PropertyGroup>
 
+	<!-- Every project is checked by every analyzer of this repository. Each rule is a warning by default, and warnings are errors. -->
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(IsRoslynComponent)' != 'true'">
-		<ProjectReference Include="$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Style.Analyzers/SharedKernel.Style.Analyzers.csproj"
+		<RepositoryAnalyzer Include="Aspire.Analyzers;AspNetCore.Analyzers;Blazor.Analyzers;CommandLine.Analyzers;Domain.Analyzers" />
+		<RepositoryAnalyzer Include="EntityFrameworkCore.Analyzers;IO.Analyzers;Mediator.Analyzers;Results.Analyzers" />
+		<RepositoryAnalyzer Include="Style.Analyzers;Style.CodeFixes;Testing.Analyzers" />
+		<!-- This test project references the code fixes under an alias, and dotnet format loses the alias when there are two references. -->
+		<RepositoryAnalyzer Include="Testing.CodeFixes" Condition="'$(MSBuildProjectName)' != 'SharedKernel.Testing.Analyzers.Tests.Unit'" />
+		<RepositoryAnalyzerProject Include="@(RepositoryAnalyzer->'$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.%(Identity)/SharedKernel.%(Identity).csproj')" />
+		<ProjectReference Include="@(RepositoryAnalyzerProject->Exists())"
 			OutputItemType="Analyzer"
 			ReferenceOutputAssembly="false"
 			PrivateAssets="all"
-			IsAspireProjectResource="false"
-			Condition="Exists('$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Style.Analyzers/SharedKernel.Style.Analyzers.csproj')" />
-		<ProjectReference Include="$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Style.CodeFixes/SharedKernel.Style.CodeFixes.csproj"
-			OutputItemType="Analyzer"
-			ReferenceOutputAssembly="false"
-			PrivateAssets="all"
-			IsAspireProjectResource="false"
-			Condition="Exists('$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.Style.CodeFixes/SharedKernel.Style.CodeFixes.csproj')" />
+			IsAspireProjectResource="false" />
+		<!-- The command-line rules check packed tools, and the domain rules check every type of a project only where it is a domain model. -->
+		<CompilerVisibleProperty Include="PackAsTool;SharedKernelDomainProject" />
 	</ItemGroup>
 
     <!-- Govern only library production C#; application catalogs and test data stay consumer-owned. -->

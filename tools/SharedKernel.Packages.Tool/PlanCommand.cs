@@ -28,15 +28,15 @@ internal static class PlanCommand
     /// Nothing is run before the configuration is valid. With <paramref name="manager"/>, only that manager is looked at.
     /// </summary>
     public static async Task<int> Run(
-        string root, PackageManagerKind? manager, PackageHost host, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string root, PackageManagerKind? manager, PackageHost host, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
+        var configuration = await PackagesConfiguration.Read(root, ct).ConfigureAwait(false);
         var setup = host.Setup(configuration, root);
         var plan = manager is { } only
-            ? await setup.Plan(only, cancellationToken).ConfigureAwait(false)
-            : await setup.Plan(cancellationToken).ConfigureAwait(false);
-        await SetupReport.WritePending(plan, static (id, action, _) => $"{id}: {action}", output, cancellationToken).ConfigureAwait(false);
-        await SetupReport.WriteProblems(plan, error, cancellationToken).ConfigureAwait(false);
+            ? await setup.Plan(only, ct).ConfigureAwait(false)
+            : await setup.Plan(ct).ConfigureAwait(false);
+        await SetupReport.WritePending(plan, static (id, action, _) => $"{id}: {action}", output, ct).ConfigureAwait(false);
+        await SetupReport.WriteProblems(plan, error, ct).ConfigureAwait(false);
         if (!plan.IsComplete)
         {
             return FailureExitCode;
@@ -44,19 +44,19 @@ internal static class PlanCommand
 
         if (plan.PendingCount == 0)
         {
-            await SetupReport.WriteInstalled(plan, output, cancellationToken).ConfigureAwait(false);
+            await SetupReport.WriteInstalled(plan, output, ct).ConfigureAwait(false);
             return 0;
         }
 
         if (plan.Steps.Count > 0)
         {
             await output.WriteLineAsync(
-                string.Create(CultureInfo.InvariantCulture, $"Setup steps pending: {plan.Steps.Count}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+                string.Create(CultureInfo.InvariantCulture, $"Setup steps pending: {plan.Steps.Count}.").AsMemory(), ct).ConfigureAwait(false);
         }
 
         await output.WriteLineAsync(
             string.Create(CultureInfo.InvariantCulture, $"{plan.Packages.ChangeCount} of {plan.Packages.DeclaredCount} declared packages need a change.").AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return DifferencesExitCode;
     }
 }

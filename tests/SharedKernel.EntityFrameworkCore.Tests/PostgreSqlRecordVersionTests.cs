@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests on a real PostgreSQL server that the second of two overlapping saves of one record fails with a concurrency conflict.</summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlRecordVersionTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {

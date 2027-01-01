@@ -36,19 +36,19 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
 
     /// <summary>Applies the plan.</summary>
     /// <exception cref="InvalidOperationException">A part failed. The message says whether the previous state came back.</exception>
-    public async Task Apply(CancellationToken cancellationToken)
+    public async Task Apply(CancellationToken ct)
     {
         var staging = Path.Join(RequirePrivateDirectory(), $"workstation-{Guid.NewGuid():N}");
         PrivateDirectory.Create(staging);
         try
         {
-            await Stage(staging, cancellationToken).ConfigureAwait(false);
+            await Stage(staging, ct).ConfigureAwait(false);
             if (plan.HasServer)
             {
-                await programs.Check(Path.Join(staging, "check"), cancellationToken).ConfigureAwait(false);
+                await programs.Check(Path.Join(staging, "check"), ct).ConfigureAwait(false);
             }
 
-            await ChangeOrRestore(staging, cancellationToken).ConfigureAwait(false);
+            await ChangeOrRestore(staging, ct).ConfigureAwait(false);
             if (plan.Target == SshListenerTarget.Listening)
             {
                 // WHY: Only this file says that sshd accepted the installed files and the socket started with them, so it comes last. Without it the next
@@ -82,38 +82,38 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         }
     }
 
-    private async Task Stage(string staging, CancellationToken cancellationToken)
+    private async Task Stage(string staging, CancellationToken ct)
     {
         var settings = Path.Join(staging, "settings");
-        await File.WriteAllBytesAsync(settings, plan.Hardening, cancellationToken).ConfigureAwait(false);
+        await File.WriteAllBytesAsync(settings, plan.Hardening, ct).ConfigureAwait(false);
 
         // WHY: The new settings alone can lack what the main ones name, such as the host keys. The first value of a setting counts, so they come
         // first, and as a file of their own, as the main settings include them, so a Match block in them ends with the file.
-        await File.WriteAllTextAsync(Path.Join(staging, "check"), $"Include \"{settings}\"\nInclude /etc/ssh/sshd_config\n", cancellationToken).ConfigureAwait(false);
-        await File.WriteAllBytesAsync(Path.Join(staging, "accepted"), plan.Accepted, cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(Path.Join(staging, "check"), $"Include \"{settings}\"\nInclude /etc/ssh/sshd_config\n", ct).ConfigureAwait(false);
+        await File.WriteAllBytesAsync(Path.Join(staging, "accepted"), plan.Accepted, ct).ConfigureAwait(false);
         for (var index = 0; index < plan.Files.Length; index++)
         {
             var file = plan.Files[index];
-            var current = await InstalledFile.ReadSystem(Path.Join(systemRoot, file.Path), cancellationToken).ConfigureAwait(false);
+            var current = await InstalledFile.ReadSystem(Path.Join(systemRoot, file.Path), ct).ConfigureAwait(false);
             if (!InstalledFile.AreSame(current, file.Previous))
             {
                 throw new InvalidOperationException($"{file.Path} changed after it was read, and was kept. Run the command again.");
             }
 
-            await File.WriteAllBytesAsync(New(staging, index), file.Content, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(New(staging, index), file.Content, ct).ConfigureAwait(false);
             if (file.Previous is { } previous)
             {
-                await File.WriteAllBytesAsync(Old(staging, index), previous.Content, cancellationToken).ConfigureAwait(false);
+                await File.WriteAllBytesAsync(Old(staging, index), previous.Content, ct).ConfigureAwait(false);
             }
         }
     }
 
-    private async Task ChangeOrRestore(string staging, CancellationToken cancellationToken)
+    private async Task ChangeOrRestore(string staging, CancellationToken ct)
     {
         try
         {
-            await Install(staging, cancellationToken).ConfigureAwait(false);
-            await ChangeUnits(cancellationToken).ConfigureAwait(false);
+            await Install(staging, ct).ConfigureAwait(false);
+            await ChangeUnits(ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception) || exception is OperationCanceledException)
         {
@@ -134,7 +134,7 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         }
     }
 
-    private async Task Install(string staging, CancellationToken cancellationToken)
+    private async Task Install(string staging, CancellationToken ct)
     {
         for (var index = 0; index < plan.Files.Length; index++)
         {
@@ -142,31 +142,31 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
             _replaced = index + 1;
             if (file.IsForeign)
             {
-                await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, cancellationToken).ConfigureAwait(false);
+                await programs.Copy(Old(staging, index), file.Backup, HomeFileModes.OwnerOnly, ct).ConfigureAwait(false);
             }
 
-            await programs.Copy(New(staging, index), file.Path, Readable, cancellationToken).ConfigureAwait(false);
+            await programs.Copy(New(staging, index), file.Path, Readable, ct).ConfigureAwait(false);
         }
     }
 
-    private async Task ChangeUnits(CancellationToken cancellationToken)
+    private async Task ChangeUnits(CancellationToken ct)
     {
         if (plan.NeedsReload)
         {
-            await programs.Units(["daemon-reload"], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["daemon-reload"], ct).ConfigureAwait(false);
         }
 
         if (plan.Target == SshListenerTarget.Listening)
         {
-            await programs.Check(null, cancellationToken).ConfigureAwait(false);
+            await programs.Check(null, ct).ConfigureAwait(false);
             _hasChangedUnits = true;
-            await programs.Units(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
-            await programs.Units(["enable", "--now", SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["stop", SshListenerPrograms.Service, SshListenerPrograms.Socket], ct).ConfigureAwait(false);
+            await programs.Units(["enable", "--now", SshListenerPrograms.Socket], ct).ConfigureAwait(false);
         }
         else if (plan.Target == SshListenerTarget.Off)
         {
             _hasChangedUnits = true;
-            await programs.Units(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], cancellationToken).ConfigureAwait(false);
+            await programs.Units(["disable", "--now", SshListenerPrograms.Service, SshListenerPrograms.Socket], ct).ConfigureAwait(false);
         }
     }
 
@@ -199,21 +199,21 @@ internal sealed class SshListenerChange(SshListenerPlan plan, SshListenerProgram
         return problems.Count == 0 ? null : string.Join(' ', problems);
     }
 
-    private async Task RestoreFile(SshListenerPrograms restoring, string staging, int index, CancellationToken cancellationToken)
+    private async Task RestoreFile(SshListenerPrograms restoring, string staging, int index, CancellationToken ct)
     {
         var file = plan.Files[index];
         if (file.Previous is { } previous)
         {
-            await restoring.Copy(Old(staging, index), file.Path, previous.Mode!.Value, cancellationToken).ConfigureAwait(false);
+            await restoring.Copy(Old(staging, index), file.Path, previous.Mode!.Value, ct).ConfigureAwait(false);
         }
         else
         {
-            await restoring.Remove(file.Path, cancellationToken).ConfigureAwait(false);
+            await restoring.Remove(file.Path, ct).ConfigureAwait(false);
         }
 
         if (file.IsForeign)
         {
-            await restoring.Remove(file.Backup, cancellationToken).ConfigureAwait(false);
+            await restoring.Remove(file.Backup, ct).ConfigureAwait(false);
         }
     }
 

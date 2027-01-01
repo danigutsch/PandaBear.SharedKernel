@@ -19,18 +19,18 @@ public static class ReferenceVerifier
     /// configuration includes and does not exclude.
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">The token that cancels the scan.</param>
+    /// <param name="ct">The token that cancels the scan.</param>
     /// <returns>How many files were scanned, and the findings in path and line order followed by the exclusions that match no scanned file.</returns>
     /// <exception cref="InvalidOperationException">
     /// The consumer configuration is invalid or has no references section, or Git cannot list the index.
     /// </exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<ReferenceVerification> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<ReferenceVerification> Verify(string rootPath, CancellationToken ct)
     {
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var references = configuration.References
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no references section.");
-        return await Verify(rootPath, references, cancellationToken).ConfigureAwait(false);
+        return await Verify(rootPath, references, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -40,11 +40,11 @@ public static class ReferenceVerifier
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    internal static async Task<ReferenceVerification> Verify(string rootPath, ReferenceConfiguration configuration, CancellationToken cancellationToken)
+    internal static async Task<ReferenceVerification> Verify(string rootPath, ReferenceConfiguration configuration, CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
         var matched = new bool[configuration.Exclude.Count];
-        var textFiles = await TextFiles(root, cancellationToken).ConfigureAwait(false);
+        var textFiles = await TextFiles(root, ct).ConfigureAwait(false);
         var files = textFiles
             .Where(file => Matches(configuration.Include, file) && !Excluded(configuration.Exclude, file, matched))
             .Order(StringComparer.Ordinal)
@@ -52,7 +52,7 @@ public static class ReferenceVerifier
         List<VerificationIssue> issues = [];
         foreach (var file in files)
         {
-            issues.AddRange(await Check(root, file, cancellationToken).ConfigureAwait(false));
+            issues.AddRange(await Check(root, file, ct).ConfigureAwait(false));
         }
 
         for (var index = 0; index < matched.Length; index++)
@@ -68,11 +68,11 @@ public static class ReferenceVerifier
         return new ReferenceVerification(files.Length, issues);
     }
 
-    private static async Task<List<string>> TextFiles(string root, CancellationToken cancellationToken)
+    private static async Task<List<string>> TextFiles(string root, CancellationToken ct)
     {
         List<string> files = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach (var record in await GitTrackedFiles.ReadLineEndings(root, cancellationToken).ConfigureAwait(false))
+        foreach (var record in await GitTrackedFiles.ReadLineEndings(root, ct).ConfigureAwait(false))
         {
             // WHY: "i/<eol> w/<eol> attr/<attributes>\t<path>"; an unmerged path has a record for each stage.
             var separator = record.IndexOf('\t', StringComparison.Ordinal);
@@ -113,9 +113,9 @@ public static class ReferenceVerifier
     private static bool Matches(string[] patterns, string file) =>
         patterns.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, file, ignoreCase: false));
 
-    private static async Task<IEnumerable<VerificationIssue>> Check(string root, string file, CancellationToken cancellationToken)
+    private static async Task<IEnumerable<VerificationIssue>> Check(string root, string file, CancellationToken ct)
     {
-        var (text, failure) = await Read(Path.Combine(root, file), cancellationToken).ConfigureAwait(false);
+        var (text, failure) = await Read(Path.Combine(root, file), ct).ConfigureAwait(false);
         if (text is null)
         {
             return [new VerificationIssue(file, failure!)];
@@ -128,12 +128,12 @@ public static class ReferenceVerifier
             .ToArray();
     }
 
-    private static async Task<(string? Text, string? Failure)> Read(string path, CancellationToken cancellationToken)
+    private static async Task<(string? Text, string? Failure)> Read(string path, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(path, MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(path, MaxFileBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -55,24 +55,24 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
     /// <summary>Checks an interrupted exchange without changing anything.</summary>
     /// <returns>Whether there is one that <see cref="Recover"/> can finish.</returns>
     /// <exception cref="InvalidOperationException">What is there needs a decision of the user.</exception>
-    public async Task<bool> IsInterrupted(CancellationToken cancellationToken)
+    public async Task<bool> IsInterrupted(CancellationToken ct)
     {
         if (Pending() is not { } record)
         {
             return false;
         }
 
-        var (displaced, current) = await Sides(record, InstalledFile.Read, cancellationToken).ConfigureAwait(false);
+        var (displaced, current) = await Sides(record, InstalledFile.Read, ct).ConfigureAwait(false);
         return record.IsNew(displaced) || record.IsNew(current) ? true : throw Unclear;
     }
 
     /// <summary>Finishes or undoes an interrupted exchange.</summary>
     /// <exception cref="InvalidOperationException">What is there needs a decision of the user, or another program's change was restored.</exception>
-    public async Task Recover(CancellationToken cancellationToken)
+    public async Task Recover(CancellationToken ct)
     {
         if (Pending() is { } record)
         {
-            await Finish(record, cancellationToken).ConfigureAwait(false);
+            await Finish(record, ct).ConfigureAwait(false);
         }
     }
 
@@ -80,14 +80,14 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
     /// <param name="expected">The published file as it was read.</param>
     /// <param name="content">The new content.</param>
     /// <param name="exchange">Exchanges two names, or returns <see langword="false"/> when the file system cannot.</param>
-    /// <param name="cancellationToken">Cancels the work before the exchange. An exchange is always finished.</param>
+    /// <param name="ct">Cancels the work before the exchange. An exchange is always finished.</param>
     /// <exception cref="InvalidOperationException">Another program changed the file, whose version was restored, or the file system has no exchange.</exception>
     /// <exception cref="IOException">The staged file cannot be written, or the names cannot be exchanged.</exception>
-    public async Task Replace(InstalledFile expected, ReadOnlyMemory<byte> content, Func<string, string, bool> exchange, CancellationToken cancellationToken)
+    public async Task Replace(InstalledFile expected, ReadOnlyMemory<byte> content, Func<string, string, bool> exchange, CancellationToken ct)
     {
         ssh.Flush();
         var temporary = recovery.PathOf($"prepare.{Guid.NewGuid():N}");
-        if (!SecureFile.TryCreate(temporary, content.Span, cancellationToken))
+        if (!SecureFile.TryCreate(temporary, content.Span, ct))
         {
             throw new IOException("The staged file could not be created.");
         }
@@ -102,7 +102,7 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
         var pending = recovery.PathOf(record.FileName);
         File.Move(temporary, pending);
         recovery.Flush();
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         RequireInPlace();
         if (!exchange(pending, Active))
         {
@@ -122,10 +122,10 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
     /// <summary>Returns the directory of a file with its last separator, or an empty text for a file of the home directory itself.</summary>
     private static string DirectoryOf(string target) => target[..(target.LastIndexOf('/', StringComparison.Ordinal) + 1)];
 
-    private async Task Finish(KeyExchangeRecord record, CancellationToken cancellationToken)
+    private async Task Finish(KeyExchangeRecord record, CancellationToken ct)
     {
         RequireInPlace();
-        var (displaced, current) = await Sides(record, InstalledFile.ReadAndTidy, cancellationToken).ConfigureAwait(false);
+        var (displaced, current) = await Sides(record, InstalledFile.ReadAndTidy, ct).ConfigureAwait(false);
         if (record.IsNew(displaced))
         {
             // WHY: The interruption came before the exchange, or right after one that was undone. The published file is the right one either way.
@@ -174,12 +174,12 @@ internal sealed class KeyJournal(LinuxHeldDirectory ssh, LinuxHeldDirectory reco
     }
 
     private async Task<(InstalledFile Displaced, InstalledFile Current)> Sides(
-        KeyExchangeRecord record, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken cancellationToken)
+        KeyExchangeRecord record, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken ct)
     {
         try
         {
-            var displaced = await read(recovery.PathOf(record.FileName), cancellationToken).ConfigureAwait(false);
-            var current = await read(Active, cancellationToken).ConfigureAwait(false);
+            var displaced = await read(recovery.PathOf(record.FileName), ct).ConfigureAwait(false);
+            var current = await read(Active, ct).ConfigureAwait(false);
             return displaced is not null && current is not null ? (displaced, current) : throw new IOException("A side of the exchange is missing.");
         }
         catch (InvalidOperationException exception)

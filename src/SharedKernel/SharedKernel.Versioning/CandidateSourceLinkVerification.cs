@@ -130,7 +130,7 @@ internal static class CandidateSourceLinkVerification
 
         var bytes = Encoding.UTF8.GetBytes(report.ToJsonString(ReportOptions) + "\n");
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, token) => await stream.WriteAsync(bytes.AsMemory(), token).ConfigureAwait(false), ct).ConfigureAwait(false))
+        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, ct) => await stream.WriteAsync(bytes.AsMemory(), ct).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException("The Source Link report path already exists.");
         }

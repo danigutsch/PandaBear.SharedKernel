@@ -39,9 +39,9 @@ internal sealed class RewriteTarget
 
     /// <summary>Reads <paramref name="file"/> under <paramref name="root"/> with the rule that matches it.</summary>
     /// <exception cref="InvalidOperationException">The path is invalid, no rule matches, the file is not YAML or JSON, does not exist, or cannot be read as a SOPS document.</exception>
-    public static async Task<RewriteTarget> Read(string root, SecretsPrograms programs, string file, CancellationToken cancellationToken)
+    public static async Task<RewriteTarget> Read(string root, SecretsPrograms programs, string file, CancellationToken ct)
     {
-        var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(root, ct).ConfigureAwait(false);
         var created = EncryptedFilePath.Create(file);
         var path = created.IsSuccess ? created.Value : throw new InvalidOperationException(created.ErrorDetails?.Detail ?? "The file path is invalid.");
         var rule = rules.FirstMatch(path) ?? throw new InvalidOperationException("No creation rule matches this file.");
@@ -53,7 +53,7 @@ internal sealed class RewriteTarget
             throw new InvalidOperationException($"{path}: the file does not exist.");
         }
 
-        var (bytes, problem) = await GuardedFileReader.Read(absolute, SopsFileLimits.MaxBytes, programs.FileReadTimeout, cancellationToken).ConfigureAwait(false);
+        var (bytes, problem) = await GuardedFileReader.Read(absolute, SopsFileLimits.MaxBytes, programs.FileReadTimeout, ct).ConfigureAwait(false);
         if (problem is not null)
         {
             throw new InvalidOperationException($"{path}: {problem}");
@@ -77,7 +77,7 @@ internal sealed class RewriteTarget
 
     /// <summary>Checks that <paramref name="document"/> carries exactly the rule's recipients with nothing weakened, then replaces the file.</summary>
     /// <exception cref="InvalidOperationException">The new version does not carry exactly the recipients of the rule, or the file changed since it was read.</exception>
-    public async Task Replace(string document, CancellationToken cancellationToken)
+    public async Task Replace(string document, CancellationToken ct)
     {
         var holders = SopsMetadataReader.Read(document, Format);
         if (holders.IsFailure || !RecipientVerification.Compare(holders.Value, Rule).IsExact)
@@ -85,6 +85,6 @@ internal sealed class RewriteTarget
             throw new InvalidOperationException($"{Path}: the new version does not carry exactly the rule's recipients with nothing weakened; nothing was written.");
         }
 
-        await EncryptedFileReplacement.Replace(AbsolutePath, Bytes, document, ReadTimeout, cancellationToken).ConfigureAwait(false);
+        await EncryptedFileReplacement.Replace(AbsolutePath, Bytes, document, ReadTimeout, ct).ConfigureAwait(false);
     }
 }

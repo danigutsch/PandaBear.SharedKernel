@@ -18,10 +18,10 @@ internal static class AgentHost
     /// <summary>Returns the file, or <see langword="null"/> when it is missing.</summary>
     /// <param name="home">The home directory.</param>
     /// <param name="file">The file below it.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The file is not private.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<InstalledFile?> Read(string home, string file, CancellationToken cancellationToken)
+    public static async Task<InstalledFile?> Read(string home, string file, CancellationToken ct)
     {
         if (!DeclarationRules.IsRelativePath(file))
         {
@@ -30,8 +30,8 @@ internal static class AgentHost
 
         HomeDescent descent = new(home, RepositoryPath.Parse(file), AllowsGroupWrite: false);
         var installed = OperatingSystem.IsWindows()
-            ? await ReadPrivate(descent, cancellationToken).ConfigureAwait(false)
-            : await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
+            ? await ReadPrivate(descent, ct).ConfigureAwait(false)
+            : await HomeWrite.Observe(descent, ct).ConfigureAwait(false);
         if (installed is null)
         {
             return null;
@@ -58,10 +58,10 @@ internal static class AgentHost
     }
 
     /// <summary>Reads the file with the checks of a private file, which needs no change when it has its own content.</summary>
-    private static async Task<InstalledFile?> ReadPrivate(HomeDescent descent, CancellationToken cancellationToken)
+    private static async Task<InstalledFile?> ReadPrivate(HomeDescent descent, CancellationToken ct)
     {
         PrivateWrite file = new(EngineFileAccess.Current(), descent);
-        var installed = await file.Observe(cancellationToken).ConfigureAwait(false);
+        var installed = await file.Observe(ct).ConfigureAwait(false);
         return installed is null || file.Plan(installed, installed.Content) is null
             ? installed
             : throw new InvalidOperationException($"{descent.Target} must give no other account access.");

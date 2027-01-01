@@ -14,24 +14,24 @@ public static class SopsFileReader
     /// A missing file is a not-found result; an unreadable, empty, oversized, or unsupported file is an error.
     /// </summary>
     /// <param name="absoluteFile">The absolute path of the encrypted file.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <param name="readTimeout">The longest the read may take; ten seconds by default. A FIFO or device that never ends is an error, not a hang.</param>
     /// <returns>The key holders or an error that never echoes file content.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is <see langword="null"/>.</exception>
-    public static async Task<Result<SopsFileRecipients>> ReadRecipients(string absoluteFile, CancellationToken cancellationToken, TimeSpan? readTimeout = null) =>
-        await Read(absoluteFile, readTimeout, SopsMetadataReader.Read, cancellationToken).ConfigureAwait(false);
+    public static async Task<Result<SopsFileRecipients>> ReadRecipients(string absoluteFile, CancellationToken ct, TimeSpan? readTimeout = null) =>
+        await Read(absoluteFile, readTimeout, SopsMetadataReader.Read, ct).ConfigureAwait(false);
 
     /// <summary>Reads the direct age recipients of a SOPS JSON or YAML file of at most 16 MiB. Each recipient must have its own wrapping of the data key.</summary>
     /// <param name="absoluteFile">The absolute path of the encrypted file.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <param name="readTimeout">The longest the read may take. The default is ten seconds.</param>
     /// <returns>The direct key holders and any content concerns, or a content-free error.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is null.</exception>
-    public static async Task<Result<SopsFileRecipients>> ReadDirectAgeRecipients(string absoluteFile, CancellationToken cancellationToken, TimeSpan? readTimeout = null) =>
-        await Read(absoluteFile, readTimeout, SopsMetadataReader.ReadDirectAge, cancellationToken).ConfigureAwait(false);
+    public static async Task<Result<SopsFileRecipients>> ReadDirectAgeRecipients(string absoluteFile, CancellationToken ct, TimeSpan? readTimeout = null) =>
+        await Read(absoluteFile, readTimeout, SopsMetadataReader.ReadDirectAge, ct).ConfigureAwait(false);
 
     private static async Task<Result<SopsFileRecipients>> Read(string absoluteFile, TimeSpan? readTimeout,
-        Func<string, SopsFormat, Result<SopsFileRecipients>> readMetadata, CancellationToken cancellationToken)
+        Func<string, SopsFormat, Result<SopsFileRecipients>> readMetadata, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(absoluteFile);
         var invalid = ToolRuns.CheckFileArgument(absoluteFile);
@@ -52,7 +52,7 @@ public static class SopsFileReader
         string text;
         try
         {
-            var bytes = await Task.Run(async () => await BoundedReader.ReadFile(absoluteFile, SopsFileLimits.MaxBytes, cancellationToken).ConfigureAwait(false), cancellationToken).WaitAsync(readTimeout ?? DefaultReadTimeout, cancellationToken).ConfigureAwait(false);
+            var bytes = await Task.Run(async () => await BoundedReader.ReadFile(absoluteFile, SopsFileLimits.MaxBytes, ct).ConfigureAwait(false), ct).WaitAsync(readTimeout ?? DefaultReadTimeout, ct).ConfigureAwait(false);
             text = bytes is null ? string.Empty : Encoding.UTF8.GetString(bytes);
         }
         catch (TimeoutException)

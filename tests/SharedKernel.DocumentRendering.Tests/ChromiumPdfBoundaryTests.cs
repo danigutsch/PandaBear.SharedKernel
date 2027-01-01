@@ -6,6 +6,7 @@ using SharedKernel.Testing;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Verifies error precedence and the bounded browser protocol shape.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class ChromiumPdfBoundaryTests
 {
@@ -37,12 +38,11 @@ public sealed class ChromiumPdfBoundaryTests
         // Arrange
         using var caller = new CancellationTokenSource();
         await caller.CancelAsync();
-        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
-            () => Task.FromCanceled<ReadOnlyMemory<byte>>(caller.Token),
-            () => Task.FromException(new PlaywrightException("Browser context close failed.")));
 
         // Act
-        var failure = await render.ShouldThrow<TaskCanceledException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await ChromiumDocumentRenderer.PrintAndClose(
+            () => Task.FromCanceled<ReadOnlyMemory<byte>>(caller.Token),
+            () => Task.FromException(new PlaywrightException("Browser context close failed."))));
 
         // Assert
         failure.CancellationToken.ShouldBe(caller.Token);
@@ -53,12 +53,11 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         var transferFailure = new InvalidDataException("PDF exceeded its byte limit.");
-        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
-            () => Task.FromException<ReadOnlyMemory<byte>>(transferFailure),
-            () => Task.FromException(new TimeoutException("Browser context close did not finish.")));
 
         // Act
-        var failure = await render.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ChromiumDocumentRenderer.PrintAndClose(
+            () => Task.FromException<ReadOnlyMemory<byte>>(transferFailure),
+            () => Task.FromException(new TimeoutException("Browser context close did not finish."))));
 
         // Assert
         ReferenceEquals(failure, transferFailure).ShouldBeTrue();
@@ -69,12 +68,11 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         var closeFailure = new PlaywrightException("Browser context close failed.");
-        Func<Task> render = async () => await ChromiumDocumentRenderer.PrintAndClose(
-            () => Task.FromResult<ReadOnlyMemory<byte>>(new byte[1]),
-            () => Task.FromException(closeFailure));
 
         // Act
-        var failure = await render.ShouldThrow<PlaywrightException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await ChromiumDocumentRenderer.PrintAndClose(
+            () => Task.FromResult<ReadOnlyMemory<byte>>(new byte[1]),
+            () => Task.FromException(closeFailure)));
 
         // Assert
         ReferenceEquals(failure, closeFailure).ShouldBeTrue();
@@ -91,10 +89,9 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         await using var session = new ChromiumProtocolReplyStub(reply);
-        Func<Task> print = async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await print.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldContain("PDF stream", StringComparison.Ordinal);
@@ -114,10 +111,9 @@ public sealed class ChromiumPdfBoundaryTests
     {
         // Arrange
         await using var session = new ChromiumProtocolReplyStub("{\"stream\":\"fixture\"}", reply);
-        Func<Task> print = async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await print.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ChromiumPdfTransfer.Print(session, 8, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldContain("PDF chunk", StringComparison.Ordinal);

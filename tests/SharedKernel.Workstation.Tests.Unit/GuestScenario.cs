@@ -45,8 +45,8 @@ internal sealed class GuestScenario : IDisposable
         Write("sys/dev/block/252:1/slaves/dm-0/dev", "252:0\n");
 
         Observer = ScriptedProcessRunner.Answering(Observe);
-        Privileged = new ScriptedProcessRunner(async (startInfo, _, cancellationToken) =>
-            await Change(startInfo.FileName, [.. startInfo.ArgumentList], cancellationToken));
+        Privileged = new ScriptedProcessRunner(async (startInfo, _, ct) =>
+            await Change(startInfo.FileName, [.. startInfo.ArgumentList], ct));
     }
 
     /// <summary>Gets what runs the programs of the account.</summary>
@@ -285,7 +285,7 @@ internal sealed class GuestScenario : IDisposable
         }
     }
 
-    private async Task<ProcessOutput> Change(string program, string[] arguments, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Change(string program, string[] arguments, CancellationToken ct)
     {
         var line = Line(program, arguments);
         if (Answers(line) is { } answer)
@@ -298,14 +298,14 @@ internal sealed class GuestScenario : IDisposable
             case "/usr/bin/timeout":
                 if (Hangs)
                 {
-                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
                 }
 
                 return InGuest(string.Join(' ', arguments[4..]));
             case "/usr/bin/incus":
                 return Incus(arguments);
             case "/usr/bin/sh":
-                CloudInit = await File.ReadAllTextAsync(arguments[^1], cancellationToken);
+                CloudInit = await File.ReadAllTextAsync(arguments[^1], ct);
                 CloudInitMode = File.GetUnixFileMode(arguments[^1]);
                 break;
             case "/usr/sbin/ufw" when arguments is ["status", "verbose"]:
@@ -321,7 +321,7 @@ internal sealed class GuestScenario : IDisposable
                 Switch(arguments);
                 break;
             case "/usr/bin/install" when arguments is ["-D", "-m", var mode, "--", var source, var target]:
-                Write(target, await File.ReadAllTextAsync(source, cancellationToken));
+                Write(target, await File.ReadAllTextAsync(source, ct));
                 SetMode(target, (UnixFileMode)Convert.ToInt32(mode, 8));
                 break;
             case "/usr/bin/cp" when arguments is [.., var source, var target]:

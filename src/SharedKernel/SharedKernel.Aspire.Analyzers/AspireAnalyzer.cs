@@ -75,8 +75,9 @@ public sealed class AspireAnalyzer : DiagnosticAnalyzer
         }
 
         var chain = InvocationChain.Links(InvocationChain.Outermost(invocation)).ToArray();
-        var hasImageTag = chain.Any(static candidate =>
-            string.Equals(InvocationChain.MethodName(candidate), WithImageTagMethodName, StringComparison.Ordinal));
+        var hasImageTag = chain.Any(candidate =>
+            string.Equals(InvocationChain.MethodName(candidate), WithImageTagMethodName, StringComparison.Ordinal)
+            || ImageTagArgument.IsPassedBy(candidate, context.SemanticModel, context.CancellationToken));
         var hasImageSha256 = chain.Any(static candidate =>
             string.Equals(InvocationChain.MethodName(candidate), WithImageSha256MethodName, StringComparison.Ordinal));
 

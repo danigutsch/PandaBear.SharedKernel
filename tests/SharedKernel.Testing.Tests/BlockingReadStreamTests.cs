@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the stream that serves a prefix, then blocks until it is released, cancelled or disposed.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class BlockingReadStreamTests
 {
     private static readonly TimeSpan FailureGuard = TimeSpan.FromSeconds(10);
@@ -66,10 +67,9 @@ public sealed class BlockingReadStreamTests
         await stream.Blocked.WaitAsync(FailureGuard, ct);
         var cancelledBeforeCancel = stream.BlockedReadCancelled;
         await cancellation.CancelAsync();
-        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await blockedRead.WaitAsync(FailureGuard, ct));
         cancelledBeforeCancel.ShouldBeFalse();
         stream.BlockedReadCancelled.ShouldBeTrue();
         stream.BytesRead.ShouldBe(1);
@@ -88,10 +88,9 @@ public sealed class BlockingReadStreamTests
         await stream.ReadStarted.WaitAsync(FailureGuard, ct);
         await stream.Blocked.WaitAsync(FailureGuard, ct);
         await cancellation.CancelAsync();
-        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await blockedRead.WaitAsync(FailureGuard, ct));
         stream.BlockedReadCancelled.ShouldBeTrue();
     }
 
@@ -123,10 +122,9 @@ public sealed class BlockingReadStreamTests
 
         // Act
         await stream.DisposeAsync();
-        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await read.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await blockedRead.WaitAsync(FailureGuard, ct));
         stream.IsDisposed.ShouldBeTrue();
         stream.CanRead.ShouldBeFalse();
         stream.Disposed.IsCompletedSuccessfully.ShouldBeTrue();
@@ -180,10 +178,9 @@ public sealed class BlockingReadStreamTests
 
         // Act
         stream.Close();
-        Func<Task> read = async () => await blockedRead.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await read.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await blockedRead.WaitAsync(FailureGuard, ct));
     }
 
     [Fact]

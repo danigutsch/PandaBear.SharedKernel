@@ -5,6 +5,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests that context-qualified messaging registrations keep outboxes, idempotency stores, transports and relays separate per DbContext.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class ContextQualifiedMessagingRegistrationTests
@@ -190,10 +191,9 @@ public sealed class ContextQualifiedMessagingRegistrationTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = ContextQualifiedMessagingScenario.Create();
-        Func<Task> enqueue = async () => await scenario.EnqueueInFirstContext(Guid.Empty, ct).AsTask();
 
         // Act
-        var error = await enqueue.ShouldThrow<ArgumentException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await scenario.EnqueueInFirstContext(Guid.Empty, ct).AsTask());
 
         // Assert
         error.ParamName.ShouldBe("workflowCorrelationId");

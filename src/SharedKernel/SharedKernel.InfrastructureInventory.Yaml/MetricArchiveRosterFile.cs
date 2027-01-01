@@ -13,16 +13,16 @@ public static class MetricArchiveRosterFile
     /// <summary>Resolves a bounded site-relative YAML file and checks its selected flag or collection.</summary>
     /// <param name="root">Trusted site root for relative input files.</param>
     /// <param name="source">The producer and its participant selection.</param>
-    /// <param name="token">Cancels file access.</param>
+    /// <param name="ct">Cancels file access.</param>
     /// <exception cref="ArgumentNullException">The source is null.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
-    public static async Task<Result<IReadOnlyList<string>>> Read(string root, ArchiveMetricSource source, CancellationToken token)
+    public static async Task<Result<IReadOnlyList<string>>> Read(string root, ArchiveMetricSource source, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(source);
         try
         {
             var path = RepositoryPath.Parse(source.Roster.File).ResolveUnder(root);
-            var bytes = await BoundedReader.ReadFile(path, 1024 * 1024, token).ConfigureAwait(false)
+            var bytes = await BoundedReader.ReadFile(path, 1024 * 1024, ct).ConfigureAwait(false)
                 ?? throw new FormatException("Archive roster exceeds the input limit.");
             var offset = bytes.AsSpan().StartsWith(Encoding.Preamble) ? Encoding.Preamble.Length : 0;
             var document = YamlDocumentReader.Read(Encoding.GetString(bytes, offset, bytes.Length - offset), allowNullValues: true);

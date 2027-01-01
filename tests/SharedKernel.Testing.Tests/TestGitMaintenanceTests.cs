@@ -4,6 +4,7 @@ namespace SharedKernel.Testing.Tests;
 /// Tests that the git that test setup runs starts no background maintenance, which would keep rewriting
 /// <c>.git/objects</c> after the command returned and race with the test that reads or deletes the repository.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class TestGitMaintenanceTests
 {
     [Fact]

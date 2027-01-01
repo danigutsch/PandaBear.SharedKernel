@@ -30,11 +30,11 @@ internal sealed record CatalogInventoryDocument(
 
     /// <summary>Reads the strict JSON of an inventory.</summary>
     /// <param name="inventory">The stream, which stays open.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The inventory is larger than 1 MiB, or is not valid JSON of this shape.</exception>
-    public static async Task<CatalogInventoryDocument> Read(Stream inventory, CancellationToken cancellationToken)
+    public static async Task<CatalogInventoryDocument> Read(Stream inventory, CancellationToken ct)
     {
-        var content = await BoundedReader.ReadToEnd(inventory, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+        var content = await BoundedReader.ReadToEnd(inventory, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{BackupCatalog.InventoryName} is larger than 1 MiB.");
         try
         {

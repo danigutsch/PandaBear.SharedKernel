@@ -7,6 +7,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the assertions that deserialize the JSON body of an OK or Created response.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HttpJsonSuccessAssertionTests
 {
     [Theory]
@@ -70,10 +71,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.NotFound, """{"detail":"missing"}""", "application/problem+json");
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("""Expected HTTP status 200 (OK) but was 404 (NotFound). Body: {"detail":"missing"}""");
@@ -84,10 +84,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.OK, "hello", "text/plain");
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected content type 'application/json' but was 'text/plain'. Body: hello");
@@ -98,10 +97,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Bytes(HttpStatusCode.OK, [1, 2], null);
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected content type 'application/json' but the response has none. Body: <2 bytes of unknown content type>");
@@ -112,10 +110,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Bytes(HttpStatusCode.OK, [], "application/json");
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected a JSON body but it was empty.");
@@ -126,10 +123,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.OK, """{"id":"seven"}""");
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         var inner = failure.InnerException.ShouldBeOfType<JsonException>();
@@ -141,10 +137,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.OK, "{" + new string('y', 400));
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldEndWith("Body: {" + new string('y', 199) + "... (truncated, 401 bytes in total)", StringComparison.Ordinal);
@@ -155,10 +150,9 @@ public sealed class HttpJsonSuccessAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.OK, "null");
-        Func<Task> assertion = async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeOk<TourPayload>(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected the body to deserialize to 'TourPayload' but it was the JSON value null.");

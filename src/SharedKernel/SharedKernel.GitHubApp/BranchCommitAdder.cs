@@ -19,20 +19,20 @@ public sealed class BranchCommitAdder(string directory)
     /// <summary>Reads local commits and refuses those that cannot or may not be added. It changes nothing.</summary>
     /// <param name="revisions">The commits, in the order in which they are added.</param>
     /// <param name="allowOutsideDefaultDirectory">Whether a commit may change files outside <see cref="DefaultDirectory"/>.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="revisions"/> is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">
     /// A revision is not a commit, is a merge, a root commit or a commit without file changes, or changes a file that is not allowed.
     /// </exception>
-    public async Task<IReadOnlyList<LocalCommit>> Read(IReadOnlyList<string> revisions, bool allowOutsideDefaultDirectory, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LocalCommit>> Read(IReadOnlyList<string> revisions, bool allowOutsideDefaultDirectory, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(revisions);
         var reader = new GitCommitReader(directory);
         var commits = new List<LocalCommit>();
         foreach (var revision in revisions)
         {
-            var id = await reader.Resolve(revision, cancellationToken).ConfigureAwait(false);
-            var diff = await GitProcess.Run(directory, ["diff-tree", "--name-only", "-r", "-z", "--no-renames", "--no-relative", "--ignore-submodules=none", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
+            var id = await reader.Resolve(revision, ct).ConfigureAwait(false);
+            var diff = await GitProcess.Run(directory, ["diff-tree", "--name-only", "-r", "-z", "--no-renames", "--no-relative", "--ignore-submodules=none", "--no-commit-id", id], ct).ConfigureAwait(false);
             var paths = Names(diff);
             if (paths.Length == 0)
             {
@@ -44,7 +44,7 @@ public sealed class BranchCommitAdder(string directory)
                 throw new GitHubAppException($"Commit {id} changes '{outside}', which is outside {DefaultDirectory}.") { Failure = GitHubAppFailure.InvalidInput };
             }
 
-            commits.Add(new LocalCommit(id, await Text(["show", "--no-patch", "--no-show-signature", "--format=%s", id], cancellationToken).ConfigureAwait(false), paths));
+            commits.Add(new LocalCommit(id, await Text(["show", "--no-patch", "--no-show-signature", "--format=%s", id], ct).ConfigureAwait(false), paths));
         }
 
         return commits;
@@ -65,7 +65,7 @@ public sealed class BranchCommitAdder(string directory)
     /// <param name="remote">The name of the remote.</param>
     /// <param name="branch">The branch, which must exist on the remote.</param>
     /// <param name="commits">The commits that <see cref="Read"/> returned, at least one.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The ids of the commits on the remote branch, in the order of <paramref name="commits"/>.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="commits"/> is empty.</exception>
@@ -73,7 +73,7 @@ public sealed class BranchCommitAdder(string directory)
     /// A name or a commit id is outside the rules, the branch is not on the remote, a commit conflicts with the branch or
     /// changes nothing on it, <c>git</c> is older than 2.43, or the push is refused.
     /// </exception>
-    public async Task<IReadOnlyList<string>> Add(string remote, string branch, IReadOnlyList<LocalCommit> commits, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> Add(string remote, string branch, IReadOnlyList<LocalCommit> commits, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(remote);
         ArgumentNullException.ThrowIfNull(branch);
@@ -90,42 +90,42 @@ public sealed class BranchCommitAdder(string directory)
         }
 
         var tracking = $"refs/remotes/{remote}/{branch}";
-        _ = await GitProcess.Run(directory, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", remote, $"+refs/heads/{branch}:{tracking}"], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
-        var fetched = await new GitCommitReader(directory).Resolve(tracking, cancellationToken).ConfigureAwait(false);
-        var sign = await Text(["config", "--type=bool", "--default=false", "--get", "commit.gpgSign"], cancellationToken).ConfigureAwait(false) == "true";
+        _ = await GitProcess.Run(directory, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", remote, $"+refs/heads/{branch}:{tracking}"], InteractiveTimeout, ct).ConfigureAwait(false);
+        var fetched = await new GitCommitReader(directory).Resolve(tracking, ct).ConfigureAwait(false);
+        var sign = await Text(["config", "--type=bool", "--default=false", "--get", "commit.gpgSign"], ct).ConfigureAwait(false) == "true";
         var added = new List<string>();
         foreach (var commit in commits)
         {
             var tip = added.LastOrDefault(fetched);
-            var tree = await Merge(tip, commit.Id, $"{remote}/{branch}", cancellationToken).ConfigureAwait(false);
-            added.Add(await CreateCommit(tree, tip, commit.Id, sign, cancellationToken).ConfigureAwait(false));
+            var tree = await Merge(tip, commit.Id, $"{remote}/{branch}", ct).ConfigureAwait(false);
+            added.Add(await CreateCommit(tree, tip, commit.Id, sign, ct).ConfigureAwait(false));
         }
 
         _ = await GitProcess.Run(
             directory,
             ["push", "--quiet", "--no-follow-tags", "--no-recurse-submodules", $"--force-with-lease=refs/heads/{branch}:{fetched}", remote, $"{added[^1]}:refs/heads/{branch}"],
             InteractiveTimeout,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return added;
     }
 
     /// <summary>Describes the signature of a commit as the local <c>git</c> configuration judges it.</summary>
     /// <param name="commitId">The full commit id.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="commitId"/> is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException"><paramref name="commitId"/> is not a full id, the commit does not exist, or <c>git</c> failed.</exception>
-    public async Task<string> ReadSignature(string commitId, CancellationToken cancellationToken)
+    public async Task<string> ReadSignature(string commitId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(commitId);
         RequireFullId(commitId);
-        var commit = await Text(["cat-file", "commit", commitId], cancellationToken).ConfigureAwait(false);
+        var commit = await Text(["cat-file", "commit", commitId], ct).ConfigureAwait(false);
         var headers = commit.Split("\n\n", 2)[0];
         if (!headers.Contains("\ngpgsig", StringComparison.Ordinal))
         {
             return "none";
         }
 
-        var fields = await Text(["show", "--no-patch", "--no-show-signature", "--format=%G?%n%GS", commitId], cancellationToken).ConfigureAwait(false);
+        var fields = await Text(["show", "--no-patch", "--no-show-signature", "--format=%G?%n%GS", commitId], ct).ConfigureAwait(false);
         var signer = fields.Length > 2 ? ", by " + fields[2..] : string.Empty;
         return fields[..1] switch
         {
@@ -148,9 +148,9 @@ public sealed class BranchCommitAdder(string directory)
 
     private static string[] Names(ReadOnlySpan<byte> output) => Encoding.UTF8.GetString(output).Split('\0', StringSplitOptions.RemoveEmptyEntries);
 
-    private async Task<string> Text(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private async Task<string> Text(IReadOnlyList<string> arguments, CancellationToken ct)
     {
-        var output = await GitProcess.Run(directory, arguments, cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Run(directory, arguments, ct).ConfigureAwait(false);
         return Encoding.UTF8.GetString(output).Trim();
     }
 
@@ -158,10 +158,10 @@ public sealed class BranchCommitAdder(string directory)
     /// Returns the tree of <paramref name="tip"/> with the changes of the commit. Renormalizing is off because
     /// <c>merge.renormalize</c> makes <c>git</c> choose filters and merge drivers by the <c>.gitattributes</c> of the branch.
     /// </summary>
-    private async Task<string> Merge(string tip, string commitId, string target, CancellationToken cancellationToken)
+    private async Task<string> Merge(string tip, string commitId, string target, CancellationToken ct)
     {
         string[] arguments = ["merge-tree", "--write-tree", "-z", "--name-only", "--no-messages", "-Xno-renames", "-Xno-renormalize", $"--merge-base={commitId}^", tip, commitId];
-        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], InteractiveTimeout, ct).ConfigureAwait(false);
         var names = Names(output.StandardOutput.Span);
         switch (output.ExitCode)
         {
@@ -176,17 +176,17 @@ public sealed class BranchCommitAdder(string directory)
         }
 
         var tree = names[0];
-        return tree == await Text(["rev-parse", "--verify", tip + "^{tree}"], cancellationToken).ConfigureAwait(false)
+        return tree == await Text(["rev-parse", "--verify", tip + "^{tree}"], ct).ConfigureAwait(false)
             ? throw new GitHubAppException($"The branch already has the changes of commit {commitId}. Nothing was pushed.")
             : tree;
     }
 
-    private async Task<string> CreateCommit(string tree, string parent, string commitId, bool sign, CancellationToken cancellationToken)
+    private async Task<string> CreateCommit(string tree, string parent, string commitId, bool sign, CancellationToken ct)
     {
         string[] show = ["show", "--no-patch", "--no-show-signature", "--encoding=UTF-8", "--date=raw"];
-        var identity = await GitProcess.Run(directory, [.. show, "--format=%an%n%ae%n%ad", commitId], cancellationToken).ConfigureAwait(false);
+        var identity = await GitProcess.Run(directory, [.. show, "--format=%an%n%ae%n%ad", commitId], ct).ConfigureAwait(false);
         var author = Encoding.UTF8.GetString(identity).Split('\n');
-        var message = await GitProcess.Run(directory, [.. show, "--format=format:%B", commitId], cancellationToken).ConfigureAwait(false);
+        var message = await GitProcess.Run(directory, [.. show, "--format=format:%B", commitId], ct).ConfigureAwait(false);
         string[] arguments = ["commit-tree", .. sign ? ["-S"] : Array.Empty<string>(), "-p", parent, "-F", "-", tree];
         (string, string)[] variables =
         [
@@ -197,7 +197,7 @@ public sealed class BranchCommitAdder(string directory)
             ("GIT_CONFIG_KEY_0", "i18n.commitEncoding"),
             ("GIT_CONFIG_VALUE_0", "UTF-8"),
         ];
-        var output = await GitProcess.Capture(directory, arguments, message, variables, InteractiveTimeout, cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Capture(directory, arguments, message, variables, InteractiveTimeout, ct).ConfigureAwait(false);
         return output.ExitCode == 0 ? Encoding.UTF8.GetString(output.StandardOutput.Span).Trim() : throw GitProcess.Failure(arguments, output);
     }
 }

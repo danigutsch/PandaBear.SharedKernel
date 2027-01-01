@@ -41,10 +41,9 @@ public sealed class NetSecurityFirewallTests
     {
         // Arrange
         NetSecurityFirewall firewall = new(HyperVScenario.Declaration, ScriptedProcessRunner.Returning(new ProcessOutput(0, output)));
-        Func<Task> read = async () => await firewall.Read("ActiveStore", TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await firewall.Read("ActiveStore", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The NetSecurity module printed Hyper-V firewall rules of the ActiveStore that are not understood.");

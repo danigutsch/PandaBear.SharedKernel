@@ -108,10 +108,9 @@ public sealed class ChangeSignalRegistrationTests
         // Arrange
         var services = new ServiceCollection();
         _ = firstInMemory ? services.AddInMemoryChangeSignals(["runs"]) : services.AddChangeSignalHub(["runs"]);
-        Func<object?> registerAgain = () => secondInMemory ? services.AddInMemoryChangeSignals(["jobs"]) : services.AddChangeSignalHub(["jobs"]);
 
         // Act
-        var exception = registerAgain.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => secondInMemory ? services.AddInMemoryChangeSignals(["jobs"]) : services.AddChangeSignalHub(["jobs"]));
 
         // Assert
         exception.Message.ShouldBe("Change signals are already registered.");

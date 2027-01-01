@@ -4,7 +4,7 @@ using SharedKernel.BuildingBlocks;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Runs a translating save and returns what it threw, so tests can assert on the outcome.</summary>
-public static class SaveOutcomes
+internal static class SaveOutcomes
 {
     /// <summary>Saves and expects a rule violation.</summary>
     /// <param name="context">The context with pending changes.</param>

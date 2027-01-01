@@ -52,8 +52,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
         await File.WriteAllBytesAsync(archive.Path, new byte[] { 1, 2, 4 }, ct);
 
         // Act
-        Func<Task> restore = async () => await client.Restore(archive, target, ct);
-        var failure = await restore.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await client.Restore(archive, target, ct));
 
         // Assert
         failure.Message.ShouldContain("digest", StringComparison.OrdinalIgnoreCase);
@@ -117,8 +116,7 @@ public sealed class PostgreSqlTestArchiveClientTests(PostgreSqlTestServerFixture
         var archive = await client.Capture(source, workspace, ct);
 
         // Act
-        Func<Task> restore = async () => await client.Restore(archive, target, ct);
-        var failure = await restore.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.Restore(archive, target, ct));
 
         // Assert
         failure.Message.ShouldContain("pg_restore", StringComparison.Ordinal);

@@ -26,7 +26,7 @@ internal sealed class GuestBridgeStep(GuestRun run) : GuestStep("bridge", run)
         [
             Elevated(
                 $"create the bridge {settings.Bridge} {place}, without address translation, routing, IPv6, or a name server",
-                async token => await Run.Provider.CreateBridge(token).ConfigureAwait(false)),
+                async ct => await Run.Provider.CreateBridge(ct).ConfigureAwait(false)),
         ]);
     }
 

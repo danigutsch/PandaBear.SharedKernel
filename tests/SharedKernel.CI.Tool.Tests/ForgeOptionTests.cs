@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>--forge</c> option that names the forge of <c>prune-prereleases</c>, <c>stage-candidate</c> and <c>adopt-candidate</c>.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ForgeOptionTests
 {
     [Theory]

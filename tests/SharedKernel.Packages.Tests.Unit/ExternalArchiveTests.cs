@@ -599,10 +599,9 @@ public sealed class ExternalArchiveTests : IDisposable
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
         var configuration = await _scenario.Configuration();
-        Func<Task> apply = async () => await _scenario.Engine().Apply(configuration, cancellation.Token);
 
         // Act
-        await apply.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await _scenario.Engine().Apply(configuration, cancellation.Token));
         var requests = _scenario.Downloads.Requests;
 
         // Assert

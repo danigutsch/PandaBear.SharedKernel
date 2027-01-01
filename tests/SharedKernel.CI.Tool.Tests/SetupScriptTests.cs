@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the setup script that restores and builds the solution.</summary>
+[TestScope(TestScope.Component)]
 public sealed class SetupScriptTests
 {
     [Theory]

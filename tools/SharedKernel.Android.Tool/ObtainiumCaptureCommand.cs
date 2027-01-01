@@ -29,22 +29,22 @@ internal static class ObtainiumCaptureCommand
                 command.Options.Add(option);
             }
 
-            PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
             {
-                var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var settings = configuration.Obtainium;
                 var document = settings.ExportDocument ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.exportDocument is required.");
                 var selected = parseResult.GetValue(serial) is { } value ? PhoneOptions.ToSerial(value, "--serial") : null;
                 var expected = PhoneOptions.Expecting(configuration.Adb, parseResult.GetValue(deviceId));
                 var phone = await host.Adb(parseResult.GetValue(adb))
-                    .Select(expected, selected, connect: isApply, cancellationToken).ConfigureAwait(false);
+                    .Select(expected, selected, connect: isApply, ct).ConfigureAwait(false);
                 if (phone.Device is not { } attached)
                 {
                     return await ReportMissing(phone.Status, parseResult.GetValue(allowAbsent), output).ConfigureAwait(false);
                 }
 
                 var device = PhoneOptions.WithHardware(attached, expected);
-                var mirror = await ObtainiumMirror.Read(device, settings, cancellationToken).ConfigureAwait(false);
+                var mirror = await ObtainiumMirror.Read(device, settings, ct).ConfigureAwait(false);
                 var stable = mirror.ToSnapshot(settings.SnapshotSchemaVersion, observed: null);
                 var snapshot = mirror.ToSnapshot(settings.SnapshotSchemaVersion, host.Time.GetUtcNow());
                 try
@@ -60,12 +60,12 @@ internal static class ObtainiumCaptureCommand
                         SameAudienceFiles = settings.SameAudienceDocuments ?? [],
                         Apply = isApply,
                     };
-                    if (mirror.IsEmpty && !parseResult.GetValue(allowEmpty) && await capture.WouldReplace(parseResult, replacement, cancellationToken).ConfigureAwait(false))
+                    if (mirror.IsEmpty && !parseResult.GetValue(allowEmpty) && await capture.WouldReplace(parseResult, replacement, ct).ConfigureAwait(false))
                     {
                         throw new InvalidOperationException("Obtainium tracks no app on this phone, so the stored export was kept. Pass --allow-empty to replace it.");
                     }
 
-                    return await capture.Store(parseResult, replacement, output, cancellationToken).ConfigureAwait(false);
+                    return await capture.Store(parseResult, replacement, output, ct).ConfigureAwait(false);
                 }
                 finally
                 {

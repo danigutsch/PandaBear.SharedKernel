@@ -71,7 +71,7 @@ public sealed class SudoProcessRunner : IProcessRunner
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The path of the program is not absolute, or contains an equals sign.</exception>
-    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         if (!startInfo.FileName.StartsWith('/', StringComparison.Ordinal))
@@ -95,7 +95,7 @@ public sealed class SudoProcessRunner : IProcessRunner
         }
 
         _hasRun = true;
-        return await _inner.Run(startInfo, forward, cancellationToken).ConfigureAwait(false);
+        return await _inner.Run(startInfo, forward, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -104,27 +104,27 @@ public sealed class SudoProcessRunner : IProcessRunner
     /// <see cref="CancellationToken.None"/> after a cancellation, because a canceled token would leave the credentials in place.
     /// </summary>
     /// <param name="observer">Runs the read-only program that looks for <c>sudo</c>.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns><see langword="null"/> when no credentials of this runner stay cached, or why they may stay.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="observer"/> is <see langword="null"/>.</exception>
-    public async Task<string?> Forget(IProcessRunner observer, CancellationToken cancellationToken)
+    public async Task<string?> Forget(IProcessRunner observer, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(observer);
-        if (!_hasRun || await IsMissing(observer, cancellationToken).ConfigureAwait(false))
+        if (!_hasRun || await IsMissing(observer, ct).ConfigureAwait(false))
         {
             _hasRun = false;
             return null;
         }
 
-        var failure = await Failure(_inner, Sudo, "sudo", ["-k"], cancellationToken).ConfigureAwait(false);
+        var failure = await Failure(_inner, Sudo, "sudo", ["-k"], ct).ConfigureAwait(false);
         _hasRun = failure is not null;
         return failure;
     }
 
     /// <summary>Reports whether <c>sudo</c> certainly does not exist. Any other failure to read it counts as existing.</summary>
-    private static async Task<bool> IsMissing(IProcessRunner observer, CancellationToken cancellationToken)
+    private static async Task<bool> IsMissing(IProcessRunner observer, CancellationToken ct)
     {
-        var failure = await Failure(observer, "/usr/bin/stat", "stat", ["--format=%f", "--", Sudo], cancellationToken).ConfigureAwait(false);
+        var failure = await Failure(observer, "/usr/bin/stat", "stat", ["--format=%f", "--", Sudo], ct).ConfigureAwait(false);
 
         // WHY: The error of a stat that cannot start can end with the same words, and says nothing about sudo.
         return failure is not null
@@ -134,7 +134,7 @@ public sealed class SudoProcessRunner : IProcessRunner
 
     /// <summary>Runs a program and describes why it failed, or returns <see langword="null"/>. Only a cancellation propagates.</summary>
     private static async Task<string?> Failure(
-        IProcessRunner runner, string executable, string tool, string[] arguments, CancellationToken cancellationToken)
+        IProcessRunner runner, string executable, string tool, string[] arguments, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(executable, arguments)
         {
@@ -149,7 +149,7 @@ public sealed class SudoProcessRunner : IProcessRunner
         ProcessEnvironment.RemoveForgeTokens(startInfo);
         try
         {
-            var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+            var output = await runner.Run(startInfo, null, ct).ConfigureAwait(false);
             return output.ExitCode == 0 ? null : $"{tool} failed with exit code {output.ExitCode}.{Detail(output.StandardError)}";
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)

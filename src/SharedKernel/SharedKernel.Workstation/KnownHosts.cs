@@ -17,12 +17,12 @@ internal static class KnownHosts
     /// <summary>Checks that the file of the account pins a key of a server.</summary>
     /// <param name="home">The home directory of the account.</param>
     /// <param name="name">The server as the file names it: <c>host</c> for the port 22, and <c>[host]:port</c> for another one.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
+    /// <param name="ct">Cancels the reading.</param>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The file has no such pin, revokes a key of the server, or can be changed by another account.</exception>
-    public static async Task RequirePin(string home, string name, CancellationToken cancellationToken)
+    public static async Task RequirePin(string home, string name, CancellationToken ct)
     {
-        var file = await HomeWrite.Observe(new HomeDescent(home, TargetPath, AllowsGroupWrite: false), cancellationToken).ConfigureAwait(false);
+        var file = await HomeWrite.Observe(new HomeDescent(home, TargetPath, AllowsGroupWrite: false), ct).ConfigureAwait(false);
         if (file?.SharedMode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0)
         {
             throw new InvalidOperationException($"Other accounts can write to {Target}, so its keys are not trusted. Allow only its owner to write to it.");

@@ -5,7 +5,6 @@ using SharedKernel.Testing.Sqlite;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests the shared SQLite context configuration.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "SqliteConfiguration")]
 public sealed class SqliteDbContextConfigurationTests
 {
@@ -82,11 +81,8 @@ public sealed class SqliteDbContextConfigurationTests
     [InlineData("   ")]
     public void A_blank_connection_string_is_rejected(string connectionString)
     {
-        // Arrange
-        Func<object?> create = () => new SqliteDbContextConfiguration<AccountDbContext>(connectionString);
-
         // Act, Assert
-        create.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new SqliteDbContextConfiguration<AccountDbContext>(connectionString));
     }
 
     [Fact]

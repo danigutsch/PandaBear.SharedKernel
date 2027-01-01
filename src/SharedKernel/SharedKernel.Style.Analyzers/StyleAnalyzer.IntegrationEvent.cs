@@ -14,7 +14,7 @@ public sealed partial class StyleAnalyzer
         messageFormat: "Integration event type '{0}' should end with 'IntegrationEvent'",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Types implementing IIntegrationEvent are the contract that crosses a service boundary; the IntegrationEvent suffix tells them apart from domain events and other messages. Enable this rule where the repository names its own event types. A type that has a generated partial declaration, such as a Protobuf message that protoc generates, takes its name from that schema and is not reported.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle022");
 

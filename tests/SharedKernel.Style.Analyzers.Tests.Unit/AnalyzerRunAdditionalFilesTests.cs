@@ -22,7 +22,7 @@ public sealed class AnalyzerRunAdditionalFilesTests
             compilation,
             new StyleAnalyzer(),
             additionalFiles,
-            cancellationToken: TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldReportOnce("SKSTYLE012");
@@ -60,7 +60,7 @@ public sealed class AnalyzerRunAdditionalFilesTests
             compilation,
             new StyleAnalyzer(),
             additionalFiles: default,
-            cancellationToken: TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldNotReport("SKSTYLE012");

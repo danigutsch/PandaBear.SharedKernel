@@ -12,20 +12,20 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
 {
     /// <summary>Unpacks the archive after it passed its pin, and runs its installer after that passed its own.</summary>
     /// <exception cref="InvalidOperationException">A pin does not match, or a program fails.</exception>
-    public async Task Install(CancellationToken cancellationToken)
+    public async Task Install(CancellationToken ct)
     {
-        var archive = await ReadArchive(cancellationToken).ConfigureAwait(false);
+        var archive = await ReadArchive(ct).ConfigureAwait(false);
         var scratch = Directory.CreateTempSubdirectory("sharedkernel-packages-");
         try
         {
             var path = Path.Combine(scratch.FullName, nix.ArchiveName);
-            await File.WriteAllBytesAsync(path, archive, cancellationToken).ConfigureAwait(false);
-            await Unpack(path, scratch.FullName, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(path, archive, ct).ConfigureAwait(false);
+            await Unpack(path, scratch.FullName, ct).ConfigureAwait(false);
             var installer = RepositoryPath.Parse(nix.Distribution + "/install").ResolveUnder(scratch.FullName);
-            await VerifyInstaller(installer, cancellationToken).ConfigureAwait(false);
+            await VerifyInstaller(installer, ct).ConfigureAwait(false);
             await site.WithLock(
-                async () => await site.Install(async arguments => await Launch([installer, "--daemon", "--yes", .. arguments], cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false),
-                cancellationToken).ConfigureAwait(false);
+                async () => await site.Install(async arguments => await Launch([installer, "--daemon", "--yes", .. arguments], ct).ConfigureAwait(false), ct).ConfigureAwait(false),
+                ct).ConfigureAwait(false);
         }
         finally
         {
@@ -33,7 +33,7 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
         }
     }
 
-    private async Task<byte[]> ReadArchive(CancellationToken cancellationToken)
+    private async Task<byte[]> ReadArchive(CancellationToken ct)
     {
         if (nix.LocalArchive is { } path)
         {
@@ -41,7 +41,7 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
             {
                 try
                 {
-                    var local = await RepositoryFile.Read(host.RepositoryRoot, path, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+                    var local = await RepositoryFile.Read(host.RepositoryRoot, path, PinnedAsset.MaxBytes, ct).ConfigureAwait(false);
                     return PinnedAsset.Verified(local, nix.ArchiveSha256, PinnedAsset.MaxBytes);
                 }
                 catch (InvalidDataException exception)
@@ -51,27 +51,27 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
             }
         }
 
-        var content = await PinnedAsset.Fetch(host.CreateClient, nix.ArchiveUrl, nix.ArchiveSha256, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var content = await PinnedAsset.Fetch(host.CreateClient, nix.ArchiveUrl, nix.ArchiveSha256, PinnedAsset.MaxBytes, ct).ConfigureAwait(false);
         return content.IsSuccess ? content.Value : throw new InvalidOperationException(content.ErrorDetails!.Detail);
     }
 
-    private async Task Unpack(string archive, string directory, CancellationToken cancellationToken)
+    private async Task Unpack(string archive, string directory, CancellationToken ct)
     {
         // WHY: ExternalArchive refuses links that leave the tree, which a Nix store has. The archive passed its pin, and tar runs as the account.
         var start = system.Describe("/usr/bin/tar", ["--extract", "--xz", "--no-same-owner", "--file=" + archive, "--directory=" + directory]);
-        var (_, failure) = await PackageReaderSupport.Run(host.Installer, start, "tar", cancellationToken).ConfigureAwait(false);
+        var (_, failure) = await PackageReaderSupport.Run(host.Installer, start, "tar", ct).ConfigureAwait(false);
         if (failure is not null)
         {
             throw new InvalidOperationException(failure);
         }
     }
 
-    private async Task VerifyInstaller(string installer, CancellationToken cancellationToken)
+    private async Task VerifyInstaller(string installer, CancellationToken ct)
     {
         var content = File.OpenRead(installer);
         await using (content.ConfigureAwait(false))
         {
-            var digest = Convert.ToHexString(await SHA256.HashDataAsync(content, cancellationToken).ConfigureAwait(false));
+            var digest = Convert.ToHexString(await SHA256.HashDataAsync(content, ct).ConfigureAwait(false));
             if (!digest.Equals(nix.InstallerSha256, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("The installer in the Nix archive does not match installerSha256.");
@@ -79,14 +79,14 @@ internal sealed class NixInstaller(NixDaemonDeclaration nix, PackageSetupHost ho
         }
     }
 
-    private async Task Launch(string[] arguments, CancellationToken cancellationToken)
+    private async Task Launch(string[] arguments, CancellationToken ct)
     {
         // WHY: The installer runs as the account, starts sudo itself, and reports its progress on the terminal.
         var start = system.Describe("/bin/sh", arguments);
         start.RedirectStandardInput = false;
         start.RedirectStandardOutput = false;
         start.RedirectStandardError = false;
-        var run = await host.Installer.Run(start, null, cancellationToken).ConfigureAwait(false);
+        var run = await host.Installer.Run(start, null, ct).ConfigureAwait(false);
         if (run.ExitCode != 0)
         {
             throw new InvalidOperationException($"The Nix installer failed with exit code {run.ExitCode}. Read its output before you try again.");

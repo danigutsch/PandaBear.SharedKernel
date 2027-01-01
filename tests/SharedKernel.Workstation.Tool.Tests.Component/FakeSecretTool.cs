@@ -26,7 +26,7 @@ internal sealed class FakeSecretTool
         [.. _items.Select(static item => string.Join(' ', item.Attributes.OrderBy(static pair => pair.Key, StringComparer.Ordinal).Select(static pair => $"{pair.Key}={pair.Value}")))];
 
     /// <summary>Runs the program.</summary>
-    public Task<CapturedProcessOutput> Run(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    public Task<CapturedProcessOutput> Run(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         string[] arguments = [.. startInfo.ArgumentList];
         Runs.Add(new FakeSecretToolRun(startInfo.FileName, arguments, new Dictionary<string, string?>(startInfo.Environment), input.ToArray()));

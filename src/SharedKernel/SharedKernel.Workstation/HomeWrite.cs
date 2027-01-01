@@ -15,10 +15,10 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
     /// <returns>The file, or <see langword="null"/> when it does not exist.</returns>
     /// <exception cref="IOException">The file or a directory on the way cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The file or a directory on the way must not be used.</exception>
-    public static async Task<InstalledFile?> Observe(HomeDescent descent, CancellationToken cancellationToken)
+    public static async Task<InstalledFile?> Observe(HomeDescent descent, CancellationToken ct)
     {
         using var location = HomeLocation.Find(descent);
-        return location is null ? null : await InstalledFile.Read(location.Path, cancellationToken).ConfigureAwait(false);
+        return location is null ? null : await InstalledFile.Read(location.Path, ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns the change that the file needs, or <see langword="null"/>.</summary>
@@ -44,16 +44,16 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
     /// and with its permissions, so a replaced one never leaves wider permissions behind.
     /// </summary>
     /// <exception cref="InvalidOperationException">The file changed after it was observed. It is kept.</exception>
-    public async Task Apply(CancellationToken cancellationToken)
+    public async Task Apply(CancellationToken ct)
     {
         using var location = HomeLocation.Create(Descent);
-        var current = await InstalledFile.ReadAndTidy(location.Path, cancellationToken).ConfigureAwait(false);
+        var current = await InstalledFile.ReadAndTidy(location.Path, ct).ConfigureAwait(false);
         if (IsRight(current))
         {
             return;
         }
 
-        if (!InstalledFile.AreSame(current, Observed) || !Publish(location.Path, cancellationToken))
+        if (!InstalledFile.AreSame(current, Observed) || !Publish(location.Path, ct))
         {
             throw new InvalidOperationException($"{Descent.Target} changed after it was read, and was kept. Run the command again.");
         }
@@ -64,14 +64,14 @@ internal sealed record HomeWrite(HomeDescent Descent, InstalledFile? Observed, R
         && file.Content.Span.SequenceEqual(Content.Span)
         && (file.Mode is not { } mode || HomeFileModes.IsRight(Access, IsExecutable, mode));
 
-    private bool Publish(string path, CancellationToken cancellationToken)
+    private bool Publish(string path, CancellationToken ct)
     {
         if (Observed is null && Access == HomeFileAccess.OwnerOnly)
         {
-            return SecureFile.TryCreate(path, Content.Span, cancellationToken);
+            return SecureFile.TryCreate(path, Content.Span, ct);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (OperatingSystem.IsWindows())
         {
             AtomicFile.Replace(path, Content.Span);

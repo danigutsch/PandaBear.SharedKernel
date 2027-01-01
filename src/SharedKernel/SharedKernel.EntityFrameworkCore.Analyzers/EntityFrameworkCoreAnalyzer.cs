@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.EntityFrameworkCore.Analyzers;
 
@@ -39,7 +40,7 @@ public sealed class EntityFrameworkCoreAnalyzer : DiagnosticAnalyzer
         {
             var compilation = compilationContext.Compilation;
             var ruleExtensions = compilation.GetTypeByMetadataName("SharedKernel.EntityFrameworkCore.UniqueRuleBuilderExtensions");
-            if (ruleExtensions is null)
+            if (ruleExtensions is null || TestCode.DeclaresTests(compilation))
             {
                 return;
             }

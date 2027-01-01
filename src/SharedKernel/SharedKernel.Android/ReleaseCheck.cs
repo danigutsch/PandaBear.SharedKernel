@@ -44,34 +44,34 @@ public sealed class ReleaseCheck
     /// follows no redirect and keeps no cookies. An answer from another address is a failure.
     /// </param>
     /// <param name="output">Receives the report. Names and tags are written as JSON text, so no control character of a release reaches it.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The counts.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A recorded list is invalid, or an expression takes longer than 200 milliseconds for one name.</exception>
-    public async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, CancellationToken cancellationToken) =>
-        await Run(client, output, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+    public async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, CancellationToken ct) =>
+        await Run(client, output, TimeProvider.System, ct).ConfigureAwait(false);
 
     /// <summary>Checks the releases like the other overload, with a clock for the limit of a request.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A recorded list is invalid.</exception>
-    internal async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, TimeProvider time, CancellationToken cancellationToken)
+    internal async Task<ReleaseCheckResult> Run(HttpClient? client, TextWriter output, TimeProvider time, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         var failures = 0;
         foreach (var source in _policy.Sources)
         {
-            failures += await CheckRecorded(source, output, cancellationToken).ConfigureAwait(false) ? 0 : 1;
+            failures += await CheckRecorded(source, output, ct).ConfigureAwait(false) ? 0 : 1;
         }
 
         var pinned = _policy.Sources.Count(static source => source.Selection is not null);
         var unsupported = _policy.Sources.Count(static source => source.Endpoint is null);
         var unacknowledged = _policy.Sources.Count(static source => source.Endpoint is null && !source.IsAcknowledged);
-        await Line(output, $"Recorded release lists: {pinned}, failures: {failures}. Unsupported sources, not proven: {unsupported}. Not acknowledged in the policy: {unacknowledged}.", cancellationToken).ConfigureAwait(false);
+        await Line(output, $"Recorded release lists: {pinned}, failures: {failures}. Unsupported sources, not proven: {unsupported}. Not acknowledged in the policy: {unacknowledged}.", ct).ConfigureAwait(false);
         if (client is null || failures > 0)
         {
             string[] notJudged = [.. _policy.Sources.Where(static source => source is { Endpoint: not null, Selection: null }).Select(Label)];
             var names = notJudged.Length == 0 ? string.Empty : $" ({string.Join(", ", notJudged)})";
-            await Line(output, $"Published releases not proven: no network request was made. Sources that only the network can judge, not judged: {notJudged.Length}{names}.", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"Published releases not proven: no network request was made. Sources that only the network can judge, not judged: {notJudged.Length}{names}.", ct).ConfigureAwait(false);
             return new ReleaseCheckResult(pinned, failures, verifiedCount: 0, unprovenCount: 0, unsupported, unacknowledged, usedNetwork: false) { NotJudgedCount = notJudged.Length };
         }
 
@@ -79,31 +79,31 @@ public sealed class ReleaseCheck
         var unproven = 0;
         foreach (var source in _policy.Sources.Where(static source => source.Endpoint is not null))
         {
-            var isVerified = await CheckPublished(client, source, output, time, cancellationToken).ConfigureAwait(false);
+            var isVerified = await CheckPublished(client, source, output, time, ct).ConfigureAwait(false);
             verified += isVerified == true ? 1 : 0;
             failures += isVerified == false ? 1 : 0;
             unproven += isVerified is null ? 1 : 0;
         }
 
-        await Line(output, $"Published releases verified: {verified}, failures: {failures}, not reachable and not proven: {unproven}.", cancellationToken).ConfigureAwait(false);
+        await Line(output, $"Published releases verified: {verified}, failures: {failures}, not reachable and not proven: {unproven}.", ct).ConfigureAwait(false);
         return new ReleaseCheckResult(pinned, failures, verified, unproven, unsupported, unacknowledged, usedNetwork: true);
     }
 
-    private static async Task Line(TextWriter output, FormattableString text, CancellationToken cancellationToken) =>
-        await output.WriteLineAsync(text.ToString(CultureInfo.InvariantCulture).AsMemory(), cancellationToken).ConfigureAwait(false);
+    private static async Task Line(TextWriter output, FormattableString text, CancellationToken ct) =>
+        await output.WriteLineAsync(text.ToString(CultureInfo.InvariantCulture).AsMemory(), ct).ConfigureAwait(false);
 
-    private async Task<bool> CheckRecorded(ReleaseSource source, TextWriter output, CancellationToken cancellationToken)
+    private async Task<bool> CheckRecorded(ReleaseSource source, TextWriter output, CancellationToken ct)
     {
         var label = Label(source);
         if (source is not { Selection: { } selection, Recorded: { } recorded })
         {
             if (source.Problem is { } reason)
             {
-                await Line(output, $"{label}: unsupported source, not proven: {reason}.", cancellationToken).ConfigureAwait(false);
+                await Line(output, $"{label}: unsupported source, not proven: {reason}.", ct).ConfigureAwait(false);
             }
             else if (source.Endpoint is null && _hasDetails)
             {
-                await Line(output, $"{label}: unsupported source, not proven.", cancellationToken).ConfigureAwait(false);
+                await Line(output, $"{label}: unsupported source, not proven.", ct).ConfigureAwait(false);
             }
 
             return true;
@@ -112,43 +112,43 @@ public sealed class ReleaseCheck
         var found = Select(() => selection.CheckRecorded(recorded));
         if (found.Problem is { } problem)
         {
-            await Line(output, $"{label}: the recorded list failed: {problem}.", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: the recorded list failed: {problem}.", ct).ConfigureAwait(false);
         }
 
         if (_hasDetails)
         {
-            await Line(output, $"{label}: recorded list, {Describe(selection, found)}", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: recorded list, {Describe(selection, found)}", ct).ConfigureAwait(false);
         }
 
         if (!selection.IsByDate)
         {
-            await Line(output, $"{label}: every eligible release was checked, because the order that Obtainium installs in is not proven.", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: every eligible release was checked, because the order that Obtainium installs in is not proven.", ct).ConfigureAwait(false);
         }
 
         return found.Problem is null;
     }
 
     /// <summary>Returns whether the published releases pass, or <see langword="null"/> when the source could not be reached.</summary>
-    private async Task<bool?> CheckPublished(HttpClient client, ReleaseSource source, TextWriter output, TimeProvider time, CancellationToken cancellationToken)
+    private async Task<bool?> CheckPublished(HttpClient client, ReleaseSource source, TextWriter output, TimeProvider time, CancellationToken ct)
     {
         var label = Label(source);
-        var (body, status) = await ReleaseMetadata.Read(client, source.Endpoint!, time, cancellationToken).ConfigureAwait(false);
+        var (body, status) = await ReleaseMetadata.Read(client, source.Endpoint!, time, ct).ConfigureAwait(false);
         var answer = status is { } code ? string.Create(CultureInfo.InvariantCulture, $"HTTP {code}") : "no answer";
         if (status is null or 403 or 429 or >= 500)
         {
-            await Line(output, $"{label}: not reachable and not proven ({answer}).", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: not reachable and not proven ({answer}).", ct).ConfigureAwait(false);
             return null;
         }
 
         var (isVerified, detail) = source.Selection is { } selection ? CheckReleases(selection, body) : CheckBuild(source.Package, body);
         if (_hasDetails && detail is not null)
         {
-            await Line(output, $"{label}: published releases, {detail}", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: published releases, {detail}", ct).ConfigureAwait(false);
         }
 
         if (!isVerified)
         {
-            await Line(output, $"{label}: no valid metadata, no build, or a release outside its pin ({answer}).", cancellationToken).ConfigureAwait(false);
+            await Line(output, $"{label}: no valid metadata, no build, or a release outside its pin ({answer}).", ct).ConfigureAwait(false);
         }
 
         return isVerified;

@@ -30,7 +30,7 @@ internal sealed class WslBootStep(WslBootDeclaration declaration, string distrib
         WslBootTask task = new(declaration.Task, account.Sid, account.UserName, registered);
         var current = await account.Store.Read(cancellationToken).ConfigureAwait(false);
         return StepGuard.Planned(Description(task, current) is { } description
-            ? [StepGuard.Change(description, ChangePrivilege.Elevated, async token => await Register(task, current, token).ConfigureAwait(false))]
+            ? [StepGuard.Change(description, ChangePrivilege.Elevated, async ct => await Register(task, current, ct).ConfigureAwait(false))]
             : []);
     }).ConfigureAwait(false);
 
@@ -46,16 +46,16 @@ internal sealed class WslBootStep(WslBootDeclaration declaration, string distrib
         return differences.Length == 0 ? null : $"replace the scheduled task {task.Name}, with {string.Join(", ", differences)}";
     }
 
-    private async Task Register(WslBootTask task, RegisteredTask? planned, CancellationToken cancellationToken)
+    private async Task Register(WslBootTask task, RegisteredTask? planned, CancellationToken ct)
     {
         // WHY: The task that was judged must still be the one that the registration replaces.
-        if (await account.Store.Read(cancellationToken).ConfigureAwait(false) != planned)
+        if (await account.Store.Read(ct).ConfigureAwait(false) != planned)
         {
             throw new InvalidOperationException("The task changed in the meantime. Start again with a new plan.");
         }
 
-        await account.Store.Register(task.Render(), update: planned is not null, cancellationToken).ConfigureAwait(false);
-        if (Description(task, await account.Store.Read(cancellationToken).ConfigureAwait(false)) is not null)
+        await account.Store.Register(task.Render(), update: planned is not null, ct).ConfigureAwait(false);
+        if (Description(task, await account.Store.Read(ct).ConfigureAwait(false)) is not null)
         {
             throw new InvalidOperationException("Task Scheduler did not keep the declared task.");
         }

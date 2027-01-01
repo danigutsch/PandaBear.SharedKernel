@@ -43,11 +43,8 @@ public sealed class TarBundleTests
         // Arrange
         var bytes = TarBundleFixture.Damaged(defect);
 
-        // Act
-        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
-
-        // Assert
-        await compare.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(bytes));
     }
 
     [Theory]
@@ -60,11 +57,8 @@ public sealed class TarBundleTests
         var link = type is TarEntryType.HardLink or TarEntryType.SymbolicLink ? "ordinary" : null;
         var bytes = TarFixture.Gzip(new TarEntrySpec("member", Type: type, LinkName: link));
 
-        // Act
-        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
-
-        // Assert
-        await compare.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(bytes));
     }
 
     [Theory]
@@ -99,8 +93,7 @@ public sealed class TarBundleTests
         // Assert
         foreach (var entries in new[] { new[] { new TarEntrySpec("folder", "file"), other }, new[] { other, new TarEntrySpec("folder", "file") } })
         {
-            Func<Task> compare = async () => await TarBundleFixture.Compare(TarFixture.Gzip(entries));
-            await compare.ShouldThrow<InvalidDataException>();
+            await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(TarFixture.Gzip(entries)));
         }
     }
 
@@ -116,8 +109,7 @@ public sealed class TarBundleTests
 
         // Assert
         exact.ShouldNotBeNull().Values.ToArray().ShouldBe([TarMemberVerdict.Match, TarMemberVerdict.Match]);
-        Func<Task> exceedsTotal = async () => await TarBundleFixture.Compare(bytes, expected, maxBytes: 100000);
-        await exceedsTotal.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(bytes, expected, maxBytes: 100000));
     }
 
     [Theory]
@@ -128,11 +120,8 @@ public sealed class TarBundleTests
         // Arrange
         var bytes = TarBundleFixture.SparsePair(major, minor);
 
-        // Act
-        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes);
-
-        // Assert
-        await compare.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(bytes));
     }
 
     [Theory]
@@ -144,11 +133,8 @@ public sealed class TarBundleTests
         // Arrange
         var bytes = TarBundleFixture.GlobalEntry(field, value);
 
-        // Act
-        Func<Task> compare = async () => await TarBundleFixture.Compare(bytes, new() { ["stored"] = null });
-
-        // Assert
-        await compare.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarBundleFixture.Compare(bytes, new() { ["stored"] = null }));
     }
 
     [Fact]

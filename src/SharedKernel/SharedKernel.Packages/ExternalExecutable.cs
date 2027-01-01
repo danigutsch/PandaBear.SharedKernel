@@ -57,21 +57,21 @@ internal sealed class ExternalExecutable : ExternalEntry
         return null;
     }
 
-    private static async Task<byte[]> ReadDecoded(Stream decoded, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadDecoded(Stream decoded, CancellationToken ct)
     {
         var executable = new byte[decoded.Length];
-        await decoded.ReadExactlyAsync(executable, cancellationToken).ConfigureAwait(false);
+        await decoded.ReadExactlyAsync(executable, ct).ConfigureAwait(false);
         return executable;
     }
 
-    private static async Task<byte[]> ReadTarMember(byte[] content, string member, int maxBytes, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadTarMember(byte[] content, string member, int maxBytes, CancellationToken ct)
     {
         using var input = new MemoryStream(content, writable: false);
         using var executable = new MemoryStream();
         var tar = new GZipStream(input, CompressionMode.Decompress);
         await using (tar.ConfigureAwait(false))
         {
-            await TarContent.CopyFile(tar, member, executable, maxBytes, cancellationToken).ConfigureAwait(false);
+            await TarContent.CopyFile(tar, member, executable, maxBytes, ct).ConfigureAwait(false);
         }
 
         return executable.ToArray();

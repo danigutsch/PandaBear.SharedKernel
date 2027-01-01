@@ -28,18 +28,18 @@ internal sealed class GitProgram(string home)
 
     /// <summary>Lists every entry of a text as Git reads it, without the files that it includes.</summary>
     /// <returns>The entries as <c>key\nvalue</c>, or <see langword="null"/> when Git cannot read the text.</returns>
-    public async Task<string[]?> List(ReadOnlyMemory<byte> text, CancellationToken cancellationToken) =>
-        await Ask(null, text, ["--list"], cancellationToken).ConfigureAwait(false);
+    public async Task<string[]?> List(ReadOnlyMemory<byte> text, CancellationToken ct) =>
+        await Ask(null, text, ["--list"], ct).ConfigureAwait(false);
 
     /// <summary>Asks <c>git config</c> about a file or a text.</summary>
     /// <param name="file">The file, or <see langword="null"/> for the text.</param>
     /// <param name="text">The text.</param>
     /// <param name="arguments">The question.</param>
-    /// <param name="cancellationToken">Cancels the question.</param>
+    /// <param name="ct">Cancels the question.</param>
     /// <returns>The answer, which is empty when nothing matches, or <see langword="null"/> when Git cannot read the configuration.</returns>
-    public async Task<string[]?> Ask(string? file, ReadOnlyMemory<byte> text, string[] arguments, CancellationToken cancellationToken)
+    public async Task<string[]?> Ask(string? file, ReadOnlyMemory<byte> text, string[] arguments, CancellationToken ct)
     {
-        var (exitCode, output, _) = await Config(file, text, arguments, cancellationToken).ConfigureAwait(false);
+        var (exitCode, output, _) = await Config(file, text, arguments, ct).ConfigureAwait(false);
         return exitCode switch
         {
             0 => output.Split('\0', StringSplitOptions.RemoveEmptyEntries),
@@ -49,18 +49,18 @@ internal sealed class GitProgram(string home)
     }
 
     /// <summary>Asks <c>git config</c> about a file, and returns why Git refuses the answer, or <see langword="null"/>.</summary>
-    public async Task<string?> Refusal(string file, string[] arguments, CancellationToken cancellationToken)
+    public async Task<string?> Refusal(string file, string[] arguments, CancellationToken ct)
     {
-        var (exitCode, _, error) = await Config(file, default, arguments, cancellationToken).ConfigureAwait(false);
+        var (exitCode, _, error) = await Config(file, default, arguments, ct).ConfigureAwait(false);
         return exitCode == 0 ? null : Reason(error) ?? string.Create(CultureInfo.InvariantCulture, $"Git exited with {exitCode}");
     }
 
     /// <summary>Checks that Git can get a question about credential helpers.</summary>
-    /// <param name="cancellationToken">Cancels the question.</param>
+    /// <param name="ct">Cancels the question.</param>
     /// <exception cref="InvalidOperationException">Git ignores the settings that it is given, and would run the helpers of the user.</exception>
-    public async Task RequireGivenConfiguration(CancellationToken cancellationToken)
+    public async Task RequireGivenConfiguration(CancellationToken ct)
     {
-        var (_, output, _) = await Run(Start(["--version"]), default, "its version", cancellationToken).ConfigureAwait(false);
+        var (_, output, _) = await Run(Start(["--version"]), default, "its version", ct).ConfigureAwait(false);
         if (!GitVersion.ReadsGivenConfiguration(output))
         {
             throw new InvalidOperationException("Git 2.32 or later is needed to find the place of the credential helper. An older one would run the helpers of the user.");
@@ -74,13 +74,13 @@ internal sealed class GitProgram(string home)
     /// <returns>Whether Git answered, and its error output.</returns>
     /// <exception cref="InvalidOperationException">Another account could replace the file.</exception>
     public async Task<(bool IsAnswered, string Error)> Fill(
-        string address, IReadOnlyList<(string Key, string Value)> settings, CancellationToken cancellationToken) => await Scratch.Use(async directory =>
+        string address, IReadOnlyList<(string Key, string Value)> settings, CancellationToken ct) => await Scratch.Use(async directory =>
     {
         var file = Path.Join(directory, "config");
-        SecureFile.WriteAllText(file, string.Concat(settings.Select(static setting => GitText.Entry(setting.Key, setting.Value))), overwrite: false, cancellationToken);
+        SecureFile.WriteAllText(file, string.Concat(settings.Select(static setting => GitText.Entry(setting.Key, setting.Value))), overwrite: false, ct);
         var start = Start(["credential", "fill"]);
         start.Environment["GIT_CONFIG_GLOBAL"] = file;
-        var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", cancellationToken).ConfigureAwait(false);
+        var (exitCode, _, error) = await Run(start, Encoding.UTF8.GetBytes($"url={address}\n\n"), "the credential settings", ct).ConfigureAwait(false);
         return (exitCode == 0, error);
     }).ConfigureAwait(false);
 
@@ -102,10 +102,10 @@ internal sealed class GitProgram(string home)
     }
 
     private async Task<(int ExitCode, string Output, string Error)> Config(
-        string? file, ReadOnlyMemory<byte> text, string[] arguments, CancellationToken cancellationToken)
+        string? file, ReadOnlyMemory<byte> text, string[] arguments, CancellationToken ct)
     {
         string[] source = file is null ? ["--file", "-", "--null", "--no-includes"] : ["--file", file, "--null"];
-        return await Run(Start(["config", .. source, .. arguments]), text, file ?? "the configuration", cancellationToken).ConfigureAwait(false);
+        return await Run(Start(["config", .. source, .. arguments]), text, file ?? "the configuration", ct).ConfigureAwait(false);
     }
 
     private ProcessStartInfo Start(string[] arguments)
@@ -139,12 +139,12 @@ internal sealed class GitProgram(string home)
     }
 
     private async Task<(int ExitCode, string Output, string Error)> Run(
-        ProcessStartInfo start, ReadOnlyMemory<byte> input, string subject, CancellationToken cancellationToken)
+        ProcessStartInfo start, ReadOnlyMemory<byte> input, string subject, CancellationToken ct)
     {
         var most = (128 * 1024) + (8 * input.Length);
         try
         {
-            var result = await new BoundedProcessRunner(Limit).Capture(start, input, most, 64 * 1024, cancellationToken).ConfigureAwait(false);
+            var result = await new BoundedProcessRunner(Limit).Capture(start, input, most, 64 * 1024, ct).ConfigureAwait(false);
             return (result.ExitCode, Encoding.UTF8.GetString(result.StandardOutput.Span), result.StandardError);
         }
         catch (InvalidOperationException exception) when (exception.InnerException is not Win32Exception)

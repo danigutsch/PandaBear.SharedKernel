@@ -22,25 +22,25 @@ internal static class ServiceCommandLine
         var command = new Command("services", "Deploy site-declared services over pinned SSH.") { plan, apply, verify };
         foreach (var verb in command.Subcommands)
         {
-            verb.SetAction(async (parsed, token) =>
+            verb.SetAction(async (parsed, ct) =>
             {
                 try
                 {
-                    var opened = await ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller).ConfigureAwait(false);
+                    var opened = await ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), ct, executables, controller).ConfigureAwait(false);
                     if (opened.TryGetError(out var invalid))
                     {
                         return InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, invalid);
                     }
 
                     using var target = opened.Value;
-                    var approved = await ServiceInputs.Read(target.Site, target.Host.Id, target.SiteRoot, parsed.GetRequiredValue(artifact), parsed.GetRequiredValue(digest), token).ConfigureAwait(false);
+                    var approved = await ServiceInputs.Read(target.Site, target.Host.Id, target.SiteRoot, parsed.GetRequiredValue(artifact), parsed.GetRequiredValue(digest), ct).ConfigureAwait(false);
                     if (approved.TryGetError(out var unapproved))
                     {
                         return InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, unapproved);
                     }
 
                     using var inputs = approved.Value;
-                    var result = await ServiceDeployment.Run(target, inputs, verb.Name, verb == apply ? parsed.GetRequiredValue(identity) : null, parsed.InvocationConfiguration.Output, token).ConfigureAwait(false);
+                    var result = await ServiceDeployment.Run(target, inputs, verb.Name, verb == apply ? parsed.GetRequiredValue(identity) : null, parsed.InvocationConfiguration.Output, ct).ConfigureAwait(false);
                     return result.TryGetError(out var error) ? InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, error) : 0;
                 }
                 catch (Exception exception) when (exception is IOException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)

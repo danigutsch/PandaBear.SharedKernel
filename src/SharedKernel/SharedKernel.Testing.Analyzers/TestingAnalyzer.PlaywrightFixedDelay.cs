@@ -12,7 +12,7 @@ public sealed partial class TestingAnalyzer
         messageFormat: "Use an observable browser condition or event instead of {0}.WaitForTimeoutAsync",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Playwright fixed delays can finish before the browser is ready. Wait for a locator, an assertion, or an event that represents readiness.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest024");
 

@@ -61,7 +61,7 @@ internal sealed class PackageReceipt
 
     /// <summary>Reads the receipt when there is one.</summary>
     /// <exception cref="InvalidOperationException">The receipt is invalid, belongs to another phone or user, or other accounts can read it.</exception>
-    public async Task Load(CancellationToken cancellationToken)
+    public async Task Load(CancellationToken ct)
     {
         var path = PathOf(FileName);
         if (!Path.Exists(path))
@@ -70,7 +70,7 @@ internal sealed class PackageReceipt
         }
 
         OwnerOnly.CheckFile(path, Description);
-        var content = await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false) ?? throw Invalid();
+        var content = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false) ?? throw Invalid();
         var document = StrictJson.ParseObject(content, Description);
         if (StrictJson.Number(document, "version") != 1 || document["changes"] is not JsonObject { Count: <= MaxChanges } changes)
         {
@@ -90,7 +90,7 @@ internal sealed class PackageReceipt
 
     /// <summary>Records or forgets the change of a package on disk.</summary>
     /// <exception cref="InvalidOperationException">The receipt would hold too many packages.</exception>
-    public async Task Record(string package, PackageChange? change, CancellationToken cancellationToken)
+    public async Task Record(string package, PackageChange? change, CancellationToken ct)
     {
         if (change is null)
         {
@@ -115,7 +115,7 @@ internal sealed class PackageReceipt
         }
 
         // WHY: The phone changes after this call, so the receipt must be on the disk before, even when this machine then crashes.
-        await OwnerOnly.Replace(PathOf(FileName), content, cancellationToken).ConfigureAwait(false);
+        await OwnerOnly.Replace(PathOf(FileName), content, ct).ConfigureAwait(false);
     }
 
     private static PackageChange Change(string package, JsonNode? entry) =>

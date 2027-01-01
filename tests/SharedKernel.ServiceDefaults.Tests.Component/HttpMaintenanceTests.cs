@@ -135,10 +135,9 @@ public sealed class HttpMaintenanceTests
     {
         // Arrange
         WebApplication? app = null;
-        Action use = () => app!.UseHttpMaintenance(enabled: true, browser: true);
 
         // Act
-        var exception = use.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => app!.UseHttpMaintenance(enabled: true, browser: true));
 
         // Assert
         exception.ParamName.ShouldBe("app");

@@ -28,21 +28,21 @@ public static class ClosingIssueVerifier
     /// <param name="request">The pull request to check.</param>
     /// <param name="output">Receives what each reference names, and the result of a passed check.</param>
     /// <param name="error">Receives why the check did not pass.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>
     /// 0 when a reference satisfies the check; 1 when there are references and none does; 2 when there is no reference, a
     /// closing verb has no white space before its reference, the request is invalid, the pull request is closed or has another head commit, or the forge cannot be read.
     /// </returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     public static async Task<int> Run(
-        IPullRequestIssueSource source, ClosingIssueRequest request, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await Run(source, request, output, error, TimeProvider.System, cancellationToken).ConfigureAwait(false);
+        IPullRequestIssueSource source, ClosingIssueRequest request, TextWriter output, TextWriter error, CancellationToken ct) =>
+        await Run(source, request, output, error, TimeProvider.System, ct).ConfigureAwait(false);
 
     /// <summary>Runs the check with an explicit time source for its deadline.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> Run(
-        IPullRequestIssueSource source, ClosingIssueRequest request, TextWriter output, TextWriter error, TimeProvider timeProvider, CancellationToken cancellationToken)
+        IPullRequestIssueSource source, ClosingIssueRequest request, TextWriter output, TextWriter error, TimeProvider timeProvider, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(request);
@@ -52,23 +52,23 @@ public static class ClosingIssueVerifier
 
         if (InvalidRequest(request, out var number) is { } invalid)
         {
-            return await Stop(error, invalid, cancellationToken).ConfigureAwait(false);
+            return await Stop(error, invalid, ct).ConfigureAwait(false);
         }
 
         using var deadline = new CancellationTokenSource(Deadline, timeProvider);
-        using var limited = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
+        using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
         try
         {
             return await Check(source, number, request, output, error, limited.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return await Stop(error, string.Create(CultureInfo.InvariantCulture, $"The check did not finish within {Deadline.TotalSeconds} seconds."), cancellationToken).ConfigureAwait(false);
+            return await Stop(error, string.Create(CultureInfo.InvariantCulture, $"The check did not finish within {Deadline.TotalSeconds} seconds."), ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException or InvalidDataException)
         {
             // WHY: the source and the reference reader word these messages themselves; neither repeats the forge or the pull request.
-            return await Stop(error, exception.Message, cancellationToken).ConfigureAwait(false);
+            return await Stop(error, exception.Message, ct).ConfigureAwait(false);
         }
     }
 

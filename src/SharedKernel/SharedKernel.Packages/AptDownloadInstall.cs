@@ -21,10 +21,10 @@ internal sealed class AptDownloadInstall(IReadOnlyList<AptDownload> downloads, F
     /// <param name="requirement">The declared package.</param>
     /// <param name="runner">Runs the read-only programs.</param>
     /// <param name="privileged">Runs programs through <c>sudo</c>.</param>
-    /// <param name="cancellationToken">Cancels the installation.</param>
-    public async Task<Result> Install(PackageRequirement requirement, IProcessRunner runner, IProcessRunner privileged, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the installation.</param>
+    public async Task<Result> Install(PackageRequirement requirement, IProcessRunner runner, IProcessRunner privileged, CancellationToken ct)
     {
-        var native = await AptBootstrap.Command(runner, "dpkg", ["--print-architecture"], cancellationToken).ConfigureAwait(false);
+        var native = await AptBootstrap.Command(runner, "dpkg", ["--print-architecture"], ct).ConfigureAwait(false);
         if (native.IsFailure)
         {
             return native.ToResult();
@@ -36,7 +36,7 @@ internal sealed class AptDownloadInstall(IReadOnlyList<AptDownload> downloads, F
             return Result.Error($"No download of {requirement} is declared for the architecture {architecture}.");
         }
 
-        var content = await PinnedAsset.Fetch(createClient, selected.Url, selected.Sha256, PinnedAsset.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var content = await PinnedAsset.Fetch(createClient, selected.Url, selected.Sha256, PinnedAsset.MaxBytes, ct).ConfigureAwait(false);
         if (content.IsFailure)
         {
             return content.ToResult();
@@ -45,11 +45,11 @@ internal sealed class AptDownloadInstall(IReadOnlyList<AptDownload> downloads, F
         var staging = Directory.CreateTempSubdirectory("sharedkernel-packages-");
         try
         {
-            await File.WriteAllBytesAsync(Path.Combine(staging.FullName, FileName), content.Value, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(Path.Combine(staging.FullName, FileName), content.Value, ct).ConfigureAwait(false);
             var pin = PackagePin.Create(requirement.Version, "sha256:" + selected.Sha256).Value;
             var bundle = new AptBundle(staging.FullName, [new AptArchive(FileName, requirement.Name, selected.Architecture, pin)]);
             return await new AptBootstrap(runner, privileged)
-                .ApplyFile(PackageSet.Create([requirement]).Value, bundle, cancellationToken).ConfigureAwait(false);
+                .ApplyFile(PackageSet.Create([requirement]).Value, bundle, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

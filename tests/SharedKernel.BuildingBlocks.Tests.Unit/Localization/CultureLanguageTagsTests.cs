@@ -176,10 +176,9 @@ public sealed class CultureLanguageTagsTests
     {
         // Arrange
         var result = CultureLanguageTags.Create(Supported, [new CultureLanguageTag(Fr, En)]);
-        var access = () => { _ = result.Value; };
 
         // Act
-        var exception = access.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => { _ = result.Value; });
 
         // Assert
         exception.Message.ShouldContain("The culture 'fr' is not one of the supported cultures.", StringComparison.Ordinal);
@@ -217,9 +216,9 @@ public sealed class CultureLanguageTagsTests
     public void Null_arguments_are_caller_errors()
     {
         // Act
-        var nullCultures = () => { CultureLanguageTags.Create(null!, []); };
-        var nullList = () => { CultureLanguageTags.Create(Supported, null!); };
-        var nullMember = () => { CultureLanguageTags.Create(Supported, [null!]); };
+        var nullCultures = () => { _ = CultureLanguageTags.Create(null!, []); };
+        var nullList = () => { _ = CultureLanguageTags.Create(Supported, null!); };
+        var nullMember = () => { _ = CultureLanguageTags.Create(Supported, [null!]); };
         var nullCulture = () => { _ = new CultureLanguageTag(null!, PtBr); };
         var nullLanguageTag = () => { _ = new CultureLanguageTag(Pt, null!); };
 

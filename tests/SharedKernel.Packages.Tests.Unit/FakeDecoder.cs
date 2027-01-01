@@ -22,7 +22,7 @@ internal sealed class FakeDecoder
 
     /// <summary>Runs the program and returns its exit code.</summary>
     public async Task<int> Run(
-        ProcessStartInfo startInfo, Stream output, long maxOutputBytes, Stream error, long maxErrorBytes, CancellationToken cancellationToken)
+        ProcessStartInfo startInfo, Stream output, long maxOutputBytes, Stream error, long maxErrorBytes, CancellationToken ct)
     {
         _runs.Add(new DecoderRun(startInfo, maxOutputBytes));
         if (Failure is not null)
@@ -31,13 +31,13 @@ internal sealed class FakeDecoder
         }
 
         if (startInfo.ArgumentList is not ["-dc", var source]
-            || !_decoded.TryGetValue(ExternalSamples.Sha256(await File.ReadAllBytesAsync(source, cancellationToken)), out var decoded))
+            || !_decoded.TryGetValue(ExternalSamples.Sha256(await File.ReadAllBytesAsync(source, ct)), out var decoded))
         {
-            await error.WriteAsync("unexpected end of input"u8.ToArray(), cancellationToken);
+            await error.WriteAsync("unexpected end of input"u8.ToArray(), ct);
             return 1;
         }
 
-        await output.WriteAsync(decoded.AsMemory(0, (int)Math.Min(decoded.Length, maxOutputBytes)), cancellationToken);
+        await output.WriteAsync(decoded.AsMemory(0, (int)Math.Min(decoded.Length, maxOutputBytes)), ct);
         return decoded.Length <= maxOutputBytes ? 0 : throw new InvalidOperationException("The process wrote more output than the limit allows.");
     }
 }

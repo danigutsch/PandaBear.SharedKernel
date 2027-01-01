@@ -281,10 +281,9 @@ public sealed class RemoteStepsTests
         scenario.WriteProfile("new file", "x");
 
         // Act
-        Func<Task> create = async () => await scenario.Steps();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Steps());
 
         // Assert
-        var exception = await create.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldStartWith("Only committed files are sent.", StringComparison.Ordinal);
     }
 
@@ -296,10 +295,9 @@ public sealed class RemoteStepsTests
         await scenario.CommitLink();
 
         // Act
-        Func<Task> create = async () => await scenario.Steps();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Steps());
 
         // Assert
-        var exception = await create.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("profiles/example box/link is not an ordinary file with a portable name, so it cannot be sent.");
     }
 

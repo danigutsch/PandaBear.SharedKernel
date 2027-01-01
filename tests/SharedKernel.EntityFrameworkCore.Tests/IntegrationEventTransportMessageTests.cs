@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests the construction and consume-state transitions of IntegrationEventTransportMessage.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class IntegrationEventTransportMessageTests

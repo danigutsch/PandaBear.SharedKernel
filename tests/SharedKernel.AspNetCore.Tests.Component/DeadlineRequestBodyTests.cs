@@ -55,10 +55,9 @@ public sealed class DeadlineRequestBodyTests
         await cancelled.CancelAsync();
 
         // Act
-        Func<Task> read = async () => await view.ReadAsync(buffer.AsMemory(), caller.Token).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await view.ReadAsync(buffer.AsMemory(), caller.Token).AsTask());
 
         // Assert
-        await read.ShouldThrow<TaskCanceledException>();
         body.Position.ShouldBe(0);
     }
 
@@ -92,10 +91,9 @@ public sealed class DeadlineRequestBodyTests
         await request.CancelAsync();
 
         // Act
-        Func<Task> read = async () => await view.ReadAsync(new byte[1], 0, 1, CancellationToken.None);
+        await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await view.ReadAsync(new byte[1], 0, 1, CancellationToken.None));
 
         // Assert
-        await read.ShouldThrow<TaskCanceledException>();
         body.Position.ShouldBe(0);
     }
 }

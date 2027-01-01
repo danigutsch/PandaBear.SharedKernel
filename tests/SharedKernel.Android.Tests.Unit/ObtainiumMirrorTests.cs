@@ -76,8 +76,7 @@ public sealed class ObtainiumMirrorTests : IDisposable
         File.CreateSymbolicLink(Path.Combine(_phone.Settings.MirrorDirectory, "a.json"), "/dev/null");
 
         // Act, Assert
-        Func<Task> act = async () => await _phone.ReadMirror();
-        await act.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await _phone.ReadMirror());
     }
 
     [LinuxFact]
@@ -87,8 +86,7 @@ public sealed class ObtainiumMirrorTests : IDisposable
         Directory.Delete(_phone.Settings.MirrorDirectory);
 
         // Act, Assert
-        Func<Task> act = async () => await _phone.ReadMirror();
-        await act.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await _phone.ReadMirror());
     }
 
     [Theory]
@@ -100,8 +98,7 @@ public sealed class ObtainiumMirrorTests : IDisposable
     public void An_invalid_record_is_refused(string records, string expected)
     {
         // Act
-        Func<object?> act = () => ObtainiumMirror.Parse(records);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ObtainiumMirror.Parse(records));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -114,8 +111,7 @@ public sealed class ObtainiumMirrorTests : IDisposable
         _phone.Track("a", $$"""{"id":"a","name":"{{new string('a', 16 * 1024 * 1024)}}"}""");
 
         // Act, Assert
-        Func<Task> act = async () => await _phone.ReadMirror();
-        await act.ShouldThrow<ProcessLimitException>();
+        await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await _phone.ReadMirror());
     }
 
     [LinuxFact]

@@ -16,9 +16,9 @@ internal static class StatusCommand
         {
             directory, tokenFile, maxAge,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -33,11 +33,11 @@ internal static class StatusCommand
         };
     }
 
-    private static async Task<int> Run(IReadOnlyList<CredentialFinding> findings, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(IReadOnlyList<CredentialFinding> findings, TextWriter output, CancellationToken ct)
     {
         foreach (var finding in findings)
         {
-            await CommandRun.Line(output, (finding.IsProblem ? "problem: " : "ok: ") + finding.Message, cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, (finding.IsProblem ? "problem: " : "ok: ") + finding.Message, ct).ConfigureAwait(false);
         }
 
         return findings.Any(static finding => finding.IsProblem) ? ToolExitCodes.Failed : 0;

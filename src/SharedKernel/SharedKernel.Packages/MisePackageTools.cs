@@ -27,20 +27,20 @@ public sealed class MisePackageTools : IExecutableResolver
     /// <param name="executables">Finds <c>mise</c> and every program other than npm.</param>
     /// <param name="observer">Runs the two read-only mise lookups.</param>
     /// <param name="workingDirectory">The absolute directory whose mise configuration selects the tools, such as the home directory.</param>
-    /// <param name="cancellationToken">Cancels the lookups.</param>
+    /// <param name="ct">Cancels the lookups.</param>
     /// <returns>The resolver.</returns>
     /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="workingDirectory"/> is not an absolute path.</exception>
     public static async Task<MisePackageTools> Select(
-        IExecutableResolver executables, IProcessRunner observer, string workingDirectory, CancellationToken cancellationToken)
+        IExecutableResolver executables, IProcessRunner observer, string workingDirectory, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(executables);
         ArgumentNullException.ThrowIfNull(observer);
         PackageReaderSupport.RequireAbsolute(workingDirectory, nameof(workingDirectory));
         var mise = executables.Find("mise");
-        var npm = mise is null || await Which(observer, mise, "node", workingDirectory, cancellationToken).ConfigureAwait(false) is null
+        var npm = mise is null || await Which(observer, mise, "node", workingDirectory, ct).ConfigureAwait(false) is null
             ? null
-            : await Which(observer, mise, "npm", workingDirectory, cancellationToken).ConfigureAwait(false);
+            : await Which(observer, mise, "npm", workingDirectory, ct).ConfigureAwait(false);
         return new MisePackageTools(executables, mise, npm, workingDirectory);
     }
 
@@ -56,11 +56,11 @@ public sealed class MisePackageTools : IExecutableResolver
         return new Runner(this, runner);
     }
 
-    private static async Task<string?> Which(IProcessRunner observer, string mise, string tool, string workingDirectory, CancellationToken cancellationToken)
+    private static async Task<string?> Which(IProcessRunner observer, string mise, string tool, string workingDirectory, CancellationToken ct)
     {
         var lookup = PackageReaderSupport.CreateStartInfo(mise, ["which", tool]);
         Isolate(lookup, workingDirectory);
-        var result = await observer.Run(lookup, null, cancellationToken).ConfigureAwait(false);
+        var result = await observer.Run(lookup, null, ct).ConfigureAwait(false);
         var path = result.StandardOutput.Trim();
 
         return result.ExitCode == 0 && Path.IsPathFullyQualified(path) && Path.GetFileNameWithoutExtension(path) == tool ? path : null;

@@ -22,11 +22,11 @@ public static class PublicationGuard
     /// <param name="rootPath">A directory inside the Git working tree.</param>
     /// <param name="output">Receives successful check and skip messages.</param>
     /// <param name="error">Receives a failure without pattern, path, or content values.</param>
-    /// <param name="cancellationToken">Cancels the check and its Git child processes.</param>
+    /// <param name="ct">Cancels the check and its Git child processes.</param>
     /// <returns>Zero for a passing check and one for a failed or incomplete check.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is empty or whitespace.</exception>
     /// <exception cref="ArgumentNullException">An input argument is null.</exception>
-    public static async Task<int> Run(string rootPath, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
         ArgumentNullException.ThrowIfNull(output);
@@ -34,25 +34,25 @@ public static class PublicationGuard
 
         try
         {
-            var localSkip = await Check(rootPath, cancellationToken).ConfigureAwait(false);
+            var localSkip = await Check(rootPath, ct).ConfigureAwait(false);
             if (localSkip is not null)
             {
-                await output.WriteLineAsync(localSkip.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync(localSkip.AsMemory(), ct).ConfigureAwait(false);
             }
 
-            await output.WriteLineAsync("Publication guard passed.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync("Publication guard passed.".AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
         catch (CheckFailure failure)
         {
-            await error.WriteLineAsync(("Publication guard failed: " + failure.Message + ".").AsMemory(), cancellationToken)
+            await error.WriteLineAsync(("Publication guard failed: " + failure.Message + ".").AsMemory(), ct)
                 .ConfigureAwait(false);
             return 1;
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException or TimeoutException
             or UnauthorizedAccessException or DecoderFallbackException)
         {
-            await error.WriteLineAsync("Publication guard failed: could not complete the staged check.".AsMemory(), cancellationToken)
+            await error.WriteLineAsync("Publication guard failed: could not complete the staged check.".AsMemory(), ct)
                 .ConfigureAwait(false);
             return 1;
         }

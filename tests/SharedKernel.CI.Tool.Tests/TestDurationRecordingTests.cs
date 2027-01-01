@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Covers <c>record-test-durations</c>, which writes the test seconds that <c>slices[].shardSeconds</c> packs.</summary>
+[TestScope(TestScope.Component)]
 public sealed class TestDurationRecordingTests : IDisposable
 {
     private const string Durations = ".config/test-durations.json";

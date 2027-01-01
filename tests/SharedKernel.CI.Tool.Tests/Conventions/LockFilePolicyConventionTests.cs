@@ -7,6 +7,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// repository quality job: unique and sorted exemptions, a lock file for every other project, the packages that exempt projects resolve,
 /// and retained <c>src</c> libraries that each lock a package no other lock file covers.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public static class LockFilePolicyConventionTests
 {
     [Fact]

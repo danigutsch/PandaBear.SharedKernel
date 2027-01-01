@@ -29,12 +29,12 @@ internal sealed class GuestFirstBoot(GuestRun run, GuestShell shell)
 
     /// <summary>Waits for the end.</summary>
     /// <exception cref="InvalidOperationException">The first start did not end in time.</exception>
-    public async Task Wait(CancellationToken cancellationToken)
+    public async Task Wait(CancellationToken ct)
     {
         while (true)
         {
-            var answer = await shell.Ask(Left(), [Program, "status"], cancellationToken).ConfigureAwait(false);
-            var state = await State(answer, cancellationToken).ConfigureAwait(false);
+            var answer = await shell.Ask(Left(), [Program, "status"], ct).ConfigureAwait(false);
+            var state = await State(answer, ct).ConfigureAwait(false);
             if (Ended.Contains(state, StringComparer.Ordinal))
             {
                 Report(state!);
@@ -48,7 +48,7 @@ internal sealed class GuestFirstBoot(GuestRun run, GuestShell shell)
                     $"The guest {run.Declaration.Name} did not finish its first start within {run.Patience.FirstBoot.TotalMinutes:0} minutes (last answer: {Describe(answer, state)}). Run the command again when it has started."));
             }
 
-            await Task.Delay(run.Patience.Interval, run.Time, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(run.Patience.Interval, run.Time, ct).ConfigureAwait(false);
         }
     }
 
@@ -56,7 +56,7 @@ internal sealed class GuestFirstBoot(GuestRun run, GuestShell shell)
         output?.StandardOutput.Split('\n').FirstOrDefault(line => line.StartsWith(name, StringComparison.Ordinal))?[name.Length..].Trim();
 
     /// <summary>Returns a state that cloud-init has. Another answer is no state, and is not repeated.</summary>
-    private async Task<string?> State(ProcessOutput? answer, CancellationToken cancellationToken)
+    private async Task<string?> State(ProcessOutput? answer, CancellationToken ct)
     {
         if (answer?.ExitCode == 127)
         {
@@ -70,7 +70,7 @@ internal sealed class GuestFirstBoot(GuestRun run, GuestShell shell)
         }
 
         // WHY: cloud-init reports an error as soon as it has one, so only the extended status says whether it still runs.
-        var detail = await shell.Ask(Left(), [Program, "status", "--long"], cancellationToken).ConfigureAwait(false);
+        var detail = await shell.Ask(Left(), [Program, "status", "--long"], ct).ConfigureAwait(false);
         return Field(detail, "extended_status: ") switch
         {
             "error - done" => Failed,

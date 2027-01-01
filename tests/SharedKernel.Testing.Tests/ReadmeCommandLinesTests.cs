@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests finding the documented command lines of one invocation in Markdown.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ReadmeCommandLinesTests
 {
     private const string Readme = """
@@ -64,11 +65,8 @@ public sealed class ReadmeCommandLinesTests
     [InlineData(" ")]
     public void Find_rejects_a_blank_invocation(string invocation)
     {
-        // Arrange
-        Func<object?> find = () => ReadmeCommandLines.Find(Readme, invocation);
-
         // Act
-        var exception = find.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ReadmeCommandLines.Find(Readme, invocation));
 
         // Assert
         exception.ParamName.ShouldBe("invocation");

@@ -23,16 +23,16 @@ internal sealed class PrivateCopy : IDisposable
     /// <param name="content">The content that was checked.</param>
     /// <param name="name">The name of the copy.</param>
     /// <param name="mode">The mode of the copy.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <param name="ct">Cancels the write.</param>
     /// <exception cref="InvalidOperationException">Another account can replace files in the directory for temporary files.</exception>
-    public static PrivateCopy Create(string parent, ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken cancellationToken)
+    public static PrivateCopy Create(string parent, ReadOnlySpan<byte> content, string name, UnixFileMode mode, CancellationToken ct)
     {
         // WHY: The directory is created below the path that was checked, so a link that changes afterwards leads nowhere else.
         var resolved = RestoreDestination.RequireSafeParent(parent, home: null);
         PrivateCopy copy = new(PrivateDirectory.Create(System.IO.Path.Join(resolved, $"backups-{Guid.NewGuid():N}")), name);
         try
         {
-            SecureFile.WriteAllBytes(copy.Path, content, overwrite: false, cancellationToken);
+            SecureFile.WriteAllBytes(copy.Path, content, overwrite: false, ct);
             File.SetUnixFileMode(copy.Path, mode);
             return copy;
         }

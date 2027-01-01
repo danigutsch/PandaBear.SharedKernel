@@ -11,19 +11,19 @@ internal static class PackageSteps
     /// <param name="host">The host.</param>
     /// <param name="client">Downloads the release assets.</param>
     /// <param name="allowElevation">Whether packages may use <c>sudo</c>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">A file is not valid, or another account can change it.</exception>
     public static async Task<IReadOnlyList<IConvergenceStep>> Read(
-        string root, ToolHost host, HttpClient client, bool allowElevation, CancellationToken cancellationToken)
+        string root, ToolHost host, HttpClient client, bool allowElevation, CancellationToken ct)
     {
         var externals = Declares(root, ExternalsConfiguration.RelativePath)
             ? new ExternalAssetsStep(
                 new ExternalAssetInstaller(client, host.Executables, host.Workstation.RequireHome(), root),
-                await ExternalsConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false))
+                await ExternalsConfiguration.ReadTrusted(root, ct).ConfigureAwait(false))
             : null;
         var packages = Declares(root, PackagesConfiguration.RelativePath)
             ? new PackagesStep(
-                new PackageSetup(await PackagesConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false), SetupHost(root, host)),
+                new PackageSetup(await PackagesConfiguration.ReadTrusted(root, ct).ConfigureAwait(false), SetupHost(root, host)),
                 allowElevation)
             : null;
         return (externals, packages) switch

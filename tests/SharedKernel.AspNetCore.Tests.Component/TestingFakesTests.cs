@@ -69,10 +69,9 @@ public sealed class TestingFakesTests
         Action thrower = () => throw new InvalidOperationException("cache down");
         var failure = thrower.ShouldThrow<InvalidOperationException>();
         var cache = new ThrowingDistributedCache(failure);
-        Action action = () => cache.Remove("k");
 
         // Act
-        var thrown = action.ShouldThrow<InvalidOperationException>();
+        var thrown = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => cache.Remove("k"));
 
         // Assert
         thrown.StackTrace.ShouldContain(nameof(Throwing_distributed_cache_preserves_the_original_stack_trace), StringComparison.Ordinal);
@@ -118,8 +117,7 @@ public sealed class TestingFakesTests
 
         // Act
         await cache.SetAsync("k", [1], options, TestContext.Current.CancellationToken);
-        var firstRemove = async () => await cache.RemoveAsync("k", cancellation.Token);
-        var thrown = await firstRemove.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await cache.RemoveAsync("k", cancellation.Token));
         thrown.ShouldBeSameAs(failure);
         await cache.RemoveAsync("k", TestContext.Current.CancellationToken);
 

@@ -10,19 +10,19 @@ internal static class PlaintextInput
 
     /// <summary>Reads the stream to its end.</summary>
     /// <exception cref="InvalidOperationException">The stream is empty or longer than the limit.</exception>
-    public static async Task<byte[]> Read(Stream input, CancellationToken cancellationToken) =>
-        await Read(input, MaxBytes, "Standard input must hold between 1 byte and 16 MiB of plaintext.", cancellationToken).ConfigureAwait(false);
+    public static async Task<byte[]> Read(Stream input, CancellationToken ct) =>
+        await Read(input, MaxBytes, "Standard input must hold between 1 byte and 16 MiB of plaintext.", ct).ConfigureAwait(false);
 
     /// <summary>Reads the stream to its end into one array, which the caller clears.</summary>
     /// <exception cref="InvalidOperationException">The stream is empty or longer than <paramref name="maxBytes"/>; the message is <paramref name="refusal"/>.</exception>
-    public static async Task<byte[]> Read(Stream input, int maxBytes, string refusal, CancellationToken cancellationToken)
+    public static async Task<byte[]> Read(Stream input, int maxBytes, string refusal, CancellationToken ct)
     {
         var buffer = new byte[maxBytes + 1];
         var length = 0;
         int read;
         try
         {
-            while (length < buffer.Length && (read = await input.ReadAsync(buffer.AsMemory(length), cancellationToken).ConfigureAwait(false)) > 0)
+            while (length < buffer.Length && (read = await input.ReadAsync(buffer.AsMemory(length), ct).ConfigureAwait(false)) > 0)
             {
                 length += read;
             }

@@ -47,11 +47,8 @@ public sealed class NuGetRestoreVerificationTests
         workspace.WriteFile("manifest.json", Receipt);
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        // Act
-        Func<Task> read = async () => await NuGetRestoreVerificationReader.Read(
-            workspace.RootPath, "manifest.json", revision, dirty, cancellationToken);
-
-        // Assert
-        await read.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await NuGetRestoreVerificationReader.Read(
+            workspace.RootPath, "manifest.json", revision, dirty, cancellationToken));
     }
 }

@@ -3,6 +3,7 @@ using System.Net;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests the <c>rerun-pull-request-runs</c> command line against queued GitHub answers, so no test reaches the network.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RerunPullRequestRunsTests
 {
     private const string Token = "ghs_test-token-value";

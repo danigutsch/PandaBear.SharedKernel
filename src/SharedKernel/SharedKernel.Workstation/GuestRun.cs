@@ -73,11 +73,11 @@ internal sealed class GuestRun
 
     /// <summary>Reads the routes of the host.</summary>
     /// <exception cref="InvalidOperationException">They cannot be read, so nothing says whether the bridge is safe.</exception>
-    public async Task<HostRoutes> Routes(CancellationToken cancellationToken)
+    public async Task<HostRoutes> Routes(CancellationToken ct)
     {
         const string Program = "/usr/sbin/ip";
         Programs.Require(Program);
-        return HostRoutes.Parse(await Programs.Read("The list of the routes", [Program, "-4", "-json", "route", "show", "table", "all"], cancellationToken).ConfigureAwait(false));
+        return HostRoutes.Parse(await Programs.Read("The list of the routes", [Program, "-4", "-json", "route", "show", "table", "all"], ct).ConfigureAwait(false));
     }
 
     /// <summary>Returns the plan of a step that needs the address of a bridge that does not exist yet.</summary>

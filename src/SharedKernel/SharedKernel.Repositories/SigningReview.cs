@@ -50,17 +50,17 @@ internal sealed class SigningReview(string command, string summary, (string Labe
     }
 
     /// <summary>Writes what the run does, and then the warning. A preview ends with the line that has the value.</summary>
-    public async Task Write(TextWriter output, bool apply, CancellationToken cancellationToken)
+    public async Task Write(TextWriter output, bool apply, CancellationToken ct)
     {
-        await SigningPreview.Write(output, (apply ? string.Empty : "preview: ") + summary, details, message, cancellationToken).ConfigureAwait(false);
+        await SigningPreview.Write(output, (apply ? string.Empty : "preview: ") + summary, details, message, ct).ConfigureAwait(false);
         if (warning is not null)
         {
-            await output.WriteLineAsync($"{WarningLabel}: {SigningRefusal.Escape(warning)}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{WarningLabel}: {SigningRefusal.Escape(warning)}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (!apply)
         {
-            await output.WriteLineAsync($"review: {Value}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"review: {Value}".AsMemory(), ct).ConfigureAwait(false);
         }
     }
 

@@ -73,8 +73,8 @@ internal sealed class CustodyAction(CustodyOptions options, SiteStoreTools tools
         }
     }
 
-    private async Task<int> Run(ParseResult parseResult, CancellationToken cancellationToken)
+    private async Task<int> Run(ParseResult parseResult, CancellationToken ct)
         => inner is AsynchronousCommandLineAction asynchronous
-            ? await asynchronous.InvokeAsync(parseResult, cancellationToken).ConfigureAwait(false)
+            ? await asynchronous.InvokeAsync(parseResult, ct).ConfigureAwait(false)
             : ((SynchronousCommandLineAction)inner).Invoke(parseResult);
 }

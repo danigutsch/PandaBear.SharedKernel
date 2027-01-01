@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests EfIdempotencyStore and IdempotencyEntryEntity against an in-memory context.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class EfIdempotencyStoreTests
@@ -128,12 +129,10 @@ public sealed class EfIdempotencyStoreTests
         // Arrange
         await using var scenario = InMemoryIdempotencyScenario.Empty();
 
-        Func<Task> complete = async () => await scenario.Store
-            .Complete(scenario.Operation, TimeProvider.System.GetUtcNow(), resultFingerprint: null, CancellationToken.None)
-            .AsTask();
-
         // Act
-        var exception = await complete.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Store
+            .Complete(scenario.Operation, TimeProvider.System.GetUtcNow(), resultFingerprint: null, CancellationToken.None)
+            .AsTask());
 
         // Assert
         exception.Message.ShouldContain("must be started", StringComparison.Ordinal);
@@ -159,14 +158,11 @@ public sealed class EfIdempotencyStoreTests
     [InlineData("scope", "   ", "key")]
     public void Idempotency_entry_rejects_blank_identity_parts(string scope, string key, string parameterName)
     {
-        // Arrange
-        Action create = () =>
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() =>
         {
             _ = new IdempotencyEntryEntity(scope, key, TimeProvider.System.GetUtcNow());
-        };
-
-        // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        });
 
         // Assert
         exception.ParamName.ShouldBe(parameterName);
@@ -177,14 +173,11 @@ public sealed class EfIdempotencyStoreTests
     [InlineData("scope", null, "key")]
     public void Idempotency_entry_rejects_null_identity_parts(string? scope, string? key, string parameterName)
     {
-        // Arrange
-        Action create = () =>
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() =>
         {
             _ = new IdempotencyEntryEntity(scope!, key!, TimeProvider.System.GetUtcNow());
-        };
-
-        // Act
-        var exception = create.ShouldThrow<ArgumentNullException>();
+        });
 
         // Assert
         exception.ParamName.ShouldBe(parameterName);

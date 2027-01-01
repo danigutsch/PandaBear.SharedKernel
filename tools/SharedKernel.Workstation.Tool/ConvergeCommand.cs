@@ -27,7 +27,7 @@ internal static class ConvergeCommand
             new Command(Name, "Run every declared section, and the declared packages, in one fixed order. apply then checks all of them again."),
             workingDirectory,
             [allowElevation, distribution, assets, secretsRoot, device],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 var elevate = request.ParseResult.GetValue(allowElevation);
 
@@ -35,7 +35,7 @@ internal static class ConvergeCommand
                 var root = FilePaths.ResolveLinks(request.Root);
                 DocumentReader documents = new(
                     SecretsRoot.Resolve(request.ParseResult.GetValue(secretsRoot), root), request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops,
-                    async token => await VaultPrograms.Open(root, host, token).ConfigureAwait(false));
+                    async ct => await VaultPrograms.Open(root, host, ct).ConfigureAwait(false));
                 using var client = PackageHttp.CreateDownloadClient();
 
                 // WHY: The run reads the configuration itself and checks on every system who can change it.
@@ -46,9 +46,9 @@ internal static class ConvergeCommand
                     Distribution = request.ParseResult.GetValue(distribution),
                     Device = request.ParseResult.GetValue(device),
                     ReadDocuments = documents.Read,
-                    PackageSteps = await PackageSteps.Read(root, host, client, elevate, cancellationToken).ConfigureAwait(false),
+                    PackageSteps = await PackageSteps.Read(root, host, client, elevate, ct).ConfigureAwait(false),
                 };
-                return await Write(await converge.Run(request.Apply, cancellationToken).ConfigureAwait(false), request).ConfigureAwait(false);
+                return await Write(await converge.Run(request.Apply, ct).ConfigureAwait(false), request).ConfigureAwait(false);
             });
 
         // WHY: A plan never decrypts, so it takes no identity.

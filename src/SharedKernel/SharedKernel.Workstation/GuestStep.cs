@@ -18,7 +18,7 @@ internal abstract class GuestStep(string name, GuestRun run) : IConvergenceStep
         await StepGuard.Observe(async () => await Plan(cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Observes the step. An exception that describes the host blocks it.</summary>
-    protected abstract Task<StepObservation> Plan(CancellationToken cancellationToken);
+    protected abstract Task<StepObservation> Plan(CancellationToken ct);
 
     /// <summary>Returns a change that root makes.</summary>
     protected static PlannedChange Elevated(string description, Func<CancellationToken, Task> apply) =>

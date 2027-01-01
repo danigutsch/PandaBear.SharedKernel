@@ -13,8 +13,8 @@ internal sealed class SopsTrialRun(IToolRunner runner, ProcessSopsTool tool)
     /// <summary>Tries to decrypt the file and classifies the outcome.</summary>
     /// <param name="absoluteFile">The encrypted file.</param>
     /// <param name="identity">The age identity to try.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public async Task<SopsTrial> Run(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public async Task<SopsTrial> Run(string absoluteFile, AgeIdentityRef identity, CancellationToken ct)
     {
         var invalid = ToolRuns.CheckFileArgument(absoluteFile);
         if (invalid is not null)
@@ -28,7 +28,7 @@ internal sealed class SopsTrialRun(IToolRunner runner, ProcessSopsTool tool)
             ToolResult run;
             try
             {
-                run = await runner.Run(tool.Request(["decrypt", absoluteFile], identity, default, directory.FullName), cancellationToken).ConfigureAwait(false);
+                run = await runner.Run(tool.Request(["decrypt", absoluteFile], identity, default, directory.FullName), ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
             {

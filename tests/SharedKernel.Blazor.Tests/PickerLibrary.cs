@@ -42,15 +42,15 @@ internal sealed class PickerLibrary(int count)
     /// <summary>Searches the labels for the query, ignoring case.</summary>
     /// <param name="query">The trimmed query.</param>
     /// <param name="take">The most options to return.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The matches and their number.</returns>
-    public async Task<ListSlice<PickerImage>> Search(string query, int take, CancellationToken cancellationToken)
+    public async Task<ListSlice<PickerImage>> Search(string query, int take, CancellationToken ct)
     {
         _queries.Add(query);
-        SearchToken = cancellationToken;
+        SearchToken = ct;
         if (SearchGate is { } gate)
         {
-            await gate(query, cancellationToken);
+            await gate(query, ct);
         }
 
         PickerImage[] matches = [.. Enumerable.Range(1, count).Select(Option).Where(image => image.Label.Contains(query, StringComparison.OrdinalIgnoreCase))];
@@ -59,15 +59,15 @@ internal sealed class PickerLibrary(int count)
 
     /// <summary>Reads the options of the images that exist.</summary>
     /// <param name="ids">The images.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The options.</returns>
-    public async Task<IReadOnlyList<PickerImage>> Lookup(IReadOnlyList<int> ids, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PickerImage>> Lookup(IReadOnlyList<int> ids, CancellationToken ct)
     {
         _lookups.Add([.. ids]);
-        LookupToken = cancellationToken;
+        LookupToken = ct;
         if (LookupGate is { } gate)
         {
-            await gate(cancellationToken);
+            await gate(ct);
         }
 
         return [.. ids.Where(id => id >= 1 && id <= count).Select(Option)];

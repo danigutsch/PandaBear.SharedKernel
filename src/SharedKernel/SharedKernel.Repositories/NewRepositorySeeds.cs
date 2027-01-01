@@ -135,7 +135,7 @@ internal static class NewRepositorySeeds
     /// <summary>Renders catalog seeds and validates the caller's tool manifest and local feed before any files are written or compared.</summary>
     /// <exception cref="InvalidOperationException">A selected source or its policy is invalid or missing.</exception>
     public static async Task<IReadOnlyList<(string Path, string Content)>> RenderWithSources(
-        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources, CancellationToken cancellationToken)
+        string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources, CancellationToken ct)
     {
         var nugetConfig = ScaffoldNuGetFeed.Render(NugetConfig, features.Contains(RepositoryFeature.NugetConfig), sources);
         IReadOnlyList<(string Path, string Content)> files = [.. Render(repositoryName, features, sdk, nugetConfig), .. RenderAgentWork(features, sources?.AgentImage)];
@@ -150,7 +150,7 @@ internal static class NewRepositorySeeds
             throw new InvalidOperationException("The tool-manifest feature requires --tool-manifest-source.");
         }
 
-        var manifest = await ScaffoldToolManifest.Read(toolManifestSource, cancellationToken).ConfigureAwait(false);
+        var manifest = await ScaffoldToolManifest.Read(toolManifestSource, ct).ConfigureAwait(false);
         return [.. files, (ScaffoldToolManifest.Path, manifest)];
     }
 

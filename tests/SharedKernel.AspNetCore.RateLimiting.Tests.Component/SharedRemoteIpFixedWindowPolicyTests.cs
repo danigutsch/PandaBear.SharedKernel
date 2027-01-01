@@ -106,8 +106,7 @@ public sealed class SharedRemoteIpFixedWindowPolicyTests
         await using var host = new SharedPolicyHost(new InMemorySharedFixedWindowStore(), registerSharedRateLimiting: false);
 
         // Act
-        Func<Task> send = async () => await host.Send("203.0.113.9");
-        var exception = await send.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await host.Send("203.0.113.9"));
 
         // Assert
         exception.Message.ShouldContain(nameof(SharedFixedWindowRateLimitingServiceCollectionExtensions.AddSharedFixedWindowRateLimiting), StringComparison.Ordinal);

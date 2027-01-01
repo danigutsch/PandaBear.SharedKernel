@@ -235,11 +235,8 @@ public sealed class ReplaceTests : IDisposable
     [Fact]
     public async Task A_relative_root_is_refused()
     {
-        // Arrange
-        Func<Task> act = async () => _ = await _scenario.Replace(Content, root: "relative");
-
         // Act, Assert
-        await act.ShouldThrow<ArgumentException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => _ = await _scenario.Replace(Content, root: "relative"));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>openapi generate</c> and <c>openapi refresh</c> commands and the sanitized environment their child builds run in.</summary>
+[TestScope(TestScope.Component)]
 public sealed class OpenApiGenerationTests : IDisposable
 {
     private readonly RepositoryTestScope scope = new();

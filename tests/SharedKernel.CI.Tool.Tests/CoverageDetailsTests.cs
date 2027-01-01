@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the per-file detail of <c>coverage verify --details</c> and <c>--details-output</c>.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CoverageDetailsTests
 {
     private const string DetailsPath = "TestResults/coverage-details.json";

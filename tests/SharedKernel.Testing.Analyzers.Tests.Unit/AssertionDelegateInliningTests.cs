@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace SharedKernel.Testing.Analyzers.Tests.Unit;
 
-/// <summary>Tests the SKTEST011 suggestion to inline a single-use delegate local into the ShouldThrow assertion, and its code fix.</summary>
+/// <summary>Tests the SKTEST011 rule to inline a single-use delegate local into the ShouldThrow assertion, and its code fix.</summary>
 public sealed class AssertionDelegateInliningTests
 {
     private const string DiagnosticId = "SKTEST011";
@@ -17,7 +17,7 @@ public sealed class AssertionDelegateInliningTests
     [InlineData("Func<Task>", "() => Task.CompletedTask", "await ")]
     [InlineData("Func<Task>", "async () => { await Task.Yield(); throw new InvalidOperationException(); }", "await ")]
     [InlineData("Func<Task>", "() => Task.CompletedTask", "await ", "ShouldThrowAssignableTo")]
-    public async Task One_use_delegate_reports_suggestion_and_fixes_to_same_overload(string type, string lambda, string awaitPrefix, string assertionMethod = "ShouldThrow")
+    public async Task One_use_delegate_is_reported_and_fixes_to_same_overload(string type, string lambda, string awaitPrefix, string assertionMethod = "ShouldThrow")
     {
         // Arrange
         ArgumentNullException.ThrowIfNull(awaitPrefix);
@@ -62,9 +62,10 @@ public sealed class AssertionDelegateInliningTests
             .ConstructedFrom.Construct(originalSymbol.TypeArguments.ToArray()).ToDisplayString());
         updatedRoot.DescendantNodes().OfType<AwaitExpressionSyntax>()
             .Any(static node => !node.Ancestors().OfType<LambdaExpressionSyntax>().Any()).ShouldBe(awaitPrefix.Length > 0);
-        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Info);
+        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
         fix.UpdatedText.ShouldNotContain("action =", StringComparison.Ordinal);
         fix.UpdatedText.ShouldContain("// Keep assertion explanation.", StringComparison.Ordinal);
+        fix.UpdatedText.Split('\n').ShouldNotContain(static line => line.Length > 0 && string.IsNullOrWhiteSpace(line));
         fix.UpdatedText.ShouldContain($"ShouldAssertionExtensions.{assertionMethod}<InvalidOperationException>", StringComparison.Ordinal);
         compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
         var assertionDiagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(fix.UpdatedText);

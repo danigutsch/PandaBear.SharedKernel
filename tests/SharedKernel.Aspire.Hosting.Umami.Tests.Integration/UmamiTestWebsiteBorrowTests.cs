@@ -53,11 +53,8 @@ public sealed class UmamiTestWebsiteBorrowTests
     [InlineData("Endpoint='secret-canary")]
     public void A_value_that_is_no_website_connection_string_fails_naming_the_variable_without_repeating_the_value(string value)
     {
-        // Arrange
-        Func<object?> borrow = () => UmamiTestWebsite.Borrowed(UmamiTestEnvironment.WithWebsite(value));
-
         // Act
-        var failure = borrow.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => UmamiTestWebsite.Borrowed(UmamiTestEnvironment.WithWebsite(value)));
 
         // Assert
         failure.Message.ShouldContain(UmamiTestWebsite.ConnectionStringVariable, StringComparison.Ordinal, "the message must tell the reader which variable to fix");
@@ -67,11 +64,8 @@ public sealed class UmamiTestWebsiteBorrowTests
     [Fact]
     public void An_owner_whose_umami_did_not_start_fails_the_borrower_instead_of_letting_it_start_a_second_umami()
     {
-        // Arrange
-        Func<object?> borrow = () => UmamiTestWebsite.Borrowed(UmamiTestEnvironment.WithWebsite(UmamiTestWebsite.Unavailable));
-
         // Act
-        var failure = borrow.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => UmamiTestWebsite.Borrowed(UmamiTestEnvironment.WithWebsite(UmamiTestWebsite.Unavailable)));
 
         // Assert
         failure.Message.ShouldBe(

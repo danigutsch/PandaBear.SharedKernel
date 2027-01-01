@@ -66,7 +66,7 @@ internal static class CandidateApiComparison
 
         var bytes = Encoding.UTF8.GetBytes(report.ToJsonString(ReportOptions) + "\n");
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, token) => await stream.WriteAsync(bytes.AsMemory(), token).ConfigureAwait(false), ct).ConfigureAwait(false))
+        if (!await AtomicFile.CreateIfAbsent(destination, async (stream, ct) => await stream.WriteAsync(bytes.AsMemory(), ct).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException($"The API comparison report path already exists: {destination}.");
         }

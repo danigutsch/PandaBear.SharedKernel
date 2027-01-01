@@ -93,10 +93,9 @@ public sealed class ProtobufEventEnvelopeFormatTests
     {
         // Arrange
         var envelope = new EventEnvelope("other", "1.0", "id", new Uri("urn:s"), "t", null, null, null, null, null, null, EventPayloadEncoding.Json, null);
-        Func<object?> act = () => ProtobufEventEnvelopeFormat.Encode(envelope);
 
         // Act
-        var exception = act.ShouldThrow<NotSupportedException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => ProtobufEventEnvelopeFormat.Encode(envelope));
 
         // Assert
         exception.ShouldMention("'other' 1.0");
@@ -107,20 +106,17 @@ public sealed class ProtobufEventEnvelopeFormatTests
     {
         // Arrange
         var envelope = ProtobufTestEnvelopes.Create(null, EventPayloadEncoding.Json, null, """{"attempt":3}""");
-        Func<object?> act = () => ProtobufEventEnvelopeFormat.Encode(envelope);
+
 
         // Act, Assert
-        act.ShouldThrow<JsonException>();
+        ShouldAssertionExtensions.ShouldThrow<JsonException>(() => ProtobufEventEnvelopeFormat.Encode(envelope));
     }
 
     [Fact]
     public void Encode_withnullenvelope_throwsargumentnullexception()
     {
-        // Arrange
-        Func<object?> act = () => ProtobufEventEnvelopeFormat.Encode(null!);
-
         // Act, Assert
-        act.ShouldThrow<ArgumentNullException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => ProtobufEventEnvelopeFormat.Encode(null!));
     }
 
     [Fact]
@@ -128,10 +124,10 @@ public sealed class ProtobufEventEnvelopeFormatTests
     {
         // Arrange
         var envelope = ProtobufTestEnvelopes.Create(null, EventPayloadEncoding.Json, null, """{"attempt":null}""");
-        Func<object?> act = () => ProtobufEventEnvelopeFormat.Encode(envelope);
+
 
         // Act, Assert
-        act.ShouldThrow<JsonException>();
+        ShouldAssertionExtensions.ShouldThrow<JsonException>(() => ProtobufEventEnvelopeFormat.Encode(envelope));
     }
 
     [Fact]
@@ -146,10 +142,9 @@ public sealed class ProtobufEventEnvelopeFormatTests
             Data = new Google.Protobuf.WellKnownTypes.StringValue { Value = "Alps" },
         };
         var message = new ProtobufEventFormatter().EncodeStructuredModeMessage(cloudEvent, out _);
-        Func<object?> act = () => ProtobufEventEnvelopeFormat.Decode(message);
 
         // Act
-        var exception = act.ShouldThrow<NotSupportedException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => ProtobufEventEnvelopeFormat.Decode(message));
 
         // Assert
         exception.ShouldMention("proto_data");

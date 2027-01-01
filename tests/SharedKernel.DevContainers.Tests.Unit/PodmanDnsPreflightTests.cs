@@ -17,10 +17,9 @@ public sealed class PodmanDnsPreflightTests
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
-        Func<Task> run = async () => await PodmanDnsPreflight.RunProcess(startInfo, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PodmanDnsPreflight.RunProcess(startInfo, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(executable, StringComparison.Ordinal);

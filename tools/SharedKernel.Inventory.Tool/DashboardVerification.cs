@@ -19,7 +19,7 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
     private bool _failed;
 
     /// <summary>Reads the provisioned files and checks every resolvable expression against the selected database.</summary>
-    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
+    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken ct)
     {
         if (service.Dashboards is not { } source || service.Scrape is not { } scrape)
         {
@@ -27,7 +27,7 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
             return ToolExitCodes.NoResult;
         }
 
-        var catalog = await MetricDashboardFiles.Read(root, source, scrape.Config, token).ConfigureAwait(false);
+        var catalog = await MetricDashboardFiles.Read(root, source, scrape.Config, ct).ConfigureAwait(false);
         if (catalog.IsFailure)
         {
             Failure(catalog.ErrorDetails.Detail);
@@ -57,7 +57,7 @@ internal sealed class DashboardVerification(TextWriter output, TextWriter error)
             return 1;
         }
 
-        await output.WriteLineAsync(FormattableString.Invariant($"OK {_checked - _allowed - _quiet} of {_checked} panel expressions across {catalog.Value.Count} boards return data; {_allowed} allowlisted as legitimately empty, {_quiet} empty because that is their healthy state").AsMemory(), token).ConfigureAwait(false);
+        await output.WriteLineAsync(FormattableString.Invariant($"OK {_checked - _allowed - _quiet} of {_checked} panel expressions across {catalog.Value.Count} boards return data; {_allowed} allowlisted as legitimately empty, {_quiet} empty because that is their healthy state").AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 

@@ -4,6 +4,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Verifies the bounded payload reader, outbox republish, and terminal purges over real relational mappings.</summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class PostgreSqlMessagingControlTests(PostgreSqlFixture fixture)

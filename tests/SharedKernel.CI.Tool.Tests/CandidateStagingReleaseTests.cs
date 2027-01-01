@@ -5,6 +5,7 @@ using System.Text;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests staging pinned candidate packages by downloading them from a published release, using a fake release server.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingReleaseTests
 {
     [Fact]

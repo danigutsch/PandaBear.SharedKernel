@@ -88,7 +88,7 @@ internal static class GuestRecoveryInterlock
 
     /// <summary>Returns the first existing database that cannot be independently established as writable.</summary>
     public static async Task<string?> BlockedDatabase(IEnumerable<PostgresService> databases, IReadOnlyDictionary<string, string> members,
-        IProcessRunner observer, CancellationToken token, IReadOnlyDictionary<string, string>? replicas = null)
+        IProcessRunner observer, CancellationToken ct, IReadOnlyDictionary<string, string>? replicas = null)
     {
         foreach (var database in databases)
         {
@@ -97,14 +97,14 @@ internal static class GuestRecoveryInterlock
                 if (replicas is not null && replicas.TryGetValue(database.Id, out var expected))
                 {
                     var checkedReplica = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c",
-                        Database + "\ndocker=/usr/bin/docker; standby_running \"$1\" \"$2\"", "replica-status", container, expected], token).ConfigureAwait(false);
+                        Database + "\ndocker=/usr/bin/docker; standby_running \"$1\" \"$2\"", "replica-status", container, expected], ct).ConfigureAwait(false);
                     if (checkedReplica.IsFailure)
                     {
                         return database.Id;
                     }
                 }
 
-                var allowed = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", Probe, "recovery-status", container, database.DatabaseName], token).ConfigureAwait(false);
+                var allowed = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", Probe, "recovery-status", container, database.DatabaseName], ct).ConfigureAwait(false);
                 if (allowed.IsFailure)
                 {
                     return database.Id;

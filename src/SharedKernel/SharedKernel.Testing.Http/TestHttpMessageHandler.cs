@@ -104,30 +104,30 @@ public sealed class TestHttpMessageHandler : HttpMessageHandler
         return DequeueResponse();
     }
 
-    private async Task Capture(HttpRequestMessage request, CancellationToken cancellationToken)
+    private async Task Capture(HttpRequestMessage request, CancellationToken ct)
     {
         var body = request.Content is null
             ? null
-            : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            : await request.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
 
         AddRequest(request, body);
     }
 
-    private void CaptureFromSend(HttpRequestMessage request, CancellationToken cancellationToken)
+    private void CaptureFromSend(HttpRequestMessage request, CancellationToken ct)
     {
-        var body = ReadBodyFromContent(request.Content, cancellationToken);
+        var body = ReadBodyFromContent(request.Content, ct);
 
         AddRequest(request, body);
     }
 
-    private static string? ReadBodyFromContent(HttpContent? content, CancellationToken cancellationToken)
+    private static string? ReadBodyFromContent(HttpContent? content, CancellationToken ct)
     {
         if (content is null)
         {
             return null;
         }
 
-        using var stream = content.ReadAsStream(cancellationToken);
+        using var stream = content.ReadAsStream(ct);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

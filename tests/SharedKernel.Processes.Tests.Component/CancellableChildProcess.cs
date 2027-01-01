@@ -73,9 +73,9 @@ internal sealed class CancellableChildProcess : IAsyncDisposable
     }
 
     /// <summary>Waits up to 30 seconds for the child to write its PID file, then captures its identity.</summary>
-    public async Task WaitUntilReady(CancellationToken cancellationToken)
+    public async Task WaitUntilReady(CancellationToken ct)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         var pidText = string.Empty;
         while (string.IsNullOrWhiteSpace(pidText))

@@ -22,27 +22,27 @@ internal static class MergeCommand
         {
             repository, branch, from, remote, directory, tokenFile, force,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, MergeOptions options, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, MergeOptions options, TextWriter output, CancellationToken ct)
     {
         options.Bearer.RequireSource(parseResult, environment);
         var target = BranchTarget.Create(parseResult.GetRequiredValue(options.Repository), parseResult.GetRequiredValue(options.Branch));
         var from = BranchTarget.Create(target.Repository, parseResult.GetRequiredValue(options.From)).Branch;
         var remote = BranchTarget.Create(target.Repository, parseResult.GetRequiredValue(options.Remote)).Branch;
         var reader = new GitCommitReader(environment.WorkingDirectory);
-        var branchTip = await reader.Resolve($"refs/remotes/{remote}/{target.Branch}", cancellationToken).ConfigureAwait(false);
-        var fromTip = await reader.Resolve($"refs/remotes/{remote}/{from}", cancellationToken).ConfigureAwait(false);
-        if (await reader.IsAncestor(fromTip, branchTip, cancellationToken).ConfigureAwait(false))
+        var branchTip = await reader.Resolve($"refs/remotes/{remote}/{target.Branch}", ct).ConfigureAwait(false);
+        var fromTip = await reader.Resolve($"refs/remotes/{remote}/{from}", ct).ConfigureAwait(false);
+        if (await reader.IsAncestor(fromTip, branchTip, ct).ConfigureAwait(false))
         {
             var nothing = $"Nothing to merge: {target.Branch} at {Short(branchTip)} already holds {from} at {Short(fromTip)}";
             if (!parseResult.GetValue(options.Force))
             {
-                await CommandRun.Line(output, nothing + ", judged from the fetched branches. Pass --force to confirm both tips on the remote.", cancellationToken).ConfigureAwait(false);
+                await CommandRun.Line(output, nothing + ", judged from the fetched branches. Pass --force to confirm both tips on the remote.", ct).ConfigureAwait(false);
                 return 0;
             }
 
@@ -52,19 +52,19 @@ internal static class MergeCommand
                 target.Repository,
                 async (client, token) =>
                 {
-                    await new BranchMerger(client, token, target).RequireTips(from, branchTip, fromTip, cancellationToken).ConfigureAwait(false);
-                    await CommandRun.Line(output, nothing + ".", cancellationToken).ConfigureAwait(false);
+                    await new BranchMerger(client, token, target).RequireTips(from, branchTip, fromTip, ct).ConfigureAwait(false);
+                    await CommandRun.Line(output, nothing + ".", ct).ConfigureAwait(false);
                     return 0;
                 },
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         }
 
-        var tree = await reader.MergeTree(branchTip, fromTip, cancellationToken).ConfigureAwait(false)
+        var tree = await reader.MergeTree(branchTip, fromTip, ct).ConfigureAwait(false)
             ?? throw new GitHubAppException($"Merging {from} at {Short(fromTip)} into {target.Branch} at {Short(branchTip)} has a conflict, and this command resolves none.");
-        await CommandRun.Line(output, $"merge {from} at {Short(fromTip)} into {target.Branch} at {Short(branchTip)}, tree {Short(tree)}", cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, $"merge {from} at {Short(fromTip)} into {target.Branch} at {Short(branchTip)}, tree {Short(tree)}", ct).ConfigureAwait(false);
         if (!parseResult.GetValue(options.Force))
         {
-            await CommandRun.Line(output, "Preview only; nothing was sent. Pass --force to merge.", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "Preview only; nothing was sent. Pass --force to merge.", ct).ConfigureAwait(false);
             return 0;
         }
 
@@ -72,13 +72,13 @@ internal static class MergeCommand
             parseResult,
             environment,
             target.Repository,
-            async (client, token) => await Send(new BranchMerger(client, token, target), (from, branchTip, fromTip, tree), output, cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false);
+            async (client, token) => await Send(new BranchMerger(client, token, target), (from, branchTip, fromTip, tree), output, ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Send(BranchMerger merger, (string From, string BranchTip, string FromTip, string Tree) plan, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Send(BranchMerger merger, (string From, string BranchTip, string FromTip, string Tree) plan, TextWriter output, CancellationToken ct)
     {
-        var merged = await merger.Merge(plan.From, plan.BranchTip, plan.FromTip, cancellationToken).ConfigureAwait(false)
+        var merged = await merger.Merge(plan.From, plan.BranchTip, plan.FromTip, ct).ConfigureAwait(false)
             ?? throw new GitHubAppException($"GitHub reports nothing to merge, so the branch {merger.Branch} moved after it was read. Fetch and run the command again.");
 
         if (merged.TreeId != plan.Tree)
@@ -91,7 +91,7 @@ internal static class MergeCommand
             throw new GitHubAppException($"The merge commit {merged.Id} is on the branch, and GitHub does not report it as verified.");
         }
 
-        await CommandRun.Line(output, $"merged as {merged.Id}, verified, tree {merged.TreeId}", cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, $"merged as {merged.Id}, verified, tree {merged.TreeId}", ct).ConfigureAwait(false);
         return 0;
     }
 

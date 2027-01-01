@@ -44,23 +44,23 @@ public sealed class LoopbackOrderStep : IConvergenceStep
     public string Name => "loopback-order";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
-        var (active, persistent) = await Read(cancellationToken).ConfigureAwait(false);
+        var (active, persistent) = await Read(ct).ConfigureAwait(false);
         var used = Find(active, Wanted);
         List<PlannedChange> changes = [];
 
         // WHY: As soon as one row is stored, Windows starts with the stored rows alone. The policy is therefore stored last, and never without the others.
         if (Missing(active, persistent) is { Length: > 0 } missing)
         {
-            changes.Add(Change($"store the {missing.Length} prefix policies in use for the next restart, unchanged", async token => await Store(active, token).ConfigureAwait(false)));
+            changes.Add(Change($"store the {missing.Length} prefix policies in use for the next restart, unchanged", async ct => await Store(active, ct).ConfigureAwait(false)));
         }
 
         if (used?.Matches(Wanted) != true)
         {
             changes.Add(Change(
                 $"use the prefix policy {Wanted}",
-                async token => await _policies.Write(used is null ? "add" : "set", Wanted, PrefixPolicies.Active, token).ConfigureAwait(false)));
+                async ct => await _policies.Write(used is null ? "add" : "set", Wanted, PrefixPolicies.Active, ct).ConfigureAwait(false)));
         }
 
         if (Find(persistent, Wanted)?.Matches(Wanted) != true)
@@ -84,10 +84,10 @@ public sealed class LoopbackOrderStep : IConvergenceStep
 
     /// <summary>Reads both tables, and refuses those that the policy would damage further or that keep ::1 first.</summary>
     /// <exception cref="InvalidOperationException">A table is refused or cannot be read.</exception>
-    private async Task<(PrefixPolicy[] Active, PrefixPolicy[] Persistent)> Read(CancellationToken cancellationToken)
+    private async Task<(PrefixPolicy[] Active, PrefixPolicy[] Persistent)> Read(CancellationToken ct)
     {
-        var active = await _policies.Read(PrefixPolicies.Active, cancellationToken).ConfigureAwait(false);
-        var persistent = await _policies.Read(PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
+        var active = await _policies.Read(PrefixPolicies.Active, ct).ConfigureAwait(false);
+        var persistent = await _policies.Read(PrefixPolicies.Persistent, ct).ConfigureAwait(false);
         string[] absent = [.. Defaults.Where(row => Find(active, row) is null).Select(static row => row.Text)];
         if (absent.Length > 0)
         {
@@ -102,9 +102,9 @@ public sealed class LoopbackOrderStep : IConvergenceStep
     }
 
     /// <summary>Stores the rows in use that are not stored yet.</summary>
-    private async Task Store(PrefixPolicy[] planned, CancellationToken cancellationToken)
+    private async Task Store(PrefixPolicy[] planned, CancellationToken ct)
     {
-        var (active, persistent) = await Read(cancellationToken).ConfigureAwait(false);
+        var (active, persistent) = await Read(ct).ConfigureAwait(false);
         if (!active.SequenceEqual(planned))
         {
             throw new InvalidOperationException("The prefix policies changed after they were read, and nothing was changed. Run the command again.");
@@ -126,21 +126,21 @@ public sealed class LoopbackOrderStep : IConvergenceStep
         }
     }
 
-    private async Task StoreWanted(CancellationToken cancellationToken)
+    private async Task StoreWanted(CancellationToken ct)
     {
-        var (active, persistent) = await Read(cancellationToken).ConfigureAwait(false);
+        var (active, persistent) = await Read(ct).ConfigureAwait(false);
         if (Find(active, Wanted)?.Matches(Wanted) != true || Missing(active, persistent).Length > 0)
         {
             throw new InvalidOperationException($"The prefix policies changed meanwhile, and {Wanted.Text} was not stored. Run the command again.");
         }
 
-        await _policies.Write("set", Wanted, PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
-        await RequireStored([Wanted], cancellationToken).ConfigureAwait(false);
+        await _policies.Write("set", Wanted, PrefixPolicies.Persistent, ct).ConfigureAwait(false);
+        await RequireStored([Wanted], ct).ConfigureAwait(false);
     }
 
-    private async Task RequireStored(PrefixPolicy[] rows, CancellationToken cancellationToken)
+    private async Task RequireStored(PrefixPolicy[] rows, CancellationToken ct)
     {
-        var persistent = await _policies.Read(PrefixPolicies.Persistent, cancellationToken).ConfigureAwait(false);
+        var persistent = await _policies.Read(PrefixPolicies.Persistent, ct).ConfigureAwait(false);
         if (Array.Find(rows, row => Find(persistent, row)?.Matches(row) != true) is { } lost)
         {
             throw new InvalidOperationException($"Windows did not store the prefix policy {lost}.");

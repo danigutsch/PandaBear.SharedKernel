@@ -24,23 +24,23 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST007` | Warning | Complete explicit Arrange/Act/Assert marker sets in xUnit test methods should stay ordered. |
 | `SKTEST008` | Warning | xUnit test methods should not use manual `try`/`catch`/`finally` control flow. |
 | `SKTEST009` | Warning | xUnit trait metadata should use canonical constants when they exist. |
-| `SKTEST011` | Info | Inline adjacent one-use assertion lambdas when overload binding is unchanged. |
+| `SKTEST011` | Warning | Inline adjacent one-use assertion lambdas when overload binding is unchanged. |
 | `SKTEST012` | Warning | Use uniqueness assertions instead of assertion-like LINQ Single calls. |
 | `SKTEST013` | Warning | Use semantic assertions or named values instead of parenthesized assertion receivers. |
 | `SKTEST014` | Warning | Prevent conditional access from silently skipping ShouldBe assertions. |
 | `SKTEST015` | Warning | Use the specialized Playwright wrapper for default string title assertions. |
 | `SKTEST010` | Warning | Compare test activity source instances by identity. |
 | `SKTEST016` | Warning | Construct explicitly named SUTs in Arrange. |
-| `SKTEST018` | Info | Every xUnit test declares exactly one valid test scope. |
+| `SKTEST018` | Warning | Every xUnit test declares exactly one valid test scope. |
 | `SKTEST020` | Warning | Wait for a page address with `ExpectPath`, not Playwright's `WaitForURLAsync`. |
 | `SKTEST021` | Warning | Entries of `sharedkernel_testing_additional_allowed_segments` must be new letter-and-digit words. |
 | `SKTEST022` | Warning | Capture test output with `InvariantStringWriter` or an explicit `NewLine`, not a `StringWriter` with the platform line ending. |
-| `SKTEST023` | Disabled; opt-in warning | Move direct dependency injection operations out of xUnit test bodies and into typed fixtures. |
-| `SKTEST024` | Disabled; opt-in warning | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
-| `SKTEST017` | Disabled; opt-in warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
+| `SKTEST023` | Warning | Move direct dependency injection operations out of xUnit test bodies and into typed fixtures. |
+| `SKTEST024` | Warning | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
+| `SKTEST017` | Warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
 | `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
 | `SKTEST026` | Warning | Wait for a condition instead of a fixed `Thread.Sleep` or `Task.Delay` in a test class. |
-| `SKTEST027` | Disabled; opt-in warning | Mark the Act phase of each xUnit test with `// Act` or `// Act, Assert`. |
+| `SKTEST027` | Warning | Mark the Act phase of each xUnit test with `// Act` or `// Act, Assert`. |
 | `SKTEST028` | Warning | Set an environment variable in a disposable scope that restores it. |
 | `SKTEST029` | Warning | Share an exported key or bytes, not a static key or hash object. |
 
@@ -130,19 +130,6 @@ Message: `Use ShouldHaveTitle instead of direct Playwright title assertions`
 Use `.editorconfig` to tune analyzer behavior:
 
 ```ini
-dotnet_diagnostic.SKTEST001.severity = warning
-dotnet_diagnostic.SKTEST002.severity = warning
-dotnet_diagnostic.SKTEST003.severity = warning
-dotnet_diagnostic.SKTEST004.severity = warning
-dotnet_diagnostic.SKTEST005.severity = warning
-dotnet_diagnostic.SKTEST006.severity = warning
-dotnet_diagnostic.SKTEST007.severity = warning
-dotnet_diagnostic.SKTEST008.severity = warning
-dotnet_diagnostic.SKTEST009.severity = warning
-dotnet_diagnostic.SKTEST011.severity = suggestion
-dotnet_diagnostic.SKTEST025.severity = warning
-dotnet_diagnostic.SKTEST026.severity = warning
-dotnet_diagnostic.SKTEST028.severity = warning
 sharedkernel_testing_required_traits = Category=Smoke, Scope=Integration
 sharedkernel_testing_strict_test_method_casing = false
 
@@ -224,11 +211,11 @@ Source is public; registry publication remains deferred. Consume a validated can
 
 ## SKTEST011
 
-This suggestion applies inside xUnit facts and theories to an adjacent, single-variable lambda
+This rule applies inside xUnit facts and theories to an adjacent, single-variable lambda
 local used exactly once by `SharedKernel.Testing.Assertions.ShouldAssertionExtensions.ShouldThrow`
 or `ShouldThrowAssignableTo`. The diagnostic and code fix share the same semantic checks.
 The fix removes the local and calls the existing static extension method with the inline lambda.
-Roslyn must bind that call to the exact same constructed overload before a suggestion is offered.
+Roslyn must bind that call to the exact same constructed overload before the local is reported.
 
 ```csharp
 Action action = () => service.Execute();
@@ -243,13 +230,9 @@ and asynchronous contracts. Async assertions remain awaited. Named arguments, la
 and surrounding comments are retained. Calls must be direct statements, returns, or single-local
 initializers, optionally awaited. Method groups, casts, reassigned or reused locals,
 intervening statements, nested functions, switch arms, conditional calls, declaration-interior
-comments, directives, and overload changes receive no suggestion. In particular, a throw-only
+comments, directives, and overload changes are not reported. In particular, a throw-only
 lambda can select a different delegate overload when inlined; keep the typed local in that case.
 Unrelated assertion APIs and production methods are excluded. Fix All remains unavailable.
-
-Use `dotnet_diagnostic.SKTEST011.severity = none` to retain named delegates throughout a project,
-or a narrow suppression when a particular name explains assertion intent. The default is a
-non-blocking suggestion; this rule does not require an application migration.
 
 ## SKTEST010
 
@@ -283,14 +266,7 @@ can change evaluation order, so no code fix is registered.
 ## SKTEST017
 
 Assertion libraries give every public `Should*` assertion an overload that takes `string userMessage`, the reason the
-test expects the assertion to hold. The rule is disabled by default. Enable it only in projects that declare
-assertions, for example in the project's `.editorconfig`:
-
-```ini
-[*.cs]
-# Assertion libraries give every public Should* assertion a userMessage overload.
-dotnet_diagnostic.SKTEST017.severity = warning
-```
+test expects the assertion to hold.
 
 A method is an assertion when all of these hold:
 
@@ -399,13 +375,6 @@ The allowed set is the `TestScope` values (`unit`, `behavior`, `component`, `con
 sharedkernel_testing_allowed_scopes = unit, integration
 ```
 
-The rule reports at suggestion severity so adoption can be staged. Promote it once the repository is fully tagged:
-
-```ini
-[*.cs]
-dotnet_diagnostic.SKTEST018.severity = warning
-```
-
 The code fix, offered only for a missing scope, adds one action per allowed scope to the test class. It writes the typed
 attribute when `SharedKernel.Testing.TestScopeAttribute` is referenced and `[Trait("Scope", ...)]` otherwise.
 
@@ -460,7 +429,7 @@ person, because the replacement would drop the builder or change how values are 
 
 ## SKTEST023
 
-Enable this rule in suites that obtain their dependencies through typed fixtures. It checks explicitly written operations
+Tests obtain their dependencies through typed fixtures. The rule checks explicitly written operations
 inside xUnit facts and theories, including expression bodies, assertion delegates, and local functions. It recognizes
 Microsoft dependency injection symbols for `ServiceCollection` construction, provider builds, synchronous and asynchronous
 scope creation, and single, multiple, and keyed service resolution. It also recognizes direct calls to dependency
@@ -468,13 +437,9 @@ injection interface implementations, including `IServiceProvider.GetService` on 
 target-typed construction resolve to the same symbols. Unrelated operations with the same names and fixture setup outside
 test bodies remain available.
 
-Enable the warning for the participating paths in the repository’s `.editorconfig`. Use a separate path entry for an
-approved suite that exercises the container itself, with a comment recording why the exception applies.
+A suite that exercises the container itself needs a path entry with a comment that records why the exception applies:
 
 ```ini
-[tests/**/*.cs]
-dotnet_diagnostic.SKTEST023.severity = warning
-
 # These tests verify container behavior against the real service provider.
 [tests/ContainerContractTests/**/*.cs]
 dotnet_diagnostic.SKTEST023.severity = none
@@ -489,13 +454,9 @@ a locator assertion, a condition, or an event. See the [Playwright page API] and
 Condition waits, their timeout settings, `Task.Delay` used for other test behavior, and unrelated methods with the same
 name are allowed. Choose the readiness signal for the scenario when replacing a fixed delay.
 
-Enable the warning for the participating browser test paths in the repository’s `.editorconfig`. Use an exact path and
-a reason for a reviewed exception.
+A reviewed exception uses an exact path and a reason:
 
 ```ini
-[tests/BrowserTests/**/*.cs]
-dotnet_diagnostic.SKTEST024.severity = warning
-
 # This manually run reproduction observes browser behavior during a fixed interval.
 [tests/BrowserTests/Diagnostics/FixedIntervalReproduction.cs]
 dotnet_diagnostic.SKTEST024.severity = none
@@ -573,11 +534,6 @@ both. `// Arrange` stays optional. `SKTEST007` still checks the order of a compl
 
 The code fix is offered only where the phases cannot be read two ways: a body of one statement, or one declared result
 followed only by `Should*` assertions on it, in a body without other line comments.
-
-```ini
-[tests/**.cs]
-dotnet_diagnostic.SKTEST027.severity = warning
-```
 
 ## SKTEST028
 

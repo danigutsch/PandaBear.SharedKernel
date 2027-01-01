@@ -9,10 +9,10 @@ internal static class CustodyProbe
     public static async Task<(int Code, string Output, string Error)> Run(CustodyStore store, params string[] options)
     {
         var probe = new Command("probe");
-        probe.SetAction(async (parsed, token) =>
+        probe.SetAction(async (parsed, ct) =>
         {
             var credential = SiteCustody.Read("FIXTURE_TOKEN");
-            await parsed.InvocationConfiguration.Output.WriteAsync($"{(credential is null ? "absent" : "present")} {credential?.Length}\n".AsMemory(), token);
+            await parsed.InvocationConfiguration.Output.WriteAsync($"{(credential is null ? "absent" : "present")} {credential?.Length}\n".AsMemory(), ct);
             return 0;
         });
         var root = new RootCommand { probe };

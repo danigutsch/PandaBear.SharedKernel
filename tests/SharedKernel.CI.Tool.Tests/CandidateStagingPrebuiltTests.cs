@@ -6,6 +6,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// Tests staging without a library checkout, as a prebuilt tool does: no SDK or Git check runs, and the pin still
 /// decides which packages are staged.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingPrebuiltTests
 {
     [Fact]

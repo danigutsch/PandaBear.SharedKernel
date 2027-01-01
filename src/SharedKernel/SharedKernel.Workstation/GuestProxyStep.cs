@@ -37,8 +37,8 @@ internal sealed class GuestProxyStep(GuestRun run) : GuestStep("proxy", run)
         List<PlannedChange> changes = [];
         if (other is { IsLoaded: true, IsOn: true })
         {
-            changes.Add(Elevated($"stop and disable {GuestProxyAddress.DefaultUnit}, which would listen beside the proxy of the guest", async token =>
-                await programs.Units(["disable", "--now", GuestProxyAddress.DefaultUnit], token).ConfigureAwait(false)));
+            changes.Add(Elevated($"stop and disable {GuestProxyAddress.DefaultUnit}, which would listen beside the proxy of the guest", async ct =>
+                await programs.Units(["disable", "--now", GuestProxyAddress.DefaultUnit], ct).ConfigureAwait(false)));
         }
 
         if (pending.Length > 0 || state.NeedsReload)
@@ -46,27 +46,27 @@ internal sealed class GuestProxyStep(GuestRun run) : GuestStep("proxy", run)
             string[] parts = [.. pending.Select(static file => file.Description), $"start {proxy.Unit} with it"];
             SystemFilesChange change = new(pending, programs, Run.Programs.SystemRoot, Run.RuntimeDirectory)
             {
-                Activate = async token =>
+                Activate = async ct =>
                 {
-                    await programs.Units(["daemon-reload"], token).ConfigureAwait(false);
-                    await programs.Units(["enable", proxy.Unit], token).ConfigureAwait(false);
-                    await programs.Units(["restart", proxy.Unit], token).ConfigureAwait(false);
+                    await programs.Units(["daemon-reload"], ct).ConfigureAwait(false);
+                    await programs.Units(["enable", proxy.Unit], ct).ConfigureAwait(false);
+                    await programs.Units(["restart", proxy.Unit], ct).ConfigureAwait(false);
                 },
                 Reactivation = state.IsLoaded ? [["/usr/bin/systemctl", "daemon-reload"], ["/usr/bin/systemctl", "restart", proxy.Unit]] : [["/usr/bin/systemctl", "daemon-reload"]],
             };
             Func<CancellationToken, Task> install = change.Apply;
-            changes.Add(Elevated(string.Join(", and ", parts), async token =>
+            changes.Add(Elevated(string.Join(", and ", parts), async ct =>
             {
                 address.RequireFree(network, isOwn);
-                await install(token).ConfigureAwait(false);
+                await install(ct).ConfigureAwait(false);
             }));
         }
         else if (!state.IsActive || !state.IsEnabled)
         {
-            changes.Add(Elevated($"enable and start {proxy.Unit}", async token =>
+            changes.Add(Elevated($"enable and start {proxy.Unit}", async ct =>
             {
                 address.RequireFree(network, isOwn);
-                await programs.Units(["enable", "--now", proxy.Unit], token).ConfigureAwait(false);
+                await programs.Units(["enable", "--now", proxy.Unit], ct).ConfigureAwait(false);
             }));
         }
 

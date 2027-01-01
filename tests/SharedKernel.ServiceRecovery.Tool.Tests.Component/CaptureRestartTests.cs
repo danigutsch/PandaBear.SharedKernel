@@ -35,10 +35,9 @@ public sealed class CaptureRestartTests
         var journal = new CaptureJournal(runtime.Instance(), Path.Join(runtime.Root, "test.age"), false, Guid.NewGuid().ToString("N"), "");
 
         // Act
-        Func<Task> resume = async () => await journal.ResumeUnsealed(TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await journal.ResumeUnsealed(TestContext.Current.CancellationToken));
 
         // Assert
-        await resume.ShouldThrow<RecoveryException>();
         runtime.Requests.ShouldHaveSingleItem();
     }
 
@@ -73,8 +72,7 @@ public sealed class CaptureRestartTests
         }
         else
         {
-            Func<Task> reject = async () => await read;
-            await reject.ShouldThrow<RecoveryException>();
+            await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await read);
         }
     }
 

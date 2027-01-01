@@ -66,12 +66,12 @@ internal sealed class EngineLocalStep : IConvergenceStep
         return StepObservation.Satisfied();
     }).ConfigureAwait(false);
 
-    private async Task RequireSocket(CancellationToken cancellationToken)
+    private async Task RequireSocket(CancellationToken ct)
     {
         var path = _declaration.SocketPath;
         string[] format = _isLinux ? ["-c", "%F|%U|%G|%a"] : ["-f", "%HT|%Su|%Sg|%Lp"];
         var startInfo = HostProgram.StartInfo("/usr/bin/stat", [.. format, path]);
-        var status = await HostProgram.Output(_runner, startInfo, $"Reading {path}", cancellationToken).ConfigureAwait(false);
+        var status = await HostProgram.Output(_runner, startInfo, $"Reading {path}", ct).ConfigureAwait(false);
         if (status.Trim().Split('|') is not [var type, var owner, var group, var mode] || !type.Equals("socket", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException($"{path} is not a socket.");
@@ -128,13 +128,13 @@ internal sealed class EngineLocalStep : IConvergenceStep
     private static string? Text(JsonElement plugin, string name) =>
         plugin.ValueKind == JsonValueKind.Object && plugin.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private async Task<string> Docker(string action, string[] arguments, CancellationToken cancellationToken)
+    private async Task<string> Docker(string action, string[] arguments, CancellationToken ct)
     {
         // WHY: --config and --host win over a context and over the variables, which are removed because some have no option.
         var startInfo = HostProgram.StartInfo(
             _declaration.Docker, ["--config", _home + "/.docker", "--host", "unix://" + _declaration.SocketPath, .. arguments]);
         RemoveDockerVariables(startInfo);
-        return await HostProgram.Output(_runner, startInfo, action, cancellationToken).ConfigureAwait(false);
+        return await HostProgram.Output(_runner, startInfo, action, ct).ConfigureAwait(false);
     }
 
     private static void RemoveDockerVariables(ProcessStartInfo startInfo)

@@ -6,15 +6,15 @@ namespace SharedKernel.RepoConfig.Tool.Tests.Component;
 internal static class LinkTestRepository
 {
     /// <summary>Creates a Git repository, seeded with <see cref="LinkCorpus"/> when <paramref name="seedCorpus"/> is set.</summary>
-    public static async Task<TemporaryGitRepository> CreateGit(bool seedCorpus, CancellationToken cancellationToken)
+    public static async Task<TemporaryGitRepository> CreateGit(bool seedCorpus, CancellationToken ct)
     {
         var repository = new TemporaryGitRepository();
         try
         {
-            await repository.Initialize(cancellationToken);
+            await repository.Initialize(ct);
             if (seedCorpus)
             {
-                await LinkCorpus.Write(repository, cancellationToken);
+                await LinkCorpus.Write(repository, ct);
             }
 
             return repository;
@@ -39,11 +39,11 @@ internal static class LinkTestRepository
     public static async Task<TemporaryGitRepository.CommandResult> Run(
         TemporaryRepoConfigWorkspace workspace,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, workspace.RootPath, cancellationToken);
+        var exitCode = await RepoConfigToolRunner.Run(arguments, output, error, workspace.RootPath, ct);
         return new TemporaryGitRepository.CommandResult(exitCode, output.ToString(), error.ToString());
     }
 

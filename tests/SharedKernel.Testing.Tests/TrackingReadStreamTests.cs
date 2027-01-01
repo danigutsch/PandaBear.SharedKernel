@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the read-size limit of the byte-array stream that records reads and disposal.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class TrackingReadStreamTests
 {
     [Fact]

@@ -69,10 +69,9 @@ public sealed class AdblockEdgeTests
         await session.Login("admin", FakeTechnitium.AdminPassword, TestContext.Current.CancellationToken);
         var api = new AdblockApi(session, 50);
 
-        Func<Task> walk = async () => await api.Read(TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await walk.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await api.Read(TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldContain("Incomplete", StringComparison.Ordinal);

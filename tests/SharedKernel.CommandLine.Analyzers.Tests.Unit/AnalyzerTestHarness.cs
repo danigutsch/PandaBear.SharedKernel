@@ -26,10 +26,21 @@ internal static class AnalyzerTestHarness
     public static async Task<ImmutableArray<Diagnostic>> GetExecutableDiagnostics(string source) =>
         await GetAnalyzerDiagnostics(source, OutputKind.ConsoleApplication).ConfigureAwait(false);
 
-    private static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source, OutputKind outputKind)
+    /// <summary>Compiles the source as a console application whose build shows the compiler this value of <c>PackAsTool</c>, and returns the analyzer diagnostics.</summary>
+    public static async Task<ImmutableArray<Diagnostic>> GetExecutableDiagnostics(string source, string packAsTool) =>
+        await GetAnalyzerDiagnostics(
+                source,
+                OutputKind.ConsoleApplication,
+                ImmutableDictionary<string, string>.Empty.Add("build_property.PackAsTool", packAsTool))
+            .ConfigureAwait(false);
+
+    private static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(
+        string source,
+        OutputKind outputKind,
+        ImmutableDictionary<string, string>? globalOptions = null)
     {
         var compilation = CreateCompilation(source, outputKind);
-        return await AnalyzerRun.GetDiagnostics(compilation, new ThinToolWrapperAnalyzer(), cancellationToken: TestContext.Current.CancellationToken)
+        return await AnalyzerRun.GetDiagnostics(compilation, new ThinToolWrapperAnalyzer(), globalOptions, TestContext.Current.CancellationToken)
             .ConfigureAwait(false);
     }
 

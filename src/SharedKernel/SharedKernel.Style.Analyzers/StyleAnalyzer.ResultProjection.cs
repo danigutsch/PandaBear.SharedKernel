@@ -12,7 +12,7 @@ public sealed partial class StyleAnalyzer
         messageFormat: "Use Result.Map to project this initialized result",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "A verified initialized result can project its success value while preserving the original failure.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle019");
 

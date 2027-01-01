@@ -18,11 +18,11 @@ internal static class HttpResponseDescription
 
     /// <summary>Describes the body: a truncated excerpt of a text body, or only the size of a binary body.</summary>
     /// <param name="response">The response, which remains owned by the caller.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns><c>&lt;empty&gt;</c>, a single-line excerpt, or the byte count and media type of a non-text body.</returns>
-    public static async Task<string> Body(HttpResponseMessage response, CancellationToken cancellationToken)
+    public static async Task<string> Body(HttpResponseMessage response, CancellationToken ct)
     {
-        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         if (bytes.Length == 0)
         {
             return "<empty>";

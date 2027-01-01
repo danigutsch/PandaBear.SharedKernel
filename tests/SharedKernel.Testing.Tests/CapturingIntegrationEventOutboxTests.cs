@@ -4,6 +4,7 @@ using SharedKernel.Testing.Messaging;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared capturing integration-event outbox.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CapturingIntegrationEventOutboxTests
 {
     [Fact]

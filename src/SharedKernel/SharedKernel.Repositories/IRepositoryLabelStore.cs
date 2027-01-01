@@ -10,18 +10,18 @@ public interface IRepositoryLabelStore
     string Repository { get; }
 
     /// <summary>Lists every label of the repository.</summary>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <param name="ct">The token that cancels the request.</param>
     /// <returns>The labels, in the order the forge returns them.</returns>
-    Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken cancellationToken);
+    Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken ct);
 
     /// <summary>Creates a label.</summary>
     /// <param name="label">The label to create.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
-    Task Create(RepositoryLabel label, CancellationToken cancellationToken);
+    /// <param name="ct">The token that cancels the request.</param>
+    Task Create(RepositoryLabel label, CancellationToken ct);
 
     /// <summary>Updates the label named <paramref name="currentName"/> to <paramref name="label"/>.</summary>
     /// <param name="currentName">The name the forge stores, which can differ from the configured name in case.</param>
     /// <param name="label">The configured label.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
-    Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken);
+    /// <param name="ct">The token that cancels the request.</param>
+    Task Update(string currentName, RepositoryLabel label, CancellationToken ct);
 }

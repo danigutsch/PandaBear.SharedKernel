@@ -19,11 +19,11 @@ public static class NuGetUpgradeTrial
     /// <param name="options">The trial input and output paths.</param>
     /// <param name="output">Human-readable results.</param>
     /// <param name="error">Diagnostic messages for an incomplete trial.</param>
-    /// <param name="cancellationToken">Cancels the trial and its child processes.</param>
+    /// <param name="ct">Cancels the trial and its child processes.</param>
     /// <returns>Zero for a verified patch or a verified no-op, or one when the trial cannot issue a patch.</returns>
     /// <exception cref="ArgumentNullException">The options or a writer is null.</exception>
     public static async Task<int> Run(
-        NuGetUpgradeTrialOptions options, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        NuGetUpgradeTrialOptions options, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
@@ -40,10 +40,10 @@ public static class NuGetUpgradeTrial
             }
 
             ValidateSelection(options);
-            var revision = await new RoadmapGitRepository().ReadHead(root, cancellationToken).ConfigureAwait(false);
+            var revision = await new RoadmapGitRepository().ReadHead(root, ct).ConfigureAwait(false);
             using var workspace = new NuGetTrialWorkspace();
-            await workspace.Initialize(root, revision, options.LocalSources, cancellationToken).ConfigureAwait(false);
-            var (report, patch) = await Evaluate(workspace, revision, options, cancellationToken).ConfigureAwait(false);
+            await workspace.Initialize(root, revision, options.LocalSources, ct).ConfigureAwait(false);
+            var (report, patch) = await Evaluate(workspace, revision, options, ct).ConfigureAwait(false);
             var json = JsonSerializer.Serialize(report, NuGetRestoreGraphJsonContext.Default.NuGetUpgradeTrialReport);
             List<AtomicFileWrite> writes = [new(reportPath, json + "\n", null)];
             if (patch is not null)
@@ -51,18 +51,18 @@ public static class NuGetUpgradeTrial
                 writes.Add(new(patchPath, patch, null));
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(patchPath)!);
             RollbackFileWriteBatch.Apply(root, writes);
             var succeeded = report.Status is "verified" or "noChanges";
-            await (succeeded ? output : error).WriteLineAsync(report.Reason.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await (succeeded ? output : error).WriteLineAsync(report.Reason.AsMemory(), ct).ConfigureAwait(false);
             return succeeded ? 0 : 1;
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException
             or IOException or UnauthorizedAccessException or XmlException or JsonException or TimeoutException)
         {
-            await error.WriteLineAsync("Could not prepare the isolated NuGet trial: ".AsMemory(), cancellationToken).ConfigureAwait(false);
-            await error.WriteLineAsync(exception.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync("Could not prepare the isolated NuGet trial: ".AsMemory(), ct).ConfigureAwait(false);
+            await error.WriteLineAsync(exception.Message.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
     }
@@ -255,15 +255,15 @@ public static class NuGetUpgradeTrial
             }, null),
         };
 
-        async Task<NuGetAuditAttemptResult> TryCandidate(KeyValuePair<string, string>[] candidate, CancellationToken cancellation)
+        async Task<NuGetAuditAttemptResult> TryCandidate(KeyValuePair<string, string>[] candidate, CancellationToken ct)
         {
             var updates = candidate.ToDictionary(pair => pair.Key, pair => exact.Contains(pair.Key) ? "[" + pair.Value + "]" : pair.Value,
                 StringComparer.OrdinalIgnoreCase);
             try
             {
-                await workspace.ResetCandidate(cancellation).ConfigureAwait(false);
-                await NuGetTrialProps.Apply(props, options.RemovePin, updates, cancellation).ConfigureAwait(false);
-                var result = await EvaluateCandidate(workspace, options, baseline, propsRelative, candidate, steps, evidence, cancellation)
+                await workspace.ResetCandidate(ct).ConfigureAwait(false);
+                await NuGetTrialProps.Apply(props, options.RemovePin, updates, ct).ConfigureAwait(false);
+                var result = await EvaluateCandidate(workspace, options, baseline, propsRelative, candidate, steps, evidence, ct)
                     .ConfigureAwait(false);
                 if (result.Report.Status is "verified" or "noChanges")
                 {
@@ -277,7 +277,7 @@ public static class NuGetUpgradeTrial
                 }
 
                 // WHY: A rejected attempt must leave no untracked lock before a later one begins.
-                await workspace.ReviewPatch(propsRelative, cancellation).ConfigureAwait(false);
+                await workspace.ReviewPatch(propsRelative, ct).ConfigureAwait(false);
                 return NuGetAuditAttemptResult.Rejected;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or JsonException

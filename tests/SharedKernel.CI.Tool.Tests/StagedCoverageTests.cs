@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies local coverage reporting for the Git index.</summary>
+[TestScope(TestScope.Component)]
 public sealed class StagedCoverageTests
 {
     [Fact]

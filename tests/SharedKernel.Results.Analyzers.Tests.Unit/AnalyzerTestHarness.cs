@@ -28,6 +28,10 @@ internal static class AnalyzerTestHarness
     public static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnosticsWithoutResultsReference(string source) =>
         await Analyze(CreateCompilation(source, withResultsReference: false)).ConfigureAwait(false);
 
+    /// <summary>Same as <see cref="GetAnalyzerDiagnostics"/> but the compilation references xUnit, which makes it test code.</summary>
+    public static async Task<ImmutableArray<Diagnostic>> GetTestCodeDiagnostics(string source) =>
+        await Analyze(CreateCompilation(source, withResultsReference: true, testCode: true)).ConfigureAwait(false);
+
     /// <summary>Returns the full source line on which the diagnostic starts, throwing when the diagnostic has no source location.</summary>
     public static string GetReportedLine(Diagnostic diagnostic)
     {
@@ -49,13 +53,14 @@ internal static class AnalyzerTestHarness
         return await AnalyzerRun.GetDiagnostics(compilation, new ResultsAnalyzer()).ConfigureAwait(false);
     }
 
-    private static CSharpCompilation CreateCompilation(string source, bool withResultsReference)
+    private static CSharpCompilation CreateCompilation(string source, bool withResultsReference, bool testCode = false)
     {
         var compilation = Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(
             source,
             withResultsReference ? DefaultUsings : DefaultUsings.Replace("using SharedKernel.Results;", string.Empty, StringComparison.Ordinal)
                 .Replace("using SharedKernel.Results.AspNet;", string.Empty, StringComparison.Ordinal),
             assemblyName: "SharedKernel.Results.Analyzers.Tests.Unit.Dynamic");
+        compilation = testCode ? compilation : compilation.WithoutTestFramework();
         if (!withResultsReference)
         {
             var resultsReferences = compilation.References

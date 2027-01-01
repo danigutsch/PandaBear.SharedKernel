@@ -18,7 +18,7 @@ SharedKernel.Forgejo.ForgejoPage<T>.TotalCount.init -> void
 SharedKernel.Forgejo.ForgejoPager
 const SharedKernel.Forgejo.ForgejoPager.PageSize = 50 -> int
 static SharedKernel.Forgejo.ForgejoPager.Page<T>(System.Collections.Generic.IReadOnlyList<T>! items, System.Net.Http.Headers.HttpResponseHeaders! headers) -> SharedKernel.Forgejo.ForgejoPage<T>!
-static SharedKernel.Forgejo.ForgejoPager.ReadAll<T>(System.Func<int, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Forgejo.ForgejoPage<T>!>!>! readPage, int maxPages, string! description, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>!>!
+static SharedKernel.Forgejo.ForgejoPager.ReadAll<T>(System.Func<int, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Forgejo.ForgejoPage<T>!>!>! readPage, int maxPages, string! description, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>!>!
 SharedKernel.Forgejo.ForgejoPage<T>.<Clone>$() -> SharedKernel.Forgejo.ForgejoPage<T>!
 SharedKernel.Forgejo.ForgejoPage<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out string? Link, out long? TotalCount) -> void
 SharedKernel.Forgejo.ForgejoPage<T>.Equals(SharedKernel.Forgejo.ForgejoPage<T>? other) -> bool

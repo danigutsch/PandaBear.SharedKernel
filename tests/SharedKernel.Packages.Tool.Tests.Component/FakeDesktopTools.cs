@@ -33,10 +33,10 @@ internal sealed class FakeDesktopTools : IProcessRunner
         {
             Platform = platform,
             IsElevated = isElevated,
-            RunWithInput = async (startInfo, input, cancellationToken) =>
+            RunWithInput = async (startInfo, input, ct) =>
             {
                 _input = Encoding.UTF8.GetString(input.Span);
-                return await Run(startInfo, null, cancellationToken);
+                return await Run(startInfo, null, ct);
             },
         };
 

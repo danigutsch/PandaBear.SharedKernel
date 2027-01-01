@@ -56,7 +56,7 @@ internal sealed class PostgreSqlBrandingScenario : IAsyncDisposable
             services.AddBrandingProjectionStore<BrandingTestDbContext>(new BrandingProjectionStorageOptions
             {
                 LostRaceRule = LostRaceRule,
-                SaveChanges = static async (context, token) => await context.SaveChangesTranslatingUniqueViolations(new NpgsqlConstraintViolationParser(), token),
+                SaveChanges = static async (context, ct) => await context.SaveChangesTranslatingUniqueViolations(new NpgsqlConstraintViolationParser(), ct),
             });
             services.AddIntegrationEvents<BrandingTestDbContext>()
                 .WithStorage(options =>

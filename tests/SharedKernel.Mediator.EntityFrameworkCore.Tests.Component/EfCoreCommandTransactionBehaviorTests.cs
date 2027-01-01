@@ -51,14 +51,13 @@ public sealed class EfCoreCommandTransactionBehaviorTests
         // Arrange
         await using var scenario = await TransactionScenario.DisposedInMemory();
         var behavior = scenario.CommandTransaction<TestCommand, int>();
-        Func<Task> handle = async () =>
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () =>
             await behavior.Handle(
                 new TestCommand(),
                 () => ValueTask.FromResult(42),
-                TestContext.Current.CancellationToken);
-
-        // Act
-        var exception = await handle.ShouldThrow<ObjectDisposedException>();
+                TestContext.Current.CancellationToken));
 
         // Assert
         exception.ObjectName.ShouldBe(nameof(TestDbContext));
@@ -70,14 +69,13 @@ public sealed class EfCoreCommandTransactionBehaviorTests
         // Arrange
         await using var scenario = await TransactionScenario.DisposedInMemory();
         var behavior = scenario.CommandTransaction<NonGenericTestCommand, Unit>();
-        Func<Task> handle = async () =>
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () =>
             await behavior.Handle(
                 new NonGenericTestCommand(),
                 () => ValueTask.FromResult(Unit.Value),
-                TestContext.Current.CancellationToken);
-
-        // Act
-        var exception = await handle.ShouldThrow<ObjectDisposedException>();
+                TestContext.Current.CancellationToken));
 
         // Assert
         exception.ObjectName.ShouldBe(nameof(TestDbContext));
@@ -149,11 +147,10 @@ public sealed class EfCoreCommandTransactionBehaviorTests
         await using var scenario = TransactionScenario.InMemory();
         var behavior = scenario.CommandTransaction<TestCommand, int>();
         TestCommand? command = null;
-        Func<Task> handle = async () =>
-            await behavior.Handle(command!, () => ValueTask.FromResult(1), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await handle.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await behavior.Handle(command!, () => ValueTask.FromResult(1), TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("request");
@@ -166,11 +163,10 @@ public sealed class EfCoreCommandTransactionBehaviorTests
         await using var scenario = TransactionScenario.InMemory();
         var behavior = scenario.CommandTransaction<TestCommand, int>();
         RequestHandlerContinuation<int>? next = null;
-        Func<Task> handle = async () =>
-            await behavior.Handle(new TestCommand(), next!, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await handle.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await behavior.Handle(new TestCommand(), next!, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("next");

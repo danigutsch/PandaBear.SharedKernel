@@ -3,6 +3,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests that EfIdempotencyStore records and returns the retention owner and that the retention store validates its input.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class EfIdempotencyStoreRetentionOwnerTests

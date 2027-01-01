@@ -58,13 +58,13 @@ public sealed class GuestTokenDelivery
     /// Checks everything that a delivery needs, so that no token is created in vain: the recorded host key, the private key, the programs, and
     /// that the guest accepts a connection.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <exception cref="InvalidOperationException">The host cannot send a token to the guest.</exception>
     /// <exception cref="IOException">The record cannot be read.</exception>
     /// <exception cref="TimeoutException">The guest does not answer.</exception>
-    public async Task Check(CancellationToken cancellationToken)
+    public async Task Check(CancellationToken ct)
     {
-        using var ssh = await Open(cancellationToken).ConfigureAwait(false);
+        using var ssh = await Open(ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -72,19 +72,19 @@ public sealed class GuestTokenDelivery
     /// file sees the previous token or the new one, never a part of one.
     /// </summary>
     /// <param name="token">The token.</param>
-    /// <param name="cancellationToken">Cancels the delivery.</param>
+    /// <param name="ct">Cancels the delivery.</param>
     /// <exception cref="ArgumentException"><paramref name="token"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="InvalidOperationException">The guest refused the token, or <see cref="Check"/> fails.</exception>
     /// <exception cref="IOException">The record cannot be read.</exception>
     /// <exception cref="TimeoutException">The guest does not answer.</exception>
-    public async Task Deliver(string token, CancellationToken cancellationToken)
+    public async Task Deliver(string token, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
         var content = Encoding.UTF8.GetBytes(token);
         try
         {
-            using var ssh = await Open(cancellationToken).ConfigureAwait(false);
-            await Send(ssh.CreateCommand(Receive(content.Length)), content, cancellationToken).ConfigureAwait(false);
+            using var ssh = await Open(ct).ConfigureAwait(false);
+            await Send(ssh.CreateCommand(Receive(content.Length)), content, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -103,15 +103,15 @@ public sealed class GuestTokenDelivery
     }
 
     /// <summary>Opens the transport after every check that needs no guest, and checks that the guest accepts a connection.</summary>
-    private async Task<PinnedSshRunner> Open(CancellationToken cancellationToken)
+    private async Task<PinnedSshRunner> Open(CancellationToken ct)
     {
-        var target = await _endpoint.Target(cancellationToken).ConfigureAwait(false);
-        var ssh = await Transport(target, cancellationToken).ConfigureAwait(false);
+        var target = await _endpoint.Target(ct).ConfigureAwait(false);
+        var ssh = await Transport(target, ct).ConfigureAwait(false);
         try
         {
             // WHY: This finds the program of SSH, and an argument that cannot reach the guest.
             _ = ssh.CreateCommand(Receive(0));
-            await _endpoint.Probe(target, cancellationToken).ConfigureAwait(false);
+            await _endpoint.Probe(target, ct).ConfigureAwait(false);
             return ssh;
         }
         catch
@@ -121,12 +121,12 @@ public sealed class GuestTokenDelivery
         }
     }
 
-    private async Task<PinnedSshRunner> Transport(SshTarget target, CancellationToken cancellationToken)
+    private async Task<PinnedSshRunner> Transport(SshTarget target, CancellationToken ct)
     {
         GuestPrograms programs = new(_host.Observer, new ElevationRequiredRunner("guest-vm"), _host.SystemRoot);
         try
         {
-            var opened = await PinnedSshRunner.Open(target, new GuestProgramResolver(programs), _host.Observer, useSudo: false, _connect, cancellationToken).ConfigureAwait(false);
+            var opened = await PinnedSshRunner.Open(target, new GuestProgramResolver(programs), _host.Observer, useSudo: false, _connect, ct).ConfigureAwait(false);
             return opened.TryGetError(out var error) ? throw new InvalidOperationException($"No token was sent. {error.Detail}") : opened.Value;
         }
         catch (ArgumentException exception)
@@ -136,14 +136,14 @@ public sealed class GuestTokenDelivery
         }
     }
 
-    private async Task Send(ProcessStartInfo client, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    private async Task Send(ProcessStartInfo client, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         // WHY: OpenSSH ends with this code for its own failures, and the program in the guest never does.
         const int NoSession = 255;
         ProcessOutput output;
         try
         {
-            output = await _host.SendInput(client, content, cancellationToken).ConfigureAwait(false);
+            output = await _host.SendInput(client, content, ct).ConfigureAwait(false);
         }
         catch (IOException exception)
         {

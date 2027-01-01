@@ -113,7 +113,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         messageFormat: "xUnit test method '{0}' has no '// Act' marker",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "A test names what it exercises with a '// Act' or '// Act, Assert' line. '// Arrange' is omitted when a test needs no setup.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest027");
 
@@ -142,7 +142,7 @@ public sealed partial class TestingAnalyzer : DiagnosticAnalyzer
         title: "Inline one-use assertion delegates",
         messageFormat: "Inline the one-use lambda into the assertion call",
         category: TestingCategory,
-        defaultSeverity: DiagnosticSeverity.Info,
+        defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Inline adjacent one-use lambda delegates only when the repository assertion overload remains unchanged.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest011");

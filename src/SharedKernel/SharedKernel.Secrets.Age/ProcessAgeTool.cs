@@ -55,7 +55,7 @@ public sealed class ProcessAgeTool : IAgeTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="destination"/> is <see langword="null"/>.</exception>
-    public async Task<Result<AgeRecipient>> GenerateIdentity(AgeIdentityRef destination, CancellationToken cancellationToken)
+    public async Task<Result<AgeRecipient>> GenerateIdentity(AgeIdentityRef destination, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(destination);
         if (File.Exists(destination.Path) || Directory.Exists(destination.Path))
@@ -69,7 +69,7 @@ public sealed class ProcessAgeTool : IAgeTool
             return Result.Error<AgeRecipient>("The directory of the identity file does not exist.");
         }
 
-        var completed = await _runner.RunToSuccess("age-keygen", new ToolRequest(_keygen, ["-o", destination.Path]), cancellationToken).ConfigureAwait(false);
+        var completed = await _runner.RunToSuccess("age-keygen", new ToolRequest(_keygen, ["-o", destination.Path]), ct).ConfigureAwait(false);
         if (completed.IsFailure)
         {
             return Result.Error<AgeRecipient>(completed.ErrorDetails?.Detail ?? "The program failed.");
@@ -101,16 +101,16 @@ public sealed class ProcessAgeTool : IAgeTool
     }
 
     /// <inheritdoc />
-    public async Task<Result<AgeRecipient>> ReadRecipient(ReadOnlyMemory<byte> identity, CancellationToken cancellationToken) =>
-        await new NativeIdentityReader(_runner, _keygen).Read(identity, cancellationToken).ConfigureAwait(false);
+    public async Task<Result<AgeRecipient>> ReadRecipient(ReadOnlyMemory<byte> identity, CancellationToken ct) =>
+        await new NativeIdentityReader(_runner, _keygen).Read(identity, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="recipients"/> is <see langword="null"/>.</exception>
-    public async Task<Result<string>> Encrypt(AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken cancellationToken)
+    public async Task<Result<string>> Encrypt(AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(recipients);
         var arguments = EncryptionArguments(recipients, armor: true);
-        var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, arguments, standardInput: plaintext), cancellationToken).ConfigureAwait(false);
+        var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, arguments, standardInput: plaintext), ct).ConfigureAwait(false);
         if (completed.IsFailure)
         {
             return Result.Error<string>(completed.ErrorDetails?.Detail ?? "The program failed.");
@@ -126,10 +126,10 @@ public sealed class ProcessAgeTool : IAgeTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is <see langword="null"/>.</exception>
-    public async Task<Result<SecretBytes>> Decrypt(AgeIdentityRef identity, ReadOnlyMemory<byte> ciphertext, CancellationToken cancellationToken)
+    public async Task<Result<SecretBytes>> Decrypt(AgeIdentityRef identity, ReadOnlyMemory<byte> ciphertext, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
-        var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, ["--decrypt", "-i", identity.Path], standardInput: ciphertext), cancellationToken).ConfigureAwait(false);
+        var completed = await _runner.RunToSuccess("age", new ToolRequest(_age, ["--decrypt", "-i", identity.Path], standardInput: ciphertext), ct).ConfigureAwait(false);
         // WHY: The output moves out of the result; the caller now owns and disposes the bytes.
         return completed.IsFailure ? Result.Error<SecretBytes>(completed.ErrorDetails?.Detail ?? "The program failed.") : Result.Ok(completed.Value.StandardOutput);
     }

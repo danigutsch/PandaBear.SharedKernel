@@ -29,14 +29,14 @@ public static class JsonVerifier
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
-        var paths = await GitTrackedFiles.Read(root, ["*.json"], cancellationToken).ConfigureAwait(false);
+        var paths = await GitTrackedFiles.Read(root, ["*.json"], ct).ConfigureAwait(false);
         List<VerificationIssue> issues = [];
         foreach (var path in paths)
         {
-            var (content, failure) = await ReadTrackedFile(root, path, cancellationToken).ConfigureAwait(false);
+            var (content, failure) = await ReadTrackedFile(root, path, ct).ConfigureAwait(false);
             failure ??= Validate(RepositoryFile.WithoutUtf8ByteOrderMark(content!).Span);
             if (failure is not null)
             {
@@ -50,11 +50,11 @@ public static class JsonVerifier
     /// <summary>
     /// Reads the working-tree content of a tracked file, or describes why it cannot be read.
     /// </summary>
-    internal static async Task<(byte[]? Content, string? Failure)> ReadTrackedFile(string root, string path, CancellationToken cancellationToken)
+    internal static async Task<(byte[]? Content, string? Failure)> ReadTrackedFile(string root, string path, CancellationToken ct)
     {
         try
         {
-            var content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            var content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, ct).ConfigureAwait(false);
             return content is null ? (null, "Exceeds the 64 MiB JSON size limit.") : (content, null);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)

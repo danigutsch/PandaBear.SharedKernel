@@ -5,6 +5,7 @@ using SharedKernel.Testing.Snapshots;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Verifies the versioned test-attempt format and the fixture allowlist.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ReproductionManifestTests
 {
     private const string Revision = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2";
@@ -54,8 +55,7 @@ public sealed class ReproductionManifestTests
         await File.WriteAllTextAsync(path, json.ToJsonString(), ct);
 
         // Act
-        Func<Task> read = async () => await ReproductionManifestCodec.Read(path, specification, ct);
-        var error = await read.ShouldThrow<InvalidDataException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ReproductionManifestCodec.Read(path, specification, ct));
 
         // Assert
         error.Message.ShouldNotContain(contamination, StringComparison.Ordinal);
@@ -95,8 +95,7 @@ public sealed class ReproductionManifestTests
         var path = await ReproductionManifestCodec.Write(directory.Path, specification, manifest, ct);
 
         // Act
-        Func<Task> write = async () => await ReproductionManifestCodec.Write(directory.Path, specification, manifest with { DurationMs = 200 }, ct);
-        await write.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await ReproductionManifestCodec.Write(directory.Path, specification, manifest with { DurationMs = 200 }, ct));
         var actual = await ReproductionManifestCodec.Read(path, specification, ct);
 
         // Assert

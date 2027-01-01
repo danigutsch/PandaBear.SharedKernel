@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared process, Git, loopback port and tracking helpers.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ProcessGitAndPortHelperTests
 {
     [Fact]
@@ -32,10 +33,9 @@ public sealed class ProcessGitAndPortHelperTests
     {
         // Arrange
         using var directory = new TemporaryDirectory();
-        Func<Task> run = async () => await TestGit.Run(directory.Path, ["rev-parse", "HEAD"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await TestGit.Run(directory.Path, ["rev-parse", "HEAD"], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("git rev-parse HEAD failed:", StringComparison.Ordinal);

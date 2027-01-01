@@ -13,9 +13,9 @@ internal static class SetupReport
     /// <param name="plan">The plan.</param>
     /// <param name="format">Builds a line from the ID of the phase or manager, the action, and the privilege.</param>
     /// <param name="output">The writer of the lines.</param>
-    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <param name="ct">Cancels the writes.</param>
     public static async Task WritePending(
-        PackageSetupPlan plan, Func<string, string, PackageChangePrivilege, string> format, TextWriter output, CancellationToken cancellationToken)
+        PackageSetupPlan plan, Func<string, string, PackageChangePrivilege, string> format, TextWriter output, CancellationToken ct)
     {
         var steps = plan.Steps.Select(step => (step.Phase, Line: format(Id(step.Phase), step.Description, step.Privilege)));
         var changes = plan.Packages.Managers.SelectMany(manager => manager.Changes.Select(change => (
@@ -28,49 +28,49 @@ internal static class SetupReport
         string[] excluded = plan.ExcludedHomebrewOwner is { } owner
             ? [$"{PackageManagers.Id(PackageManagerKind.Brew)}: the excluded account {owner} owns Homebrew; its packages are left out."]
             : [];
-        await Write([.. InOrder(steps.Concat(changes)), .. undeclared, .. upgrades, .. notice, .. excluded], output, cancellationToken).ConfigureAwait(false);
+        await Write([.. InOrder(steps.Concat(changes)), .. undeclared, .. upgrades, .. notice, .. excluded], output, ct).ConfigureAwait(false);
     }
 
     /// <summary>Prints the outcome of every attempt in the order in which it ran.</summary>
-    public static async Task WriteAttempts(PackageSetupReport report, TextWriter output, CancellationToken cancellationToken)
+    public static async Task WriteAttempts(PackageSetupReport report, TextWriter output, CancellationToken ct)
     {
         var steps = report.Steps.Select(static execution => (
             execution.Step.Phase, Line: $"{Id(execution.Step.Phase)}: {execution.Step.Description}: {Outcome(execution.Outcome, execution.Detail)}"));
         var changes = report.Packages.Select(static execution => (
             PackageSetup.PhaseOf(execution.Manager), $"{PlanCommand.Describe(execution.Manager, execution.Change)}: {Outcome(execution.Outcome, execution.Detail)}"));
-        await Write(InOrder(steps.Concat(changes)), output, cancellationToken).ConfigureAwait(false);
+        await Write(InOrder(steps.Concat(changes)), output, ct).ConfigureAwait(false);
     }
 
     /// <summary>Prints what could not be determined: each problem of a phase, each missing program, and each unreadable manager.</summary>
-    public static async Task WriteProblems(PackageSetupPlan plan, TextWriter error, CancellationToken cancellationToken)
+    public static async Task WriteProblems(PackageSetupPlan plan, TextWriter error, CancellationToken ct)
     {
         foreach (var problem in plan.Problems)
         {
-            await error.WriteLineAsync($"{Id(problem.Phase)}: {ControlCharacters.Escape(problem.Message)}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"{Id(problem.Phase)}: {ControlCharacters.Escape(problem.Message)}".AsMemory(), ct).ConfigureAwait(false);
         }
 
-        await PackagesCommandLine.WriteMissing(error, plan.Packages.MissingTools, cancellationToken).ConfigureAwait(false);
+        await PackagesCommandLine.WriteMissing(error, plan.Packages.MissingTools, ct).ConfigureAwait(false);
         foreach (var manager in plan.Packages.Managers.Where(static manager => manager.Error is not null))
         {
-            await PackagesCommandLine.WriteError(error, manager.Manager, manager.Error!, cancellationToken).ConfigureAwait(false);
+            await PackagesCommandLine.WriteError(error, manager.Manager, manager.Error!, ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Prints that nothing is pending.</summary>
-    public static async Task WriteInstalled(PackageSetupPlan plan, TextWriter output, CancellationToken cancellationToken) =>
+    public static async Task WriteInstalled(PackageSetupPlan plan, TextWriter output, CancellationToken ct) =>
         await output.WriteLineAsync(
             string.Create(CultureInfo.InvariantCulture, $"All {plan.Packages.DeclaredCount} declared packages are installed.").AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <summary>Orders the lines by phase. The sort is stable, so the lines of one phase keep their order.</summary>
     private static IEnumerable<string> InOrder(IEnumerable<(PackageSetupPhase Phase, string Line)> lines) =>
         lines.OrderBy(static line => line.Phase).Select(static line => line.Line);
 
-    private static async Task Write(IEnumerable<string> lines, TextWriter output, CancellationToken cancellationToken)
+    private static async Task Write(IEnumerable<string> lines, TextWriter output, CancellationToken ct)
     {
         foreach (var line in lines)
         {
-            await output.WriteLineAsync(ControlCharacters.Escape(line).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(ControlCharacters.Escape(line).AsMemory(), ct).ConfigureAwait(false);
         }
     }
 

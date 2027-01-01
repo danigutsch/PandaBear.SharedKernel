@@ -15,7 +15,7 @@ internal sealed class EnginePipeKey(string path, IEnginePipeHost host, IProcessR
 
     /// <summary>Returns the Base64 text of the public key, or <see langword="null"/> when there is no key.</summary>
     /// <exception cref="InvalidOperationException">Another account can use the key, or the key is not an ed25519 key without a passphrase.</exception>
-    public async Task<string?> Read(CancellationToken cancellationToken)
+    public async Task<string?> Read(CancellationToken ct)
     {
         if (!Path.Exists(path) && new FileInfo(path).LinkTarget is null)
         {
@@ -23,7 +23,7 @@ internal sealed class EnginePipeKey(string path, IEnginePipeHost host, IProcessR
         }
 
         host.RequireClosed(path);
-        var output = await runner.Run(HostProgram.StartInfo(KeyGenerator, "-y", "-P", string.Empty, "-f", path), null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(HostProgram.StartInfo(KeyGenerator, "-y", "-P", string.Empty, "-f", path), null, ct).ConfigureAwait(false);
         var line = output.StandardOutput.Trim();
         return output.ExitCode == 0 && line.StartsWith(SshText.Ed25519 + " ", StringComparison.Ordinal) && SshText.EntryKey(line) is { } key
             ? key
@@ -33,7 +33,7 @@ internal sealed class EnginePipeKey(string path, IEnginePipeHost host, IProcessR
 
     /// <summary>Creates the key.</summary>
     /// <exception cref="InvalidOperationException">There is a key already, or the new one cannot be used.</exception>
-    public async Task Create(CancellationToken cancellationToken)
+    public async Task Create(CancellationToken ct)
     {
         host.EnsureDirectory(Path.GetDirectoryName(path)!);
 
@@ -47,7 +47,7 @@ internal sealed class EnginePipeKey(string path, IEnginePipeHost host, IProcessR
             runner,
             HostProgram.StartInfo(KeyGenerator, "-q", "-t", "ed25519", "-N", string.Empty, "-C", EnginePipeDistribution.Comment, "-f", path),
             "ssh-keygen",
-            cancellationToken).ConfigureAwait(false);
-        _ = await Read(cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException($"ssh-keygen did not create {path}.");
+            ct).ConfigureAwait(false);
+        _ = await Read(ct).ConfigureAwait(false) ?? throw new InvalidOperationException($"ssh-keygen did not create {path}.");
     }
 }

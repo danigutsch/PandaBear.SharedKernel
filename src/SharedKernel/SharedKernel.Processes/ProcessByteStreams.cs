@@ -23,18 +23,18 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
         Stream error,
         long maxErrorBytes,
         Func<Task> cancelExecution,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         _cancelExecution = cancelExecution;
         _transfers = Task.WhenAll(
-            input is null ? Task.CompletedTask : WriteInput(input, bytes, cancellationToken),
-            Copy(standardOutput, output, maxOutputBytes, cancellationToken),
-            Copy(standardError, error, maxErrorBytes, cancellationToken));
+            input is null ? Task.CompletedTask : WriteInput(input, bytes, ct),
+            Copy(standardOutput, output, maxOutputBytes, ct),
+            Copy(standardError, error, maxErrorBytes, ct));
     }
 
     /// <summary>Waits until the transfers have ended, up to the drain timeout.</summary>
-    public async Task Completed(TimeSpan drainTimeout, CancellationToken cancellationToken) =>
-        await _transfers.WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
+    public async Task Completed(TimeSpan drainTimeout, CancellationToken ct) =>
+        await _transfers.WaitAsync(drainTimeout, ct).ConfigureAwait(false);
 
     /// <summary>Throws the first truncation or transfer failure with its original stack.</summary>
     public void ThrowIfFailed() => Volatile.Read(ref _failure)?.Throw();
@@ -45,7 +45,7 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
         await _transfers.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
-    private async Task WriteInput(Stream stream, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    private async Task WriteInput(Stream stream, ReadOnlyMemory<byte> bytes, CancellationToken ct)
     {
         try
         {
@@ -53,7 +53,7 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
             {
                 if (!bytes.IsEmpty)
                 {
-                    await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+                    await stream.WriteAsync(bytes, ct).ConfigureAwait(false);
                 }
             }
         }
@@ -61,24 +61,24 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
         {
             // The child exited without reading all its input; its exit code reports what happened.
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             await Fail(exception).ConfigureAwait(false);
         }
     }
 
-    private async Task Copy(Stream source, Stream destination, long remaining, CancellationToken cancellationToken)
+    private async Task Copy(Stream source, Stream destination, long remaining, CancellationToken ct)
     {
         try
         {
             var buffer = new byte[8192];
             int read;
-            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
             {
                 var count = (int)Math.Min(read, remaining);
                 if (count > 0)
                 {
-                    await destination.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+                    await destination.WriteAsync(buffer.AsMemory(0, count), ct).ConfigureAwait(false);
                     remaining -= count;
                 }
                 if (read > count)
@@ -87,7 +87,7 @@ internal sealed class ProcessByteStreams : IAsyncDisposable
                 }
             }
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!ct.IsCancellationRequested)
         {
             await Fail(exception).ConfigureAwait(false);
         }

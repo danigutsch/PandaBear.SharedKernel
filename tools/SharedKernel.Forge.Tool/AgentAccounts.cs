@@ -47,9 +47,9 @@ internal sealed class AgentAccounts : IDisposable
 
     /// <summary>Returns whether the account exists.</summary>
     /// <exception cref="InvalidDataException">An account with the name exists that is not an agent, or an agent with another email than <paramref name="email"/> when that is given.</exception>
-    public async Task<bool> Exists(string name, string? email, CancellationToken cancellationToken)
+    public async Task<bool> Exists(string name, string? email, CancellationToken ct)
     {
-        var answer = await Send(HttpMethod.Get, "users/" + name, HttpStatusCode.OK, null, cancellationToken, HttpStatusCode.NotFound).ConfigureAwait(false);
+        var answer = await Send(HttpMethod.Get, "users/" + name, HttpStatusCode.OK, null, ct, HttpStatusCode.NotFound).ConfigureAwait(false);
         if (answer.Status == HttpStatusCode.NotFound)
         {
             return false;
@@ -63,7 +63,7 @@ internal sealed class AgentAccounts : IDisposable
     }
 
     /// <summary>Creates the restricted account with a random password that is not kept.</summary>
-    public async Task Create(string name, string email, CancellationToken cancellationToken) =>
+    public async Task Create(string name, string email, CancellationToken ct) =>
         await Send(
             HttpMethod.Post,
             "admin/users",
@@ -78,10 +78,10 @@ internal sealed class AgentAccounts : IDisposable
                 writer.WriteBoolean("restricted", true);
                 writer.WriteBoolean("send_notify", false);
             }),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <summary>Takes away what an agent does not need. Forgejo accepts these limits only for an account that exists.</summary>
-    public async Task Limit(string name, CancellationToken cancellationToken) =>
+    public async Task Limit(string name, CancellationToken ct) =>
         await Send(
             HttpMethod.Patch,
             "admin/users/" + name,
@@ -95,11 +95,11 @@ internal sealed class AgentAccounts : IDisposable
                 writer.WriteBoolean("allow_git_hook", false);
                 writer.WriteBoolean("allow_import_local", false);
             }),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <summary>Creates an access token, whose value the forge returns only once.</summary>
     /// <exception cref="ForgeException">The forge refuses the request or its answer holds no token.</exception>
-    public async Task<AgentToken> CreateToken(string name, string title, IReadOnlyList<string> scopes, CancellationToken cancellationToken)
+    public async Task<AgentToken> CreateToken(string name, string title, IReadOnlyList<string> scopes, CancellationToken ct)
     {
         var answer = await Send(
             HttpMethod.Post,
@@ -116,7 +116,7 @@ internal sealed class AgentAccounts : IDisposable
 
                 writer.WriteEndArray();
             }),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         try
         {
             using var document = JsonDocument.Parse(answer.Content);
@@ -135,8 +135,8 @@ internal sealed class AgentAccounts : IDisposable
     }
 
     /// <summary>Deletes an access token.</summary>
-    public async Task DeleteToken(string name, AgentToken token, CancellationToken cancellationToken) =>
-        await Send(HttpMethod.Delete, string.Create(CultureInfo.InvariantCulture, $"{TokensOf(name)}/{token.Id}"), HttpStatusCode.NoContent, null, cancellationToken).ConfigureAwait(false);
+    public async Task DeleteToken(string name, AgentToken token, CancellationToken ct) =>
+        await Send(HttpMethod.Delete, string.Create(CultureInfo.InvariantCulture, $"{TokensOf(name)}/{token.Id}"), HttpStatusCode.NoContent, null, ct).ConfigureAwait(false);
 
     /// <summary>Disposes the client and its handler.</summary>
     public void Dispose() => _client.Dispose();
@@ -186,12 +186,12 @@ internal sealed class AgentAccounts : IDisposable
         return stream.ToArray();
     }
 
-    private async Task<ForgeAnswer> Send(HttpMethod method, string path, HttpStatusCode expected, byte[]? body, CancellationToken cancellationToken, HttpStatusCode? handled = null)
+    private async Task<ForgeAnswer> Send(HttpMethod method, string path, HttpStatusCode expected, byte[]? body, CancellationToken ct, HttpStatusCode? handled = null)
     {
         var request = new ForgeRequest(method, new Uri(_client.BaseAddress!, path), expected) { Body = body, Handled = handled, FailureDetail = $": {method} {path}." };
         try
         {
-            return await _http.Send(_client, request, cancellationToken).ConfigureAwait(false);
+            return await _http.Send(_client, request, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

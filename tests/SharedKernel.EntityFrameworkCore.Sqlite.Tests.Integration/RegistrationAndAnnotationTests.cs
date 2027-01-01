@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests service registration and the index annotation.</summary>
-[Trait("Scope", "Unit")]
+[Trait("Scope", "unit")]
 [Trait("Capability", "UniqueViolations")]
 public sealed class RegistrationAndAnnotationTests
 {

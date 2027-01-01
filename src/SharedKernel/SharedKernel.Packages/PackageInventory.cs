@@ -35,21 +35,21 @@ public sealed class PackageInventory
     /// cannot be read gets an error, and the others are still planned.
     /// </summary>
     /// <param name="declared">The declared packages.</param>
-    /// <param name="cancellationToken">Cancels the run; cancellation throws.</param>
+    /// <param name="ct">Cancels the run; cancellation throws.</param>
     /// <returns>The report.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="declared"/> is <see langword="null"/>.</exception>
-    public async Task<PackagePlanReport> Plan(DeclaredPackages declared, CancellationToken cancellationToken)
+    public async Task<PackagePlanReport> Plan(DeclaredPackages declared, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(declared);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var (readers, missing) = Resolve(declared.Managers);
         List<ManagerPlan> managers = [];
         foreach (var (manager, reader) in readers)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var requirements = declared.For(manager);
-            var installed = await reader.ListInstalled(cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
+            var installed = await reader.ListInstalled(ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
             managers.Add(installed.IsFailure
                 ? new ManagerPlan(manager, requirements.Count, [], installed.ErrorDetails?.Detail ?? "could not read the installed packages.")
                 : new ManagerPlan(manager, requirements.Count, PackagePlanner.Plan(requirements, AsDeclared(manager, requirements, installed.Value)), null));
@@ -70,7 +70,7 @@ public sealed class PackageInventory
     /// <param name="minimumAge">How long a release must have been public.</param>
     /// <param name="access">Whether the sources may contact the network; <see cref="NetworkAccess.Denied"/> fails every lookup.</param>
     /// <param name="createSources">Creates the sources; hosts pass <see cref="UpdateSources.CreateDefault"/>.</param>
-    /// <param name="cancellationToken">Cancels the run; cancellation throws.</param>
+    /// <param name="ct">Cancels the run; cancellation throws.</param>
     /// <returns>The report.</returns>
     /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     public async Task<PackageUpdatesReport> CheckUpdates(
@@ -78,8 +78,8 @@ public sealed class PackageInventory
         MinimumReleaseAge minimumAge,
         NetworkAccess access,
         Func<UpdateSources> createSources,
-        CancellationToken cancellationToken) =>
-        await CheckUpdates(declared, minimumAge, access, createSources, includePinned: false, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await CheckUpdates(declared, minimumAge, access, createSources, includePinned: false, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Judges the newest stable version of each declared package like
@@ -92,7 +92,7 @@ public sealed class PackageInventory
     /// <param name="access">Whether the sources may contact the network; <see cref="NetworkAccess.Denied"/> fails every lookup.</param>
     /// <param name="createSources">Creates the sources; hosts pass <see cref="UpdateSources.CreateDefault"/>.</param>
     /// <param name="includePinned">Whether packages with an exact version are checked instead of listed in <see cref="ManagerUpdates.Pinned"/>.</param>
-    /// <param name="cancellationToken">Cancels the run; cancellation throws.</param>
+    /// <param name="ct">Cancels the run; cancellation throws.</param>
     /// <returns>The report.</returns>
     /// <exception cref="ArgumentNullException">A reference argument is <see langword="null"/>.</exception>
     public async Task<PackageUpdatesReport> CheckUpdates(
@@ -101,7 +101,7 @@ public sealed class PackageInventory
         NetworkAccess access,
         Func<UpdateSources> createSources,
         bool includePinned,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(declared);
         ArgumentNullException.ThrowIfNull(minimumAge);
@@ -127,8 +127,8 @@ public sealed class PackageInventory
         {
             managers.Add(await CheckManager(
                 manager, reader, declared.For(manager), includePinned,
-                async installed => await Judge(manager, installed, planner, minimumAge, access, cancellationToken).ConfigureAwait(false),
-                cancellationToken).ConfigureAwait(false));
+                async installed => await Judge(manager, installed, planner, minimumAge, access, ct).ConfigureAwait(false),
+                ct).ConfigureAwait(false));
         }
 
         return new PackageUpdatesReport(unsupported, [], managers);
@@ -155,9 +155,9 @@ public sealed class PackageInventory
         IReadOnlyList<PackageRequirement> declared,
         bool includePinned,
         Func<IReadOnlyList<InstalledPackage>, Task<ManagerUpdates>> judge,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var installed = await reader.ListInstalled(cancellationToken).ConfigureAwait(false);
+        var installed = await reader.ListInstalled(ct).ConfigureAwait(false);
         if (installed.IsFailure)
         {
             return new ManagerUpdates(manager, [], [], [], 0, installed.ErrorDetails.Detail);
@@ -181,16 +181,16 @@ public sealed class PackageInventory
         UpdatePlanner planner,
         MinimumReleaseAge minimumAge,
         NetworkAccess access,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var found = await planner.FindUpdates(manager, packages, access, cancellationToken).ConfigureAwait(false);
+        var found = await planner.FindUpdates(manager, packages, access, ct).ConfigureAwait(false);
         if (found.IsFailure)
         {
             return new ManagerUpdates(manager, [], [], [], 0, found.ErrorDetails.Detail);
         }
 
         var notOnRegistry = found.Value.NotOnRegistry;
-        var decisions = await planner.Plan(manager, found.Value.Updates, minimumAge, access, cancellationToken).ConfigureAwait(false);
+        var decisions = await planner.Plan(manager, found.Value.Updates, minimumAge, access, ct).ConfigureAwait(false);
         return decisions.IsFailure
             ? new ManagerUpdates(manager, [], notOnRegistry, [], 0, decisions.ErrorDetails.Detail)
             : new ManagerUpdates(manager, [], notOnRegistry, decisions.Value, packages.Count - notOnRegistry.Count, null);

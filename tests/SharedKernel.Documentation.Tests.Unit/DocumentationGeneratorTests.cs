@@ -35,10 +35,10 @@ public sealed class DocumentationGeneratorTests
         var architecturePath = Path.Combine(workspace.RootPath, "docs", "architecture");
         var targetPath = Path.Combine(architecturePath, "target.md");
         Directory.CreateDirectory(targetPath);
-        Action act = () => GeneratedMarkdownUpdater.WriteAtomically(targetPath, "new content");
+
 
         // Act
-        act.ShouldThrow<UnauthorizedAccessException>();
+        ShouldAssertionExtensions.ShouldThrow<UnauthorizedAccessException>(() => GeneratedMarkdownUpdater.WriteAtomically(targetPath, "new content"));
         var remainingFiles = Directory.GetFiles(architecturePath);
 
         // Assert

@@ -21,13 +21,13 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
 
     /// <summary>Reads the routing rules.</summary>
     /// <exception cref="InvalidOperationException">They cannot be read.</exception>
-    public async Task<JsonElement[]> Rules(CancellationToken cancellationToken) => await Rows("ip rule show", ["rule", "show"], cancellationToken).ConfigureAwait(false);
+    public async Task<JsonElement[]> Rules(CancellationToken ct) => await Rows("ip rule show", ["rule", "show"], ct).ConfigureAwait(false);
 
     /// <summary>Reports whether a rule selects the table of the overlay network, and that table sends the prefix to the overlay network.</summary>
     /// <param name="rules">The routing rules.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The routes cannot be read.</exception>
-    public async Task<bool> IsTakenByOverlay(JsonElement[] rules, CancellationToken cancellationToken)
+    public async Task<bool> IsTakenByOverlay(JsonElement[] rules, CancellationToken ct)
     {
         // WHY: Without a rule the table can be missing, and ip fails for a missing table.
         if (!rules.Any(SelectsOverlay))
@@ -35,15 +35,15 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
             return false;
         }
 
-        var routes = await Routes(_overlayTable, cancellationToken).ConfigureAwait(false);
+        var routes = await Routes(_overlayTable, ct).ConfigureAwait(false);
         return routes.Any(route => Text(route, "dev") == declaration.OverlayDevice);
     }
 
     /// <summary>Returns the interface that has the prefix on its link and an address in it, or <see langword="null"/> when the host is not on the local network.</summary>
     /// <exception cref="InvalidOperationException">The routes cannot be read, or the prefix is on several links.</exception>
-    public async Task<string?> Link(CancellationToken cancellationToken)
+    public async Task<string?> Link(CancellationToken ct)
     {
-        var routes = await Routes("main", cancellationToken).ConfigureAwait(false);
+        var routes = await Routes("main", ct).ConfigureAwait(false);
         string[] devices =
         [
             .. routes.Where(route => Text(route, "scope") == "link" && Text(route, "protocol") == "kernel" && Text(route, "gateway").Length == 0)
@@ -59,7 +59,7 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
             throw new InvalidOperationException("ip printed a name that is not one of a network interface.");
         }
 
-        var interfaces = await Rows("ip address show", ["address", "show", "dev", device, "scope", "global"], cancellationToken).ConfigureAwait(false);
+        var interfaces = await Rows("ip address show", ["address", "show", "dev", device, "scope", "global"], ct).ConfigureAwait(false);
         return interfaces.Where(row => Text(row, "ifname") == device).SelectMany(static row => List(row, "addr_info")).Any(IsInside) ? device : null;
     }
 
@@ -128,15 +128,15 @@ internal sealed class LanRoutes(LanRouteDeclaration declaration, LanPrefix prefi
         && own.Network == prefix.Range.Network;
 
     /// <summary>Returns the routes of a table for exactly the prefix.</summary>
-    private async Task<JsonElement[]> Routes(string table, CancellationToken cancellationToken)
+    private async Task<JsonElement[]> Routes(string table, CancellationToken ct)
     {
-        var routes = await Rows("ip route show", ["route", "show", "table", table, "exact", prefix.Text], cancellationToken).ConfigureAwait(false);
+        var routes = await Rows("ip route show", ["route", "show", "table", table, "exact", prefix.Text], ct).ConfigureAwait(false);
         return [.. routes.Where(route => Text(route, "dst") == prefix.Text)];
     }
 
-    private async Task<JsonElement[]> Rows(string action, string[] arguments, CancellationToken cancellationToken)
+    private async Task<JsonElement[]> Rows(string action, string[] arguments, CancellationToken ct)
     {
-        var json = await prefix.Run(runner, action, Program, ["-j", "-4", .. arguments], cancellationToken).ConfigureAwait(false);
+        var json = await prefix.Run(runner, action, Program, ["-j", "-4", .. arguments], ct).ConfigureAwait(false);
         try
         {
             // WHY: ip prints nothing instead of an empty list for some queries.

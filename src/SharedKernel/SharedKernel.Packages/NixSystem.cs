@@ -17,9 +17,9 @@ internal sealed class NixSystem(IProcessRunner observer, IProcessRunner privileg
 
     /// <summary>Returns the owner and the raw mode of what exists at <paramref name="path"/> itself, or <see langword="null"/> when nothing does.</summary>
     /// <exception cref="InvalidOperationException">The path cannot be read.</exception>
-    public async Task<string?> Status(string path, CancellationToken cancellationToken)
+    public async Task<string?> Status(string path, CancellationToken ct)
     {
-        var status = await AptBootstrap.Command(observer, "stat", ["--format=%u:%f", "--", path], cancellationToken).ConfigureAwait(false);
+        var status = await AptBootstrap.Command(observer, "stat", ["--format=%u:%f", "--", path], ct).ConfigureAwait(false);
         if (status.IsSuccess)
         {
             return status.Value.TrimEnd('\n');
@@ -32,61 +32,61 @@ internal sealed class NixSystem(IProcessRunner observer, IProcessRunner privileg
     }
 
     /// <summary>Reports whether something exists at <paramref name="path"/>, also a link without a target.</summary>
-    public async Task<bool> Exists(string path, CancellationToken cancellationToken) => await Status(path, cancellationToken).ConfigureAwait(false) is not null;
+    public async Task<bool> Exists(string path, CancellationToken ct) => await Status(path, ct).ConfigureAwait(false) is not null;
 
     /// <summary>Reports whether <c>test</c> confirms <paramref name="condition"/>, such as <c>-r</c>, for the current account.</summary>
-    public async Task<bool> Test(string condition, string path, CancellationToken cancellationToken)
+    public async Task<bool> Test(string condition, string path, CancellationToken ct)
     {
-        var test = await AptBootstrap.Command(observer, "test", [condition, path], cancellationToken).ConfigureAwait(false);
+        var test = await AptBootstrap.Command(observer, "test", [condition, path], ct).ConfigureAwait(false);
         return test.IsSuccess;
     }
 
     /// <summary>Returns the output of a read-only system program.</summary>
-    public async Task<Result<string>> Read(string tool, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
-        await AptBootstrap.Command(observer, tool, arguments, cancellationToken).ConfigureAwait(false);
+    public async Task<Result<string>> Read(string tool, IReadOnlyList<string> arguments, CancellationToken ct) =>
+        await AptBootstrap.Command(observer, tool, arguments, ct).ConfigureAwait(false);
 
     /// <summary>Reports whether the file at <paramref name="path"/> has the digest <paramref name="sha256"/> in lower case.</summary>
-    public async Task<bool> HasDigest(string path, string sha256, CancellationToken cancellationToken) =>
-        await VerifiedCopies.HasDigest(observer, path, sha256, cancellationToken).ConfigureAwait(false);
+    public async Task<bool> HasDigest(string path, string sha256, CancellationToken ct) =>
+        await VerifiedCopies.HasDigest(observer, path, sha256, ct).ConfigureAwait(false);
 
     /// <summary>Reports whether the content of the file at <paramref name="path"/> ends with <paramref name="text"/>.</summary>
     /// <exception cref="InvalidOperationException">The file cannot be read.</exception>
-    public async Task<bool> EndsWith(string path, string text, CancellationToken cancellationToken)
+    public async Task<bool> EndsWith(string path, string text, CancellationToken ct)
     {
         var length = Encoding.UTF8.GetByteCount(text).ToString(CultureInfo.InvariantCulture);
-        var end = await Read("tail", ["--bytes=" + length, "--", path], cancellationToken).ConfigureAwait(false);
+        var end = await Read("tail", ["--bytes=" + length, "--", path], ct).ConfigureAwait(false);
         Require(end.ToResult());
         return end.Value == text;
     }
 
     /// <summary>Runs a system program as root.</summary>
     /// <exception cref="InvalidOperationException">The program fails.</exception>
-    public async Task Change(string tool, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
-        Require(await Elevate(tool, arguments, cancellationToken).ConfigureAwait(false));
+    public async Task Change(string tool, IReadOnlyList<string> arguments, CancellationToken ct) =>
+        Require(await Elevate(tool, arguments, ct).ConfigureAwait(false));
 
     /// <summary>
     /// Appends <paramref name="text"/> to a file that root owns, from a copy that only root can change. The file keeps its content, owner,
     /// and mode, and a missing one is created.
     /// </summary>
     /// <exception cref="InvalidOperationException">The text is not appended.</exception>
-    public async Task Append(string path, string text, CancellationToken cancellationToken) => Require(await VerifiedCopies.Use(
+    public async Task Append(string path, string text, CancellationToken ct) => Require(await VerifiedCopies.Use(
         privileged,
         [(ContentName, Encoding.UTF8.GetBytes(text))],
-        async (directory, token) => await Elevate(
-            "dd", [$"if={directory}/{ContentName}", "of=" + path, "oflag=append", "conv=notrunc,fsync", "status=none"], token).ConfigureAwait(false),
-        cancellationToken).ConfigureAwait(false));
+        async (directory, ct) => await Elevate(
+            "dd", [$"if={directory}/{ContentName}", "of=" + path, "oflag=append", "conv=notrunc,fsync", "status=none"], ct).ConfigureAwait(false),
+        ct).ConfigureAwait(false));
 
     /// <summary>Runs a <c>nix</c> program that reads only the configuration in <paramref name="configurationDirectory"/>.</summary>
     /// <returns>The output of a program that ran, whatever its exit code.</returns>
     /// <exception cref="InvalidOperationException">The program cannot run.</exception>
-    public async Task<ProcessOutput> RunNix(string program, string configurationDirectory, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> RunNix(string program, string configurationDirectory, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         var start = Describe(program, arguments);
         start.Environment["NIX_CONF_DIR"] = configurationDirectory;
         start.Environment["NIX_USER_CONF_FILES"] = "/dev/null";
         try
         {
-            return await observer.Run(start, null, cancellationToken).ConfigureAwait(false);
+            return await observer.Run(start, null, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {
@@ -123,9 +123,9 @@ internal sealed class NixSystem(IProcessRunner observer, IProcessRunner privileg
         }
     }
 
-    private async Task<Result> Elevate(string tool, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private async Task<Result> Elevate(string tool, IReadOnlyList<string> arguments, CancellationToken ct)
     {
-        var changed = await AptBootstrap.Command(privileged, tool, arguments, cancellationToken).ConfigureAwait(false);
+        var changed = await AptBootstrap.Command(privileged, tool, arguments, ct).ConfigureAwait(false);
         return changed.ToResult();
     }
 }

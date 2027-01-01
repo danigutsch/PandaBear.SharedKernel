@@ -10,11 +10,8 @@ public sealed class Blake2bGuardTests
     [InlineData(65)]
     public void A_digest_length_outside_one_to_sixty_four_is_refused_at_construction(int length)
     {
-        // Act
-        Action create = () => new Blake2b(length).Dispose();
-
-        // Assert
-        create.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => new Blake2b(length).Dispose());
     }
 
     [Fact]
@@ -23,11 +20,8 @@ public sealed class Blake2bGuardTests
         // Arrange
         new Blake2b(64, new byte[64]).Dispose();
 
-        // Act
-        Action create = () => new Blake2b(1, new byte[65]).Dispose();
-
-        // Assert
-        create.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => new Blake2b(1, new byte[65]).Dispose());
     }
 
     [Fact]

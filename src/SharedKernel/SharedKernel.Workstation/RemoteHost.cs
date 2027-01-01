@@ -29,16 +29,16 @@ internal sealed class RemoteHost(string name, string ssh)
     /// <param name="script">The script, which gets the arguments as <c>$1</c> and so on.</param>
     /// <param name="input">What the script reads from standard input.</param>
     /// <param name="arguments">The arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The connection failed.</exception>
-    public async Task<ProcessOutput> Run(string script, ReadOnlyMemory<byte> input, string[] arguments, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> Run(string script, ReadOnlyMemory<byte> input, string[] arguments, CancellationToken ct)
     {
         var command = string.Join(' ', ["exec", "/bin/sh", "-c", Quote(script), "sh", .. arguments.Select(Quote)]);
         var startInfo = HostProgram.StartInfo(ssh, ["-T", .. Options.SelectMany(static option => (string[])["-o", option]), "--", name, command]);
 
         // WHY: The longest script downloads an SDK, whose own limit is 20 minutes.
         var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(30))
-            .Capture(startInfo, input, MaxOutputBytes, MaxOutputBytes, cancellationToken).ConfigureAwait(false);
+            .Capture(startInfo, input, MaxOutputBytes, MaxOutputBytes, ct).ConfigureAwait(false);
         ProcessOutput text = new(output.ExitCode, Encoding.UTF8.GetString(output.StandardOutput.Span), output.StandardError);
         return text.ExitCode == ConnectionFailed ? throw HostProgram.Failed($"The SSH connection to {name}", text) : text;
     }

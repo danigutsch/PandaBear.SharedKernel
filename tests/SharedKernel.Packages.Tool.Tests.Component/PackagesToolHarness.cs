@@ -60,7 +60,7 @@ internal static class PackagesToolHarness
         await RunUntil(root, host, arguments, cancellation.Token);
 
     private static async Task<(int ExitCode, string Output, string Error)> RunUntil(
-        string root, PackageHost host, string[] arguments, CancellationToken cancellationToken)
+        string root, PackageHost host, string[] arguments, CancellationToken ct)
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
@@ -68,7 +68,7 @@ internal static class PackagesToolHarness
         var exitCode = await PackagesCommandLine
             .Create(root, host, ReviewToolHarness.RefuseNetwork, terminal)
             .Parse(arguments)
-            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, cancellationToken);
+            .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, ct);
         return (exitCode, output.ToString(), error.ToString());
     }
 

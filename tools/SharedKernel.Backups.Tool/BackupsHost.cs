@@ -48,14 +48,14 @@ internal sealed class BackupsHost
         return File.Exists(worker) ? worker : null;
     }
 
-    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(TaskRequest request, CancellationToken cancellationToken) =>
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(TaskRequest request, CancellationToken ct) =>
         OperatingSystem.IsWindows()
             ? await WindowsBackupTask.Run(
-                request.Declaration, new WindowsTaskFiles(request.Worker, FindWorker(AppContext.BaseDirectory), request.Restic), request.IsApply, new BoundedProcessRunner(), TimeProvider.System, cancellationToken).ConfigureAwait(false)
+                request.Declaration, new WindowsTaskFiles(request.Worker, FindWorker(AppContext.BaseDirectory), request.Restic), request.IsApply, new BoundedProcessRunner(), TimeProvider.System, ct).ConfigureAwait(false)
             : throw new InvalidOperationException("This command needs Windows.");
 
-    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsCredentials(WindowsTaskDeclaration declaration, bool apply, CancellationToken cancellationToken) =>
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsCredentials(WindowsTaskDeclaration declaration, bool apply, CancellationToken ct) =>
         OperatingSystem.IsWindows()
-            ? await WindowsBackupCredentials.Run(declaration, apply, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), cancellationToken).ConfigureAwait(false)
+            ? await WindowsBackupCredentials.Run(declaration, apply, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), ct).ConfigureAwait(false)
             : throw new InvalidOperationException("This command needs Windows.");
 }

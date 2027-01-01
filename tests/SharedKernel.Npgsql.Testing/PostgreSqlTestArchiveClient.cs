@@ -61,6 +61,7 @@ public sealed class PostgreSqlTestArchiveClient
     /// <exception cref="TimeoutException">A native command exceeded its configured time limit.</exception>
     /// <exception cref="IOException">The archive file cannot be written, read, or removed.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
+    /// <exception cref="AggregateException">The capture failed and removing the incomplete archive also failed.</exception>
     public async Task<PostgreSqlTestArchive> Capture(
         PostgreSqlTestDatabaseLease source,
         TestWorkspace workspace,

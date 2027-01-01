@@ -89,7 +89,7 @@ internal sealed class TaskSchedulerStore(string name, string sid, string account
             $"O:BAG:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;{sid})"),
         cancellationToken).ConfigureAwait(false);
 
-    private async Task<string> Invoke(TaskSchedulerRequest request, CancellationToken cancellationToken)
+    private async Task<string> Invoke(TaskSchedulerRequest request, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(Shell, ["-NoProfile", "-NonInteractive", "-Command", Bridge])
         {
@@ -107,7 +107,7 @@ internal sealed class TaskSchedulerStore(string name, string sid, string account
         ProcessOutput output;
         try
         {
-            output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+            output = await runner.Run(startInfo, null, ct).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {

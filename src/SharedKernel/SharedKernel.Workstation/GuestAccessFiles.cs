@@ -32,10 +32,10 @@ internal sealed class GuestAccessFiles(GuestAccessSettings settings, string home
     /// <summary>Returns the public key of the host, or <see langword="null"/> when the host has no key yet.</summary>
     /// <exception cref="InvalidOperationException">One of the two files is missing, open to other accounts, or no ed25519 key.</exception>
     /// <exception cref="IOException">A file cannot be read, or a directory on the way is a link.</exception>
-    public async Task<string?> PublicKey(CancellationToken cancellationToken)
+    public async Task<string?> PublicKey(CancellationToken ct)
     {
         var hasKey = HasPrivateKey();
-        var file = await HomeWrite.Observe(settings.Descent(home, KeyName + PublicSuffix), cancellationToken).ConfigureAwait(false);
+        var file = await HomeWrite.Observe(settings.Descent(home, KeyName + PublicSuffix), ct).ConfigureAwait(false);
         return (hasKey, file) switch
         {
             (false, null) => null,

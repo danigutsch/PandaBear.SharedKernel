@@ -175,8 +175,7 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.Store.Rejects = true;
-        Func<Task> apply = async () => await _scenario.Apply();
-        await apply.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Apply());
         _scenario.Store.Rejects = false;
         var published = _scenario.Files.Published.Count;
 
@@ -193,10 +192,9 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.Files.IsOpenToOthers = true;
-        Func<Task> apply = async () => await _scenario.Apply();
 
         // Act
-        await apply.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Apply());
 
         // Assert
         _scenario.Store.Registrations.ShouldBeEmpty();
@@ -222,10 +220,9 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.Declare(static declaration => declaration with { WorkerSha256 = null });
-        Func<Task> plan = async () => await _scenario.Run(apply: false);
 
         // Act
-        var exception = await plan.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: false));
 
         // Assert
         exception.Message.ShouldContain("has no digest", StringComparison.Ordinal);
@@ -249,11 +246,10 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         var undeclared = _scenario.Declaration with { WorkerSha256 = null };
-        Func<Task> choose = async () => await WindowsBackupTask.ChooseWorker(
-            undeclared, isNamed ? new WindowsTaskFiles(_scenario.WorkerPath, _scenario.WorkerPath, null) : new WindowsTaskFiles(null, null, null), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await choose.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WindowsBackupTask.ChooseWorker(
+            undeclared, isNamed ? new WindowsTaskFiles(_scenario.WorkerPath, _scenario.WorkerPath, null) : new WindowsTaskFiles(null, null, null), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(message, StringComparison.Ordinal);
@@ -264,10 +260,9 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.Declare(static declaration => declaration with { WorkerSha256 = new string('0', 64) });
-        Func<Task> apply = async () => await _scenario.Apply();
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Apply());
 
         // Assert
         exception.Message.ShouldContain("does not have the declared SHA-256", StringComparison.Ordinal);
@@ -279,10 +274,9 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.WorkerPath = null;
-        Func<Task> plan = async () => await _scenario.Run(apply: false);
 
         // Act
-        var exception = await plan.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: false));
 
         // Assert
         exception.Message.ShouldContain("--worker", StringComparison.Ordinal);
@@ -293,10 +287,9 @@ public sealed class TaskPlanTests : IDisposable
     {
         // Arrange
         _scenario.UseWorker(Encoding.UTF8.GetBytes("not a program"));
-        Func<Task> apply = async () => await _scenario.Apply();
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Apply());
 
         // Assert
         exception.Message.ShouldContain("not the backup worker", StringComparison.Ordinal);

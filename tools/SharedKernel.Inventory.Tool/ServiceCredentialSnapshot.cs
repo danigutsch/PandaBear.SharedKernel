@@ -11,7 +11,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceCredentialSnapshot
 {
     /// <summary>Returns the selected credential fingerprint for a checked, controller-owned snapshot.</summary>
-    public static async Task<Result<string>> Capture(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string destinationRoot, CancellationToken token)
+    public static async Task<Result<string>> Capture(InfrastructureInventory.Inventory site, string hostId, string siteRoot, string destinationRoot, CancellationToken ct)
     {
         Dictionary<string, string> cipherHashes = new(StringComparer.Ordinal);
         foreach (var secret in site.Secrets)
@@ -23,7 +23,7 @@ internal static class ServiceCredentialSnapshot
                 return Result.Error<string>("An encrypted file is outside the site checkout.");
             }
 
-            var cipher = await BoundedReader.ReadFile(source.Value, 16 * 1024 * 1024, token).ConfigureAwait(false);
+            var cipher = await BoundedReader.ReadFile(source.Value, 16 * 1024 * 1024, ct).ConfigureAwait(false);
             if (cipher is null)
             {
                 return Result.Error<string>("An encrypted file exceeds the supported size.");
@@ -31,11 +31,11 @@ internal static class ServiceCredentialSnapshot
 
             var destination = RepositoryPath.Parse(secret.Path).ResolveUnder(destinationRoot);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            await File.WriteAllBytesAsync(destination, cipher, token).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(destination, cipher, ct).ConfigureAwait(false);
             cipherHashes.Add(secret.Path, Convert.ToHexStringLower(SHA256.HashData(cipher)));
         }
 
-        var recipients = await InventorySecretVerifier.Verify(site, destinationRoot, token).ConfigureAwait(false);
+        var recipients = await InventorySecretVerifier.Verify(site, destinationRoot, ct).ConfigureAwait(false);
         if (recipients.TryGetError(out var policy))
         {
             return Result<string>.FromError(policy);

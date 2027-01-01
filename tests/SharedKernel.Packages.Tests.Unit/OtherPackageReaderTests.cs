@@ -115,7 +115,7 @@ public sealed class OtherPackageReaderTests
         var reader = new FlatpakPackageReader(runner, Flatpak);
 
         // Act
-        await reader.ListInstalled(TestContext.Current.CancellationToken);
+        _ = await reader.ListInstalled(TestContext.Current.CancellationToken);
 
         // Assert
         runner.Runs.ShouldHaveSingleItem().Arguments.ShouldContain("--system");

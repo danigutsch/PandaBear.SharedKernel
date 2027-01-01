@@ -34,12 +34,12 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="head"/> is blank.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses a request or returns an invalid answer, or there are more than 100 pages.</exception>
-    public async Task<RepositoryPullRequest?> FindOpen(string head, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest?> FindOpen(string head, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(head);
         try
         {
-            var found = await ForgejoPager.ReadAll(ReadPage, ForgeItems.MaxPages, $"The pull requests of {Repository} for {head}", cancellationToken).ConfigureAwait(false);
+            var found = await ForgejoPager.ReadAll(ReadPage, ForgeItems.MaxPages, $"The pull requests of {Repository} for {head}", ct).ConfigureAwait(false);
             return found
                 .Where(item => item.PullRequest.Head == head && string.Equals(item.HeadRepository, Repository, StringComparison.OrdinalIgnoreCase))
                 .Select(static item => item.PullRequest)
@@ -67,7 +67,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="draft"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses the request or returns an invalid answer, or the instance does not use <c>WIP:</c> for drafts.</exception>
-    public async Task<RepositoryPullRequest> CreateDraft(RepositoryPullRequestDraft draft, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest> CreateDraft(RepositoryPullRequestDraft draft, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(draft);
         var body = ForgeItems.Json(writer =>
@@ -80,15 +80,15 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
         return await new ForgeDrafts(Operation, Repository, _send).Open(
             _connection.Request(HttpMethod.Post, "pulls", HttpStatusCode.Created) with { Body = body },
             number => _connection.Request(HttpMethod.Patch, string.Create(CultureInfo.InvariantCulture, $"pulls/{number}"), HttpStatusCode.Created),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <remarks>Forgejo marks a draft by the start of its title, so the store takes <c>WIP:</c> or <c>[WIP]</c> away. An instance with other prefixes is reported.</remarks>
     /// <exception cref="InvalidOperationException">Forgejo refuses a request or returns an invalid answer, or the pull request is still a draft afterwards.</exception>
-    public async Task MarkReady(long number, CancellationToken cancellationToken)
+    public async Task MarkReady(long number, CancellationToken ct)
     {
-        var found = await _send(_connection.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var found = await _send(_connection.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), ct).ConfigureAwait(false);
         var (title, isDraft) = ForgejoAnswers.Read(Operation, found.Content, static root => (root.GetProperty("title").GetString() ?? "", IsDraft(root)));
         if (!isDraft)
         {
@@ -106,7 +106,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
         }
 
         var request = _connection.Request(HttpMethod.Patch, PullPath(number), HttpStatusCode.Created) with { Body = ForgeItems.Json(writer => writer.WriteString("title", ready)) };
-        var answer = await _send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _send(request, ct).ConfigureAwait(false);
         if (ForgejoAnswers.Read(Operation, answer.Content, IsDraft))
         {
             throw new InvalidOperationException($"{Operation}: pull request {number} of {Repository} is still a draft. The instance probably marks drafts in another way than WIP: or [WIP].");
@@ -117,17 +117,17 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
     /// <remarks>Forgejo Actions and other tools report as commit statuses. A commit without statuses has the state "pending" there, so the count decides.</remarks>
     /// <exception cref="ArgumentException"><paramref name="commit"/> is not a full hash.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses the request or returns an invalid answer.</exception>
-    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken)
+    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken ct)
     {
         ForgeMerges.CheckCommit(commit, nameof(commit));
-        var answer = await _send(_connection.Request(HttpMethod.Get, $"commits/{commit}/status", HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var answer = await _send(_connection.Request(HttpMethod.Get, $"commits/{commit}/status", HttpStatusCode.OK), ct).ConfigureAwait(false);
         return ForgejoAnswers.Read(Operation, answer.Content, ForgejoChecks.Read);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="head"/> is not a full hash.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses the request in another way than not merging, or returns an invalid answer.</exception>
-    public async Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken cancellationToken)
+    public async Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken ct)
     {
         ForgeMerges.CheckCommit(head, nameof(head));
         var body = ForgeItems.Json(writer =>
@@ -138,7 +138,7 @@ public sealed class ForgejoPullRequestStore : IRepositoryPullRequestStore
             writer.WriteString("head_commit_id", head);
         });
         var request = _connection.Request(HttpMethod.Post, PullPath(number) + "/merge", HttpStatusCode.OK) with { Body = body, Hidden = [HttpStatusCode.MethodNotAllowed, HttpStatusCode.Conflict] };
-        var answer = await _send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _send(request, ct).ConfigureAwait(false);
         if (answer.Status is HttpStatusCode.OK)
         {
             return new PullRequestMerge(PullRequestMergeOutcome.Merged, null);

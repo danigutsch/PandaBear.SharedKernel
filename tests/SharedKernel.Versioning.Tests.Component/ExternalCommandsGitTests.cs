@@ -36,10 +36,9 @@ public sealed class ExternalCommandsGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
-        Func<Task> run = async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromSeconds(10)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<ProcessLimitException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromSeconds(10)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
@@ -53,10 +52,9 @@ public sealed class ExternalCommandsGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
-        Func<Task> run = async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromMilliseconds(500)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await FakeGitCommands.Create(directory.Path, TimeSpan.FromMilliseconds(500)).Run("git", ["status"], directory.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("git status did not exit within 0.5 seconds.");

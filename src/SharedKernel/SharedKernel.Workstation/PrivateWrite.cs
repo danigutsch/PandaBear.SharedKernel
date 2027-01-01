@@ -13,8 +13,8 @@ internal sealed class PrivateWrite(EngineFileAccess access, HomeDescent descent)
     /// <summary>Reads the file.</summary>
     /// <returns>The file, or <see langword="null"/> when it does not exist.</returns>
     /// <exception cref="InvalidOperationException">Another account could change a directory on the way, or the entry is no regular file.</exception>
-    public async Task<InstalledFile?> Observe(CancellationToken cancellationToken) =>
-        CheckDirectories(isCreating: false) ? await InstalledFile.Read(PathOf(descent.Name), cancellationToken).ConfigureAwait(false) : null;
+    public async Task<InstalledFile?> Observe(CancellationToken ct) =>
+        CheckDirectories(isCreating: false) ? await InstalledFile.Read(PathOf(descent.Name), ct).ConfigureAwait(false) : null;
 
     /// <summary>Returns the change that the file needs, or <see langword="null"/>.</summary>
     /// <param name="observed">The file as it was read, or <see langword="null"/>.</param>
@@ -28,28 +28,28 @@ internal sealed class PrivateWrite(EngineFileAccess access, HomeDescent descent)
         }
 
         var verb = observed is null ? "create" : isSame ? "correct the permissions of" : "update";
-        return StepGuard.Change($"{verb} {descent.Target}", ChangePrivilege.Unprivileged, async stop => await Apply(observed, content, stop).ConfigureAwait(false));
+        return StepGuard.Change($"{verb} {descent.Target}", ChangePrivilege.Unprivileged, async ct => await Apply(observed, content, ct).ConfigureAwait(false));
     }
 
     /// <summary>Replaces the file, only when it is still the one that was observed.</summary>
     /// <exception cref="InvalidOperationException">The file changed after it was observed, or a directory or the new file is not private.</exception>
     /// <exception cref="IOException">The file cannot be written.</exception>
-    public async Task Apply(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    public async Task Apply(InstalledFile? observed, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         _ = CheckDirectories(isCreating: true);
         var path = PathOf(descent.Name);
         var staged = PathOf($".{descent.Name}.{Guid.NewGuid():N}.tmp");
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             Stage(staged, content.Span);
-            var current = await InstalledFile.Read(path, cancellationToken).ConfigureAwait(false);
+            var current = await InstalledFile.Read(path, ct).ConfigureAwait(false);
             if (!InstalledFile.AreSame(current, observed))
             {
                 throw new InvalidOperationException($"{descent.Target} changed after it was read, and was kept. Run the command again.");
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             File.Move(staged, path, overwrite: observed is not null);
         }
         finally

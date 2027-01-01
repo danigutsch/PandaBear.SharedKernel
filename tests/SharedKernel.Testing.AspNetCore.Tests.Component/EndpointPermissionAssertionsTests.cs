@@ -20,10 +20,9 @@ public sealed class EndpointPermissionAssertionsTests
             app.MapMethods("/orders/export", ["POST", "GET"], static () => "ok");
             app.Map("/legacy", static () => "ok");
         });
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint();
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint());
 
         // Assert
         failure.Message.ShouldContain("\n  DELETE /orders/{id:guid}\n", StringComparison.Ordinal);
@@ -74,10 +73,9 @@ public sealed class EndpointPermissionAssertionsTests
             app.MapGet("/role", static () => "ok").RequireAuthorization(new AuthorizeAttribute { Roles = "Admin" });
             app.MapGet("/inline", static () => "ok").RequireAuthorization(static policy => policy.RequireAuthenticatedUser());
         });
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint();
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint());
 
         // Assert
         failure.Message.ShouldContain("GET /bare\n", StringComparison.Ordinal);
@@ -107,13 +105,12 @@ public sealed class EndpointPermissionAssertionsTests
             app.MapGet("/orders", static () => "ok");
             app.MapPost("/orders", static () => "ok");
         });
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["GET /orders"] = "Any staff member may read"
-        });
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["GET /orders"] = "Any staff member may read"
+        }));
 
         // Assert
         failure.Message.ShouldContain("POST /orders\n", StringComparison.Ordinal);
@@ -128,13 +125,12 @@ public sealed class EndpointPermissionAssertionsTests
         // Arrange
         await using var app = await PermissionApi.Started(static app =>
             app.MapGet("/orders", static () => "ok").RequireAuthorization(PermissionApi.ReadPermission));
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [stale] = "Was public"
-        });
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [stale] = "Was public"
+        }));
 
         // Assert
         failure.Message.ShouldContain($"\n  {stale} (Was public)\n", StringComparison.Ordinal);
@@ -145,13 +141,12 @@ public sealed class EndpointPermissionAssertionsTests
     {
         // Arrange
         await using var app = await PermissionApi.Started(static app => app.MapGet("/orders", static () => "ok"));
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["GET /orders"] = " "
-        });
 
         // Act
-        var failure = check.ShouldThrow<ArgumentException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["GET /orders"] = " "
+        }));
 
         // Assert
         failure.ParamName.ShouldBe("exclusions");
@@ -163,10 +158,9 @@ public sealed class EndpointPermissionAssertionsTests
     {
         // Arrange
         await using var app = PermissionApi.NotStarted(static app => app.MapGet("/orders", static () => "ok"));
-        var check = () => app.Services.ShouldNamePermissionOnEveryEndpoint();
 
         // Act
-        var failure = check.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => app.Services.ShouldNamePermissionOnEveryEndpoint());
 
         // Assert
         failure.Message.ShouldContain("no endpoints", StringComparison.Ordinal);
@@ -177,13 +171,32 @@ public sealed class EndpointPermissionAssertionsTests
     {
         // Arrange
         await using var factory = WebApplicationTestHost.Create<Program>();
-        var check = () => factory.Services.ShouldNamePermissionOnEveryEndpoint();
+
+        // Act
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => factory.Services.ShouldNamePermissionOnEveryEndpoint());
+
+        // Assert
+        failure.Message.ShouldContain("GET /ping\n", StringComparison.Ordinal);
+        failure.Message.ShouldContain(" /state\n", StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_failure_starts_with_the_message_of_the_test(bool withExclusions)
+    {
+        // Arrange
+        const string reason = "every order endpoint is private";
+        await using var app = await PermissionApi.Started(static app => app.MapGet("/orders", static () => "ok"));
+        Action check = withExclusions
+            ? () => app.Services.ShouldNamePermissionOnEveryEndpoint(new Dictionary<string, string>(StringComparer.Ordinal), reason)
+            : () => app.Services.ShouldNamePermissionOnEveryEndpoint(reason);
 
         // Act
         var failure = check.ShouldThrow<InvalidOperationException>();
 
         // Assert
-        failure.Message.ShouldContain("GET /ping\n", StringComparison.Ordinal);
-        failure.Message.ShouldContain(" /state\n", StringComparison.Ordinal);
+        failure.Message.ShouldStartWith(reason + Environment.NewLine, StringComparison.Ordinal);
+        failure.Message.ShouldContain("GET /orders", StringComparison.Ordinal);
     }
 }

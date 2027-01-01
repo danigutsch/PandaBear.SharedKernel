@@ -23,7 +23,7 @@ internal static class GitTokenFileCommand
         Option<string> file = new("--file") { Description = "The absolute path of the file that holds the token. Only your account may have access.", Required = true };
         Argument<string> operation = new("operation") { Description = "The operation that Git names. Only get is answered; any other one does nothing." };
         Command command = new(Name, "Answer Git as a credential helper with the token of a file, for one user of one address.") { address, userName, file, operation };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
         {
             // WHY: Git requires a helper to ignore an operation that it does not know. The file belongs to whoever delivers the token,
             // so a store or an erase of Git leaves it alone.
@@ -35,12 +35,12 @@ internal static class GitTokenFileCommand
             var authority = Authority(parseResult.GetRequiredValue(address));
             var user = UserName(parseResult.GetRequiredValue(userName));
             var path = AbsolutePath(parseResult.GetRequiredValue(file));
-            using var request = await GitCredentialExchange.Read(host, Name, cancellationToken).ConfigureAwait(false);
+            using var request = await GitCredentialExchange.Read(host, Name, ct).ConfigureAwait(false);
             if (request.Protocol == Uri.UriSchemeHttps
                 && string.Equals(request.Host, authority, StringComparison.OrdinalIgnoreCase)
                 && (request.UserName is null || request.UserName == user))
             {
-                await Answer(host.OpenOutput(), user, path, cancellationToken).ConfigureAwait(false);
+                await Answer(host.OpenOutput(), user, path, ct).ConfigureAwait(false);
             }
 
             return ToolExitCodes.Success;
@@ -48,7 +48,7 @@ internal static class GitTokenFileCommand
         return command;
     }
 
-    private static async Task Answer(Stream output, string userName, string path, CancellationToken cancellationToken)
+    private static async Task Answer(Stream output, string userName, string path, CancellationToken ct)
     {
         if (new FileInfo(path).LinkTarget is not null)
         {
@@ -58,7 +58,7 @@ internal static class GitTokenFileCommand
         var token = Encoding.UTF8.GetBytes(TokenFile.Read(path));
         try
         {
-            await GitCredentialExchange.Answer(output, userName, token, cancellationToken).ConfigureAwait(false);
+            await GitCredentialExchange.Answer(output, userName, token, ct).ConfigureAwait(false);
         }
         finally
         {

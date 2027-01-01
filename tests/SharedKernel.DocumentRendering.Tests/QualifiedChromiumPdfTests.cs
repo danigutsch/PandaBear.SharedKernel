@@ -5,6 +5,7 @@ using SharedKernel.Testing;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Qualifies the optional renderer with the caller-provisioned Chromium and qpdf runtimes.</summary>
+[Trait(TestTraitNames.ScopeName, "system")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class QualifiedChromiumPdfTests
 {

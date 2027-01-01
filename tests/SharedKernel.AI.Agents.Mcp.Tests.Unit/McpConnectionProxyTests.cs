@@ -59,10 +59,9 @@ public sealed class McpConnectionProxyTests
         };
 
         // Act
-        Func<Task> open = async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<McpConnectionException>(async () => await McpConnection.Open(settings, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<McpConnectionException>();
         exception.Message.ShouldStartWith("The server docs (image localhost/shared-kernel-no-such-image:0)", StringComparison.Ordinal);
     }
 }

@@ -46,8 +46,8 @@ internal static class GrafanaCommandLine
         command.Options.Add(url);
         command.Options.Add(uid);
         command.Options.Add(folders);
-        command.SetAction(async (parseResult, cancellationToken) => await GrafanaDashboardActions.Verify(
-            parseResult, rootPath, parseResult.GetRequiredValue(url), parseResult.GetValue(uid), parseResult.GetValue(folders) ?? [], cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) => await GrafanaDashboardActions.Verify(
+            parseResult, rootPath, parseResult.GetRequiredValue(url), parseResult.GetValue(uid), parseResult.GetValue(folders) ?? [], ct).ConfigureAwait(false));
         return command;
     }
 }

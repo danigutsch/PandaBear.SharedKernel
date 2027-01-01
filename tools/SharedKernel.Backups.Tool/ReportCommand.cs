@@ -21,11 +21,11 @@ internal static class ReportCommand
             Description = "Send the problem to the address and with the secret of the JSON document on standard input, which is read also when there is no problem.",
         };
         Command command = new("report", "Check that the declared backup report is recent and of a complete backup. Changes nothing.") { root, notify };
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
             parseResult,
             async output =>
             {
-                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var declared = configuration.Report ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no report section.");
 
                 // WHY: The secret is read first, so a missing or malformed one is found also while the backup is healthy.
@@ -35,10 +35,10 @@ internal static class ReportCommand
                             host.OpenInput,
                             host.InputLimit,
                             json => NotificationRecipient.ParseDocument(json, declared.NotifyAddress, declared.NotifyUser, "report.notifyAddress"),
-                            cancellationToken).ConfigureAwait(false),
+                            ct).ConfigureAwait(false),
                         host.NotificationHandler)
                     : null;
-                var problem = await BackupReportCheck.Run(declared.Path, declared.MaxAgeDays ?? configuration.MaxAgeDays, host.Checks.Time, cancellationToken)
+                var problem = await BackupReportCheck.Run(declared.Path, declared.MaxAgeDays ?? configuration.MaxAgeDays, host.Checks.Time, ct)
                     .ConfigureAwait(false);
                 await BackupsCommandLine.WriteLines(output, $"backup-report: {problem ?? "no problem"}").ConfigureAwait(false);
                 if (problem is null)
@@ -50,7 +50,7 @@ internal static class ReportCommand
                 {
                     try
                     {
-                        await notifier.Send([problem], cancellationToken).ConfigureAwait(false);
+                        await notifier.Send([problem], ct).ConfigureAwait(false);
                     }
                     catch (InvalidOperationException exception)
                     {

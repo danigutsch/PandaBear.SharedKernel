@@ -29,7 +29,7 @@ public static class DeclaredStateCommand
             var site = new SiteOption(siteDescription);
             var command = new Command(verb.Name, verb.Description) { site };
             extend?.Invoke(verb.Name, command);
-            command.SetAction(async (parseResult, cancellationToken) => await run(parseResult, verb.Name, parseResult.GetRequiredValue(site), cancellationToken).ConfigureAwait(false));
+            command.SetAction(async (parseResult, ct) => await run(parseResult, verb.Name, parseResult.GetRequiredValue(site), ct).ConfigureAwait(false));
             parent.Subcommands.Add(command);
         }
     }

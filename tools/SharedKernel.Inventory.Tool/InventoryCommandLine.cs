@@ -21,10 +21,10 @@ internal static class InventoryCommandLine
         var checkSecrets = new Command("check-secrets", "Check the declared encrypted files and their complete recipient sets.") { site };
         var list = new Command("list-documents", "List declared native variable documents in ordinal order.") { site };
         var render = new Command("render", "Write the Ansible host inventory or a declared variable document to standard output.") { site, connection, document };
-        list.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
-        validate.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
-        checkSecrets.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, token).ConfigureAwait(false));
-        render.SetAction(async (parsed, token) => await Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), token).ConfigureAwait(false));
+        list.SetAction(async (parsed, ct) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, ct).ConfigureAwait(false));
+        validate.SetAction(async (parsed, ct) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, ct).ConfigureAwait(false));
+        checkSecrets.SetAction(async (parsed, ct) => await Execute(parsed, parsed.GetRequiredValue(site), null, null, ct).ConfigureAwait(false));
+        render.SetAction(async (parsed, ct) => await Execute(parsed, parsed.GetRequiredValue(site), parsed.GetValue(connection), parsed.GetValue(document), ct).ConfigureAwait(false));
         var root = new RootCommand("Validate and render infrastructure inventories.") { validate, render, checkSecrets, list };
         foreach (var operation in InventoryOperationCommands.Create())
         {
@@ -36,10 +36,10 @@ internal static class InventoryCommandLine
         return root;
     }
 
-    private static async Task<int> Execute(ParseResult parsed, string path, string? network, string? document, CancellationToken token)
+    private static async Task<int> Execute(ParseResult parsed, string path, string? network, string? document, CancellationToken ct)
     {
         var error = parsed.InvocationConfiguration.Error;
-        var inventory = await InventoryYamlReader.ReadFile(path, token).ConfigureAwait(false);
+        var inventory = await InventoryYamlReader.ReadFile(path, ct).ConfigureAwait(false);
         if (inventory.TryGetError(out var invalid))
         {
             return Report(error, invalid);
@@ -48,7 +48,7 @@ internal static class InventoryCommandLine
         if (parsed.CommandResult.Command.Name == "check-secrets")
         {
             var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-            var result = await InventorySecretVerifier.Verify(inventory.Value, directory, token).ConfigureAwait(false);
+            var result = await InventorySecretVerifier.Verify(inventory.Value, directory, ct).ConfigureAwait(false);
             if (result.TryGetError(out var differences))
             {
                 // WHY: The declaration was read, so every finding is about an encrypted file that is not as declared.
@@ -61,8 +61,8 @@ internal static class InventoryCommandLine
 
         return parsed.CommandResult.Command.Name switch
         {
-            "list-documents" => await InventoryProjectionCommands.List(parsed.InvocationConfiguration.Output, inventory.Value, token).ConfigureAwait(false),
-            "render" => await InventoryProjectionCommands.Render(parsed.InvocationConfiguration, inventory.Value, network, document, token).ConfigureAwait(false),
+            "list-documents" => await InventoryProjectionCommands.List(parsed.InvocationConfiguration.Output, inventory.Value, ct).ConfigureAwait(false),
+            "render" => await InventoryProjectionCommands.Render(parsed.InvocationConfiguration, inventory.Value, network, document, ct).ConfigureAwait(false),
             _ => 0
         };
     }

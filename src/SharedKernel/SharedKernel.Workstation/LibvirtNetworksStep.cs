@@ -41,7 +41,7 @@ public sealed class LibvirtNetworksStep : IConvergenceStep
     public string Name => "libvirt-network";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         if (!File.Exists(Path.Join(SystemRoot, LibvirtClient.Program)))
         {
@@ -50,16 +50,16 @@ public sealed class LibvirtNetworksStep : IConvergenceStep
                 : StepObservation.Satisfied();
         }
 
-        var known = await _client.Query(cancellationToken, "net-list", "--all", "--name").ConfigureAwait(false);
+        var known = await _client.Query(ct, "net-list", "--all", "--name").ConfigureAwait(false);
         List<PlannedChange> changes = [];
         foreach (var name in _declaration.Stopped.Where(name => known.Contains(name, StringComparer.Ordinal)))
         {
-            changes.AddRange(await Plan(name, cancellationToken).ConfigureAwait(false));
+            changes.AddRange(await Plan(name, ct).ConfigureAwait(false));
         }
 
         if (changes.Count > 0)
         {
-            await RequireNoGuests(cancellationToken).ConfigureAwait(false);
+            await RequireNoGuests(ct).ConfigureAwait(false);
         }
 
         return StepGuard.Planned(changes);
@@ -69,62 +69,62 @@ public sealed class LibvirtNetworksStep : IConvergenceStep
         InstallationMarkers.Concat(_declaration.Stopped.Select(static name => $"etc/libvirt/qemu/networks/{name}.xml"))
             .Any(marker => File.Exists(Path.Join(SystemRoot, marker)));
 
-    private async Task<List<PlannedChange>> Plan(string name, CancellationToken cancellationToken)
+    private async Task<List<PlannedChange>> Plan(string name, CancellationToken ct)
     {
-        var id = await Id(name, cancellationToken).ConfigureAwait(false);
-        var active = await Lists(id, cancellationToken).ConfigureAwait(false);
-        var autostart = await Lists(id, cancellationToken, "--all", "--autostart").ConfigureAwait(false);
+        var id = await Id(name, ct).ConfigureAwait(false);
+        var active = await Lists(id, ct).ConfigureAwait(false);
+        var autostart = await Lists(id, ct, "--all", "--autostart").ConfigureAwait(false);
         List<PlannedChange> changes = [];
         if (active || autostart)
         {
-            await RequirePersistent(name, id, cancellationToken).ConfigureAwait(false);
+            await RequirePersistent(name, id, ct).ConfigureAwait(false);
         }
 
         if (autostart)
         {
-            changes.Add(StepGuard.Change($"turn the autostart of the network {name} off", ChangePrivilege.Elevated, async token =>
+            changes.Add(StepGuard.Change($"turn the autostart of the network {name} off", ChangePrivilege.Elevated, async ct =>
             {
-                await _client.Change(token, "net-autostart", id, "--disable").ConfigureAwait(false);
-                await RequirePersistent(name, id, token).ConfigureAwait(false);
+                await _client.Change(ct, "net-autostart", id, "--disable").ConfigureAwait(false);
+                await RequirePersistent(name, id, ct).ConfigureAwait(false);
             }));
         }
 
         if (active)
         {
-            changes.Add(StepGuard.Change($"stop the network {name}", ChangePrivilege.Elevated, async token =>
+            changes.Add(StepGuard.Change($"stop the network {name}", ChangePrivilege.Elevated, async ct =>
             {
-                await RequireNoGuests(token).ConfigureAwait(false);
-                await _client.Change(token, "net-destroy", id).ConfigureAwait(false);
-                await RequirePersistent(name, id, token).ConfigureAwait(false);
+                await RequireNoGuests(ct).ConfigureAwait(false);
+                await _client.Change(ct, "net-destroy", id).ConfigureAwait(false);
+                await RequirePersistent(name, id, ct).ConfigureAwait(false);
             }));
         }
 
         return changes;
     }
 
-    private async Task<string> Id(string name, CancellationToken cancellationToken) =>
-        await _client.Query(cancellationToken, "net-uuid", name).ConfigureAwait(false) is [var id] && Guid.TryParseExact(id, "D", out _)
+    private async Task<string> Id(string name, CancellationToken ct) =>
+        await _client.Query(ct, "net-uuid", name).ConfigureAwait(false) is [var id] && Guid.TryParseExact(id, "D", out _)
             ? id
             : throw new InvalidOperationException($"virsh printed no UUID for the network {name}.");
 
-    private async Task<bool> Lists(string id, CancellationToken cancellationToken, params string[] filters)
+    private async Task<bool> Lists(string id, CancellationToken ct, params string[] filters)
     {
-        var listed = await _client.Query(cancellationToken, ["net-list", .. filters, "--uuid"]).ConfigureAwait(false);
+        var listed = await _client.Query(ct, ["net-list", .. filters, "--uuid"]).ConfigureAwait(false);
         return listed.Contains(id, StringComparer.Ordinal);
     }
 
-    private async Task RequirePersistent(string name, string id, CancellationToken cancellationToken)
+    private async Task RequirePersistent(string name, string id, CancellationToken ct)
     {
-        var current = await Id(name, cancellationToken).ConfigureAwait(false);
-        if (current != id || !await Lists(id, cancellationToken, "--all", "--persistent").ConfigureAwait(false))
+        var current = await Id(name, ct).ConfigureAwait(false);
+        if (current != id || !await Lists(id, ct, "--all", "--persistent").ConfigureAwait(false))
         {
             throw new InvalidOperationException($"The network {name} has no persistent definition, so stopping it would remove it.");
         }
     }
 
-    private async Task RequireNoGuests(CancellationToken cancellationToken)
+    private async Task RequireNoGuests(CancellationToken ct)
     {
-        var guests = await _client.Query(cancellationToken, "list", "--all", "--uuid").ConfigureAwait(false);
+        var guests = await _client.Query(ct, "list", "--all", "--uuid").ConfigureAwait(false);
         if (guests.Length > 0)
         {
             throw new InvalidOperationException("libvirt has guests, which could need the networks. Review them before a network is stopped.");

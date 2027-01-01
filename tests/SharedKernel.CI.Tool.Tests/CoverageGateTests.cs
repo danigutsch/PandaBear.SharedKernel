@@ -4,6 +4,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards <c>coverage record-symbols</c> and <c>coverage verify</c>.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CoverageGateTests
 {
     [Theory]

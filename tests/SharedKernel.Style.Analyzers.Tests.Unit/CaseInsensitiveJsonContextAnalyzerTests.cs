@@ -58,17 +58,4 @@ public sealed class CaseInsensitiveJsonContextAnalyzerTests
         // Assert
         diagnostics.ShouldBeEmpty();
     }
-
-    [Fact]
-    public async Task Rule_is_disabled_by_default_so_local_contract_scopes_stay_untouched()
-    {
-        // Arrange
-        var source = CaseInsensitiveJsonContextTestHarness.CreateSource("");
-
-        // Act
-        var diagnostics = await CaseInsensitiveJsonContextTestHarness.GetDiagnostics(source, enabled: false);
-
-        // Assert
-        diagnostics.ShouldBeEmpty();
-    }
 }

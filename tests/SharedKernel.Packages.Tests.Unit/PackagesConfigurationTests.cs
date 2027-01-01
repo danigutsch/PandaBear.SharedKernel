@@ -46,10 +46,9 @@ public sealed class PackagesConfigurationTests
     {
         // Arrange
         using var repository = ConfigurationRepository.Create(json);
-        Func<Task> read = async () => await PackagesConfiguration.Read(repository.Path, Cancel);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PackagesConfiguration.Read(repository.Path, Cancel));
 
         // Assert
         exception.Message.ShouldStartWith(".config/sharedkernel-packages.json: " + expected, StringComparison.Ordinal);
@@ -65,10 +64,9 @@ public sealed class PackagesConfigurationTests
         ConfigurationRepository.Write(repository.Path, "nested/" + PackagesConfiguration.RelativePath, """{"version":1,"packages":{}}"""u8.ToArray());
         using TemporaryDirectory other = new();
         Directory.CreateSymbolicLink(Path.Combine(other.Path, "link"), repository.Path);
-        Func<Task> read = async () => await PackagesConfiguration.Read(Path.Combine(other.Path, root), Cancel);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PackagesConfiguration.Read(Path.Combine(other.Path, root), Cancel));
 
         // Assert
         exception.Message.ShouldBe(".config/sharedkernel-packages.json: The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
@@ -77,10 +75,7 @@ public sealed class PackagesConfigurationTests
     [Fact]
     public async Task A_null_root_is_rejected()
     {
-        // Arrange
-        Func<Task> read = static async () => await PackagesConfiguration.Read(null!, Cancel);
-
         // Act, Assert
-        await read.ShouldThrow<ArgumentNullException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(static async () => await PackagesConfiguration.Read(null!, Cancel));
     }
 }

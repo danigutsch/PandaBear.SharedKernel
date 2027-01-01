@@ -30,17 +30,17 @@ public sealed class BackupCatalog
 
     /// <summary>Reads and validates the catalog under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated catalog.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, or not a valid catalog of version 1.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<BackupCatalog> Read(string root, CancellationToken cancellationToken)
+    public static async Task<BackupCatalog> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         var document = await JsonConfigurationFile.Read(
-            root, RelativePath, BackupsJsonContext.Default.BackupCatalogDocument, cancellationToken).ConfigureAwait(false);
+            root, RelativePath, BackupsJsonContext.Default.BackupCatalogDocument, ct).ConfigureAwait(false);
         CatalogNames names = new();
         return document.Problem(names) is { } problem
             ? throw new InvalidOperationException($"{RelativePath}: $.{problem}")
@@ -52,15 +52,15 @@ public sealed class BackupCatalog
     /// inventory, never its content.
     /// </summary>
     /// <param name="inventory">The strict JSON of the inventory, which is read to its end and stays open.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The catalog with the inventory.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="inventory"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The inventory is larger than 1 MiB, is not valid, or repeats a name or a package of the catalog.</exception>
     /// <exception cref="IOException">The inventory cannot be read.</exception>
-    public async Task<BackupCatalog> AddInventory(Stream inventory, CancellationToken cancellationToken)
+    public async Task<BackupCatalog> AddInventory(Stream inventory, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(inventory);
-        var document = await CatalogInventoryDocument.Read(inventory, cancellationToken).ConfigureAwait(false);
+        var document = await CatalogInventoryDocument.Read(inventory, ct).ConfigureAwait(false);
         CatalogNames names = new();
         _ = _document.Problem(names);
         return document.Problem(names) is { } problem
@@ -83,28 +83,28 @@ public sealed class BackupCatalog
     /// <summary>Compares the catalog with the declared backups.</summary>
     /// <param name="root">The repository root, which the declarations and the exclude files are relative to.</param>
     /// <param name="configuration">The declared backups.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>Every problem, or one finding that the check passed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// An exclude file cannot be used, a pattern of a backup is not supported, a path needs a home directory that is not declared, the inventory has no
     /// installed packages, or a path, a pattern, a vault term, or the recovery of a factor is not ASCII and the process has no Unicode data.
     /// </exception>
-    public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<BackupFinding>> Check(string root, BackupsConfiguration configuration, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(configuration);
-        return await Compare(root, configuration, UnicodeData.IsAvailable, cancellationToken).ConfigureAwait(false);
+        return await Compare(root, configuration, UnicodeData.IsAvailable, ct).ConfigureAwait(false);
     }
 
     /// <summary>Compares the catalog with the declared backups.</summary>
     /// <param name="root">The repository root.</param>
     /// <param name="configuration">The declared backups.</param>
     /// <param name="hasUnicodeData">Whether this process can compare texts that are not ASCII.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <exception cref="InvalidOperationException">The declarations cannot be compared, as for <see cref="Check"/>.</exception>
     internal async Task<IReadOnlyList<BackupFinding>> Compare(
-        string root, BackupsConfiguration configuration, bool hasUnicodeData, CancellationToken cancellationToken)
+        string root, BackupsConfiguration configuration, bool hasUnicodeData, CancellationToken ct)
     {
         if (_inventory is { Installed: null })
         {
@@ -112,7 +112,7 @@ public sealed class BackupCatalog
             throw new InvalidOperationException($"{InventoryName}: $.installed is required for a check.");
         }
 
-        var jobs = await BackupJob.Read(root, configuration, cancellationToken).ConfigureAwait(false);
+        var jobs = await BackupJob.Read(root, configuration, ct).ConfigureAwait(false);
         if (!hasUnicodeData)
         {
             _inventory?.RequireAscii(Entries);

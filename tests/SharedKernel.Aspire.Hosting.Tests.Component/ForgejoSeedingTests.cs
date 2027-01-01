@@ -248,10 +248,9 @@ public sealed class ForgejoSeedingTests
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
 
         // Act
-        Func<Task> read = async () => await repository.Token.GetValueAsync(timeout.Token);
+        var localRunException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await repository.Token.GetValueAsync(timeout.Token));
 
         // Assert
-        var localRunException = await read.ShouldThrow<InvalidOperationException>();
         localRunException.Message.ShouldContain("local run", StringComparison.Ordinal);
     }
 
@@ -267,10 +266,9 @@ public sealed class ForgejoSeedingTests
 
         // Act
         await run.Seed();
-        Func<Task> read = async () => await run.Repository.ConnectionStringExpression.GetValueAsync(TestContext.Current.CancellationToken);
 
         // Assert
-        var sampleException = await read.ShouldThrow<InvalidOperationException>();
+        var sampleException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Repository.ConnectionStringExpression.GetValueAsync(TestContext.Current.CancellationToken));
         sampleException.Message.ShouldContain("sample", StringComparison.Ordinal);
     }
 }

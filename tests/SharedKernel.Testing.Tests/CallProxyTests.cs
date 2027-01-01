@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the proxy that tests use to hold, fail, replace or follow up calls to a service, through its typed hooks.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CallProxyTests
 {
     [Fact]
@@ -183,10 +184,9 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Run.Before(_ => throw new InvalidOperationException("blocked")));
 
         // Act
-        Func<Task> act = async () => await proxy.Run();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await proxy.Run());
 
         // Assert
-        var failure = await act.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldBe("blocked");
         inner.Calls.ShouldBeEmpty();
     }
@@ -199,10 +199,9 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Twice.After(_ => Task.FromException(new InvalidOperationException("late"))));
 
         // Act
-        Func<Task> act = async () => await proxy.Twice(1);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await proxy.Twice(1));
 
         // Assert
-        var failure = await act.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldBe("late");
         inner.Calls.ShouldBe([nameof(CallProbe.Twice)]);
     }
@@ -215,10 +214,9 @@ public sealed class CallProxyTests
         var proxy = CallProxy.Create<ICallProbe>(new CallProbe(), hooks => hooks.Fail.After(_ => afterHooks++));
 
         // Act
-        Func<Task> act = async () => await proxy.Fail();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await proxy.Fail());
 
         // Assert
-        var failure = await act.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldBe("inner failure");
         afterHooks.ShouldBe(0);
     }
@@ -229,7 +227,7 @@ public sealed class CallProxyTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         CancellationToken seen = default;
-        var proxy = CallProxy.Create<ICallProbe>(new CallProbe(), hooks => hooks.Count.Before(call => seen = call.CancellationToken));
+        var proxy = CallProxy.Create<ICallProbe>(new CallProbe(), hooks => hooks.Count.Before(call => seen = call.Ct));
 
         // Act
         var value = await proxy.Count(3, cancellation.Token);
@@ -245,15 +243,14 @@ public sealed class CallProxyTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         var inner = new CallProbe();
-        var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Count.Before(async call => await Task.Delay(Timeout.Infinite, call.CancellationToken)));
+        var proxy = CallProxy.Create<ICallProbe>(inner, hooks => hooks.Count.Before(async call => await Task.Delay(Timeout.Infinite, call.Ct)));
 
         // Act
         var pending = proxy.Count(3, cancellation.Token);
         await cancellation.CancelAsync();
-        Func<Task> act = async () => await pending;
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await pending);
         inner.Calls.ShouldBeEmpty();
     }
 

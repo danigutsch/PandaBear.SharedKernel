@@ -54,10 +54,9 @@ public sealed class ElevationOrderTests
         using var scenario = PackageSetupScenario.WithVendorSource();
         using var cancellation = new CancellationTokenSource();
         scenario.Host.BeforeCopy = _ => cancellation.Cancel();
-        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
 
         // Act
-        var exception = await apply.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await scenario.ApplyUntil(cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);
@@ -71,10 +70,9 @@ public sealed class ElevationOrderTests
         using var scenario = PackageSetupScenario.WithVendorSource();
         scenario.Host.BeforeCopy = static _ => throw new InvalidDataException("synthetic damage");
         scenario.Host.Failing = Forget;
-        Func<Task> apply = async () => await scenario.Apply();
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Apply());
 
         // Assert
         exception.Message.ShouldContain("Run sudo -k", StringComparison.Ordinal);
@@ -104,10 +102,9 @@ public sealed class ElevationOrderTests
         using var cancellation = new CancellationTokenSource();
         scenario.Host.BeforeCopy = _ => cancellation.Cancel();
         scenario.Host.Failing = Forget;
-        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.ApplyUntil(cancellation.Token));
 
         // Assert
         exception.Message.ShouldContain("sudo failed with exit code 1", StringComparison.Ordinal);

@@ -78,12 +78,12 @@ public sealed class ObtainiumDelivery
 
     /// <summary>Reports whether the import file on the phone has exactly this content.</summary>
     /// <param name="importFile">The rendered file.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The directory cannot be read, or the target is a symbolic link or not a file.</exception>
     /// <exception cref="InvalidOperationException">The answer of the phone is not a digest.</exception>
-    public async Task<bool> IsImportCurrent(ReadOnlyMemory<byte> importFile, CancellationToken cancellationToken)
+    public async Task<bool> IsImportCurrent(ReadOnlyMemory<byte> importFile, CancellationToken ct)
     {
-        var reply = await _device.Read(ReadDigest, Line(_settings.ImportFile), MaxReplyBytes, cancellationToken).ConfigureAwait(false);
+        var reply = await _device.Read(ReadDigest, Line(_settings.ImportFile), MaxReplyBytes, ct).ConfigureAwait(false);
         var current = reply.Trim();
         return current == NoFile || (current.Length == 64 && current.All(char.IsAsciiHexDigitLower))
             ? current == Digest(importFile)
@@ -95,13 +95,13 @@ public sealed class ObtainiumDelivery
     /// again afterwards. After a failure the previous file is still there. Other apps with access to shared storage can read the file.
     /// </summary>
     /// <param name="importFile">The rendered file.</param>
-    /// <param name="cancellationToken">Cancels the copy.</param>
+    /// <param name="ct">Cancels the copy.</param>
     /// <exception cref="IOException">The phone refused the copy, or the file differs afterwards.</exception>
-    public async Task CopyImport(ReadOnlyMemory<byte> importFile, CancellationToken cancellationToken)
+    public async Task CopyImport(ReadOnlyMemory<byte> importFile, CancellationToken ct)
     {
         byte[] input = [.. Line(_settings.ImportFile), .. Line(Digest(importFile)), .. importFile.Span];
-        _ = await _device.Read(Publish, input, MaxReplyBytes, cancellationToken).ConfigureAwait(false);
-        if (!await IsImportCurrent(importFile, cancellationToken).ConfigureAwait(false))
+        _ = await _device.Read(Publish, input, MaxReplyBytes, ct).ConfigureAwait(false);
+        if (!await IsImportCurrent(importFile, ct).ConfigureAwait(false))
         {
             throw new IOException("The import file on the phone differs from the one that was sent.");
         }
@@ -109,13 +109,13 @@ public sealed class ObtainiumDelivery
 
     /// <summary>Counts the links whose result the phone does not show yet.</summary>
     /// <param name="linkFile">The rendered link file.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The state of Obtainium cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The file or the state is invalid.</exception>
-    public async Task<int> CountPendingLinks(ReadOnlyMemory<byte> linkFile, CancellationToken cancellationToken)
+    public async Task<int> CountPendingLinks(ReadOnlyMemory<byte> linkFile, CancellationToken ct)
     {
         var links = ObtainiumLinks.Read(linkFile.Span);
-        var mirror = await ObtainiumMirror.Read(_device, _settings, cancellationToken).ConfigureAwait(false);
+        var mirror = await ObtainiumMirror.Read(_device, _settings, ct).ConfigureAwait(false);
         return links.Count(link => !mirror.Shows(link));
     }
 
@@ -123,15 +123,15 @@ public sealed class ObtainiumDelivery
     /// <param name="linkFile">The rendered link file.</param>
     /// <param name="timeout">The longest wait for a person to confirm one link.</param>
     /// <param name="output">Receives a line for each opened link. No line holds a link.</param>
-    /// <param name="cancellationToken">Cancels the delivery.</param>
+    /// <param name="ct">Cancels the delivery.</param>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">A link could not be opened or was not confirmed in time. The message names its position, and a further run skips the confirmed links.</exception>
     /// <exception cref="IOException">The state of Obtainium cannot be read.</exception>
-    public async Task OpenLinks(ReadOnlyMemory<byte> linkFile, TimeSpan timeout, TextWriter output, CancellationToken cancellationToken)
+    public async Task OpenLinks(ReadOnlyMemory<byte> linkFile, TimeSpan timeout, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         var links = ObtainiumLinks.Read(linkFile.Span);
-        var mirror = await ObtainiumMirror.Read(_device, _settings, cancellationToken).ConfigureAwait(false);
+        var mirror = await ObtainiumMirror.Read(_device, _settings, ct).ConfigureAwait(false);
         for (var index = 0; index < links.Count; index++)
         {
             if (mirror.Shows(links[index]))
@@ -140,21 +140,21 @@ public sealed class ObtainiumDelivery
             }
 
             var position = string.Create(CultureInfo.InvariantCulture, $"link {index + 1} of {links.Count}");
-            mirror = await Open(links[index], position, timeout, output, cancellationToken).ConfigureAwait(false);
+            mirror = await Open(links[index], position, timeout, output, ct).ConfigureAwait(false);
         }
     }
 
-    private async Task<ObtainiumMirror> Open(ObtainiumLink link, string position, TimeSpan timeout, TextWriter output, CancellationToken cancellationToken)
+    private async Task<ObtainiumMirror> Open(ObtainiumLink link, string position, TimeSpan timeout, TextWriter output, CancellationToken ct)
     {
-        var reply = await _device.Run(OpenLink, Line(_settings.Package + "\n" + link.Text), MaxReplyBytes, cancellationToken).ConfigureAwait(false);
+        var reply = await _device.Run(OpenLink, Line(_settings.Package + "\n" + link.Text), MaxReplyBytes, ct).ConfigureAwait(false);
         if (reply.ExitCode != 0 || !reply.Output.Split('\n', StringSplitOptions.TrimEntries).Contains("Status: ok", StringComparer.Ordinal))
         {
             throw new InvalidOperationException($"Stopped at {position}: the phone did not open Obtainium. Check the phone and run the command again.");
         }
 
-        await output.WriteLineAsync($"Confirm {position} on the phone.".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync($"Confirm {position} on the phone.".AsMemory(), ct).ConfigureAwait(false);
         using CancellationTokenSource limit = new(timeout, _time);
-        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         try
         {
             while (true)
@@ -168,7 +168,7 @@ public sealed class ObtainiumDelivery
                 await Task.Delay(PollInterval, _time, waiting.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException($"Stopped at {position}: the phone did not show the result in time. Check the phone; a further run skips what it already shows.");
         }

@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Covers <c>plan-mutation-tests</c> and <c>verify-mutation-score</c>.</summary>
+[TestScope(TestScope.Component)]
 public sealed class MutationPlanTests : IDisposable
 {
     private const string DomainConfig = "tests/Core.Tests/stryker-domain.json";

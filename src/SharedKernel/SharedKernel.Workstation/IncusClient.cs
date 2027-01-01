@@ -12,18 +12,18 @@ internal sealed class IncusClient(GuestPrograms programs)
     /// <summary>Runs a command that changes something.</summary>
     /// <param name="action">What the command does, for the message of a failure.</param>
     /// <param name="arguments">The arguments.</param>
-    /// <param name="cancellationToken">Cancels the run before it starts.</param>
-    public async Task Run(string action, string[] arguments, CancellationToken cancellationToken) =>
-        await programs.Run(action, [Program, .. arguments], cancellationToken).ConfigureAwait(false);
+    /// <param name="ct">Cancels the run before it starts.</param>
+    public async Task Run(string action, string[] arguments, CancellationToken ct) =>
+        await programs.Run(action, [Program, .. arguments], ct).ConfigureAwait(false);
 
     /// <summary>Sets the cloud-init data of a guest on standard input, because every account of the host can read the arguments of a program.</summary>
     /// <param name="guest">The name of the guest.</param>
     /// <param name="content">The data.</param>
     /// <param name="runtimeDirectory">The private runtime directory of the account.</param>
-    /// <param name="cancellationToken">Cancels the run before it starts.</param>
+    /// <param name="ct">Cancels the run before it starts.</param>
     /// <exception cref="InvalidOperationException">The program failed, or the directory is not for the account only.</exception>
     /// <exception cref="PlatformNotSupportedException">The host does not run Linux.</exception>
-    public async Task SetCloudInit(string guest, string content, string? runtimeDirectory, CancellationToken cancellationToken)
+    public async Task SetCloudInit(string guest, string content, string? runtimeDirectory, CancellationToken ct)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -34,26 +34,26 @@ internal sealed class IncusClient(GuestPrograms programs)
         await GuestStaging.Use(
             runtimeDirectory,
             TemplateText.Utf8.GetBytes(content),
-            async file => await programs.Run("incus config", ["/usr/bin/sh", "-c", Script, "sh", guest, file], cancellationToken).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false);
+            async file => await programs.Run("incus config", ["/usr/bin/sh", "-c", Script, "sh", guest, file], ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Reports whether a list of the REST API, which answers with the paths of its objects, names an object.</summary>
     /// <param name="endpoint">The list, such as <c>/1.0/networks</c>.</param>
     /// <param name="name">The name of the object.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The list cannot be read.</exception>
-    public async Task<bool> Lists(string endpoint, string name, CancellationToken cancellationToken) =>
-        await Query(endpoint, root => IsListed(root, $"{endpoint}/{name}"), cancellationToken).ConfigureAwait(false);
+    public async Task<bool> Lists(string endpoint, string name, CancellationToken ct) =>
+        await Query(endpoint, root => IsListed(root, $"{endpoint}/{name}"), ct).ConfigureAwait(false);
 
     /// <summary>Reads an object of the REST API.</summary>
     /// <param name="path">The path, such as <c>/1.0/networks/sandboxbr0</c>.</param>
     /// <param name="read">Takes what the caller needs.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The object cannot be read, or has another shape.</exception>
-    public async Task<T> Query<T>(string path, Func<JsonElement, T> read, CancellationToken cancellationToken)
+    public async Task<T> Query<T>(string path, Func<JsonElement, T> read, CancellationToken ct)
     {
-        var output = await programs.Ask([Program, "query", path], cancellationToken).ConfigureAwait(false);
+        var output = await programs.Ask([Program, "query", path], ct).ConfigureAwait(false);
         if (output.ExitCode != 0)
         {
             throw new InvalidOperationException(

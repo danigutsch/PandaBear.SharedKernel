@@ -5,7 +5,7 @@ internal interface IWindowsFiles
 {
     /// <summary>Reports whether a file is installed with its digest.</summary>
     /// <exception cref="InvalidOperationException">Another account than the administrators and the system can change the file or its directory.</exception>
-    Task<bool> IsInstalled(ApprovedFile file, CancellationToken cancellationToken);
+    Task<bool> IsInstalled(ApprovedFile file, CancellationToken ct);
 
     /// <summary>Writes a file to its directory so that only administrators and the system can change it.</summary>
     /// <exception cref="InvalidOperationException">Another account can change the directory.</exception>
@@ -13,7 +13,7 @@ internal interface IWindowsFiles
 
     /// <summary>Opens an installed file after the checks of <see cref="IsInstalled"/>. Until the stream is disposed, nobody can replace the file.</summary>
     /// <exception cref="InvalidOperationException">The file is missing, has another digest, or can be changed by another account.</exception>
-    Task<Stream> Hold(ApprovedFile file, CancellationToken cancellationToken);
+    Task<Stream> Hold(ApprovedFile file, CancellationToken ct);
 
     /// <summary>Checks that only administrators and the system can change a file or replace it through a directory above it.</summary>
     /// <exception cref="InvalidOperationException">The file is missing, a part of its path is a link, or another account can change it.</exception>

@@ -31,19 +31,19 @@ internal sealed class RealSopsScenario : IDisposable
     public AgeRecipient RecipientB { get; }
 
     /// <summary>Generates two keys, a.txt and b.txt, in a new temporary directory.</summary>
-    public static async Task<RealSopsScenario> WithTwoKeys(CancellationToken cancellationToken)
+    public static async Task<RealSopsScenario> WithTwoKeys(CancellationToken ct)
     {
         var directory = new TemporaryDirectory();
-        var a = await RealTools.NewKey(directory.Path, "a.txt", cancellationToken);
-        var b = await RealTools.NewKey(directory.Path, "b.txt", cancellationToken);
+        var a = await RealTools.NewKey(directory.Path, "a.txt", ct);
+        var b = await RealTools.NewKey(directory.Path, "b.txt", ct);
         return new RealSopsScenario(directory, a, b);
     }
 
     /// <summary>Encrypts <paramref name="yaml"/> to the first key into <paramref name="fileName"/> in the directory and returns its path.</summary>
-    public async Task<string> EncryptedToA(string fileName, string yaml, CancellationToken cancellationToken)
+    public async Task<string> EncryptedToA(string fileName, string yaml, CancellationToken ct)
     {
         var file = Path.Combine(Directory.Path, fileName);
-        await RealTools.EncryptToFile(Sops, file, AgeRecipientSet.Create([RecipientA]).ShouldBeSuccess(), yaml, cancellationToken);
+        await RealTools.EncryptToFile(Sops, file, AgeRecipientSet.Create([RecipientA]).ShouldBeSuccess(), yaml, ct);
         return file;
     }
 

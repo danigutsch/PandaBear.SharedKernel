@@ -42,7 +42,7 @@ internal static class ResourceBudgetProcessFixture
 
     /// <summary>Stops the command after its marker confirms the descendant was launched.</summary>
     public static async Task<ChildResult> RunUntilDescendantStarts(string directory, CancellationToken ct) =>
-        await RunUntilMarker(directory, async (ready, token) =>
+        await RunUntilMarker(directory, async (ready, ct) =>
         {
             var startInfo = new ProcessStartInfo("/bin/sh") { WorkingDirectory = directory, UseShellExecute = false };
             foreach (var argument in new[] { "-c", DescendantCommand, "fixture", ready })
@@ -50,20 +50,20 @@ internal static class ResourceBudgetProcessFixture
                 startInfo.ArgumentList.Add(argument);
             }
 
-            return await ResourceBudgetProcess.Run(startInfo, token);
+            return await ResourceBudgetProcess.Run(startInfo, ct);
         }, ct);
 
     /// <summary>Stops the CLI invocation after the owned shell writes its descendant marker.</summary>
     public static async Task<int> RunBudgetCommandUntilDescendantStarts(
         string directory, string reportPath, bool cooperate, CancellationToken ct) =>
-        await RunUntilMarker(directory, async (ready, token) => await RepoConfigToolRunner.Run(
+        await RunUntilMarker(directory, async (ready, ct) => await RepoConfigToolRunner.Run(
             [
                 "run-with-budget", "--working-directory", directory, "--scratch", directory, "--report", reportPath,
                 "--minimum-host-memory-mib", "1", "--minimum-scratch-mib", "1", "--sample-seconds", "1",
                 .. cooperate ? ["--cooperative-podman-cleanup"] : Array.Empty<string>(),
                 "--", "/bin/sh", "-c", DescendantCommand, "fixture", ready,
             ],
-            TextWriter.Null, TextWriter.Null, directory, token), ct);
+            TextWriter.Null, TextWriter.Null, directory, ct), ct);
 
     /// <summary>Advances a cooperative deadline while retaining an exact owned child for the process boundary.</summary>
     public static async Task<(ResourceBudgetPodmanAbort.Outcome Outcome, bool ChildAlive)> TripPodmanDeadline(

@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests.Conventions;
 
 /// <summary>Guards that every packable SharedKernel project is covered by a test project, apart from reviewed exceptions.</summary>
+[TestScope(TestScope.Architecture)]
 public static class TestOwnershipConventionTests
 {
     // Reviewed exceptions: a packable project with no test project in its reference closure, and the reason.

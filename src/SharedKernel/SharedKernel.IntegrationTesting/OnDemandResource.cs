@@ -134,13 +134,13 @@ public sealed class OnDemandResource<T> : IAsyncDisposable
 
     // The async modifier turns a synchronous throw of the delegate into a faulted task. The delegate still runs
     // synchronously on the calling thread up to its first await.
-    private static async Task<T> Begin(Func<CancellationToken, Task<T>> start, CancellationToken token)
+    private static async Task<T> Begin(Func<CancellationToken, Task<T>> start, CancellationToken ct)
     {
         try
         {
-            return await start(token).ConfigureAwait(false);
+            return await start(ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException cancellation) when (!token.IsCancellationRequested)
+        catch (OperationCanceledException cancellation) when (!ct.IsCancellationRequested)
         {
             // WHY: Only disposal cancels this token. Any other cancellation, such as the start's own startup timeout,
             // would reach every caller as a bare "A task was canceled." that names no cause.

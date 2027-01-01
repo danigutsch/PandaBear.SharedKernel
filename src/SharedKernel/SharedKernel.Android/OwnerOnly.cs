@@ -68,16 +68,16 @@ internal static class OwnerOnly
     /// returns; elsewhere a crash directly afterwards can bring the previous file back.
     /// </summary>
     /// <exception cref="IOException">The file cannot be written.</exception>
-    public static async Task Replace(string path, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    public static async Task Replace(string path, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
-            await AtomicFile.Replace(path, async (stream, token) =>
+            await AtomicFile.Replace(path, async (stream, ct) =>
             {
-                await stream.WriteAsync(content, token).ConfigureAwait(false);
-                await stream.FlushAsync(token).ConfigureAwait(false);
+                await stream.WriteAsync(content, ct).ConfigureAwait(false);
+                await stream.FlushAsync(ct).ConfigureAwait(false);
                 RandomAccess.FlushToDisk(((FileStream)stream).SafeFileHandle);
-            }, cancellationToken).ConfigureAwait(false);
+            }, ct).ConfigureAwait(false);
             return;
         }
 

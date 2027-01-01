@@ -18,10 +18,9 @@ public sealed class OpenApiServiceCollectionExtensionsTests
     public void Throws_when_services_are_null()
     {
         // Act
-        Action action = () => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(null, ["tours"]);
+        var exception = ShouldAssertionExtensions.ShouldThrow<TargetInvocationException>(() => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(null, ["tours"]));
 
         // Assert
-        var exception = action.ShouldThrow<TargetInvocationException>();
         exception.InnerException.ShouldBeOfType<ArgumentNullException>();
     }
 
@@ -32,10 +31,9 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var services = OpenApiTestServiceCollectionFactory.Create();
 
         // Act
-        Action action = () => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, null);
+        var exception = ShouldAssertionExtensions.ShouldThrow<TargetInvocationException>(() => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, null));
 
         // Assert
-        var exception = action.ShouldThrow<TargetInvocationException>();
         exception.InnerException.ShouldBeOfType<ArgumentNullException>();
     }
 
@@ -46,10 +44,9 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var services = OpenApiTestServiceCollectionFactory.Create();
 
         // Act
-        Action action = () => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, ["tours", " "]);
+        var exception = ShouldAssertionExtensions.ShouldThrow<TargetInvocationException>(() => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, ["tours", " "]));
 
         // Assert
-        var exception = action.ShouldThrow<TargetInvocationException>();
         exception.InnerException.ShouldBeOfType<ArgumentException>();
     }
 
@@ -60,10 +57,9 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var services = OpenApiTestServiceCollectionFactory.Create();
 
         // Act
-        Action action = () => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, ["tours", "Tours"]);
+        var exception = ShouldAssertionExtensions.ShouldThrow<TargetInvocationException>(() => OpenApiServiceCollectionExtensionsTestsHelpers.InvokeAddBoundaryOpenApiDocuments(services, ["tours", "Tours"]));
 
         // Assert
-        var exception = action.ShouldThrow<TargetInvocationException>();
         exception.InnerException.ShouldBeOfType<ArgumentException>();
     }
 
@@ -338,11 +334,8 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         IServiceCollection? services = null;
         var version = new ApiVersionDefinition(new ApiVersion(1));
 
-        // Act
-        Action action = () => services!.AddApiVersionOpenApiDocuments([version]);
-
-        // Assert
-        action.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => services!.AddApiVersionOpenApiDocuments([version]));
     }
 
     [Fact]
@@ -352,11 +345,8 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var services = OpenApiTestServiceCollectionFactory.Create();
         IReadOnlyCollection<ApiVersionDefinition>? versions = null;
 
-        // Act
-        Action action = () => services.AddApiVersionOpenApiDocuments(versions!);
-
-        // Assert
-        action.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => services.AddApiVersionOpenApiDocuments(versions!));
     }
 
     [Fact]
@@ -366,11 +356,8 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var services = OpenApiTestServiceCollectionFactory.Create();
         ApiVersionDefinition[] versions = [new ApiVersionDefinition(new ApiVersion(1)), null!];
 
-        // Act
-        Action action = () => services.AddApiVersionOpenApiDocuments(versions);
-
-        // Assert
-        action.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => services.AddApiVersionOpenApiDocuments(versions));
     }
 
     [Fact]
@@ -384,11 +371,8 @@ public sealed class OpenApiServiceCollectionExtensionsTests
             new ApiVersionDefinition(new ApiVersion(1))
         ];
 
-        // Act
-        Action action = () => services.AddApiVersionOpenApiDocuments(versions);
-
-        // Assert
-        action.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => services.AddApiVersionOpenApiDocuments(versions));
     }
 
     [Theory]
@@ -401,10 +385,9 @@ public sealed class OpenApiServiceCollectionExtensionsTests
         var version = new ApiVersionDefinition(new ApiVersion(1));
 
         // Act
-        Action action = () => services.AddApiVersionOpenApiDocuments([version], routePrefix);
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => services.AddApiVersionOpenApiDocuments([version], routePrefix));
 
         // Assert
-        var exception = action.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("routePrefix");
     }
 

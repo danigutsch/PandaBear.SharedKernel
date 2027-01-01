@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests accent- and case-insensitive contains search against a real SQLite database.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "SearchFold")]
 public sealed class SearchFoldQueryTests
 {

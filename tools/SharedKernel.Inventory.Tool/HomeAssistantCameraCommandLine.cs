@@ -16,7 +16,7 @@ internal static class HomeAssistantCameraCommandLine
             new("apply", "Create the missing camera entry and confirm it with a fresh read."),
             new("verify", "Read the configuration entries and report whether the camera is missing."),
         ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.Camera is not null,
-            "Home Assistant did not confirm the declared camera.", async (context, token) => await new HomeAssistantCameraReconciliation(context).Execute(verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            "Home Assistant did not confirm the declared camera.", async (context, ct) => await new HomeAssistantCameraReconciliation(context).Execute(verb, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
 
         return group;
     }

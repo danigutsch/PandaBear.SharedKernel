@@ -157,10 +157,7 @@ public sealed class ContentCultureTests
     [InlineData(" ")]
     public void Restore_rejects_a_blank_value(string? value)
     {
-        // Act
-        var restore = () => { ContentCulture.Restore(value!); };
-
-        // Assert
-        restore.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => { ContentCulture.Restore(value!); });
     }
 }

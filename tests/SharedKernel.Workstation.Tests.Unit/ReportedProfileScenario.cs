@@ -72,7 +72,7 @@ internal sealed class ReportedProfileScenario : IDisposable
             $"case \"$5\" in *CurrentUserCurrentHost*) printf '%b' '{reported ?? Home.PathOf(Profile)}'; exit 0 ;; esac\nexec '{PathExecutableResolver.Default.Find("pwsh")}' \"$@\"\n");
         PowerShellProfile profile = new(new PowerShellProgram(Home.Home) { Executable = isInstalled ? program : null }, _notes.Add) { IsAsked = _ => isAsked };
         HomeDescent script = new(Home.Home, RepositoryPath.Parse(Script), AllowsGroupWrite: true);
-        return new PlannedStep(async stop => await profile.Plan(script, Encoding.UTF8.GetBytes(Content), stop));
+        return new PlannedStep(async ct => await profile.Plan(script, Encoding.UTF8.GetBytes(Content), ct));
     }
 
     /// <inheritdoc />

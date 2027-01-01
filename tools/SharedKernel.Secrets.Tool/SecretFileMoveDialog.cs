@@ -17,11 +17,11 @@ internal sealed class SecretFileMoveDialog : Dialog<string>
     private readonly Label problem;
 
     /// <summary>Builds the move prompt for a selected repository file.</summary>
-    public SecretFileMoveDialog(SecretsRepository repository, string source, CancellationToken cancellationToken)
+    public SecretFileMoveDialog(SecretsRepository repository, string source, CancellationToken ct)
     {
         this.repository = repository;
         this.source = source;
-        this.cancellationToken = cancellationToken;
+        this.cancellationToken = ct;
         Title = "Move encrypted file";
         Add(new Label { X = 0, Y = 0, Text = $"From {TerminalText.OneLine(source)}" });
         Add(new Label { X = 0, Y = 1, Text = "New repository-relative path" });

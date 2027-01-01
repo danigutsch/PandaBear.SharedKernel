@@ -22,17 +22,17 @@ public static class SigningKeyProvisioner
     /// <param name="comment">The comment of the public key: printable text of at most 100 characters that does not start with <c>-</c>.</param>
     /// <param name="output">Receives the path and the public key.</param>
     /// <param name="error">Receives why no key is ready.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>0 when the pair exists, matches and belongs only to the user, and 2 otherwise.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await Create(path, comment, SigningHost.Default, null, output, error, cancellationToken).ConfigureAwait(false);
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<int> Create(string path, string comment, TextWriter output, TextWriter error, CancellationToken ct) =>
+        await Create(path, comment, SigningHost.Default, null, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Creates or checks a key pair with the programs of <paramref name="host"/>, and with another answer to who owns its directory when a test gives one.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> Create(
-        string path, string comment, SigningHost host, Func<string, bool>? ownsDirectory, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string path, string comment, SigningHost host, Func<string, bool>? ownsDirectory, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(comment);
@@ -51,17 +51,17 @@ public static class SigningKeyProvisioner
             }
 
             var pair = new SigningKeyPair(host.RestrictAround(Environment.CurrentDirectory, path), Path.GetFullPath(path), ownsDirectory ?? SigningKeyPair.OwnsDirectory);
-            var retained = await pair.CreatePrivateKey(comment, cancellationToken).ConfigureAwait(false);
+            var retained = await pair.CreatePrivateKey(comment, ct).ConfigureAwait(false);
             if (retained is not null)
             {
-                await output.WriteLineAsync($"The public key of the lost private key is now {ControlCharacters.Escape(retained)}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync($"The public key of the lost private key is now {ControlCharacters.Escape(retained)}.".AsMemory(), ct).ConfigureAwait(false);
             }
 
-            var publicKey = await pair.ReadPublicKey(cancellationToken).ConfigureAwait(false);
-            await output.WriteLineAsync($"Signing key: {ControlCharacters.Escape(path)}".AsMemory(), cancellationToken).ConfigureAwait(false);
-            await output.WriteLineAsync(ControlCharacters.Escape(publicKey).AsMemory(), cancellationToken).ConfigureAwait(false);
-            await output.WriteLineAsync("The key has no passphrase: whoever can read the file can sign with it.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            var publicKey = await pair.ReadPublicKey(ct).ConfigureAwait(false);
+            await output.WriteLineAsync($"Signing key: {ControlCharacters.Escape(path)}".AsMemory(), ct).ConfigureAwait(false);
+            await output.WriteLineAsync(ControlCharacters.Escape(publicKey).AsMemory(), ct).ConfigureAwait(false);
+            await output.WriteLineAsync("The key has no passphrase: whoever can read the file can sign with it.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
 }

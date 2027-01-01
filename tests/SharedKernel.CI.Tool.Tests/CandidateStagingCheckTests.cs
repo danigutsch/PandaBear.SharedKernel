@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests the checks that stage-candidate runs on the pin, the SDK files and the library checkout before it stages anything.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingCheckTests
 {
     [Theory]

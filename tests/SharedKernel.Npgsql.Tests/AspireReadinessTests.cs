@@ -16,10 +16,9 @@ public sealed class AspireReadinessTests
         var ct = TestContext.Current.CancellationToken;
         var builder = AspireTestApplication.CreateBuilder();
         _ = TalkingProcess.Add(builder, "never-healthy", "ready-line-from-the-resource", healthy: false);
-        Func<Task> start = async () => await AspireTestApplication.Start(builder, ["never-healthy"], TimeSpan.FromSeconds(20), ct);
 
         // Act
-        var timeout = await start.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await AspireTestApplication.Start(builder, ["never-healthy"], TimeSpan.FromSeconds(20), ct));
 
         // Assert
         timeout.Message.ShouldContain("never-healthy", StringComparison.Ordinal);
@@ -34,10 +33,9 @@ public sealed class AspireReadinessTests
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var builder = AspireTestApplication.CreateBuilder();
         TalkingProcess.ModelStartupFailure(builder, stopped);
-        Func<Task> start = async () => await AspireTestApplication.Start(builder, ["modeled-failure"], TimeSpan.FromMinutes(1), ct);
 
         // Act
-        var failure = await start.ShouldThrow<DistributedApplicationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<DistributedApplicationException>(async () => await AspireTestApplication.Start(builder, ["modeled-failure"], TimeSpan.FromMinutes(1), ct));
 
         // Assert
         failure.Message.ShouldContain("modeled-failure: FailedToStart", StringComparison.Ordinal);
@@ -68,8 +66,7 @@ public sealed class AspireReadinessTests
         // Act
         var waiting = application.WaitForHealthy(["pending-resource"], TimeSpan.FromMinutes(1), caller.Token);
         await caller.CancelAsync();
-        Func<Task> wait = async () => await waiting;
-        var cancellation = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
+        var cancellation = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await waiting);
 
         // Assert
         cancellation.CancellationToken.IsCancellationRequested.ShouldBeTrue("caller cancellation stays cancellation");
@@ -137,10 +134,9 @@ public sealed class AspireReadinessTests
         var builder = AspireTestApplication.CreateBuilder();
         _ = TalkingProcess.Add(builder, "never-started", "never-written", healthy: true).WithExplicitStart();
         await using var application = await AspireTestApplication.Start(builder, [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> wait = async () => await application.WaitForState("never-started", KnownResourceStates.Running, TimeSpan.FromSeconds(5), ct);
 
         // Act
-        var timeout = await wait.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await application.WaitForState("never-started", KnownResourceStates.Running, TimeSpan.FromSeconds(5), ct));
 
         // Assert
         timeout.Message.ShouldContain("never-started", StringComparison.Ordinal);
@@ -154,10 +150,9 @@ public sealed class AspireReadinessTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var application = await AspireTestApplication.Start(AspireTestApplication.CreateBuilder(), [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> wait = async () => await application.WaitForState("missing", KnownResourceStates.Running, TimeSpan.FromMinutes(1), ct);
 
         // Act
-        var refused = await wait.ShouldThrow<InvalidOperationException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await application.WaitForState("missing", KnownResourceStates.Running, TimeSpan.FromMinutes(1), ct));
 
         // Assert
         refused.Message.ShouldContain("missing", StringComparison.Ordinal);
@@ -169,10 +164,9 @@ public sealed class AspireReadinessTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var application = await AspireTestApplication.Start(AspireTestApplication.CreateBuilder(), [], TimeSpan.FromMinutes(1), ct);
-        Func<Task> start = async () => await application.StartResource("missing", TimeSpan.FromSeconds(5), ct);
 
         // Act
-        var refused = await start.ShouldThrow<InvalidOperationException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await application.StartResource("missing", TimeSpan.FromSeconds(5), ct));
 
         // Assert
         refused.Message.ShouldContain("missing", StringComparison.Ordinal);

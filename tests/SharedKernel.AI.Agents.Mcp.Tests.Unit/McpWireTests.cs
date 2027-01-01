@@ -120,14 +120,13 @@ public sealed class McpWireTests
         var settings = new McpServerSettings("files") { Command = [$"no-such-command-{Guid.NewGuid():N}"], TimeLimit = TimeSpan.FromSeconds(5) };
 
         // Act
-        Func<Task> open = async () =>
+        var exception = await ShouldAssertionExtensions.ShouldThrow<McpConnectionException>(async () =>
         {
             var connection = await McpConnection.Open(settings, TestContext.Current.CancellationToken);
             await connection.DisposeAsync();
-        };
+        });
 
         // Assert
-        var exception = await open.ShouldThrow<McpConnectionException>();
         exception.Message.ShouldStartWith("The server files (command no-such-command-", StringComparison.Ordinal);
         exception.Message.ShouldContain("did not start or did not answer as a Model Context Protocol server", StringComparison.Ordinal);
         exception.InnerException.ShouldNotBeNull();
@@ -140,14 +139,13 @@ public sealed class McpWireTests
         var settings = new McpServerSettings("files");
 
         // Act
-        Func<Task> open = async () =>
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () =>
         {
             var connection = await McpConnection.Open(settings, TestContext.Current.CancellationToken);
             await connection.DisposeAsync();
-        };
+        });
 
         // Assert
-        var exception = await open.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("settings");
     }
 

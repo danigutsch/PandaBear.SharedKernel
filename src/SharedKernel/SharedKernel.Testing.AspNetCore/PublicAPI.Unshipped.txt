@@ -121,4 +121,7 @@ SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Configure(System.Actio
 SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.RequestProbeStartupFilter(SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void
 static SharedKernel.Testing.AspNetCore.RequestProbeStartupFilter.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, SharedKernel.Testing.AspNetCore.RequestLifetimeProbe! probe) -> void
 SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions
-static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? exclusions = null) -> void
+static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services) -> void
+static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services, string! userMessage) -> void
+static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? exclusions) -> void
+static SharedKernel.Testing.AspNetCore.EndpointPermissionAssertions.ShouldNamePermissionOnEveryEndpoint(this System.IServiceProvider! services, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? exclusions, string! userMessage) -> void

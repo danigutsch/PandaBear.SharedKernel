@@ -28,7 +28,7 @@ else
                             <tbody>
                                 @foreach (var row in group.Cookies)
                                 {
-                                    <tr>
+                                    <tr @key="row">
                                         <th scope="row"><code>@row.Name</code></th>
                                         <td>@row.Purpose</td>
                                         <td>@row.Lifetime</td>
@@ -57,7 +57,7 @@ else
                             <tbody>
                                 @foreach (var row in group.Processors)
                                 {
-                                    <tr>
+                                    <tr @key="row">
                                         <th scope="row">
                                             @row.Name
                                             @if (row.Notice is { } notice)

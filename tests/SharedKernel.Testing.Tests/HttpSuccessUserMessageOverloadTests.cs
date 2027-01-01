@@ -6,6 +6,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the HTTP success assertion overloads that accept a user message.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HttpSuccessUserMessageOverloadTests
 {
     private const string Reason = "A booked tour is returned to its guest.";

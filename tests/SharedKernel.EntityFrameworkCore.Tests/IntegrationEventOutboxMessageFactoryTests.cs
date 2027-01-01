@@ -9,6 +9,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests that outbox rows record the payload, encoding, and content type the serializer reports.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class IntegrationEventOutboxMessageFactoryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 27, 12, 0, 0, TimeSpan.Zero);

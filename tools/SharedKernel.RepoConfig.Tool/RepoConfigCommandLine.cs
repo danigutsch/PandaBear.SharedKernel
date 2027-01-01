@@ -807,7 +807,7 @@ internal static class RepoConfigCommandLine
             return await Run(new PodmanFileLogRunner(duration, stdout, stderr, parseResult.GetRequiredValue(maxLogBytes))).ConfigureAwait(false);
 
             async Task<int> Run(IProcessRunner runner) => await ResourceBudgetPodmanAbort.RunParticipant(
-                async (token, reportTeardown) => await IsolatedPodman.Run(
+                async (ct, reportTeardown) => await IsolatedPodman.Run(
                     environment.PodmanHost ?? PodmanDnsHost.Current(),
                     parseResult.GetRequiredValue(imageStore),
                     parseResult.GetRequiredValue(networkHelper),
@@ -819,7 +819,7 @@ internal static class RepoConfigCommandLine
                     error,
                     reportTeardown,
                     environment.IsolatedPodmanOwnedProcessWait,
-                    token).ConfigureAwait(false),
+                    ct).ConfigureAwait(false),
                 ct).ConfigureAwait(false);
         });
         return command;
@@ -856,7 +856,7 @@ internal static class RepoConfigCommandLine
         {
             root, sha, reference, job, correlator, destination
         };
-        SetGuardedAction(snapshot, async (parseResult, output, error, cancellationToken) => await RepoConfigToolApplication.WriteDependencySnapshot(
+        SetGuardedAction(snapshot, async (parseResult, output, error, ct) => await RepoConfigToolApplication.WriteDependencySnapshot(
             new DependencySnapshotOptions(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(sha),
@@ -866,7 +866,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetRequiredValue(destination)),
             output,
             error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return new Command("dependency", "Generate, submit, and verify repository dependency metadata.")
         {
             snapshot,
@@ -889,8 +889,8 @@ internal static class RepoConfigCommandLine
         {
             root, package,
         };
-        SetGuardedAction(command, async (parseResult, output, error, cancellationToken) => await NuGetPinInspection.Run(
-            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(package), output, error, cancellationToken).ConfigureAwait(false));
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await NuGetPinInspection.Run(
+            root.GetExistingDirectory(parseResult), parseResult.GetRequiredValue(package), output, error, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -906,7 +906,7 @@ internal static class RepoConfigCommandLine
         {
             root, candidate, destination, baselineVerification, candidateVerification,
         };
-        SetGuardedAction(command, async (parseResult, output, error, cancellationToken) => await NuGetRestoreGraphComparison.Run(
+        SetGuardedAction(command, async (parseResult, output, error, ct) => await NuGetRestoreGraphComparison.Run(
             new NuGetRestoreGraphComparisonOptions(
                 root.GetExistingDirectory(parseResult),
                 parseResult.GetRequiredValue(candidate),
@@ -915,7 +915,7 @@ internal static class RepoConfigCommandLine
                 parseResult.GetValue(candidateVerification)),
             output,
             error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return command;
     }
 

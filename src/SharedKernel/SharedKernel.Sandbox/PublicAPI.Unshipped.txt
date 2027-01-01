@@ -100,7 +100,7 @@ SharedKernel.Sandbox.SandboxConfiguration.Version.init -> void
 SharedKernel.Sandbox.SandboxConfigurationFile
 SharedKernel.Sandbox.SandboxDoctor
 SharedKernel.Sandbox.SandboxDoctor.Probe(SharedKernel.Sandbox.SandboxConfiguration? configuration) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Sandbox.ProbeResult!>!
-SharedKernel.Sandbox.SandboxDoctor.Run(SharedKernel.Sandbox.SandboxConfiguration? configuration, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Sandbox.SandboxDoctor.Run(SharedKernel.Sandbox.SandboxConfiguration? configuration, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Sandbox.SandboxDoctor.SandboxDoctor(SharedKernel.Sandbox.ISandboxEnvironment! environment) -> void
 SharedKernel.Sandbox.SandboxSetting
 SharedKernel.Sandbox.SandboxSetting.AllowAllUnixSockets = 5 -> SharedKernel.Sandbox.SandboxSetting
@@ -241,7 +241,7 @@ static SharedKernel.Sandbox.ProbeResult.operator !=(SharedKernel.Sandbox.ProbeRe
 static SharedKernel.Sandbox.ProbeResult.operator ==(SharedKernel.Sandbox.ProbeResult? left, SharedKernel.Sandbox.ProbeResult? right) -> bool
 static SharedKernel.Sandbox.SandboxConfiguration.operator !=(SharedKernel.Sandbox.SandboxConfiguration? left, SharedKernel.Sandbox.SandboxConfiguration? right) -> bool
 static SharedKernel.Sandbox.SandboxConfiguration.operator ==(SharedKernel.Sandbox.SandboxConfiguration? left, SharedKernel.Sandbox.SandboxConfiguration? right) -> bool
-static SharedKernel.Sandbox.SandboxConfigurationFile.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.SandboxConfiguration?>!
+static SharedKernel.Sandbox.SandboxConfigurationFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.SandboxConfiguration?>!
 static SharedKernel.Sandbox.SettingsChange.operator !=(SharedKernel.Sandbox.SettingsChange? left, SharedKernel.Sandbox.SettingsChange? right) -> bool
 static SharedKernel.Sandbox.SettingsChange.operator ==(SharedKernel.Sandbox.SettingsChange? left, SharedKernel.Sandbox.SettingsChange? right) -> bool
 static SharedKernel.Sandbox.SettingsConfiguration.operator !=(SharedKernel.Sandbox.SettingsConfiguration? left, SharedKernel.Sandbox.SettingsConfiguration? right) -> bool

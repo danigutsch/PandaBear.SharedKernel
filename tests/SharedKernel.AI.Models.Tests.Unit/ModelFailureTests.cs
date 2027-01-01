@@ -263,8 +263,7 @@ public sealed class ModelFailureTests
         answer.IsCompleted.ShouldBeFalse();
         clock.Advance(TimeSpan.FromMinutes(2));
 
-        Func<Task> act = async () => await answer;
-        var exception = await act.ShouldThrow<ModelRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ModelRequestException>(async () => await answer);
         exception.Problem.ShouldBe(ModelProblem.Unavailable);
     }
 
@@ -277,11 +276,8 @@ public sealed class ModelFailureTests
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
 
-        // Act
-        Func<Task> act = async () => await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, canceled.Token);
-
-        // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await TestProviders.Custom(handler).Ask(TestProviders.Model, TestProviders.Anything, [new(ChatRole.User, "Hi")], null, canceled.Token));
     }
 
     /// <summary>The client from this package follows no redirects and leaves the time limit to the provider.</summary>

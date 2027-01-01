@@ -65,24 +65,24 @@ public sealed class LiveVerifier
     /// <summary>Runs the check.</summary>
     /// <param name="now">The current time, which names the scratch branch and the proof files.</param>
     /// <param name="keep">Whether to leave the scratch branches in place.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The facts of the two published commits and the merge commit. It does not throw for a commit that differs; <see cref="LiveVerification.Passed"/> says.</returns>
     /// <exception cref="PublishFailedException">A step failed; the branches were removed unless <paramref name="keep"/> is set.</exception>
     /// <exception cref="GitHubAppException">GitHub refuses a request or answers something unexpected.</exception>
-    public async Task<LiveVerification> Run(DateTimeOffset now, bool keep, CancellationToken cancellationToken)
+    public async Task<LiveVerification> Run(DateTimeOffset now, bool keep, CancellationToken ct)
     {
         var branch = BranchName(now);
-        var baseId = await DefaultBranchTip(cancellationToken).ConfigureAwait(false);
+        var baseId = await DefaultBranchTip(ct).ConfigureAwait(false);
         var publisher = new BranchPublisher(_client, _token, BranchTarget.Create(_repository, branch));
         try
         {
-            var published = await publisher.Publish(baseId, Commits(Stamp(now)), static (_, _) => Task.FromResult(Content), cancellationToken).ConfigureAwait(false);
+            var published = await publisher.Publish(baseId, Commits(Stamp(now)), static (_, _) => Task.FromResult(Content), ct).ConfigureAwait(false);
             var side = SideBranchName(now);
-            var merge = await MergeSide((branch, side), baseId, published[^1].RemoteId, Stamp(now), keep, cancellationToken).ConfigureAwait(false);
+            var merge = await MergeSide((branch, side), baseId, published[^1].RemoteId, Stamp(now), keep, ct).ConfigureAwait(false);
             var facts = new List<CommitFacts>();
             foreach (var id in published.Select(static commit => commit.RemoteId).Append(merge))
             {
-                facts.Add(await ReadFacts(id, cancellationToken).ConfigureAwait(false));
+                facts.Add(await ReadFacts(id, ct).ConfigureAwait(false));
             }
 
             return new LiveVerification(branch, keep, facts) { SideBranch = side };
@@ -97,15 +97,15 @@ public sealed class LiveVerifier
     }
 
     /// <summary>Publishes one commit to the second scratch branch at the base commit, merges it into the first, and returns the id of the merge commit.</summary>
-    private async Task<string> MergeSide((string Branch, string Side) branches, string baseId, string tip, string stamp, bool keep, CancellationToken cancellationToken)
+    private async Task<string> MergeSide((string Branch, string Side) branches, string baseId, string tip, string stamp, bool keep, CancellationToken ct)
     {
         var (branch, side) = branches;
         var publisher = new BranchPublisher(_client, _token, BranchTarget.Create(_repository, side));
         PlannedCommit[] commits = [new("side", "chore(proof): add a file to merge through the API", "Scratch commit.", [new FileChange($".proof/{stamp}/side.txt", "content")])];
         try
         {
-            var published = await publisher.Publish(baseId, commits, static (_, _) => Task.FromResult(Content), cancellationToken).ConfigureAwait(false);
-            var merged = await new BranchMerger(_client, _token, BranchTarget.Create(_repository, branch)).Merge(side, tip, published[0].RemoteId, cancellationToken).ConfigureAwait(false);
+            var published = await publisher.Publish(baseId, commits, static (_, _) => Task.FromResult(Content), ct).ConfigureAwait(false);
+            var merged = await new BranchMerger(_client, _token, BranchTarget.Create(_repository, branch)).Merge(side, tip, published[0].RemoteId, ct).ConfigureAwait(false);
             return merged?.Id ?? throw new GitHubAppException("GitHub reported nothing to merge for the scratch branches.");
         }
         finally
@@ -130,14 +130,14 @@ public sealed class LiveVerifier
         ];
     }
 
-    private async Task<string> DefaultBranchTip(CancellationToken cancellationToken)
+    private async Task<string> DefaultBranchTip(CancellationToken ct)
     {
         var parts = _repository.Split('/');
         var body = await Graphql(TipQuery, w =>
         {
             w.WriteString("o", parts[0]);
             w.WriteString("n", parts[1]);
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
         using (body)
         {
             return JsonText.FindString(body.RootElement, "data", "repository", "defaultBranchRef", "target", "oid")
@@ -145,7 +145,7 @@ public sealed class LiveVerifier
         }
     }
 
-    private async Task<CommitFacts> ReadFacts(string oid, CancellationToken cancellationToken)
+    private async Task<CommitFacts> ReadFacts(string oid, CancellationToken ct)
     {
         var parts = _repository.Split('/');
         using var body = await Graphql(FactsQuery, w =>
@@ -153,7 +153,7 @@ public sealed class LiveVerifier
             w.WriteString("o", parts[0]);
             w.WriteString("n", parts[1]);
             w.WriteString("id", oid);
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
         var commit = JsonText.Find(body.RootElement, "data", "repository", "object") is { ValueKind: JsonValueKind.Object } found
             ? found
             : throw new GitHubAppException($"GitHub did not return the published commit {oid}.");
@@ -173,7 +173,7 @@ public sealed class LiveVerifier
         JsonText.Find(commit, "authors", "nodes") is { ValueKind: JsonValueKind.Array } nodes
         && nodes.EnumerateArray().Any(static node => JsonText.FindString(node, "email") == TrailerEmail);
 
-    private async Task<JsonDocument> Graphql(string query, Action<Utf8JsonWriter> variables, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Graphql(string query, Action<Utf8JsonWriter> variables, CancellationToken ct)
     {
         var json = JsonText.Write(writer =>
         {
@@ -184,7 +184,7 @@ public sealed class LiveVerifier
             writer.WriteEndObject();
             writer.WriteEndObject();
         });
-        var answer = await GitHubCall.Send(_client, "verification query", GitHubCall.Request(HttpMethod.Post, "graphql", HttpStatusCode.OK, json), _token, cancellationToken).ConfigureAwait(false);
+        var answer = await GitHubCall.Send(_client, "verification query", GitHubCall.Request(HttpMethod.Post, "graphql", HttpStatusCode.OK, json), _token, ct).ConfigureAwait(false);
         var document = JsonText.Parse(answer.Content);
         if (JsonText.GraphqlErrors(document.RootElement) is not { } errors)
         {

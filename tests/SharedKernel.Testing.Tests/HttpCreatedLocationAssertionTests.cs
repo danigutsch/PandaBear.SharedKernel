@@ -5,6 +5,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the Created and Location assertions.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HttpCreatedLocationAssertionTests
 {
     [Fact]
@@ -26,10 +27,9 @@ public sealed class HttpCreatedLocationAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Empty(HttpStatusCode.Created);
-        Func<Task> assertion = async () => await response.ShouldBeCreated(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeCreated(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected a Location header but the response has none.");
@@ -40,10 +40,9 @@ public sealed class HttpCreatedLocationAssertionTests
     {
         // Arrange
         using var response = SuccessResponses.Text(HttpStatusCode.OK, "done", "text/plain");
-        Func<Task> assertion = async () => await response.ShouldBeCreated(SuccessResponses.Token);
 
         // Act
-        var failure = await assertion.ShouldThrow<XunitException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeCreated(SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected HTTP status 201 (Created) but was 200 (OK). Body: done");

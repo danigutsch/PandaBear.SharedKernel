@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>local-check</c> command: its lanes, its report of what could not run, its exit codes, and its refusal to pass having checked nothing.</summary>
+[TestScope(TestScope.Component)]
 public sealed class LocalCheckTests
 {
     [Fact]
@@ -379,26 +380,25 @@ public sealed class LocalCheckTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var check = LocalCheckScenario.CoreChange();
-        var processes = new ProcessLog(async (fileName, arguments, token) =>
+        var processes = new ProcessLog(async (fileName, arguments, ct) =>
         {
             if (arguments is ["build", ..])
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             }
 
-            return await check.Script.Respond(fileName, arguments, token);
+            return await check.Script.Respond(fileName, arguments, ct);
         });
         var selection = Path.Combine(check.Repository.Root, "TestResults", "local-check");
 
         // Act
-        var run = async () => await new LocalCheckRunner(processes.Machine()).Run(
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new LocalCheckRunner(processes.Machine()).Run(
             check.Repository.Root,
             selection,
             new LocalCheckOptions(null, "Debug", false, [], TimeSpan.FromMilliseconds(200)),
             TextWriter.Null,
             TextWriter.Null,
-            ct);
-        var thrown = await run.ShouldThrow<InvalidOperationException>();
+            ct));
 
         // Assert
         thrown.Message.ShouldBe("local-check failed: build.");

@@ -9,14 +9,14 @@ internal static class RunOperation
 
     /// <summary>Runs the program and returns its exit code, or one of <see cref="RunExitCodes"/> with a line in <paramref name="error"/>.</summary>
     /// <exception cref="InvalidOperationException">The settings are invalid, the file does not match its creation rule, or the value cannot be read, decrypted or used.</exception>
-    public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, SecretsPrograms programs, RunSettings settings, TextWriter error, CancellationToken ct)
     {
         CheckSource(settings);
         RunEnvironment.CheckNames(settings);
         var rulesRoot = RulesLocation.Resolve(root, settings.RulesRoot);
         if (RunProgram.Problem(settings.Program) is { } problem)
         {
-            _ = await EscapedOutput.Failure(error, problem.Message, cancellationToken).ConfigureAwait(false);
+            _ = await EscapedOutput.Failure(error, problem.Message, ct).ConfigureAwait(false);
             return problem.ExitCode;
         }
 
@@ -24,25 +24,25 @@ internal static class RunOperation
         _ = Request(settings, value: string.Empty);
 
         var value = settings.OpenValue is { } open
-            ? await RunValue.Read(open, cancellationToken).ConfigureAwait(false)
-            : await Decrypt(root, rulesRoot, programs, settings, cancellationToken).ConfigureAwait(false);
+            ? await RunValue.Read(open, ct).ConfigureAwait(false)
+            : await Decrypt(root, rulesRoot, programs, settings, ct).ConfigureAwait(false);
         var request = Request(settings, value);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
 
         // WHY: The decryption or the read of the input takes time, and the program can change meanwhile.
         if (RunProgram.Problem(settings.Program) is { } change)
         {
-            _ = await EscapedOutput.Failure(error, change.Message, cancellationToken).ConfigureAwait(false);
+            _ = await EscapedOutput.Failure(error, change.Message, ct).ConfigureAwait(false);
             return change.ExitCode;
         }
 
         try
         {
-            return await programs.Runner.RunAttached(request, cancellationToken).ConfigureAwait(false);
+            return await programs.Runner.RunAttached(request, ct).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception) when (exception.InnerException is Win32Exception)
         {
-            _ = await EscapedOutput.Failure(error, exception.Message, cancellationToken).ConfigureAwait(false);
+            _ = await EscapedOutput.Failure(error, exception.Message, ct).ConfigureAwait(false);
             return exception.InnerException is Win32Exception { NativeErrorCode: NoSuchFile } ? RunExitCodes.NotFound : RunExitCodes.CannotStart;
         }
         catch (OperationCanceledException)
@@ -51,7 +51,7 @@ internal static class RunOperation
         }
     }
 
-    private static async Task<string> Decrypt(string root, string rulesRoot, SecretsPrograms programs, RunSettings settings, CancellationToken cancellationToken)
+    private static async Task<string> Decrypt(string root, string rulesRoot, SecretsPrograms programs, RunSettings settings, CancellationToken ct)
     {
         var identity = AgeIdentityRef.Create(settings.IdentityPath);
         var reference = SecretRef.Create(settings.Secret);
@@ -60,14 +60,14 @@ internal static class RunOperation
             throw new InvalidOperationException((identity.ErrorDetails ?? reference.ErrorDetails)!.Detail);
         }
 
-        var rules = await SecretsConfigurationFile.Read(rulesRoot, cancellationToken).ConfigureAwait(false);
-        var document = await VerifiedSopsDocument.Read(root, reference.Value.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(rulesRoot, ct).ConfigureAwait(false);
+        var document = await VerifiedSopsDocument.Read(root, reference.Value.File, rules, VerifiedSopsDocument.MaxBytes, ct).ConfigureAwait(false);
         if (document.IsFailure)
         {
             throw new InvalidOperationException(document.ErrorDetails.Detail);
         }
 
-        var decrypted = await document.Value.DecryptValue(programs.Sops(), reference.Value, identity.Value, cancellationToken).ConfigureAwait(false);
+        var decrypted = await document.Value.DecryptValue(programs.Sops(), reference.Value, identity.Value, ct).ConfigureAwait(false);
         if (decrypted.IsFailure)
         {
             throw new InvalidOperationException(decrypted.ErrorDetails.Detail);

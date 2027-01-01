@@ -51,11 +51,8 @@ public sealed class S3ObjectStoreHealthCheckTests
         using var client = new FakeAmazonS3Client { ListObjectsException = new OperationCanceledException() };
         var check = S3ObjectStoreTestFactory.CreateHealthCheck(client);
 
-        // Act
-        Func<Task> act = async () => await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken));
     }
 
     [Fact]

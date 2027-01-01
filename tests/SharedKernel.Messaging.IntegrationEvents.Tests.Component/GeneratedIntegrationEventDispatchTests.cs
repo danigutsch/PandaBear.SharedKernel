@@ -51,8 +51,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         scenario.Register(firstJsonTypeInfo);
 
         // Act
-        Action register = () => scenario.Register(secondJsonTypeInfo);
-        var exception = register.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => scenario.Register(secondJsonTypeInfo));
 
         // Assert
         var contractTypeName = typeof(TestIntegrationEvent).FullName.ShouldNotBeNull();
@@ -70,8 +69,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         scenario.AddExisting(secondJsonTypeInfo);
 
         // Act
-        Action register = () => scenario.Register(firstJsonTypeInfo);
-        var exception = register.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => scenario.Register(firstJsonTypeInfo));
 
         // Assert
         var contractTypeName = typeof(TestIntegrationEvent).FullName.ShouldNotBeNull();
@@ -319,8 +317,7 @@ public sealed class GeneratedIntegrationEventDispatchTests
         var envelope = TestEventEnvelopeFactory.Create(integrationEvent, "{}", "unknown.event");
 
         // Act
-        Func<Task> publish = async () => await publisher.Publish(envelope, CancellationToken.None);
-        var exception = await publish.ShouldThrow<NotSupportedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(async () => await publisher.Publish(envelope, CancellationToken.None));
 
         // Assert
         exception.Message.ShouldContain("unknown.event", StringComparison.Ordinal);

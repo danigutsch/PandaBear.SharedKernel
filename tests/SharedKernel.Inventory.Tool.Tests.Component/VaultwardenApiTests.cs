@@ -39,10 +39,9 @@ public sealed class VaultwardenApiTests
     {
         // Arrange
         using var http = VaultwardenSites.Client(_ => VaultwardenSites.Json(answer));
-        Func<Task> call = async () => await new VaultwardenApi(http, new Uri("https://vault.example.test"), "d").Prelogin("a@example.test", TestContext.Current.CancellationToken);
 
         // Act
-        var error = await call.ShouldThrow<InvalidDataException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new VaultwardenApi(http, new Uri("https://vault.example.test"), "d").Prelogin("a@example.test", TestContext.Current.CancellationToken));
 
         // Assert
         error.Message.ShouldBe(Malformed);
@@ -53,10 +52,9 @@ public sealed class VaultwardenApiTests
     {
         // Arrange
         using var failing = VaultwardenSites.Client(_ => new HttpResponseMessage(HttpStatusCode.BadGateway));
-        Func<Task> call = async () => await new VaultwardenApi(failing, new Uri("https://vault.example.test"), "d").Send(HttpMethod.Get, "api/x", null, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await call.ShouldThrow<HttpRequestException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await new VaultwardenApi(failing, new Uri("https://vault.example.test"), "d").Send(HttpMethod.Get, "api/x", null, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("The server answered 502.");
@@ -71,10 +69,9 @@ public sealed class VaultwardenApiTests
     {
         // Arrange
         using var http = VaultwardenSites.Client(_ => VaultwardenSites.Json("\"" + new string('a', 16_777_216) + "\""));
-        Func<Task> call = async () => await new VaultwardenApi(http, new Uri("https://vault.example.test"), "d").Send(HttpMethod.Get, "api/x", null, TestContext.Current.CancellationToken);
 
         // Act
-        var error = await call.ShouldThrow<InvalidDataException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new VaultwardenApi(http, new Uri("https://vault.example.test"), "d").Send(HttpMethod.Get, "api/x", null, TestContext.Current.CancellationToken));
 
         // Assert
         error.Message.ShouldBe(Malformed);
@@ -193,10 +190,9 @@ public sealed class VaultwardenApiTests
         using var http = VaultwardenSites.Client(request => request.RequestUri!.AbsolutePath.EndsWith("finish", StringComparison.Ordinal)
             ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("tok") });
         var api = new VaultwardenApi(http, new Uri("https://vault.example.test"), "d");
-        Func<Task> call = async () => await VaultwardenRegistration.Register(api, new JsonObject { ["email"] = "a@example.test", ["name"] = "A" }, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await call.ShouldThrow<HttpRequestException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await VaultwardenRegistration.Register(api, new JsonObject { ["email"] = "a@example.test", ["name"] = "A" }, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("The server answered 500.");

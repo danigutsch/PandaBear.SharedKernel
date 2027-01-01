@@ -15,11 +15,11 @@ internal static class WslBootCommand
             new Command("wsl-boot", "Register the scheduled task that starts a WSL distribution with Windows. apply needs an elevated terminal."),
             workingDirectory,
             [distribution],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
                 var step = request.Steps(host).WslBoot(request.ParseResult.GetRequiredValue(distribution));
-                return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(step, request, host.IsElevated, ct).ConfigureAwait(false);
             });
     }
 }

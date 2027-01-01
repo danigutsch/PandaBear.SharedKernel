@@ -39,10 +39,7 @@ public sealed class ImmutableCacheHeadersTests
     [Fact]
     public void A_null_context_is_refused()
     {
-        // Act
-        Action act = () => HttpCacheHeaders.SetImmutable(null!);
-
-        // Assert
-        act.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => HttpCacheHeaders.SetImmutable(null!));
     }
 }

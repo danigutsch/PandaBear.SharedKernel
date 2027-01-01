@@ -35,10 +35,9 @@ public sealed class VaultConfigurationTests
     {
         // Arrange
         using var repository = await VerifiedDocumentScenario.WithVault(json);
-        Func<Task> read = async () => _ = await VaultConfiguration.ReadTrusted(repository.Root, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await VaultConfiguration.ReadTrusted(repository.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith(VaultConfiguration.RelativePath, StringComparison.Ordinal);
@@ -51,10 +50,9 @@ public sealed class VaultConfigurationTests
         // Arrange
         using var repository = await VerifiedDocumentScenario.WithVault("""{ "version": 1, "program": "/usr/bin/rbw" }""");
         File.SetUnixFileMode(repository.PathOf(VaultConfiguration.RelativePath), VerifiedDocumentScenario.OwnerOnly | UnixFileMode.OtherWrite);
-        Func<Task> read = async () => _ = await VaultConfiguration.ReadTrusted(repository.Root, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await VaultConfiguration.ReadTrusted(repository.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("names the program that reads the vault, so", StringComparison.Ordinal);

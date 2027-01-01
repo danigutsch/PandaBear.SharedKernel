@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests on a real PostgreSQL server that a repeated key is reported by the rule of that key.</summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlKeyRuleTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {

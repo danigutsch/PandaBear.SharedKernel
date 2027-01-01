@@ -3,7 +3,6 @@
     <PropertyGroup>
         <RootNamespace>SharedKernel.Testing.AspNetCore.TestApp</RootNamespace>
         <IsPackable>false</IsPackable>
-        <EnableTestingAnalyzers>false</EnableTestingAnalyzers>
     </PropertyGroup>
 
     <ItemGroup>

@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared testing helpers for unique IDs, HTTP responses, snapshots, bUnit, Playwright, Roslyn options, and the Should assertion wrappers.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class TestingHelperTests
 {
     [Fact]
@@ -104,10 +105,9 @@ public sealed class TestingHelperTests
         directory.WriteCanonical("catalog.openapi.json", "{\"openapi\":\"3.1.1\"}");
         directory.WriteGenerated("Api_catalog.json", "{\"openapi\":\"3.0.0\"}");
         var snapshots = directory.CreateSet();
-        Action action = () => snapshots.AssertCanonicalArtifactsMatchGeneratedArtifacts();
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => snapshots.AssertCanonicalArtifactsMatchGeneratedArtifacts());
 
         // Assert
         exception.Message.ShouldContain("snapshot drift", StringComparison.Ordinal);
@@ -145,11 +145,8 @@ public sealed class TestingHelperTests
     [Fact]
     public static void Bunit_element_assertions_reject_missing_class()
     {
-        // Arrange
-        Action action = () => BunitElementAssertions.HasClass(["card"], "active");
-
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => BunitElementAssertions.HasClass(["card"], "active"));
 
         // Assert
         exception.Message.ShouldContain("active", StringComparison.Ordinal);
@@ -160,10 +157,9 @@ public sealed class TestingHelperTests
     {
         // Arrange
         IPage page = null!;
-        Func<Task> action = async () => await page.ShouldHaveTitle("Bookings");
 
         // Act
-        var exception = await action.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await page.ShouldHaveTitle("Bookings"));
 
         // Assert
         exception.ParamName.ShouldBe("page");
@@ -319,9 +315,7 @@ public sealed class TestingHelperTests
         var positiveValues = new[] { 1, 2 };
         positiveValues.ShouldAllSatisfy(value => value.ShouldBeGreaterThan(0));
 
-        Func<Task> action = () => Task.FromException(new InvalidOperationException("expected"));
-
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => Task.FromException(new InvalidOperationException("expected")));
         exception.Message.ShouldBe("expected");
     }
 

@@ -14,7 +14,9 @@ dependency and does not require `PandaBear.SharedKernel.IO`.
 | --- | --- | --- |
 | `SKIO001` | Warning | A request or upload stream is buffered in memory without an explicit length bound. |
 | `SKIO002` | Warning | A hand-rolled read loop copies a stream into a `MemoryStream` without a length bound. |
-| `SKIO003` | Disabled; opt-in warning | An upload or raw-body endpoint sets no endpoint-level request size limit. |
+| `SKIO003` | Warning | An upload or raw-body endpoint sets no endpoint-level request size limit. |
+
+The rules do not check test code: a compilation that declares or references a test attribute of xUnit, NUnit, MSTest or TUnit.
 
 ### SKIO001
 
@@ -37,9 +39,8 @@ with no relational comparison other than against zero. A running total compared 
 
 ### SKIO003
 
-Disabled by default, because a limit configured by the host (Kestrel options, endpoint groups, filters) is not visible
-to the analyzer. Enable it where upload endpoints are expected to carry their own size budget; Kestrel's default is
-30,000,000 bytes.
+An upload endpoint carries its own size budget; Kestrel's default of 30,000,000 bytes is rarely the right one. A limit that the
+host configures (Kestrel options, endpoint groups, filters) is not visible to the analyzer, so state it on the endpoint too.
 
 Reported on an endpoint that takes an `IFormFile`, `IFormFileCollection`, `PipeReader` or `Stream` parameter, or reads
 `HttpRequest.Body`:
@@ -66,8 +67,8 @@ could only insert an arbitrary number.
 
 The analysis is local: it does not follow parameters, fields, reassigned locals, or other methods, and a
 `Length` or `ContentLength` check is a hint, not proof that received bytes are counted. A request size limit
-configured by the host (Kestrel, `RequestSizeLimit`) is not visible; lower the severity or suppress where
-the host enforces it. Prefer `SeekableContent.Create`, which counts received bytes.
+configured by the host (Kestrel, `RequestSizeLimit`) is not visible to the rule, so state the limit on the endpoint even where
+the host enforces one. Prefer `SeekableContent.Create`, which counts received bytes.
 
 ## Configuration
 

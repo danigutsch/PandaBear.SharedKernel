@@ -81,11 +81,11 @@ internal sealed class ObservedChangeSignals(ChangeSignalHub inner) : IChangeSign
         MarkSubscribed();
         return new ObservedSubscription(subscription, () => Interlocked.Increment(ref _ended));
 
-        async ValueTask Observe(ChangeSignal signal, CancellationToken cancellationToken)
+        async ValueTask Observe(ChangeSignal signal, CancellationToken ct)
         {
             try
             {
-                await handler(signal, cancellationToken);
+                await handler(signal, ct);
             }
             finally
             {

@@ -75,10 +75,9 @@ public sealed class SiteStoreTests
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, site.Tools);
 
         // Act
-        Func<Task> read = async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "HEAD", TestContext.Current.CancellationToken);
+        var readException = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "HEAD", TestContext.Current.CancellationToken));
 
         // Assert
-        var readException = await read.ShouldThrow<CustodyRefusalException>();
         readException.Message.ShouldBe("An encrypted file exceeds the supported size.");
     }
 
@@ -91,10 +90,9 @@ public sealed class SiteStoreTests
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, site.Tools);
 
         // Act
-        Func<Task> keep = async () => await store.Store(SecretRef.Create("secrets/app.sops.txt#service.token").Value, "x", TestContext.Current.CancellationToken);
+        var keepException = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Store(SecretRef.Create("secrets/app.sops.txt#service.token").Value, "x", TestContext.Current.CancellationToken));
 
         // Assert
-        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
         keepException.Message.ShouldBe("An encrypted file is outside the site store or is not a YAML or JSON file.");
     }
 
@@ -108,10 +106,9 @@ public sealed class SiteStoreTests
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, site.Tools);
 
         // Act
-        Func<Task> read = async () => await store.Read(SecretRef.Create("link.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken);
+        var readException = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Read(SecretRef.Create("link.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken));
 
         // Assert
-        var readException = await read.ShouldThrow<CustodyRefusalException>();
         readException.Message.ShouldBe("An encrypted file is outside the site store.");
         site.Sops.Asked.ShouldBeEmpty();
     }
@@ -186,10 +183,9 @@ public sealed class SiteStoreTests
         byte[] value = [1];
 
         // Act
-        Func<Task> keep = async () => await store.StoreMany([(SecretRef.Create("secrets/a.sops.yaml#a.x").Value, value), (SecretRef.Create("secrets/b.sops.yaml#b.y").Value, value)], TestContext.Current.CancellationToken);
+        var keepException = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.StoreMany([(SecretRef.Create("secrets/a.sops.yaml#a.x").Value, value), (SecretRef.Create("secrets/b.sops.yaml#b.y").Value, value)], TestContext.Current.CancellationToken));
 
         // Assert
-        var keepException = await keep.ShouldThrow<CustodyRefusalException>();
         keepException.Message.ShouldBe("The values of one mint go to the keys of a single encrypted file.");
         site.Sops.Set.ShouldBeEmpty();
     }
@@ -212,10 +208,9 @@ public sealed class SiteStoreTests
         }
 
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, site.Tools);
-        Func<Task> keep = async () => await store.Store(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "fixture-secret-value", TestContext.Current.CancellationToken);
 
         // Act
-        var refusal = await keep.ShouldThrow<CustodyRefusalException>();
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Store(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "fixture-secret-value", TestContext.Current.CancellationToken));
 
         // Assert
         refusal.Message.ShouldBe(message);

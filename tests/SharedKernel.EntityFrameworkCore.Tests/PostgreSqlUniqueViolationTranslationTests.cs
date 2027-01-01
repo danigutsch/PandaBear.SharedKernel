@@ -10,6 +10,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL parser reports a tagged unique index by its rule and lets every other failure through unchanged.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlUniqueViolationTranslationTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {

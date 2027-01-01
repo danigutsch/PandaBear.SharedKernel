@@ -16,10 +16,9 @@ public sealed class RollbackFileWriteBatchTests
             new(Path.Combine(workspace.RootPath, "first.json"), "first-updated", "first-original"),
             new(Path.Combine(workspace.RootPath, "second.json"), "second-updated", "stale-second")
         ];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         exception.Message.ShouldContain("changed after the write plan was created", StringComparison.Ordinal);
@@ -57,10 +56,9 @@ public sealed class RollbackFileWriteBatchTests
         using var outside = new TemporaryRepoConfigWorkspace();
         var outsidePath = Path.Combine(outside.RootPath, "outside.json");
         AtomicFileWrite[] writes = [new(outsidePath, "created", null)];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         exception.Message.ShouldContain("outside the repository write scope", StringComparison.Ordinal);
@@ -77,10 +75,9 @@ public sealed class RollbackFileWriteBatchTests
         Directory.CreateSymbolicLink(linkPath, outside.RootPath);
         var outsidePath = Path.Combine(outside.RootPath, "outside.json");
         AtomicFileWrite[] writes = [new(Path.Combine(linkPath, "outside.json"), "created", null)];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         exception.Message.ShouldContain("symbolic link", StringComparison.Ordinal);
@@ -95,10 +92,9 @@ public sealed class RollbackFileWriteBatchTests
         var destinationPath = Path.Combine(workspace.RootPath, "dangling.json");
         File.CreateSymbolicLink(destinationPath, Path.Combine(workspace.RootPath, "missing-target.json"));
         AtomicFileWrite[] writes = [new(destinationPath, "created", null)];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         exception.Message.ShouldContain("symbolic link", StringComparison.Ordinal);
@@ -116,10 +112,9 @@ public sealed class RollbackFileWriteBatchTests
         Directory.CreateDirectory(Path.Combine(outside.RootPath, "nested"));
         var outsidePath = Path.Combine(outside.RootPath, "nested", "outside.json");
         AtomicFileWrite[] writes = [new(Path.Combine(linkPath, "nested", "outside.json"), "created", null)];
-        Action apply = () => RollbackFileWriteBatch.Apply(linkPath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(linkPath, writes));
 
         // Assert
         exception.Message.ShouldContain("write scope must not be a symbolic link", StringComparison.Ordinal);
@@ -138,10 +133,9 @@ public sealed class RollbackFileWriteBatchTests
         [
             new(Path.Combine(workspace.RootPath, "output.json"), "updated-output", "original-output")
         ];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes, precondition.Verify);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes, precondition.Verify));
 
         // Assert
         exception.Message.ShouldContain("changed after the write plan was created", StringComparison.Ordinal);
@@ -154,13 +148,12 @@ public sealed class RollbackFileWriteBatchTests
     {
         // Arrange
         using var workspace = new TemporaryRepoConfigWorkspace();
-        Action apply = () => RollbackFileWriteBatch.Apply(
-            workspace.RootPath,
-            [],
-            static () => throw new InvalidOperationException("stale planning input"));
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(
+            workspace.RootPath,
+            [],
+            static () => throw new InvalidOperationException("stale planning input")));
 
         // Assert
         exception.Message.ShouldBe("stale planning input");
@@ -178,10 +171,9 @@ public sealed class RollbackFileWriteBatchTests
         var scopePath = Path.Combine(linkPath, "repository");
         var outsidePath = Path.Combine(outside.RootPath, "repository", "outside.json");
         AtomicFileWrite[] writes = [new(Path.Combine(scopePath, "outside.json"), "created", null)];
-        Action apply = () => RollbackFileWriteBatch.Apply(scopePath, writes);
 
         // Act
-        var exception = apply.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => RollbackFileWriteBatch.Apply(scopePath, writes));
 
         // Assert
         exception.Message.ShouldContain("write scope traverses a symbolic link", StringComparison.Ordinal);
@@ -200,10 +192,9 @@ public sealed class RollbackFileWriteBatchTests
             new(Path.Combine(workspace.RootPath, "first.json"), "first-updated", "first-original"),
             new(Path.Combine(workspace.RootPath, "destination-directory"), "cannot-replace-directory", null)
         ];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        apply.ShouldThrow<IOException>();
+        ShouldAssertionExtensions.ShouldThrow<IOException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         workspace.ReadFile("first.json").ShouldBe("first-original");
@@ -222,10 +213,9 @@ public sealed class RollbackFileWriteBatchTests
             new(Path.Combine(workspace.RootPath, "first.json"), "first-updated", "first-original"),
             new(Path.Combine(workspace.RootPath, "missing", "second.json"), "second-updated", null)
         ];
-        Action apply = () => RollbackFileWriteBatch.Apply(workspace.RootPath, writes);
 
         // Act
-        apply.ShouldThrow<DirectoryNotFoundException>();
+        ShouldAssertionExtensions.ShouldThrow<DirectoryNotFoundException>(() => RollbackFileWriteBatch.Apply(workspace.RootPath, writes));
 
         // Assert
         workspace.ReadFile("first.json").ShouldBe("first-original");

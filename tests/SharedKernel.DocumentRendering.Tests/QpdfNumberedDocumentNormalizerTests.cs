@@ -6,6 +6,7 @@ using static SharedKernel.DocumentRendering.Tests.QpdfNumberedDocumentFixture;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Verifies the bounded selective object update for numbered rendering.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class QpdfNumberedDocumentNormalizerTests
 {
@@ -160,8 +161,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
         var qpdf = ScriptedQpdf.ReplyingWith(Trailer, invalidMetadata);
 
         // Act
-        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
-        var failure = await normalize.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, ct));
 
         // Assert
         failure.Message.ShouldBe(UnsupportedPageMetadata);
@@ -177,8 +177,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
         var qpdf = ScriptedQpdf.ReplyingWith(invalidTrailer);
 
         // Act
-        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
-        var failure = await normalize.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe(expectedError, scenario);
@@ -196,8 +195,7 @@ public sealed class QpdfNumberedDocumentNormalizerTests
         var qpdf = ScriptedQpdf.ReplyingWith(Trailer, invalidObjects);
 
         // Act
-        Func<Task> normalize = async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
-        var failure = await normalize.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await qpdf.NormalizeNumbered(GeneratedPdf, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe(UnsupportedPageMetadata, scenario);

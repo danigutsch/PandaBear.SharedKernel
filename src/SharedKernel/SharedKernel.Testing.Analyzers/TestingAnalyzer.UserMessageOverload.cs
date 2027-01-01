@@ -11,7 +11,7 @@ public sealed partial class TestingAnalyzer
         messageFormat: "Assertion '{0}' has no overload that takes 'string userMessage'{1}",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Assertion libraries give every public Should* extension method an overload that takes the reason the test expects the assertion to hold, after its other parameters and before a trailing CancellationToken. Enable this rule only in projects that declare assertions.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest017");
 

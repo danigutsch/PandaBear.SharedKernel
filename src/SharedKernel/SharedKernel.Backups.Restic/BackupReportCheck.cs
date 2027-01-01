@@ -13,10 +13,10 @@ public static class BackupReportCheck
     /// <param name="path">The absolute path of the report.</param>
     /// <param name="maxAgeDays">The largest age of the report in days.</param>
     /// <param name="time">The clock that the age is measured with.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The problem, or <see langword="null"/> for a recent complete backup.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="time"/> is <see langword="null"/>.</exception>
-    public static async Task<string?> Run(string path, int maxAgeDays, TimeProvider time, CancellationToken cancellationToken)
+    public static async Task<string?> Run(string path, int maxAgeDays, TimeProvider time, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(time);
@@ -31,7 +31,7 @@ public static class BackupReportCheck
         {
             var stream = File.OpenRead(path);
             await using var scope = stream.ConfigureAwait(false);
-            var content = await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false);
+            var content = await BoundedReader.ReadToEnd(stream, MaxBytes, ct).ConfigureAwait(false);
             return content is null ? Unreadable : Read(content, maxAgeDays, time);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)

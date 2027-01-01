@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Tests that the start-up migration helpers skip a context on a non-relational provider, such as the in-memory provider of a test host,
 /// instead of failing on relational-only calls.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class NonRelationalMigrationTests
 {

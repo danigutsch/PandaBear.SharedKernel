@@ -36,17 +36,17 @@ public sealed class RoadmapGitRepository
     internal RoadmapGitRepository(GitProcess git)
     {
         _git = git;
-        _run = async (startInfo, cancellationToken) => await RunProcess(git, startInfo, cancellationToken).ConfigureAwait(false);
+        _run = async (startInfo, ct) => await RunProcess(git, startInfo, ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns the commit SHA of HEAD in <paramref name="rootPath"/>.</summary>
     /// <exception cref="InvalidOperationException">The Git output is invalid or is not a SHA.</exception>
-    public async Task<string> ReadHead(string rootPath, CancellationToken cancellationToken)
+    public async Task<string> ReadHead(string rootPath, CancellationToken ct)
     {
         var result = await Run(
             rootPath,
             ["rev-parse", "--verify", "HEAD"],
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         string head;
         try
         {
@@ -66,63 +66,63 @@ public sealed class RoadmapGitRepository
     }
 
     /// <summary>Returns the raw NUL-delimited porcelain v2 status including untracked files.</summary>
-    public async Task<byte[]> ReadStatus(string rootPath, CancellationToken cancellationToken)
+    public async Task<byte[]> ReadStatus(string rootPath, CancellationToken ct)
     {
         var result = await Run(
             rootPath,
             ["status", "--porcelain=v2", "-z", "--untracked-files=all", "--ignore-submodules=none"],
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return result.StandardOutput.ToArray();
     }
 
     /// <summary>Lists the root-level entries of the tree at <paramref name="revision"/>, requiring <paramref name="rootPath"/> to be the repository root.</summary>
     /// <exception cref="InvalidOperationException">Thrown when <paramref name="rootPath"/> is not the repository root.</exception>
-    public async Task<string[]> ReadCommittedRootPaths(string rootPath, string revision, CancellationToken cancellationToken)
+    public async Task<string[]> ReadCommittedRootPaths(string rootPath, string revision, CancellationToken ct)
     {
-        var prefix = await RunOffline(rootPath, ["rev-parse", "--show-prefix"], cancellationToken).ConfigureAwait(false);
+        var prefix = await RunOffline(rootPath, ["rev-parse", "--show-prefix"], ct).ConfigureAwait(false);
         if (StrictUtf8.GetString(prefix.StandardOutput.Span).Trim().Length != 0)
         {
             throw new InvalidOperationException("Committed dependency inputs require the repository root.");
         }
 
-        var result = await RunOffline(rootPath, ["ls-tree", "-z", "--name-only", "--full-tree", revision], cancellationToken).ConfigureAwait(false);
+        var result = await RunOffline(rootPath, ["ls-tree", "-z", "--name-only", "--full-tree", revision], ct).ConfigureAwait(false);
         return StrictUtf8.GetString(result.StandardOutput.Span).Split('\0', StringSplitOptions.RemoveEmptyEntries);
     }
 
     /// <summary>Indicates whether <paramref name="revision"/> contains an entry at <paramref name="relativePath"/>.</summary>
-    public async Task<bool> CommittedPathExists(string rootPath, string revision, string relativePath, CancellationToken cancellationToken)
+    public async Task<bool> CommittedPathExists(string rootPath, string revision, string relativePath, CancellationToken ct)
     {
-        var result = await RunOffline(rootPath, ["ls-tree", "-z", "--name-only", revision, "--", relativePath], cancellationToken).ConfigureAwait(false);
+        var result = await RunOffline(rootPath, ["ls-tree", "-z", "--name-only", revision, "--", relativePath], ct).ConfigureAwait(false);
         return result.StandardOutput.Length != 0;
     }
 
     /// <summary>Returns the bytes of the file at <paramref name="relativePath"/> in <paramref name="revision"/>.</summary>
-    public async Task<byte[]> ReadCommittedFile(string rootPath, string revision, string relativePath, CancellationToken cancellationToken)
+    public async Task<byte[]> ReadCommittedFile(string rootPath, string revision, string relativePath, CancellationToken ct)
     {
-        var result = await RunOffline(rootPath, ["cat-file", "blob", revision + ":" + relativePath], cancellationToken).ConfigureAwait(false);
+        var result = await RunOffline(rootPath, ["cat-file", "blob", revision + ":" + relativePath], ct).ConfigureAwait(false);
         return result.StandardOutput.ToArray();
     }
 
-    private async Task<RoadmapGitCommandResult> RunOffline(string rootPath, string[] arguments, CancellationToken cancellationToken)
+    private async Task<RoadmapGitCommandResult> RunOffline(string rootPath, string[] arguments, CancellationToken ct)
     {
         var startInfo = CreateStartInfo(rootPath, arguments);
         startInfo.Environment["GIT_NO_LAZY_FETCH"] = "1";
         startInfo.Environment["GIT_NO_REPLACE_OBJECTS"] = "1";
-        return await Run(startInfo, cancellationToken).ConfigureAwait(false);
+        return await Run(startInfo, ct).ConfigureAwait(false);
     }
 
     private async Task<RoadmapGitCommandResult> Run(
         string rootPath,
         string[] arguments,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
-        return await Run(CreateStartInfo(rootPath, arguments), cancellationToken).ConfigureAwait(false);
+        return await Run(CreateStartInfo(rootPath, arguments), ct).ConfigureAwait(false);
     }
 
-    private async Task<RoadmapGitCommandResult> Run(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    private async Task<RoadmapGitCommandResult> Run(ProcessStartInfo startInfo, CancellationToken ct)
     {
-        var result = await _run(startInfo, cancellationToken).ConfigureAwait(false);
+        var result = await _run(startInfo, ct).ConfigureAwait(false);
         if (result.OutputLimitExceeded || result.ErrorLimitExceeded || result.ExitCode != 0)
         {
             throw new InvalidOperationException("Roadmap automation Git inspection failed.");
@@ -137,12 +137,12 @@ public sealed class RoadmapGitRepository
     private static async Task<RoadmapGitCommandResult> RunProcess(
         GitProcess git,
         ProcessStartInfo startInfo,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         CapturedProcessOutput result;
         try
         {
-            result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+            result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {

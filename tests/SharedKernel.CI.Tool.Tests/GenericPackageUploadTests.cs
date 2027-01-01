@@ -4,6 +4,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// Tests <c>upload-generic-package</c>, which uploads one file as a generic package of a Forgejo instance and requires
 /// that the address then serves the same bytes without credentials.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class GenericPackageUploadTests
 {
     private const string Put = "PUT";

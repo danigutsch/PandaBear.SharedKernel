@@ -75,9 +75,9 @@ public sealed class RedisSharedFixedWindowStoreTests(RedisServerFixture redis)
 
         // Act
         var restarted = await Eventually.Until(
-            async probeCt =>
+            async ct =>
             {
-                var count = await replicas.First.Increment("visitors:client", 0, window, probeCt);
+                var count = await replicas.First.Increment("visitors:client", 0, window, ct);
                 return count.Count == 0 ? "restarted" : null;
             },
             TimeSpan.FromSeconds(10),
@@ -118,10 +118,9 @@ public sealed class RedisSharedFixedWindowStoreTests(RedisServerFixture redis)
         await using var replicas = await RedisReplicas.Connect(await redis.GetConnectionString(TestContext.Current.CancellationToken));
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
-        Func<Task> increment = async () => await replicas.First.Increment("visitors:client", 1, TimeSpan.FromSeconds(1), canceled.Token);
 
         // Act
-        var exception = await increment.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await replicas.First.Increment("visitors:client", 1, TimeSpan.FromSeconds(1), canceled.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(canceled.Token);
@@ -134,10 +133,9 @@ public sealed class RedisSharedFixedWindowStoreTests(RedisServerFixture redis)
         var ct = TestContext.Current.CancellationToken;
         await using var replicas = await RedisReplicas.Connect(await redis.GetConnectionString(ct));
         await replicas.Inspection.StringSetAsync(replicas.KeyPrefix + "visitors:client", "not a number");
-        Func<Task> increment = async () => await replicas.First.Increment("visitors:client", 1, TimeSpan.FromSeconds(1), ct);
 
         // Act
-        var exception = await increment.ShouldThrow<SharedFixedWindowStoreUnavailableException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<SharedFixedWindowStoreUnavailableException>(async () => await replicas.First.Increment("visitors:client", 1, TimeSpan.FromSeconds(1), ct));
 
         // Assert
         exception.InnerException.ShouldBeOfType<RedisServerException>("the caller falls back instead of failing the request");

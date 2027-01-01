@@ -32,7 +32,7 @@ public sealed class AptBootstrapTests
         var declaration = PackageSet.Create([PackageFactory.Require("libc6:i386")]).Value;
 
         // Act
-        var result = await new AptBootstrap(observer, elevated).Apply(declaration, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await new AptBootstrap(observer, elevated).Apply(declaration, ct: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -56,7 +56,7 @@ public sealed class AptBootstrapTests
         });
 
         // Act
-        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, ct: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -87,7 +87,7 @@ public sealed class AptBootstrapTests
             _ => "",
         }));
 
-        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, ct: TestContext.Current.CancellationToken);
 
         // Act
         var installs = elevated.Runs.Where(static run => run.Arguments.Contains("install") && !run.Arguments.Contains("--download-only")).ToArray();
@@ -123,7 +123,7 @@ public sealed class AptBootstrapTests
 
         // Assert
         plan.ShouldBeSuccess().ShouldBeEmpty();
-        var applied = await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        var applied = await bootstrap.Apply(Desired, ct: TestContext.Current.CancellationToken);
         applied.IsSuccess.ShouldBeTrue();
 
         elevated.Runs.ShouldBeEmpty();
@@ -138,7 +138,7 @@ public sealed class AptBootstrapTests
         var bootstrap = new AptBootstrap(observe, elevated);
 
         // Act, Assert
-        var applied = await bootstrap.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        var applied = await bootstrap.Apply(Desired, ct: TestContext.Current.CancellationToken);
         applied.IsFailure.ShouldBeTrue();
         elevated.Runs.Count.ShouldBe(1);
         elevated.Runs[0].Arguments.ShouldContain("update");
@@ -158,7 +158,7 @@ public sealed class AptBootstrapTests
 
         // Act
         var desired = PackageSet.Create([PackageFactory.Require(name)]).Value;
-        var applied = await bootstrap.Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+        var applied = await bootstrap.Apply(desired, ct: TestContext.Current.CancellationToken);
 
         // Assert
         applied.IsFailure.ShouldBeTrue();
@@ -175,7 +175,7 @@ public sealed class AptBootstrapTests
         var service = new AptBootstrap(observer, elevated);
 
         // Act
-        var result = await service.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await service.Apply(Desired, ct: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -193,7 +193,7 @@ public sealed class AptBootstrapTests
         var service = new AptBootstrap(observer, elevated);
 
         // Act
-        var result = await service.Apply(Desired, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await service.Apply(Desired, ct: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -322,7 +322,7 @@ public sealed class AptBootstrapTests
         var elevated = ScriptedProcessRunner.InOrder(new ProcessOutput(0, ""), new ProcessOutput(reason == "missing-metadata" ? 1 : 0, candidate));
 
         // Act
-        var result = await new AptBootstrap(observer, elevated).Apply(desired, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await new AptBootstrap(observer, elevated).Apply(desired, ct: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

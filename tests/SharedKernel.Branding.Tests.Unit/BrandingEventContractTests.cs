@@ -62,11 +62,8 @@ public sealed class BrandingEventContractTests
         // Arrange
         var payload = new string('x', BrandingEventLimits.MaxPayloadBytes + 1);
 
-        // Act
-        Action act = () => BrandingEventLimits.EnsurePayloadFits(payload);
-
-        // Assert
-        act.ShouldThrow<InvalidOperationException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => BrandingEventLimits.EnsurePayloadFits(payload));
     }
 
     [Fact]

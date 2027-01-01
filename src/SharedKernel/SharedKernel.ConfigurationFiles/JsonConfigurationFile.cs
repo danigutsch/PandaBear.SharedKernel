@@ -26,7 +26,7 @@ public static class JsonConfigurationFile
     /// <param name="root">The repository root.</param>
     /// <param name="relativePath">The file, relative to <paramref name="root"/>, with <c>/</c> separators.</param>
     /// <param name="typeInfo">The source-generated metadata of <typeparamref name="T"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The configuration, not yet validated beyond its JSON shape.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -35,9 +35,9 @@ public static class JsonConfigurationFile
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<T> Read<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
+    public static async Task<T> Read<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken ct)
         where T : class =>
-        await ReadCore(root, relativePath, typeInfo, optional: false, cancellationToken).ConfigureAwait(false)
+        await ReadCore(root, relativePath, typeInfo, optional: false, ct).ConfigureAwait(false)
         ?? throw new InvalidOperationException($"{relativePath} does not exist.");
 
     /// <summary>
@@ -47,7 +47,7 @@ public static class JsonConfigurationFile
     /// <param name="root">The repository root.</param>
     /// <param name="relativePath">The file, relative to <paramref name="root"/>, with <c>/</c> separators.</param>
     /// <param name="typeInfo">The source-generated metadata of <typeparamref name="T"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The configuration, or <see langword="null"/> when the file or a parent directory does not exist.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -55,9 +55,9 @@ public static class JsonConfigurationFile
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<T?> ReadOptional<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
+    public static async Task<T?> ReadOptional<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, CancellationToken ct)
         where T : class =>
-        await ReadCore(root, relativePath, typeInfo, optional: true, cancellationToken).ConfigureAwait(false);
+        await ReadCore(root, relativePath, typeInfo, optional: true, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Deserializes configuration bytes, for a caller that read them itself, such as from a Git revision. A leading UTF-8
@@ -101,7 +101,7 @@ public static class JsonConfigurationFile
         return configuration ?? throw new InvalidOperationException($"{description} must contain a JSON object.");
     }
 
-    private static async Task<T?> ReadCore<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, bool optional, CancellationToken cancellationToken)
+    private static async Task<T?> ReadCore<T>(string root, string relativePath, JsonTypeInfo<T> typeInfo, bool optional, CancellationToken ct)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -120,7 +120,7 @@ public static class JsonConfigurationFile
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

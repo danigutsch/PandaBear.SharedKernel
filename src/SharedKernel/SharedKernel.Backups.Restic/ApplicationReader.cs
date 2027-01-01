@@ -18,9 +18,9 @@ internal sealed class ApplicationReader(BackupHost host, string root)
     /// <summary>Lets the declared application read a copy of the content.</summary>
     /// <param name="content">The content of the restored file.</param>
     /// <param name="proof">The declaration, which has a reader.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The finding, which holds neither the content nor the output of the application.</returns>
-    public async Task<BackupFinding> Check(byte[] content, RestoreProofDeclaration proof, CancellationToken cancellationToken)
+    public async Task<BackupFinding> Check(byte[] content, RestoreProofDeclaration proof, CancellationToken ct)
     {
         var reader = proof.Reader!;
         var command = reader switch { ApplicationReaders.NuGetSources => TrustedPrograms.Dotnet, ApplicationReaders.Zoxide => TrustedPrograms.Zoxide, _ => "flatpak" };
@@ -52,14 +52,14 @@ internal sealed class ApplicationReader(BackupHost host, string root)
             ProcessStartInfo startInfo;
             try
             {
-                startInfo = StartInfo(program, directory, reader, Path.GetFileName(proof.Path), content, cancellationToken);
+                startInfo = StartInfo(program, directory, reader, Path.GetFileName(proof.Path), content, ct);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 return NoCopy();
             }
 
-            return await Run(startInfo, proof, cancellationToken).ConfigureAwait(false);
+            return await Run(startInfo, proof, ct).ConfigureAwait(false);
         }
 
         BackupFinding NoCopy() => Found(BackupVerdict.Refused, $"The {reader} reader has no private directory for a copy of the restored file.");
@@ -67,13 +67,13 @@ internal sealed class ApplicationReader(BackupHost host, string root)
     }
 
     /// <summary>Runs the application and judges its output.</summary>
-    private async Task<BackupFinding> Run(ProcessStartInfo startInfo, RestoreProofDeclaration proof, CancellationToken cancellationToken)
+    private async Task<BackupFinding> Run(ProcessStartInfo startInfo, RestoreProofDeclaration proof, CancellationToken ct)
     {
         var reader = proof.Reader!;
         try
         {
             using CancellationTokenSource limit = new(TimeLimit, host.Time);
-            using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
+            using var execution = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
             var output = await host.Runner.Run(startInfo, null, execution.Token).ConfigureAwait(false);
             if (output.ExitCode != 0)
             {
@@ -85,7 +85,7 @@ internal sealed class ApplicationReader(BackupHost host, string root)
                 ? Found(BackupVerdict.Passed, $"The {reader} reader reads the restored file.")
                 : Found(BackupVerdict.Failed, $"The {reader} reader finds no setting in the restored file.");
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return NoAnswer();
         }
@@ -99,7 +99,7 @@ internal sealed class ApplicationReader(BackupHost host, string root)
     }
 
     /// <summary>Writes the copy where the application looks for it and returns how the application starts.</summary>
-    private static ProcessStartInfo StartInfo(string program, string home, string reader, string name, byte[] content, CancellationToken cancellationToken)
+    private static ProcessStartInfo StartInfo(string program, string home, string reader, string name, byte[] content, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(program) { WorkingDirectory = home, UseShellExecute = false };
         var environment = startInfo.Environment;
@@ -127,7 +127,7 @@ internal sealed class ApplicationReader(BackupHost host, string root)
                 environment["DOTNET_SKIP_WORKLOAD_INTEGRITY_CHECK"] = "true";
 
                 // WHY: dotnet takes the SDK from the first global.json at or above the working directory, and another account can write one to /tmp.
-                SecureFile.WriteAllBytes(Path.Join(home, "global.json"), "{}"u8, overwrite: false, cancellationToken);
+                SecureFile.WriteAllBytes(Path.Join(home, "global.json"), "{}"u8, overwrite: false, ct);
 
                 // WHY: Only the command itself reads the copy: NuGet looks for a NuGet.Config by itself in the working directory and above it.
                 copy = Path.Join(Directory.CreateDirectory(Path.Join(home, "settings")).FullName, "NuGet.Config");
@@ -144,7 +144,7 @@ internal sealed class ApplicationReader(BackupHost host, string root)
                 break;
         }
 
-        SecureFile.WriteAllBytes(copy, content, overwrite: false, cancellationToken);
+        SecureFile.WriteAllBytes(copy, content, overwrite: false, ct);
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);

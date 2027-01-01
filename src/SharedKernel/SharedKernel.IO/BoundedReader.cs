@@ -15,7 +15,7 @@ public static class BoundedReader
     /// </summary>
     /// <param name="path">The file to read.</param>
     /// <param name="maxBytes">The largest number of bytes accepted.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The content, or <see langword="null"/> when the file holds more than <paramref name="maxBytes"/> bytes.</returns>
     /// <exception cref="ArgumentException"><paramref name="path"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is negative.</exception>
@@ -23,8 +23,8 @@ public static class BoundedReader
     /// <exception cref="DirectoryNotFoundException">A directory on the path does not exist.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<byte[]?> ReadFile(string path, int maxBytes, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]?> ReadFile(string path, int maxBytes, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
@@ -37,7 +37,7 @@ public static class BoundedReader
         });
         await using (stream.ConfigureAwait(false))
         {
-            return await ReadToEnd(stream, maxBytes, cancellationToken).ConfigureAwait(false);
+            return await ReadToEnd(stream, maxBytes, ct).ConfigureAwait(false);
         }
     }
 
@@ -48,14 +48,14 @@ public static class BoundedReader
     /// </summary>
     /// <param name="content">The content to read. It stays owned by the caller.</param>
     /// <param name="maxBytes">The largest number of bytes accepted.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The content, or <see langword="null"/> when it holds more than <paramref name="maxBytes"/> bytes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is negative.</exception>
     /// <exception cref="HttpRequestException">The content cannot be read from the connection.</exception>
     /// <exception cref="IOException">The content cannot be read.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<byte[]?> ReadContent(HttpContent content, int maxBytes, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]?> ReadContent(HttpContent content, int maxBytes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
@@ -64,10 +64,10 @@ public static class BoundedReader
             return null;
         }
 
-        var source = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var source = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         await using (source.ConfigureAwait(false))
         {
-            return await ReadToEnd(source, maxBytes, cancellationToken).ConfigureAwait(false);
+            return await ReadToEnd(source, maxBytes, ct).ConfigureAwait(false);
         }
     }
 
@@ -78,12 +78,12 @@ public static class BoundedReader
     /// </summary>
     /// <param name="source">The stream to read. It stays open and is owned by the caller.</param>
     /// <param name="maxBytes">The largest number of bytes accepted.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The bytes read, or <see langword="null"/> when the stream holds more than <paramref name="maxBytes"/> bytes.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="source"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is negative.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<byte[]?> ReadToEnd(Stream source, int maxBytes, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]?> ReadToEnd(Stream source, int maxBytes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
@@ -97,14 +97,14 @@ public static class BoundedReader
         {
             var buffer = new byte[BufferSize];
             int read;
-            while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+            while ((read = await source.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
             {
                 if (content.Length + read > maxBytes)
                 {
                     return null;
                 }
 
-                await content.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                await content.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
             }
 
             return content.ToArray();

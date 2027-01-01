@@ -12,7 +12,7 @@ internal static partial class BaselinePlanner
 
     /// <summary>Plans every configured file under <paramref name="root"/> without following symbolic links.</summary>
     /// <exception cref="InvalidOperationException">A source is missing or too large, a variable is unknown, or a path is unusable.</exception>
-    public static async Task<IReadOnlyList<BaselineEntry>> Plan(string root, BaselineConfiguration baseline, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<BaselineEntry>> Plan(string root, BaselineConfiguration baseline, CancellationToken ct)
     {
         root = Path.GetFullPath(root);
         List<BaselineEntry> entries = [];
@@ -21,7 +21,7 @@ internal static partial class BaselinePlanner
             var fullPath = Resolve(root, file.Path, file.Path);
             var template = file.Profile is { } profile
                 ? (BaselineProfiles.TryGet(profile, out var embedded) ? embedded : string.Empty)
-                : await ReadSource(root, file, cancellationToken).ConfigureAwait(false);
+                : await ReadSource(root, file, ct).ConfigureAwait(false);
             var body = Substitute(file.Path, template, baseline).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n') + "\n";
             var desired = BaselineMarker.Compose(file.Path, body);
             var existing = ReadExisting(fullPath, file.Path);
@@ -72,20 +72,20 @@ internal static partial class BaselinePlanner
         }
     }
 
-    private static async Task<string> ReadSource(string root, BaselineFileConfiguration file, CancellationToken cancellationToken)
+    private static async Task<string> ReadSource(string root, BaselineFileConfiguration file, CancellationToken ct)
     {
         var source = file.Source!;
-        return await ReadSourceText(Resolve(root, source, file.Path), file.Path, source, cancellationToken).ConfigureAwait(false);
+        return await ReadSourceText(Resolve(root, source, file.Path), file.Path, source, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads a bounded UTF-8 source and identifies its destination in validation errors.</summary>
     /// <exception cref="InvalidOperationException">The named source is missing, too large, or invalid UTF-8.</exception>
-    public static async Task<string> ReadSourceText(string path, string destination, string source, CancellationToken cancellationToken)
+    public static async Task<string> ReadSourceText(string path, string destination, string source, CancellationToken ct)
     {
         var displaySource = ControlCharacters.Escape(source);
         try
         {
-            var bytes = await BoundedReader.ReadFile(path, MaxBytes, cancellationToken).ConfigureAwait(false)
+            var bytes = await BoundedReader.ReadFile(path, MaxBytes, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException($"{destination}: source {displaySource} exceeds the 1 MiB limit.");
             return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
                 .GetString(RepositoryFile.WithoutUtf8ByteOrderMark(bytes).Span);

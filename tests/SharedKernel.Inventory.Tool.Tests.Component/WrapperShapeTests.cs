@@ -112,11 +112,8 @@ public sealed class WrapperShapeTests
         // Arrange
         using var store = new CustodyStore();
 
-        // Act
-        Func<Task> prepare = async () => await store.Prepare("version: 1\ncredentials:\n" + entry);
-
-        // Assert
-        await prepare.ShouldThrow<FormatException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await store.Prepare("version: 1\ncredentials:\n" + entry));
     }
 
     [Fact]

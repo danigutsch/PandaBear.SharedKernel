@@ -323,7 +323,7 @@ public sealed class MediatorAnalyzer : DiagnosticAnalyzer
                     method.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat),
                     cancellationTokenParameter.Name));
         }
-        else if (!ExplicitlyForwardsCancellationToken(method, cancellationTokenParameter))
+        else if (!ExplicitlyForwardsCancellationToken(method, cancellationTokenParameter) && !StreamContinuation.IsOnlyCallOf(method, symbols.StreamHandlerContinuation))
         {
             // Non-iterator: CT has no effect via WithCancellation(); must be threaded explicitly → SKMED008
             context.ReportDiagnostic(

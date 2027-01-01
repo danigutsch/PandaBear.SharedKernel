@@ -3,6 +3,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies the opt-in package boundary for changed benchmark sources.</summary>
+[TestScope(TestScope.Component)]
 public static class BenchmarkPackageApplicabilityTests
 {
     private const string Exclusion = "benchmarks/**/*.cs";

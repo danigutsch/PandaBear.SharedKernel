@@ -20,10 +20,7 @@ public sealed class LinuxFileSystemTests
     [LinuxFact]
     public void A_missing_directory_cannot_be_flushed()
     {
-        // Act
-        var flush = () => LinuxFileSystem.FlushDirectory("/no/such/directory");
-
-        // Assert
-        flush.ShouldThrow<IOException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<IOException>(() => LinuxFileSystem.FlushDirectory("/no/such/directory"));
     }
 }

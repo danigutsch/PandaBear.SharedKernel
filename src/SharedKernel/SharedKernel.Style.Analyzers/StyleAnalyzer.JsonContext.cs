@@ -13,7 +13,7 @@ public sealed partial class StyleAnalyzer
         messageFormat: "Set PropertyNameCaseInsensitive = true in the JsonSourceGenerationOptions of '{0}'",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Contexts that read external API payloads should match property names case-insensitively so casing drift does not break deserialization. Enable this rule for API payload scopes through .editorconfig; local case-sensitive contracts stay disabled or use a normal diagnostic suppression.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle015");
 

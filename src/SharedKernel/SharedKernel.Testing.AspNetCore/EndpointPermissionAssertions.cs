@@ -36,7 +36,7 @@ public static class EndpointPermissionAssertions
     /// </exception>
     public static void ShouldNamePermissionOnEveryEndpoint(
         this IServiceProvider services,
-        IReadOnlyDictionary<string, string>? exclusions = null)
+        IReadOnlyDictionary<string, string>? exclusions)
     {
         ArgumentNullException.ThrowIfNull(services);
         exclusions ??= new Dictionary<string, string>(StringComparer.Ordinal);
@@ -72,6 +72,44 @@ public static class EndpointPermissionAssertions
             [.. stale.Select(endpoint => $"{endpoint} ({exclusions[endpoint]})")],
             "Exclusions that match no endpoint that needs one. Remove them:");
         throw new InvalidOperationException(message.ToString());
+    }
+
+    /// <summary>Verifies that every endpoint names a permission or allows anonymous access.</summary>
+    /// <param name="services">The services of a started host, such as <c>WebApplicationFactory.Services</c> or <c>IHost.Services</c>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">An endpoint names no permission, or the host has no endpoints.</exception>
+    public static void ShouldNamePermissionOnEveryEndpoint(this IServiceProvider services) =>
+        services.ShouldNamePermissionOnEveryEndpoint(exclusions: null);
+
+    /// <summary>Verifies that every endpoint names a permission or allows anonymous access.</summary>
+    /// <param name="services">The services of a started host, such as <c>WebApplicationFactory.Services</c> or <c>IHost.Services</c>.</param>
+    /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="userMessage"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The assertion failed; the message starts with <paramref name="userMessage"/>.</exception>
+    public static void ShouldNamePermissionOnEveryEndpoint(this IServiceProvider services, string userMessage) =>
+        services.ShouldNamePermissionOnEveryEndpoint(exclusions: null, userMessage);
+
+    /// <summary>Verifies that every endpoint names a permission, allows anonymous access or is excluded with a reason.</summary>
+    /// <param name="services">The services of a started host, such as <c>WebApplicationFactory.Services</c> or <c>IHost.Services</c>.</param>
+    /// <param name="exclusions">The reason for each endpoint that may stay without a permission, or null for none.</param>
+    /// <param name="userMessage">Why the test expects the assertion to hold; the failure message starts with it.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="userMessage"/> is null.</exception>
+    /// <exception cref="ArgumentException">An exclusion has no reason.</exception>
+    /// <exception cref="InvalidOperationException">The assertion failed; the message starts with <paramref name="userMessage"/>.</exception>
+    public static void ShouldNamePermissionOnEveryEndpoint(
+        this IServiceProvider services,
+        IReadOnlyDictionary<string, string>? exclusions,
+        string userMessage)
+    {
+        ArgumentNullException.ThrowIfNull(userMessage);
+        try
+        {
+            services.ShouldNamePermissionOnEveryEndpoint(exclusions);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException(userMessage + Environment.NewLine + exception.Message, exception);
+        }
     }
 
     private static bool NamesPermissionOrIsAnonymous(Endpoint endpoint) =>

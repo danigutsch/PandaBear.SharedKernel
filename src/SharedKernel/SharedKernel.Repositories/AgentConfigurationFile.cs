@@ -14,14 +14,14 @@ public static class AgentConfigurationFile
 
     /// <summary>Reads the settings under a repository root without following symbolic links.</summary>
     /// <param name="root">The repository root.</param>
-    /// <param name="cancellationToken">The token that cancels the read.</param>
+    /// <param name="ct">The token that cancels the read.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, reached through a symbolic link, larger than 1 MiB, or not valid.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the file is denied.</exception>
-    public static async Task<AgentConfiguration> Read(string root, CancellationToken cancellationToken) =>
-        Validate(await JsonConfigurationFile.Read(root, RelativePath, AgentConfigurationJsonContext.Default.AgentConfiguration, cancellationToken).ConfigureAwait(false));
+    public static async Task<AgentConfiguration> Read(string root, CancellationToken ct) =>
+        Validate(await JsonConfigurationFile.Read(root, RelativePath, AgentConfigurationJsonContext.Default.AgentConfiguration, ct).ConfigureAwait(false));
 
     /// <summary>Reads the settings from bytes, such as a file of a Git revision.</summary>
     /// <param name="content">The UTF-8 JSON.</param>

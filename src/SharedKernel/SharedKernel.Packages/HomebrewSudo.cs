@@ -14,10 +14,10 @@ internal sealed class HomebrewSudo(PackageSetupHost host)
     public void Started() => MayHaveCredentials = true;
 
     /// <summary>Makes <c>sudo</c> forget its credentials, or fails with why no other program of the account may start.</summary>
-    /// <param name="cancellationToken">Cancels the work. A canceled token would leave the credentials in place.</param>
-    public async Task<Result> End(CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the work. A canceled token would leave the credentials in place.</param>
+    public async Task<Result> End(CancellationToken ct)
     {
-        var failure = await SudoReset.Run(host.Observer, host.Installer, host.SystemRoot, cancellationToken).ConfigureAwait(false);
+        var failure = await SudoReset.Run(host.Observer, host.Installer, host.SystemRoot, ct).ConfigureAwait(false);
         MayHaveCredentials = failure is not null;
         return failure is null ? Result.Ok() : Result.Error(PackageElevation.Refusal(failure));
     }

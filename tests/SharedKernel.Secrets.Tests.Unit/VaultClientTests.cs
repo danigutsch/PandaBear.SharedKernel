@@ -59,10 +59,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         _vault.IsLocked = true;
-        Func<Task> read = async () => _ = await _vault.Client(isWindows).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<VaultLockedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<VaultLockedException>(async () => _ = await _vault.Client(isWindows).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("rbw unlock", StringComparison.Ordinal);
@@ -93,10 +92,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         _vault.Items.AddRange([("twice", Note), ("twice", Note), ("empty", " ")]);
-        Func<Task> read = async () => _ = await _vault.Client().ReadItem(name, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await _vault.Client().ReadItem(name, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(message);
@@ -109,10 +107,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         _vault.Answers[command] = (1, $"{Item}\n{Note}");
-        Func<Task> read = async () => _ = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(message);
@@ -189,10 +186,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         _vault.Answers[command] = (exitCode, text);
-        Func<Task> read = async () => _ = await _vault.Client(isWindows: true).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await _vault.Client(isWindows: true).ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldNotBeOfType<VaultLockedException>();
@@ -206,10 +202,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         VaultClient client = new(new VaultConfiguration(1, "~/.cargo/bin/rbw", distribution), "/home/example", isWindows ? FakeVault.SystemDirectory : null, _vault);
-        Func<Task> read = async () => _ = await client.ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(message, StringComparison.Ordinal);
@@ -221,10 +216,9 @@ public sealed class VaultClientTests
     {
         // Arrange
         _vault.IsLate = true;
-        Func<Task> read = async () => _ = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await _vault.Client().ReadItem(Item, wholeItem: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The vault program did not answer in time.");

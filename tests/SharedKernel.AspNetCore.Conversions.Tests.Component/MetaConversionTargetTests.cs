@@ -182,10 +182,9 @@ public sealed class MetaConversionTargetTests
         builder.AddConversions().AddMeta();
 
         // Act
-        Action start = () => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+        var failure = ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(() => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult());
 
         // Assert
-        var failure = start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldContain("ConnectionStrings:meta", StringComparison.Ordinal);
         failure.Message.ShouldNotContain("hidden", StringComparison.Ordinal);
     }

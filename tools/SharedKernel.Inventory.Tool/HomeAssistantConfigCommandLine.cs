@@ -21,7 +21,7 @@ internal static class HomeAssistantConfigCommandLine
             new("verify", "Read the appliance and report drift without changing anything."),
         ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.Configuration is not null,
             "Home Assistant did not confirm the declared configuration.",
-            async (context, token) => await new HomeAssistantConfigReconciliation(context).Execute(verb, args.GetValue(supplied), args.GetValue(restart), token).ConfigureAwait(false), ct, Limit).ConfigureAwait(false),
+            async (context, ct) => await new HomeAssistantConfigReconciliation(context).Execute(verb, args.GetValue(supplied), args.GetValue(restart), ct).ConfigureAwait(false), ct, Limit).ConfigureAwait(false),
             (verb, command) =>
             {
                 command.Options.Add(supplied);
@@ -44,7 +44,7 @@ internal static class HomeAssistantConfigCommandLine
         var command = new Command("stage", "Merge the declared files into configuration.yaml for the native validators. Reads files and writes files only.") { site, current, output, http, selftest };
         command.SetAction(async (args, ct) => await appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Configuration is not null,
             "Home Assistant configuration could not be staged.",
-            async (context, token) => await new HomeAssistantConfigStaging(context).Execute(args.GetValue(current), args.GetRequiredValue(output), args.GetRequiredValue(http), args.GetValue(selftest), token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (context, ct) => await new HomeAssistantConfigStaging(context).Execute(args.GetValue(current), args.GetRequiredValue(output), args.GetRequiredValue(http), args.GetValue(selftest), ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -53,7 +53,7 @@ internal static class HomeAssistantConfigCommandLine
         var site = new SiteOption(SiteDescription);
         var command = new Command("check", "Ask the appliance to validate the configuration it holds. Changes nothing.") { site };
         command.SetAction(async (args, ct) => await appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Configuration is not null,
-            "Home Assistant did not answer the configuration check.", async (context, token) => await new HomeAssistantConfigReconciliation(context).Check(token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            "Home Assistant did not answer the configuration check.", async (context, ct) => await new HomeAssistantConfigReconciliation(context).Check(ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 

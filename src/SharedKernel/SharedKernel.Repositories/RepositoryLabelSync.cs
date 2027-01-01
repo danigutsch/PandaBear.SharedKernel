@@ -17,7 +17,7 @@ public static class RepositoryLabelSync
     /// <param name="store">The labels of the repository on its forge.</param>
     /// <param name="force">Whether to write the changes instead of previewing them.</param>
     /// <param name="output">The writer that receives the progress and summary lines.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="store"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no labels section, or the store fails.</exception>
     public static async Task Run(
@@ -25,15 +25,15 @@ public static class RepositoryLabelSync
         IRepositoryLabelStore store,
         bool force,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(output);
 
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var labels = configuration.Labels
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no labels section.");
-        await Run(labels, store, force, output, cancellationToken).ConfigureAwait(false);
+        await Run(labels, store, force, output, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public static class RepositoryLabelSync
     /// <param name="store">The labels of the repository on its forge.</param>
     /// <param name="force">Whether to write the changes instead of previewing them.</param>
     /// <param name="output">The writer that receives the progress and summary lines.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="labels"/>, <paramref name="store"/> or <paramref name="output"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The store fails.</exception>
     public static async Task Run(
@@ -52,14 +52,14 @@ public static class RepositoryLabelSync
         IRepositoryLabelStore store,
         bool force,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(labels);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(output);
 
         Dictionary<string, RepositoryLabel> remote = new(StringComparer.OrdinalIgnoreCase);
-        foreach (var label in await store.List(cancellationToken).ConfigureAwait(false))
+        foreach (var label in await store.List(ct).ConfigureAwait(false))
         {
             remote.TryAdd(label.Name, label);
         }
@@ -81,7 +81,7 @@ public static class RepositoryLabelSync
                 updated++;
             }
 
-            await Apply(label, current, store, force, output, cancellationToken).ConfigureAwait(false);
+            await Apply(label, current, store, force, output, ct).ConfigureAwait(false);
         }
 
         var unchanged = labels.Count - created - updated;
@@ -90,7 +90,7 @@ public static class RepositoryLabelSync
             (force
                 ? string.Create(CultureInfo.InvariantCulture, $"{repository}: {created} created, {updated} updated, and {unchanged} unchanged labels.")
                 : string.Create(CultureInfo.InvariantCulture, $"preview: {repository} would get {created} created, {updated} updated, and {unchanged} unchanged labels; --force writes them.")).AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Creates a label, or updates the current one, or previews that.</summary>
@@ -100,19 +100,19 @@ public static class RepositoryLabelSync
         IRepositoryLabelStore store,
         bool force,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (!force)
         {
-            await output.WriteLineAsync($"preview: would {(current is null ? "create" : "update")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"preview: would {(current is null ? "create" : "update")} label {label.Name}.".AsMemory(), ct).ConfigureAwait(false);
             return;
         }
 
         await (current is null
-            ? store.Create(label, cancellationToken)
-            : store.Update(current.Name, label, cancellationToken))
+            ? store.Create(label, ct)
+            : store.Update(current.Name, label, ct))
             .ConfigureAwait(false);
-        await output.WriteLineAsync($"{(current is null ? "Created" : "Updated")} label {label.Name}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync($"{(current is null ? "Created" : "Updated")} label {label.Name}.".AsMemory(), ct).ConfigureAwait(false);
     }
 
     // Forges store colors in lowercase and an absent description as empty.

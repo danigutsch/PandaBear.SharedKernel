@@ -10,10 +10,10 @@ internal static class BrowseOperation
     private const string AgeExtension = ".age";
 
     /// <summary>Lists supported file candidates in ordinal path order without reading them.</summary>
-    public static IReadOnlyList<string> Files(string root, CancellationToken cancellationToken)
+    public static IReadOnlyList<string> Files(string root, CancellationToken ct)
     {
         List<string> candidates = [];
-        foreach (var entry in SopsFileFinder.Find(root, cancellationToken))
+        foreach (var entry in SopsFileFinder.Find(root, ct))
         {
             if (entry.Kind == ScanEntryKind.File && (IsAgePath(entry.RelativePath) || IsSopsPath(entry.RelativePath)))
             {
@@ -25,9 +25,9 @@ internal static class BrowseOperation
     }
 
     /// <summary>Reads the selected file's public metadata without starting a provider process.</summary>
-    public static async Task<Result<SecretFileMetadata>> Inspect(string root, string file, CancellationToken cancellationToken)
+    public static async Task<Result<SecretFileMetadata>> Inspect(string root, string file, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         try
         {
             if (IsAgePath(file))
@@ -38,8 +38,8 @@ internal static class BrowseOperation
                     : Result.Error<SecretFileMetadata>("The age file is unavailable.");
             }
 
-            var (path, recipients) = await RecipientsOperation.Read(root, file, cancellationToken).ConfigureAwait(false);
-            var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
+            var (path, recipients) = await RecipientsOperation.Read(root, file, ct).ConfigureAwait(false);
+            var rules = await SecretsConfigurationFile.Read(root, ct).ConfigureAwait(false);
             return Result.Ok(new SecretFileMetadata(SecretFileKind.Sops, rules.FirstMatch(path), recipients));
         }
         catch (InvalidOperationException exception)

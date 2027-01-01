@@ -12,9 +12,9 @@ internal static class RegistryValueStore
 {
     /// <summary>Stores the value with sops, or returns <see langword="false"/> and writes nothing when the file already stores it.</summary>
     /// <exception cref="InvalidOperationException">The file, the identity or the key is refused, or sops failed.</exception>
-    public static async Task<bool> Store(string root, SecretsPrograms programs, RegistryCredential credential, string identityPath, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    public static async Task<bool> Store(string root, SecretsPrograms programs, RegistryCredential credential, string identityPath, ReadOnlyMemory<byte> value, CancellationToken ct)
     {
-        var target = await RewriteTarget.Read(root, programs, credential.File.Value, cancellationToken).ConfigureAwait(false);
+        var target = await RewriteTarget.Read(root, programs, credential.File.Value, ct).ConfigureAwait(false);
         target.RefuseWeakened();
         if (!target.Verification.IsExact)
         {
@@ -37,7 +37,7 @@ internal static class RegistryValueStore
                 throw new InvalidOperationException($"{target.Path}#{credential.Key} holds a list or a map, and one value would replace all of it. Change it with 'edit {target.Path}'. Nothing was written.");
             }
 
-            var stored = await sops.DecryptValue(root, reference.Value, identity.Value, cancellationToken).ConfigureAwait(false);
+            var stored = await sops.DecryptValue(root, reference.Value, identity.Value, ct).ConfigureAwait(false);
             if (stored.IsFailure)
             {
                 throw NothingWritten(stored.ErrorDetails?.Detail);
@@ -50,8 +50,8 @@ internal static class RegistryValueStore
             }
         }
 
-        var updated = await sops.SetValue(target.Bytes, target.Format, identity.Value, reference.Value, value, cancellationToken).ConfigureAwait(false);
-        await target.Replace(updated.IsSuccess ? updated.Value : throw NothingWritten(updated.ErrorDetails?.Detail), cancellationToken).ConfigureAwait(false);
+        var updated = await sops.SetValue(target.Bytes, target.Format, identity.Value, reference.Value, value, ct).ConfigureAwait(false);
+        await target.Replace(updated.IsSuccess ? updated.Value : throw NothingWritten(updated.ErrorDetails?.Detail), ct).ConfigureAwait(false);
         return true;
     }
 

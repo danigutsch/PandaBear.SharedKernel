@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.FlowAnalysis;
 using Microsoft.CodeAnalysis.Operations;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Style.Analyzers;
 
@@ -126,7 +127,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         messageFormat: "Review '{0}': enforce an input-size limit during reading or document an already bounded source",
         category: "IO",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Whole-input reads can allocate in proportion to external input. Enable this rule in size-sensitive production scopes and document verified bounds using normal diagnostic suppressions.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle011");
 
@@ -240,11 +241,11 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
 
         JustificationRules.Initialize(context);
 
-        var testCode = new Lazy<bool>(() => DelayAnalysis.DeclaresTests(context.Compilation));
+        var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(context.Compilation));
         context.RegisterSyntaxNodeAction(syntaxContext => AnalyzeLoggerInvocation(syntaxContext, testCode), SyntaxKind.InvocationExpression);
 
         context.RegisterSyntaxNodeAction(
-            syntaxContext => AnalyzeUnboundedIoInvocation(syntaxContext, fileType, textReaderType, stringReaderType),
+            syntaxContext => AnalyzeUnboundedIoInvocation(syntaxContext, fileType, textReaderType, stringReaderType, testCode),
             SyntaxKind.InvocationExpression);
 
         if (resultType is not null)
@@ -292,7 +293,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                 valueTaskOfTType)
             || method.IsOverride
             || ImplementsInterfaceContract(method)
-            || IsDefaultInterfaceBody(method))
+            || IsDefaultInterfaceBody(method)
+            || BenchmarkCode.Contains(method))
         {
             return;
         }
@@ -583,6 +585,17 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
             && (method.IsOverride || ImplementsInterfaceContract(method));
     }
 
+    // A positional parameter of a record is also the name of its property.
+    private static bool NamesRecordProperty(ParameterSyntax parameter) => parameter.Parent?.Parent is RecordDeclarationSyntax;
+
+    // Only one of several tokens can be named ct; the others say what they cancel.
+    private static bool SharesSignatureWithNamedToken(IParameterSymbol parameter, INamedTypeSymbol cancellationTokenType)
+    {
+        return parameter.ContainingSymbol is IMethodSymbol method
+            && method.Parameters.Any(other => string.Equals(other.Name, CancellationTokenParameterName, StringComparison.Ordinal)
+                && SymbolEqualityComparer.Default.Equals(other.Type, cancellationTokenType));
+    }
+
     private static void AnalyzeParameter(SyntaxNodeAnalysisContext context, INamedTypeSymbol cancellationTokenType)
     {
         if (context.Node is not ParameterSyntax parameterSyntax
@@ -599,7 +612,9 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         }
 
         if (!string.Equals(parameter.Name, CancellationTokenParameterName, StringComparison.Ordinal)
-            && !IsDiscard(parameter))
+            && !IsDiscard(parameter)
+            && !NamesRecordProperty(parameterSyntax)
+            && !SharesSignatureWithNamedToken(parameter, cancellationTokenType))
         {
             context.ReportWrittenCode(
                 Diagnostic.Create(
@@ -764,7 +779,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         SyntaxNodeAnalysisContext context,
         INamedTypeSymbol? fileType,
         INamedTypeSymbol? textReaderType,
-        INamedTypeSymbol? stringReaderType)
+        INamedTypeSymbol? stringReaderType,
+        Lazy<bool> testCode)
     {
         if (context.Node is not InvocationExpressionSyntax invocation
             || GetInvocationName(invocation) is not ("ReadToEnd" or "ReadToEndAsync" or "ReadAllText" or "ReadAllTextAsync" or "ReadAllBytes" or "ReadAllBytesAsync")
@@ -779,21 +795,32 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         if (method.Name is "ReadToEnd" or "ReadToEndAsync"
             && !SymbolEqualityComparer.Default.Equals(method.ContainingType, stringReaderType))
         {
-            for (IMethodSymbol? candidate = method; candidate is not null; candidate = candidate.OverriddenMethod)
-            {
-                if (textReaderType is { DeclaringSyntaxReferences.IsEmpty: true }
-                    && SymbolEqualityComparer.Default.Equals(candidate.ContainingType, textReaderType))
-                {
-                    wholeRead = true;
-                    break;
-                }
-            }
+            wholeRead = OverridesTextReader(method, textReaderType);
         }
 
-        if (wholeRead)
+        // WHY: a test reads files and streams that it wrote itself, so their size is known.
+        if (wholeRead && !testCode.Value)
         {
             context.ReportWrittenCode(Diagnostic.Create(UnboundedWholeReadRule, invocation.GetLocation(), method.Name));
         }
+    }
+
+    private static bool OverridesTextReader(IMethodSymbol method, INamedTypeSymbol? textReaderType)
+    {
+        if (textReaderType is not { DeclaringSyntaxReferences.IsEmpty: true })
+        {
+            return false;
+        }
+
+        for (IMethodSymbol? candidate = method; candidate is not null; candidate = candidate.OverriddenMethod)
+        {
+            if (SymbolEqualityComparer.Default.Equals(candidate.ContainingType, textReaderType))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void AnalyzeLoggerInvocation(SyntaxNodeAnalysisContext context, Lazy<bool> testCode)

@@ -133,10 +133,9 @@ public sealed class UmamiRetentionJobTests(PostgreSqlTestServerFixture fixture) 
         await umami.FailTotalsOf("2025-11-23", ct);
 
         // Act
-        Func<Task> run = async () => await umami.Job().Run(ct);
+        await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await umami.Job().Run(ct));
 
         // Assert
-        await run.ShouldThrow<PostgresException>();
         var totals = await umami.Totals(ct);
         totals.ShouldBe([new DailyTotal(ExpiredDay.AddDays(-1), umami.Website, "/tours", "search.example", "NZ", "desktop", 5)]);
         var rows = await umami.RowsPerTable(ct);
@@ -154,8 +153,7 @@ public sealed class UmamiRetentionJobTests(PostgreSqlTestServerFixture fixture) 
         await umami.Visitors(5, UmamiDatabase.Expired.AddDays(-1), ct);
         await umami.Visitors(6, UmamiDatabase.Expired, ct);
         await umami.FailTotalsOf("2025-11-23", ct);
-        Func<Task> failing = async () => await umami.Job().Run(ct);
-        await failing.ShouldThrow<PostgresException>();
+        await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await umami.Job().Run(ct));
         await umami.RepairTotals(ct);
 
         // Act
@@ -281,10 +279,9 @@ public sealed class UmamiRetentionJobTests(PostgreSqlTestServerFixture fixture) 
         await umami.Execute(change, ct);
 
         // Act
-        Func<Task> run = async () => await umami.Job().Run(ct);
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<UmamiRetentionException>(async () => await umami.Job().Run(ct));
 
         // Assert
-        var refusal = await run.ShouldThrow<UmamiRetentionException>();
         refusal.Message.ShouldContain(named, StringComparison.Ordinal);
         var rows = await umami.RowsPerTable(ct);
         rows["website_event"].ShouldBe(5);
@@ -319,11 +316,8 @@ public sealed class UmamiRetentionJobTests(PostgreSqlTestServerFixture fixture) 
         await umami.Visitors(1, UmamiDatabase.Kept, ct);
         await umami.Execute("update website_event set created_at = '-infinity'", ct);
 
-        // Act
-        Func<Task> run = async () => await umami.Job().Run(ct);
-
-        // Assert
-        await run.ShouldThrow<UmamiRetentionException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<UmamiRetentionException>(async () => await umami.Job().Run(ct));
     }
 
     [Fact]
@@ -342,10 +336,9 @@ public sealed class UmamiRetentionJobTests(PostgreSqlTestServerFixture fixture) 
         await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, ct);
 
         // Act
-        Func<Task> second = async () => await umami.Job().Run(ct);
+        await ShouldAssertionExtensions.ShouldThrow<UmamiRetentionException>(async () => await umami.Job().Run(ct));
 
         // Assert
-        await second.ShouldThrow<UmamiRetentionException>();
         await transaction.RollbackAsync(ct);
         var report = await first;
         report.RowsAggregated.ShouldBe(5);

@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the shared application of a browser test class and what a browser test exposes before its application starts.</summary>
+[TestScope(TestScope.Component)]
 public sealed class KestrelHostFixtureTests
 {
     [Fact]
@@ -61,10 +62,9 @@ public sealed class KestrelHostFixtureTests
     {
         // Arrange
         await using var fixture = new KestrelHostFixture<Program>();
-        Func<object?> services = () => new KestrelPageTestProbe(fixture).ApplicationServices;
 
         // Act
-        var failure = services.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => new KestrelPageTestProbe(fixture).ApplicationServices);
 
         // Assert
         failure.Message.ShouldBe("The application has not started.");
@@ -73,10 +73,7 @@ public sealed class KestrelHostFixtureTests
     [Fact]
     public void A_browser_test_rejects_a_null_shared_application()
     {
-        // Arrange
-        Func<object?> create = () => new KestrelPageTestProbe(null!);
-
         // Act, Assert
-        create.ShouldThrow<ArgumentNullException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => new KestrelPageTestProbe(null!));
     }
 }

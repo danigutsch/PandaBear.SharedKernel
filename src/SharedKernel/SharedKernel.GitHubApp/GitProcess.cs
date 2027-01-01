@@ -18,29 +18,29 @@ internal static class GitProcess
     /// <c>git</c> cannot be found or started, runs longer than the time limit, writes more than a limit, or exits with a
     /// failure; the message of a failed exit carries its standard error.
     /// </exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
-        await Run(directory, arguments, GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, CancellationToken ct) =>
+        await Run(directory, arguments, GitStartInfo.Timeout, ct).ConfigureAwait(false);
 
     /// <summary>Runs <c>git</c> with a time limit of its own, for a call that a hook, a signing program or the network can hold up.</summary>
     /// <exception cref="GitHubAppException">As for <see cref="Run(string, IReadOnlyList{string}, CancellationToken)"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<byte[]> Run(string directory, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken ct)
     {
-        var output = await Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], timeout, cancellationToken).ConfigureAwait(false);
+        var output = await Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], timeout, ct).ConfigureAwait(false);
         return output.ExitCode == 0 ? output.StandardOutput.ToArray() : throw Failure(arguments, output);
     }
 
     /// <summary>Runs <c>git</c> with standard input and variables of its own, and returns the output whatever the exit code is.</summary>
     /// <exception cref="GitHubAppException"><c>git</c> cannot be found or started, runs longer than <paramref name="timeout"/>, or writes more than a limit.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     public static async Task<CapturedProcessOutput> Capture(
         string directory,
         IReadOnlyList<string> arguments,
         ReadOnlyMemory<byte> input,
         IReadOnlyList<(string Name, string Value)> variables,
         TimeSpan timeout,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         try
         {
@@ -50,7 +50,7 @@ internal static class GitProcess
                 startInfo.Environment[name] = value;
             }
 
-            return await new BoundedProcessRunner(timeout).Capture(startInfo, input, MaxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+            return await new BoundedProcessRunner(timeout).Capture(startInfo, input, MaxOutputBytes, MaxErrorBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

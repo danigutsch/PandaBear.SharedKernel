@@ -27,7 +27,8 @@ internal static class UniqueIndexChain
 
         if (context.SemanticModel.GetSymbolInfo(invocation, context.CancellationToken).Symbol is not IMethodSymbol method
             || !IsIndexBuilder(method.ContainingType, indexBuilder, indexBuilderOfT)
-            || !IsUniqueRequested(context, invocation))
+            || !IsUniqueRequested(context, invocation)
+            || IsExempt(context.ContainingSymbol?.ContainingType, ruleExtensions))
         {
             return;
         }
@@ -50,6 +51,25 @@ internal static class UniqueIndexChain
 
         var properties = DescribeIndex(context.SemanticModel, chain, context.CancellationToken);
         context.ReportDiagnostic(Diagnostic.Create(descriptor, invocation.GetLocation(), properties, string.Empty));
+    }
+
+    // HasUniqueRule itself calls IsUnique, and the tools of Entity Framework Core write model snapshots from the configured model.
+    private static bool IsExempt(INamedTypeSymbol? type, INamedTypeSymbol ruleExtensions)
+    {
+        if (SymbolEqualityComparer.Default.Equals(type, ruleExtensions))
+        {
+            return true;
+        }
+
+        for (var current = type?.BaseType; current is not null; current = current.BaseType)
+        {
+            if (current is { Name: "ModelSnapshot", ContainingNamespace.Name: "Infrastructure" })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Reports <c>[Index(..., IsUnique = true)]</c>, which cannot carry a rule.</summary>

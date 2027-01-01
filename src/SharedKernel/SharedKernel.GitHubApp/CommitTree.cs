@@ -21,25 +21,25 @@ internal sealed class CommitTree(HttpClient client, string token, string reposit
 
     /// <summary>Makes the commit on top of <paramref name="parent"/> and returns its id.</summary>
     /// <exception cref="GitHubAppException">GitHub refuses a request, makes other files than the local ones, or did not sign the commit.</exception>
-    public async Task<string> Create(PlannedCommit commit, string parent, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken cancellationToken)
+    public async Task<string> Create(PlannedCommit commit, string parent, Func<string, CancellationToken, Task<byte[]>> readBlob, CancellationToken ct)
     {
         var texts = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var blob in commit.Changes.Select(static change => change.BlobId).OfType<string>().Distinct(StringComparer.Ordinal))
         {
-            var content = await readBlob(blob, cancellationToken).ConfigureAwait(false);
+            var content = await readBlob(blob, ct).ConfigureAwait(false);
             if (Text(content) is { } text)
             {
                 texts[blob] = text;
             }
             else
             {
-                await StoreBlob(content, cancellationToken).ConfigureAwait(false);
+                await StoreBlob(content, ct).ConfigureAwait(false);
             }
         }
 
-        using var parentAnswer = await Send("commit lookup", GitHubCall.Request(HttpMethod.Get, $"repos/{repository}/git/commits/{parent}", HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        using var parentAnswer = await Send("commit lookup", GitHubCall.Request(HttpMethod.Get, $"repos/{repository}/git/commits/{parent}", HttpStatusCode.OK), ct).ConfigureAwait(false);
         var baseTree = Id(parentAnswer.RootElement, commit, "tree", "sha");
-        using var treeAnswer = await Post("tree creation", "trees", writer => WriteTree(writer, baseTree, commit.Changes, texts), cancellationToken).ConfigureAwait(false);
+        using var treeAnswer = await Post("tree creation", "trees", writer => WriteTree(writer, baseTree, commit.Changes, texts), ct).ConfigureAwait(false);
         var tree = Id(treeAnswer.RootElement, commit, "sha");
         if (commit.TreeId is not null && commit.TreeId != tree)
         {
@@ -53,7 +53,7 @@ internal sealed class CommitTree(HttpClient client, string token, string reposit
             writer.WriteStartArray("parents");
             writer.WriteStringValue(parent);
             writer.WriteEndArray();
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
         return JsonText.FindTrue(answer.RootElement, "verification", "verified")
             ? Id(answer.RootElement, commit, "sha")
             : throw new GitHubAppException($"GitHub did not sign the commit {commit.Id}, so the branch was not moved to it. Only a token of an App makes signed commits.");
@@ -105,16 +105,16 @@ internal sealed class CommitTree(HttpClient client, string token, string reposit
         }
     }
 
-    private async Task StoreBlob(byte[] content, CancellationToken cancellationToken)
+    private async Task StoreBlob(byte[] content, CancellationToken ct)
     {
         using var answer = await Post("file upload", "blobs", writer =>
         {
             writer.WriteBase64String("content", content);
             writer.WriteString("encoding", "base64");
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
 
-    private async Task<JsonDocument> Post(string operation, string kind, Action<Utf8JsonWriter> write, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Post(string operation, string kind, Action<Utf8JsonWriter> write, CancellationToken ct)
     {
         var json = JsonText.Write(writer =>
         {
@@ -122,12 +122,12 @@ internal sealed class CommitTree(HttpClient client, string token, string reposit
             write(writer);
             writer.WriteEndObject();
         });
-        return await Send(operation, GitHubCall.Request(HttpMethod.Post, $"repos/{repository}/git/{kind}", HttpStatusCode.Created, json), cancellationToken).ConfigureAwait(false);
+        return await Send(operation, GitHubCall.Request(HttpMethod.Post, $"repos/{repository}/git/{kind}", HttpStatusCode.Created, json), ct).ConfigureAwait(false);
     }
 
-    private async Task<JsonDocument> Send(string operation, ForgeRequest request, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Send(string operation, ForgeRequest request, CancellationToken ct)
     {
-        var answer = await GitHubCall.Send(client, operation, request, token, cancellationToken).ConfigureAwait(false);
+        var answer = await GitHubCall.Send(client, operation, request, token, ct).ConfigureAwait(false);
         return JsonText.Parse(answer.Content);
     }
 }

@@ -74,8 +74,8 @@ internal sealed class AuthorizedKeysMatchScenario : IDisposable
         await Harness.Run(["authorized-keys", "match", "--device", device, "--member", member, .. Documents.Identity]);
 
     /// <summary>Compares the keys for the device in a run that can be canceled.</summary>
-    public async Task<CommandRun> Match(CancellationToken cancellationToken) =>
-        await Harness.Run(cancellationToken, ["authorized-keys", "match", "--device", Desk, "--member", Member, .. Documents.Identity]);
+    public async Task<CommandRun> Match(CancellationToken ct) =>
+        await Harness.Run(ct, ["authorized-keys", "match", "--device", Desk, "--member", Member, .. Documents.Identity]);
 
     /// <summary>Compares the keys for the device with the encrypted files below another root.</summary>
     public async Task<CommandRun> MatchBelow(string secretsRoot) => await Harness.Run(

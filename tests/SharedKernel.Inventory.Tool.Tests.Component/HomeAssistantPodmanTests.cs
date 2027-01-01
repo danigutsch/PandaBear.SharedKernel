@@ -20,10 +20,9 @@ public sealed class HomeAssistantPodmanTests
         });
 
         // Act
-        Func<Task> run = async () => await engine.Check([], default, HomeAssistantValidators.Http, stopped.Token);
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await engine.Check([], default, HomeAssistantValidators.Http, stopped.Token));
 
         // Assert
-        await run.ShouldThrow<OperationCanceledException>();
         calls.ShouldBe(["run", "rm"]);
     }
 

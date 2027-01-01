@@ -65,9 +65,9 @@ internal sealed class PackagePrograms : IExecutableResolver
     /// </summary>
     /// <param name="configuration">The declaration.</param>
     /// <param name="host">The programs and the home directory of the host.</param>
-    /// <param name="cancellationToken">Cancels the lookups.</param>
+    /// <param name="ct">Cancels the lookups.</param>
     /// <returns>The resolver.</returns>
-    public static async Task<PackagePrograms> Select(PackagesConfiguration configuration, PackageSetupHost host, CancellationToken cancellationToken)
+    public static async Task<PackagePrograms> Select(PackagesConfiguration configuration, PackageSetupHost host, CancellationToken ct)
     {
         var directories = configuration.Installation.SearchPaths;
         var knowsHome = host.HomeDirectory != Path.GetPathRoot(host.HomeDirectory);
@@ -81,7 +81,7 @@ internal sealed class PackagePrograms : IExecutableResolver
         };
         if (homebrew is not null || managers.Contains(PackageManagerKind.Brew))
         {
-            programs._homebrew = await HomebrewProgram.Select(homebrew ?? new HomebrewDocument(), host, cancellationToken).ConfigureAwait(false);
+            programs._homebrew = await HomebrewProgram.Select(homebrew ?? new HomebrewDocument(), host, ct).ConfigureAwait(false);
 
             // WHY: Another account controls the programs of its prefix, so the account must not run them as itself.
             programs._powerShellDirectory = homebrew is null || programs._homebrew.Service is not null ? null : Path.GetDirectoryName(programs._homebrew.Path);
@@ -89,7 +89,7 @@ internal sealed class PackagePrograms : IExecutableResolver
 
         if (configuration.Installation.NpmThroughMise && managers.Contains(PackageManagerKind.Npm))
         {
-            programs._mise = await MisePackageTools.Select(programs, programs.Wrap(host.Observer), host.HomeDirectory, cancellationToken).ConfigureAwait(false);
+            programs._mise = await MisePackageTools.Select(programs, programs.Wrap(host.Observer), host.HomeDirectory, ct).ConfigureAwait(false);
         }
 
         return programs;

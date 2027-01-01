@@ -103,9 +103,10 @@ public sealed class LivePage : ComponentBase
         builder.CloseElement();
         builder.OpenElement(17, "ul");
         builder.AddAttribute(18, "id", NotesId);
-        foreach (var note in _notes)
+        foreach (var (position, note) in _notes.Index())
         {
             builder.OpenElement(19, "li");
+            builder.SetKey(position);
             builder.AddContent(20, note);
             builder.CloseElement();
         }

@@ -3,6 +3,7 @@ namespace SharedKernel.Testing.Tests;
 /// <summary>
 /// Tests cleanup of the temporary Git repository fixture.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class TemporaryGitRepositoryTests
 {
     [Fact]

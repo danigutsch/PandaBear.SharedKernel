@@ -66,8 +66,7 @@ public sealed class HomeAssistantAccountDeclarationTests
 
         // Assert
         site.People.ShouldNotBeNull().Count.ShouldBe(2);
-        Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal));
-        await read.ShouldThrow<FormatException>();
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal)));
     }
 
     [Fact]

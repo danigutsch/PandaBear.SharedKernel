@@ -12,9 +12,9 @@ internal static class DynamicPortsCommand
         new Command("dynamic-ports", "Set the TCP ports that Windows gives to outgoing connections. apply needs an elevated terminal."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).DynamicPorts(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).DynamicPorts(), request, host.IsElevated, ct).ConfigureAwait(false);
         });
 }

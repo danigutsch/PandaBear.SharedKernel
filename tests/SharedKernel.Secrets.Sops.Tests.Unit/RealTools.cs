@@ -34,19 +34,19 @@ internal static class RealTools
     public static ProcessSopsTool Sops() => new(new SystemToolRunner(), SopsPathLazy.Value!);
 
     /// <summary>Generates a throwaway identity file in <paramref name="directory"/> and returns it with its recipient.</summary>
-    public static async Task<(AgeIdentityRef Identity, AgeRecipient Recipient)> NewKey(string directory, string name, CancellationToken cancellationToken)
+    public static async Task<(AgeIdentityRef Identity, AgeRecipient Recipient)> NewKey(string directory, string name, CancellationToken ct)
     {
         var identity = AgeIdentityRef.Create(Path.Combine(directory, name)).ShouldBeSuccess();
-        var recipientResult = await Age().GenerateIdentity(identity, cancellationToken);
+        var recipientResult = await Age().GenerateIdentity(identity, ct);
         var recipient = recipientResult.ShouldBeSuccess();
         return (identity, recipient);
     }
 
     /// <summary>Encrypts <paramref name="yaml"/> to <paramref name="recipients"/> with real sops and writes the result to <paramref name="file"/>.</summary>
-    public static async Task EncryptToFile(ProcessSopsTool sops, string file, AgeRecipientSet recipients, string yaml, CancellationToken cancellationToken)
+    public static async Task EncryptToFile(ProcessSopsTool sops, string file, AgeRecipientSet recipients, string yaml, CancellationToken ct)
     {
-        var encrypted = await sops.Encrypt(SopsFormat.Yaml, recipients, System.Text.Encoding.UTF8.GetBytes(yaml), cancellationToken);
-        await File.WriteAllTextAsync(file, encrypted.ShouldBeSuccess(), cancellationToken);
+        var encrypted = await sops.Encrypt(SopsFormat.Yaml, recipients, System.Text.Encoding.UTF8.GetBytes(yaml), ct);
+        await File.WriteAllTextAsync(file, encrypted.ShouldBeSuccess(), ct);
     }
 
     private static bool Installed(string command, Lazy<string?> path) =>

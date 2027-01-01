@@ -231,8 +231,7 @@ public sealed class SharedFixedWindowRateLimiterTests
         await using var limiter = probe.CreateLimiter(store, permitLimit: 2);
 
         // Act
-        Func<Task> acquire = async () => await limiter.AcquireAsync(3, TestContext.Current.CancellationToken);
-        var exception = await acquire.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await limiter.AcquireAsync(3, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("permitCount");

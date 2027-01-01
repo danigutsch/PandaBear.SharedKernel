@@ -13,10 +13,9 @@ public sealed class PostgreSqlTestCleanupTests
         var cleanup = new TrackingCleanupAction("app", cleanupOrder, cleanupFailure);
 
         // Act
-        Func<Task> disposeResources = async () => await PostgreSqlTestCleanup.Run(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await PostgreSqlTestCleanup.Run(
             operationFailure,
-            cleanup.Invoke);
-        var exception = await disposeResources.ShouldThrow<AggregateException>();
+            cleanup.Invoke));
 
         // Assert
         cleanupOrder.ShouldBe(["app"]);
@@ -36,11 +35,10 @@ public sealed class PostgreSqlTestCleanupTests
         var second = new TrackingCleanupAction("database", cleanupOrder, secondFailure);
 
         // Act
-        Func<Task> disposeResources = async () => await PostgreSqlTestCleanup.Run(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await PostgreSqlTestCleanup.Run(
             operationFailure: null,
             first.Invoke,
-            second.Invoke);
-        var exception = await disposeResources.ShouldThrow<AggregateException>();
+            second.Invoke));
 
         // Assert
         cleanupOrder.ShouldBe(["data-source", "database"]);

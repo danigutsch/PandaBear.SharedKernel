@@ -350,18 +350,17 @@ public sealed class TestTaxonomyCommandTests
         using var repository = await TestTaxonomyTestRepository.Create(TestTaxonomyTestRepository.CanonicalSuite, ct);
         await TestTaxonomyTestRepository.StageProjectPolicy(repository, ProjectPolicy, ct);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        using var handler = new DelegateHttpMessageHandler(async (_, requestToken) =>
+        using var handler = new DelegateHttpMessageHandler(async (_, ct) =>
         {
             await cancellation.CancelAsync();
-            requestToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
         using var httpClient = new HttpClient(handler);
         using var connection = new GitHubConnection(httpClient);
 
         // Act
-        Func<Task> verify = async () => _ = await GitHubProjectTaxonomyVerifier.Verify(repository.RootPath, connection, cancellation.Token);
-        var exception = await verify.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => _ = await GitHubProjectTaxonomyVerifier.Verify(repository.RootPath, connection, cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);

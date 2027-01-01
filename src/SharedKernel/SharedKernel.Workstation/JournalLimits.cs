@@ -21,13 +21,13 @@ internal static partial class JournalLimits
     /// <summary>Returns the settings of all configuration files of journald, in the order in which systemd applies them.</summary>
     /// <param name="runner">Runs <c>systemd-analyze</c>, which only reads.</param>
     /// <param name="systemRoot">The directory that holds the files of the system.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException"><c>systemd-analyze</c> failed.</exception>
-    public static async Task<Dictionary<string, string>> Effective(IProcessRunner runner, string systemRoot, CancellationToken cancellationToken)
+    public static async Task<Dictionary<string, string>> Effective(IProcessRunner runner, string systemRoot, CancellationToken ct)
     {
         var startInfo = HostProgram.StartInfo(SystemdAnalyze, $"--root={systemRoot}", "--no-pager", "cat-config", "systemd/journald.conf");
         startInfo.Environment["SYSTEMD_COLORS"] = "0";
-        return Parse(await HostProgram.Output(runner, startInfo, "systemd-analyze cat-config systemd/journald.conf", cancellationToken).ConfigureAwait(false));
+        return Parse(await HostProgram.Output(runner, startInfo, "systemd-analyze cat-config systemd/journald.conf", ct).ConfigureAwait(false));
     }
 
     /// <summary>Returns the names of the declared limits that are not in effect.</summary>

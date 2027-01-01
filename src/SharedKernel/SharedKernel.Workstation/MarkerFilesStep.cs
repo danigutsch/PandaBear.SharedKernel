@@ -41,18 +41,18 @@ public sealed class MarkerFilesStep : IConvergenceStep
     public string Name => "marker-files";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
         List<SystemFile> missing = [];
         foreach (var path in _declaration.Paths)
         {
-            if (!await SystemFile.RequireProtected(_observer, SystemRoot, path, cancellationToken).ConfigureAwait(false))
+            if (!await SystemFile.RequireProtected(_observer, SystemRoot, path, ct).ConfigureAwait(false))
             {
                 missing.Add(new SystemFile(path, ReadOnlyMemory<byte>.Empty, null, HasRightAccess: false));
             }

@@ -38,8 +38,7 @@ public sealed class WindowsCredentialAccessTests
         var files = new CredentialFiles(directory.FullName);
 
         // Act
-        Action install = () => files.Install(new AppCredentials(12, 34), TestKeys.PrivatePem, overwrite: false);
-        var refused = install.ShouldThrow<GitHubAppException>();
+        var refused = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Install(new AppCredentials(12, 34), TestKeys.PrivatePem, overwrite: false));
 
         // Assert
         refused.Message.ShouldContain("lets another account in", StringComparison.Ordinal);

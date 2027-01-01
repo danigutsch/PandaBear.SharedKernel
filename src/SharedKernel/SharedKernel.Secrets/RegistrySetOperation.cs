@@ -19,20 +19,20 @@ internal static class RegistrySetOperation
     /// The key is not declared or declared for more than one file, the value is not text that the file can hold, the file is refused, sops
     /// failed, or the value was stored and the registry could not be written.
     /// </exception>
-    public static async Task<int> Run(string root, SecretsPrograms programs, RegistrySetSettings settings, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, SecretsPrograms programs, RegistrySetSettings settings, TextWriter output, CancellationToken ct)
     {
-        var credentials = await RegistryFile.Read(root, cancellationToken).ConfigureAwait(false);
+        var credentials = await RegistryFile.Read(root, ct).ConfigureAwait(false);
         var index = Find(credentials, settings);
         var credential = credentials[index];
         var name = $"{credential.File.Value}#{credential.Key}";
 
-        var text = await RunValue.Read(settings.OpenValue, cancellationToken).ConfigureAwait(false);
+        var text = await RunValue.Read(settings.OpenValue, ct).ConfigureAwait(false);
         var value = GC.AllocateUninitializedArray<byte>(Encoding.UTF8.GetByteCount(text), pinned: true);
         bool changed;
         try
         {
             Encoding.UTF8.GetBytes(text, value);
-            changed = await RegistryValueStore.Store(root, programs, credential, settings.IdentityPath, value, cancellationToken).ConfigureAwait(false);
+            changed = await RegistryValueStore.Store(root, programs, credential, settings.IdentityPath, value, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -41,21 +41,21 @@ internal static class RegistrySetOperation
 
         if (!changed)
         {
-            await EscapedOutput.Line(output, $"{name}: unchanged, the file already stores this value. The recorded date stays as it is.", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{name}: unchanged, the file already stores this value. The recorded date stays as it is.", ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
         var today = DateOnly.FromDateTime(settings.TimeProvider.GetUtcNow().UtcDateTime).ToString(DateFormat, CultureInfo.InvariantCulture);
         try
         {
-            await RegistryFile.RecordChange(root, credential.File.Value, credential.Key, today, cancellationToken).ConfigureAwait(false);
+            await RegistryFile.RecordChange(root, credential.File.Value, credential.Key, today, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             throw new InvalidOperationException($"{name}: stored, but {RegistryFile.RelativePath} could not be written: {exception.Message} Set lastChanged of the entry to {today}.", exception);
         }
 
-        await EscapedOutput.Line(output, $"{name}: stored, changed {today}.", cancellationToken).ConfigureAwait(false);
+        await EscapedOutput.Line(output, $"{name}: stored, changed {today}.", ct).ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 

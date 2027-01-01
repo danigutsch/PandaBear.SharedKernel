@@ -212,8 +212,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         scope.WriteFile(".config/sharedkernel-ci.json", RepositoryTestScope.DefaultConfiguration.Replace(Library, slice, StringComparison.Ordinal));
 
         // Act
-        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(".config/sharedkernel-ci.json: $.slices[0].service.projectVariables " + reason);
@@ -333,8 +332,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         scope.WriteFile(".config/sharedkernel-ci.json", content);
 
         // Act
-        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith(".config/sharedkernel-ci.json" + expected, StringComparison.Ordinal);
@@ -347,8 +345,7 @@ public sealed class CiConfigurationFileTests : IDisposable
         File.Delete(Path.Combine(scope.Root, ".config", "sharedkernel-ci.json"));
 
         // Act
-        Func<Task> read = async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken);
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await CiConfigurationFile.Read(scope.Root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(".config/sharedkernel-ci.json does not exist.");

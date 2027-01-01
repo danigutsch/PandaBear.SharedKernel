@@ -18,14 +18,14 @@ internal static class RegistryStatusOperation
     /// age that cannot be judged, or a stored key is not declared, and 2 when a file cannot be read. A file that cannot be read outranks the rest.
     /// </summary>
     /// <exception cref="InvalidOperationException">The registry file is invalid or declares nothing, or the settings are invalid.</exception>
-    public static async Task<int> Run(string root, RegistryStatusSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, RegistryStatusSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         if (settings.DueWithinDays < 0)
         {
             throw new InvalidOperationException("--due-within must be 0 or more days.");
         }
 
-        var credentials = await RegistryFile.Read(root, cancellationToken).ConfigureAwait(false);
+        var credentials = await RegistryFile.Read(root, ct).ConfigureAwait(false);
         if (credentials.Count == 0)
         {
             throw new InvalidOperationException($"{RegistryFile.RelativePath} declares no credential, so nothing was checked.");
@@ -36,30 +36,30 @@ internal static class RegistryStatusOperation
         foreach (var file in credentials.GroupBy(static credential => credential.File.Value, StringComparer.Ordinal))
         {
             var declared = file.ToArray();
-            var stored = await StoredNames(root, declared[0], cancellationToken).ConfigureAwait(false);
+            var stored = await StoredNames(root, declared[0], ct).ConfigureAwait(false);
             if (stored.Problem is not null)
             {
                 tally.Unreadable++;
-                await EscapedOutput.Line(error, $"{file.Key}: unreadable, {stored.Problem}", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(error, $"{file.Key}: unreadable, {stored.Problem}", ct).ConfigureAwait(false);
                 continue;
             }
 
             foreach (var credential in declared)
             {
-                await EscapedOutput.Line(output, $"{file.Key}#{credential.Key}: {Judge(credential, stored, today, settings.DueWithinDays, tally)}", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(output, $"{file.Key}#{credential.Key}: {Judge(credential, stored, today, settings.DueWithinDays, tally)}", ct).ConfigureAwait(false);
             }
 
             foreach (var name in stored.Names.Except(declared.Select(static credential => credential.Key), StringComparer.Ordinal))
             {
                 tally.Undeclared++;
-                await EscapedOutput.Line(output, $"{file.Key}#{name}: stored but not declared", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(output, $"{file.Key}#{name}: stored but not declared", ct).ConfigureAwait(false);
             }
         }
 
         await EscapedOutput.Line(
             output,
             string.Create(CultureInfo.InvariantCulture, $"{credentials.Count} credentials declared: {tally.Present} present, {tally.Missing} missing, {tally.Overdue} overdue, {tally.Due} due within {settings.DueWithinDays} days, {tally.Undated} without a usable date. {tally.Undeclared} stored keys are not declared, {tally.Unreadable} files cannot be read."),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (tally.Unreadable > 0)
         {
             return ToolExitCodes.NoResult;
@@ -124,7 +124,7 @@ internal static class RegistryStatusOperation
         return string.Create(CultureInfo.InvariantCulture, $"present, changed {date}, {age} days ago, maximum {limit}");
     }
 
-    private static async Task<StoredFile> StoredNames(string root, RegistryCredential credential, CancellationToken cancellationToken)
+    private static async Task<StoredFile> StoredNames(string root, RegistryCredential credential, CancellationToken ct)
     {
         var resolved = credential.File.ResolveUnder(root);
         if (resolved.IsFailure)
@@ -137,7 +137,7 @@ internal static class RegistryStatusOperation
             return Directory.Exists(resolved.Value) ? StoredFile.Unreadable("The path names a directory.") : StoredFile.Absent;
         }
 
-        var (ciphertext, problem) = await SopsDocumentFile.Read(root, credential.File.Value, SopsFileLimits.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var (ciphertext, problem) = await SopsDocumentFile.Read(root, credential.File.Value, SopsFileLimits.MaxBytes, ct).ConfigureAwait(false);
         if (problem is not null)
         {
             return StoredFile.Unreadable(problem);

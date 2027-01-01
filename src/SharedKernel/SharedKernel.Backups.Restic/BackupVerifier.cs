@@ -40,9 +40,9 @@ public sealed class BackupVerifier
     }
 
     /// <summary>Checks the age of the latest snapshot of every declared source of the current machine.</summary>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>One finding for each source, or one that refuses the whole check.</returns>
-    public async Task<IReadOnlyList<BackupFinding>> CheckSources(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<BackupFinding>> CheckSources(CancellationToken ct) =>
         await WithRestic(
             "sources",
             async restic =>
@@ -52,27 +52,27 @@ public sealed class BackupVerifier
                 {
                     findings.AddRange(await Guard(
                         source.Name,
-                        async () => await Check(restic, await _targets.Find(source, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+                        async () => await Check(restic, await _targets.Find(source, ct).ConfigureAwait(false), ct).ConfigureAwait(false)).ConfigureAwait(false));
                 }
 
                 return findings.Count > 0 ? findings : throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} declares no sources.");
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <summary>
     /// Checks the age of the latest snapshot of every machine of the inventory. The local credentials are used for a machine only when they
     /// belong to its account on the same server; the vault program supplies the others, unless <see cref="BackupCheckOptions.UsesOnlyCredentialFiles"/>
     /// is set.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>One finding for each machine, or one that refuses the whole check.</returns>
-    public async Task<IReadOnlyList<BackupFinding>> CheckFleet(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<BackupFinding>> CheckFleet(CancellationToken ct) =>
         await Guard(
             "fleet",
             async () =>
             {
                 var fleet = _configuration.Fleet ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no fleet section, which this check needs.");
-                var inventory = await FleetInventory.Read(_root, fleet, _host, cancellationToken).ConfigureAwait(false);
+                var inventory = await FleetInventory.Read(_root, fleet, _host, ct).ConfigureAwait(false);
                 return await WithRestic(
                     "fleet",
                     async restic =>
@@ -84,33 +84,33 @@ public sealed class BackupVerifier
                                 machine.Name,
                                 async () => machine.Repository is null
                                     ? [Dormant(machine, BackupVerdict.Dormant)]
-                                    : await Check(restic, await _targets.Find(machine, inventory, fleet, null, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
+                                    : await Check(restic, await _targets.Find(machine, inventory, fleet, null, ct).ConfigureAwait(false), ct).ConfigureAwait(false))
                                 .ConfigureAwait(false));
                         }
 
                         return findings;
                     },
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
     /// <summary>Restores the declared files of a source into a new private directory, compares them, and removes the directory.</summary>
     /// <param name="name">The name of the source.</param>
     /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
-    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <param name="ct">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> ProveSource(string name, string? snapshotId, CancellationToken cancellationToken) =>
-        await ProveSource(name, snapshotId, new RestoreOutput(), cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<BackupFinding>> ProveSource(string name, string? snapshotId, CancellationToken ct) =>
+        await ProveSource(name, snapshotId, new RestoreOutput(), ct).ConfigureAwait(false);
 
     /// <summary>Restores the declared files of a source and compares them.</summary>
     /// <param name="name">The name of the source.</param>
     /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
     /// <param name="restoreOutput">Where the restored files go, and whether they are kept.</param>
-    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <param name="ct">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="restoreOutput"/> is <see langword="null"/>.</exception>
     public async Task<IReadOnlyList<BackupFinding>> ProveSource(
-        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken cancellationToken)
+        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(restoreOutput);
@@ -118,19 +118,19 @@ public sealed class BackupVerifier
         return source?.Proofs is { Count: > 0 } proofs
             ? await WithRestic(
                 name,
-                async restic => await Prove(restic, await _targets.Find(source, cancellationToken).ConfigureAwait(false), proofs, snapshotId, restoreOutput, cancellationToken).ConfigureAwait(false),
-                cancellationToken).ConfigureAwait(false)
+                async restic => await Prove(restic, await _targets.Find(source, ct).ConfigureAwait(false), proofs, snapshotId, restoreOutput, ct).ConfigureAwait(false),
+                ct).ConfigureAwait(false)
             : [Refused(name, $"{BackupsConfiguration.RelativePath} declares no source of this name with proofs.")];
     }
 
     /// <summary>Restores the declared files of a machine of the fleet into a new private directory, compares them, and removes the directory.</summary>
     /// <param name="name">The name of the machine.</param>
     /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
-    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <param name="ct">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    public async Task<IReadOnlyList<BackupFinding>> ProveMachine(string name, string? snapshotId, CancellationToken cancellationToken) =>
-        await ProveMachine(name, snapshotId, new RestoreOutput(), cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<BackupFinding>> ProveMachine(string name, string? snapshotId, CancellationToken ct) =>
+        await ProveMachine(name, snapshotId, new RestoreOutput(), ct).ConfigureAwait(false);
 
     /// <summary>
     /// Restores the declared files of a machine of the fleet and compares them. The vault supplies the credentials, unless
@@ -139,11 +139,11 @@ public sealed class BackupVerifier
     /// <param name="name">The name of the machine.</param>
     /// <param name="snapshotId">The full ID of the snapshot, or <see langword="null"/> for the latest.</param>
     /// <param name="restoreOutput">Where the restored files go, and whether they are kept.</param>
-    /// <param name="cancellationToken">Cancels the proof.</param>
+    /// <param name="ct">Cancels the proof.</param>
     /// <returns>A finding for the snapshot, and one for each declared file when it was restored.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> or <paramref name="restoreOutput"/> is <see langword="null"/>.</exception>
     public async Task<IReadOnlyList<BackupFinding>> ProveMachine(
-        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken cancellationToken)
+        string name, string? snapshotId, RestoreOutput restoreOutput, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(restoreOutput);
@@ -152,7 +152,7 @@ public sealed class BackupVerifier
                 name,
                 async () =>
                 {
-                    var inventory = await FleetInventory.Read(_root, fleet, _host, cancellationToken).ConfigureAwait(false);
+                    var inventory = await FleetInventory.Read(_root, fleet, _host, ct).ConfigureAwait(false);
                     var machine = inventory.Machines.FirstOrDefault(machine => machine.Name == name) ?? throw new InvalidOperationException("The inventory has no such machine.");
                     if (machine.Repository is null)
                     {
@@ -163,10 +163,10 @@ public sealed class BackupVerifier
                         name,
                         async restic =>
                         {
-                            var target = await _targets.FindForProof(machine, inventory, fleet, SnapshotPath.Archive(declared.Root), cancellationToken).ConfigureAwait(false);
-                            return await Prove(restic, target, declared.Proofs, snapshotId, restoreOutput, cancellationToken).ConfigureAwait(false);
+                            var target = await _targets.FindForProof(machine, inventory, fleet, SnapshotPath.Archive(declared.Root), ct).ConfigureAwait(false);
+                            return await Prove(restic, target, declared.Proofs, snapshotId, restoreOutput, ct).ConfigureAwait(false);
                         },
-                        cancellationToken).ConfigureAwait(false);
+                        ct).ConfigureAwait(false);
                 }).ConfigureAwait(false)
             : [Refused(name, $"{BackupsConfiguration.RelativePath} declares no proofs for this machine.")];
     }
@@ -191,13 +191,13 @@ public sealed class BackupVerifier
     }
 
     private async Task<IReadOnlyList<BackupFinding>> WithRestic(
-        string name, Func<PinnedRestic, Task<IReadOnlyList<BackupFinding>>> check, CancellationToken cancellationToken) =>
+        string name, Func<PinnedRestic, Task<IReadOnlyList<BackupFinding>>> check, CancellationToken ct) =>
         await Guard(
             name,
             async () =>
             {
                 var declaration = _configuration.Restic ?? throw new InvalidOperationException($"{BackupsConfiguration.RelativePath} has no restic section, which this check needs.");
-                using var restic = await PinnedRestic.Open(declaration, _host, cancellationToken).ConfigureAwait(false);
+                using var restic = await PinnedRestic.Open(declaration, _host, ct).ConfigureAwait(false);
                 return await check(restic).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
@@ -207,8 +207,8 @@ public sealed class BackupVerifier
         DormantMessage,
         _options.IncludesDetails ? [$"reason: {machine.DormantReason}", .. machine.BlockedBy is { } blocker ? [$"blocked by: {blocker}"] : Array.Empty<string>()] : null);
 
-    private async Task<IReadOnlyList<BackupFinding>> Check(PinnedRestic restic, BackupTarget target, CancellationToken cancellationToken) =>
-        await Examine(target, async () => await _snapshots.Check(restic, target, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+    private async Task<IReadOnlyList<BackupFinding>> Check(PinnedRestic restic, BackupTarget target, CancellationToken ct) =>
+        await Examine(target, async () => await _snapshots.Check(restic, target, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<BackupFinding>> Prove(
         PinnedRestic restic,
@@ -216,8 +216,8 @@ public sealed class BackupVerifier
         IReadOnlyList<RestoreProofDeclaration> proofs,
         string? snapshotId,
         RestoreOutput restoreOutput,
-        CancellationToken cancellationToken) =>
-        await Examine(target, async () => await _snapshots.Prove(restic, target, proofs, snapshotId, restoreOutput, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Examine(target, async () => await _snapshots.Prove(restic, target, proofs, snapshotId, restoreOutput, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Checks a repository and tells where its credentials came from, also when the check is refused.</summary>
     private async Task<IReadOnlyList<BackupFinding>> Examine(BackupTarget target, Func<Task<IReadOnlyList<BackupFinding>>> check)

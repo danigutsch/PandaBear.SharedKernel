@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests.Conventions;
 
 /// <summary>Guards the YAML path parser that the packaging conventions use.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class PackagingConventionParserTests
 {
     [Theory]

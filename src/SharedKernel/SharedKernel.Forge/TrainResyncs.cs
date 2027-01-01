@@ -16,9 +16,9 @@ internal sealed class TrainResyncs(TrainParts train, TrainParks parks, Action<st
     public void Forget(long number) => _failures.Remove(number);
 
     /// <summary>Rebases one behind branch onto its base and pushes it, or parks it when that cannot work on this head.</summary>
-    public async Task Sync(QueuedPullRequest row, CancellationToken cancellationToken)
+    public async Task Sync(QueuedPullRequest row, CancellationToken ct)
     {
-        var outcome = await train.Git.Sync(row, cancellationToken).ConfigureAwait(false);
+        var outcome = await train.Git.Sync(row, ct).ConfigureAwait(false);
         if (outcome.Park is { } why)
         {
             parks.Park(row, why);
@@ -37,7 +37,7 @@ internal sealed class TrainResyncs(TrainParts train, TrainParks parks, Action<st
         else
         {
             _failures.Remove(row.Number);
-            if (await Arrived(row, outcome.Pushed, cancellationToken).ConfigureAwait(false))
+            if (await Arrived(row, outcome.Pushed, ct).ConfigureAwait(false))
             {
                 say(string.Create(CultureInfo.InvariantCulture, $"#{row.Number} {row.Head}: re-synced {row.Behind} behind -> 0, signed, pushed"));
             }
@@ -71,7 +71,7 @@ internal sealed class TrainResyncs(TrainParts train, TrainParks parks, Action<st
     }
 
     // Reports whether the push moved the pull request. Only a push without a branch can miss it: the forge matches it by topic.
-    private async Task<bool> Arrived(QueuedPullRequest row, string? pushed, CancellationToken cancellationToken)
+    private async Task<bool> Arrived(QueuedPullRequest row, string? pushed, CancellationToken ct)
     {
         if (pushed is null || !TrainGit.IsBranchless(row.Head))
         {
@@ -81,7 +81,7 @@ internal sealed class TrainResyncs(TrainParts train, TrainParks parks, Action<st
         string? now;
         try
         {
-            var after = await train.Forge.Read(row.Number, cancellationToken).ConfigureAwait(false);
+            var after = await train.Forge.Read(row.Number, ct).ConfigureAwait(false);
             now = after.HeadSha;
         }
         catch (ForgeException)

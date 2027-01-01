@@ -171,11 +171,11 @@ internal sealed class SigningHost(
     /// <param name="start">What <see cref="Describe"/> returned.</param>
     /// <param name="input">The bytes for its standard input.</param>
     /// <param name="interactive">Whether it can wait for the person.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program cannot start or writes more than 1 MiB to one stream.</exception>
     /// <exception cref="TimeoutException">The program does not finish in time; it has been stopped.</exception>
-    public async Task<CapturedProcessOutput> Run(ProcessStartInfo start, ReadOnlyMemory<byte> input, bool interactive, CancellationToken cancellationToken) =>
-        await (interactive ? _interactiveRunner : _runner).Capture(start, input, MaxStreamBytes, MaxStreamBytes, cancellationToken).ConfigureAwait(false);
+    public async Task<CapturedProcessOutput> Run(ProcessStartInfo start, ReadOnlyMemory<byte> input, bool interactive, CancellationToken ct) =>
+        await (interactive ? _interactiveRunner : _runner).Capture(start, input, MaxStreamBytes, MaxStreamBytes, ct).ConfigureAwait(false);
 
     private static string? FindVariable(IReadOnlyDictionary<string, string?> environment, string name) =>
         environment.TryGetValue(name, out var replaced) ? replaced : Environment.GetEnvironmentVariable(name);

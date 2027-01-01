@@ -180,10 +180,7 @@ public sealed class ExternalsConfigurationTests
     [Fact]
     public async Task A_null_root_is_rejected()
     {
-        // Arrange
-        Func<Task> read = static async () => await ExternalsConfiguration.Read(null!, Cancel);
-
         // Act, Assert
-        await read.ShouldThrow<ArgumentNullException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(static async () => await ExternalsConfiguration.Read(null!, Cancel));
     }
 }

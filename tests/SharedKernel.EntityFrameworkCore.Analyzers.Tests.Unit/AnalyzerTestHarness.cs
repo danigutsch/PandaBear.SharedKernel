@@ -29,6 +29,10 @@ internal static class AnalyzerTestHarness
         return await AnalyzerRun.GetDiagnostics(compilation, new EntityFrameworkCoreAnalyzer()).ConfigureAwait(false);
     }
 
+    /// <summary>Compiles the source with a reference to xUnit, which makes it test code, and returns the analyzer diagnostics.</summary>
+    public static async Task<ImmutableArray<Diagnostic>> GetTestCodeDiagnostics(string source) =>
+        await AnalyzerRun.GetDiagnostics(CreateCompilation(source, withSharedKernel: true, testCode: true), new EntityFrameworkCoreAnalyzer()).ConfigureAwait(false);
+
     /// <summary>Returns the full source line on which the diagnostic starts, throwing when the diagnostic has no source location.</summary>
     public static string GetReportedLine(Diagnostic diagnostic)
     {
@@ -37,12 +41,13 @@ internal static class AnalyzerTestHarness
         return sourceTree.GetText().Lines.GetLineFromPosition(diagnostic.Location.SourceSpan.Start).ToString();
     }
 
-    private static CSharpCompilation CreateCompilation(string source, bool withSharedKernel)
+    private static CSharpCompilation CreateCompilation(string source, bool withSharedKernel, bool testCode = false)
     {
         var compilation = Testing.Roslyn.AnalyzerTestHarness.CreateCompilation(
             source,
             withSharedKernel ? DefaultUsings + EntityFrameworkCoreUsing : DefaultUsings,
             assemblyName: "SharedKernel.EntityFrameworkCore.Analyzers.Tests.Unit.Dynamic");
+        compilation = testCode ? compilation : compilation.WithoutTestFramework();
         if (!withSharedKernel)
         {
             var sharedKernel = compilation.References

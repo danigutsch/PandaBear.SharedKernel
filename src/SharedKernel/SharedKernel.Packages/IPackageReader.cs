@@ -6,7 +6,7 @@ namespace SharedKernel.Packages;
 public interface IPackageReader
 {
     /// <summary>Lists the installed packages, ordered by name.</summary>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The packages, or an error when the command fails or prints something that cannot be understood.</returns>
-    Task<Result<IReadOnlyList<InstalledPackage>>> ListInstalled(CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<InstalledPackage>>> ListInstalled(CancellationToken ct);
 }

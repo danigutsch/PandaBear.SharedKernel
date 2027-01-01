@@ -5,6 +5,7 @@ using SharedKernel.DocumentWorkflow.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests that a host decides whether and where the workflow maps the artifact body table.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentWorkflowCapability)]
 public sealed class DocumentWorkflowStorageOptionsTests

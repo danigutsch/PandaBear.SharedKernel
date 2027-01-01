@@ -1,6 +1,9 @@
+using SharedKernel.Testing;
+
 namespace SharedKernel.Blazor.Tests;
 
 /// <summary>Tests the telemetry guard that the Blazor package links from SharedKernel.AspNetCore.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class TelemetryGuardTests
 {
     [Fact]

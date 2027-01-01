@@ -16,8 +16,8 @@ internal static class VaultPrograms
     /// <summary>Reads the configuration of the vault, and returns what reads its items.</summary>
     /// <param name="root">The root of the repository, with its links resolved.</param>
     /// <param name="host">The host.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The configuration is missing, not valid, or one that another account can change.</exception>
-    public static async Task<VaultClient> Open(string root, ToolHost host, CancellationToken cancellationToken) => new(
-        await VaultConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false), host.Workstation.Home, host.Workstation.IsWindows ? Environment.SystemDirectory : null, host.VaultRunner);
+    public static async Task<VaultClient> Open(string root, ToolHost host, CancellationToken ct) => new(
+        await VaultConfiguration.ReadTrusted(root, ct).ConfigureAwait(false), host.Workstation.Home, host.Workstation.IsWindows ? Environment.SystemDirectory : null, host.VaultRunner);
 }

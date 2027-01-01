@@ -25,11 +25,11 @@ internal static class StepGuard
     public static PlannedChange Change(string description, ChangePrivilege privilege, Func<CancellationToken, Task> apply) => new(
         description,
         privilege,
-        async cancellationToken =>
+        async ct =>
         {
             try
             {
-                await apply(cancellationToken).ConfigureAwait(false);
+                await apply(ct).ConfigureAwait(false);
                 return Result.Ok();
             }
             catch (Exception exception) when (IsHostFailure(exception))

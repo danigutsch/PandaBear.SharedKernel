@@ -281,14 +281,14 @@ internal sealed class PodmanDnsPreflightTestContext : IDisposable
             $"{processId.ToString(CultureInfo.InvariantCulture)} (aardvark-dns) {string.Join(' ', fields)}{Environment.NewLine}");
     }
 
-    private async Task<PodmanCommandResult> RunProcess(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    private async Task<PodmanCommandResult> RunProcess(ProcessStartInfo startInfo, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         ProcessStartInfos.Add(startInfo);
         var arguments = startInfo.ArgumentList.ToArray();
         if (string.Equals(startInfo.FileName, _systemProcessExecutable, StringComparison.Ordinal))
         {
-            return await PodmanDnsPreflight.RunProcess(startInfo, cancellationToken).ConfigureAwait(false);
+            return await PodmanDnsPreflight.RunProcess(startInfo, ct).ConfigureAwait(false);
         }
         if (string.Equals(startInfo.FileName, "/usr/bin/stat", StringComparison.Ordinal))
         {
@@ -311,7 +311,7 @@ internal sealed class PodmanDnsPreflightTestContext : IDisposable
             }
 
             var path = arguments[^1];
-            var identity = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+            var identity = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
             return new PodmanCommandResult(0, identity, string.Empty);
         }
 

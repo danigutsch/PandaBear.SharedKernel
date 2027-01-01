@@ -58,10 +58,9 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await create.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("422", StringComparison.Ordinal);
         handler.Requests.Count.ShouldBe(1);
     }
@@ -81,10 +80,9 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await create.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain($"pull request {Number} of owner/name", StringComparison.Ordinal);
         exception.Message.ShouldContain("still open", StringComparison.Ordinal);
     }
@@ -103,10 +101,9 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), caller.Token));
 
         // Assert
-        await create.ShouldThrow<InvalidOperationException>();
         answers.Requests.Count.ShouldBe(2);
         answers.Requests[1].Body.ShouldBe("""{"state":"closed"}""");
     }
@@ -123,10 +120,9 @@ public sealed class GitHubPullRequestStoreTests
         var store = new GitHubPullRequestStore("owner/name", connection);
 
         // Act
-        Func<Task> create = async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.CreateDraft(new RepositoryPullRequestDraft("Title", "Body", "agent/1", "main"), TestContext.Current.CancellationToken));
 
         // Assert
-        await create.ShouldThrow<InvalidOperationException>();
         handler.Requests.Count.ShouldBe(2);
         handler.Requests[1].PathAndQuery.ShouldEndWith("/repos/owner/name/pulls/7", StringComparison.Ordinal);
     }

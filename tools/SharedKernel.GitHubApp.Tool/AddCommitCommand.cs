@@ -20,9 +20,9 @@ internal static class AddCommitCommand
         {
             branch, commits, remote, allowOutside, force,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new AddCommitOptions(branch, commits, remote, allowOutside, force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new AddCommitOptions(branch, commits, remote, allowOutside, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -30,46 +30,46 @@ internal static class AddCommitCommand
     public static string CommandLine(string branch, IReadOnlyList<PlannedCommit> commits) =>
         $"dotnet github-app add-commit --branch {branch}{string.Concat(commits.Select(static commit => " --commit " + commit.Id))}";
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, AddCommitOptions options, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, AddCommitOptions options, TextWriter output, CancellationToken ct)
     {
         SigningSelection.Refuse(environment.ReadVariable);
         var adder = new BranchCommitAdder(environment.WorkingDirectory);
-        var commits = await Read(adder, parseResult.GetRequiredValue(options.Commits), parseResult.GetValue(options.AllowOutside), cancellationToken).ConfigureAwait(false);
+        var commits = await Read(adder, parseResult.GetRequiredValue(options.Commits), parseResult.GetValue(options.AllowOutside), ct).ConfigureAwait(false);
         foreach (var commit in commits)
         {
-            await CommandRun.Line(output, $"commit {commit.Id[..12]} {commit.Headline}", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, $"commit {commit.Id[..12]} {commit.Headline}", ct).ConfigureAwait(false);
             foreach (var path in commit.Paths)
             {
-                await CommandRun.Line(output, "  " + path, cancellationToken).ConfigureAwait(false);
+                await CommandRun.Line(output, "  " + path, ct).ConfigureAwait(false);
             }
         }
 
         if (!parseResult.GetValue(options.Force))
         {
-            await CommandRun.Line(output, "Preview only; nothing was fetched or pushed. Pass --force to add.", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "Preview only; nothing was fetched or pushed. Pass --force to add.", ct).ConfigureAwait(false);
             return 0;
         }
 
-        var added = await adder.Add(parseResult.GetRequiredValue(options.Remote), parseResult.GetRequiredValue(options.Branch), commits, cancellationToken).ConfigureAwait(false);
+        var added = await adder.Add(parseResult.GetRequiredValue(options.Remote), parseResult.GetRequiredValue(options.Branch), commits, ct).ConfigureAwait(false);
         foreach (var (commit, id) in commits.Zip(added))
         {
-            await CommandRun.Line(output, $"added {commit.Id} as {id}", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, $"added {commit.Id} as {id}", ct).ConfigureAwait(false);
         }
 
         foreach (var id in added)
         {
-            await CommandRun.Line(output, $"signature of {id}: {await Signature(adder, id, cancellationToken).ConfigureAwait(false)}", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, $"signature of {id}: {await Signature(adder, id, ct).ConfigureAwait(false)}", ct).ConfigureAwait(false);
         }
 
         return 0;
     }
 
     /// <summary>Describes a signature, and a failure to read it in words, because the push before it succeeded.</summary>
-    private static async Task<string> Signature(BranchCommitAdder adder, string id, CancellationToken cancellationToken)
+    private static async Task<string> Signature(BranchCommitAdder adder, string id, CancellationToken ct)
     {
         try
         {
-            return await adder.ReadSignature(id, cancellationToken).ConfigureAwait(false);
+            return await adder.ReadSignature(id, ct).ConfigureAwait(false);
         }
         catch (GitHubAppException)
         {
@@ -77,11 +77,11 @@ internal static class AddCommitCommand
         }
     }
 
-    private static async Task<IReadOnlyList<LocalCommit>> Read(BranchCommitAdder adder, string[] revisions, bool allowOutside, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<LocalCommit>> Read(BranchCommitAdder adder, string[] revisions, bool allowOutside, CancellationToken ct)
     {
         try
         {
-            return await adder.Read(revisions, allowOutside, cancellationToken).ConfigureAwait(false);
+            return await adder.Read(revisions, allowOutside, ct).ConfigureAwait(false);
         }
         catch (GitHubAppException exception) when (exception.Failure == GitHubAppFailure.InvalidInput)
         {

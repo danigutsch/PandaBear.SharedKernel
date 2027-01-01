@@ -61,49 +61,49 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
     public void Dispose() => _client.Dispose();
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<OpenPullRequest>> ListOpen(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<OpenPullRequest>> ListOpen(CancellationToken ct) =>
         await ReadAll(
             page => string.Create(CultureInfo.InvariantCulture, $"pulls?state=open&sort=oldest&limit={ForgejoPager.PageSize}&page={page}"),
             static (root, answer) => ForgejoPager.Page(ForgejoAnswers.PullRequests(root), answer.Headers),
             "The open pull requests",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<PullRequestOutcome> Read(long number, CancellationToken cancellationToken) =>
-        Parse(await Send(HttpMethod.Get, PullPath(number), HttpStatusCode.OK, null, cancellationToken).ConfigureAwait(false), ForgejoAnswers.Outcome);
+    public async Task<PullRequestOutcome> Read(long number, CancellationToken ct) =>
+        Parse(await Send(HttpMethod.Get, PullPath(number), HttpStatusCode.OK, null, ct).ConfigureAwait(false), ForgejoAnswers.Outcome);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="sha"/> is blank.</exception>
-    public async Task<IReadOnlyList<CommitCheck>> ReadChecks(string sha, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CommitCheck>> ReadChecks(string sha, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sha);
         return await ReadAll(
             page => string.Create(CultureInfo.InvariantCulture, $"commits/{Uri.EscapeDataString(sha)}/status?limit={ForgejoPager.PageSize}&page={page}"),
             static (root, answer) => ForgejoPager.Page(ForgejoAnswers.Checks(root), answer.Headers),
             "The statuses of commit " + sha,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="name"/> is blank.</exception>
-    public async Task<ForgeBranch?> FindBranch(string name, CancellationToken cancellationToken)
+    public async Task<ForgeBranch?> FindBranch(string name, CancellationToken ct)
     {
-        var answer = await Send(HttpMethod.Get, BranchPath(name), HttpStatusCode.OK, null, cancellationToken, HttpStatusCode.NotFound).ConfigureAwait(false);
+        var answer = await Send(HttpMethod.Get, BranchPath(name), HttpStatusCode.OK, null, ct, HttpStatusCode.NotFound).ConfigureAwait(false);
         return answer.Status == HttpStatusCode.NotFound ? null : Parse(answer, ForgejoAnswers.Branch);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="headSha"/> or <paramref name="baseSha"/> is blank.</exception>
-    public async Task<int> CountBehind(string headSha, string baseSha, CancellationToken cancellationToken)
+    public async Task<int> CountBehind(string headSha, string baseSha, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(headSha);
         ArgumentException.ThrowIfNullOrWhiteSpace(baseSha);
-        var answer = await Send(HttpMethod.Get, $"compare/{Uri.EscapeDataString(headSha)}...{Uri.EscapeDataString(baseSha)}", HttpStatusCode.OK, null, cancellationToken).ConfigureAwait(false);
+        var answer = await Send(HttpMethod.Get, $"compare/{Uri.EscapeDataString(headSha)}...{Uri.EscapeDataString(baseSha)}", HttpStatusCode.OK, null, ct).ConfigureAwait(false);
         return Parse(answer, static root => root.GetProperty("total_commits").GetInt32());
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ActionTask>> ListTasks(CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<ActionTask>> ListTasks(CancellationToken ct) =>
         await ReadAll(
             page => string.Create(CultureInfo.InvariantCulture, $"actions/tasks?limit={ForgejoPager.PageSize}&page={page}"),
             static (root, answer) =>
@@ -114,11 +114,11 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
                 return page.Link is null && page.TotalCount is null ? page with { TotalCount = total } : page;
             },
             "The action tasks",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
-    public async Task Merge(long number, MergeRequest request, CancellationToken cancellationToken)
+    public async Task Merge(long number, MergeRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var body = ForgejoAnswers.Json(writer =>
@@ -133,12 +133,12 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
             writer.WriteString("head_commit_id", request.HeadSha);
             writer.WriteBoolean("delete_branch_after_merge", request.DeleteBranch);
         });
-        await Send(HttpMethod.Post, PullPath(number) + "/merge", HttpStatusCode.OK, body, cancellationToken).ConfigureAwait(false);
+        await Send(HttpMethod.Post, PullPath(number) + "/merge", HttpStatusCode.OK, body, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="pullRequest"/> is <see langword="null"/>.</exception>
-    public async Task<long> Open(NewPullRequest pullRequest, CancellationToken cancellationToken)
+    public async Task<long> Open(NewPullRequest pullRequest, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(pullRequest);
         var body = ForgejoAnswers.Json(writer =>
@@ -149,17 +149,17 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
             writer.WriteString("base", pullRequest.Base);
         });
         return Parse(
-            await Send(HttpMethod.Post, "pulls", HttpStatusCode.Created, body, cancellationToken).ConfigureAwait(false),
+            await Send(HttpMethod.Post, "pulls", HttpStatusCode.Created, body, ct).ConfigureAwait(false),
             static root => root.GetProperty("number").GetInt64());
     }
 
     /// <inheritdoc />
-    public async Task Close(long number, CancellationToken cancellationToken) =>
-        await Send(HttpMethod.Patch, PullPath(number), HttpStatusCode.Created, ForgejoAnswers.Json(static writer => writer.WriteString("state", "closed")), cancellationToken).ConfigureAwait(false);
+    public async Task Close(long number, CancellationToken ct) =>
+        await Send(HttpMethod.Patch, PullPath(number), HttpStatusCode.Created, ForgejoAnswers.Json(static writer => writer.WriteString("state", "closed")), ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="body"/> is <see langword="null"/>.</exception>
-    public async Task Comment(long number, string body, CancellationToken cancellationToken)
+    public async Task Comment(long number, string body, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(body);
         await Send(
@@ -167,13 +167,13 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
             string.Create(CultureInfo.InvariantCulture, $"issues/{number}/comments"),
             HttpStatusCode.Created,
             ForgejoAnswers.Json(writer => writer.WriteString("body", body)),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="name"/> is blank.</exception>
-    public async Task DeleteBranch(string name, CancellationToken cancellationToken) =>
-        await Send(HttpMethod.Delete, BranchPath(name), HttpStatusCode.NoContent, null, cancellationToken).ConfigureAwait(false);
+    public async Task DeleteBranch(string name, CancellationToken ct) =>
+        await Send(HttpMethod.Delete, BranchPath(name), HttpStatusCode.NoContent, null, ct).ConfigureAwait(false);
 
     private static string PullPath(long number) => string.Create(CultureInfo.InvariantCulture, $"pulls/{number}");
 
@@ -198,7 +198,7 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
         }
     }
 
-    private async Task<IReadOnlyList<T>> ReadAll<T>(Func<int, string> path, Func<JsonElement, ForgeAnswer, ForgejoPage<T>> read, string description, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<T>> ReadAll<T>(Func<int, string> path, Func<JsonElement, ForgeAnswer, ForgejoPage<T>> read, string description, CancellationToken ct)
     {
         try
         {
@@ -210,7 +210,7 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
                 },
                 MaxPages,
                 $"{description} of {Repository}",
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         }
         catch (InvalidDataException exception)
         {
@@ -218,7 +218,7 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
         }
     }
 
-    private async Task<ForgeAnswer> Send(HttpMethod method, string path, HttpStatusCode expected, byte[]? body, CancellationToken cancellationToken, HttpStatusCode? handled = null)
+    private async Task<ForgeAnswer> Send(HttpMethod method, string path, HttpStatusCode expected, byte[]? body, CancellationToken ct, HttpStatusCode? handled = null)
     {
         var request = new ForgeRequest(method, new Uri(_client.BaseAddress!, _path + path), expected)
         {
@@ -228,7 +228,7 @@ public sealed class ForgejoPullRequestForge : IPullRequestForge, IDisposable
         };
         try
         {
-            return await _http.Send(_client, request, cancellationToken).ConfigureAwait(false);
+            return await _http.Send(_client, request, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

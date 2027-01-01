@@ -117,10 +117,7 @@ public sealed class SlugLenientTests
     [InlineData(-1)]
     public void A_non_positive_limit_is_a_caller_error(int maxLength)
     {
-        // Arrange
-        var create = () => { Slug.CreateLenient("tour", maxLength); };
-
         // Act, Assert
-        create.ShouldThrow<ArgumentOutOfRangeException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => { _ = Slug.CreateLenient("tour", maxLength); });
     }
 }

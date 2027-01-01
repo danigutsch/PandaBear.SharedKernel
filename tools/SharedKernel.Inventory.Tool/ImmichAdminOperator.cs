@@ -28,7 +28,7 @@ internal sealed class ImmichAdminOperator(Func<HttpMessageHandler>? openTranspor
     private static string? NeedsAdmin(ImmichSite site) => site.Admin is null ? "has no admin section." : null;
 
     private async Task<int> Run(InvocationConfiguration io, string verb, string path, CancellationToken ct)
-        => await session.Run(io, path, NeedsAdmin, async (site, api, read, token) => await Execute(io, verb, site, api, read, token).ConfigureAwait(false), ct).ConfigureAwait(false);
+        => await session.Run(io, path, NeedsAdmin, async (site, api, read, ct) => await Execute(io, verb, site, api, read, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
 
     private static async Task<int> Execute(InvocationConfiguration io, string verb, ImmichSite site, ImmichApi api, Func<string, string?> read, CancellationToken ct)
     {

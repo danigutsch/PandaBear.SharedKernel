@@ -41,16 +41,16 @@ public sealed class ServiceHostProcessTests
                 service = Process.Start(startInfo) ?? throw new InvalidOperationException("The fake service did not start.");
                 return service;
             },
-            async (path, token) =>
+            async (path, ct) =>
             {
                 if (++reads == 1)
                 {
-                    await service!.StandardInput.WriteLineAsync("write your values and exit".AsMemory(), token);
-                    await service.WaitForExitAsync(token);
+                    await service!.StandardInput.WriteLineAsync("write your values and exit".AsMemory(), ct);
+                    await service.WaitForExitAsync(ct);
                     throw new FileNotFoundException("The first read looked before the service wrote its values.", path);
                 }
 
-                return await File.ReadAllBytesAsync(path, token);
+                return await File.ReadAllBytesAsync(path, ct);
             });
 
         // Act

@@ -65,32 +65,32 @@ internal sealed class PageViewDispatcher(
     /// <inheritdoc />
     public void Dispose() => _abort.Dispose();
 
-    private async Task SendQueued(PageViewTargetQueue queue, CancellationToken abort)
+    private async Task SendQueued(PageViewTargetQueue queue, CancellationToken ct)
     {
         var reader = queue.Reader;
         try
         {
-            while (await reader.WaitToReadAsync(abort).ConfigureAwait(false))
+            while (await reader.WaitToReadAsync(ct).ConfigureAwait(false))
             {
-                while (!abort.IsCancellationRequested && reader.TryRead(out var pageView))
+                while (!ct.IsCancellationRequested && reader.TryRead(out var pageView))
                 {
-                    await Send(queue, pageView, abort).ConfigureAwait(false);
+                    await Send(queue, pageView, ct).ConfigureAwait(false);
                 }
             }
         }
-        catch (OperationCanceledException) when (abort.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // The dispatcher is stopping; its shutdown counts and logs what is still queued.
         }
     }
 
-    private async Task Send(PageViewTargetQueue queue, PageView pageView, CancellationToken abort)
+    private async Task Send(PageViewTargetQueue queue, PageView pageView, CancellationToken ct)
     {
         try
         {
-            await queue.Target.Send(pageView, abort).ConfigureAwait(false);
+            await queue.Target.Send(pageView, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (abort.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             queue.Abandon();
         }

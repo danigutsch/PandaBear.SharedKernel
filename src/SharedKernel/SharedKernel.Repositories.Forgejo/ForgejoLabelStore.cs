@@ -62,12 +62,12 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     /// </remarks>
     /// <exception cref="InvalidOperationException">Forgejo rejects a request or returns an invalid response, or the repository has more than 100 pages of labels.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer a request within 30 seconds.</exception>
-    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken ct)
     {
         IReadOnlyList<(long Id, RepositoryLabel Label)> entries;
         try
         {
-            entries = await ForgejoPager.ReadAll(ReadPage, MaxPages, "The labels of " + Repository, cancellationToken).ConfigureAwait(false);
+            entries = await ForgejoPager.ReadAll(ReadPage, MaxPages, "The labels of " + Repository, ct).ConfigureAwait(false);
         }
         catch (InvalidDataException exception)
         {
@@ -93,10 +93,10 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     /// <exception cref="ArgumentNullException"><paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Forgejo rejects the request.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public async Task Create(RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Create(RepositoryLabel label, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(label);
-        await Write(_connection.Request(HttpMethod.Post, "labels", HttpStatusCode.Created), label, cancellationToken).ConfigureAwait(false);
+        await Write(_connection.Request(HttpMethod.Post, "labels", HttpStatusCode.Created), label, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -107,7 +107,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
     /// <exception cref="ArgumentNullException"><paramref name="currentName"/> or <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException"><see cref="List"/> has not read a label named <paramref name="currentName"/>, or Forgejo rejects the request.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public async Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Update(string currentName, RepositoryLabel label, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(currentName);
         ArgumentNullException.ThrowIfNull(label);
@@ -116,7 +116,7 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
             throw new InvalidOperationException($"Forgejo label sync has not read label {currentName}; list the labels before updating one.");
         }
 
-        await Write(_connection.Request(HttpMethod.Patch, "labels/" + id.ToString(CultureInfo.InvariantCulture), HttpStatusCode.OK), label, cancellationToken).ConfigureAwait(false);
+        await Write(_connection.Request(HttpMethod.Patch, "labels/" + id.ToString(CultureInfo.InvariantCulture), HttpStatusCode.OK), label, ct).ConfigureAwait(false);
     }
 
     /// <summary>Disposes the client and its handler.</summary>
@@ -160,14 +160,14 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
 
     private static InvalidOperationException InvalidResponse() => new("Forgejo label sync returned an invalid label response.");
 
-    private async Task<ForgejoPage<(long Id, RepositoryLabel Label)>> ReadPage(int page, CancellationToken cancellationToken)
+    private async Task<ForgejoPage<(long Id, RepositoryLabel Label)>> ReadPage(int page, CancellationToken ct)
     {
         var path = string.Create(CultureInfo.InvariantCulture, $"labels?limit={ForgejoPager.PageSize}&page={page}");
-        var answer = await _send(_connection.Request(HttpMethod.Get, path, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var answer = await _send(_connection.Request(HttpMethod.Get, path, HttpStatusCode.OK), ct).ConfigureAwait(false);
         return ForgejoPager.Page(ReadLabels(answer.Content), answer.Headers);
     }
 
-    private async Task Write(ForgeRequest request, RepositoryLabel label, CancellationToken cancellationToken)
+    private async Task Write(ForgeRequest request, RepositoryLabel label, CancellationToken ct)
     {
         var body = ForgeItems.Json(writer =>
         {
@@ -175,6 +175,6 @@ public sealed class ForgejoLabelStore : IRepositoryLabelStore, IDisposable
             writer.WriteString("color", "#" + label.Color);
             writer.WriteString("description", label.Description);
         });
-        await _send(request with { Body = body, FailureDetail = $" for label {label.Name}. Rerun the sync after fixing the cause." }, cancellationToken).ConfigureAwait(false);
+        await _send(request with { Body = body, FailureDetail = $" for label {label.Name}. Rerun the sync after fixing the cause." }, ct).ConfigureAwait(false);
     }
 }

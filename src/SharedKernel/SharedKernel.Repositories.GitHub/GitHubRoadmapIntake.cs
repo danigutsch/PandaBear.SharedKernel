@@ -24,23 +24,23 @@ public sealed class GitHubRoadmapIntake
     }
 
     /// <summary>Returns the messages describing the changes intake would make, without applying them.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<IReadOnlyList<string>> Preview(CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<string>> Preview(CancellationToken ct)
     {
-        var plan = await CreatePlan(cancellationToken).ConfigureAwait(false);
+        var plan = await CreatePlan(ct).ConfigureAwait(false);
         return plan.Messages(preview: true);
     }
 
     /// <summary>Applies the intake and returns the messages describing the changes.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<IReadOnlyList<string>> Apply(CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<string>> Apply(CancellationToken ct)
     {
-        var plan = await CreatePlan(cancellationToken).ConfigureAwait(false);
+        var plan = await CreatePlan(ct).ConfigureAwait(false);
         plan.Apply();
         return plan.Messages(preview: false);
     }
 
-    private async Task<IntakePlan> CreatePlan(CancellationToken cancellationToken)
+    private async Task<IntakePlan> CreatePlan(CancellationToken ct)
     {
         var inputSnapshot = RoadmapWriteInputSnapshot.Capture(_project.RootPath);
         _project = RoadmapProject.Load(_project.RootPath);
@@ -60,7 +60,7 @@ public sealed class GitHubRoadmapIntake
         var (theme, openStatus, closedStatus) = ReadIntakeSettings();
 
         var snapshot = await new GitHubRoadmapReconcileClient(_connection.Client)
-            .ReadSnapshot(repository, reconciliation.GetRequiredIssueNumbers(_project), cancellationToken, _project)
+            .ReadSnapshot(repository, reconciliation.GetRequiredIssueNumbers(_project), ct, _project)
             .ConfigureAwait(false);
         var references = GitHubRoadmapReferencePlan.Create(_project, snapshot);
         if (references.Writes.Count > 0)

@@ -15,21 +15,21 @@ internal static class MonitoringCommandLine
         var pair = new Option<string>("--pair") { Required = true, Description = "Monitoring pair identifier." };
         var timeout = new NumberOption<double>("--timeout", "Deadline in seconds for each application check.") { DefaultValueFactory = _ => 10 };
         var verify = new Command("verify", "Verify primary and standby Gatus and ntfy through their declared ingress and direct ports.") { site, pair, timeout };
-        verify.SetAction(async (parsed, token) => await Run(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(pair),
-            parsed.GetValue(timeout), openTransport, token).ConfigureAwait(false));
+        verify.SetAction(async (parsed, ct) => await Run(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(pair),
+            parsed.GetValue(timeout), openTransport, ct).ConfigureAwait(false));
         return new Command("monitoring", "Check the site's monitoring applications and push the recovery heartbeat.") { verify, HeartbeatCommandLine.Create(heartbeat) };
     }
 
-    private static async Task<int> Run(ParseResult parsed, string site, string id, double seconds, Func<HttpMessageHandler>? openTransport, CancellationToken token)
+    private static async Task<int> Run(ParseResult parsed, string site, string id, double seconds, Func<HttpMessageHandler>? openTransport, CancellationToken ct)
     {
         var output = parsed.InvocationConfiguration;
         if (!double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
         {
-            await output.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), token).ConfigureAwait(false);
+            await output.Error.WriteLineAsync("Supply a finite per-request timeout inside the supported timer range.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
-        var inventory = await InventoryYamlReader.ReadFile(site, token).ConfigureAwait(false);
+        var inventory = await InventoryYamlReader.ReadFile(site, ct).ConfigureAwait(false);
         if (inventory.TryGetError(out var invalid))
         {
             return InventoryCommandLine.Report(output.Error, invalid);
@@ -38,15 +38,15 @@ internal static class MonitoringCommandLine
         var pair = inventory.Value.MonitoringPairs.SingleOrDefault(item => item.Id == id);
         if (pair is null)
         {
-            await output.Error.WriteLineAsync("Select a declared monitoring pair.".AsMemory(), token).ConfigureAwait(false);
+            await output.Error.WriteLineAsync("Select a declared monitoring pair.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
         using var client = OperatorHttp.Client(openTransport);
-        var report = new SmokeReport(output, token);
+        var report = new SmokeReport(output, ct);
         foreach (var check in MonitoringCheck.For(pair))
         {
-            await report.Add(await check.Verify(client, pair, TimeSpan.FromSeconds(seconds), token).ConfigureAwait(false)).ConfigureAwait(false);
+            await report.Add(await check.Verify(client, pair, TimeSpan.FromSeconds(seconds), ct).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         return report.ExitCode;

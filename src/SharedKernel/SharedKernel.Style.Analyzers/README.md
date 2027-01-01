@@ -22,7 +22,7 @@ for the files it matches.
 | ID | Default severity | Purpose |
 | --- | --- | --- |
 | `SKSTYLE001` | Warning | Method names should not end with `Async` unless an override or interface implementation contract requires it. |
-| `SKSTYLE002` | Warning | `CancellationToken` parameters should use the canonical name `ct`. Overrides, interface implementations and lambda discards (`_`) are excluded because a contract fixes the name. |
+| `SKSTYLE002` | Warning | `CancellationToken` parameters should use the canonical name `ct`. Overrides, interface implementations and lambda discards (`_`) are excluded because a contract fixes the name, record parameters because they name a property, and further tokens of a signature that already has a `ct`. |
 | `SKSTYLE003` | Warning | `CancellationToken` parameters should not declare default values. Overrides and interface implementations are excluded because callers on the concrete type rely on the contract's default. |
 | `SKSTYLE004` | Warning | Source files should not declare more than one top-level type unless they fall under a documented rollout exception. |
 | `SKSTYLE005` | Warning | Generic type names should not include suffixes that repeat generic arity. |
@@ -31,17 +31,17 @@ for the files it matches.
 | `SKSTYLE008` | Warning | Domain event types implementing `IDomainEvent` should end with `DomainEvent`. |
 | `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides, interface implementations, and default interface bodies, which implementations override, are excluded. |
 | `SKSTYLE010` | Warning | Methods returning `SharedKernel.Results.Result<T>` only as `Ok` or `NotFound` should return `Option<T>`. |
-| `SKSTYLE011` | Disabled; opt-in warning | Review whole-input reads in size-sensitive production scopes. |
+| `SKSTYLE011` | Warning | Review whole-input reads in size-sensitive production scopes. |
 | `SKSTYLE012` | Warning; requires catalog | Replace exact registered C# string literals with the named canonical field. |
 | `SKSTYLE013` | Warning; requires catalog | Correct malformed or ambiguous governed-literal metadata. |
 | `SKSTYLE014` | Warning | Use TimeProvider for wall-clock reads. |
-| `SKSTYLE015` | Disabled; opt-in warning | Require `PropertyNameCaseInsensitive = true` on API JSON serializer contexts. |
+| `SKSTYLE015` | Warning | Require `PropertyNameCaseInsensitive = true` on API JSON serializer contexts. |
 | `SKSTYLE016` | Warning | Name a file after its single top-level type; a generic type may use `Name{T}.cs`. |
 | `SKSTYLE017` | Warning | Document internal types and members, which `CS1591` does not cover. |
 | `SKSTYLE018` | Warning | List every exception a documented, non-private method, constructor, or operator throws in an `<exception>` tag. |
-| `SKSTYLE019` | Disabled; opt-in warning | Use `Result.Map` for a proven guarded success projection. |
+| `SKSTYLE019` | Warning | Use `Result.Map` for a proven guarded success projection. |
 | `SKSTYLE021` | Warning | A method, local function, or block-bodied lambda that returns a task from another call must be `async` and await it. |
-| `SKSTYLE022` | Disabled; opt-in warning | Concrete types implementing `IIntegrationEvent` should end with `IntegrationEvent`. |
+| `SKSTYLE022` | Warning | Concrete types implementing `IIntegrationEvent` should end with `IntegrationEvent`. |
 | `SKSTYLE023` | Warning | Explain an empty `catch` block in a comment inside it. |
 | `SKSTYLE024` | Warning | Give a `SuppressMessage` or `UnconditionalSuppressMessage` a `Justification` that explains it. |
 | `SKSTYLE025` | Warning | End a `#pragma warning disable` with a same-line `//` comment that explains it. |
@@ -50,14 +50,14 @@ for the files it matches.
 | `SKSTYLE028` | Warning | Drive a `Task.Delay` or `Thread.Sleep` in production code through a `TimeProvider`. |
 | `SKSTYLE029` | Warning | Name a rule that reads exemptions and give a reason in a `[RuleExemption]`. |
 | `SKSTYLE030` | Warning | Grant `InternalsVisibleTo` only to test assemblies. |
-| `SKSTYLE031` | Disabled; opt-in warning | Do not write a `//` or `/* */` comment inside a body unless it starts with `WHY:` or `WORKAROUND:` and gives the reason. |
-| `SKSTYLE032` | Disabled; opt-in warning | Declare the members of a type other assemblies cannot see `public`, not `internal`. |
+| `SKSTYLE031` | Warning | Do not write a `//` or `/* */` comment inside a body unless it starts with `WHY:` or `WORKAROUND:` and gives the reason. |
+| `SKSTYLE032` | Warning | Declare the members of a type other assemblies cannot see `public`, not `internal`. |
 | `SKSTYLE033` | Warning | Name the rule and category of a suppression or exemption through constants, such as `RuleIds.CA1031`. |
 | `SKSTYLE034` | Warning | Declare a justification that several suppressions of a project repeat once, as a constant. |
-| `SKSTYLE035` | Disabled; opt-in warning | Name an awaited result before using its members, instead of `(await Call()).Member`. |
+| `SKSTYLE035` | Warning | Name an awaited result before using its members, instead of `(await Call()).Member`. |
 | `SKSTYLE036` | Warning | Await a task in production code instead of blocking on `Wait`, `Result` or `GetAwaiter().GetResult()`. |
 | `SKSTYLE037` | Warning | Decide on the type or data of an exception in production code, not on the text of its message. |
-| `SKSTYLE020` | Disabled; opt-in info | Review complex control flow. |
+| `SKSTYLE020` | Warning | Review complex control flow. |
 
 ### SKSTYLE001
 
@@ -136,32 +136,6 @@ Message: `Invalid GovernedLiterals.txt: {0}`
 Use `.editorconfig` to tune analyzer behavior:
 
 ```ini
-dotnet_diagnostic.SKSTYLE001.severity = warning
-dotnet_diagnostic.SKSTYLE002.severity = warning
-dotnet_diagnostic.SKSTYLE003.severity = warning
-dotnet_diagnostic.SKSTYLE004.severity = warning
-dotnet_diagnostic.SKSTYLE005.severity = warning
-dotnet_diagnostic.SKSTYLE006.severity = warning
-dotnet_diagnostic.SKSTYLE007.severity = warning
-dotnet_diagnostic.SKSTYLE008.severity = warning
-dotnet_diagnostic.SKSTYLE009.severity = warning
-dotnet_diagnostic.SKSTYLE010.severity = warning
-dotnet_diagnostic.SKSTYLE021.severity = warning
-dotnet_diagnostic.SKSTYLE023.severity = warning
-dotnet_diagnostic.SKSTYLE024.severity = warning
-dotnet_diagnostic.SKSTYLE025.severity = warning
-dotnet_diagnostic.SKSTYLE026.severity = warning
-dotnet_diagnostic.SKSTYLE027.severity = warning
-dotnet_diagnostic.SKSTYLE028.severity = warning
-dotnet_diagnostic.SKSTYLE029.severity = warning
-dotnet_diagnostic.SKSTYLE030.severity = warning
-dotnet_diagnostic.SKSTYLE031.severity = warning
-dotnet_diagnostic.SKSTYLE032.severity = warning
-dotnet_diagnostic.SKSTYLE033.severity = warning
-dotnet_diagnostic.SKSTYLE034.severity = warning
-dotnet_diagnostic.SKSTYLE035.severity = warning
-dotnet_diagnostic.SKSTYLE036.severity = warning
-dotnet_diagnostic.SKSTYLE037.severity = warning
 sharedkernel_style_allow_async_suffix_overrides = true
 sharedkernel_style_allow_async_suffix_interface_implementations = true
 sharedkernel_style_require_async_expression_lambdas = false
@@ -172,12 +146,10 @@ sharedkernel_style_inline_comment_prefixes = WHY, WORKAROUND
 sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, DynamicProxyGenAssembly2
 ```
 
-Existing `SKSTYLE001`–`SKSTYLE010` descriptors default to `warning`. `SKSTYLE011` is disabled by default and becomes a warning when explicitly enabled. Repository `.editorconfig` can stage cleanup-heavy
-adoption while the existing baseline is being retired.
+Every rule is a warning by default. A repository that adopts the package with a large backlog can lower single rules in its
+`.editorconfig` until the findings are fixed.
 
-`SKSTYLE004` follows the same staged rollout. The first pass excludes generated files,
-files containing only partial top-level types, and a short list of production files that still carry
-intentional grouped top-level types. Test files are included so extracted helpers move to their own
+`SKSTYLE004` excludes generated files and files containing only partial top-level types. Test files are included so extracted helpers move to their own
 named files instead of becoming file-local helper types beside a test class.
 
 `SKSTYLE008` is scoped to source types that directly or indirectly implement
@@ -244,18 +216,8 @@ and stream/temp-file ownership explicitly. The existing repository-tool
 [`BoundedHttpContentReader`](../SharedKernel.Repositories.GitHub/BoundedHttpContentReader.cs)
 illustrates checking the accumulated byte count while reading; it is not a new public API.
 
-```ini
-# Enable only the selected production import scope.
-[src/**/Imports/*.cs]
-dotnet_diagnostic.SKSTYLE011.severity = warning
-
-# Keep test fixtures outside that rollout.
-[tests/**/*.cs]
-dotnet_diagnostic.SKSTYLE011.severity = none
-```
-
 ```csharp
-// Reported in an enabled production scope: allocation follows external input size.
+// Reported: allocation follows external input size.
 var text = await reader.ReadToEndAsync(ct);
 var bytes = File.ReadAllBytes(path);
 
@@ -265,9 +227,8 @@ var count = await stream.ReadAsync(buffer.AsMemory(), ct);
 
 ### Exclusions and limits
 
-The rule is disabled unless the consumer enables it using standard diagnostic configuration.
-Generated code is excluded. Test-only scopes use ordinary `.editorconfig` exclusions; there is
-no assembly-name, filename, or test-framework heuristic that silently exempts production code.
+Generated code is excluded, and so is test code: a compilation that declares or references a test attribute of xUnit, NUnit,
+MSTest or TUnit reads its own fixtures. Production code is never exempt because of an assembly or file name.
 Direct `StringReader` methods consume an existing string and are excluded. Incremental reads,
 `ReadLine`, lazy `File.ReadLines`, unresolved/dynamic calls, method groups, and unrelated
 same-named methods are outside this diagnostic.
@@ -421,17 +382,11 @@ named arguments; the edited project must compile. Fix All is not offered.
 
 ## SKSTYLE015
 
-Disabled by default. Enable it for scopes whose `JsonSerializerContext` types deserialize external API payloads, so
-property-name casing drift between the payload and generated DTOs cannot break reads:
-
-```ini
-[tools/**/*Api*JsonContext.cs]
-dotnet_diagnostic.SKSTYLE015.severity = warning
-```
+A `JsonSerializerContext` should read property names without regard to case, so casing drift between an external payload and
+the generated types cannot break reads.
 
 A context passes when its `[JsonSourceGenerationOptions]` sets `PropertyNameCaseInsensitive = true` or uses
-`JsonSerializerDefaults.Web`. Contexts for local, intentionally case-sensitive contracts stay out of the enabled scope,
-or use a normal diagnostic suppression. The code fix adds the attribute, adds the named argument, or flips an explicit
+`JsonSerializerDefaults.Web`. The code fix adds the attribute, adds the named argument, or flips an explicit
 `false`, preserving every other option. Fix All is not offered. The fix never adds runtime reflection.
 
 ## SKSTYLE016
@@ -458,7 +413,6 @@ indexers, accessors, compiler-generated members, and generated code are not chec
 ```ini
 [*.cs]
 dotnet_diagnostic.CS1591.severity = warning
-dotnet_diagnostic.SKSTYLE017.severity = warning
 ```
 
 Set `sharedkernel_style_document_public_members = true` for a scope to make the rule also cover public members, for example
@@ -483,12 +437,12 @@ diagnostic is reported per missing exception type.
 
 Not reported: throws handled by an enclosing `try` with a matching `catch` that is unfiltered or whose filter is a pure type test of the caught variable (`when (e is IOException or JsonException)`), rethrows (`throw;`), throws inside lambdas
 and local functions, throws of a value statically typed as plain `Exception`, overrides, explicit interface implementations,
-accessors, members documented with `<inheritdoc />`, and generated code. Members without any documentation comment are left to
+accessors, members documented with `<inheritdoc />`, types that declare BenchmarkDotNet benchmarks, members of a test or benchmark
+project that no other assembly can see, and generated code. Members without any documentation comment are left to
 `CS1591` and `SKSTYLE017`. Exceptions thrown by callees are not traced. The rule has no code fix; add the tag by hand.
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE018.severity = warning
 ```
 
 ## SKSTYLE019
@@ -511,22 +465,19 @@ The fix leaves surrounding code and evaluation order in place.
 It declines projections containing arbitrary calls, property access,
 side effects, by-ref captures or await. Built-in arithmetic must use
 numeric operands and a numeric result. Comments and directives on the
-statements need manual review. Enable it where the smaller chain
-clarifies the success step. The code fix supports Fix All for disjoint
+statements need manual review. The code fix supports Fix All for disjoint
 verified guards.
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE019.severity = suggestion
 ```
 
 ### SKSTYLE020
 
-Opt into nesting-weighted cognitive complexity for selected C# files. The diagnostic points to a routine, supplies contributing decision locations, and fires when the score exceeds the threshold (default 15).
+Limits the nesting-weighted cognitive complexity of a routine. The diagnostic points to a routine, supplies contributing decision locations, and fires when the score exceeds the threshold (default 15).
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE020.severity = suggestion
 dotnet_code_quality.SKSTYLE020.threshold = 15
 ```
 
@@ -594,11 +545,12 @@ also covers the local functions and lambdas declared inside the member, and on a
 [RuleExemption(RuleIds.SKSTYLE021, "Callers rely on the synchronous ArgumentNullException before the upload starts.")]
 ```
 
+A method of a type that declares BenchmarkDotNet benchmarks is not reported, because the state machine would change what it measures.
+
 The rule ignores an exemption whose reason is empty or white space, and [SKSTYLE029](#skstyle029) reports it.
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE021.severity = warning
 # Also report () => Load(ct); the default is false.
 sharedkernel_style_require_async_expression_lambdas = true
 ```
@@ -625,13 +577,6 @@ constrain a type parameter to `IIntegrationEvent`; types in a compilation that d
 `SharedKernel.Messaging.IntegrationEvents`; generated code; and partial types with a declaration in a generated file
 (an `<auto-generated>` header or a `.g.cs`, `.generated.cs` or `.designer.cs` name), because a generator such as protoc
 names a Protobuf message class after the message in the `.proto` contract.
-
-The rule is disabled by default. Enable it where the repository names its own events:
-
-```ini
-[*.cs]
-dotnet_diagnostic.SKSTYLE022.severity = warning
-```
 
 `SharedKernel.Style.CodeFixes` offers "Rename to '...'": it appends `IntegrationEvent`, replacing a trailing `Event`
 (`OrderPlacedEvent` becomes `OrderPlacedIntegrationEvent`), and updates every reference in the solution. It is not
@@ -885,12 +830,10 @@ the test markers `Arrange`, `Act` and `Assert`, also combined as `Act, Assert` o
 requires; language hints such as `// lang=regex`; the comment that ends a `#pragma warning disable` line, which `SKSTYLE025`
 requires; an empty `//` line; and generated code.
 
-The rule is disabled by default because a codebase that already has comments needs a cleanup first. Enable it once the
-bodies are clean. Replace the allowed marker texts or the justifying prefixes when a repository uses others (comma
+Replace the allowed marker texts or the justifying prefixes when a repository uses others (comma
 separated; the texts are matched in full and without regard to case, the prefixes exactly):
 
 ```ini
-dotnet_diagnostic.SKSTYLE031.severity = warning
 sharedkernel_style_inline_comment_allowed = Arrange, Act, Assert
 sharedkernel_style_inline_comment_prefixes = WHY, WORKAROUND
 ```
@@ -916,7 +859,6 @@ type or a resolver, rather than by putting attributes on the type.
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE032.severity = warning
 ```
 
 ## SKSTYLE035
@@ -940,7 +882,6 @@ no Fix All, because a good name needs a person.
 
 ```ini
 [*.cs]
-dotnet_diagnostic.SKSTYLE035.severity = warning
 ```
 
 ## SKSTYLE036

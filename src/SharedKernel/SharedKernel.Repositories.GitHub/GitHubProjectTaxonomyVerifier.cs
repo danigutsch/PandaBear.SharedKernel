@@ -15,28 +15,28 @@ public static class GitHubProjectTaxonomyVerifier
     /// <summary>Reads the repository's Project policy and returns findings for missing or invalid metadata.</summary>
     /// <param name="rootPath">Repository root containing <c>.config/test-taxonomy-project.json</c>.</param>
     /// <param name="connection">Authenticated GitHub connection, which the caller disposes.</param>
-    /// <param name="cancellationToken">Cancels the verification.</param>
+    /// <param name="ct">Cancels the verification.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The policy, authentication, Project target, or remote response is invalid or unavailable.</exception>
     /// <exception cref="IOException">The policy file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the policy file is denied.</exception>
     /// <exception cref="OperationCanceledException">The caller canceled the verification.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, GitHubConnection connection, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, GitHubConnection connection, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rootPath);
         ArgumentNullException.ThrowIfNull(connection);
         var configuration = await JsonConfigurationFile.Read(
-            rootPath, ConfigurationPath, GitHubProjectTaxonomyJsonContext.Default.GitHubProjectTaxonomyConfiguration, cancellationToken).ConfigureAwait(false);
+            rootPath, ConfigurationPath, GitHubProjectTaxonomyJsonContext.Default.GitHubProjectTaxonomyConfiguration, ct).ConfigureAwait(false);
         ValidateConfiguration(configuration);
         var client = new GitHubProjectClient(connection.Client);
 
         try
         {
-            return await VerifyProject(client, configuration, cancellationToken).ConfigureAwait(false);
+            return await VerifyProject(client, configuration, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (Exception exception) when (exception is JsonException or HttpRequestException or IOException or OperationCanceledException)
         {
@@ -89,10 +89,10 @@ public static class GitHubProjectTaxonomyVerifier
     }
 
     private static async Task<IReadOnlyList<VerificationIssue>> VerifyProject(
-        GitHubProjectClient client, GitHubProjectTaxonomyConfiguration configuration, CancellationToken cancellationToken)
+        GitHubProjectClient client, GitHubProjectTaxonomyConfiguration configuration, CancellationToken ct)
     {
-        await client.VerifyTarget(configuration.Target, cancellationToken).ConfigureAwait(false);
-        var fields = await client.GetFields(configuration.Target, cancellationToken).ConfigureAwait(false);
+        await client.VerifyTarget(configuration.Target, ct).ConfigureAwait(false);
+        var fields = await client.GetFields(configuration.Target, ct).ConfigureAwait(false);
         List<VerificationIssue> findings = [];
         List<GitHubProjectResponse.ProjectField> requiredFields = [];
         HashSet<string> fieldIds = new(StringComparer.Ordinal);
@@ -120,21 +120,21 @@ public static class GitHubProjectTaxonomyVerifier
         {
             var issue = expected!;
             var name = FormatIssue(issue);
-            var issueId = await client.GetIssueNodeId(issue.Repository, issue.Number, cancellationToken).ConfigureAwait(false);
+            var issueId = await client.GetIssueNodeId(issue.Repository, issue.Number, ct).ConfigureAwait(false);
             if (!issueIds.Add(issueId))
             {
                 findings.Add(new VerificationIssue(ConfigurationPath, $"{name} resolved to a duplicate Project issue identity."));
                 continue;
             }
 
-            var itemId = await client.FindItemId(configuration.Target, issueId, cancellationToken).ConfigureAwait(false);
+            var itemId = await client.FindItemId(configuration.Target, issueId, ct).ConfigureAwait(false);
             if (itemId is null)
             {
                 findings.Add(new VerificationIssue(ConfigurationPath, $"{name} is missing from the configured GitHub Project."));
                 continue;
             }
 
-            var values = await client.GetFieldValues(itemId, cancellationToken).ConfigureAwait(false);
+            var values = await client.GetFieldValues(itemId, ct).ConfigureAwait(false);
             foreach (var field in requiredFields)
             {
                 var matches = values.Where(value => string.Equals(value.Field?.Id, field.Id, StringComparison.Ordinal)).ToArray();

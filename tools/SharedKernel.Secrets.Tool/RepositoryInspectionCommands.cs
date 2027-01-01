@@ -10,10 +10,10 @@ internal static class RepositoryInspectionCommands
     public static Command Browse(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
     {
         var browse = new Command("browse", "Review encrypted files and their creation rules in a terminal. Redirect output for the metadata report.") { rootOption, identityOption };
-        SecretsCommandLine.SetRootAction(browse, rootOption, environment, async (parseResult, repository, cancellationToken) => await SecretsBrowser.Run(
+        SecretsCommandLine.SetRootAction(browse, rootOption, environment, async (parseResult, repository, ct) => await SecretsBrowser.Run(
             repository, environment.IsTerminal(), parseResult.InvocationConfiguration.Output,
-            async (file, token) => await BrowserEdit.Open(repository, file, SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment), environment, token).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false));
+            async (file, ct) => await BrowserEdit.Open(repository, file, SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment), environment, ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false));
         return browse;
     }
 
@@ -40,7 +40,7 @@ internal static class RepositoryInspectionCommands
             baseOption,
             allowChanged,
         };
-        SecretsCommandLine.SetRootAction(verify, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.Verify(
+        SecretsCommandLine.SetRootAction(verify, rootOption, environment, async (parseResult, repository, ct) => await repository.Verify(
             new VerifySettings
             {
                 AllowUnverifiedFiles = parseResult.GetValue(allowUnverified),
@@ -49,7 +49,7 @@ internal static class RepositoryInspectionCommands
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return verify;
     }
 }

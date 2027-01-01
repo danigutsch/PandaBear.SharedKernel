@@ -46,7 +46,7 @@ public sealed class ChangeSignalDeliveryTests
         await using var scenario = HubScenario.Started();
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var blocked = scenario.Subscribe(HubScenario.AllRuns);
-        blocked.Then = async (_, handlerToken) => await release.Task.WaitAsync(handlerToken);
+        blocked.Then = async (_, ct) => await release.Task.WaitAsync(ct);
         var other = scenario.Subscribe(HubScenario.AllRuns);
 
         // Act
@@ -68,11 +68,11 @@ public sealed class ChangeSignalDeliveryTests
         await using var scenario = HubScenario.WithQueueCapacity(2);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var subscriber = scenario.Subscribe(HubScenario.AllRuns);
-        subscriber.Then = async (signal, handlerToken) =>
+        subscriber.Then = async (signal, ct) =>
         {
             if (signal == ChangeSignal.Changed(HubScenario.Run("first")))
             {
-                await release.Task.WaitAsync(handlerToken);
+                await release.Task.WaitAsync(ct);
             }
         };
         scenario.Hub.Publish(HubScenario.Run("first"));
@@ -103,7 +103,7 @@ public sealed class ChangeSignalDeliveryTests
         await using var scenario = HubScenario.WithQueueCapacity(1);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var slow = scenario.Subscribe(HubScenario.AllRuns);
-        slow.Then = async (_, handlerToken) => await release.Task.WaitAsync(handlerToken);
+        slow.Then = async (_, ct) => await release.Task.WaitAsync(ct);
         var fast = scenario.Subscribe(HubScenario.AllRuns);
         string[] keys = ["1", "2", "3", "4"];
 
@@ -238,7 +238,7 @@ public sealed class ChangeSignalDeliveryTests
         var ct = TestContext.Current.CancellationToken;
         var scenario = HubScenario.Started();
         var subscriber = scenario.Subscribe(HubScenario.AllRuns);
-        subscriber.Then = static async (_, handlerToken) => await Task.Delay(Timeout.InfiniteTimeSpan, handlerToken);
+        subscriber.Then = static async (_, ct) => await Task.Delay(Timeout.InfiniteTimeSpan, ct);
         scenario.Hub.Publish(HubScenario.Run("1"));
         _ = await subscriber.Received(1, ct);
         scenario.Hub.Publish(HubScenario.Run("2"));

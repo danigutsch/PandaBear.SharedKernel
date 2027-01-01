@@ -29,28 +29,28 @@ internal sealed class SigningRemote
     /// <exception cref="InvalidOperationException">
     /// There is not exactly one address, it is not an accepted one or too long to review, or Git would rewrite it to another one.
     /// </exception>
-    public static async Task<SigningRemote> OpenForPush(SigningGit git, string name, CancellationToken cancellationToken) =>
-        await Open(git, name, "push address of the upstream", ["--push"], cancellationToken).ConfigureAwait(false);
+    public static async Task<SigningRemote> OpenForPush(SigningGit git, string name, CancellationToken ct) =>
+        await Open(git, name, "push address of the upstream", ["--push"], ct).ConfigureAwait(false);
 
     /// <summary>Reads the address that a configured remote fetches from, for a base that is only read there.</summary>
     /// <exception cref="InvalidOperationException">
     /// There is not exactly one address, it is not an accepted one or too long to review, or Git would rewrite it to another one.
     /// </exception>
-    public static async Task<SigningRemote> OpenForFetch(SigningGit git, string name, CancellationToken cancellationToken) =>
-        await Open(git, name, $"address of the remote {name}", [], cancellationToken).ConfigureAwait(false);
+    public static async Task<SigningRemote> OpenForFetch(SigningGit git, string name, CancellationToken ct) =>
+        await Open(git, name, $"address of the remote {name}", [], ct).ConfigureAwait(false);
 
     /// <summary>
     /// Returns the tips of a branch, of the base and of the default branch, or <see langword="null"/> for one that the remote does not have.
     /// </summary>
     /// <param name="target">The complete name of the branch.</param>
     /// <param name="baseBranch">The complete name of the base on the remote, or <see langword="null"/>.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">
     /// The branch is the default branch of the remote, or it would become that, because the remote has none yet.
     /// </exception>
-    public async Task<(string? Tip, string? BaseTip, string? DefaultTip)> ReadTips(string target, string? baseBranch, CancellationToken cancellationToken)
+    public async Task<(string? Tip, string? BaseTip, string? DefaultTip)> ReadTips(string target, string? baseBranch, CancellationToken ct)
     {
-        var lines = await List(baseBranch is null ? ["HEAD", target] : ["HEAD", target, baseBranch], cancellationToken).ConfigureAwait(false);
+        var lines = await List(baseBranch is null ? ["HEAD", target] : ["HEAD", target, baseBranch], ct).ConfigureAwait(false);
         if (lines.Contains($"ref: {target}\tHEAD", StringComparer.Ordinal))
         {
             throw new InvalidOperationException("The default branch of the remote cannot be replaced.");
@@ -69,13 +69,13 @@ internal sealed class SigningRemote
 
     /// <summary>Returns the tip of a branch, or <see langword="null"/> when the remote does not have it.</summary>
     /// <exception cref="InvalidOperationException">The remote did not answer.</exception>
-    public async Task<string?> ReadTip(string branch, CancellationToken cancellationToken) =>
-        FindTip(await List([branch], cancellationToken).ConfigureAwait(false), branch);
+    public async Task<string?> ReadTip(string branch, CancellationToken ct) =>
+        FindTip(await List([branch], ct).ConfigureAwait(false), branch);
 
     /// <summary>Returns whether the configured remote fetches from another address than this one, such as when it pushes to a fork.</summary>
     /// <exception cref="InvalidOperationException">Git cannot read the remote.</exception>
-    public async Task<bool> IsNotFetched(CancellationToken cancellationToken) =>
-        await _git.Read(["remote", "get-url", "--all", "--", _configuredName], cancellationToken).ConfigureAwait(false) != Address;
+    public async Task<bool> IsNotFetched(CancellationToken ct) =>
+        await _git.Read(["remote", "get-url", "--all", "--", _configuredName], ct).ConfigureAwait(false) != Address;
 
     /// <summary>
     /// Replaces the branch with a commit when its tip is still the reviewed one, or creates it when it still does not exist.
@@ -84,15 +84,15 @@ internal sealed class SigningRemote
     /// <param name="target">The complete name of the branch.</param>
     /// <param name="commit">The new tip.</param>
     /// <param name="reviewedTip">The tip that the push may replace, or <see langword="null"/> when the push must create the branch.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The configuration changed, or the remote did not take the commit.</exception>
-    public async Task Push(string target, string commit, string? reviewedTip, CancellationToken cancellationToken)
+    public async Task Push(string target, string commit, string? reviewedTip, CancellationToken ct)
     {
-        await SigningConfiguration.RequireOperatorSettings(_git, cancellationToken).ConfigureAwait(false);
-        await RequireFinalAddress(cancellationToken).ConfigureAwait(false);
+        await SigningConfiguration.RequireOperatorSettings(_git, ct).ConfigureAwait(false);
+        await RequireFinalAddress(ct).ConfigureAwait(false);
         await Ask(
             ["push", "--no-follow-tags", "--recurse-submodules=no", $"--force-with-lease={target}:{reviewedTip}", "--", _name, $"{commit}:{target}"],
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns the commit of the line with exactly the name, or <see langword="null"/> when no line or no name matches.</summary>
@@ -107,9 +107,9 @@ internal sealed class SigningRemote
         return SigningGit.IsCommitId(tip) ? tip : throw new InvalidOperationException("The remote returned an invalid commit id.");
     }
 
-    private static async Task<SigningRemote> Open(SigningGit git, string name, string kind, string[] options, CancellationToken cancellationToken)
+    private static async Task<SigningRemote> Open(SigningGit git, string name, string kind, string[] options, CancellationToken ct)
     {
-        var address = await git.Read(["remote", "get-url", .. options, "--all", "--", name], cancellationToken).ConfigureAwait(false);
+        var address = await git.Read(["remote", "get-url", .. options, "--all", "--", name], ct).ConfigureAwait(false);
         if (address.Length == 0 || address.Contains('\n', StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"There must be exactly one {kind}.");
@@ -124,26 +124,26 @@ internal sealed class SigningRemote
 
         SigningPreview.RequireReviewable(kind, address);
         var remote = new SigningRemote(git, name, kind, address);
-        await remote.RequireFinalAddress(cancellationToken).ConfigureAwait(false);
+        await remote.RequireFinalAddress(ct).ConfigureAwait(false);
         return remote;
     }
 
-    private async Task<string[]> List(string[] names, CancellationToken cancellationToken)
+    private async Task<string[]> List(string[] names, CancellationToken ct)
     {
-        var answer = await Ask(["ls-remote", "--symref", "--", _name, .. names], cancellationToken).ConfigureAwait(false);
+        var answer = await Ask(["ls-remote", "--symref", "--", _name, .. names], ct).ConfigureAwait(false);
         return [.. answer.Split('\n').Select(static line => line.TrimEnd('\r'))];
     }
 
-    private async Task RequireFinalAddress(CancellationToken cancellationToken)
+    private async Task RequireFinalAddress(CancellationToken ct)
     {
-        if (await Ask(["ls-remote", "--get-url", _name], cancellationToken).ConfigureAwait(false) != Address)
+        if (await Ask(["ls-remote", "--get-url", _name], ct).ConfigureAwait(false) != Address)
         {
             throw new InvalidOperationException($"The Git configuration rewrites the {_kind} again. Set the final address in the configuration of the remote.");
         }
     }
 
-    private async Task<string> Ask(string[] arguments, CancellationToken cancellationToken) =>
-        await _git.ReadInteractive(arguments, string.Empty, Configure, cancellationToken).ConfigureAwait(false);
+    private async Task<string> Ask(string[] arguments, CancellationToken ct) =>
+        await _git.ReadInteractive(arguments, string.Empty, Configure, ct).ConfigureAwait(false);
 
     private void Configure(ProcessStartInfo start)
     {

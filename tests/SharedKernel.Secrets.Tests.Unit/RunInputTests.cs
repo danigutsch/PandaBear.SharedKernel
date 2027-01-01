@@ -254,10 +254,9 @@ public sealed class RunInputTests : IDisposable
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> act = async () => _ = await run.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => _ = await run.WaitAsync(TimeSpan.FromSeconds(10), TimeProvider.System, TestContext.Current.CancellationToken));
         release.Set();
         _scenario.Runner.Requests.ShouldBeEmpty();
     }

@@ -13,12 +13,12 @@ internal static class PinnedAsset
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(10);
 
     /// <summary>Downloads <paramref name="url"/> with a new client, and returns a failure instead of throwing one of the exceptions of <see cref="Download"/>.</summary>
-    public static async Task<Result<byte[]>> Fetch(Func<HttpClient> createClient, string url, string sha256, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<Result<byte[]>> Fetch(Func<HttpClient> createClient, string url, string sha256, int maxBytes, CancellationToken ct)
     {
         try
         {
             using var client = createClient();
-            return Result.Ok(await Download(client, new Uri(url), sha256, maxBytes, cancellationToken).ConfigureAwait(false));
+            return Result.Ok(await Download(client, new Uri(url), sha256, maxBytes, ct).ConfigureAwait(false));
         }
         catch (Exception exception) when (exception is HttpRequestException or InvalidDataException or TimeoutException or IOException)
         {
@@ -30,8 +30,8 @@ internal static class PinnedAsset
     /// <exception cref="InvalidDataException">The content is over the limit or differs from its pin.</exception>
     /// <exception cref="InvalidOperationException">A symbolic link is on the path.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<byte[]> ReadFile(string repositoryRoot, RepositoryPath path, string sha256, int maxBytes, CancellationToken cancellationToken) =>
-        Verified(await BoundedReader.ReadFile(path.ResolveUnder(repositoryRoot), maxBytes, cancellationToken).ConfigureAwait(false), sha256, maxBytes);
+    public static async Task<byte[]> ReadFile(string repositoryRoot, RepositoryPath path, string sha256, int maxBytes, CancellationToken ct) =>
+        Verified(await BoundedReader.ReadFile(path.ResolveUnder(repositoryRoot), maxBytes, ct).ConfigureAwait(false), sha256, maxBytes);
 
     /// <summary>Returns the content of a repository file when it matches its SHA-256.</summary>
     /// <param name="content">The content, or <see langword="null"/> when the file is larger than <paramref name="maxBytes"/>.</param>
@@ -49,16 +49,16 @@ internal static class PinnedAsset
     /// <exception cref="HttpRequestException">The download fails.</exception>
     /// <exception cref="InvalidDataException">The content is over the limit or differs from its pin.</exception>
     /// <exception cref="TimeoutException">The download does not finish in time.</exception>
-    public static async Task<byte[]> Download(HttpClient client, Uri url, string sha256, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<byte[]> Download(HttpClient client, Uri url, string sha256, int maxBytes, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(Timeout);
         try
         {
             return await PinnedDownload.Read(
                 client, url, HashAlgorithmName.SHA256, Convert.FromHexString(sha256), maxBytes, limit.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
         {
             throw new TimeoutException($"The download did not finish within {Timeout.TotalMinutes:0} minutes.", exception);
         }

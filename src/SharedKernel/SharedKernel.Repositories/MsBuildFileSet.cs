@@ -28,13 +28,13 @@ internal sealed class MsBuildFileSet
     /// </summary>
     /// <param name="root">The repository root directory.</param>
     /// <param name="paths">The repository-relative paths of the files to read.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
-    public static async Task<MsBuildFileSet> Read(string root, IEnumerable<string> paths, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the read.</param>
+    public static async Task<MsBuildFileSet> Read(string root, IEnumerable<string> paths, CancellationToken ct)
     {
         MsBuildFileSet files = new();
         foreach (var path in paths)
         {
-            await files.Add(root, path, cancellationToken).ConfigureAwait(false);
+            await files.Add(root, path, ct).ConfigureAwait(false);
         }
 
         return files;
@@ -95,12 +95,12 @@ internal sealed class MsBuildFileSet
         ];
     }
 
-    private async Task Add(string root, string path, CancellationToken cancellationToken)
+    private async Task Add(string root, string path, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

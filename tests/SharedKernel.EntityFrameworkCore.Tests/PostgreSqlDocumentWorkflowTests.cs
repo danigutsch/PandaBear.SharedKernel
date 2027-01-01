@@ -8,6 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Proves document workflow persistence against PostgreSQL.</summary>
 /// <param name="fixture">The shared PostgreSQL test fixture.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
 {
@@ -450,11 +451,10 @@ public sealed class PostgreSqlDocumentWorkflowTests(PostgreSqlFixture fixture)
         var guard = new RecordingDispositionHoldGuard();
 
         // Act
-        Func<Task> purge = async () => await database.Run(async store => await store.PurgeExpiredDrafts(
-            RecordedAt, 10, guard, PostgreSqlDocumentWorkflowScenario.HoldKind, Context(), ct)).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await database.Run(async store => await store.PurgeExpiredDrafts(
+            RecordedAt, 10, guard, PostgreSqlDocumentWorkflowScenario.HoldKind, Context(), ct)).AsTask());
 
         // Assert
-        await purge.ShouldThrow<InvalidOperationException>();
         guard.Checks.ShouldBe(0);
     }
 }

@@ -13,22 +13,22 @@ internal sealed class VaultReader(
 
     /// <summary>Returns the credentials of a repository.</summary>
     /// <exception cref="InvalidOperationException">The vault is missing or locked, or has no such value. The message holds no value and no name of an item.</exception>
-    public async Task<RepositoryCredentials> Read(FleetRepository repository, CancellationToken cancellationToken)
+    public async Task<RepositoryCredentials> Read(FleetRepository repository, CancellationToken ct)
     {
-        var state = await run(["unlocked"], cancellationToken).ConfigureAwait(false);
+        var state = await run(["unlocked"], ct).ConfigureAwait(false);
         if (state.ExitCode != 0)
         {
             throw new InvalidOperationException("The vault is locked. Unlock it and try again.");
         }
 
-        var accountPassword = await Value(accountPasswordField, repository.AccountPasswordItem, "account", cancellationToken).ConfigureAwait(false);
-        var password = await Value(repositoryPasswordField, repository.RepositoryPasswordItem, "repository", cancellationToken).ConfigureAwait(false);
+        var accountPassword = await Value(accountPasswordField, repository.AccountPasswordItem, "account", ct).ConfigureAwait(false);
+        var password = await Value(repositoryPasswordField, repository.RepositoryPasswordItem, "repository", ct).ConfigureAwait(false);
         return new RepositoryCredentials(repository.Address, password, repository.Account, accountPassword);
     }
 
-    private async Task<string> Value(string field, string item, string owner, CancellationToken cancellationToken)
+    private async Task<string> Value(string field, string item, string owner, CancellationToken ct)
     {
-        var output = await run(["get", "--field", field, "--", item], cancellationToken).ConfigureAwait(false);
+        var output = await run(["get", "--field", field, "--", item], ct).ConfigureAwait(false);
         var value = output.StandardOutput.TrimEnd('\r', '\n');
         return output.ExitCode == 0 && value.Length is > 0 and <= MaxLength && !value.Any(char.IsControl)
             ? value

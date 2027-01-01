@@ -52,9 +52,9 @@ public sealed class GitHubRoadmapSyncer
     }
 
     /// <summary>Returns the changes synchronization would make, without applying them.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">No HTTP client can be created, or the project has no GitHub Project target.</exception>
-    public async Task<GitHubSyncResult> Preview(CancellationToken cancellationToken)
+    public async Task<GitHubSyncResult> Preview(CancellationToken ct)
     {
         var itemsWithIssues = GetItemsToSync();
         var preview = BuildPreview(itemsWithIssues);
@@ -67,9 +67,9 @@ public sealed class GitHubRoadmapSyncer
         List<string> messages = [.. preview.Messages];
         var client = _connection.Client;
         var projectClient = new GitHubProjectClient(client);
-        await VerifyProjectTarget(projectClient, cancellationToken).ConfigureAwait(false);
+        await VerifyProjectTarget(projectClient, ct).ConfigureAwait(false);
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
-        var fields = await RunProjectOperation(async token => await projectClient.GetFields(target, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var fields = await RunProjectOperation(async ct => await projectClient.GetFields(target, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         foreach (var conflict in ValidateProjectSchema(fields))
         {
             messages.Add($"preview: GitHub Project {target.Number} field {conflict} cannot be projected from roadmap source");
@@ -77,16 +77,16 @@ public sealed class GitHubRoadmapSyncer
 
         foreach (var item in itemsWithIssues.Where(item => item.GitHubIssue is not null))
         {
-            await PreviewProjectItem(projectClient, repository, item, fields, messages, cancellationToken).ConfigureAwait(false);
+            await PreviewProjectItem(projectClient, repository, item, fields, messages, ct).ConfigureAwait(false);
         }
 
         return new GitHubSyncResult(messages);
     }
 
     /// <summary>Applies synchronization and returns the messages describing the changes.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">No HTTP client can be created.</exception>
-    public async Task<GitHubSyncResult> Apply(CancellationToken cancellationToken)
+    public async Task<GitHubSyncResult> Apply(CancellationToken ct)
     {
         var repository = GetGitHubRepository();
         var itemsWithIssues = GetItemsToSync();
@@ -105,11 +105,11 @@ public sealed class GitHubRoadmapSyncer
         List<string> messages = [];
         var client = _connection.Client;
         var projectClient = CreateProjectClient(client);
-        await VerifyProjectTarget(projectClient, cancellationToken).ConfigureAwait(false);
+        await VerifyProjectTarget(projectClient, ct).ConfigureAwait(false);
 
         foreach (var configuredItem in itemsWithIssues)
         {
-            await SyncItem(client, repository, projectClient, configuredItem, messages, cancellationToken).ConfigureAwait(false);
+            await SyncItem(client, repository, projectClient, configuredItem, messages, ct).ConfigureAwait(false);
         }
 
         return new GitHubSyncResult(messages);
@@ -142,7 +142,7 @@ public sealed class GitHubRoadmapSyncer
     private GitHubProjectClient? CreateProjectClient(HttpClient httpClient) =>
         _project.GitHubProjectTarget is null ? null : new GitHubProjectClient(httpClient);
 
-    private async Task VerifyProjectTarget(GitHubProjectClient? projectClient, CancellationToken cancellationToken)
+    private async Task VerifyProjectTarget(GitHubProjectClient? projectClient, CancellationToken ct)
     {
         if (projectClient is null)
         {
@@ -150,11 +150,11 @@ public sealed class GitHubRoadmapSyncer
         }
 
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
-        await RunProjectOperation(async token =>
+        await RunProjectOperation(async ct =>
         {
-            await projectClient.VerifyTarget(target, token).ConfigureAwait(false);
+            await projectClient.VerifyTarget(target, ct).ConfigureAwait(false);
             return true;
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
 
     private async Task SyncItem(
@@ -163,15 +163,15 @@ public sealed class GitHubRoadmapSyncer
         GitHubProjectClient? projectClient,
         RoadmapItemSnapshot configuredItem,
         List<string> messages,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var item = await CreateOrAdoptIssue(httpClient, repository, configuredItem, messages, cancellationToken).ConfigureAwait(false);
-        if (!await SyncLabels(httpClient, repository, item, messages, cancellationToken).ConfigureAwait(false))
+        var item = await CreateOrAdoptIssue(httpClient, repository, configuredItem, messages, ct).ConfigureAwait(false);
+        if (!await SyncLabels(httpClient, repository, item, messages, ct).ConfigureAwait(false))
         {
             return;
         }
 
-        await ProjectItem(projectClient, repository, item, messages, cancellationToken).ConfigureAwait(false);
+        await ProjectItem(projectClient, repository, item, messages, ct).ConfigureAwait(false);
 
         if (item.Labels.Count == 0 && projectClient is null)
         {
@@ -184,7 +184,7 @@ public sealed class GitHubRoadmapSyncer
         string repository,
         RoadmapItemSnapshot item,
         List<string> messages,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (!item.CreateGitHubIssue)
         {
@@ -209,7 +209,7 @@ public sealed class GitHubRoadmapSyncer
 
             EnsureCreateIntent(mapping.GitHub, item.Path);
             creationRequestStarted = true;
-            var creation = await RunProjectOperation(async token => await CreateIssue(httpClient, repository, item, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            var creation = await RunProjectOperation(async ct => await CreateIssue(httpClient, repository, item, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             if (creation.FailureStatus is HttpStatusCode failureStatus)
             {
                 retainCreationLock = (int)failureStatus >= 500;
@@ -283,9 +283,9 @@ public sealed class GitHubRoadmapSyncer
         string repository,
         RoadmapItemSnapshot item,
         List<string> messages,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var check = await UpdateItem(httpClient, repository, item, cancellationToken).ConfigureAwait(false);
+        var check = await UpdateItem(httpClient, repository, item, ct).ConfigureAwait(false);
         if (check.Diagnostic is not null)
         {
             messages.Add($"unresolved: {item.Id} ({repository}#{item.GitHubIssue}): {check.Diagnostic} No labels or Project fields were changed; run github reconcile before retrying.");
@@ -310,7 +310,7 @@ public sealed class GitHubRoadmapSyncer
         string repository,
         RoadmapItemSnapshot item,
         List<string> messages,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (projectClient is null)
         {
@@ -319,7 +319,7 @@ public sealed class GitHubRoadmapSyncer
 
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
-        var projection = await RunProjectOperation(async token => await AssessProjectProjection(projectClient, target, repository, item, appliesChanges: true, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var projection = await RunProjectOperation(async ct => await AssessProjectProjection(projectClient, target, repository, item, appliesChanges: true, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         messages.Add(projection.IsBlocked
             ? $"skipped projection of {repository}#{issueNumber} to GitHub Project {target.Number} because Roadmap status cannot be projected from roadmap source"
             : $"projected {repository}#{issueNumber} to GitHub Project {target.Number}");
@@ -335,11 +335,11 @@ public sealed class GitHubRoadmapSyncer
         RoadmapItemSnapshot item,
         IReadOnlyList<GitHubProjectResponse.ProjectField> fields,
         List<string> messages,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var target = _project.GitHubProjectTarget ?? throw new InvalidOperationException("GitHub Project target is required.");
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
-        var projection = await RunProjectOperation(async token => await AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges: false, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var projection = await RunProjectOperation(async ct => await AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges: false, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         if (projection.IsBlocked)
         {
             messages.Add($"preview: skipped projection of {repository}#{issueNumber} to GitHub Project {target.Number} because Roadmap status cannot be projected from roadmap source");
@@ -373,10 +373,10 @@ public sealed class GitHubRoadmapSyncer
         string repository,
         RoadmapItemSnapshot item,
         bool appliesChanges,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var fields = await projectClient.GetFields(target, cancellationToken).ConfigureAwait(false);
-        return await AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges, cancellationToken).ConfigureAwait(false);
+        var fields = await projectClient.GetFields(target, ct).ConfigureAwait(false);
+        return await AssessProjectProjection(projectClient, target, repository, item, fields, appliesChanges, ct).ConfigureAwait(false);
     }
 
     private async Task<ProjectProjectionResult> AssessProjectProjection(
@@ -386,11 +386,11 @@ public sealed class GitHubRoadmapSyncer
         RoadmapItemSnapshot item,
         IReadOnlyList<GitHubProjectResponse.ProjectField> fields,
         bool appliesChanges,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (HasInvalidRequiredProjectStatusOptions(fields))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var invalidSchemaResult = new ProjectProjectionResult(hasExistingMembership: false, appliesChanges: appliesChanges, valuesAreKnown: false)
             {
                 IsBlocked = true
@@ -400,19 +400,19 @@ public sealed class GitHubRoadmapSyncer
         }
 
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
-        var issueId = await projectClient.GetIssueNodeId(repository, issueNumber, cancellationToken).ConfigureAwait(false);
-        var projectItemId = await projectClient.FindItemId(target, issueId, cancellationToken).ConfigureAwait(false);
+        var issueId = await projectClient.GetIssueNodeId(repository, issueNumber, ct).ConfigureAwait(false);
+        var projectItemId = await projectClient.FindItemId(target, issueId, ct).ConfigureAwait(false);
         var result = new ProjectProjectionResult(projectItemId is not null, appliesChanges, projectItemId is not null);
         if (projectItemId is null && appliesChanges)
         {
-            projectItemId = await projectClient.AddIssue(target, issueId, cancellationToken).ConfigureAwait(false);
+            projectItemId = await projectClient.AddIssue(target, issueId, ct).ConfigureAwait(false);
             result.ValuesAreKnown = true;
         }
 
         var values = projectItemId is null
             ? Array.Empty<GitHubProjectItemResponse.FieldValue>()
-            : await projectClient.GetFieldValues(projectItemId, cancellationToken).ConfigureAwait(false);
-        var projection = new ProjectFieldProjection(projectClient, target, projectItemId ?? string.Empty, fields, values, result, cancellationToken);
+            : await projectClient.GetFieldValues(projectItemId, ct).ConfigureAwait(false);
+        var projection = new ProjectFieldProjection(projectClient, target, projectItemId ?? string.Empty, fields, values, result, ct);
         await PopulateProjectFields(projection, item).ConfigureAwait(false);
         return result;
     }
@@ -474,37 +474,37 @@ public sealed class GitHubRoadmapSyncer
         return false;
     }
 
-    private async Task<GitHubIssueSyncCheck> UpdateItem(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken cancellationToken)
+    private async Task<GitHubIssueSyncCheck> UpdateItem(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken ct)
     {
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration, _timeProvider);
-        using var itemCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var itemCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             return await UpdateIssue(httpClient, repository, item, itemCancellation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             throw GitHubRequestTimeout.Create("sync");
         }
     }
 
-    private async Task<T> RunProjectOperation<T>(Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken)
+    private async Task<T> RunProjectOperation<T>(Func<CancellationToken, Task<T>> operation, CancellationToken ct)
     {
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration, _timeProvider);
-        using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             return await operation(operationCancellation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
-        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             throw GitHubRequestTimeout.Create("sync");
         }
@@ -559,7 +559,7 @@ public sealed class GitHubRoadmapSyncer
         IReadOnlyList<GitHubProjectResponse.ProjectField> fields,
         IReadOnlyList<GitHubProjectItemResponse.FieldValue> values,
         ProjectProjectionResult result,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         public async Task ProjectNumber(string fieldName, decimal value)
         {
@@ -587,7 +587,7 @@ public sealed class GitHubRoadmapSyncer
             {
                 if (result.AppliesChanges)
                 {
-                    await projectClient.UpdateNumber(target, itemId, fieldId, value, cancellationToken).ConfigureAwait(false);
+                    await projectClient.UpdateNumber(target, itemId, fieldId, value, ct).ConfigureAwait(false);
                 }
                 else
                 {
@@ -636,7 +636,7 @@ public sealed class GitHubRoadmapSyncer
             {
                 if (result.AppliesChanges)
                 {
-                    await projectClient.UpdateSingleSelect(target, itemId, fieldId, optionId, cancellationToken).ConfigureAwait(false);
+                    await projectClient.UpdateSingleSelect(target, itemId, fieldId, optionId, ct).ConfigureAwait(false);
                 }
                 else
                 {
@@ -671,7 +671,7 @@ public sealed class GitHubRoadmapSyncer
             {
                 if (result.AppliesChanges)
                 {
-                    await projectClient.UpdateText(target, itemId, fieldId, value, cancellationToken).ConfigureAwait(false);
+                    await projectClient.UpdateText(target, itemId, fieldId, value, ct).ConfigureAwait(false);
                 }
                 else
                 {
@@ -745,15 +745,15 @@ public sealed class GitHubRoadmapSyncer
         }
     }
 
-    private static async Task<GitHubIssueSyncCheck> UpdateIssue(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken cancellationToken)
+    private static async Task<GitHubIssueSyncCheck> UpdateIssue(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken ct)
     {
         var issueNumber = item.GitHubIssue ?? throw new InvalidOperationException("GitHub issue mapping is required.");
         var issueUrl = $"https://api.github.com/repos/{repository}/issues/{issueNumber}";
-        if (!await VerifyIssueMapping(httpClient, repository, issueNumber, cancellationToken).ConfigureAwait(false))
+        if (!await VerifyIssueMapping(httpClient, repository, issueNumber, ct).ConfigureAwait(false))
         {
             return new([], "Issue mapping is inaccessible or its location changed.");
         }
-        var check = await GetExtraLabels(httpClient, repository, issueUrl, item, issueNumber, cancellationToken).ConfigureAwait(false);
+        var check = await GetExtraLabels(httpClient, repository, issueUrl, item, issueNumber, ct).ConfigureAwait(false);
         if (check.Diagnostic is not null)
         {
             return check;
@@ -766,7 +766,7 @@ public sealed class GitHubRoadmapSyncer
             {
                 Content = new StringContent(labelPayload, Encoding.UTF8, "application/json")
             };
-            using var labelResponse = await httpClient.SendAsync(labelRequest, cancellationToken).ConfigureAwait(false);
+            using var labelResponse = await httpClient.SendAsync(labelRequest, ct).ConfigureAwait(false);
             if (!labelResponse.IsSuccessStatusCode)
             {
                 throw CreateGitHubFailure("label sync", labelResponse.StatusCode, issueNumber);
@@ -776,10 +776,10 @@ public sealed class GitHubRoadmapSyncer
         return check;
     }
 
-    private static async Task<GitHubIssueSyncCheck> GetExtraLabels(HttpClient httpClient, string repository, string issueUrl, RoadmapItemSnapshot item, int issueNumber, CancellationToken cancellationToken)
+    private static async Task<GitHubIssueSyncCheck> GetExtraLabels(HttpClient httpClient, string repository, string issueUrl, RoadmapItemSnapshot item, int issueNumber, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, issueUrl);
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);
         var rateLimited = response.Headers.RetryAfter is not null
             || (response.Headers.TryGetValues("X-RateLimit-Remaining", out var remaining) && remaining.Contains("0", StringComparer.Ordinal));
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone
@@ -795,7 +795,7 @@ public sealed class GitHubRoadmapSyncer
         }
 
         var content = await BoundedHttpContentReader.Read(response.Content, 8 * 1024 * 1024,
-            "GitHub issue sync response exceeded the allowed size.", cancellationToken).ConfigureAwait(false);
+            "GitHub issue sync response exceeded the allowed size.", ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
         if (HasChangedIssueIdentity(root, issueUrl, issueNumber))
@@ -814,7 +814,7 @@ public sealed class GitHubRoadmapSyncer
                 && !item.PreviousGitHubNodeIds.Contains(remoteId.GetString(), StringComparer.Ordinal))
             {
                 var resolution = await new GitHubIssueReferenceResolver(httpClient)
-                    .Resolve(repository, issueNumber, item.GitHubNodeId, cancellationToken).ConfigureAwait(false);
+                    .Resolve(repository, issueNumber, item.GitHubNodeId, ct).ConfigureAwait(false);
                 if (!resolution.IsResolved || resolution.Number != issueNumber
                     || !string.Equals(resolution.Repository, repository, StringComparison.OrdinalIgnoreCase))
                 {
@@ -855,20 +855,20 @@ public sealed class GitHubRoadmapSyncer
             || !string.Equals(url.GetString(), expected, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task<(int? IssueNumber, HttpStatusCode? FailureStatus)> CreateIssue(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken cancellationToken)
+    private static async Task<(int? IssueNumber, HttpStatusCode? FailureStatus)> CreateIssue(HttpClient httpClient, string repository, RoadmapItemSnapshot item, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"https://api.github.com/repos/{repository}/issues")
         {
             Content = new StringContent(BuildIssuePayload(item), Encoding.UTF8, "application/json")
         };
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             return (null, response.StatusCode);
         }
 
-        using var responseStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var document = await JsonDocument.ParseAsync(responseStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        using var responseStream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(responseStream, cancellationToken: ct).ConfigureAwait(false);
         if (!document.RootElement.TryGetProperty("number", out var number) || !number.TryGetInt32(out var issueNumber) || issueNumber < 1)
         {
             throw new JsonException("GitHub issue creation response did not contain a positive issue number.");
@@ -942,10 +942,10 @@ public sealed class GitHubRoadmapSyncer
         return created;
     }
 
-    private static async Task<bool> VerifyIssueMapping(HttpClient httpClient, string repository, int issueNumber, CancellationToken cancellationToken)
+    private static async Task<bool> VerifyIssueMapping(HttpClient httpClient, string repository, int issueNumber, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/pulls/{issueNumber}");
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return true;

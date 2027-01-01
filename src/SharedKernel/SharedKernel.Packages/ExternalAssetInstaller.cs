@@ -54,14 +54,14 @@ public sealed class ExternalAssetInstaller
     /// <see cref="ExternalAsset.Problem"/>.
     /// </summary>
     /// <param name="configuration">The declared assets.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The plan.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="configuration"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<ExternalAssetPlan> Plan(ExternalsConfiguration configuration, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<ExternalAssetPlan> Plan(ExternalsConfiguration configuration, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var pending = await Pending(configuration, cancellationToken).ConfigureAwait(false);
+        var pending = await Pending(configuration, ct).ConfigureAwait(false);
         return CreatePlan(configuration, pending);
     }
 
@@ -72,25 +72,25 @@ public sealed class ExternalAssetInstaller
     /// before anything is downloaded.
     /// </summary>
     /// <param name="configuration">The declared assets.</param>
-    /// <param name="cancellationToken">Stops the run; the asset being installed is either complete or unchanged.</param>
+    /// <param name="ct">Stops the run; the asset being installed is either complete or unchanged.</param>
     /// <returns>The attempts and the remaining plan.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="configuration"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<ExternalAssetReport> Apply(ExternalsConfiguration configuration, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<ExternalAssetReport> Apply(ExternalsConfiguration configuration, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        var pending = await Pending(configuration, cancellationToken).ConfigureAwait(false);
+        var pending = await Pending(configuration, ct).ConfigureAwait(false);
         var ready = pending.Select(item => item.Asset.Problem ?? MissingDecoder(item.Entry.Compression)).ToArray();
         List<ExternalAssetOutcome> outcomes = [];
         foreach (var ((entry, asset), problem) in pending.Zip(ready))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             outcomes.Add(problem is null
-                ? await Install(entry, asset, cancellationToken).ConfigureAwait(false)
+                ? await Install(entry, asset, ct).ConfigureAwait(false)
                 : new ExternalAssetOutcome(asset, installed: false, problem) { WaitsForDecoder = asset.Problem is null });
         }
 
-        return new ExternalAssetReport(outcomes, await Plan(configuration, cancellationToken).ConfigureAwait(false));
+        return new ExternalAssetReport(outcomes, await Plan(configuration, ct).ConfigureAwait(false));
     }
 
     private static ExternalDecoder Decoder(IExecutableResolver executables)
@@ -105,12 +105,12 @@ public sealed class ExternalAssetInstaller
     private IEnumerable<ExternalEntry> ForPlatform(ExternalsConfiguration configuration) =>
         configuration.Entries.Where(entry => entry.Platform is null || string.Equals(entry.Platform, _platform, StringComparison.Ordinal));
 
-    private async Task<List<(ExternalEntry Entry, ExternalAsset Asset)>> Pending(ExternalsConfiguration configuration, CancellationToken cancellationToken)
+    private async Task<List<(ExternalEntry Entry, ExternalAsset Asset)>> Pending(ExternalsConfiguration configuration, CancellationToken ct)
     {
         List<(ExternalEntry Entry, ExternalAsset Asset)> pending = [];
         foreach (var entry in ForPlatform(configuration))
         {
-            if (await Observe(entry, cancellationToken).ConfigureAwait(false) is { } asset)
+            if (await Observe(entry, ct).ConfigureAwait(false) is { } asset)
             {
                 pending.Add((entry, asset));
             }
@@ -119,14 +119,14 @@ public sealed class ExternalAssetInstaller
         return pending;
     }
 
-    private async Task<ExternalAsset?> Observe(ExternalEntry entry, CancellationToken cancellationToken)
+    private async Task<ExternalAsset?> Observe(ExternalEntry entry, CancellationToken ct)
     {
         string? problem;
         try
         {
             var path = entry.Target.ResolveUnder(_homeDirectory);
             problem = entry.Obstacle(path);
-            if (problem is null && await entry.IsInstalled(path, cancellationToken).ConfigureAwait(false))
+            if (problem is null && await entry.IsInstalled(path, ct).ConfigureAwait(false))
             {
                 return null;
             }
@@ -146,18 +146,18 @@ public sealed class ExternalAssetInstaller
     private string? MissingDecoder(ExternalCompression? compression) =>
         compression is not null && !_decoder.IsAvailable(compression) ? compression.MissingMessage : null;
 
-    private async Task<ExternalAssetOutcome> Install(ExternalEntry entry, ExternalAsset asset, CancellationToken cancellationToken)
+    private async Task<ExternalAssetOutcome> Install(ExternalEntry entry, ExternalAsset asset, CancellationToken ct)
     {
         try
         {
-            var content = await _source.Read(entry, cancellationToken).ConfigureAwait(false);
+            var content = await _source.Read(entry, ct).ConfigureAwait(false);
             if (MissingDecoder(entry.CompressionIn(content)) is { } missing)
             {
                 return new ExternalAssetOutcome(asset, installed: false, missing) { WaitsForDecoder = true };
             }
 
             var path = entry.Target.ResolveUnder(_homeDirectory);
-            var note = await entry.Install(path, content, _decoder, _limits, cancellationToken).ConfigureAwait(false);
+            var note = await entry.Install(path, content, _decoder, _limits, ct).ConfigureAwait(false);
             return new ExternalAssetOutcome(asset, installed: true, note);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException

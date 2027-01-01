@@ -11,9 +11,9 @@ internal static class ScaffoldToolManifest
 
     /// <summary>Reads a bounded UTF-8 manifest and preserves its content with LF line endings.</summary>
     /// <exception cref="InvalidOperationException">The source is unreadable or has invalid manifest fields.</exception>
-    public static async Task<string> Read(string source, CancellationToken cancellationToken)
+    public static async Task<string> Read(string source, CancellationToken ct)
     {
-        var text = await BaselinePlanner.ReadSourceText(System.IO.Path.GetFullPath(source), Path, source, cancellationToken).ConfigureAwait(false);
+        var text = await BaselinePlanner.ReadSourceText(System.IO.Path.GetFullPath(source), Path, source, ct).ConfigureAwait(false);
         try
         {
             using var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowDuplicateProperties = false });

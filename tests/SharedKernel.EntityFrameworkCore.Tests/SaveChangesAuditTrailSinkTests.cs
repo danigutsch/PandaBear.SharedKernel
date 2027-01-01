@@ -6,6 +6,7 @@ using static SharedKernel.EntityFrameworkCore.Tests.AuditTrailSinkTestTypes;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests that the save-changes audit sink stages entries only on the context whose save is running.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class SaveChangesAuditTrailSinkTests
 {
     [Fact]

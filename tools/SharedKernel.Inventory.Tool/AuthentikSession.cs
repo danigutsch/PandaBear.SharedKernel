@@ -20,7 +20,7 @@ internal sealed class AuthentikSession(Func<HttpMessageHandler>? openTransport =
     public async Task<int> Run(InvocationConfiguration io, string path, (string Name, Func<AuthentikSite, bool> Present, AuthentikRole Role) section,
         Func<AuthentikApi, AuthentikSite, CancellationToken, Task<int>> run, CancellationToken ct)
         => await session.Run(io, path, site => section.Present(site) ? null : $"has no {section.Name} section.",
-            new(site => section.Role == AuthentikRole.Operator ? site.Operator : site.Delegate, async (api, _, account, token) => await AuthentikCaller.Refusal(api, account, section.Role, token).ConfigureAwait(false)),
+            new(site => section.Role == AuthentikRole.Operator ? site.Operator : site.Delegate, async (api, _, account, ct) => await AuthentikCaller.Refusal(api, account, section.Role, ct).ConfigureAwait(false)),
             run, ct).ConfigureAwait(false);
 
     private static string? Token(string? value)

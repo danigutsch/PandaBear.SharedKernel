@@ -9,22 +9,22 @@ namespace SharedKernel.Inventory.Tool;
 internal static class InventoryProjectionCommands
 {
     /// <summary>Lists declared variable documents in stable order.</summary>
-    public static async Task<int> List(TextWriter output, InfrastructureInventory.Inventory site, CancellationToken token)
+    public static async Task<int> List(TextWriter output, InfrastructureInventory.Inventory site, CancellationToken ct)
     {
         foreach (var destination in site.VariableDocuments.Keys.Order(StringComparer.Ordinal))
         {
-            await output.WriteLineAsync(destination.AsMemory(), token).ConfigureAwait(false);
+            await output.WriteLineAsync(destination.AsMemory(), ct).ConfigureAwait(false);
         }
 
         return 0;
     }
 
     /// <summary>Writes either the host roster or the named consumer document.</summary>
-    public static async Task<int> Render(InvocationConfiguration invocation, InfrastructureInventory.Inventory site, string? network, string? document, CancellationToken token)
+    public static async Task<int> Render(InvocationConfiguration invocation, InfrastructureInventory.Inventory site, string? network, string? document, CancellationToken ct)
     {
         if (document is not null && network is not null)
         {
-            await invocation.Error.WriteLineAsync("Use --connection-network only for a host inventory.".AsMemory(), token).ConfigureAwait(false);
+            await invocation.Error.WriteLineAsync("Use --connection-network only for a host inventory.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
@@ -34,7 +34,7 @@ internal static class InventoryProjectionCommands
             return InventoryCommandLine.Report(invocation.Error, invalid);
         }
 
-        await invocation.Output.WriteAsync(artifact.Value.AsMemory(), token).ConfigureAwait(false);
+        await invocation.Output.WriteAsync(artifact.Value.AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 }

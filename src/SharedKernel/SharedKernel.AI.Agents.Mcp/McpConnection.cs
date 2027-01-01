@@ -82,7 +82,7 @@ public sealed class McpConnection : IAsyncDisposable
         try
         {
             var tools = await _client.ListToolsAsync(cancellationToken: limit.Token).ConfigureAwait(false);
-            return [.. tools.Select(tool => new McpTool(_settings.Name, tool.Name, tool.Description, tool.JsonSchema, async (arguments, token) => await Call(tool.Name, arguments, token).ConfigureAwait(false)))];
+            return [.. tools.Select(tool => new McpTool(_settings.Name, tool.Name, tool.Description, tool.JsonSchema, async (arguments, ct) => await Call(tool.Name, arguments, ct).ConfigureAwait(false)))];
         }
         catch (Exception exception) when (IsFromServer(exception, ct))
         {

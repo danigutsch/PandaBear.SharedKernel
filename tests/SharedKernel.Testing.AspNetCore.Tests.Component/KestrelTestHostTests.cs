@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SharedKernel.Testing.AspNetCore.Tests.Component;
 
 /// <summary>Tests that an application's real entry point is reachable over a real socket.</summary>
-[Trait(TestTraitNames.ScopeName, "Component")]
 [Trait(TestTraitNames.CapabilityName, "KestrelTestHost")]
 public sealed class KestrelTestHostTests
 {

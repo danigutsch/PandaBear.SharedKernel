@@ -27,11 +27,11 @@ public sealed class AgeEditSession : IDisposable
 
     /// <summary>Opens the selected document and transfers the checked file and decrypted bytes to a new session.</summary>
     /// <exception cref="ArgumentNullException">The file or identity is null.</exception>
-    internal static async Task<Result<AgeEditSession>> Open(string root, SecretsPrograms programs, string file, AgeIdentityRef identity, CancellationToken cancellationToken)
+    internal static async Task<Result<AgeEditSession>> Open(string root, SecretsPrograms programs, string file, AgeIdentityRef identity, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(identity);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (!BrowseOperation.IsAgePath(file))
         {
             return Result.Error<AgeEditSession>("Select a repository-relative .age file.");
@@ -42,9 +42,9 @@ public sealed class AgeEditSession : IDisposable
         {
             var path = RepositoryPath.Parse(file);
             selected = new ReviewedFile(root, path);
-            var original = await selected.Read(SopsFileLimits.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var original = await selected.Read(SopsFileLimits.MaxBytes, ct).ConfigureAwait(false);
             var age = programs.Age();
-            var decrypted = await age.Decrypt(identity, original, cancellationToken).ConfigureAwait(false);
+            var decrypted = await age.Decrypt(identity, original, ct).ConfigureAwait(false);
             if (decrypted.IsFailure)
             {
                 return Result.Error<AgeEditSession>("The selected identity could not decrypt the age file.");
@@ -70,15 +70,15 @@ public sealed class AgeEditSession : IDisposable
     /// <summary>Replaces the original ciphertext with armor encrypted for exactly the supplied recipients. Saving completes the session.</summary>
     /// <param name="content">The new plaintext. The caller retains ownership.</param>
     /// <param name="confirmedRecipients">The complete output recipient set explicitly selected by the caller. Original age recipients cannot be inferred.</param>
-    /// <param name="cancellationToken">Cancels preparation before publication.</param>
+    /// <param name="ct">Cancels preparation before publication.</param>
     /// <returns>Success or a refusal, including a changed file or a path governed by a SOPS creation rule.</returns>
     /// <exception cref="ArgumentNullException">The recipient set is null.</exception>
     /// <exception cref="ObjectDisposedException">The session is disposed.</exception>
-    public async Task<Result> Save(ReadOnlyMemory<byte> content, AgeRecipientSet confirmedRecipients, CancellationToken cancellationToken)
+    public async Task<Result> Save(ReadOnlyMemory<byte> content, AgeRecipientSet confirmedRecipients, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(confirmedRecipients);
         ObjectDisposedException.ThrowIf(Content.IsDisposed, this);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (content.Length > SopsFileLimits.MaxBytes)
         {
             return Result.Error("The edited document is too large.");
@@ -86,19 +86,19 @@ public sealed class AgeEditSession : IDisposable
 
         try
         {
-            var encrypted = await age.Encrypt(confirmedRecipients, content, cancellationToken).ConfigureAwait(false);
+            var encrypted = await age.Encrypt(confirmedRecipients, content, ct).ConfigureAwait(false);
             if (encrypted.IsFailure || Encoding.UTF8.GetByteCount(encrypted.Value) > SopsFileLimits.MaxBytes)
             {
                 return Result.Error("The age provider could not produce a supported encrypted file.");
             }
 
-            var policy = await SecretsConfigurationFile.ReadOptional(root, cancellationToken).ConfigureAwait(false);
+            var policy = await SecretsConfigurationFile.ReadOptional(root, ct).ConfigureAwait(false);
             if (policy?.FirstMatchPath(path.ToString()) is not null)
             {
                 return Result.Error("A SOPS creation rule covers the selected path. The age file was left unchanged.");
             }
 
-            await selected.Replace(original, encrypted.Value, cancellationToken).ConfigureAwait(false);
+            await selected.Replace(original, encrypted.Value, ct).ConfigureAwait(false);
             Dispose();
             return Result.Ok();
         }

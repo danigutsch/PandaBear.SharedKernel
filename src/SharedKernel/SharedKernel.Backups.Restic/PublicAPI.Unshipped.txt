@@ -1,7 +1,7 @@
 #nullable enable
 SharedKernel.Backups.Restic.BackupCatalog
-SharedKernel.Backups.Restic.BackupCatalog.AddInventory(System.IO.Stream! inventory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
-SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupCatalog.AddInventory(System.IO.Stream! inventory, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
+SharedKernel.Backups.Restic.BackupCatalog.Check(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 SharedKernel.Backups.Restic.BackupCatalog.Describe(string! platform, string! name) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
 SharedKernel.Backups.Restic.BackupCatalog.Entries.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupCatalogEntry!>!
 SharedKernel.Backups.Restic.BackupCatalogEntry
@@ -92,12 +92,12 @@ SharedKernel.Backups.Restic.BackupVerdict.Pending = 2 -> SharedKernel.Backups.Re
 SharedKernel.Backups.Restic.BackupVerdict.Refused = 4 -> SharedKernel.Backups.Restic.BackupVerdict
 SharedKernel.Backups.Restic.BackupVerifier
 SharedKernel.Backups.Restic.BackupVerifier.BackupVerifier(string! root, SharedKernel.Backups.Restic.BackupsConfiguration! configuration, SharedKernel.Backups.Restic.BackupHost! host, SharedKernel.Backups.Restic.BackupCheckOptions? options = null) -> void
-SharedKernel.Backups.Restic.BackupVerifier.CheckFleet(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-SharedKernel.Backups.Restic.BackupVerifier.CheckSources(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-SharedKernel.Backups.Restic.BackupVerifier.ProveMachine(string! name, string? snapshotId, SharedKernel.Backups.Restic.RestoreOutput! restoreOutput, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-SharedKernel.Backups.Restic.BackupVerifier.ProveMachine(string! name, string? snapshotId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-SharedKernel.Backups.Restic.BackupVerifier.ProveSource(string! name, string? snapshotId, SharedKernel.Backups.Restic.RestoreOutput! restoreOutput, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-SharedKernel.Backups.Restic.BackupVerifier.ProveSource(string! name, string? snapshotId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.CheckFleet(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.CheckSources(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.ProveMachine(string! name, string? snapshotId, SharedKernel.Backups.Restic.RestoreOutput! restoreOutput, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.ProveMachine(string! name, string? snapshotId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.ProveSource(string! name, string? snapshotId, SharedKernel.Backups.Restic.RestoreOutput! restoreOutput, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+SharedKernel.Backups.Restic.BackupVerifier.ProveSource(string! name, string? snapshotId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
 SharedKernel.Backups.Restic.BackupsConfiguration
 SharedKernel.Backups.Restic.BackupsConfiguration.Fleet.get -> SharedKernel.Backups.Restic.FleetDeclaration?
 SharedKernel.Backups.Restic.BackupsConfiguration.MaxAgeDays.get -> int
@@ -291,15 +291,15 @@ override SharedKernel.Backups.Restic.WindowsTaskFiles.ToString() -> string!
 override SharedKernel.Backups.Restic.WindowsVaultDeclaration.Equals(object? obj) -> bool
 override SharedKernel.Backups.Restic.WindowsVaultDeclaration.GetHashCode() -> int
 override SharedKernel.Backups.Restic.WindowsVaultDeclaration.ToString() -> string!
-static SharedKernel.Backups.Restic.BackupCatalog.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
+static SharedKernel.Backups.Restic.BackupCatalog.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupCatalog!>!
 static SharedKernel.Backups.Restic.BackupCatalogEntry.operator !=(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
 static SharedKernel.Backups.Restic.BackupCatalogEntry.operator ==(SharedKernel.Backups.Restic.BackupCatalogEntry? left, SharedKernel.Backups.Restic.BackupCatalogEntry? right) -> bool
 static SharedKernel.Backups.Restic.BackupFinding.operator !=(SharedKernel.Backups.Restic.BackupFinding? left, SharedKernel.Backups.Restic.BackupFinding? right) -> bool
 static SharedKernel.Backups.Restic.BackupFinding.operator ==(SharedKernel.Backups.Restic.BackupFinding? left, SharedKernel.Backups.Restic.BackupFinding? right) -> bool
-static SharedKernel.Backups.Restic.BackupReportCheck.Run(string! path, int maxAgeDays, System.TimeProvider! time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+static SharedKernel.Backups.Restic.BackupReportCheck.Run(string! path, int maxAgeDays, System.TimeProvider! time, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
 static SharedKernel.Backups.Restic.BackupSourceDeclaration.operator !=(SharedKernel.Backups.Restic.BackupSourceDeclaration? left, SharedKernel.Backups.Restic.BackupSourceDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.BackupSourceDeclaration.operator ==(SharedKernel.Backups.Restic.BackupSourceDeclaration? left, SharedKernel.Backups.Restic.BackupSourceDeclaration? right) -> bool
-static SharedKernel.Backups.Restic.BackupsConfiguration.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupsConfiguration!>!
+static SharedKernel.Backups.Restic.BackupsConfiguration.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Backups.Restic.BackupsConfiguration!>!
 static SharedKernel.Backups.Restic.FleetDeclaration.operator !=(SharedKernel.Backups.Restic.FleetDeclaration? left, SharedKernel.Backups.Restic.FleetDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.FleetDeclaration.operator ==(SharedKernel.Backups.Restic.FleetDeclaration? left, SharedKernel.Backups.Restic.FleetDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.MachineProofsDeclaration.operator !=(SharedKernel.Backups.Restic.MachineProofsDeclaration? left, SharedKernel.Backups.Restic.MachineProofsDeclaration? right) -> bool
@@ -310,9 +310,9 @@ static SharedKernel.Backups.Restic.RestoreProofDeclaration.operator !=(SharedKer
 static SharedKernel.Backups.Restic.RestoreProofDeclaration.operator ==(SharedKernel.Backups.Restic.RestoreProofDeclaration? left, SharedKernel.Backups.Restic.RestoreProofDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.VaultDeclaration.operator !=(SharedKernel.Backups.Restic.VaultDeclaration? left, SharedKernel.Backups.Restic.VaultDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.VaultDeclaration.operator ==(SharedKernel.Backups.Restic.VaultDeclaration? left, SharedKernel.Backups.Restic.VaultDeclaration? right) -> bool
-static SharedKernel.Backups.Restic.WindowsBackupCredentials.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-static SharedKernel.Backups.Restic.WindowsBackupTask.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, SharedKernel.Backups.Restic.WindowsTaskFiles! files, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.TimeProvider! time, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
-static SharedKernel.Backups.Restic.WindowsBackupWorker.Run(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Backups.Restic.WindowsBackupCredentials.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+static SharedKernel.Backups.Restic.WindowsBackupTask.Run(SharedKernel.Backups.Restic.WindowsTaskDeclaration! declaration, SharedKernel.Backups.Restic.WindowsTaskFiles! files, bool apply, SharedKernel.Processes.IProcessRunner! runner, System.TimeProvider! time, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Backups.Restic.BackupFinding!>!>!
+static SharedKernel.Backups.Restic.WindowsBackupWorker.Run(System.Collections.Generic.IReadOnlyList<string!>! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator !=(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.WindowsTaskDeclaration.operator ==(SharedKernel.Backups.Restic.WindowsTaskDeclaration? left, SharedKernel.Backups.Restic.WindowsTaskDeclaration? right) -> bool
 static SharedKernel.Backups.Restic.WindowsTaskFiles.operator !=(SharedKernel.Backups.Restic.WindowsTaskFiles? left, SharedKernel.Backups.Restic.WindowsTaskFiles? right) -> bool

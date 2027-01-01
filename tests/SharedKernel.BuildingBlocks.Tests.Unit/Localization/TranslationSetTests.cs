@@ -213,9 +213,9 @@ public sealed class TranslationSetTests
         var set = TranslationSet.Create<TitleTranslation>([], static t => t.Culture).ShouldBeSuccess();
 
         // Act
-        var nullItems = () => { TranslationSet.Create<TitleTranslation>(null!, static t => t.Culture); };
-        var nullSelector = () => { TranslationSet.Create<TitleTranslation>([], null!); };
-        var nullMember = () => { TranslationSet.Create<TitleTranslation>([null!], static t => t.Culture); };
+        var nullItems = () => { _ = TranslationSet.Create<TitleTranslation>(null!, static t => t.Culture); };
+        var nullSelector = () => { _ = TranslationSet.Create<TitleTranslation>([], null!); };
+        var nullMember = () => { _ = TranslationSet.Create<TitleTranslation>([null!], static t => t.Culture); };
         var nullDefault = () => { set.TryResolve(En, null!, out _); };
 
         // Assert

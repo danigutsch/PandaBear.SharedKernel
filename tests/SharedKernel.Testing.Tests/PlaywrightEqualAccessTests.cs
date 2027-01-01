@@ -5,6 +5,7 @@ namespace SharedKernel.Testing.Tests;
 
 /// <summary>Exercises an Equal Access browser bundle in Chromium.</summary>
 /// <param name="chromium">The isolated browser fixture.</param>
+[TestScope(TestScope.System)]
 public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
     [ChromiumFact]
@@ -27,10 +28,9 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
             } };
             """);
         var page = await chromium.Show("<p>private-marker</p>");
-        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
 
         // Act
-        var failure = await scan.ShouldThrow<PlaywrightException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256));
 
         // Assert
         failure.Message.ShouldBe("Equal Access detected WCAG 2.2 violations: a_image, z_document.");
@@ -79,10 +79,9 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle("globalThis.bundleRan = true;");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, new string('a', 64));
 
         // Act
-        var failure = await scan.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, new string('a', 64)));
         var scriptRan = await page.EvaluateAsync<bool>("() => globalThis.bundleRan === true");
 
         // Assert
@@ -98,10 +97,9 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle("globalThis.bundleRan = true;");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, expectedSha256);
 
         // Act
-        var failure = await scan.ShouldThrow<ArgumentException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, expectedSha256));
 
         // Assert
         failure.ParamName.ShouldBe(nameof(expectedSha256));
@@ -118,10 +116,9 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
         // Arrange
         using var bundle = new EqualAccessTestBundle($"var ace = {{ Checker: class {{ check() {{ {body} }} }} }};");
         var page = await chromium.Show("<h1>Page</h1>");
-        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256);
 
         // Act
-        var failure = await scan.ShouldThrow<PlaywrightException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256));
 
         // Assert
         failure.Message.ShouldBe("Equal Access returned an invalid WCAG 2.2 report.");
@@ -135,10 +132,9 @@ public sealed class PlaywrightEqualAccessTests(ChromiumPageFixture chromium) : I
             var ace = { Checker: class { check() { throw Error(document.body.textContent); } } };
             """);
         var page = await chromium.Show("<p>private-marker</p>");
-        Func<Task> scan = async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256, "Gallery preview.");
 
         // Act
-        var failure = await scan.ShouldThrow<PlaywrightException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PlaywrightException>(async () => await page.ShouldHaveNoEqualAccessViolations(bundle.Path, bundle.Sha256, "Gallery preview."));
 
         // Assert
         failure.Message.ShouldBe("Gallery preview. The Equal Access WCAG 2.2 scan could not complete.");

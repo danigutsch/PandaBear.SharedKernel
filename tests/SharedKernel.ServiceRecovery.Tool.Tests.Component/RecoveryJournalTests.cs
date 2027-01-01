@@ -30,10 +30,9 @@ public sealed class RecoveryJournalTests
         var target = scenario.Instance();
 
         // Act
-        Func<Task> read = async () => await RestoreJournal.Find(target, new string('a', 64), TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await RestoreJournal.Find(target, new string('a', 64), TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<RecoveryException>();
         scenario.Requests.Count.ShouldBe(2);
     }
 
@@ -73,11 +72,8 @@ public sealed class RecoveryJournalTests
         using var scenario = new ScriptedDocker(running, connections, archive);
         var target = scenario.Instance();
 
-        // Act
-        Func<Task> verify = async () => await RecoveryFence.Verify(target, "digest", TestContext.Current.CancellationToken);
-
-        // Assert
-        await verify.ShouldThrow<RecoveryException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await RecoveryFence.Verify(target, "digest", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -106,10 +102,9 @@ public sealed class RecoveryJournalTests
         await File.WriteAllTextAsync(journal.Pending, "replaced ciphertext", TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> publish = async () => await journal.Publish(TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<RecoveryException>(async () => await journal.Publish(TestContext.Current.CancellationToken));
 
         // Assert
-        await publish.ShouldThrow<RecoveryException>();
         File.Exists(output).ShouldBeFalse();
         scenario.Requests.ShouldBeEmpty();
     }

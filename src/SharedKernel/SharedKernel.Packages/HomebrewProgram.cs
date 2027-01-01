@@ -26,7 +26,7 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     /// the home directory, whose configuration <c>brew</c> reads, belongs to the current account, and that no account is root. It runs
     /// only <c>id</c> and <c>stat</c> from fixed system paths.
     /// </summary>
-    public static async Task<HomebrewProgram> Select(HomebrewDocument section, PackageSetupHost host, CancellationToken cancellationToken)
+    public static async Task<HomebrewProgram> Select(HomebrewDocument section, PackageSetupHost host, CancellationToken ct)
     {
         if (host.RunsElevated)
         {
@@ -40,19 +40,19 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
             return Unusable($"Homebrew has no native prefix on {platform}.");
         }
 
-        var (account, unknownAccount) = await AccountId(host, null, "The current account", cancellationToken).ConfigureAwait(false);
+        var (account, unknownAccount) = await AccountId(host, null, "The current account", ct).ConfigureAwait(false);
         if (account is null)
         {
             return Unusable(unknownAccount!);
         }
 
-        if (section.ExcludedOwner is { } excluded && await ExcludedAccount(host, excluded, cancellationToken).ConfigureAwait(false) is { } refusal)
+        if (section.ExcludedOwner is { } excluded && await ExcludedAccount(host, excluded, ct).ConfigureAwait(false) is { } refusal)
         {
             return Unusable(refusal);
         }
 
         var (owner, unknownOwner) = section.ServiceOwner is { } service
-            ? await AccountId(host, service, $"The account {service}", cancellationToken).ConfigureAwait(false)
+            ? await AccountId(host, service, $"The account {service}", ct).ConfigureAwait(false)
             : (account, null);
         if (owner is null)
         {
@@ -61,17 +61,17 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
 
         var brew = directory + "/bin/brew";
         var owned = directory == IntelPrefix ? IntelPrefix + "/Homebrew" : directory;
-        if (await Owners(host, ["--", owned, brew], cancellationToken).ConfigureAwait(false) is not { } owners)
+        if (await Owners(host, ["--", owned, brew], ct).ConfigureAwait(false) is not { } owners)
         {
             return Unusable($"{brew} was not found.");
         }
 
         if (owners is not [var first, var second] || first != owner || second != owner)
         {
-            return await Foreign(section, host, owned, directory, owners, cancellationToken).ConfigureAwait(false);
+            return await Foreign(section, host, owned, directory, owners, ct).ConfigureAwait(false);
         }
 
-        return await Owners(host, ["-L", "--", host.HomeDirectory], cancellationToken).ConfigureAwait(false) is [var home] && home == account
+        return await Owners(host, ["-L", "--", host.HomeDirectory], ct).ConfigureAwait(false) is [var home] && home == account
             ? new HomebrewProgram(brew, null) { Service = owner == account ? null : section.ServiceOwner, Prefix = directory }
             : Unusable($"The home directory {host.HomeDirectory} does not belong to the current account, so Homebrew is not used.");
     }
@@ -80,11 +80,11 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
 
     /// <summary>Reports a prefix that the expected account does not own, which only an excluded account may do without a problem.</summary>
     private static async Task<HomebrewProgram> Foreign(
-        HomebrewDocument section, PackageSetupHost host, string owned, string prefix, string[] owners, CancellationToken cancellationToken)
+        HomebrewDocument section, PackageSetupHost host, string owned, string prefix, string[] owners, CancellationToken ct)
     {
         if (section.ExcludedOwner is { } excluded)
         {
-            var (id, _) = await AccountId(host, excluded, excluded, cancellationToken).ConfigureAwait(false);
+            var (id, _) = await AccountId(host, excluded, excluded, ct).ConfigureAwait(false);
             if (id is not null && owners is [var first, var second] && first == id && second == id)
             {
                 return Unusable($"{owned} belongs to the excluded account {excluded}, so Homebrew is not used.") with { ExcludedOwner = excluded, Prefix = prefix };
@@ -96,9 +96,9 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     }
 
     /// <summary>Returns why the current account must not use Homebrew when <paramref name="excluded"/> is declared, or <see langword="null"/>.</summary>
-    private static async Task<string?> ExcludedAccount(PackageSetupHost host, string excluded, CancellationToken cancellationToken)
+    private static async Task<string?> ExcludedAccount(PackageSetupHost host, string excluded, CancellationToken ct)
     {
-        var (output, _) = await PackageReaderSupport.Run(host.Observer, IdProgram, "id", ["-un"], cancellationToken).ConfigureAwait(false);
+        var (output, _) = await PackageReaderSupport.Run(host.Observer, IdProgram, "id", ["-un"], ct).ConfigureAwait(false);
         var name = output?.StandardOutput.Trim();
         if (string.IsNullOrEmpty(name))
         {
@@ -109,10 +109,10 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     }
 
     /// <summary>Returns the user ID of <paramref name="name"/>, or of the current account, or why it cannot be used.</summary>
-    private static async Task<(string? Id, string? Problem)> AccountId(PackageSetupHost host, string? name, string subject, CancellationToken cancellationToken)
+    private static async Task<(string? Id, string? Problem)> AccountId(PackageSetupHost host, string? name, string subject, CancellationToken ct)
     {
         string[] arguments = name is null ? ["-u"] : ["-u", name];
-        var (identity, failure) = await PackageReaderSupport.Run(host.Observer, IdProgram, "id", arguments, cancellationToken).ConfigureAwait(false);
+        var (identity, failure) = await PackageReaderSupport.Run(host.Observer, IdProgram, "id", arguments, ct).ConfigureAwait(false);
         var id = identity?.StandardOutput.Trim() ?? string.Empty;
         if (failure is not null || id.Length == 0 || !id.All(char.IsAsciiDigit))
         {
@@ -123,12 +123,12 @@ internal sealed record HomebrewProgram(string? Path, string? Problem)
     }
 
     /// <summary>Returns the user ID of the owner of each path, or <see langword="null"/> when <c>stat</c> fails. The last arguments are the paths.</summary>
-    private static async Task<string[]?> Owners(PackageSetupHost host, string[] arguments, CancellationToken cancellationToken)
+    private static async Task<string[]?> Owners(PackageSetupHost host, string[] arguments, CancellationToken ct)
     {
         string[] format = host.EffectivePlatform.StartsWith("osx-", StringComparison.Ordinal) ? ["-f", "%u"] : ["--format=%u"];
         var separator = Array.IndexOf(arguments, "--");
         var (output, _) = await PackageReaderSupport.Run(
-            host.Observer, "/usr/bin/stat", "stat", [.. arguments[..separator], .. format, .. arguments[separator..]], cancellationToken).ConfigureAwait(false);
+            host.Observer, "/usr/bin/stat", "stat", [.. arguments[..separator], .. format, .. arguments[separator..]], ct).ConfigureAwait(false);
         return output?.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 

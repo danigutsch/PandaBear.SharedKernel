@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.AspNetCore.Analyzers;
 
@@ -40,7 +41,10 @@ public sealed class RuntimeEndpointBindingAnalyzer : DiagnosticAnalyzer
             var extensions = start.Compilation.GetTypeByMetadataName(EndpointExtensions);
             var dynamicCode = start.Compilation.GetTypeByMetadataName(RuntimeEndpointDiagnostics.DynamicCode);
             var unreferencedCode = start.Compilation.GetTypeByMetadataName(RuntimeEndpointDiagnostics.UnreferencedCode);
-            if (extensions is not null && dynamicCode is not null && unreferencedCode is not null)
+            if (extensions is not null
+                && dynamicCode is not null
+                && unreferencedCode is not null
+                && !TestCode.DeclaresTests(start.Compilation))
             {
                 start.RegisterSyntaxNodeAction(action => AnalyzeMethod(action, extensions, dynamicCode, unreferencedCode),
                     SyntaxKind.MethodDeclaration, SyntaxKind.LocalFunctionStatement);

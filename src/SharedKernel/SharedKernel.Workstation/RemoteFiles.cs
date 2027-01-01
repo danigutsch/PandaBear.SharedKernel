@@ -38,13 +38,13 @@ internal sealed class RemoteFiles
 
     /// <summary>Reads the files of the current commit.</summary>
     /// <param name="root">The absolute directory of the profile, without links in its path.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">
     /// The directory is not a profile below a Git repository, one of the files is missing or has changes without a commit, or the commit has an entry that is not a file.
     /// </exception>
-    public static async Task<RemoteFiles> Read(string root, CancellationToken cancellationToken)
+    public static async Task<RemoteFiles> Read(string root, CancellationToken ct)
     {
-        var top = await Text(root, cancellationToken, "rev-parse", "--show-toplevel").ConfigureAwait(false);
+        var top = await Text(root, ct, "rev-parse", "--show-toplevel").ConfigureAwait(false);
         var repository = top.TrimEnd('\r', '\n');
         var profile = Path.GetRelativePath(repository, root).Replace('\\', '/');
         if (!DeclarationRules.IsRelativePath(profile))
@@ -53,22 +53,22 @@ internal sealed class RemoteFiles
         }
 
         string[] paths = ["global.json", RemoteScripts.DotnetScript, RemoteScripts.ToolsScript, profile];
-        var changes = await Text(repository, cancellationToken, ["--literal-pathspecs", "status", "--porcelain", "--untracked-files=all", "--", .. paths]).ConfigureAwait(false);
+        var changes = await Text(repository, ct, ["--literal-pathspecs", "status", "--porcelain", "--untracked-files=all", "--", .. paths]).ConfigureAwait(false);
         if (HostProgram.Lines(changes) is [var first, ..])
         {
             throw new InvalidOperationException($"Only committed files are sent. Commit the changes of the machine's files first: {first}");
         }
 
-        var head = await Text(repository, cancellationToken, "rev-parse", "--verify", "HEAD^{commit}").ConfigureAwait(false);
+        var head = await Text(repository, ct, "rev-parse", "--verify", "HEAD^{commit}").ConfigureAwait(false);
         var commit = head.Trim();
-        var tree = await Text(repository, cancellationToken, ["--literal-pathspecs", "ls-tree", "-r", "-z", "--full-tree", commit, "--", .. paths]).ConfigureAwait(false);
+        var tree = await Text(repository, ct, ["--literal-pathspecs", "ls-tree", "-r", "-z", "--full-tree", commit, "--", .. paths]).ConfigureAwait(false);
         (string Id, string Path)[] entries = [.. tree.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(Entry)];
         if (paths[..^1].FirstOrDefault(path => !entries.Any(entry => entry.Path == path)) is { } missing)
         {
             throw new InvalidOperationException($"The commit has no {missing}, which every machine needs.");
         }
 
-        var (archive, hashes) = await Pack(repository, entries, cancellationToken).ConfigureAwait(false);
+        var (archive, hashes) = await Pack(repository, entries, ct).ConfigureAwait(false);
         return new RemoteFiles(profile, commit, archive, hashes);
     }
 
@@ -87,10 +87,10 @@ internal sealed class RemoteFiles
     /// files that an attribute names.
     /// </summary>
     private static async Task<(byte[] Archive, Dictionary<string, string> Hashes)> Pack(
-        string repository, (string Id, string Path)[] entries, CancellationToken cancellationToken)
+        string repository, (string Id, string Path)[] entries, CancellationToken ct)
     {
         var requests = Encoding.ASCII.GetBytes(string.Concat(entries.Select(static entry => entry.Id + "\n")));
-        ReadOnlyMemory<byte> objects = await Git(repository, ["cat-file", "--batch"], requests, cancellationToken).ConfigureAwait(false);
+        ReadOnlyMemory<byte> objects = await Git(repository, ["cat-file", "--batch"], requests, ct).ConfigureAwait(false);
         Dictionary<string, string> hashes = new(StringComparer.Ordinal);
         using MemoryStream stream = new();
         using (TarWriter writer = new(stream, TarEntryFormat.Pax, leaveOpen: true))
@@ -113,24 +113,24 @@ internal sealed class RemoteFiles
                     Mode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
                     ModificationTime = DateTimeOffset.UnixEpoch,
                 };
-                await writer.WriteEntryAsync(entry, cancellationToken).ConfigureAwait(false);
+                await writer.WriteEntryAsync(entry, ct).ConfigureAwait(false);
             }
         }
 
         return (stream.ToArray(), hashes);
     }
 
-    private static async Task<string> Text(string directory, CancellationToken cancellationToken, params string[] arguments)
+    private static async Task<string> Text(string directory, CancellationToken ct, params string[] arguments)
     {
-        var output = await Git(directory, arguments, default, cancellationToken).ConfigureAwait(false);
+        var output = await Git(directory, arguments, default, ct).ConfigureAwait(false);
         return Encoding.UTF8.GetString(output);
     }
 
-    private static async Task<byte[]> Git(string directory, string[] arguments, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private static async Task<byte[]> Git(string directory, string[] arguments, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         var startInfo = GitStartInfo.Create(directory, arguments);
         var output = await new BoundedProcessRunner(GitStartInfo.Timeout)
-            .Capture(startInfo, input, MaxArchiveBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+            .Capture(startInfo, input, MaxArchiveBytes, MaxErrorBytes, ct).ConfigureAwait(false);
         return output.ExitCode == 0
             ? output.StandardOutput.ToArray()
             : throw HostProgram.Failed("Reading the files from Git", new ProcessOutput(output.ExitCode, string.Empty, output.StandardError));

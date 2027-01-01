@@ -310,10 +310,9 @@ public sealed class ReadingToolsTests
         using var files = new TestFiles().Add("a.txt", string.Concat(Enumerable.Repeat(string.Concat(Enumerable.Repeat("abbab", 200)) + "\n", 1000)));
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         var search = AgentTools.ForReading(files.Workspace).Where(static tool => tool.Name == "search_files").ShouldHaveSingleItem();
-        Func<Task> call = async () => await search.InvokeAsync(new() { ["pattern"] = "[ab]*a[ab]{900}c" }, cancel.Token);
 
         // Act, Assert
-        await call.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await search.InvokeAsync(new() { ["pattern"] = "[ab]*a[ab]{900}c" }, cancel.Token));
     }
 
     [Fact]

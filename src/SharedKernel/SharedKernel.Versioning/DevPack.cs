@@ -20,8 +20,8 @@ internal static class DevPack
             consumerDirectory,
             explicitDirectory: null,
             options.NuGetPackages,
-            async token => DevPackPlanner.ParseGlobalPackagesListing(
-                await commands.RunOrDefault("dotnet", ["nuget", "locals", "global-packages", "--list"], consumerDirectory, token).ConfigureAwait(false)),
+            async ct => DevPackPlanner.ParseGlobalPackagesListing(
+                await commands.RunOrDefault("dotnet", ["nuget", "locals", "global-packages", "--list"], consumerDirectory, ct).ConfigureAwait(false)),
             ct).ConfigureAwait(false);
 
         foreach (var invocation in CreateInvocations(resolved, feed))

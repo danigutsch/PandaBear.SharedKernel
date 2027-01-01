@@ -17,11 +17,8 @@ public sealed class ReadyFileTests : IDisposable
     [InlineData("  \t ")]
     public void An_unset_or_blank_variable_is_refused_before_anything_starts(string? value)
     {
-        // Arrange
-        Func<object?> resolve = () => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(value));
-
         // Act
-        var failure = resolve.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(value)));
 
         // Assert
         failure.Message.ShouldContain(ReadyFile.Variable, "the message must tell the reader which variable to set");
@@ -32,10 +29,9 @@ public sealed class ReadyFileTests : IDisposable
     {
         // Arrange
         var relativePath = Path.GetRelativePath(Directory.GetCurrentDirectory(), Path.Combine(DirectoryPath, "ready.txt"));
-        Func<object?> resolve = () => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(relativePath));
 
         // Act
-        var failure = resolve.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(relativePath)));
 
         // Assert
         failure.Message.ShouldContain(ReadyFile.Variable, "the message must tell the reader which variable to fix");
@@ -44,11 +40,8 @@ public sealed class ReadyFileTests : IDisposable
     [Fact]
     public void A_missing_directory_is_refused_before_a_container_is_started_for_nothing()
     {
-        // Arrange
-        Func<object?> resolve = () => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(Path.Combine(DirectoryPath, "missing", "ready.txt")));
-
         // Act
-        var failure = resolve.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(Path.Combine(DirectoryPath, "missing", "ready.txt"))));
 
         // Assert
         failure.Message.ShouldContain(ReadyFile.Variable, "the message must tell the reader which variable to fix");
@@ -60,10 +53,9 @@ public sealed class ReadyFileTests : IDisposable
         // Arrange
         var path = Path.Combine(DirectoryPath, "ready.txt");
         File.WriteAllText(path, "Host=stale;Password=stale-secret");
-        Func<object?> resolve = () => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(path));
 
         // Act
-        var failure = resolve.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ReadyFile.Resolve(FakeEnvironment.WithReadyFile(path)));
 
         // Assert
         failure.Message.ShouldContain(ReadyFile.Variable, "the message must tell the reader which variable to fix");
@@ -111,10 +103,9 @@ public sealed class ReadyFileTests : IDisposable
     {
         // Arrange
         var path = Path.Combine(DirectoryPath, "ready.txt");
-        Action publish = () => ReadyFile.Publish(path, [(variable, value)]);
 
         // Act
-        var failure = publish.ShouldThrow<ArgumentException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ReadyFile.Publish(path, [(variable, value)]));
 
         // Assert
         failure.Message.ShouldNotContain("secret", StringComparison.Ordinal);

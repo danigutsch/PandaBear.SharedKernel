@@ -39,14 +39,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The identity file to create.</param>
     /// <param name="output">Receives the preview or the public recipient.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> CreateIdentity(CreateIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> CreateIdentity(CreateIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await IdentityOperation.Run(_programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await IdentityOperation.Run(_programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -57,14 +57,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The new file and the plaintext source.</param>
     /// <param name="output">Receives the preview or the result.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Encrypt(EncryptSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Encrypt(EncryptSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await EncryptOperation.Run(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await EncryptOperation.Run(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -73,44 +73,44 @@ public sealed partial class SecretsRepository
     /// </summary>
     /// <param name="settings">The target, the identity file, and the destination.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Decrypt(DecryptSettings settings, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Decrypt(DecryptSettings settings, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return await OperationGuard.Run(error, async () => await DecryptOperation.Run(_root, _programs, settings, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await DecryptOperation.Run(_root, _programs, settings, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>Lists repository-relative encrypted file candidates without following links or opening the files.</summary>
-    /// <param name="cancellationToken">Cancels discovery.</param>
+    /// <param name="ct">Cancels discovery.</param>
     /// <returns>Paths ordered using ordinal comparison.</returns>
-    public IReadOnlyList<string> BrowseFiles(CancellationToken cancellationToken) =>
-        BrowseOperation.Files(_root, cancellationToken);
+    public IReadOnlyList<string> BrowseFiles(CancellationToken ct) =>
+        BrowseOperation.Files(_root, ct);
 
     /// <summary>Inspects unencrypted SOPS metadata or identifies a standalone age file candidate by its extension.</summary>
     /// <param name="file">The repository-relative path.</param>
-    /// <param name="cancellationToken">Cancels inspection.</param>
+    /// <param name="ct">Cancels inspection.</param>
     /// <returns>The metadata or an inspection failure.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="file"/> is <see langword="null"/>.</exception>
-    public async Task<Result<SecretFileMetadata>> InspectFile(string file, CancellationToken cancellationToken)
+    public async Task<Result<SecretFileMetadata>> InspectFile(string file, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
-        return await BrowseOperation.Inspect(_root, file, cancellationToken).ConfigureAwait(false);
+        return await BrowseOperation.Inspect(_root, file, ct).ConfigureAwait(false);
     }
 
     /// <summary>Lists the age recipients, any other key holder, and the concerns of a file, from its metadata.</summary>
     /// <param name="file">The encrypted YAML or JSON file, relative to the root.</param>
     /// <param name="output">Receives one line per recipient, key holder, and concern.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> ListRecipients(string file, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> ListRecipients(string file, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await RecipientsOperation.List(_root, file, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RecipientsOperation.List(_root, file, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -120,14 +120,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The file and the identities to prove.</param>
     /// <param name="output">Receives the differences, the proof results, and a note on what labels prove.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> CheckRecipients(CheckRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> CheckRecipients(CheckRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await RecipientsOperation.Check(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RecipientsOperation.Check(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -138,15 +138,15 @@ public sealed partial class SecretsRepository
     /// <param name="settings">What the run accepts.</param>
     /// <param name="output">Receives the result of each file and a summary.</param>
     /// <param name="error">Receives what cannot be judged, a refusal, or a failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends git.</param>
+    /// <param name="ct">Cancels the operation and ends git.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Verify(VerifySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Verify(VerifySettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return await OperationGuard.Run(error, async () => await VerifyOperation.Run(_root, _programs, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await VerifyOperation.Run(_root, _programs, settings, output, error, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -158,14 +158,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The file and the identity that can decrypt it.</param>
     /// <param name="output">Receives the recipients that are added and removed, and the result.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
+    /// <param name="ct">Cancels the operation and ends sops.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> UpdateRecipients(UpdateRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> UpdateRecipients(UpdateRecipientsSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await RewriteOperation.UpdateRecipients(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RewriteOperation.UpdateRecipients(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -176,14 +176,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The file and the identity that can decrypt it.</param>
     /// <param name="output">Receives the recipients that are added and removed, and the result.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
+    /// <param name="ct">Cancels the operation and ends sops.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Rotate(RotateSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Rotate(RotateSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await RewriteOperation.Rotate(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RewriteOperation.Rotate(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -195,13 +195,13 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The file, the identity, the editor, and the temporary root.</param>
     /// <param name="output">Receives whether the file was saved or unchanged.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends sops and the editor.</param>
+    /// <param name="ct">Cancels the operation and ends sops and the editor.</param>
     /// <returns>The exit code.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Edit(EditSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Edit(EditSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => await RewriteOperation.Edit(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RewriteOperation.Edit(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 }

@@ -72,10 +72,9 @@ public sealed class NuGetTrialPropsTests
         await File.WriteAllTextAsync(file, original, ct);
 
         // Act
-        Func<Task> apply = async () => await NuGetTrialProps.Apply(file, null, NuGetTrialProps.ParseUpdates(["Package@2.0.0"]), ct);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await NuGetTrialProps.Apply(file, null, NuGetTrialProps.ParseUpdates(["Package@2.0.0"]), ct));
 
         // Assert
-        await apply.ShouldThrow<InvalidOperationException>();
         var after = await File.ReadAllTextAsync(file, ct);
         after.ShouldBe(original);
     }
@@ -91,10 +90,7 @@ public sealed class NuGetTrialPropsTests
         var sdkEdited = original.Replace("Version='1.0.0'", "Version='2.0.0' Condition='false'", StringComparison.Ordinal);
         await File.WriteAllTextAsync(file, sdkEdited, ct);
 
-        // Act
-        Func<Task> preserve = async () => await NuGetTrialProps.PreserveFormatting(file, Encoding.UTF8.GetBytes(original), ct);
-
-        // Assert
-        await preserve.ShouldThrow<InvalidOperationException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await NuGetTrialProps.PreserveFormatting(file, Encoding.UTF8.GetBytes(original), ct));
     }
 }

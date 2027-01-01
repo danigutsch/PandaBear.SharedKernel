@@ -5,6 +5,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Stores text in PostgreSQL before and after the cleanup of <see cref="PostgreSqlText"/>.</summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, "PostgreSqlText")]
 public sealed class PostgreSqlTextStorageTests(PostgreSqlFixture fixture)
@@ -39,10 +40,9 @@ public sealed class PostgreSqlTextStorageTests(PostgreSqlFixture fixture)
         await using var dataSource = database.CreateDataSource(nameof(PostgreSqlTextStorageTests));
         await using var command = dataSource.CreateCommand("select $1::text");
         command.Parameters.AddWithValue("tool\0 output");
-        Func<Task> store = async () => await command.ExecuteScalarAsync(ct);
 
         // Act
-        var exception = await store.ShouldThrow<PostgresException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await command.ExecuteScalarAsync(ct));
 
         // Assert
         exception.SqlState.ShouldBe(PostgresErrorCodes.CharacterNotInRepertoire);

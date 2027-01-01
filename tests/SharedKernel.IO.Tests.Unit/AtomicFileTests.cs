@@ -24,16 +24,16 @@ public sealed class AtomicFileTests : IDisposable
 
         // Act
         byte[] payloads = [1, 2];
-        var writes = payloads.Select(value => AtomicFile.CreateIfAbsent(path, async (stream, token) =>
+        var writes = payloads.Select(value => AtomicFile.CreateIfAbsent(path, async (stream, ct) =>
         {
-            await stream.WriteAsync(new byte[] { value }, token);
+            await stream.WriteAsync(new byte[] { value }, ct);
             if (Interlocked.Increment(ref waiting) == payloads.Length)
             {
                 ready.SetResult();
             }
 
-            await release.Task.WaitAsync(token);
-            await stream.WriteAsync(new byte[] { value }, token);
+            await release.Task.WaitAsync(ct);
+            await stream.WriteAsync(new byte[] { value }, ct);
         }, ct).AsTask()).ToArray();
         var completed = await Task.WhenAny([ready.Task, .. writes]).WaitAsync(ct);
         var visibleBeforeCompletion = File.Exists(path);
@@ -64,10 +64,10 @@ public sealed class AtomicFileTests : IDisposable
         string[] temporaryFiles = [];
 
         // Act
-        await AtomicFile.Replace(path, ".media-", async (stream, token) =>
+        await AtomicFile.Replace(path, ".media-", async (stream, ct) =>
         {
-            await stream.WriteAsync(new byte[] { 2 }, token);
-            duringWrite = await File.ReadAllBytesAsync(path, token);
+            await stream.WriteAsync(new byte[] { 2 }, ct);
+            duringWrite = await File.ReadAllBytesAsync(path, ct);
             temporaryFiles = Directory.GetFiles(temporaryDirectory.Path, ".media-*.tmp");
         }, ct);
         await earlierRead.ReadExactlyAsync(earlierContent, ct);
@@ -90,14 +90,13 @@ public sealed class AtomicFileTests : IDisposable
         await File.WriteAllBytesAsync(path, [1], ct);
 
         // Act
-        Func<Task> replace = async () => await AtomicFile.Replace(path, async (stream, token) =>
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await AtomicFile.Replace(path, async (stream, ct) =>
         {
-            await stream.WriteAsync(new byte[] { 2 }, token);
+            await stream.WriteAsync(new byte[] { 2 }, ct);
             throw new InvalidDataException("Checksum did not match.");
-        }, ct).AsTask();
+        }, ct).AsTask());
 
         // Assert
-        await replace.ShouldThrow<InvalidDataException>();
         var finalContent = await File.ReadAllBytesAsync(path, ct);
         finalContent.ShouldBe([(byte)1]);
         Directory.GetFileSystemEntries(temporaryDirectory.Path).ShouldBe([path]);
@@ -111,14 +110,13 @@ public sealed class AtomicFileTests : IDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> create = async () => await AtomicFile.CreateIfAbsent(path, async (stream, token) =>
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await AtomicFile.CreateIfAbsent(path, async (stream, ct) =>
         {
-            await stream.WriteAsync(new byte[] { 1 }, token);
+            await stream.WriteAsync(new byte[] { 1 }, ct);
             await cancellation.CancelAsync();
-        }, cancellation.Token).AsTask();
+        }, cancellation.Token).AsTask());
 
         // Assert
-        await create.ShouldThrowAssignableTo<OperationCanceledException>();
         Directory.GetFileSystemEntries(temporaryDirectory.Path).ShouldBeEmpty();
     }
 
@@ -199,11 +197,10 @@ public sealed class AtomicFileTests : IDisposable
         var path = Path.Combine(temporaryDirectory.Path, "image.webp");
 
         // Act
-        Func<Task> replace = async () => await AtomicFile.Replace(path, prefix, async (stream, token) =>
-            await stream.WriteAsync(new byte[] { 1 }, token), TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await AtomicFile.Replace(path, prefix, async (stream, ct) =>
+            await stream.WriteAsync(new byte[] { 1 }, ct), TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await replace.ShouldThrow<ArgumentException>();
         Directory.GetFileSystemEntries(temporaryDirectory.Path).ShouldBeEmpty();
     }
 }

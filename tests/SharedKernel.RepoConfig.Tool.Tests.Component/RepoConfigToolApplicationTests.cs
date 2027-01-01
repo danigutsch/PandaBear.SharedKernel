@@ -992,8 +992,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(workspace.RootPath), connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(cancellation.Token);
-        var exception = await action.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await syncer.Apply(cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);
@@ -1826,8 +1825,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
         var persistedItem = repository.Workspace.ReadFile("roadmap/items/RM-001-roadmap-gitops.json");
 
         // Assert
@@ -1851,8 +1849,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(repository.RootPath), connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub issue creation failed: HTTP 422 (request validation failed).");
@@ -1875,8 +1872,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub issue creation failed: HTTP 500.");
@@ -1886,8 +1882,7 @@ public sealed class RepoConfigToolApplicationTests
         using var retryHttpClient = new HttpClient(retryHandler);
         using var retryHttpClientConnection = new GitHubConnection(retryHttpClient);
         var retrySyncer = new GitHubRoadmapSyncer(project, retryHttpClientConnection);
-        Func<Task> retry = async () => await retrySyncer.Apply(TestContext.Current.CancellationToken);
-        await retry.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await retrySyncer.Apply(TestContext.Current.CancellationToken));
         retryHandler.Requests.ShouldBeEmpty();
     }
 
@@ -2014,8 +2009,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(expectedMessage);
@@ -2044,8 +2038,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub label sync failed for #997: HTTP 422 (request validation failed).");
@@ -2071,8 +2064,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("points to a pull request", StringComparison.Ordinal);
@@ -2560,8 +2552,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(RoadmapProject.Load(repository.RootPath), connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("GitHub issue creation is already in progress for RM-001.", StringComparison.Ordinal);
@@ -2584,8 +2575,7 @@ public sealed class RepoConfigToolApplicationTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("GitHub issue mapping changed while synchronizing", StringComparison.Ordinal);

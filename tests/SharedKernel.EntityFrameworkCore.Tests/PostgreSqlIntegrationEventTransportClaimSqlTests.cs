@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests the provider guard of the PostgreSQL transport claim SQL.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, TestTraits.ProviderGuardCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class PostgreSqlIntegrationEventTransportClaimSqlTests
@@ -20,17 +21,16 @@ public sealed class PostgreSqlIntegrationEventTransportClaimSqlTests
         await using var dbContext = new TransportProviderGuardDbContext(options);
 
         // Act
-        Func<Task> claim = async () => _ = await PostgreSqlIntegrationEventTransportClaimSql.ClaimPending(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await PostgreSqlIntegrationEventTransportClaimSql.ClaimPending(
             dbContext,
             "catalog",
             1,
             TimeProvider.System.GetUtcNow(),
             "worker",
             TimeProvider.System.GetUtcNow().AddMinutes(5),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await claim.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal);
     }
 }

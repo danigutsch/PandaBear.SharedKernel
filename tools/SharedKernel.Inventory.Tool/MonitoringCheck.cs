@@ -28,9 +28,9 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
     ];
 
     /// <summary>Sends the operation and judges the answer; the message names the operation and its address and is redacted.</summary>
-    public async Task<SmokeVerdict> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken token)
+    public async Task<SmokeVerdict> Verify(HttpClient client, MonitoringPair pair, TimeSpan timeout, CancellationToken ct)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(timeout);
         try
         {
@@ -50,7 +50,7 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
             };
             return difference is null ? SmokeVerdict.Pass($"{Name} {Address}") : Fail(difference);
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return SmokeVerdict.Unproven($"{Name} {Address} request timed out");
         }
@@ -75,9 +75,9 @@ internal sealed record MonitoringCheck(string Name, Uri Address, HttpStatusCode 
             ? null : "redirect used a different authorization path";
     }
 
-    private static async Task<string?> CheckJson(HttpContent content, string key, JsonValueKind kind, CancellationToken token)
+    private static async Task<string?> CheckJson(HttpContent content, string key, JsonValueKind kind, CancellationToken ct)
     {
-        var body = await BoundedReader.ReadContent(content, 64 * 1024, token).ConfigureAwait(false);
+        var body = await BoundedReader.ReadContent(content, 64 * 1024, ct).ConfigureAwait(false);
         if (body is null)
         {
             return "health response exceeds 64 KiB";

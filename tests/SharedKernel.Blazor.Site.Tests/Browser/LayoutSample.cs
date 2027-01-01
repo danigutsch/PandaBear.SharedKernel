@@ -73,6 +73,7 @@ public sealed class LayoutSample : ComponentBase
             for (var index = 0; index < Cards; index++)
             {
                 cards.OpenComponent<Card>(0);
+                cards.SetKey(index);
                 cards.AddComponentParameter(1, nameof(Card.Heading), $"Trip {index + 1}");
                 cards.AddComponentParameter(2, nameof(Card.Image), ResponsiveImage.Create(LinkTarget.FromString("/trip.jpg"), 800, 600, ImageAlternative.Decorative()));
                 cards.CloseComponent();

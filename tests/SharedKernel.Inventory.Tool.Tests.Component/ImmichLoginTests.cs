@@ -54,10 +54,9 @@ public sealed class ImmichLoginTests
         // Arrange
         using var scenario = ImmichApiScenario.Answering((HttpStatusCode)status, """{"accessToken":"fixture-token"}""");
 
-        Func<Task> open = async () => await ImmichLogin.Open(scenario.Api, Admin, "fixture-password", TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await open.ShouldThrow<HttpRequestException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await ImmichLogin.Open(scenario.Api, Admin, "fixture-password", TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Immich refused the login.");
@@ -76,10 +75,9 @@ public sealed class ImmichLoginTests
         using var scenario = ImmichApiScenario.Answering(HttpStatusCode.Created, body);
 
         // Act
-        Func<Task> open = async () => await ImmichLogin.Open(scenario.Api, Admin, "fixture-password", TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ImmichLogin.Open(scenario.Api, Admin, "fixture-password", TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await open.ShouldThrow<InvalidDataException>();
         exception.Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
         scenario.Api.Bearer.ShouldBeNull();
     }
@@ -112,10 +110,9 @@ public sealed class ImmichLoginTests
         using var scenario = ImmichApiScenario.Answering(HttpStatusCode.OK, body);
 
         // Act
-        Func<Task> read = async () => await ImmichLogin.IsInitialized(scenario.Api, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ImmichLogin.IsInitialized(scenario.Api, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await read.ShouldThrow<InvalidDataException>();
         exception.Message.ShouldBe("The Immich response was incomplete or not in the documented shape.");
     }
 

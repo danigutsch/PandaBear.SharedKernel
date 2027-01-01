@@ -71,25 +71,25 @@ public sealed class SshListenerStep : IConvergenceStep
     public string Name => "ssh-listener";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux() && Directory.Exists(Path.Join(SystemRoot, "run/systemd/system"))
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("systemd does not run on this host, and the SSH listener is a systemd socket.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
-        var source = await TrustedSource.Read(_root, RepositoryPath.Parse(_declaration.Hardening), cancellationToken).ConfigureAwait(false);
+        var source = await TrustedSource.Read(_root, RepositoryPath.Parse(_declaration.Hardening), ct).ConfigureAwait(false);
         var rendered = SshListenerFiles.Render(_declaration, TemplateText.Decode(source.Span), _home);
         SystemFile.RequireDirectories(SystemRoot, SshListenerFiles.Accepted);
         List<SshSystemFile> files = [];
         foreach (var (path, content) in rendered)
         {
             SystemFile.RequireDirectories(SystemRoot, path);
-            var previous = await InstalledFile.ReadSystem(Path.Join(SystemRoot, path), cancellationToken).ConfigureAwait(false);
+            var previous = await InstalledFile.ReadSystem(Path.Join(SystemRoot, path), ct).ConfigureAwait(false);
             if (previous is not null)
             {
-                await SystemFile.RequireRoot(_observer, SystemRoot, path, cancellationToken).ConfigureAwait(false);
+                await SystemFile.RequireRoot(_observer, SystemRoot, path, ct).ConfigureAwait(false);
             }
 
             SshSystemFile file = new(path, Encoding.UTF8.GetBytes(content), previous);
@@ -107,7 +107,7 @@ public sealed class SshListenerStep : IConvergenceStep
         // WHY: The files are prepared without a server too, so one that is installed later never runs without them.
         if (File.Exists(Path.Join(SystemRoot, SshListenerPrograms.Server)))
         {
-            plan = await WithUnits(plan, rendered[0].Content, cancellationToken).ConfigureAwait(false);
+            plan = await WithUnits(plan, rendered[0].Content, ct).ConfigureAwait(false);
         }
 
         if (plan is { Files: [], NeedsReload: false, Target: SshListenerTarget.Unchanged })
@@ -121,10 +121,10 @@ public sealed class SshListenerStep : IConvergenceStep
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task<SshListenerPlan> WithUnits(SshListenerPlan plan, string hardening, CancellationToken cancellationToken)
+    private async Task<SshListenerPlan> WithUnits(SshListenerPlan plan, string hardening, CancellationToken ct)
     {
-        var socket = await Programs.State(SshListenerPrograms.Socket, cancellationToken).ConfigureAwait(false);
-        var service = await Programs.State(SshListenerPrograms.Service, cancellationToken).ConfigureAwait(false);
+        var socket = await Programs.State(SshListenerPrograms.Socket, ct).ConfigureAwait(false);
+        var service = await Programs.State(SshListenerPrograms.Service, ct).ConfigureAwait(false);
         if (!socket.IsLoaded)
         {
             throw new InvalidOperationException($"systemd has no unit {SshListenerPrograms.Socket}. The step needs the OpenSSH server of Debian or Ubuntu.");
@@ -135,16 +135,16 @@ public sealed class SshListenerStep : IConvergenceStep
         var isOff = !socket.IsOn && !service.IsOn;
         bool isRight;
         SshListenerTarget target;
-        if (await login.HasKey(cancellationToken).ConfigureAwait(false))
+        if (await login.HasKey(ct).ConfigureAwait(false))
         {
             target = SshListenerTarget.Listening;
-            isRight = !needsReload && socket.IsActive && socket.IsEnabled && await IsAccepted(plan, cancellationToken).ConfigureAwait(false);
+            isRight = !needsReload && socket.IsActive && socket.IsEnabled && await IsAccepted(plan, ct).ConfigureAwait(false);
         }
         else
         {
             if (needsReload || !isOff)
             {
-                await login.RequireNoOtherWay(hardening, cancellationToken).ConfigureAwait(false);
+                await login.RequireNoOtherWay(hardening, ct).ConfigureAwait(false);
             }
 
             target = SshListenerTarget.Off;
@@ -160,9 +160,9 @@ public sealed class SshListenerStep : IConvergenceStep
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task<bool> IsAccepted(SshListenerPlan plan, CancellationToken cancellationToken)
+    private async Task<bool> IsAccepted(SshListenerPlan plan, CancellationToken ct)
     {
-        var recorded = await InstalledFile.ReadSystem(Path.Join(SystemRoot, SshListenerFiles.Accepted), cancellationToken).ConfigureAwait(false);
+        var recorded = await InstalledFile.ReadSystem(Path.Join(SystemRoot, SshListenerFiles.Accepted), ct).ConfigureAwait(false);
         return recorded is not null && recorded.Content.Span.SequenceEqual(plan.Accepted.Span);
     }
 }

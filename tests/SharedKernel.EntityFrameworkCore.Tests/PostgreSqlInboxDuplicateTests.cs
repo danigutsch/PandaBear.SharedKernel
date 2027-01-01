@@ -6,6 +6,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Exercises completed integration event inbox observations in PostgreSQL.</summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
@@ -78,13 +79,17 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
 
         // Act
         var first = scenario.Record(operation.Scope, eventId, CompletedAt.AddMinutes(1), ct);
-        var halfWritten = await scenario.IsWritePaused(ct);
-        var secondRecorded = await scenario.Record(operation.Scope, eventId, latest, ct);
+        var halfWritten = await scenario.AreWritesWaiting(1, ct);
+        var second = scenario.Record(operation.Scope, eventId, latest, ct);
+        var overlapping = await scenario.AreWritesWaiting(2, ct);
+        await scenario.ResumeWrites(ct);
         var firstRecorded = await first;
+        var secondRecorded = await second;
         var page = await scenario.ReadPage(Consumer, ct);
 
         // Assert
         halfWritten.ShouldBeTrue("the second observation must start between the two unique index entries of the first");
+        overlapping.ShouldBeTrue("the second observation must meet the first one before that one is complete");
         firstRecorded.ShouldBeTrue();
         secondRecorded.ShouldBeTrue("the primary key of the observation is not the conflict target of its insert");
         page.Rows.ShouldHaveSingleItem().ShouldBe(new IntegrationEventInboxDuplicateRow(eventId, 2, latest));
@@ -103,17 +108,20 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var latest = CompletedAt.AddMinutes(2);
         await using var snapshot = await scenario.BeginSnapshot(isolation, ct);
         var first = scenario.Record(operation.Scope, eventId, CompletedAt.AddMinutes(1), ct);
-        var halfWritten = await scenario.IsWritePaused(ct);
-        Func<Task> second = async () => await snapshot.Record(operation.Scope, eventId, latest, ct);
+        var halfWritten = await scenario.AreWritesWaiting(1, ct);
 
         // Act
-        var failure = await second.ShouldThrow<PostgresException>();
+        var second = snapshot.Record(operation.Scope, eventId, latest, ct);
+        var overlapping = await scenario.AreWritesWaiting(2, ct);
+        await scenario.ResumeWrites(ct);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await second);
         var firstRecorded = await first;
         var retried = await scenario.Record(operation.Scope, eventId, latest, ct);
         var page = await scenario.ReadPage(Consumer, ct);
 
         // Assert
         halfWritten.ShouldBeTrue("the second observation must start between the two unique index entries of the first");
+        overlapping.ShouldBeTrue("the second observation must meet the first one before that one is complete");
         failure.SqlState.ShouldBe(PostgresErrorCodes.SerializationFailure, "the snapshot cannot see the row that the insert conflicts with, which is not a unique violation");
         firstRecorded.ShouldBeTrue();
         retried.ShouldBeTrue("a new transaction sees the first observation and updates it");
@@ -351,10 +359,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
-        Func<Task> read = async () => await scenario.ReadPage(Consumer, ct, limit: limit);
 
         // Act
-        var error = await read.ShouldThrow<ArgumentOutOfRangeException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await scenario.ReadPage(Consumer, ct, limit: limit));
 
         // Assert
         error.ParamName.ShouldBe("limit");
@@ -368,10 +375,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, enableObservations: false);
         var (eventId, operation) = await scenario.CompleteNew(ConsumerScope, CompletedAt, ct);
-        Func<Task> record = async () => await scenario.Record(operation.Scope, eventId, CompletedAt, ct);
 
         // Act
-        var error = await record.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Record(operation.Scope, eventId, CompletedAt, ct));
         var skipped = await scenario.TryStart(operation, CompletedAt.AddMinutes(1), ct);
 
         // Assert
@@ -386,10 +392,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
-        Func<Task> record = async () => await scenario.Record(IdempotencyScope.From(ConsumerScope), Guid.Empty, CompletedAt, ct);
 
         // Act
-        var error = await record.ShouldThrowAssignableTo<ArgumentException>();
+        var error = await ShouldAssertionExtensions.ShouldThrowAssignableTo<ArgumentException>(async () => await scenario.Record(IdempotencyScope.From(ConsumerScope), Guid.Empty, CompletedAt, ct));
 
         // Assert
         error.ParamName.ShouldBe("eventId");
@@ -404,10 +409,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
         await using var scenario = await PostgreSqlInboxDuplicateScenario.Create(fixture, ct);
         scenario.Commands.Clear();
         var consumer = new string('a', 201);
-        Func<Task> read = async () => await scenario.ReadHealth(consumer, ct);
 
         // Act
-        var error = await read.ShouldThrow<ArgumentException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await scenario.ReadHealth(consumer, ct));
 
         // Assert
         error.ParamName.ShouldBe("consumerName");
@@ -419,10 +423,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> create = async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, observationTable: "operations");
 
         // Act
-        var error = await create.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, observationTable: "operations"));
 
         // Assert
         error.Message.ShouldContain("distinct tables", StringComparison.Ordinal);
@@ -435,11 +438,8 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     public void Registration_rejects_invalid_observation_configuration(
         string consumer, string scopePrefix, string tableName, string parameter)
     {
-        // Arrange
-        Action register = () => PostgreSqlInboxDuplicateScenario.RegisterObservationTable(consumer, scopePrefix, tableName);
-
         // Act
-        var error = register.ShouldThrow<ArgumentException>();
+        var error = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => PostgreSqlInboxDuplicateScenario.RegisterObservationTable(consumer, scopePrefix, tableName));
 
         // Assert
         error.ParamName.ShouldBe(parameter);
@@ -450,10 +450,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> record = async () => await PostgreSqlInboxDuplicateScenario.RecordWithInMemoryProvider(ct);
 
         // Act
-        var error = await record.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PostgreSqlInboxDuplicateScenario.RecordWithInMemoryProvider(ct));
 
         // Assert
         error.Message.ShouldContain("Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal);
@@ -510,10 +509,9 @@ public sealed class PostgreSqlInboxDuplicateTests(PostgreSqlFixture fixture)
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> create = async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, overlappingPrefix: overlappingPrefix);
 
         // Act
-        var error = await create.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PostgreSqlInboxDuplicateScenario.Create(fixture, ct, overlappingPrefix: overlappingPrefix));
 
         // Assert
         error.Message.ShouldContain("scope prefixes cannot overlap", StringComparison.Ordinal);

@@ -65,10 +65,9 @@ public sealed class SudoProcessRunnerTests
         // Arrange
         var inner = ScriptedProcessRunner.Returning(Success);
         SudoProcessRunner runner = new(inner);
-        Func<Task> run = async () => await runner.Run(new ProcessStartInfo(program, ["id"]), null, TestContext.Current.CancellationToken);
 
         // Act
-        await run.ShouldThrow<ArgumentException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await runner.Run(new ProcessStartInfo(program, ["id"]), null, TestContext.Current.CancellationToken));
 
         // Assert
         inner.Runs.ShouldBeEmpty();
@@ -137,8 +136,7 @@ public sealed class SudoProcessRunnerTests
         // Arrange
         var inner = ScriptedProcessRunner.AnswersInOrder(static (_, _) => throw new TimeoutException("too long"), static (_, _) => Success);
         SudoProcessRunner runner = new(inner);
-        Func<Task> run = async () => await runner.Run(new ProcessStartInfo("/usr/bin/example"), null, TestContext.Current.CancellationToken);
-        await run.ShouldThrow<TimeoutException>();
+        await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await runner.Run(new ProcessStartInfo("/usr/bin/example"), null, TestContext.Current.CancellationToken));
 
         // Act
         var failure = await runner.Forget(ScriptedProcessRunner.Returning(Success), TestContext.Current.CancellationToken);

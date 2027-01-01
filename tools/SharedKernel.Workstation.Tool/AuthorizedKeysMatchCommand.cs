@@ -31,12 +31,12 @@ internal static class AuthorizedKeysMatchCommand
         {
             root, secretsRoot, device, member, identity,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
         {
             RequireHost(host.Workstation);
             var selected = parseResult.GetRequiredValue(device);
             var directory = FilePaths.ResolveLinks(root.GetExistingDirectory(parseResult));
-            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
             var document = WorkstationCommandLine.Required(configuration.Documents?.AuthorizedKeys, "documents.authorizedKeys");
 
             // WHY: A terminal is refused here, before the program that decrypts starts.
@@ -45,15 +45,15 @@ internal static class AuthorizedKeysMatchCommand
             {
                 DocumentReader reader = new(
                     SecretsRoot.Resolve(parseResult.GetValue(secretsRoot), directory), parseResult.GetValue(identity), host.FindSops,
-                    async token => await VaultPrograms.Open(directory, host, token).ConfigureAwait(false));
-                var keys = await reader.Read(document, Declared, cancellationToken).ConfigureAwait(false);
+                    async ct => await VaultPrograms.Open(directory, host, ct).ConfigureAwait(false));
+                var keys = await reader.Read(document, Declared, ct).ConfigureAwait(false);
                 if (keys.Device != selected)
                 {
                     throw new InvalidOperationException("The document of authorizedKeys is for another device than --device names.");
                 }
 
                 var property = parseResult.GetRequiredValue(member);
-                var isSame = await ProtectedInput.Read(input, host.InputLimit, json => IsSame(keys, json, property), cancellationToken).ConfigureAwait(false);
+                var isSame = await ProtectedInput.Read(input, host.InputLimit, json => IsSame(keys, json, property), ct).ConfigureAwait(false);
                 await WorkstationCommandLine.WriteLines(
                     output,
                     $"{AuthorizedKeysCommand.Name}: the keys on standard input {(isSame ? "are" : "differ from")} the declared keys of {selected}").ConfigureAwait(false);

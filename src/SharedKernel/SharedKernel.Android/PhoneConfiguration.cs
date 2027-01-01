@@ -32,15 +32,15 @@ public sealed class PhoneConfiguration
 
     /// <summary>Reads and validates the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The configuration, with the defaults when the file does not exist.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is a symbolic link, larger than 1 MiB, or not a valid configuration of version 1.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<PhoneConfiguration> Read(string root, CancellationToken cancellationToken)
+    public static async Task<PhoneConfiguration> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        var document = await JsonConfigurationFile.ReadOptional(root, RelativePath, PhoneJsonContext.Default.PhoneDocument, cancellationToken).ConfigureAwait(false)
+        var document = await JsonConfigurationFile.ReadOptional(root, RelativePath, PhoneJsonContext.Default.PhoneDocument, ct).ConfigureAwait(false)
             ?? new PhoneDocument(Version: 1);
         return document.Problem is { } problem ? throw new InvalidOperationException($"{RelativePath}: $.{problem}") : new PhoneConfiguration(document);
     }

@@ -58,10 +58,9 @@ public sealed class ProtobufIntegrationEventSerializerTests
     {
         // Arrange
         var serializer = new ProtobufIntegrationEventSerializer();
-        Func<object?> act = () => serializer.SerializePayload(new JsonOnlyTestIntegrationEvent(Guid.NewGuid(), Occurred));
 
         // Act
-        var exception = act.ShouldThrow<NotSupportedException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => serializer.SerializePayload(new JsonOnlyTestIntegrationEvent(Guid.NewGuid(), Occurred)));
 
         // Assert
         exception.ShouldMention("test.json.created", "fallback serializer");
@@ -72,20 +71,17 @@ public sealed class ProtobufIntegrationEventSerializerTests
     {
         // Arrange
         var serializer = new ProtobufIntegrationEventSerializer();
-        Func<object?> act = () => serializer.SerializePayload<TourCreated>(null!);
+
 
         // Act, Assert
-        act.ShouldThrow<ArgumentNullException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => serializer.SerializePayload<TourCreated>(null!));
     }
 
     [Fact]
     public void Deserialize_withinvalidbase64_throwsargumentexception()
     {
-        // Arrange
-        Func<object?> act = () => ProtobufIntegrationEventSerializer.Deserialize<TourCreated>("not base64!");
-
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ProtobufIntegrationEventSerializer.Deserialize<TourCreated>("not base64!"));
 
         // Assert
         exception.ShouldMention("EventPayloadEncoding.Base64");
@@ -96,9 +92,9 @@ public sealed class ProtobufIntegrationEventSerializerTests
     {
         // Arrange
         var truncated = Convert.ToBase64String([0x0A, 0x7F]);
-        Func<object?> act = () => ProtobufIntegrationEventSerializer.Deserialize<TourCreated>(truncated);
+
 
         // Act, Assert
-        act.ShouldThrow<InvalidProtocolBufferException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidProtocolBufferException>(() => ProtobufIntegrationEventSerializer.Deserialize<TourCreated>(truncated));
     }
 }

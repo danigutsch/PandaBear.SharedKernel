@@ -12,10 +12,10 @@ internal static class LanRouteCommand
         new Command("lan-route", "Reach the local network on its own link while an overlay network has a route for the same prefix. Keeps every other routing rule."),
         workingDirectory,
         host,
-        static async (steps, request, mayElevate, cancellationToken) =>
+        static async (steps, request, mayElevate, ct) =>
         {
             var step = steps.LanRoute();
-            var exitCode = await StepCommand.Run(step, request, mayElevate, cancellationToken).ConfigureAwait(false);
+            var exitCode = await StepCommand.Run(step, request, mayElevate, ct).ConfigureAwait(false);
             await StepCommand.WriteNotes(step.Name, step.Notes, request).ConfigureAwait(false);
             return exitCode;
         });

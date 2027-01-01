@@ -12,7 +12,7 @@ internal static class CommandExecution
     /// Runs <paramref name="action"/>, which returns whether the answer is yes. A refused or unanswered forge request, a failed
     /// <c>git</c> call, an invalid configuration file, and an input or output error exit with <see cref="ToolExitCodes.NoResult"/>.
     /// </summary>
-    public static async Task<int> Execute(ParseResult parseResult, Func<Task<bool>> action, CancellationToken cancellationToken)
+    public static async Task<int> Execute(ParseResult parseResult, Func<Task<bool>> action, CancellationToken ct)
     {
         try
         {
@@ -20,7 +20,7 @@ internal static class CommandExecution
         }
         catch (Exception exception) when (exception is ForgeException or GitCommandException or InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            await parseResult.InvocationConfiguration.Error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await parseResult.InvocationConfiguration.Error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
     }

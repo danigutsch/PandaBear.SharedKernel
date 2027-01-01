@@ -16,7 +16,7 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
     private string Helper => DeployedService.Active(services).Select(service => service.DatabaseProcess).FirstOrDefault(process => process is not null) is { } database ? inputs.Images[database] : "-";
 
     /// <summary>Runs the reviewed Compose project under the normal locks and leaves the attempt pending.</summary>
-    public async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken token)
+    public async Task<Result> Start(ServiceObservation state, ServicePasswords passwords, CancellationToken ct)
     {
         var management = host.Management!;
         var assets = new ServiceAssets(inputs.Assets);
@@ -27,7 +27,7 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
         var framed = passwords.Frame(inputs.Compose, assets.Contents);
         try
         {
-            return await guest.Send(command, framed, token).ConfigureAwait(false);
+            return await guest.Send(command, framed, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -36,11 +36,11 @@ internal sealed class ServiceTransaction(InventoryHost host, InventoryService[] 
     }
 
     /// <summary>Rechecks reservations and stores acceptance only if no competing attempt superseded this one.</summary>
-    public async Task<Result> Accept(CancellationToken token)
+    public async Task<Result> Accept(CancellationToken ct)
     {
         var management = host.Management!;
         var command = ServiceGuest.Script(GuestServiceFiles.Lock, [management.StateRoot, host.Id, management.Project, GuestServiceFiles.Accept,
             Attempt, inputs.Digest, inputs.Credentials, Roster, Helper, .. ServiceGuest.Layout(services)]);
-        return await guest.Send(command, [], token).ConfigureAwait(false);
+        return await guest.Send(command, [], ct).ConfigureAwait(false);
     }
 }

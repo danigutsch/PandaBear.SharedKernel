@@ -8,6 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Tests that the parameterless storage configurations, which <c>ApplyConfigurationsFromAssembly</c> can create, map to the default
 /// <c>messaging</c> schema and table names.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class DefaultStorageMappingTests
 {

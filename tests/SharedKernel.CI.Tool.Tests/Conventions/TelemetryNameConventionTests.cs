@@ -9,6 +9,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// semantic-convention names or start with <c>sharedkernel.</c>, and every package exposes its meter or source name as a public
 /// constant.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public sealed partial class TelemetryNameConventionTests
 {
     private static string SourceRoot => Path.Combine(PackagingConventionTestFiles.GetRepositoryRoot(), "src", "SharedKernel");

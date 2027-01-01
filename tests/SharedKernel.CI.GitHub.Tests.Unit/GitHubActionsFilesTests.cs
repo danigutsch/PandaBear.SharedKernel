@@ -34,10 +34,9 @@ public sealed class GitHubActionsFilesTests
         var outputs = new GitHubActionsOutputs(path);
 
         // Act
-        var write = async () => await outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await outputs.Write([new("first", "ok"), new(name, value)], TestContext.Current.CancellationToken));
 
         // Assert
-        await write.ShouldThrow<ArgumentException>();
         File.Exists(path).ShouldBeFalse();
     }
 

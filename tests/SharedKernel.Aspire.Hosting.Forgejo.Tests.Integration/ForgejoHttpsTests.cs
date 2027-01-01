@@ -54,8 +54,7 @@ public sealed class ForgejoHttpsTests
         cloneUrl.ShouldBe(new Uri(address, "/example-owner/sample.git").AbsoluteUri);
         pushed.ShouldBe("pushed over HTTPS");
         using var stranger = new HttpClient { BaseAddress = address };
-        Func<Task> untrusted = async () => await stranger.GetAsync(new Uri("/api/healthz", UriKind.Relative), ct);
-        var refused = await untrusted.ShouldThrow<HttpRequestException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await stranger.GetAsync(new Uri("/api/healthz", UriKind.Relative), ct));
         refused.InnerException.ShouldBeOfType<AuthenticationException>();
     }
 }

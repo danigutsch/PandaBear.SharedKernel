@@ -13,21 +13,21 @@ internal sealed class SshLogin(string account, string home, string systemRoot)
     /// <summary>Reports whether <c>authorized_keys</c> has a well-formed key.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The file must not be used.</exception>
-    public async Task<bool> HasKey(CancellationToken cancellationToken)
+    public async Task<bool> HasKey(CancellationToken ct)
     {
-        var file = await Read(AuthorizedKeysText.FileName, cancellationToken).ConfigureAwait(false);
+        var file = await Read(AuthorizedKeysText.FileName, ct).ConfigureAwait(false);
         return file is not null && AuthorizedKeysText.HasEntry(file.Content.Span);
     }
 
     /// <summary>Stops when the account may log in without an entry of <c>authorized_keys</c>, because turning the server off could lock it out.</summary>
     /// <param name="hardening">The settings that the listener installs.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">There may be another way.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
-    public async Task RequireNoOtherWay(string hardening, CancellationToken cancellationToken)
+    public async Task RequireNoOtherWay(string hardening, CancellationToken ct)
     {
-        var second = await Read("authorized_keys2", cancellationToken).ConfigureAwait(false);
-        var setting = await OtherSetting(hardening, cancellationToken).ConfigureAwait(false);
+        var second = await Read("authorized_keys2", ct).ConfigureAwait(false);
+        var setting = await OtherSetting(hardening, ct).ConfigureAwait(false);
         var other = second is { Content.IsEmpty: false } ? ".ssh/authorized_keys2 is not empty"
             : setting is not null ? $"the settings of the server use {setting}"
             : null;
@@ -38,11 +38,11 @@ internal sealed class SshLogin(string account, string home, string systemRoot)
         }
     }
 
-    private async Task<string?> OtherSetting(string hardening, CancellationToken cancellationToken)
+    private async Task<string?> OtherSetting(string hardening, CancellationToken ct)
     {
         try
         {
-            return await SshServerSettings.OtherLogin(systemRoot, hardening, cancellationToken).ConfigureAwait(false);
+            return await SshServerSettings.OtherLogin(systemRoot, hardening, ct).ConfigureAwait(false);
         }
         catch (UnauthorizedAccessException exception)
         {
@@ -52,6 +52,6 @@ internal sealed class SshLogin(string account, string home, string systemRoot)
         }
     }
 
-    private async Task<InstalledFile?> Read(string name, CancellationToken cancellationToken) => await HomeWrite.Observe(
-        new HomeDescent(home, RepositoryPath.Parse($".ssh/{name}"), AllowsGroupWrite: false), cancellationToken).ConfigureAwait(false);
+    private async Task<InstalledFile?> Read(string name, CancellationToken ct) => await HomeWrite.Observe(
+        new HomeDescent(home, RepositoryPath.Parse($".ssh/{name}"), AllowsGroupWrite: false), ct).ConfigureAwait(false);
 }

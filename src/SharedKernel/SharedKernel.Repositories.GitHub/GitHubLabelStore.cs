@@ -39,9 +39,9 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request or returns an invalid response.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer a request within the request timeout.</exception>
-    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RepositoryLabel>> List(CancellationToken ct)
     {
-        var labels = await ReadLabels(cancellationToken).ConfigureAwait(false);
+        var labels = await ReadLabels(ct).ConfigureAwait(false);
         return [.. labels.Values];
     }
 
@@ -49,30 +49,30 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer within the request timeout.</exception>
-    public async Task Create(RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Create(RepositoryLabel label, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(label);
-        await Write(_api.Request(HttpMethod.Post, "labels", HttpStatusCode.Created), label, "name", cancellationToken).ConfigureAwait(false);
+        await Write(_api.Request(HttpMethod.Post, "labels", HttpStatusCode.Created), label, "name", ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="currentName"/> or <paramref name="label"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">No token is available, or GitHub rejects the request.</exception>
     /// <exception cref="TimeoutException">GitHub does not answer within the request timeout.</exception>
-    public async Task Update(string currentName, RepositoryLabel label, CancellationToken cancellationToken)
+    public async Task Update(string currentName, RepositoryLabel label, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(currentName);
         ArgumentNullException.ThrowIfNull(label);
-        await Write(_api.Request(HttpMethod.Patch, "labels/" + Uri.EscapeDataString(currentName), HttpStatusCode.OK), label, "new_name", cancellationToken).ConfigureAwait(false);
+        await Write(_api.Request(HttpMethod.Patch, "labels/" + Uri.EscapeDataString(currentName), HttpStatusCode.OK), label, "new_name", ct).ConfigureAwait(false);
     }
 
-    private async Task<Dictionary<string, RepositoryLabel>> ReadLabels(CancellationToken cancellationToken)
+    private async Task<Dictionary<string, RepositoryLabel>> ReadLabels(CancellationToken ct)
     {
         Dictionary<string, RepositoryLabel> labels = new(StringComparer.OrdinalIgnoreCase);
         for (var page = 1; page <= MaxPages; page++)
         {
             var request = _api.Request(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"labels?per_page={PageSize}&page={page}"), HttpStatusCode.OK);
-            var answer = await _api.Send(request, cancellationToken).ConfigureAwait(false);
+            var answer = await _api.Send(request, ct).ConfigureAwait(false);
             if (ReadPage(answer.Content, labels) < PageSize)
             {
                 return labels;
@@ -114,7 +114,7 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
         }
     }
 
-    private async Task Write(ForgeRequest request, RepositoryLabel label, string nameProperty, CancellationToken cancellationToken)
+    private async Task Write(ForgeRequest request, RepositoryLabel label, string nameProperty, CancellationToken ct)
     {
         var body = ForgeItems.Json(writer =>
         {
@@ -122,7 +122,7 @@ public sealed class GitHubLabelStore : IRepositoryLabelStore
             writer.WriteString("color", label.Color);
             writer.WriteString("description", label.Description);
         });
-        await _api.Send(request with { Body = body, FailureDetail = $" for label {label.Name}. Rerun the sync after fixing the cause." }, cancellationToken).ConfigureAwait(false);
+        await _api.Send(request with { Body = body, FailureDetail = $" for label {label.Name}. Rerun the sync after fixing the cause." }, ct).ConfigureAwait(false);
     }
 
     private static InvalidOperationException InvalidResponse() => new("GitHub label sync returned an invalid label response.");

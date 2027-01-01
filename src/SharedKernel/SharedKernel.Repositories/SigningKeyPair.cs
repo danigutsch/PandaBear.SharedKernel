@@ -23,7 +23,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     /// The path names a link or a directory, someone else can change the directory of the key, or <c>ssh-keygen</c> failed.
     /// </exception>
     /// <exception cref="IOException">The key cannot be written.</exception>
-    public async Task<string?> CreatePrivateKey(string comment, CancellationToken cancellationToken)
+    public async Task<string?> CreatePrivateKey(string comment, CancellationToken ct)
     {
         if (new FileInfo(path).LinkTarget is not null || Directory.Exists(path))
         {
@@ -42,9 +42,9 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
         try
         {
             var draft = Path.Join(staging, "key");
-            await Keygen(["-q", "-t", "ed25519", "-N", "", "-C", comment, "-f", draft], cancellationToken).ConfigureAwait(false);
+            await Keygen(["-q", "-t", "ed25519", "-N", "", "-C", comment, "-f", draft], ct).ConfigureAwait(false);
             var retained = RetainPublicKey();
-            await PublishUnlessPresent(draft, cancellationToken).ConfigureAwait(false);
+            await PublishUnlessPresent(draft, ct).ConfigureAwait(false);
             return retained;
         }
         finally
@@ -69,13 +69,13 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     /// The private key is not a regular file of the user, others can read it, or it is not an Ed25519 key without a passphrase.
     /// </exception>
     /// <exception cref="InvalidDataException">The public key belongs to another private key.</exception>
-    public async Task<string> ReadPublicKey(CancellationToken cancellationToken)
+    public async Task<string> ReadPublicKey(CancellationToken ct)
     {
         RequirePrivateFile();
-        var derived = await Keygen(["-y", "-P", "", "-f", path], cancellationToken).ConfigureAwait(false);
+        var derived = await Keygen(["-y", "-P", "", "-f", path], ct).ConfigureAwait(false);
         await AtomicFile.CreateIfAbsent(
-            PublicPath, async (stream, ct) => await stream.WriteAsync(Encoding.UTF8.GetBytes(derived + "\n"), ct).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-        var saved = await BoundedReader.ReadFile(PublicPath, MaxKeyBytes, cancellationToken).ConfigureAwait(false) ?? [];
+            PublicPath, async (stream, ct) => await stream.WriteAsync(Encoding.UTF8.GetBytes(derived + "\n"), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+        var saved = await BoundedReader.ReadFile(PublicPath, MaxKeyBytes, ct).ConfigureAwait(false) ?? [];
         return Fields(derived) is ["ssh-ed25519", var expected, ..] && Fields(Encoding.UTF8.GetString(saved)) is ["ssh-ed25519", var actual, ..] && actual == expected
             ? derived
             : throw new InvalidDataException("The public key file does not match an Ed25519 private key.");
@@ -187,7 +187,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
     private static string[] Fields(string key) => key.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>Publishes the new key, unless another run published its key first. That key wins, and the caller checks it.</summary>
-    private async Task PublishUnlessPresent(string draft, CancellationToken cancellationToken)
+    private async Task PublishUnlessPresent(string draft, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -195,10 +195,10 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
             return;
         }
 
-        var key = await File.ReadAllBytesAsync(draft, cancellationToken).ConfigureAwait(false);
+        var key = await File.ReadAllBytesAsync(draft, ct).ConfigureAwait(false);
         try
         {
-            SecureFile.WriteAllBytes(path, key, overwrite: false, cancellationToken);
+            SecureFile.WriteAllBytes(path, key, overwrite: false, ct);
         }
         catch (IOException) when (File.Exists(path))
         {
@@ -242,10 +242,10 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
         }
     }
 
-    private async Task<string> Keygen(string[] arguments, CancellationToken cancellationToken)
+    private async Task<string> Keygen(string[] arguments, CancellationToken ct)
     {
         var start = host.Describe("ssh-keygen", _directory, arguments);
-        var result = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, cancellationToken).ConfigureAwait(false);
+        var result = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, ct).ConfigureAwait(false);
         return result.ExitCode == 0
             ? Encoding.UTF8.GetString(result.StandardOutput.Span).TrimEnd()
             : throw new InvalidOperationException("ssh-keygen could not create or read the signing key.");

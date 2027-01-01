@@ -182,10 +182,9 @@ public sealed class ApplianceSessionTests
         var payload = new System.Text.Json.Nodes.JsonObject { ["result"] = new string('x', ApplianceControllerPipe.MaximumBytes) };
 
         // Act
-        Func<Task> write = async () => await ApplianceControllerPipe.Write(output, payload, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ApplianceControllerPipe.Write(output, payload, TestContext.Current.CancellationToken));
 
         // Assert
-        await write.ShouldThrow<InvalidDataException>();
         output.Length.ShouldBe(0L);
     }
 

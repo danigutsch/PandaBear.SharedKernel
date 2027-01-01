@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Results.Analyzers;
 
@@ -62,8 +63,9 @@ public sealed class ResultsAnalyzer : DiagnosticAnalyzer
                     OperationKind.Invocation);
             }
 
+            var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(compilationContext.Compilation));
             compilationContext.RegisterOperationAction(
-                operationContext => AnalyzeExpressionStatement(operationContext, types),
+                operationContext => AnalyzeExpressionStatement(operationContext, types, testCode),
                 OperationKind.ExpressionStatement);
         });
     }
@@ -112,7 +114,7 @@ public sealed class ResultsAnalyzer : DiagnosticAnalyzer
         _ => syntax.GetLocation(),
     };
 
-    private static void AnalyzeExpressionStatement(OperationAnalysisContext context, ResultTypes types)
+    private static void AnalyzeExpressionStatement(OperationAnalysisContext context, ResultTypes types, Lazy<bool> testCode)
     {
         var statement = (IExpressionStatementOperation)context.Operation;
         var expression = statement.Operation;
@@ -133,13 +135,17 @@ public sealed class ResultsAnalyzer : DiagnosticAnalyzer
         }
 
         var invocation = FindInvocation(expression);
-        if (invocation is null)
+        if (invocation is null || (IsLambdaExpression(statement) && testCode.Value))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(DiscardedResultRule, invocation.Syntax.GetLocation(), invocation.TargetMethod.Name));
     }
+
+    // A test passes `() => Create(null!)` as an Action to assert the exception it throws, so no Result is ever returned.
+    private static bool IsLambdaExpression(IExpressionStatementOperation statement) =>
+        statement.Syntax.Parent is LambdaExpressionSyntax;
 
     private static IInvocationOperation? FindInvocation(IOperation operation)
     {

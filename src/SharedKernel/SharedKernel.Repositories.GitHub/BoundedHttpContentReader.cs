@@ -9,7 +9,7 @@ internal static class BoundedHttpContentReader
     /// <param name="content">Content to read.</param>
     /// <param name="maxBytes">Maximum number of bytes allowed.</param>
     /// <param name="limitMessage">Message of the exception thrown when the limit is exceeded.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maxBytes"/> is not positive.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="limitMessage"/> is <see langword="null"/>, empty, or white-space.</exception>
@@ -18,13 +18,13 @@ internal static class BoundedHttpContentReader
         HttpContent content,
         int maxBytes,
         string limitMessage,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         ArgumentException.ThrowIfNullOrWhiteSpace(limitMessage);
 
-        return await BoundedReader.ReadContent(content, maxBytes, cancellationToken).ConfigureAwait(false)
+        return await BoundedReader.ReadContent(content, maxBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException(limitMessage);
     }
 }

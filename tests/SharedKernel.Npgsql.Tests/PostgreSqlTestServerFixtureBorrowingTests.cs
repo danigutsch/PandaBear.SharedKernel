@@ -107,10 +107,9 @@ public sealed class PostgreSqlTestServerFixtureBorrowingTests(PostgreSqlTestServ
         var lease = await borrower.CreateDatabase(ct);
         var databaseName = lease.DatabaseName;
         await PostgreSqlTestServerAdministration.SetTemplateFlag(server, databaseName, isTemplate: true, ct);
-        Func<Task> firstDisposal = async () => await borrower.DisposeAsync().AsTask();
 
         // Act
-        var failure = await firstDisposal.ShouldThrow<AggregateException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await borrower.DisposeAsync().AsTask());
         var namesAfterFailure = borrower.OwnedDatabaseNames;
         var existsAfterFailure = await fixture.DatabaseExists(databaseName, ct);
         await PostgreSqlTestServerAdministration.SetTemplateFlag(server, databaseName, isTemplate: false, ct);

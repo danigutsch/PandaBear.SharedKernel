@@ -1,6 +1,6 @@
 #nullable enable
 SharedKernel.Repositories.PublicationGuard
-static SharedKernel.Repositories.PublicationGuard.Run(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.PublicationGuard.Run(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.PublicationGuard -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.NuGetPinInspection
 SharedKernel.Repositories.NuGetUpgradeTrial
@@ -34,7 +34,7 @@ SharedKernel.Repositories.NuGetUpgradeTrialOptions.Vulnerable.init -> void
 override SharedKernel.Repositories.NuGetUpgradeTrialOptions.Equals(object? obj) -> bool
 override SharedKernel.Repositories.NuGetUpgradeTrialOptions.GetHashCode() -> int
 override SharedKernel.Repositories.NuGetUpgradeTrialOptions.ToString() -> string!
-static SharedKernel.Repositories.NuGetPinInspection.Run(string! root, string! packageId, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.NuGetPinInspection.Run(string! root, string! packageId, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.NuGetRestoreGraphComparison
 SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions
 SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.<Clone>$() -> SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions!
@@ -136,8 +136,8 @@ SharedKernel.Repositories.ClosingIssueRequest.PullRequest.get -> string!
 SharedKernel.Repositories.ClosingIssueRequest.PullRequest.init -> void
 SharedKernel.Repositories.ClosingIssueVerifier
 SharedKernel.Repositories.IPullRequestIssueSource
-SharedKernel.Repositories.IPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
-SharedKernel.Repositories.IPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
+SharedKernel.Repositories.IPullRequestIssueSource.ReadIssue(string! repository, long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferencedIssue?>!
+SharedKernel.Repositories.IPullRequestIssueSource.ReadPullRequest(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestDescription!>!
 SharedKernel.Repositories.IPullRequestIssueSource.Repository.get -> string!
 SharedKernel.Repositories.PullRequestDescription
 SharedKernel.Repositories.PullRequestDescription.<Clone>$() -> SharedKernel.Repositories.PullRequestDescription!
@@ -195,10 +195,10 @@ SharedKernel.Repositories.GitHubProjectTarget.Owner.get -> string!
 SharedKernel.Repositories.GitHubProjectTarget.Owner.init -> void
 SharedKernel.Repositories.GitHubRoadmapItemReference
 SharedKernel.Repositories.IRepositoryLabelStore
-SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryLabelStore.List(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
+SharedKernel.Repositories.IRepositoryLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
 SharedKernel.Repositories.IRepositoryLabelStore.Repository.get -> string!
-SharedKernel.Repositories.IRepositoryLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.JsonVerifier
 SharedKernel.Repositories.LicenseExceptionVerification
 SharedKernel.Repositories.LicenseExceptionVerification.<Clone>$() -> SharedKernel.Repositories.LicenseExceptionVerification!
@@ -264,11 +264,11 @@ SharedKernel.Repositories.RoadmapGitCommandResult.StandardError.init -> void
 SharedKernel.Repositories.RoadmapGitCommandResult.StandardOutput.get -> System.ReadOnlyMemory<byte>
 SharedKernel.Repositories.RoadmapGitCommandResult.StandardOutput.init -> void
 SharedKernel.Repositories.RoadmapGitRepository
-SharedKernel.Repositories.RoadmapGitRepository.CommittedPathExists(string! rootPath, string! revision, string! relativePath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-SharedKernel.Repositories.RoadmapGitRepository.ReadCommittedFile(string! rootPath, string! revision, string! relativePath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
-SharedKernel.Repositories.RoadmapGitRepository.ReadCommittedRootPaths(string! rootPath, string! revision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string![]!>!
-SharedKernel.Repositories.RoadmapGitRepository.ReadHead(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-SharedKernel.Repositories.RoadmapGitRepository.ReadStatus(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<byte[]!>!
+SharedKernel.Repositories.RoadmapGitRepository.CommittedPathExists(string! rootPath, string! revision, string! relativePath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Repositories.RoadmapGitRepository.ReadCommittedFile(string! rootPath, string! revision, string! relativePath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
+SharedKernel.Repositories.RoadmapGitRepository.ReadCommittedRootPaths(string! rootPath, string! revision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string![]!>!
+SharedKernel.Repositories.RoadmapGitRepository.ReadHead(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Repositories.RoadmapGitRepository.ReadStatus(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<byte[]!>!
 SharedKernel.Repositories.RoadmapGitRepository.RoadmapGitRepository() -> void
 SharedKernel.Repositories.RoadmapGitRepository.RoadmapGitRepository(System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Repositories.RoadmapGitCommandResult!>!>! run) -> void
 SharedKernel.Repositories.RoadmapInitializer
@@ -379,7 +379,7 @@ SharedKernel.Repositories.VerificationIssue.Message.init -> void
 SharedKernel.Repositories.VerificationIssue.Path.get -> string!
 SharedKernel.Repositories.VerificationIssue.Path.init -> void
 SharedKernel.Repositories.VerificationIssue.VerificationIssue(string! Path, string! Message) -> void
-static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.TestTaxonomyVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.AtomicFileWrite.operator !=(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
 static SharedKernel.Repositories.AtomicFileWrite.operator ==(SharedKernel.Repositories.AtomicFileWrite? left, SharedKernel.Repositories.AtomicFileWrite? right) -> bool
 override SharedKernel.Repositories.ClosingIssueRequest.Equals(object? obj) -> bool
@@ -393,14 +393,14 @@ override SharedKernel.Repositories.ReferencedIssue.GetHashCode() -> int
 override SharedKernel.Repositories.ReferencedIssue.ToString() -> string!
 static SharedKernel.Repositories.ClosingIssueRequest.operator !=(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
 static SharedKernel.Repositories.ClosingIssueRequest.operator ==(SharedKernel.Repositories.ClosingIssueRequest? left, SharedKernel.Repositories.ClosingIssueRequest? right) -> bool
-static SharedKernel.Repositories.ClosingIssueVerifier.Run(SharedKernel.Repositories.IPullRequestIssueSource! source, SharedKernel.Repositories.ClosingIssueRequest! request, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.ClosingIssueVerifier.Run(SharedKernel.Repositories.IPullRequestIssueSource! source, SharedKernel.Repositories.ClosingIssueRequest! request, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.PullRequestDescription.operator !=(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
 static SharedKernel.Repositories.PullRequestDescription.operator ==(SharedKernel.Repositories.PullRequestDescription? left, SharedKernel.Repositories.PullRequestDescription? right) -> bool
 static SharedKernel.Repositories.ReferencedIssue.operator !=(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
 static SharedKernel.Repositories.ReferencedIssue.operator ==(SharedKernel.Repositories.ReferencedIssue? left, SharedKernel.Repositories.ReferencedIssue? right) -> bool
 static SharedKernel.Repositories.ConsumerConfigurationFile.ParseLockExemptProjects(byte[]! content) -> System.Collections.Generic.IReadOnlyList<string!>!
-static SharedKernel.Repositories.DependabotIgnoreVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
-static SharedKernel.Repositories.GherkinVerifier.Verify(string! rootPath, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.DependabotIgnoreVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.GherkinVerifier.Verify(string! rootPath, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.GitHubIssueLocation.operator !=(SharedKernel.Repositories.GitHubIssueLocation? left, SharedKernel.Repositories.GitHubIssueLocation? right) -> bool
 static SharedKernel.Repositories.GitHubIssueLocation.operator ==(SharedKernel.Repositories.GitHubIssueLocation? left, SharedKernel.Repositories.GitHubIssueLocation? right) -> bool
 static SharedKernel.Repositories.GitHubProjectTarget.operator !=(SharedKernel.Repositories.GitHubProjectTarget? left, SharedKernel.Repositories.GitHubProjectTarget? right) -> bool
@@ -408,22 +408,22 @@ static SharedKernel.Repositories.GitHubProjectTarget.operator ==(SharedKernel.Re
 static SharedKernel.Repositories.GitHubRoadmapItemReference.Read(SharedKernel.Repositories.RoadmapItemSnapshot! item, System.Text.Json.JsonElement root) -> SharedKernel.Repositories.RoadmapItemSnapshot!
 static SharedKernel.Repositories.JsonVerifier.DescribeInvalidJson(System.Text.Json.JsonException! exception) -> string!
 static SharedKernel.Repositories.JsonVerifier.DescribeInvalidUtf8(System.ReadOnlySpan<byte> content) -> string!
-static SharedKernel.Repositories.JsonVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.JsonVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.LicenseExceptionVerification.operator !=(SharedKernel.Repositories.LicenseExceptionVerification? left, SharedKernel.Repositories.LicenseExceptionVerification? right) -> bool
 static SharedKernel.Repositories.LicenseExceptionVerification.operator ==(SharedKernel.Repositories.LicenseExceptionVerification? left, SharedKernel.Repositories.LicenseExceptionVerification? right) -> bool
-static SharedKernel.Repositories.LicenseExceptionVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.LicenseExceptionVerification!>!
-static SharedKernel.Repositories.LineEndingVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.LicenseExceptionVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.LicenseExceptionVerification!>!
+static SharedKernel.Repositories.LineEndingVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.LinkVerification.operator !=(SharedKernel.Repositories.LinkVerification? left, SharedKernel.Repositories.LinkVerification? right) -> bool
 static SharedKernel.Repositories.LinkVerification.operator ==(SharedKernel.Repositories.LinkVerification? left, SharedKernel.Repositories.LinkVerification? right) -> bool
-static SharedKernel.Repositories.LinkVerifier.Verify(string! rootPath, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.LinkVerification!>!
-static SharedKernel.Repositories.NuGetRestoreGraphComparison.Run(SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions! options, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.LinkVerifier.Verify(string! rootPath, System.Collections.Generic.IReadOnlyList<string!>! paths, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.LinkVerification!>!
+static SharedKernel.Repositories.NuGetRestoreGraphComparison.Run(SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions! options, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.operator !=(SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions? left, SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions? right) -> bool
 static SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions.operator ==(SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions? left, SharedKernel.Repositories.NuGetRestoreGraphComparisonOptions? right) -> bool
-static SharedKernel.Repositories.NuGetUpgradeTrial.Run(SharedKernel.Repositories.NuGetUpgradeTrialOptions! options, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.NuGetUpgradeTrial.Run(SharedKernel.Repositories.NuGetUpgradeTrialOptions! options, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.NuGetUpgradeTrialOptions.operator !=(SharedKernel.Repositories.NuGetUpgradeTrialOptions? left, SharedKernel.Repositories.NuGetUpgradeTrialOptions? right) -> bool
 static SharedKernel.Repositories.NuGetUpgradeTrialOptions.operator ==(SharedKernel.Repositories.NuGetUpgradeTrialOptions? left, SharedKernel.Repositories.NuGetUpgradeTrialOptions? right) -> bool
-static SharedKernel.Repositories.RepositoryBaseline.Apply(string! rootPath, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.RepositoryBaseline.Verify(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositoryBaseline.Apply(string! rootPath, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositoryBaseline.Verify(string! rootPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.RepositoryFeature.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryFeature!>!
 static SharedKernel.Repositories.RepositoryFeature.DefaultsFor(SharedKernel.Repositories.RepositoryLanguage! language) -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryFeature!>!
 static SharedKernel.Repositories.RepositoryFeature.operator !=(SharedKernel.Repositories.RepositoryFeature? left, SharedKernel.Repositories.RepositoryFeature? right) -> bool
@@ -431,13 +431,13 @@ static SharedKernel.Repositories.RepositoryFeature.operator ==(SharedKernel.Repo
 static SharedKernel.Repositories.RepositoryFeature.TryParse(string? text, out SharedKernel.Repositories.RepositoryFeature? feature) -> bool
 static SharedKernel.Repositories.RepositoryLabel.operator !=(SharedKernel.Repositories.RepositoryLabel? left, SharedKernel.Repositories.RepositoryLabel? right) -> bool
 static SharedKernel.Repositories.RepositoryLabel.operator ==(SharedKernel.Repositories.RepositoryLabel? left, SharedKernel.Repositories.RepositoryLabel? right) -> bool
-static SharedKernel.Repositories.RepositoryLabelSync.Run(string! rootPath, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Repositories.RepositoryLabelSync.Run(string! rootPath, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.RepositoryLanguage.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLanguage!>!
 static SharedKernel.Repositories.RepositoryLanguage.operator !=(SharedKernel.Repositories.RepositoryLanguage? left, SharedKernel.Repositories.RepositoryLanguage? right) -> bool
 static SharedKernel.Repositories.RepositoryLanguage.operator ==(SharedKernel.Repositories.RepositoryLanguage? left, SharedKernel.Repositories.RepositoryLanguage? right) -> bool
 static SharedKernel.Repositories.RepositoryLanguage.TryParse(string? text, out SharedKernel.Repositories.RepositoryLanguage? language) -> bool
-static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.RepositorySecurity.Run(string! root, string? destination, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositorySecurity.Run(string! root, string? destination, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static SharedKernel.Repositories.RoadmapConfigSetter.Set(string! rootPath, string! key, string! value) -> void
 static SharedKernel.Repositories.RoadmapGitCommandResult.operator !=(SharedKernel.Repositories.RoadmapGitCommandResult? left, SharedKernel.Repositories.RoadmapGitCommandResult? right) -> bool
 static SharedKernel.Repositories.RoadmapGitCommandResult.operator ==(SharedKernel.Repositories.RoadmapGitCommandResult? left, SharedKernel.Repositories.RoadmapGitCommandResult? right) -> bool
@@ -455,9 +455,9 @@ static SharedKernel.Repositories.RoadmapWriteInputSnapshot.Capture(string! rootP
 static SharedKernel.Repositories.RollbackFileWriteBatch.Apply(string! lockScope, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.AtomicFileWrite!>! writes, System.Action? verifyPreconditions = null) -> void
 static SharedKernel.Repositories.RollbackFileWriteBatch.ValidateWritePath(string! normalizedScope, string! normalizedPath) -> void
 static SharedKernel.Repositories.SecretHistoryScanner.CreateInstalled(string? configuration) -> SharedKernel.Repositories.SecretHistoryScanner!
-static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, string? executable, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! runProcess, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.TextEncodingVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, string? executable, System.Func<System.Diagnostics.ProcessStartInfo!, System.Threading.CancellationToken, System.Threading.Tasks.Task<int>!>! runProcess, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.SecurityScanner.Run(string! root, string! destination, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.TextEncodingVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 static SharedKernel.Repositories.VerificationIssue.operator !=(SharedKernel.Repositories.VerificationIssue? left, SharedKernel.Repositories.VerificationIssue? right) -> bool
 static SharedKernel.Repositories.VerificationIssue.operator ==(SharedKernel.Repositories.VerificationIssue? left, SharedKernel.Repositories.VerificationIssue? right) -> bool
 static readonly SharedKernel.Repositories.RepositoryFeature.Agents -> SharedKernel.Repositories.RepositoryFeature!
@@ -511,8 +511,8 @@ static SharedKernel.Repositories.TargetFrameworkConfiguration.operator !=(Shared
 static SharedKernel.Repositories.TargetFrameworkConfiguration.operator ==(SharedKernel.Repositories.TargetFrameworkConfiguration? left, SharedKernel.Repositories.TargetFrameworkConfiguration? right) -> bool
 static SharedKernel.Repositories.TargetFrameworkRule.operator !=(SharedKernel.Repositories.TargetFrameworkRule? left, SharedKernel.Repositories.TargetFrameworkRule? right) -> bool
 static SharedKernel.Repositories.TargetFrameworkRule.operator ==(SharedKernel.Repositories.TargetFrameworkRule? left, SharedKernel.Repositories.TargetFrameworkRule? right) -> bool
-static SharedKernel.Repositories.TargetFrameworkVerifier.Verify(string! rootPath, SharedKernel.Repositories.TargetFrameworkConfiguration! configuration, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
-static SharedKernel.Repositories.TargetFrameworkVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.TargetFrameworkVerifier.Verify(string! rootPath, SharedKernel.Repositories.TargetFrameworkConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.TargetFrameworkVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 override SharedKernel.Repositories.RepositoryPolicySources.Equals(object? obj) -> bool
 override SharedKernel.Repositories.RepositoryPolicySources.GetHashCode() -> int
 override SharedKernel.Repositories.RepositoryPolicySources.ToString() -> string!
@@ -534,11 +534,11 @@ SharedKernel.Repositories.RepositoryPolicySources.SecuritySource.init -> void
 SharedKernel.Repositories.RepositorySeedDrift
 static SharedKernel.Repositories.RepositoryPolicySources.operator !=(SharedKernel.Repositories.RepositoryPolicySources? left, SharedKernel.Repositories.RepositoryPolicySources? right) -> bool
 static SharedKernel.Repositories.RepositoryPolicySources.operator ==(SharedKernel.Repositories.RepositoryPolicySources? left, SharedKernel.Repositories.RepositoryPolicySources? right) -> bool
-static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? policySources, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? policySources, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.CommitMessageHook -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.PrePushHook -> SharedKernel.Repositories.RepositoryFeature!
-static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? policySources, string? devcontainerImage, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositoryScaffold.Run(string! rootPath, string? name, string! defaultBranch, string! language, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? policySources, string? devcontainerImage, bool force, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.Devcontainer -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryLanguage.Nix -> SharedKernel.Repositories.RepositoryLanguage!
 static readonly SharedKernel.Repositories.RepositoryLanguage.Shell -> SharedKernel.Repositories.RepositoryLanguage!
@@ -549,7 +549,7 @@ static SharedKernel.Repositories.TrackedCheckRunner.RunIsolated(string! director
 static SharedKernel.Repositories.TrackedCheckRunner.IsolatedEnvironment.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly SharedKernel.Repositories.RepositoryFeature.CheckRunner -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.CommitSignatureVerifier
-static SharedKernel.Repositories.CommitSignatureVerifier.Run(string! directory, string! baseRef, string! headRef, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.CommitSignatureVerifier.Run(string! directory, string! baseRef, string! headRef, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 static readonly SharedKernel.Repositories.RepositoryFeature.SignatureVerifier -> SharedKernel.Repositories.RepositoryFeature!
 static readonly SharedKernel.Repositories.RepositoryFeature.SdkBootstrap -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.RepositoryPolicySources.CiPolicySource.get -> string?
@@ -560,20 +560,20 @@ SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalFeed.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalFeed.init -> void
 SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Repositories.RepositoryPolicySources.NuGetLocalPackages.init -> void
-static SharedKernel.Repositories.RepositorySeedDrift.RunWithSources(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? sources, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositorySeedDrift.RunWithSources(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, SharedKernel.Repositories.RepositoryPolicySources? sources, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RepositorySeedDrift.Run(string! rootPath, string? name, string? sdkVersion, System.Collections.Generic.IReadOnlyList<string!>! featureIds, string? toolManifestSource, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.RepositoryPolicySources.Forge.get -> SharedKernel.Forge.ForgeKind?
 SharedKernel.Repositories.RepositoryPolicySources.Forge.init -> void
 SharedKernel.Repositories.GitIndexFile
 SharedKernel.Repositories.GitIndexFile.<Clone>$() -> SharedKernel.Repositories.GitIndexFile!
 SharedKernel.Repositories.GitIndexFile.Equals(SharedKernel.Repositories.GitIndexFile? other) -> bool
 SharedKernel.Repositories.GitIndexFile.Path.get -> string!
-SharedKernel.Repositories.GitIndexFile.Read(int maximumBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
+SharedKernel.Repositories.GitIndexFile.Read(int maximumBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.ReadOnlyMemory<byte>>!
 override SharedKernel.Repositories.GitIndexFile.Equals(object? obj) -> bool
 override SharedKernel.Repositories.GitIndexFile.GetHashCode() -> int
 override SharedKernel.Repositories.GitIndexFile.ToString() -> string!
-static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
-static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, string? indexFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
+static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
+static SharedKernel.Repositories.GitIndexFile.List(string! root, System.Collections.Generic.IReadOnlyList<string!>! pathspecs, string? indexFile, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitIndexFile!>!>!
 static SharedKernel.Repositories.GitIndexFile.operator !=(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
 static SharedKernel.Repositories.GitIndexFile.operator ==(SharedKernel.Repositories.GitIndexFile? left, SharedKernel.Repositories.GitIndexFile? right) -> bool
 SharedKernel.Repositories.GitHistorySnapshot
@@ -582,13 +582,13 @@ SharedKernel.Repositories.GitHistorySnapshot.DirectoryPath.get -> string!
 SharedKernel.Repositories.GitHistorySnapshot.Dispose() -> void
 SharedKernel.Repositories.GitHistorySnapshot.Revision.get -> string!
 SharedKernel.Repositories.GitHistorySnapshot.UsedFullHistoryFallback.get -> bool
-static SharedKernel.Repositories.GitHistorySnapshot.OpenAll(string! repository, string! gitExecutable, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
-static SharedKernel.Repositories.GitHistorySnapshot.OpenRange(string! repository, string! gitExecutable, string! basis, string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
-static SharedKernel.Repositories.GitHistorySnapshot.OpenPush(string! repository, string! gitExecutable, string! before, string! after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+static SharedKernel.Repositories.GitHistorySnapshot.OpenAll(string! repository, string! gitExecutable, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+static SharedKernel.Repositories.GitHistorySnapshot.OpenRange(string! repository, string! gitExecutable, string! basis, string! head, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
+static SharedKernel.Repositories.GitHistorySnapshot.OpenPush(string! repository, string! gitExecutable, string! before, string! after, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHistorySnapshot!>!
 SharedKernel.Repositories.MsBuildOverrideVerifier
 const SharedKernel.Repositories.MsBuildOverrideVerifier.MinimumReasonLength = 20 -> int
 const SharedKernel.Repositories.MsBuildOverrideVerifier.VersionExceptionMarker = "version-override:" -> string!
-static SharedKernel.Repositories.MsBuildOverrideVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.MsBuildOverrideVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 SharedKernel.Repositories.ReferenceVerification
 SharedKernel.Repositories.ReferenceVerification.Deconstruct(out int FileCount, out System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>! Issues) -> void
 SharedKernel.Repositories.ReferenceVerification.FileCount.get -> int
@@ -600,13 +600,13 @@ SharedKernel.Repositories.ReferenceVerifier
 override SharedKernel.Repositories.ReferenceVerification.Equals(object? obj) -> bool
 override SharedKernel.Repositories.ReferenceVerification.GetHashCode() -> int
 override SharedKernel.Repositories.ReferenceVerification.ToString() -> string!
-static SharedKernel.Repositories.ReferenceVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferenceVerification!>!
+static SharedKernel.Repositories.ReferenceVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.ReferenceVerification!>!
 SharedKernel.Repositories.ReferenceVerification.<Clone>$() -> SharedKernel.Repositories.ReferenceVerification!
 SharedKernel.Repositories.ReferenceVerification.Equals(SharedKernel.Repositories.ReferenceVerification? other) -> bool
 static SharedKernel.Repositories.ReferenceVerification.operator !=(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool
 static SharedKernel.Repositories.ReferenceVerification.operator ==(SharedKernel.Repositories.ReferenceVerification? left, SharedKernel.Repositories.ReferenceVerification? right) -> bool
 SharedKernel.Repositories.AnalyzerPolicyVerifier
-static SharedKernel.Repositories.AnalyzerPolicyVerifier.Verify(string! rootPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.AnalyzerPolicyVerifier.Verify(string! rootPath, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
 SharedKernel.Repositories.LockRuntimeIdentifierRule
 SharedKernel.Repositories.LockRuntimeIdentifierRule.<Clone>$() -> SharedKernel.Repositories.LockRuntimeIdentifierRule!
 SharedKernel.Repositories.LockRuntimeIdentifierRule.Deconstruct(out string! Project, out System.Collections.Generic.IReadOnlyList<string!>! RuntimeIdentifiers) -> void
@@ -639,15 +639,15 @@ static SharedKernel.Repositories.ConsumerConfigurationFile.ParseLockPolicy(byte[
 static SharedKernel.Repositories.LockPolicyConfiguration.operator !=(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool
 static SharedKernel.Repositories.LockPolicyConfiguration.operator ==(SharedKernel.Repositories.LockPolicyConfiguration? left, SharedKernel.Repositories.LockPolicyConfiguration? right) -> bool
 SharedKernel.Repositories.IRepositoryIssueStore
-SharedKernel.Repositories.IRepositoryIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryIssueStore.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
-SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
-SharedKernel.Repositories.IRepositoryIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.IRepositoryIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.IRepositoryIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.IRepositoryIssueStore.Repository.get -> string!
 SharedKernel.Repositories.IRepositoryPullRequestStore
-SharedKernel.Repositories.IRepositoryPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
-SharedKernel.Repositories.IRepositoryPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
 SharedKernel.Repositories.IRepositoryPullRequestStore.Repository.get -> string!
 SharedKernel.Repositories.RepositoryIssue
 SharedKernel.Repositories.RepositoryIssue.<Clone>$() -> SharedKernel.Repositories.RepositoryIssue!
@@ -801,8 +801,8 @@ static SharedKernel.Repositories.AgentCheck.operator ==(SharedKernel.Repositorie
 static SharedKernel.Repositories.AgentConfiguration.operator !=(SharedKernel.Repositories.AgentConfiguration? left, SharedKernel.Repositories.AgentConfiguration? right) -> bool
 static SharedKernel.Repositories.AgentConfiguration.operator ==(SharedKernel.Repositories.AgentConfiguration? left, SharedKernel.Repositories.AgentConfiguration? right) -> bool
 static SharedKernel.Repositories.AgentConfigurationFile.Parse(System.ReadOnlySpan<byte> content) -> SharedKernel.Repositories.AgentConfiguration!
-static SharedKernel.Repositories.AgentConfigurationFile.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.AgentConfiguration!>!
-static SharedKernel.Repositories.RepositoryLabelSync.Run(System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>! labels, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Repositories.AgentConfigurationFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.AgentConfiguration!>!
+static SharedKernel.Repositories.RepositoryLabelSync.Run(System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>! labels, SharedKernel.Repositories.IRepositoryLabelStore! store, bool force, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.WorkItem.operator !=(SharedKernel.Repositories.WorkItem? left, SharedKernel.Repositories.WorkItem? right) -> bool
 static SharedKernel.Repositories.WorkItem.operator ==(SharedKernel.Repositories.WorkItem? left, SharedKernel.Repositories.WorkItem? right) -> bool
 static SharedKernel.Repositories.WorkItemLabels.All.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!
@@ -855,15 +855,15 @@ SharedKernel.Repositories.GitRemote.CertificateAuthorities.get -> string?
 SharedKernel.Repositories.GitRemote.CertificateAuthorities.init -> void
 SharedKernel.Repositories.GitRemote.GitRemote(System.Uri! address, string? token) -> void
 SharedKernel.Repositories.IsolatedGitRepository
-SharedKernel.Repositories.IsolatedGitRepository.Changes(string! from, string! to, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitChange!>!>!
-SharedKernel.Repositories.IsolatedGitRepository.Commit(string! directory, string! parent, string! message, SharedKernel.Repositories.GitAuthor! author, System.Func<string!, bool>! canChange, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitCommitResult!>!
-SharedKernel.Repositories.IsolatedGitRepository.DefaultBranch(SharedKernel.Repositories.GitRemote! remote, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-SharedKernel.Repositories.IsolatedGitRepository.Diff(string! from, string! to, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitDiff!>!
-SharedKernel.Repositories.IsolatedGitRepository.Fetch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
-SharedKernel.Repositories.IsolatedGitRepository.FindBranch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Repositories.IsolatedGitRepository.Changes(string! from, string! to, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitChange!>!>!
+SharedKernel.Repositories.IsolatedGitRepository.Commit(string! directory, string! parent, string! message, SharedKernel.Repositories.GitAuthor! author, System.Func<string!, bool>! canChange, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitCommitResult!>!
+SharedKernel.Repositories.IsolatedGitRepository.DefaultBranch(SharedKernel.Repositories.GitRemote! remote, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Repositories.IsolatedGitRepository.Diff(string! from, string! to, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitDiff!>!
+SharedKernel.Repositories.IsolatedGitRepository.Fetch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Repositories.IsolatedGitRepository.FindBranch(SharedKernel.Repositories.GitRemote! remote, string! branch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
 SharedKernel.Repositories.IsolatedGitRepository.IsolatedGitRepository(string! directory) -> void
-SharedKernel.Repositories.IsolatedGitRepository.Push(SharedKernel.Repositories.GitRemote! remote, string! commit, string! branch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IsolatedGitRepository.Switch(string! directory, string? from, string! to, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IsolatedGitRepository.Push(SharedKernel.Repositories.GitRemote! remote, string! commit, string! branch, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IsolatedGitRepository.Switch(string! directory, string? from, string! to, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 override SharedKernel.Repositories.GitAuthor.Equals(object? obj) -> bool
 override SharedKernel.Repositories.GitAuthor.GetHashCode() -> int
 override SharedKernel.Repositories.GitAuthor.ToString() -> string!
@@ -889,15 +889,15 @@ SharedKernel.Repositories.RepositoryPolicySources.AgentImage.get -> string?
 SharedKernel.Repositories.RepositoryPolicySources.AgentImage.init -> void
 static readonly SharedKernel.Repositories.RepositoryFeature.AgentWork -> SharedKernel.Repositories.RepositoryFeature!
 SharedKernel.Repositories.RetiredSignerVerifier
-static SharedKernel.Repositories.RetiredSignerVerifier.Run(string! allowedSignersPath, string! publicKeyPath, System.DateOnly? lostBefore, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.RetiredSignerVerifier.Run(string! allowedSignersPath, string! publicKeyPath, System.DateOnly? lostBefore, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.SignerLabelVerifier
-static SharedKernel.Repositories.SignerLabelVerifier.Run(string! path, string! pattern, string? principalGlob, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.SignerLabelVerifier.Run(string! path, string! pattern, string? principalGlob, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.CommitSigner
-static SharedKernel.Repositories.CommitSigner.SignBranch(string! directory, string! baseRevision, bool apply, string? review, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool apply, string? review, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.CommitSigner.SignBranch(string! directory, string! baseRevision, bool apply, string? review, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.CommitSigner.SignHead(string! directory, bool apply, string? review, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.SigningKeyProvisioner
 const SharedKernel.Repositories.SigningKeyProvisioner.DefaultComment = "agent-signing" -> string!
-static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.SigningKeyProvisioner.Create(string! path, string! comment, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.RepositoryEcosystem
 SharedKernel.Repositories.RepositoryEcosystem.Id.get -> string!
 override SharedKernel.Repositories.RepositoryEcosystem.ToString() -> string!
@@ -967,9 +967,9 @@ SharedKernel.Repositories.CommitChecks.State.get -> SharedKernel.Repositories.Co
 SharedKernel.Repositories.CommitChecks.State.init -> void
 SharedKernel.Repositories.CommitChecks.Total.get -> int
 SharedKernel.Repositories.CommitChecks.Total.init -> void
-SharedKernel.Repositories.IRepositoryPullRequestStore.MarkReady(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.IRepositoryPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
-SharedKernel.Repositories.IRepositoryPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.MarkReady(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.IRepositoryPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
+SharedKernel.Repositories.IRepositoryPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!
 SharedKernel.Repositories.PullRequestMerge
 SharedKernel.Repositories.PullRequestMerge.<Clone>$() -> SharedKernel.Repositories.PullRequestMerge!
 SharedKernel.Repositories.PullRequestMerge.Deconstruct(out SharedKernel.Repositories.PullRequestMergeOutcome Outcome, out string? Reason) -> void
@@ -1035,7 +1035,7 @@ override SharedKernel.Repositories.SarifResult.Equals(object? obj) -> bool
 override SharedKernel.Repositories.SarifResult.GetHashCode() -> int
 override SharedKernel.Repositories.SarifResult.ToString() -> string!
 static SharedKernel.Repositories.SarifReport.Parse(System.ReadOnlySpan<byte> utf8) -> SharedKernel.Repositories.SarifReport!
-static SharedKernel.Repositories.SarifReport.Read(System.IO.Stream! stream, int maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.SarifReport!>!
+static SharedKernel.Repositories.SarifReport.Read(System.IO.Stream! stream, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.SarifReport!>!
 static SharedKernel.Repositories.SarifReport.operator !=(SharedKernel.Repositories.SarifReport? left, SharedKernel.Repositories.SarifReport? right) -> bool
 static SharedKernel.Repositories.SarifReport.operator ==(SharedKernel.Repositories.SarifReport? left, SharedKernel.Repositories.SarifReport? right) -> bool
 static SharedKernel.Repositories.SarifResult.operator !=(SharedKernel.Repositories.SarifResult? left, SharedKernel.Repositories.SarifResult? right) -> bool

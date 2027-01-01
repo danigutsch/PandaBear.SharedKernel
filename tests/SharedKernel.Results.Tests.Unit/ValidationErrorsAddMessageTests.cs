@@ -50,10 +50,9 @@ public sealed class ValidationErrorsAddMessageTests
         var errors = new ValidationErrors();
 
         // Act
-        var act = () => errors.Add(field, message);
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => errors.Add(field, message));
 
         // Assert
-        act.ShouldThrow<ArgumentException>();
         errors.HasErrors.ShouldBeFalse();
     }
 

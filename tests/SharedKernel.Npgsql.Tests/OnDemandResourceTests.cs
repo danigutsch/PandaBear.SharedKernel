@@ -322,10 +322,9 @@ public sealed class OnDemandResourceTests
         var failure = new InvalidOperationException("dispose failed");
         await using var resource = new OnDemandResource<AsyncDisposableMarker>(_ => Task.FromResult(new AsyncDisposableMarker(failure)));
         var marker = await resource.Get(ct);
-        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
 
         // Act
-        var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await resource.DisposeAsync().AsTask());
         await resource.DisposeAsync();
 
         // Assert
@@ -341,10 +340,9 @@ public sealed class OnDemandResourceTests
         var failure = new InvalidOperationException("dispose failed");
         await using var resource = new OnDemandResource<DisposableMarker>(_ => Task.FromResult(new DisposableMarker(failure)));
         var marker = await resource.Get(ct);
-        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
 
         // Act
-        var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await resource.DisposeAsync().AsTask());
 
         // Assert
         surfaced.ShouldBeSameAs(failure);
@@ -395,7 +393,7 @@ public sealed class OnDemandResourceTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var starts = new ConcurrentBag<(int Resource, AsyncDisposableMarker Marker)>();
-        var resources = Enumerable.Range(0, 64).Select(index => new OnDemandResource<AsyncDisposableMarker>(token =>
+        var resources = Enumerable.Range(0, 64).Select(index => new OnDemandResource<AsyncDisposableMarker>(ct =>
         {
             var marker = new AsyncDisposableMarker();
             starts.Add((index, marker));
@@ -433,8 +431,7 @@ public sealed class OnDemandResourceTests
         // Act
         var finishedBeforeStart = disposal.IsCompleted;
         start.Complete(produced);
-        Func<Task> awaitDisposal = async () => await disposal;
-        var surfaced = await awaitDisposal.ShouldThrowAssignableTo<Exception>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrowAssignableTo<Exception>(async () => await disposal);
         _ = await pending;
 
         // Assert
@@ -458,8 +455,7 @@ public sealed class OnDemandResourceTests
 
         // Act
         start.Complete(new AsyncDisposableMarker(disposeFailure));
-        Func<Task> awaitDisposal = async () => await disposal;
-        var surfaced = await awaitDisposal.ShouldThrowAssignableTo<Exception>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrowAssignableTo<Exception>(async () => await disposal);
         _ = await pending;
 
         // Assert
@@ -477,9 +473,9 @@ public sealed class OnDemandResourceTests
         var failStart = new TaskCompletionSource();
 
         // WHY: The start observes its token, so a failure above makes the disposal at the end cancel it instead of hanging.
-        await using var resource = new OnDemandResource<string>(async token =>
+        await using var resource = new OnDemandResource<string>(async ct =>
         {
-            await failStart.Task.WaitAsync(token).ConfigureAwait(false);
+            await failStart.Task.WaitAsync(ct).ConfigureAwait(false);
             throw failure;
         });
         using var impatientCaller = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -493,8 +489,7 @@ public sealed class OnDemandResourceTests
         await Task.Run(() => failStart.SetResult(), ct);
 
         // Act
-        Func<Task> dispose = async () => await resource.DisposeAsync().AsTask();
-        var surfaced = await dispose.ShouldThrow<InvalidOperationException>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await resource.DisposeAsync().AsTask());
 
         // Assert
         surfaced.ShouldBeSameAs(failure, "a failure that every caller abandoned must not be lost");
@@ -506,13 +501,12 @@ public sealed class OnDemandResourceTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         OnDemandResource<string>? resource = null;
-        resource = new OnDemandResource<string>(async token => await resource!.Get(token));
+        resource = new OnDemandResource<string>(async ct => await resource!.Get(ct));
 
         // WHY: A nested call that is not rejected waits for the start it belongs to, so it must fail this test, not hang it.
-        Func<Task> get = async () => await resource.Get(ct).WaitAsync(TimeSpan.FromSeconds(30));
 
         // Act
-        var failure = await get.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await resource.Get(ct).WaitAsync(TimeSpan.FromSeconds(30)));
         await resource.DisposeAsync();
 
         // Assert
@@ -560,8 +554,7 @@ public sealed class OnDemandResourceTests
         var second = resource.DisposeAsync().AsTask();
         var secondFinishedWhileDisposalRuns = second.IsCompleted;
         value.Finish();
-        Func<Task> awaitFirst = async () => await first;
-        var surfaced = await awaitFirst.ShouldThrow<InvalidOperationException>();
+        var surfaced = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await first);
         await second.WaitAsync(TimeSpan.FromSeconds(30), ct);
 
         // Assert
@@ -588,11 +581,8 @@ public sealed class OnDemandResourceTests
     [Fact]
     public void A_start_delegate_is_required()
     {
-        // Arrange
-        Func<object> construct = () => new OnDemandResource<string>(null!);
-
         // Act
-        var failure = construct.ShouldThrow<ArgumentNullException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => new OnDemandResource<string>(null!));
 
         // Assert
         failure.ParamName.ShouldBe("start", "the argument name is part of the constructor contract");

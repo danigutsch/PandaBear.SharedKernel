@@ -18,10 +18,9 @@ public sealed class ConsentRegistrationTests
     public async Task A_cookie_name_that_is_not_a_cookie_name_stops_the_host(string name)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.CookieName = name);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.CookieName = name));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.CookieName), StringComparison.Ordinal);
     }
 
@@ -32,10 +31,9 @@ public sealed class ConsentRegistrationTests
     public async Task A_lifetime_outside_zero_to_four_hundred_days_stops_the_host(int days)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.Lifetime = TimeSpan.FromDays(days));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.Lifetime = TimeSpan.FromDays(days)));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.Lifetime), StringComparison.Ordinal);
     }
 
@@ -48,10 +46,9 @@ public sealed class ConsentRegistrationTests
     public async Task An_endpoint_prefix_that_is_not_a_plain_local_path_stops_the_host(string prefix)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.EndpointPrefix = prefix);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.EndpointPrefix = prefix));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.EndpointPrefix), StringComparison.Ordinal);
     }
 
@@ -62,10 +59,9 @@ public sealed class ConsentRegistrationTests
     public async Task A_default_return_path_that_is_not_a_local_path_stops_the_host(string path)
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.DefaultReturnPath = path);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.DefaultReturnPath = path));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldContain(nameof(ConsentOptions.DefaultReturnPath), StringComparison.Ordinal);
     }
 
@@ -73,10 +69,9 @@ public sealed class ConsentRegistrationTests
     public async Task An_invalid_setting_never_repeats_its_value_in_the_failure()
     {
         // Act
-        var start = async () => await ConsentTestApp.StartFailing(null, options => options.CookieName = "bad;secret-name");
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await ConsentTestApp.StartFailing(null, options => options.CookieName = "bad;secret-name"));
 
         // Assert
-        var exception = await start.ShouldThrow<OptionsValidationException>();
         exception.Message.ShouldNotContain("secret-name", StringComparison.Ordinal);
     }
 
@@ -91,10 +86,9 @@ public sealed class ConsentRegistrationTests
             [new CookieDeclaration("consent", "Takes the name.", ConsentCategory.Functional)]);
 
         // Act
-        var start = async () => await ConsentTestApp.StartFailing([thief], null);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ConsentTestApp.StartFailing([thief], null));
 
         // Assert
-        var exception = await start.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("'Thief'", StringComparison.Ordinal);
         exception.Message.ShouldContain($"'{ConsentHostApplicationBuilderExtensions.FeatureName}'", StringComparison.Ordinal);
     }

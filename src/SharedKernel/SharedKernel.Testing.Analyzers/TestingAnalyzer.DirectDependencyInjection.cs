@@ -14,7 +14,7 @@ public sealed partial class TestingAnalyzer
         messageFormat: "Use a typed fixture instead of direct dependency injection operation '{0}'",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "Keep service collection, provider, scope, and service resolution operations in fixture setup. Enable this rule for suites that use typed fixtures, and scope exceptions to tests that exercise dependency injection itself.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest023");
 

@@ -66,22 +66,22 @@ internal sealed class ObtainiumInputs
     }
 
     /// <summary>Reads the configuration.</summary>
-    public async Task<PhoneConfiguration> Configuration(ParseResult parseResult, CancellationToken cancellationToken) =>
-        await PhoneConfiguration.Read(_root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+    public async Task<PhoneConfiguration> Configuration(ParseResult parseResult, CancellationToken ct) =>
+        await PhoneConfiguration.Read(_root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
 
     /// <summary>Renders the file from the inputs. The caller overwrites the content after use.</summary>
     /// <exception cref="InvalidOperationException">An input is invalid.</exception>
-    public async Task<(byte[] Content, int UndiscoveredCount)> Render(ParseResult parseResult, CancellationToken cancellationToken)
+    public async Task<(byte[] Content, int UndiscoveredCount)> Render(ParseResult parseResult, CancellationToken ct)
     {
-        var configuration = await Configuration(parseResult, cancellationToken).ConfigureAwait(false);
+        var configuration = await Configuration(parseResult, ct).ConfigureAwait(false);
         var settings = configuration.Obtainium;
         var isPlain = !IsEncrypted(parseResult);
         using var declaration = isPlain
-            ? await ReadPlain(parseResult.GetValue(_declaration)!, cancellationToken).ConfigureAwait(false)
-            : await Decrypt(parseResult, settings, settings.DeclarationDocument, "declarationDocument", cancellationToken).ConfigureAwait(false);
+            ? await ReadPlain(parseResult.GetValue(_declaration)!, ct).ConfigureAwait(false)
+            : await Decrypt(parseResult, settings, settings.DeclarationDocument, "declarationDocument", ct).ConfigureAwait(false);
         using var export = isPlain
-            ? await ReadPlain(parseResult.GetValue(_export)!, cancellationToken).ConfigureAwait(false)
-            : await Decrypt(parseResult, settings, settings.ExportDocument, "exportDocument", cancellationToken).ConfigureAwait(false);
+            ? await ReadPlain(parseResult.GetValue(_export)!, ct).ConfigureAwait(false)
+            : await Decrypt(parseResult, settings, settings.ExportDocument, "exportDocument", ct).ConfigureAwait(false);
         var import = ObtainiumImport.Create(declaration.AsSpan(), export.AsSpan());
         return (IsLinks(parseResult) ? import.ToLinkFile(settings.LinkLimit) : import.ToImportFile(), import.UndiscoveredCount);
     }
@@ -107,15 +107,15 @@ internal sealed class ObtainiumInputs
         }
     }
 
-    private async Task<SecretBytes> ReadPlain(string path, CancellationToken cancellationToken)
+    private async Task<SecretBytes> ReadPlain(string path, CancellationToken ct)
     {
-        var content = await PhoneCommandLine.ReadInput(path, _workingDirectory, _host, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var content = await PhoneCommandLine.ReadInput(path, _workingDirectory, _host, ObtainiumImport.MaxBytes, ct).ConfigureAwait(false);
         var kept = SecretBytes.CopyOf(content);
         CryptographicOperations.ZeroMemory(content);
         return kept;
     }
 
-    private async Task<SecretBytes> Decrypt(ParseResult parseResult, ObtainiumSettings settings, string? document, string name, CancellationToken cancellationToken)
+    private async Task<SecretBytes> Decrypt(ParseResult parseResult, ObtainiumSettings settings, string? document, string name, CancellationToken ct)
     {
         var file = EncryptedFilePath.Create(document ?? throw new InvalidOperationException($"{PhoneConfiguration.RelativePath}: $.obtainium.{name} is required with --secrets-root."));
         var identity = AgeIdentityRef.Create(parseResult.GetValue(_identity));
@@ -125,19 +125,19 @@ internal sealed class ObtainiumInputs
         }
 
         var root = FilePaths.ResolveLinks(parseResult.GetValue(_secretsRoot)!);
-        var rules = await SecretsConfigurationFile.Read(parseResult.GetValue(_rulesRoot) ?? root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(parseResult.GetValue(_rulesRoot) ?? root, ct).ConfigureAwait(false);
         if (settings.ExactRecipients is { } count && rules.FirstMatch(file.Value)?.Recipients.Count != count)
         {
             throw new InvalidOperationException($"The creation rule of $.obtainium.{name} does not have the required number of recipients.");
         }
 
-        var verified = await VerifiedSopsDocument.Read(root, file.Value, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var verified = await VerifiedSopsDocument.Read(root, file.Value, rules, VerifiedSopsDocument.MaxBytes, ct).ConfigureAwait(false);
         if (verified.IsFailure)
         {
             throw new InvalidOperationException(verified.ErrorDetails.Detail);
         }
 
-        var decrypted = await verified.Value.Decrypt(_host.Secrets.Sops(), identity.Value, cancellationToken).ConfigureAwait(false);
+        var decrypted = await verified.Value.Decrypt(_host.Secrets.Sops(), identity.Value, ct).ConfigureAwait(false);
         return decrypted.IsSuccess ? decrypted.Value : throw new InvalidOperationException(decrypted.ErrorDetails.Detail);
     }
 }

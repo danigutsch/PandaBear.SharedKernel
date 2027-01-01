@@ -18,15 +18,15 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
 
     /// <summary>Verifies that the project target exists with the expected owner and number.</summary>
     /// <param name="target">Project to verify.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">The project target does not exist with the expected owner and number.</exception>
-    public async Task VerifyTarget(GitHubProjectTarget target, CancellationToken cancellationToken)
+    public async Task VerifyTarget(GitHubProjectTarget target, CancellationToken ct)
     {
         const string Query = "query($id:ID!){node(id:$id){... on ProjectV2{id number owner{... on User{login} ... on Organization{login}}}}}";
         var response = await Send(Query, writer =>
         {
             writer.WriteString("id", target.Id);
-        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, cancellationToken).ConfigureAwait(false);
+        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, ct).ConfigureAwait(false);
         var project = response.Data?.Node;
         if (!string.Equals(project?.Id, target.Id, StringComparison.Ordinal)
             || project?.Number != target.Number
@@ -39,9 +39,9 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <summary>Returns the GraphQL node ID of an issue.</summary>
     /// <param name="repository">Repository in <c>owner/name</c> form.</param>
     /// <param name="issueNumber">Issue number.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">GitHub does not return a node ID for the issue.</exception>
-    public async Task<string> GetIssueNodeId(string repository, int issueNumber, CancellationToken cancellationToken)
+    public async Task<string> GetIssueNodeId(string repository, int issueNumber, CancellationToken ct)
     {
         var parts = repository.Split('/');
         const string Query = "query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){issue(number:$number){id}}}";
@@ -50,7 +50,7 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
             writer.WriteString("owner", parts[0]);
             writer.WriteString("repo", parts[1]);
             writer.WriteNumber("number", issueNumber);
-        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, cancellationToken).ConfigureAwait(false);
+        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, ct).ConfigureAwait(false);
         var repositoryResult = response.Data?.Repository;
         var issueId = repositoryResult?.Issue?.Id;
         return string.IsNullOrWhiteSpace(issueId)
@@ -61,16 +61,16 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <summary>Adds the issue to the project and returns the project item ID.</summary>
     /// <param name="target">Project to add to.</param>
     /// <param name="issueId">Issue node ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">GitHub does not add the issue to the project.</exception>
-    public async Task<string> AddIssue(GitHubProjectTarget target, string issueId, CancellationToken cancellationToken)
+    public async Task<string> AddIssue(GitHubProjectTarget target, string issueId, CancellationToken ct)
     {
         const string Query = "mutation($projectId:ID!,$contentId:ID!){addProjectV2ItemById(input:{projectId:$projectId,contentId:$contentId}){item{id}}}";
         var response = await Send(Query, writer =>
         {
             writer.WriteString("projectId", target.Id);
             writer.WriteString("contentId", issueId);
-        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, cancellationToken).ConfigureAwait(false);
+        }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, ct).ConfigureAwait(false);
         var itemId = response.Data?.AddProjectV2ItemById?.Item?.Id;
         return string.IsNullOrWhiteSpace(itemId)
             ? throw new InvalidOperationException("GitHub Project item could not be added.")
@@ -80,15 +80,15 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <summary>Returns the project item ID of the issue, or <see langword="null" /> when the project does not contain it.</summary>
     /// <param name="target">Project to search.</param>
     /// <param name="issueId">Issue node ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<string?> FindItemId(GitHubProjectTarget target, string issueId, CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<string?> FindItemId(GitHubProjectTarget target, string issueId, CancellationToken ct)
     {
         ResetCacheForOtherProject(target);
-        _itemIdsByIssueId ??= await ReadItemIds(target, cancellationToken).ConfigureAwait(false);
+        _itemIdsByIssueId ??= await ReadItemIds(target, ct).ConfigureAwait(false);
         return _itemIdsByIssueId.TryGetValue(issueId, out var itemId) ? itemId : null;
     }
 
-    private async Task<Dictionary<string, string>> ReadItemIds(GitHubProjectTarget target, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, string>> ReadItemIds(GitHubProjectTarget target, CancellationToken ct)
     {
         const string Query = "query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){nodes{id content{... on Issue{id}}}pageInfo{hasNextPage endCursor}}}}}";
         Dictionary<string, string> itemIds = new(StringComparer.Ordinal);
@@ -109,7 +109,7 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
                 {
                     writer.WriteNull("after");
                 }
-            }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, cancellationToken).ConfigureAwait(false);
+            }, GitHubProjectJsonContext.Default.ProjectResponse, response => response.Errors, ct).ConfigureAwait(false);
             items = response.Data?.Node?.Items
                 ?? throw new InvalidOperationException("GitHub Project items could not be read.");
             foreach (var item in items.Nodes ?? [])
@@ -167,9 +167,9 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
 
     /// <summary>Returns the fields of the project.</summary>
     /// <param name="target">Project to read.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">GitHub does not return the project fields.</exception>
-    public async Task<IReadOnlyList<GitHubProjectResponse.ProjectField>> GetFields(GitHubProjectTarget target, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GitHubProjectResponse.ProjectField>> GetFields(GitHubProjectTarget target, CancellationToken ct)
     {
         ResetCacheForOtherProject(target);
         if (_fields is not null)
@@ -178,7 +178,7 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
         }
 
         const string Query = "query($id:ID!){node(id:$id){... on ProjectV2{fields(first:100){nodes{__typename ... on ProjectV2FieldCommon{id name dataType} ... on ProjectV2SingleSelectField{options{id name}}}}}}}";
-        var response = await Send(Query, writer => writer.WriteString("id", target.Id), GitHubProjectJsonContext.Default.ProjectResponse, result => result.Errors, cancellationToken).ConfigureAwait(false);
+        var response = await Send(Query, writer => writer.WriteString("id", target.Id), GitHubProjectJsonContext.Default.ProjectResponse, result => result.Errors, ct).ConfigureAwait(false);
         _fields = response.Data?.Node?.Fields?.Nodes
             ?? throw new InvalidOperationException("GitHub Project fields could not be read.");
         return _fields;
@@ -186,12 +186,12 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
 
     /// <summary>Returns the field values of the project item.</summary>
     /// <param name="itemId">Project item ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="InvalidOperationException">GitHub does not return the project item field values.</exception>
-    public async Task<IReadOnlyList<GitHubProjectItemResponse.FieldValue>> GetFieldValues(string itemId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GitHubProjectItemResponse.FieldValue>> GetFieldValues(string itemId, CancellationToken ct)
     {
         const string Query = "query($id:ID!){node(id:$id){... on ProjectV2Item{fieldValues(first:100){nodes{... on ProjectV2ItemFieldNumberValue{number field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2FieldCommon{id name}}} ... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2FieldCommon{id name}}}}}}}}";
-        var response = await Send(Query, writer => writer.WriteString("id", itemId), GitHubProjectJsonContext.Default.ProjectItemResponse, result => result.Errors, cancellationToken).ConfigureAwait(false);
+        var response = await Send(Query, writer => writer.WriteString("id", itemId), GitHubProjectJsonContext.Default.ProjectItemResponse, result => result.Errors, ct).ConfigureAwait(false);
         return response.Data?.Node?.FieldValues?.Nodes
             ?? throw new InvalidOperationException("GitHub Project field values could not be read.");
     }
@@ -201,11 +201,11 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <param name="itemId">Project item ID.</param>
     /// <param name="fieldId">Field ID.</param>
     /// <param name="value">New number.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task UpdateNumber(GitHubProjectTarget target, string itemId, string fieldId, decimal value, CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task UpdateNumber(GitHubProjectTarget target, string itemId, string fieldId, decimal value, CancellationToken ct)
     {
         const string Query = "mutation($projectId:ID!,$itemId:ID!,$fieldId:ID!,$value:Float!){updateProjectV2ItemFieldValue(input:{projectId:$projectId,itemId:$itemId,fieldId:$fieldId,value:{number:$value}}){projectV2Item{id}}}";
-        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteNumber("value", value), cancellationToken).ConfigureAwait(false);
+        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteNumber("value", value), ct).ConfigureAwait(false);
     }
 
     /// <summary>Sets a text field of the project item.</summary>
@@ -213,11 +213,11 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <param name="itemId">Project item ID.</param>
     /// <param name="fieldId">Field ID.</param>
     /// <param name="value">New text.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task UpdateText(GitHubProjectTarget target, string itemId, string fieldId, string value, CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task UpdateText(GitHubProjectTarget target, string itemId, string fieldId, string value, CancellationToken ct)
     {
         const string Query = "mutation($projectId:ID!,$itemId:ID!,$fieldId:ID!,$value:String!){updateProjectV2ItemFieldValue(input:{projectId:$projectId,itemId:$itemId,fieldId:$fieldId,value:{text:$value}}){projectV2Item{id}}}";
-        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteString("value", value), cancellationToken).ConfigureAwait(false);
+        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteString("value", value), ct).ConfigureAwait(false);
     }
 
     /// <summary>Sets a single-select field of the project item.</summary>
@@ -225,14 +225,14 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
     /// <param name="itemId">Project item ID.</param>
     /// <param name="fieldId">Field ID.</param>
     /// <param name="optionId">ID of the option to select.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task UpdateSingleSelect(GitHubProjectTarget target, string itemId, string fieldId, string optionId, CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task UpdateSingleSelect(GitHubProjectTarget target, string itemId, string fieldId, string optionId, CancellationToken ct)
     {
         const string Query = "mutation($projectId:ID!,$itemId:ID!,$fieldId:ID!,$optionId:String!){updateProjectV2ItemFieldValue(input:{projectId:$projectId,itemId:$itemId,fieldId:$fieldId,value:{singleSelectOptionId:$optionId}}){projectV2Item{id}}}";
-        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteString("optionId", optionId), cancellationToken).ConfigureAwait(false);
+        await UpdateField(Query, target, itemId, fieldId, writer => writer.WriteString("optionId", optionId), ct).ConfigureAwait(false);
     }
 
-    private async Task UpdateField(string query, GitHubProjectTarget target, string itemId, string fieldId, Action<Utf8JsonWriter> writeValue, CancellationToken cancellationToken)
+    private async Task UpdateField(string query, GitHubProjectTarget target, string itemId, string fieldId, Action<Utf8JsonWriter> writeValue, CancellationToken ct)
     {
         var response = await Send(query, writer =>
         {
@@ -240,14 +240,14 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
             writer.WriteString("itemId", itemId);
             writer.WriteString("fieldId", fieldId);
             writeValue(writer);
-        }, GitHubProjectJsonContext.Default.ProjectResponse, result => result.Errors, cancellationToken).ConfigureAwait(false);
+        }, GitHubProjectJsonContext.Default.ProjectResponse, result => result.Errors, ct).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(response.Data?.UpdateProjectV2ItemFieldValue?.ProjectV2Item?.Id))
         {
             throw new InvalidOperationException("GitHub Project field could not be updated.");
         }
     }
 
-    private async Task<TResponse> Send<TResponse>(string query, Action<Utf8JsonWriter> writeVariables, JsonTypeInfo<TResponse> typeInfo, Func<TResponse, IReadOnlyList<GitHubProjectResponse.Error>?> getErrors, CancellationToken cancellationToken)
+    private async Task<TResponse> Send<TResponse>(string query, Action<Utf8JsonWriter> writeVariables, JsonTypeInfo<TResponse> typeInfo, Func<TResponse, IReadOnlyList<GitHubProjectResponse.Error>?> getErrors, CancellationToken ct)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -266,13 +266,13 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
         {
             Content = new StringContent(Encoding.UTF8.GetString(stream.ToArray()), Encoding.UTF8, "application/json")
         };
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"GitHub Project request failed with HTTP {(int)response.StatusCode}.");
         }
 
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var content = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         var result = JsonSerializer.Deserialize(content, typeInfo)
             ?? throw new InvalidOperationException("GitHub Project request returned no result.");
         var errors = getErrors(result);

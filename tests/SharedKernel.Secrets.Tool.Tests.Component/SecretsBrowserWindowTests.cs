@@ -63,10 +63,9 @@ public sealed class SecretsBrowserWindowTests
         var terminal = new BrowserSession();
 
         // Act
-        Func<Task> run = async () => await terminal.Run(MetadataRepository(directory.Root), cancel: true);
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await terminal.Run(MetadataRepository(directory.Root), cancel: true));
 
         // Assert
-        await run.ShouldThrow<OperationCanceledException>();
         terminal.Selected.ShouldBe("No encrypted files found.");
     }
 }

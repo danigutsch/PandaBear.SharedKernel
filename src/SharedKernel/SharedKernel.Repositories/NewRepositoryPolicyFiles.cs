@@ -8,7 +8,7 @@ internal static class NewRepositoryPolicyFiles
     public static async Task<IReadOnlyList<(string Path, string Content)>> Render(
         RepositoryPolicySources? sources,
         BaselineConfiguration baseline,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (sources is null)
         {
@@ -34,7 +34,7 @@ internal static class NewRepositoryPolicyFiles
                 throw new InvalidOperationException($"{path}: a source file path is required.");
             }
 
-            var template = await BaselinePlanner.ReadSourceText(Path.GetFullPath(source), path, source, cancellationToken)
+            var template = await BaselinePlanner.ReadSourceText(Path.GetFullPath(source), path, source, ct)
                 .ConfigureAwait(false);
             files.Add((path, BaselinePlanner.Substitute(path, template, baseline, sources)));
         }
@@ -47,7 +47,7 @@ internal static class NewRepositoryPolicyFiles
                 throw new InvalidOperationException("CI policy requires a source file path.");
             }
 
-            var policy = await BaselinePlanner.ReadSourceText(Path.GetFullPath(ciSource), path, ciSource, cancellationToken)
+            var policy = await BaselinePlanner.ReadSourceText(Path.GetFullPath(ciSource), path, ciSource, ct)
                 .ConfigureAwait(false);
             files.Add((path, ForgeCiProfile.Render(forge, policy)));
         }

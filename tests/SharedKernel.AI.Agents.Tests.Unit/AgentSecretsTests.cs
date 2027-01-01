@@ -21,10 +21,9 @@ public sealed class AgentSecretsTests
         session.Model
             .Answers(new TextReasoningContent($"The token is {Token}."), new TextContent($"I use {Token}."), TestSession.Call("1", Token))
             .Does(static _ => throw new HttpRequestException($"Refused {Token}."));
-        Func<Task> run = async () => await session.Run();
 
         // Act
-        await run.ShouldThrow<HttpRequestException>();
+        await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await session.Run());
 
         // Assert
         session.Model.LastResults.ShouldBe([$"token: {Token}!"]);

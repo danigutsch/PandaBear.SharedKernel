@@ -45,10 +45,9 @@ public sealed class RedisSharedFixedWindowStoreRegistrationTests
         var ct = TestContext.Current.CancellationToken;
         await using var host = new RedisStoreHost("127.0.0.1:1,connectTimeout=200");
         var store = host.Store.ShouldNotBeNull();
-        Func<Task> increment = async () => await store.Increment("visitors:client", 1, TimeSpan.FromMinutes(1), ct);
 
         // Act
-        var unavailable = await increment.ShouldThrow<SharedFixedWindowStoreUnavailableException>();
+        var unavailable = await ShouldAssertionExtensions.ShouldThrow<SharedFixedWindowStoreUnavailableException>(async () => await store.Increment("visitors:client", 1, TimeSpan.FromMinutes(1), ct));
 
         // Assert
         var translated = unavailable.InnerException is RedisException or TimeoutException;

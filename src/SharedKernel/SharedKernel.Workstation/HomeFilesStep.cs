@@ -67,7 +67,7 @@ public sealed class HomeFilesStep : IConvergenceStep
     public IReadOnlyList<string> Notes => [.. _removals, .. _notes];
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         _notes.Clear();
         if (_runtimeDirectory is not null && !OperatingSystem.IsWindows())
@@ -83,7 +83,7 @@ public sealed class HomeFilesStep : IConvergenceStep
                 ? known
                 : throw new InvalidOperationException(string.Create(
                     CultureInfo.InvariantCulture, $"files[{index}].kind {file.Kind} is not known. The kinds are {string.Join(", ", _rules.Keys)}."));
-            changes.AddRange(await About(file.Target, async () => await Plan(file, rule, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            changes.AddRange(await About(file.Target, async () => await Plan(file, rule, ct).ConfigureAwait(false)).ConfigureAwait(false));
         }
 
         foreach (var (target, text) in _declaration.InstalledLinks)
@@ -122,18 +122,18 @@ public sealed class HomeFilesStep : IConvergenceStep
 
     private HomeDescent Descent(string target) => new(_home, RepositoryPath.Parse(target), AllowsGroupWrite: true);
 
-    private async Task<IReadOnlyList<PlannedChange?>> Plan(HomeFile file, HomeFileRule rule, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PlannedChange?>> Plan(HomeFile file, HomeFileRule rule, CancellationToken ct)
     {
-        var source = await Source(file, cancellationToken).ConfigureAwait(false);
-        return await new HomeFilePlan(rule, _declaration.Git).Changes(file, Descent(file.Target), source, cancellationToken).ConfigureAwait(false);
+        var source = await Source(file, ct).ConfigureAwait(false);
+        return await new HomeFilePlan(rule, _declaration.Git).Changes(file, Descent(file.Target), source, ct).ConfigureAwait(false);
     }
 
-    private async Task<ReadOnlyMemory<byte>> Source(HomeFile file, CancellationToken cancellationToken)
+    private async Task<ReadOnlyMemory<byte>> Source(HomeFile file, CancellationToken ct)
     {
         try
         {
             var path = RepositoryPath.Parse(file.Source).ResolveUnder(_assets);
-            return await InstalledFile.ReadContent(path, cancellationToken).ConfigureAwait(false);
+            return await InstalledFile.ReadContent(path, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (StepGuard.IsHostFailure(exception))
         {

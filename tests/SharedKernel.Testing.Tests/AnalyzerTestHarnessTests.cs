@@ -3,6 +3,7 @@ using System.Reflection;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the compilation set-up helper used by analyzer tests.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class AnalyzerTestHarnessTests
 {
     [Fact]

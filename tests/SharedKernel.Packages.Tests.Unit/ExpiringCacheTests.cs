@@ -53,10 +53,7 @@ public sealed class ExpiringCacheTests
     [Fact]
     public void A_non_positive_lifetime_is_refused()
     {
-        // Act
-        Func<object?> create = () => new ExpiringCache<int>(TimeProvider.System, TimeSpan.Zero);
-
-        // Assert
-        create.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => new ExpiringCache<int>(TimeProvider.System, TimeSpan.Zero));
     }
 }

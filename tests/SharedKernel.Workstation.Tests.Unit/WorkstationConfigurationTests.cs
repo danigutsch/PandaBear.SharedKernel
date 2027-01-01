@@ -153,10 +153,9 @@ public sealed class WorkstationConfigurationTests
         using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
         var before = await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
         File.SetUnixFileMode(Path.Join(root.Path, path), HomeFileModes.OwnerOnlyDirectory | UnixFileMode.OtherWrite);
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken));
 
         // Assert
         before.Ufw.ShouldBeNull();
@@ -205,10 +204,9 @@ public sealed class WorkstationConfigurationTests
         var file = Path.Join(root.Path, WorkstationConfiguration.RelativePath);
         File.Move(file, file + ".other");
         File.CreateSymbolicLink(file, file + ".other");
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrowAssignableTo<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<IOException>(async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldNotBeEmpty();
@@ -223,10 +221,9 @@ public sealed class WorkstationConfigurationTests
         // Arrange
         using var root = ConfiguredRoot.Create("""{ "version": 1 }""");
         Directory.Move(Path.Join(root.Path, path), Path.Join(root.Path, "moved"));
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WorkstationConfiguration.ReadTrusted(root.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(".config/sharedkernel-workstation.json does not exist.");
@@ -365,10 +362,9 @@ public sealed class WorkstationConfigurationTests
     {
         // Arrange
         using var root = ConfiguredRoot.Create(content);
-        Func<Task> read = async () => await WorkstationConfiguration.Read(root.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WorkstationConfiguration.Read(root.Path, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(".config/sharedkernel-workstation.json", StringComparison.Ordinal);

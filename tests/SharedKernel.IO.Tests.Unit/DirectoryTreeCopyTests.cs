@@ -96,10 +96,9 @@ public sealed class DirectoryTreeCopyTests : IDisposable
         // Arrange
         Directory.CreateDirectory(Source);
         var destination = Path.Join(Source, relative);
-        Action copy = () => DirectoryTree.Copy(Source, destination, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = copy.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => DirectoryTree.Copy(Source, destination, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("destination");
@@ -113,10 +112,9 @@ public sealed class DirectoryTreeCopyTests : IDisposable
         Directory.CreateDirectory(Source);
         var link = Path.Join(directory.Path, "link");
         Directory.CreateSymbolicLink(link, Source);
-        Action copy = () => DirectoryTree.Copy(Source, Path.Join(link, "inside"), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = copy.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => DirectoryTree.Copy(Source, Path.Join(link, "inside"), TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("destination");
@@ -155,10 +153,8 @@ public sealed class DirectoryTreeCopyTests : IDisposable
             Directory.CreateDirectory(destination);
         }
 
-        Action copy = () => DirectoryTree.Copy(Source, destination, TestContext.Current.CancellationToken);
-
         // Act
-        var exception = copy.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => DirectoryTree.Copy(Source, destination, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(destination, StringComparison.Ordinal);
@@ -175,11 +171,8 @@ public sealed class DirectoryTreeCopyTests : IDisposable
     [Fact]
     public void A_missing_source_is_reported_and_no_destination_is_created()
     {
-        // Arrange
-        Action copy = () => DirectoryTree.Copy(Source, Destination, TestContext.Current.CancellationToken);
-
         // Act
-        var exception = copy.ShouldThrow<DirectoryNotFoundException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<DirectoryNotFoundException>(() => DirectoryTree.Copy(Source, Destination, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(Source, StringComparison.Ordinal);
@@ -194,10 +187,9 @@ public sealed class DirectoryTreeCopyTests : IDisposable
         File.WriteAllText(Path.Join(Source, "file"), "content");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        Action copy = () => DirectoryTree.Copy(Source, Destination, cancellation.Token);
 
         // Act, Assert
-        copy.ShouldThrow<OperationCanceledException>();
+        ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(() => DirectoryTree.Copy(Source, Destination, cancellation.Token));
     }
 
     [LinuxFact]
@@ -208,10 +200,9 @@ public sealed class DirectoryTreeCopyTests : IDisposable
         var socketPath = Path.Join(Source, "socket");
         using var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         socket.Bind(new UnixDomainSocketEndPoint(socketPath));
-        Action copy = () => DirectoryTree.Copy(Source, Destination, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = copy.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => DirectoryTree.Copy(Source, Destination, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(socketPath, StringComparison.Ordinal);

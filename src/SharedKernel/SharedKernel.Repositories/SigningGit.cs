@@ -60,14 +60,14 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     /// Git is too old, the directory is not in the working tree of a checkout, the repository is shallow or has a setting that
     /// belongs to the person, or a file of the person's configuration or with the trusted or revoked keys is inside the repository.
     /// </exception>
-    public static async Task<SigningGit> Open(SigningHost host, string directory, CancellationToken cancellationToken)
+    public static async Task<SigningGit> Open(SigningHost host, string directory, CancellationToken ct)
     {
         var around = SigningDirectories.Around(directory);
         SigningGit start = new(host.Restrict(around.IsOutside), directory) { Directories = around };
-        RequireVersion(await start.Read(["version"], cancellationToken).ConfigureAwait(false));
-        await SigningConfiguration.RequireRepositorySettings(start, cancellationToken).ConfigureAwait(false);
+        RequireVersion(await start.Read(["version"], ct).ConfigureAwait(false));
+        await SigningConfiguration.RequireRepositorySettings(start, ct).ConfigureAwait(false);
         var paths = await start.Read(
-            ["rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--show-toplevel", "--git-dir", CommonDirectoryOption], cancellationToken).ConfigureAwait(false);
+            ["rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--show-toplevel", "--git-dir", CommonDirectoryOption], ct).ConfigureAwait(false);
         if (paths.ReplaceLineEndings("\n").Split('\n') is not [var isInside, var top, var gitDirectory, var commonDirectory])
         {
             throw new InvalidOperationException("Git returned an invalid checkout.");
@@ -86,15 +86,15 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
             GitDirectory = gitDirectory,
             CommonDirectory = commonDirectory,
         };
-        await SigningConfiguration.RequireOperatorSettings(git, cancellationToken).ConfigureAwait(false);
-        if (await git.Read(["rev-parse", "--is-shallow-repository"], cancellationToken).ConfigureAwait(false) != "false")
+        await SigningConfiguration.RequireOperatorSettings(git, ct).ConfigureAwait(false);
+        if (await git.Read(["rev-parse", "--is-shallow-repository"], ct).ConfigureAwait(false) != "false")
         {
             throw new InvalidOperationException("The repository is shallow, so commits can be hidden from the review. Fetch the full history with git fetch --unshallow first.");
         }
 
         foreach (var setting in (string[])["gpg.ssh.allowedSignersFile", "gpg.ssh.revocationFile"])
         {
-            if (await git.FindSetting(["--type=path", "--get", setting], cancellationToken).ConfigureAwait(false) is { Length: > 0 } path)
+            if (await git.FindSetting(["--type=path", "--get", setting], ct).ConfigureAwait(false) is { Length: > 0 } path)
             {
                 git.Directories.RequireOutside(setting, Path.GetFullPath(path, git.Directory));
             }
@@ -104,20 +104,20 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     }
 
     /// <summary>Runs a local command and returns its exit code and output.</summary>
-    public async Task<CapturedProcessOutput> Query(string[] arguments, CancellationToken cancellationToken, string input = "") =>
-        await host.Run(Describe(arguments), Encoding.UTF8.GetBytes(input), interactive: false, cancellationToken).ConfigureAwait(false);
+    public async Task<CapturedProcessOutput> Query(string[] arguments, CancellationToken ct, string input = "") =>
+        await host.Run(Describe(arguments), Encoding.UTF8.GetBytes(input), interactive: false, ct).ConfigureAwait(false);
 
     /// <summary>Runs a local command and returns whether it succeeded.</summary>
-    public async Task<bool> Succeeds(string[] arguments, CancellationToken cancellationToken, string input = "")
+    public async Task<bool> Succeeds(string[] arguments, CancellationToken ct, string input = "")
     {
-        var result = await Query(arguments, cancellationToken, input).ConfigureAwait(false);
+        var result = await Query(arguments, ct, input).ConfigureAwait(false);
         return result.ExitCode == 0;
     }
 
     /// <summary>Returns what <c>git config</c> finds, or an empty text.</summary>
-    public async Task<string> FindSetting(string[] arguments, CancellationToken cancellationToken)
+    public async Task<string> FindSetting(string[] arguments, CancellationToken ct)
     {
-        var result = await Query(["config", .. arguments], cancellationToken).ConfigureAwait(false);
+        var result = await Query(["config", .. arguments], ct).ConfigureAwait(false);
         return result.ExitCode == 1 ? string.Empty : Text("config", result, isLocal: true);
     }
 
@@ -126,23 +126,23 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     /// run a filter that the attributes of the repository select.
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot compare them.</exception>
-    public async Task<bool> HasStagedChanges(string commit, CancellationToken cancellationToken) =>
-        await Differs(["diff-index", "--quiet", "--no-ext-diff", "--ignore-submodules=dirty", "--cached", commit, "--"], cancellationToken).ConfigureAwait(false);
+    public async Task<bool> HasStagedChanges(string commit, CancellationToken ct) =>
+        await Differs(["diff-index", "--quiet", "--no-ext-diff", "--ignore-submodules=dirty", "--cached", commit, "--"], ct).ConfigureAwait(false);
 
     /// <summary>Runs a local command and returns its output without the last line break.</summary>
     /// <exception cref="InvalidOperationException">The command failed.</exception>
-    public async Task<string> Read(string[] arguments, CancellationToken cancellationToken) =>
-        Text(arguments[0], await Query(arguments, cancellationToken).ConfigureAwait(false), isLocal: true);
+    public async Task<string> Read(string[] arguments, CancellationToken ct) =>
+        Text(arguments[0], await Query(arguments, ct).ConfigureAwait(false), isLocal: true);
 
     /// <summary>Applies changes of references, all or nothing.</summary>
     /// <param name="updates">The lines for <c>git update-ref --stdin</c>.</param>
     /// <param name="reason">The text for the reference logs.</param>
     /// <param name="refusal">What a failure means.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">A reference has changed.</exception>
-    public async Task UpdateReferences(string updates, string reason, string refusal, CancellationToken cancellationToken)
+    public async Task UpdateReferences(string updates, string reason, string refusal, CancellationToken ct)
     {
-        var result = await Query(["update-ref", "-m", reason, "--stdin"], cancellationToken, updates).ConfigureAwait(false);
+        var result = await Query(["update-ref", "-m", reason, "--stdin"], ct, updates).ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(refusal + Quote(result));
@@ -153,26 +153,26 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     /// <param name="arguments">The arguments.</param>
     /// <param name="input">The standard input.</param>
     /// <param name="configure">Sets variables of the command.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The command failed.</exception>
-    public async Task<string> ReadInteractive(string[] arguments, string input, Action<ProcessStartInfo> configure, CancellationToken cancellationToken)
+    public async Task<string> ReadInteractive(string[] arguments, string input, Action<ProcessStartInfo> configure, CancellationToken ct)
     {
         var start = Describe(arguments);
         configure(start);
-        var result = await host.Run(start, Encoding.UTF8.GetBytes(input), interactive: true, cancellationToken).ConfigureAwait(false);
+        var result = await host.Run(start, Encoding.UTF8.GetBytes(input), interactive: true, ct).ConfigureAwait(false);
         return Text(arguments[0], result, isLocal: false);
     }
 
     /// <summary>Returns the id of the tree of a commit.</summary>
     /// <exception cref="InvalidOperationException">Git cannot read the commit.</exception>
-    public async Task<string> ReadTree(string commit, CancellationToken cancellationToken) =>
-        await Read(["rev-parse", "--verify", commit + "^{tree}"], cancellationToken).ConfigureAwait(false);
+    public async Task<string> ReadTree(string commit, CancellationToken ct) =>
+        await Read(["rev-parse", "--verify", commit + "^{tree}"], ct).ConfigureAwait(false);
 
     /// <summary>Returns the name and address that a new commit names as its committer.</summary>
     /// <exception cref="InvalidOperationException">The configuration has no identity, or it is too long to review.</exception>
-    public async Task<string[]> ReadCommitter(CancellationToken cancellationToken)
+    public async Task<string[]> ReadCommitter(CancellationToken ct)
     {
-        var identity = await Read(["var", "GIT_COMMITTER_IDENT"], cancellationToken).ConfigureAwait(false);
+        var identity = await Read(["var", "GIT_COMMITTER_IDENT"], ct).ConfigureAwait(false);
         if (identity.Split('<', '>') is not [var name, var email, _])
         {
             throw new InvalidOperationException("Git returned an invalid committer.");
@@ -185,9 +185,9 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
 
     /// <summary>Returns the id of the commit that a revision names.</summary>
     /// <exception cref="InvalidOperationException">The revision names no commit.</exception>
-    public async Task<string> ReadCommit(string revision, CancellationToken cancellationToken)
+    public async Task<string> ReadCommit(string revision, CancellationToken ct)
     {
-        var id = await Read(["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], cancellationToken).ConfigureAwait(false);
+        var id = await Read(["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], ct).ConfigureAwait(false);
         return IsCommitId(id) ? id : throw new InvalidOperationException("Git returned an invalid commit id.");
     }
 
@@ -195,34 +195,34 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     public static bool IsCommitId(string text) => text.Length is 40 or 64 && text.All(char.IsAsciiHexDigit);
 
     /// <summary>Returns the commit of a complete reference name, or <see langword="null"/> when it does not exist.</summary>
-    public async Task<string?> FindReference(string name, CancellationToken cancellationToken)
+    public async Task<string?> FindReference(string name, CancellationToken ct)
     {
-        var result = await Query(["show-ref", "--verify", "--hash", name], cancellationToken).ConfigureAwait(false);
+        var result = await Query(["show-ref", "--verify", "--hash", name], ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? Text("show-ref", result, isLocal: true) : null;
     }
 
     /// <summary>Returns the complete name of the branch that is checked out.</summary>
     /// <exception cref="InvalidOperationException">No branch is checked out, or its name is too long to review.</exception>
-    public async Task<string> ReadBranch(CancellationToken cancellationToken)
+    public async Task<string> ReadBranch(CancellationToken ct)
     {
-        var result = await Query(["symbolic-ref", "--quiet", "HEAD"], cancellationToken).ConfigureAwait(false);
+        var result = await Query(["symbolic-ref", "--quiet", "HEAD"], ct).ConfigureAwait(false);
         var branch = result.ExitCode == 0 ? Text("symbolic-ref", result, isLocal: true) : string.Empty;
         if (!branch.StartsWith("refs/heads/", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Check out the local branch to sign.");
         }
 
-        await RequireReferenceName(branch, cancellationToken).ConfigureAwait(false);
+        await RequireReferenceName(branch, ct).ConfigureAwait(false);
         SigningPreview.RequireReviewable("branch", branch);
         return branch;
     }
 
     /// <summary>Refuses a name that <c>git check-ref-format</c> refuses.</summary>
     /// <exception cref="InvalidOperationException">The name is not valid.</exception>
-    public async Task RequireReferenceName(string name, CancellationToken cancellationToken)
+    public async Task RequireReferenceName(string name, CancellationToken ct)
     {
         if (!name.StartsWith("refs/", StringComparison.Ordinal)
-            || !await Succeeds(["check-ref-format", name], cancellationToken).ConfigureAwait(false))
+            || !await Succeeds(["check-ref-format", name], ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException("Git does not accept the name of a selected reference.");
         }
@@ -233,17 +233,17 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     /// common directory by then: Git finds references through that file also when a variable names the directory.
     /// </summary>
     /// <exception cref="InvalidOperationException">Another branch is checked out, or the references belong to another repository.</exception>
-    public async Task RequireCheckout(string branch, CancellationToken cancellationToken)
+    public async Task RequireCheckout(string branch, CancellationToken ct)
     {
         var start = Describe(["rev-parse", "--path-format=absolute", CommonDirectoryOption]);
         start.Environment.Remove(CommonDirectoryVariable);
-        var found = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, cancellationToken).ConfigureAwait(false);
+        var found = await host.Run(start, ReadOnlyMemory<byte>.Empty, interactive: false, ct).ConfigureAwait(false);
         if (Text("rev-parse", found, isLocal: true) != CommonDirectory)
         {
             throw new InvalidOperationException("The working tree leads to another repository than the one that was checked. Inspect it before you retry.");
         }
 
-        var result = await Query(["symbolic-ref", "--quiet", "HEAD"], cancellationToken).ConfigureAwait(false);
+        var result = await Query(["symbolic-ref", "--quiet", "HEAD"], ct).ConfigureAwait(false);
         if (result.ExitCode != 0 || Text("symbolic-ref", result, isLocal: true) != branch)
         {
             throw new InvalidOperationException($"The checkout switched away from {branch} during signing. Inspect that branch before you retry.");
@@ -255,15 +255,15 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     /// of a GPG key that nobody certified is not enough, although <c>git verify-commit</c> accepts it by default, and a
     /// stricter <c>gpg.minTrustLevel</c> applies.
     /// </summary>
-    public async Task<bool> Trusts(string commit, CancellationToken cancellationToken) =>
-        await Succeeds(["verify-commit", commit], cancellationToken).ConfigureAwait(false)
-        && await Read(["log", "-1", "--format=%G?", commit], cancellationToken).ConfigureAwait(false) == "G";
+    public async Task<bool> Trusts(string commit, CancellationToken ct) =>
+        await Succeeds(["verify-commit", commit], ct).ConfigureAwait(false)
+        && await Read(["log", "-1", "--format=%G?", commit], ct).ConfigureAwait(false) == "G";
 
     /// <summary>Creates a signed commit that no reference names yet.</summary>
     /// <exception cref="InvalidOperationException">The key could not sign, or the configuration of the person does not trust the signature.</exception>
-    public async Task<string> Commit(SigningProposal proposal, CancellationToken cancellationToken)
+    public async Task<string> Commit(SigningProposal proposal, CancellationToken ct)
     {
-        await SigningConfiguration.RequireOperatorSettings(this, cancellationToken).ConfigureAwait(false);
+        await SigningConfiguration.RequireOperatorSettings(this, ct).ConfigureAwait(false);
         var start = Describe(["commit-tree", proposal.Tree, "-p", proposal.Parent, "-S", "-F", "-"]);
         start.Environment["GIT_COMMITTER_NAME"] = proposal.Committer[0];
         start.Environment["GIT_COMMITTER_EMAIL"] = proposal.Committer[1];
@@ -274,18 +274,18 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
             start.Environment["GIT_AUTHOR_DATE"] = date;
         }
 
-        var result = await host.Run(start, Encoding.UTF8.GetBytes(proposal.Message), interactive: true, cancellationToken).ConfigureAwait(false);
+        var result = await host.Run(start, Encoding.UTF8.GetBytes(proposal.Message), interactive: true, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException("Git could not sign the commit with the configured key." + Quote(result));
         }
 
-        var commit = await ReadCommit(Text("commit-tree", result, isLocal: true), cancellationToken).ConfigureAwait(false);
-        return await Trusts(commit, cancellationToken).ConfigureAwait(false)
+        var commit = await ReadCommit(Text("commit-tree", result, isLocal: true), ct).ConfigureAwait(false);
+        return await Trusts(commit, ct).ConfigureAwait(false)
             ? commit
             : throw new InvalidOperationException(
                 "The new signature failed the trust check. Add the key to the file of gpg.ssh.allowedSignersFile, or certify it in your GPG keyring."
-                + Quote(await Query(["verify-commit", commit], cancellationToken).ConfigureAwait(false)));
+                + Quote(await Query(["verify-commit", commit], ct).ConfigureAwait(false)));
     }
 
     private static string Text(string command, CapturedProcessOutput result, bool isLocal) => result.ExitCode == 0
@@ -308,9 +308,9 @@ internal sealed partial class SigningGit(SigningHost host, string directory)
     [GeneratedRegex(@"^git version ([0-9]{1,4})\.([0-9]{1,4})(?![0-9])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex VersionText();
 
-    private async Task<bool> Differs(string[] arguments, CancellationToken cancellationToken)
+    private async Task<bool> Differs(string[] arguments, CancellationToken ct)
     {
-        var result = await Query(arguments, cancellationToken).ConfigureAwait(false);
+        var result = await Query(arguments, ct).ConfigureAwait(false);
         return result.ExitCode switch
         {
             0 => false,

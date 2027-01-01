@@ -310,7 +310,7 @@
       "CpuMilliseconds": 14.336666666666666,
       "AnalyzerMilliseconds": 2.9684666666666666,
       "AllocatedBytes": 345074,
-      "Diagnostics": 20,
+      "Diagnostics": 30,
       "CompilerComparison": {
         "CompilerOnlyMilliseconds": 11.7959,
         "CompilerAndAnalyzerMilliseconds": 23.5217,
@@ -674,7 +674,7 @@
       "CpuMilliseconds": 17.614,
       "AnalyzerMilliseconds": 5.125733333333333,
       "AllocatedBytes": 2505312,
-      "Diagnostics": 200,
+      "Diagnostics": 300,
       "CompilerComparison": {
         "CompilerOnlyMilliseconds": 12.5677,
         "CompilerAndAnalyzerMilliseconds": 29.4996,
@@ -1038,7 +1038,7 @@
       "CpuMilliseconds": 71.57466666666666,
       "AnalyzerMilliseconds": 13.080566666666668,
       "AllocatedBytes": 12166613,
-      "Diagnostics": 1000,
+      "Diagnostics": 1500,
       "CompilerComparison": {
         "CompilerOnlyMilliseconds": 41.317,
         "CompilerAndAnalyzerMilliseconds": 90.8911,

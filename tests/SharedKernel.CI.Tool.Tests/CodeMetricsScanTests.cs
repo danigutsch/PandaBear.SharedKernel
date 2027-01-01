@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Exercises the multi-project gate through the installed command's entry point.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsScanTests
 {
     [Fact]

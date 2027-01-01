@@ -48,22 +48,22 @@ public sealed class LanRouteStep : IConvergenceStep
     public string Name => "lan-route";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
-        var (connection, isSaved, isActive) = await Find(cancellationToken).ConfigureAwait(false);
+        var (connection, isSaved, isActive) = await Find(ct).ConfigureAwait(false);
         return connection is null || (isSaved && isActive)
             ? StepObservation.Satisfied()
             : StepObservation.Changes([StepGuard.Change(
                 $"keep the local network on the link of {connection.Device} with a routing rule of the priority {_declaration.Priority}",
                 ChangePrivilege.Elevated,
-                async stop => await Apply(connection, stop).ConfigureAwait(false))]);
+                async ct => await Apply(connection, ct).ConfigureAwait(false))]);
     }).ConfigureAwait(false);
 
     /// <summary>Stores the rule and puts it into the kernel, then checks that both have it.</summary>
-    private async Task Apply(LanConnection planned, CancellationToken cancellationToken)
+    private async Task Apply(LanConnection planned, CancellationToken ct)
     {
         // WHY: Another run, another program, or a new network can change the host after the plan.
-        var (current, isSaved, isActive) = await Find(cancellationToken).ConfigureAwait(false);
+        var (current, isSaved, isActive) = await Find(ct).ConfigureAwait(false);
         if (current is null || current.Profile != planned.Profile || current.Device != planned.Device)
         {
             throw new InvalidOperationException("The network changed meanwhile, and nothing was changed. Run the command again.");
@@ -76,13 +76,13 @@ public sealed class LanRouteStep : IConvergenceStep
 
         if (!isSaved)
         {
-            await current.Save(_privileged, cancellationToken).ConfigureAwait(false);
+            await current.Save(_privileged, ct).ConfigureAwait(false);
         }
 
-        await current.Reapply(_privileged, cancellationToken).ConfigureAwait(false);
+        await current.Reapply(_privileged, ct).ConfigureAwait(false);
 
         // WHY: A host that left the local network meanwhile needs no change, which would hide that the rule was not checked.
-        var after = await Find(cancellationToken).ConfigureAwait(false);
+        var after = await Find(ct).ConfigureAwait(false);
         if (after is not { IsSaved: true, IsActive: true } || after.Connection?.Profile != current.Profile)
         {
             throw new InvalidOperationException("NetworkManager did not keep the rule, or the network changed meanwhile. Run the command again.");
@@ -90,10 +90,10 @@ public sealed class LanRouteStep : IConvergenceStep
     }
 
     /// <summary>Returns the connection that needs the rule, or <see langword="null"/> when the local traffic of the host does not need it or nothing can set it.</summary>
-    private async Task<(LanConnection? Connection, bool IsSaved, bool IsActive)> Find(CancellationToken cancellationToken)
+    private async Task<(LanConnection? Connection, bool IsSaved, bool IsActive)> Find(CancellationToken ct)
     {
         _notes.Clear();
-        if (await Prefix(cancellationToken).ConfigureAwait(false) is not { } prefix)
+        if (await Prefix(ct).ConfigureAwait(false) is not { } prefix)
         {
             return default;
         }
@@ -104,22 +104,22 @@ public sealed class LanRouteStep : IConvergenceStep
         }
 
         LanRoutes routes = new(_declaration, prefix, _runner);
-        var rules = await routes.Rules(cancellationToken).ConfigureAwait(false);
-        if (await Connection(prefix, routes, rules, cancellationToken).ConfigureAwait(false) is not { } connection)
+        var rules = await routes.Rules(ct).ConfigureAwait(false);
+        if (await Connection(prefix, routes, rules, ct).ConfigureAwait(false) is not { } connection)
         {
             // WHY: The rule with another limit is a risk exactly on the networks where this host needs no rule.
             routes.RefuseAnotherLimit(rules);
             return default;
         }
 
-        return (connection, await connection.IsSaved(_runner, cancellationToken).ConfigureAwait(false), routes.IsActive(rules));
+        return (connection, await connection.IsSaved(_runner, ct).ConfigureAwait(false), routes.IsActive(rules));
     }
 
     /// <summary>Returns the connection of the link to the local network, or <see langword="null"/> when the overlay network does not take its traffic or there is none.</summary>
-    private async Task<LanConnection?> Connection(LanPrefix prefix, LanRoutes routes, JsonElement[] rules, CancellationToken cancellationToken)
+    private async Task<LanConnection?> Connection(LanPrefix prefix, LanRoutes routes, JsonElement[] rules, CancellationToken ct)
     {
-        if (!await routes.IsTakenByOverlay(rules, cancellationToken).ConfigureAwait(false)
-            || await routes.Link(cancellationToken).ConfigureAwait(false) is not { } device)
+        if (!await routes.IsTakenByOverlay(rules, ct).ConfigureAwait(false)
+            || await routes.Link(ct).ConfigureAwait(false) is not { } device)
         {
             return null;
         }
@@ -130,16 +130,16 @@ public sealed class LanRouteStep : IConvergenceStep
             return null;
         }
 
-        return await LanConnection.Find(_declaration, prefix, device, _runner, _notes.Add, cancellationToken).ConfigureAwait(false);
+        return await LanConnection.Find(_declaration, prefix, device, _runner, _notes.Add, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reads the prefix from its private file, or returns <see langword="null"/> when this host has none.</summary>
     /// <exception cref="InvalidOperationException">The file is not private to the account, or holds something else.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    private async Task<LanPrefix?> Prefix(CancellationToken cancellationToken)
+    private async Task<LanPrefix?> Prefix(CancellationToken ct)
     {
         var file = _declaration.PrefixFile;
-        var installed = await HomeWrite.Observe(new HomeDescent(_home, RepositoryPath.Parse(file), AllowsGroupWrite: false), cancellationToken).ConfigureAwait(false);
+        var installed = await HomeWrite.Observe(new HomeDescent(_home, RepositoryPath.Parse(file), AllowsGroupWrite: false), ct).ConfigureAwait(false);
         if (installed is null)
         {
             _notes.Add($"{file} does not exist, so this host has no local network to keep on its link.");

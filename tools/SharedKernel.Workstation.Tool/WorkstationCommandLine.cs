@@ -76,22 +76,22 @@ internal static class WorkstationCommandLine
     /// </summary>
     /// <param name="directory">The root.</param>
     /// <param name="skipsAccessCheck">Whether the command line asks to skip the check.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">
     /// Another account can change the configuration, it is missing or invalid, or <paramref name="skipsAccessCheck"/> is set outside Windows.
     /// </exception>
     /// <exception cref="IOException">The configuration is a link or cannot be read.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
-    public static async Task<WorkstationConfiguration> Configuration(string directory, bool skipsAccessCheck, CancellationToken cancellationToken)
+    public static async Task<WorkstationConfiguration> Configuration(string directory, bool skipsAccessCheck, CancellationToken ct)
     {
         if (!skipsAccessCheck)
         {
-            return await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), cancellationToken).ConfigureAwait(false);
+            return await WorkstationConfiguration.ReadTrusted(FilePaths.ResolveLinks(directory), ct).ConfigureAwait(false);
         }
 
         // WHY: An option that is silently ignored lets a caller believe that the check was skipped, or that skipping is harmless everywhere.
         return OperatingSystem.IsWindows()
-            ? await WorkstationConfiguration.Read(directory, cancellationToken).ConfigureAwait(false)
+            ? await WorkstationConfiguration.Read(directory, ct).ConfigureAwait(false)
             : throw new InvalidOperationException($"{SkipAccessCheckName} applies only on Windows. On this system the check always runs.");
     }
 

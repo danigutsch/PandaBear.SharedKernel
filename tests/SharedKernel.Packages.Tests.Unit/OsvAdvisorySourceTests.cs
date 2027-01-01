@@ -465,9 +465,9 @@ public sealed class OsvAdvisorySourceTests
     public async Task A_service_that_does_not_answer_in_time_is_a_failure()
     {
         // Arrange
-        using var handler = new DelegateHttpMessageHandler(static async (_, cancellationToken) =>
+        using var handler = new DelegateHttpMessageHandler(static async (_, ct) =>
         {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return new HttpResponseMessage();
         });
         using var client = new HttpClient(handler, disposeHandler: false);
@@ -484,19 +484,16 @@ public sealed class OsvAdvisorySourceTests
     public async Task Cancelling_the_call_throws_instead_of_returning_a_failure()
     {
         // Arrange
-        using var handler = new DelegateHttpMessageHandler(static async (_, cancellationToken) =>
+        using var handler = new DelegateHttpMessageHandler(static async (_, ct) =>
         {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return new HttpResponseMessage();
         });
         using var client = new HttpClient(handler, disposeHandler: false);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
 
-        // Act
-        Func<Task> call = async () => await OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, cancellation.Token);
-
-        // Assert
-        await call.ShouldThrowAssignableTo<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, cancellation.Token));
     }
 
     [Fact]
@@ -510,7 +507,7 @@ public sealed class OsvAdvisorySourceTests
         using var client = new HttpClient(handler, disposeHandler: false);
 
         // Act
-        await OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await OsvFake.Source(client).Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
 
         // Assert
         handler.Requests.ShouldAllSatisfy(static r =>
@@ -532,7 +529,7 @@ public sealed class OsvAdvisorySourceTests
         });
         using var client = new HttpClient(handler, disposeHandler: false);
         var source = OsvFake.Source(client);
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
         var before = handler.Requests.Count;
 
         // Act
@@ -550,10 +547,10 @@ public sealed class OsvAdvisorySourceTests
         using var handler = OsvFake.Handler((_, _) => null, []);
         using var client = new HttpClient(handler, disposeHandler: false);
         var source = OsvFake.Source(client);
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
 
         // Act
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.1")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.1")], NetworkAccess.Allowed, Cancel);
 
         // Assert
         handler.Requests.Count.ShouldBe(2);
@@ -567,14 +564,14 @@ public sealed class OsvAdvisorySourceTests
         using var handler = OsvFake.Handler((_, _) => null, []);
         using var client = new HttpClient(handler, disposeHandler: false);
         var source = OsvFake.Source(client, time, lifetime: TimeSpan.FromMinutes(10));
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
         time.Advance(TimeSpan.FromMinutes(9));
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
         var beforeExpiry = handler.Requests.Count;
         time.Advance(TimeSpan.FromMinutes(1));
 
         // Act
-        await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
+        _ = await source.Query(PackageManagerKind.Npm, [Installed("a", "1.0.0")], NetworkAccess.Allowed, Cancel);
 
         // Assert
         beforeExpiry.ShouldBe(1);

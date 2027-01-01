@@ -63,11 +63,11 @@ internal static class MetricsScraping
             return Task.CompletedTask;
         }, requiredBy: WellKnownPipelineSteps.Publish);
 
-        void Write(string output, CancellationToken token)
+        void Write(string output, CancellationToken ct)
         {
             foreach (var service in services)
             {
-                token.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
                 var directory = MetricsScrapeFiles.PublishedDirectory(service.Scrape!);
                 var targets = RepositoryPath.Parse(directory + "/targets").ResolveUnder(output);
                 Directory.CreateDirectory(targets);

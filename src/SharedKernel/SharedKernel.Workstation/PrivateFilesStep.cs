@@ -49,17 +49,17 @@ public sealed class PrivateFilesStep : IConvergenceStep
     /// <param name="declaration">The files.</param>
     /// <param name="home">The absolute home directory.</param>
     /// <param name="revision">The revision of the document.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>Whether a delivery would change nothing.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">An argument is invalid.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">Another account can change a directory on the way.</exception>
-    public static async Task<bool> IsDelivered(PrivateFilesDeclaration declaration, string home, string revision, CancellationToken cancellationToken)
+    public static async Task<bool> IsDelivered(PrivateFilesDeclaration declaration, string home, string revision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(revision);
         var directory = Validate(declaration, home, revision);
-        var receipt = await HomeWrite.Observe(Descent(directory, declaration.Receipt), cancellationToken).ConfigureAwait(false);
+        var receipt = await HomeWrite.Observe(Descent(directory, declaration.Receipt), ct).ConfigureAwait(false);
         return IsTrusted(receipt) && PrivateReceipt.IsCurrent(receipt.Content.Span, declaration, directory, revision);
     }
 
@@ -72,25 +72,25 @@ public sealed class PrivateFilesStep : IConvergenceStep
     /// <param name="home">The absolute home directory.</param>
     /// <param name="target">The path of the file.</param>
     /// <param name="file">The file as it was read.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="IOException">The receipt cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The receipt is no regular file of the account, or another account can change a directory on the way.</exception>
     internal static async Task<bool> IsUnchanged(
-        PrivateFilesDeclaration declaration, string home, string target, InstalledFile file, CancellationToken cancellationToken)
+        PrivateFilesDeclaration declaration, string home, string target, InstalledFile file, CancellationToken ct)
     {
-        var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), cancellationToken).ConfigureAwait(false);
+        var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), ct).ConfigureAwait(false);
         return IsTrusted(receipt) && PrivateReceipt.Lists(receipt.Content.Span, target, file);
     }
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         List<PlannedChange> changes = [];
         foreach (var target in _declaration.Targets)
         {
             try
             {
-                if (await Plan(target, installed => Render(target, installed), cancellationToken).ConfigureAwait(false) is { } change)
+                if (await Plan(target, installed => Render(target, installed), ct).ConfigureAwait(false) is { } change)
                 {
                     changes.Add(change);
                 }
@@ -101,9 +101,9 @@ public sealed class PrivateFilesStep : IConvergenceStep
             }
         }
 
-        if (_revision is not null && (changes.Count != 0 || !await IsDelivered(_declaration, _home, _revision, cancellationToken).ConfigureAwait(false)))
+        if (_revision is not null && (changes.Count != 0 || !await IsDelivered(_declaration, _home, _revision, ct).ConfigureAwait(false)))
         {
-            changes.Add(StepGuard.Change($"record the delivery in {_declaration.Receipt}", ChangePrivilege.Unprivileged, async stop => await Record(_revision, stop).ConfigureAwait(false)));
+            changes.Add(StepGuard.Change($"record the delivery in {_declaration.Receipt}", ChangePrivilege.Unprivileged, async ct => await Record(_revision, ct).ConfigureAwait(false)));
         }
 
         return StepGuard.Planned(changes);
@@ -139,24 +139,24 @@ public sealed class PrivateFilesStep : IConvergenceStep
         return HomeDescent.Normalize(home);
     }
 
-    private async Task<PlannedChange?> Plan(string target, Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> render, CancellationToken cancellationToken)
+    private async Task<PlannedChange?> Plan(string target, Func<ReadOnlyMemory<byte>?, ReadOnlyMemory<byte>> render, CancellationToken ct)
     {
         var descent = Descent(_home, target);
         if (Access is { } access)
         {
             PrivateWrite write = new(access, descent);
-            var present = await write.Observe(cancellationToken).ConfigureAwait(false);
+            var present = await write.Observe(ct).ConfigureAwait(false);
             return write.Plan(present, render(present?.Content));
         }
 
-        var installed = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
+        var installed = await HomeWrite.Observe(descent, ct).ConfigureAwait(false);
         return new HomeWrite(descent, installed, render(installed?.Content), HomeFileAccess.OwnerOnly).Plan();
     }
 
     /// <summary>Writes the receipt after the files. A run that stopped before leaves the former receipt, which then names other files.</summary>
-    private async Task Record(string revision, CancellationToken cancellationToken)
+    private async Task Record(string revision, CancellationToken ct)
     {
         var receipt = PrivateReceipt.Of(_declaration, _home, revision, _content.Keyed(_declaration.Files)) ?? throw new InvalidOperationException("A delivered file is missing or not private. Run the command again.");
-        await OwnerOnlyWrite.Write(Descent(_home, _declaration.Receipt), Access, receipt.ToBytes(), cancellationToken).ConfigureAwait(false);
+        await OwnerOnlyWrite.Write(Descent(_home, _declaration.Receipt), Access, receipt.ToBytes(), ct).ConfigureAwait(false);
     }
 }

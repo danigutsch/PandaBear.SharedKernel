@@ -41,10 +41,9 @@ public sealed class PrivateFilesTests
         using PrivateFilesScenario scenario = new();
         var path = scenario.PathOf("pending");
         scenario.Files.Create(path, Content);
-        Action create = () => scenario.Files.Create(path, [9]);
 
         // Act
-        create.ShouldThrow<IOException>();
+        ShouldAssertionExtensions.ShouldThrow<IOException>(() => scenario.Files.Create(path, [9]));
 
         // Assert
         var content = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);

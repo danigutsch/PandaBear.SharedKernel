@@ -4,7 +4,7 @@ using SharedKernel.Results;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Rule mappings for the result-returning save tests.</summary>
-public static class SaveResults
+internal static class SaveResults
 {
     /// <summary>Gets the field error every mapped rule becomes.</summary>
     public static Result FieldError { get; } = Result.Invalid("taken", "email", "taken");
@@ -35,7 +35,7 @@ public static class SaveResults
     {
         try
         {
-            await context.SaveChangesAsResult(parser, UnexpectedRule, TestContext.Current.CancellationToken);
+            _ = await context.SaveChangesAsResult(parser, UnexpectedRule, TestContext.Current.CancellationToken);
         }
         catch (DbUpdateException exception)
         {

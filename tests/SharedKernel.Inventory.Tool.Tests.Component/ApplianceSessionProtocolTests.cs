@@ -18,10 +18,9 @@ public sealed class ApplianceSessionProtocolTests
         // Arrange
         using var socket = new ScriptedWebSocket();
         var protocolEngine = new ApplianceSessionProtocol(protocol, new ApplianceJsonSocket(socket));
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Invalid controller operation.");
@@ -35,10 +34,9 @@ public sealed class ApplianceSessionProtocolTests
         using var socket = new ScriptedWebSocket("""{"type":"auth_required"}""", """{"type":"auth_ok"}""");
         var protocolEngine = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
         var first = await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken);
-        Func<Task> again = async () => await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await again.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         first.ToJsonString().ShouldBe("""{"ok":true,"result":null}""");
@@ -69,10 +67,9 @@ public sealed class ApplianceSessionProtocolTests
         // Arrange
         using var socket = new ScriptedWebSocket();
         var protocolEngine = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse("""{"op":"authenticate"}""")!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse("""{"op":"authenticate"}""")!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Missing authentication input.");
@@ -85,10 +82,9 @@ public sealed class ApplianceSessionProtocolTests
         // Arrange
         using var socket = new ScriptedWebSocket("""{"type":"hello"}""");
         var protocolEngine = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Unexpected authentication greeting.");
@@ -104,10 +100,9 @@ public sealed class ApplianceSessionProtocolTests
         // Arrange
         using var socket = new ScriptedWebSocket();
         var protocolEngine = new ApplianceSessionProtocol(protocol, new ApplianceJsonSocket(socket));
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe(message);
@@ -123,10 +118,9 @@ public sealed class ApplianceSessionProtocolTests
         using var socket = new ScriptedWebSocket("""{"type":"auth_required"}""", """{"type":"auth_ok"}""");
         var protocolEngine = new ApplianceSessionProtocol("home-assistant", new ApplianceJsonSocket(socket));
         await protocolEngine.Execute(JsonNode.Parse(Authenticate)!.AsObject(), TestContext.Current.CancellationToken);
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse(request)!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Invalid command parameters.");
@@ -173,10 +167,9 @@ public sealed class ApplianceSessionProtocolTests
         // Arrange
         using var socket = new ScriptedWebSocket("""{"id":1,"jsonrpc":"2.0"}""");
         var protocolEngine = new ApplianceSessionProtocol("truenas", new ApplianceJsonSocket(socket));
-        Func<Task> execute = async () => await protocolEngine.Execute(JsonNode.Parse("""{"op":"call","method":"m","params":[]}""")!.AsObject(), TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await execute.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await protocolEngine.Execute(JsonNode.Parse("""{"op":"call","method":"m","params":[]}""")!.AsObject(), TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Invalid middleware response.");

@@ -15,7 +15,7 @@ override SharedKernel.VictoriaMetrics.MetricSample.GetHashCode() -> int
 override SharedKernel.VictoriaMetrics.MetricSample.ToString() -> string!
 static SharedKernel.VictoriaMetrics.MetricSample.operator !=(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
 static SharedKernel.VictoriaMetrics.MetricSample.operator ==(SharedKernel.VictoriaMetrics.MetricSample? left, SharedKernel.VictoriaMetrics.MetricSample? right) -> bool
-static SharedKernel.VictoriaMetrics.MetricSnapshotReader.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! selectors, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricSample?>!>>!
+static SharedKernel.VictoriaMetrics.MetricSnapshotReader.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! selectors, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricSample?>!>>!
 SharedKernel.VictoriaMetrics.MetricAssessment
 SharedKernel.VictoriaMetrics.MetricAssessment.Signals.get -> System.Collections.Generic.IReadOnlyDictionary<string!, SharedKernel.VictoriaMetrics.MetricStatus>!
 SharedKernel.VictoriaMetrics.MetricAssessment.Status.get -> SharedKernel.VictoriaMetrics.MetricStatus
@@ -45,7 +45,7 @@ SharedKernel.VictoriaMetrics.MetricStatus.Unhealthy = 2 -> SharedKernel.Victoria
 SharedKernel.VictoriaMetrics.MetricStatus.Unknown = 0 -> SharedKernel.VictoriaMetrics.MetricStatus
 static SharedKernel.VictoriaMetrics.MetricHealthRule.Parse(string! domain, string! comparison, string! threshold) -> SharedKernel.VictoriaMetrics.MetricHealthRule!
 SharedKernel.VictoriaMetrics.MetricQuery
-SharedKernel.VictoriaMetrics.MetricQuery.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Text.Json.JsonElement>>!
+SharedKernel.VictoriaMetrics.MetricQuery.Read(System.Net.Http.HttpClient! client, System.Uri! origin, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Text.Json.JsonElement>>!
 static SharedKernel.VictoriaMetrics.MetricQuery.Cardinality(int top, string? label = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
 static SharedKernel.VictoriaMetrics.MetricQuery.Instant(string! expression, string? step = null) -> SharedKernel.VictoriaMetrics.MetricQuery!
 static SharedKernel.VictoriaMetrics.MetricQuery.LabelValues(string! label, string? selector = null) -> SharedKernel.VictoriaMetrics.MetricQuery!

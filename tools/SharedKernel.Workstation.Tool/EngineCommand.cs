@@ -14,35 +14,35 @@ internal static class EngineCommand
             new Command("server", "Offer the Podman of this account at its private socket, and turn off the forbidden units."),
             workingDirectory,
             [],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-                return await StepCommand.Run(request.Steps(host).EngineServer(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(request.Steps(host).EngineServer(), request, mayElevate: false, ct).ConfigureAwait(false);
             }),
         StepCommand.Create(
             new Command("client", "Keep the declared Podman connection of this account."),
             workingDirectory,
             [],
-            async (request, cancellationToken) =>
-                await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, cancellationToken).ConfigureAwait(false),
+            async (request, ct) =>
+                await StepCommand.Run(request.Steps(host).EngineClient(), request, mayElevate: false, ct).ConfigureAwait(false),
             maySkipAccessCheck: !host.IsElevated),
         StepCommand.Create(
             new Command("pipe", "Offer the Podman of a WSL distribution at the declared named pipe of this Windows account. A plan also starts a stopped distribution, and can start its podman.service."),
             workingDirectory,
             [],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-                return await StepCommand.Run(request.Steps(host).EnginePipe(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(request.Steps(host).EnginePipe(), request, mayElevate: false, ct).ConfigureAwait(false);
             }),
         StepCommand.Create(
             new Command("local", "Check that the Docker CLI of this account reaches the engine that another account of this host offers. It changes nothing."),
             workingDirectory,
             [],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(!host.IsWindows, "Linux or macOS");
-                return await StepCommand.Run(request.Steps(host).EngineLocal(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(request.Steps(host).EngineLocal(), request, mayElevate: false, ct).ConfigureAwait(false);
             }),
     };
 }

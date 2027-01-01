@@ -12,9 +12,9 @@ internal static class LoopbackOrderCommand
         new Command("loopback-order", "Make Windows prefer 127.0.0.1 to ::1 for localhost. apply needs an elevated terminal."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).LoopbackOrder(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).LoopbackOrder(), request, host.IsElevated, ct).ConfigureAwait(false);
         });
 }

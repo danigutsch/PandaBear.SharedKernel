@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>warning-report</c> command, which writes a warning report for a step of the CI pipeline.</summary>
+[TestScope(TestScope.Component)]
 public sealed class WarningProducerTests
 {
     [Fact]

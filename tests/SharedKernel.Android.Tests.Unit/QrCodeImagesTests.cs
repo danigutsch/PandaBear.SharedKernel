@@ -64,8 +64,7 @@ public sealed class QrCodeImagesTests : IDisposable
     public void An_invalid_list_is_refused_without_its_addresses(string json, string expected)
     {
         // Act
-        Func<object?> act = () => QrCodeImages.Parse(Encoding.UTF8.GetBytes(json));
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => QrCodeImages.Parse(Encoding.UTF8.GetBytes(json)));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);

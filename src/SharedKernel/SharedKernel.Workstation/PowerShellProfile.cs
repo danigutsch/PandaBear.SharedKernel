@@ -29,11 +29,11 @@ internal sealed class PowerShellProfile(PowerShellProgram program, Action<string
     /// <summary>Returns the changes of the managed script and of the profile.</summary>
     /// <param name="script">The way to the managed script.</param>
     /// <param name="source">The content of the script.</param>
-    /// <param name="cancellationToken">Cancels the questions to PowerShell.</param>
+    /// <param name="ct">Cancels the questions to PowerShell.</param>
     /// <exception cref="InvalidOperationException">The profile cannot be changed safely.</exception>
-    public async Task<IReadOnlyList<PlannedChange?>> Plan(HomeDescent script, ReadOnlyMemory<byte> source, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PlannedChange?>> Plan(HomeDescent script, ReadOnlyMemory<byte> source, CancellationToken ct)
     {
-        var installed = await HomeWrite.Observe(script, cancellationToken).ConfigureAwait(false);
+        var installed = await HomeWrite.Observe(script, ct).ConfigureAwait(false);
         var content = new HomeWrite(script, installed, source, HomeFileAccess.Readable).Plan();
         if (program.Executable is null)
         {
@@ -48,10 +48,10 @@ internal sealed class PowerShellProfile(PowerShellProgram program, Action<string
         }
 
         var path = script.Target.ResolveUnder(script.Home);
-        var profile = Validated(script.Home, await program.Profile(cancellationToken).ConfigureAwait(false));
+        var profile = Validated(script.Home, await program.Profile(ct).ConfigureAwait(false));
         return IsSame(path, profile)
             ? throw new InvalidOperationException("The target is the profile itself. Choose another file, which the profile then runs.")
-            : [content, await PlanLine(Descent(script.Home, profile), path, profile, cancellationToken).ConfigureAwait(false)];
+            : [content, await PlanLine(Descent(script.Home, profile), path, profile, ct).ConfigureAwait(false)];
     }
 
     /// <summary>Returns the statement that runs a script. PowerShell also takes the typographic quotation marks as single ones.</summary>
@@ -107,28 +107,28 @@ internal sealed class PowerShellProfile(PowerShellProgram program, Action<string
         return new HomeDescent(start, RepositoryPath.Parse(Slashed(Path.GetRelativePath(start, path))), AllowsGroupWrite: true);
     }
 
-    private async Task<PlannedChange?> PlanLine(HomeDescent descent, string script, string path, CancellationToken cancellationToken)
+    private async Task<PlannedChange?> PlanLine(HomeDescent descent, string script, string path, CancellationToken ct)
     {
-        var installed = await HomeWrite.Observe(descent, cancellationToken).ConfigureAwait(false);
+        var installed = await HomeWrite.Observe(descent, ct).ConfigureAwait(false);
         var profile = ProfileText.Parse(installed is null ? default : installed.Content.Span);
-        var syntax = await Read(profile.Text, cancellationToken).ConfigureAwait(false);
+        var syntax = await Read(profile.Text, ct).ConfigureAwait(false);
         if (Runs(syntax, script))
         {
             return null;
         }
 
         var text = profile.Insert(Source(script), syntax.Stop);
-        await RequireLine(text, script, cancellationToken).ConfigureAwait(false);
+        await RequireLine(text, script, ct).ConfigureAwait(false);
         note($"{path} gets one line that runs {script}.");
         return new HomeWrite(descent, installed, profile.Encode(text), HomeFileAccess.Kept).Plan();
     }
 
     /// <summary>Checks that the next run finds the line, so that it is never added twice.</summary>
-    private async Task RequireLine(string text, string script, CancellationToken cancellationToken)
+    private async Task RequireLine(string text, string script, CancellationToken ct)
     {
         try
         {
-            if (Runs(await Read(text, cancellationToken).ConfigureAwait(false), script))
+            if (Runs(await Read(text, ct).ConfigureAwait(false), script))
             {
                 return;
             }
@@ -141,8 +141,8 @@ internal sealed class PowerShellProfile(PowerShellProgram program, Action<string
         throw new InvalidOperationException($"The line does not fit into the profile. Add it yourself: {Source(script)}");
     }
 
-    private async Task<PowerShellSyntax> Read(string text, CancellationToken cancellationToken) =>
-        text.Length == 0 ? PowerShellSyntax.Empty : await program.Read(text, cancellationToken).ConfigureAwait(false);
+    private async Task<PowerShellSyntax> Read(string text, CancellationToken ct) =>
+        text.Length == 0 ? PowerShellSyntax.Empty : await program.Read(text, ct).ConfigureAwait(false);
 
     /// <summary>Reports whether a script runs another one. A path that is not absolute depends on the current directory and never counts.</summary>
     private static bool Runs(PowerShellSyntax syntax, string script) => syntax.Sources.Any(source => Path.IsPathFullyQualified(source) && IsSame(source, script));

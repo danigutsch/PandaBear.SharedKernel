@@ -16,10 +16,10 @@ public sealed class PollingLivenessTests
         var ct = TestContext.Current.CancellationToken;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<CancellationToken, ValueTask<int>> batch = async stoppingToken =>
+        Func<CancellationToken, ValueTask<int>> batch = async ct =>
         {
             started.SetResult();
-            return await release.Task.WaitAsync(stoppingToken);
+            return await release.Task.WaitAsync(ct);
         };
         using var recorder = new PollingMeasurementRecorder(workerName);
         using var service = new ScriptedPollingService(NullLogger.Instance, workerName, PollInterval, batch);
@@ -71,10 +71,10 @@ public sealed class PollingLivenessTests
         var ct = TestContext.Current.CancellationToken;
         using var started = new SemaphoreSlim(0);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<CancellationToken, ValueTask<int>> batch = async stoppingToken =>
+        Func<CancellationToken, ValueTask<int>> batch = async ct =>
         {
             started.Release();
-            return await release.Task.WaitAsync(stoppingToken);
+            return await release.Task.WaitAsync(ct);
         };
         using var recorder = new PollingMeasurementRecorder(workerName);
         using var first = new ScriptedPollingService(NullLogger.Instance, workerName, PollInterval, batch);

@@ -97,12 +97,11 @@ public sealed class RoadmapAutomationServiceTests
                 "roadmap/reconciliation/open-issues-test.json")));
 
         // Act
-        Func<Task> action = async () => _ = await seal.SealResult(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await seal.SealResult(
             plan.PlanDigest,
             new string('c', 64),
             "owner/repository",
-            TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Roadmap automation reconciliation manifest does not match the approved snapshot.");

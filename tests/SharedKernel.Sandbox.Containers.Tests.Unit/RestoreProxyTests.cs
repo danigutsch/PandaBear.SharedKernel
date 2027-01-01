@@ -212,10 +212,7 @@ public sealed class RestoreProxyTests
         var proxy = RestoreProxy.Start(["api.example.org"], client.Upstream("8.8.8.8"));
         await proxy.DisposeAsync();
 
-        // Act
-        Func<Task> send = async () => await ProxyClient.Send(proxy, ProxyClient.Connect("api.example.org:443"));
-
-        // Assert
-        await send.ShouldThrow<System.Net.Sockets.SocketException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<System.Net.Sockets.SocketException>(async () => await ProxyClient.Send(proxy, ProxyClient.Connect("api.example.org:443")));
     }
 }

@@ -47,7 +47,7 @@ public sealed class PackagesConfiguration
     /// The repository root directory. Except on Windows, its path must not lead through a symbolic link: resolve it once and pass the result to
     /// every read of a run and to <see cref="PackageSetupHost"/>, so all of them see the same repository.
     /// </param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -57,10 +57,10 @@ public sealed class PackagesConfiguration
     /// </exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<PackagesConfiguration> Read(string root, CancellationToken cancellationToken)
+    public static async Task<PackagesConfiguration> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Validate(Parse(await ReadContent(root, cancellationToken).ConfigureAwait(false)));
+        return Validate(Parse(await ReadContent(root, ct).ConfigureAwait(false)));
     }
 
     /// <summary>
@@ -69,26 +69,26 @@ public sealed class PackagesConfiguration
     /// link. The directories above the root are not checked on Windows, because it lets every account create directories on a drive.
     /// </summary>
     /// <param name="root">The repository root directory, as for <see cref="Read"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The configuration is refused as in <see cref="Read"/>, or another account can change it on Windows.</exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<PackagesConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<PackagesConfiguration> ReadTrusted(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Validate(Parse(await ReadContent(root, checksWindows: true, cancellationToken).ConfigureAwait(false)));
+        return Validate(Parse(await ReadContent(root, checksWindows: true, ct).ConfigureAwait(false)));
     }
 
     /// <summary>Reads the bytes of the configuration under the rule of <see cref="Read"/>.</summary>
     /// <exception cref="InvalidOperationException">Another account can change the file, a link is on the path, or the file is missing or larger than 1 MiB.</exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
-    internal static async Task<byte[]> ReadContent(string root, CancellationToken cancellationToken) =>
-        await ReadContent(root, checksWindows: false, cancellationToken).ConfigureAwait(false);
+    internal static async Task<byte[]> ReadContent(string root, CancellationToken ct) =>
+        await ReadContent(root, checksWindows: false, ct).ConfigureAwait(false);
 
-    private static async Task<byte[]> ReadContent(string root, bool checksWindows, CancellationToken cancellationToken) =>
-        await RepositoryFile.ReadConfiguration(root, RelativePath, RepositoryFile.Elevated, checksWindows, cancellationToken).ConfigureAwait(false);
+    private static async Task<byte[]> ReadContent(string root, bool checksWindows, CancellationToken ct) =>
+        await RepositoryFile.ReadConfiguration(root, RelativePath, RepositoryFile.Elevated, checksWindows, ct).ConfigureAwait(false);
 
     /// <summary>Parses the bytes of the configuration.</summary>
     /// <exception cref="InvalidOperationException">The content is not strict JSON of the expected shape.</exception>

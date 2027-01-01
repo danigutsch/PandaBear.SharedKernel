@@ -117,8 +117,7 @@ public sealed class TokenFileTests
         var publisher = new BranchPublisher(client, FakeGitHub.Secret, BranchTarget.Create("o/r", "feature/x"));
 
         // Act
-        Func<Task> publish = async () => await publisher.Publish(FakeGitHub.BaseOid, [], static (_, _) => Task.FromResult(Array.Empty<byte>()), TestContext.Current.CancellationToken);
-        var refused = await publish.ShouldThrow<GitHubAppException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await publisher.Publish(FakeGitHub.BaseOid, [], static (_, _) => Task.FromResult(Array.Empty<byte>()), TestContext.Current.CancellationToken));
         var wrapped = new PublishFailedException("failed", [], refused);
 
         // Assert

@@ -11,7 +11,7 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
     private const string MissingOverload = "' has no overload that takes 'string userMessage'";
 
     [Fact]
-    public async Task SKTEST017_is_disabled_by_default()
+    public async Task SKTEST017_is_a_warning_by_default()
     {
         // Arrange
         var source = AssertionUserMessageOverloadTestSource.Create("public static void ShouldBeReady(this int actual) { }");
@@ -22,8 +22,8 @@ public sealed class AssertionUserMessageOverloadAnalyzerTests
         var descriptor = analyzer.SupportedDiagnostics.ShouldHaveSingleItem(static candidate => candidate.Id == DiagnosticId);
 
         // Assert
-        diagnostics.ShouldNotReport(DiagnosticId);
-        descriptor.IsEnabledByDefault.ShouldBeFalse();
+        diagnostics.ShouldReport(DiagnosticId);
+        descriptor.IsEnabledByDefault.ShouldBeTrue();
         descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
         descriptor.Category.ShouldBe("Testing");
         descriptor.HelpLinkUri.ShouldEndWith("#sktest017", StringComparison.Ordinal);

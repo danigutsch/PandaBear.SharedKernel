@@ -22,12 +22,12 @@ internal sealed class SecretsBrowserWindow : Window
     private readonly Label help;
 
     /// <summary>Builds a browser for discovered files in one repository.</summary>
-    public SecretsBrowserWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken cancellationToken)
+    public SecretsBrowserWindow(SecretsRepository repository, IReadOnlyList<string> files, string? selected, string status, CancellationToken ct)
     {
         this.repository = repository;
         this.files = files;
         initialIndex = selected is null ? 0 : Math.Max(0, Array.IndexOf(files.ToArray(), selected));
-        this.cancellationToken = cancellationToken;
+        this.cancellationToken = ct;
         Title = "Encrypted files";
         var navigation = new FrameView { Title = "Files" };
         fileList = TerminalViews.CreateList();

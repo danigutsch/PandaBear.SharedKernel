@@ -45,8 +45,7 @@ public sealed class HomeAssistantSiteAccountTests
 
         // Assert
         declaration.ShouldContain(source, StringComparison.Ordinal);
-        Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, replacement, StringComparison.Ordinal));
-        await read.ShouldThrow<FormatException>();
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, replacement, StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -60,11 +59,8 @@ public sealed class HomeAssistantSiteAccountTests
         var declaration = f.Declaration();
         await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 255), StringComparison.Ordinal));
 
-        // Act
-        Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal));
-
-        // Assert
-        await read.ShouldThrow<FormatException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await HomeAssistantSiteFile.Read(f, declaration.Replace(source, prefix + new string('a', 256), StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -84,11 +80,8 @@ public sealed class HomeAssistantSiteAccountTests
         // Arrange
         using var f = new HomeAssistantApplianceFixture();
 
-        // Act
-        Func<Task> read = async () => await HomeAssistantSiteFile.Read(f, f.Declaration(null, null, section));
-
-        // Assert
-        await read.ShouldThrow<FormatException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await HomeAssistantSiteFile.Read(f, f.Declaration(null, null, section)));
     }
 
     [Theory]

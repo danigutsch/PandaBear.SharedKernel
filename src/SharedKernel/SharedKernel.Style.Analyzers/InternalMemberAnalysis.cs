@@ -15,7 +15,7 @@ internal static class InternalMemberAnalysis
         messageFormat: "'{0}' is internal in a type other assemblies cannot see; declare it public",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "The type already limits who can reach the member, so public marks the type's intended surface and internal adds nothing.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle032");
 

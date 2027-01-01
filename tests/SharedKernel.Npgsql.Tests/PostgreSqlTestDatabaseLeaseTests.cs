@@ -12,10 +12,9 @@ public sealed class PostgreSqlTestDatabaseLeaseTests
         const string invalidConnectionString = "not-a-connection-string";
 
         // Act
-        Func<Task> dropDatabase = async () => await PostgreSqlTestDatabaseLease.DropDatabase(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await PostgreSqlTestDatabaseLease.DropDatabase(
             invalidConnectionString,
-            databaseName);
-        var exception = await dropDatabase.ShouldThrow<ArgumentException>();
+            databaseName));
 
         // Assert
         exception.ParamName.ShouldBe("databaseName");

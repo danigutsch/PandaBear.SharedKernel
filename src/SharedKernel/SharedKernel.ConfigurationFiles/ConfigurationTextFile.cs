@@ -16,7 +16,7 @@ public static class ConfigurationTextFile
     /// <param name="path">The file to read.</param>
     /// <param name="description">Names the file at the start of each error, such as <c>The declaration</c>.</param>
     /// <param name="maxBytes">The largest number of bytes accepted, a whole number of kibibytes.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The text, without a leading UTF-8 byte order mark.</returns>
     /// <exception cref="ArgumentException">
     /// <paramref name="path"/> or <paramref name="description"/> is <see langword="null"/>, empty, or white-space.
@@ -30,7 +30,7 @@ public static class ConfigurationTextFile
     /// <exception cref="DirectoryNotFoundException">A directory on the path does not exist.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<string> Read(string path, string description, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<string> Read(string path, string description, int maxBytes, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -40,7 +40,7 @@ public static class ConfigurationTextFile
             throw new ArgumentOutOfRangeException(nameof(maxBytes), maxBytes, "The limit must be a whole number of kibibytes.");
         }
 
-        var bytes = await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false)
+        var bytes = await BoundedReader.ReadFile(path, maxBytes, ct).ConfigureAwait(false)
             ?? throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"{description} is larger than {maxBytes / 1024} KiB."));
         var offset = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
         try

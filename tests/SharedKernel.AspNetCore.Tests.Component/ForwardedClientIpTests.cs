@@ -205,18 +205,17 @@ public sealed class ForwardedClientIpTests
         CancellationToken observed = default;
         using var handler = new ResolvedClientIpForwardingHandler(new HttpContextAccessor())
         {
-            InnerHandler = new DelegateHttpMessageHandler((_, token) =>
+            InnerHandler = new DelegateHttpMessageHandler((_, ct) =>
             {
-                observed = token;
-                return Task.FromCanceled<HttpResponseMessage>(token);
+                observed = ct;
+                return Task.FromCanceled<HttpResponseMessage>(ct);
             })
         };
         using var invoker = new HttpMessageInvoker(handler, disposeHandler: false);
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://catalog.example.test/media");
-        Func<Task> send = async () => await invoker.SendAsync(request, cancellation.Token);
 
         // Act
-        await send.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await invoker.SendAsync(request, cancellation.Token));
 
         // Assert
         observed.ShouldBe(cancellation.Token);

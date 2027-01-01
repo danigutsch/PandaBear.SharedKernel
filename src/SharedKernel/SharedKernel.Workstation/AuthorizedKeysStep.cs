@@ -44,23 +44,23 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
     internal Func<string, string, bool> Exchange { get; init; } = AtomicExchange.TryExchange;
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : throw new InvalidOperationException("The publication of authorized keys needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
     private static async Task<InstalledFile?> Read(
-        LinuxHeldDirectory ssh, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken cancellationToken)
+        LinuxHeldDirectory ssh, Func<string, CancellationToken, Task<InstalledFile?>> read, CancellationToken ct)
     {
-        var file = await read(ssh.PathOf(AuthorizedKeysText.FileName), cancellationToken).ConfigureAwait(false);
+        var file = await read(ssh.PathOf(AuthorizedKeysText.FileName), ct).ConfigureAwait(false);
         return file?.SharedMode is { } mode && (mode & HomeFileModes.WritableByOthers) != 0
             ? throw new InvalidOperationException($"Other accounts can write to .ssh/{AuthorizedKeysText.FileName}. Check its entries, and limit it to its owner first.")
             : file;
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
         using var home = LinuxHomeDescent.OpenHome(_descent, isLocked: false);
         using var ssh = home.OpenChild(".ssh");
@@ -72,8 +72,8 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         var status = ssh.ReadStatus();
         _descent.Require(status, ".ssh");
         using var journal = KeyJournal.Open(ssh, _declaration.Recovery, _keys.Device, create: false);
-        var isInterrupted = journal is not null && await journal.IsInterrupted(cancellationToken).ConfigureAwait(false);
-        var installed = await Read(ssh, InstalledFile.Read, cancellationToken).ConfigureAwait(false);
+        var isInterrupted = journal is not null && await journal.IsInterrupted(ct).ConfigureAwait(false);
+        var installed = await Read(ssh, InstalledFile.Read, ct).ConfigureAwait(false);
         var (content, others) = _text.Merge(installed?.Content);
         return this switch
         {
@@ -91,11 +91,11 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         StepGuard.Change(
             string.Create(CultureInfo.InvariantCulture, $"{verb} .ssh/{AuthorizedKeysText.FileName} with {_keys.AuthorizedKeys.Count} declared and {others} other entries"),
             ChangePrivilege.Unprivileged,
-            async cancellationToken => await Apply(observed, cancellationToken).ConfigureAwait(false)),
+            async ct => await Apply(observed, ct).ConfigureAwait(false)),
     ]);
 
     [SupportedOSPlatform("linux")]
-    private async Task Apply(InstalledFile? observed, CancellationToken cancellationToken)
+    private async Task Apply(InstalledFile? observed, CancellationToken ct)
     {
         using var home = LinuxHomeDescent.OpenHome(_descent, isLocked: true);
         using var ssh = home.OpenOrCreateChild(".ssh", HomeFileModes.OwnerOnlyDirectory);
@@ -104,11 +104,11 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         {
             if (interrupted is not null)
             {
-                await interrupted.Recover(cancellationToken).ConfigureAwait(false);
+                await interrupted.Recover(ct).ConfigureAwait(false);
             }
         }
 
-        var current = await Read(ssh, InstalledFile.ReadAndTidy, cancellationToken).ConfigureAwait(false);
+        var current = await Read(ssh, InstalledFile.ReadAndTidy, ct).ConfigureAwait(false);
         if (!InstalledFile.AreSame(current, observed) || current?.Inode != observed?.Inode)
         {
             throw Changed();
@@ -118,7 +118,7 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         var (content, _) = _text.Merge(current?.Content);
         if (current is null)
         {
-            if (!SecureFile.TryCreate(ssh.PathOf(AuthorizedKeysText.FileName), content.Span, cancellationToken))
+            if (!SecureFile.TryCreate(ssh.PathOf(AuthorizedKeysText.FileName), content.Span, ct))
             {
                 throw Changed();
             }
@@ -126,7 +126,7 @@ public sealed class AuthorizedKeysStep : IConvergenceStep
         else if (current.Mode != HomeFileModes.OwnerOnly || !current.Content.Span.SequenceEqual(content.Span))
         {
             using var journal = KeyJournal.Open(ssh, _declaration.Recovery, _keys.Device, create: true)!;
-            await journal.Replace(current, content, Exchange, cancellationToken).ConfigureAwait(false);
+            await journal.Replace(current, content, Exchange, ct).ConfigureAwait(false);
         }
 
         if (!ssh.IsAt(home.PathOf(".ssh")) || !home.IsAt(_descent.Home))

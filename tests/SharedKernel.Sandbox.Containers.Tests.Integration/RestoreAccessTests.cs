@@ -68,10 +68,10 @@ public sealed class RestoreAccessTests
                 resolved.Add(name);
                 return Task.FromResult<IPAddress[]>([IPAddress.Parse("8.8.8.8")]);
             },
-            async (_, cancellationToken) =>
+            async (_, ct) =>
             {
                 var client = new TcpClient();
-                await client.ConnectAsync((IPEndPoint)host.LocalEndpoint, cancellationToken);
+                await client.ConnectAsync((IPEndPoint)host.LocalEndpoint, ct);
                 return client.GetStream();
             });
         using var box = new Box { Sandbox = new PodmanSandbox { Upstream = upstream } };

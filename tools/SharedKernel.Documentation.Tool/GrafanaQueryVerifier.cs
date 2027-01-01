@@ -31,28 +31,28 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
     /// <summary>Verifies every file-provisioned dashboard, or only the one with <paramref name="dashboardUid"/>.</summary>
     /// <param name="dashboardUid">The UID to verify, or <see langword="null"/> for all.</param>
     /// <param name="checkedIn">Dashboard files whose targets the live dashboards must equal, keyed by UID. Dashboards not listed are verified from their live definition.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The titles of the failed verifications.</returns>
     public async Task<IReadOnlyList<string>> Verify(
-        string? dashboardUid, IReadOnlyDictionary<string, JsonDocument> checkedIn, CancellationToken cancellationToken)
+        string? dashboardUid, IReadOnlyDictionary<string, JsonDocument> checkedIn, CancellationToken ct)
     {
         var uids = dashboardUid is not null
             ? [dashboardUid]
-            : await ListProvisionedUids(checkedIn, cancellationToken).ConfigureAwait(false);
+            : await ListProvisionedUids(checkedIn, ct).ConfigureAwait(false);
         var failures = new List<string>();
         foreach (var uid in uids)
         {
-            await VerifyDashboard(uid, checkedIn, failures, cancellationToken).ConfigureAwait(false);
+            await VerifyDashboard(uid, checkedIn, failures, ct).ConfigureAwait(false);
         }
 
-        await output.WriteLineAsync((failures.Count == 0 ? "All panel queries verified." : $"\n{failures.Count} failed verification(s)").AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync((failures.Count == 0 ? "All panel queries verified." : $"\n{failures.Count} failed verification(s)").AsMemory(), ct).ConfigureAwait(false);
         return failures;
     }
 
     private async Task<IReadOnlyList<string>> ListProvisionedUids(
-        IReadOnlyDictionary<string, JsonDocument> checkedIn, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, JsonDocument> checkedIn, CancellationToken ct)
     {
-        using var search = await Get($"{_grafana}/api/search?type=dash-db&limit=5000", cancellationToken).ConfigureAwait(false);
+        using var search = await Get($"{_grafana}/api/search?type=dash-db&limit=5000", ct).ConfigureAwait(false);
         var live = search.RootElement.ValueKind == JsonValueKind.Array
             ? search.RootElement.EnumerateArray().Select(item => item.GetProperty("uid").GetString()!)
             : [];
@@ -60,9 +60,9 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
     }
 
     private async Task VerifyDashboard(
-        string uid, IReadOnlyDictionary<string, JsonDocument> checkedIn, List<string> failures, CancellationToken cancellationToken)
+        string uid, IReadOnlyDictionary<string, JsonDocument> checkedIn, List<string> failures, CancellationToken ct)
     {
-        using var response = await Get($"{_grafana}/api/dashboards/uid/{Uri.EscapeDataString(uid)}", cancellationToken).ConfigureAwait(false);
+        using var response = await Get($"{_grafana}/api/dashboards/uid/{Uri.EscapeDataString(uid)}", ct).ConfigureAwait(false);
         var root = response.RootElement;
         var provisioned = root.TryGetProperty("dashboard", out var dashboard)
             && root.TryGetProperty("meta", out var meta)
@@ -75,16 +75,16 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
         {
             await error.WriteLineAsync((status == GrafanaProvisioningStatus.NotProvisioned
                 ? $"FAIL {uid} requires a file-provisioned dashboard."
-                : $"FAIL {uid} has panel targets that differ from the checked-in dashboard.").AsMemory(), cancellationToken).ConfigureAwait(false);
+                : $"FAIL {uid} has panel targets that differ from the checked-in dashboard.").AsMemory(), ct).ConfigureAwait(false);
             failures.Add(uid);
             return;
         }
 
         foreach (var target in observed)
         {
-            var observation = await RunTarget(target, cancellationToken).ConfigureAwait(false);
+            var observation = await RunTarget(target, ct).ConfigureAwait(false);
             var passed = observation.Passes(requireData: target.VerificationMode != IdleMode);
-            await output.WriteLineAsync(($"{(passed ? "ok  " : "FAIL")} {uid}/{target.Title} [{target.RefId}] series={observation.SeriesCount} mode={target.VerificationMode}").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(($"{(passed ? "ok  " : "FAIL")} {uid}/{target.Title} [{target.RefId}] series={observation.SeriesCount} mode={target.VerificationMode}").AsMemory(), ct).ConfigureAwait(false);
             if (!passed)
             {
                 failures.Add($"{uid}/{target.Title}");
@@ -124,7 +124,7 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
         return targets;
     }
 
-    private async Task<GrafanaQueryObservation> RunTarget(GrafanaQueryTarget target, CancellationToken cancellationToken)
+    private async Task<GrafanaQueryObservation> RunTarget(GrafanaQueryTarget target, CancellationToken ct)
     {
         var proxy = $"{_grafana}/api/datasources/proxy/uid/{Uri.EscapeDataString(target.DatasourceUid)}";
         switch (target.DatasourceType)
@@ -134,7 +134,7 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
                     .Replace("$__rate_interval", "5m", StringComparison.Ordinal)
                     .Replace("$__interval", "1m", StringComparison.Ordinal)
                     .Replace("$__range", "1h", StringComparison.Ordinal);
-                using (var response = await Get($"{proxy}/api/v1/query?query={Uri.EscapeDataString(promQuery)}", cancellationToken).ConfigureAwait(false))
+                using (var response = await Get($"{proxy}/api/v1/query?query={Uri.EscapeDataString(promQuery)}", ct).ConfigureAwait(false))
                 {
                     return new GrafanaQueryObservation(
                         response.RootElement.GetProperty("status").GetString() == "success",
@@ -146,7 +146,7 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
                     .Replace("$__range", "1h", StringComparison.Ordinal);
                 var lokiUrl = $"{proxy}/loki/api/v1/query_range?query={Uri.EscapeDataString(lokiQuery)}"
                     + $"&start={(nowUnixSeconds - 3600) * 1_000_000_000}&end={nowUnixSeconds * 1_000_000_000}&limit=1";
-                using (var response = await Get(lokiUrl, cancellationToken).ConfigureAwait(false))
+                using (var response = await Get(lokiUrl, ct).ConfigureAwait(false))
                 {
                     return new GrafanaQueryObservation(
                         response.RootElement.GetProperty("status").GetString() == "success",
@@ -155,7 +155,7 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
 
             case "tempo":
                 var tempoUrl = $"{proxy}/api/search?q={Uri.EscapeDataString(target.Query)}&start={nowUnixSeconds - 3600}&end={nowUnixSeconds}&limit=1";
-                using (var response = await Get(tempoUrl, cancellationToken).ConfigureAwait(false))
+                using (var response = await Get(tempoUrl, ct).ConfigureAwait(false))
                 {
                     var failed = response.RootElement.TryGetProperty("status", out var status) && status.GetString() == "error";
                     return new GrafanaQueryObservation(
@@ -167,16 +167,16 @@ internal sealed class GrafanaQueryVerifier(HttpClient http, Uri grafana, long no
         }
     }
 
-    private async Task<JsonDocument> Get(string url, CancellationToken cancellationToken)
+    private async Task<JsonDocument> Get(string url, CancellationToken ct)
     {
         var address = new Uri(url, UriKind.Absolute);
-        using var response = await http.GetAsync(address, cancellationToken).ConfigureAwait(false);
+        using var response = await http.GetAsync(address, ct).ConfigureAwait(false);
         if (response.IsSuccessStatusCode)
         {
-            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
+            return JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
         }
 
-        await error.WriteLineAsync(($"HTTP {(int)response.StatusCode} from {address.AbsolutePath}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+        await error.WriteLineAsync(($"HTTP {(int)response.StatusCode} from {address.AbsolutePath}.").AsMemory(), ct).ConfigureAwait(false);
         return JsonDocument.Parse("""{"status":"error","data":{"result":[]},"traces":[]}""");
     }
 }

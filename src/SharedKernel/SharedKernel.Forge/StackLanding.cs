@@ -12,7 +12,7 @@ internal sealed class StackLanding(IPullRequestForge forge, TrainPolicy policy, 
 {
     /// <summary>Opens the candidate, waits for its checks, and lands it. A candidate that does not land is removed.</summary>
     /// <returns>Whether the stack landed and no branch was left behind.</returns>
-    public async Task<bool> Land(IReadOnlyList<QueuedPullRequest> layers, TrainOptions options, Candidates candidates, CancellationToken cancellationToken)
+    public async Task<bool> Land(IReadOnlyList<QueuedPullRequest> layers, TrainOptions options, Candidates candidates, CancellationToken ct)
     {
         var deadline = time.GetUtcNow() + options.Duration;
         Candidate? candidate = null;
@@ -20,14 +20,14 @@ internal sealed class StackLanding(IPullRequestForge forge, TrainPolicy policy, 
         {
             while (time.GetUtcNow() < deadline)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                candidate ??= await candidates.Start(layers, allOrNothing: true, cancellationToken).ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                candidate ??= await candidates.Start(layers, allOrNothing: true, ct).ConfigureAwait(false);
                 if (candidate is null)
                 {
                     return false;
                 }
 
-                var rows = await new QueueSurvey(forge, policy).Read(new Dictionary<long, string>(), cancellationToken).ConfigureAwait(false);
+                var rows = await new QueueSurvey(forge, policy).Read(new Dictionary<long, string>(), ct).ConfigureAwait(false);
                 var mine = rows.FirstOrDefault(row => row.Number == candidate.Number);
                 if (mine is null or { Status: CheckState.Failure })
                 {
@@ -39,19 +39,19 @@ internal sealed class StackLanding(IPullRequestForge forge, TrainPolicy policy, 
                 {
                     var landing = candidate;
                     candidate = null;
-                    return await candidates.Land(landing, cancellationToken).ConfigureAwait(false) && candidates.Stranded.Count == 0;
+                    return await candidates.Land(landing, ct).ConfigureAwait(false) && candidates.Stranded.Count == 0;
                 }
 
                 if (!mine.Mergeable || mine.Behind > 0)
                 {
                     say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number}: {policy.Trunk} moved under it, rebuilding"));
-                    await candidates.Drop(candidate.Number, candidate.Branch, cancellationToken).ConfigureAwait(false);
+                    await candidates.Drop(candidate.Number, candidate.Branch, ct).ConfigureAwait(false);
                     candidate = null;
                     continue;
                 }
 
                 say(string.Create(CultureInfo.InvariantCulture, $"waiting on candidate #{candidate.Number} ({mine.Status.ToString().ToLowerInvariant()})"));
-                await delay(options.Interval, cancellationToken).ConfigureAwait(false);
+                await delay(options.Interval, ct).ConfigureAwait(false);
             }
 
             say("the time is up and the checks of the candidate have not finished; the stack did not land");

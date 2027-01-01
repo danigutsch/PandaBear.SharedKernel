@@ -175,8 +175,7 @@ public sealed class RepoConfigToolCoverageTests
         var syncer = new GitHubRoadmapSyncer(project, connection);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("network unavailable", StringComparison.Ordinal);

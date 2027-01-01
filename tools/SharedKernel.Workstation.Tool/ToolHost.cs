@@ -82,11 +82,11 @@ internal sealed class ToolHost
         OpenOutput = static () => Console.OpenStandardOutput(),
         Self = SelfCommand(Environment.ProcessPath, AppContext.BaseDirectory),
         SessionBus = Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"),
-        RunKeyring = static async (startInfo, input, cancellationToken) =>
+        RunKeyring = static async (startInfo, input, ct) =>
         {
             // WHY: The limit leaves time for the session to ask for the password of a locked keyring, and ends a keyring that never answers.
             const int MaxOutput = 64 * 1024;
-            return await new BoundedProcessRunner(TimeSpan.FromSeconds(30)).Capture(startInfo, input, MaxOutput, MaxOutput, cancellationToken).ConfigureAwait(false);
+            return await new BoundedProcessRunner(TimeSpan.FromSeconds(30)).Capture(startInfo, input, MaxOutput, MaxOutput, ct).ConfigureAwait(false);
         },
         // WHY: The limit leaves time for a distribution that has to start, and ends a program that waits for an answer that nobody can give.
         VaultRunner = new SystemToolRunner(TimeSpan.FromSeconds(60)),

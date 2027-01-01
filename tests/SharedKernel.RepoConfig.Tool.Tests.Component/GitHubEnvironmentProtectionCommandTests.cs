@@ -192,10 +192,9 @@ public sealed class GitHubEnvironmentProtectionCommandTests
         using var client = new HttpClient(handler, disposeHandler: false);
 
         // Act
-        var verify = async () => await GitHubEnvironmentProtectionVerifier.Verify(client, "owner/repository", "roadmap-maintenance", cancellation.Token);
+        var error = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await GitHubEnvironmentProtectionVerifier.Verify(client, "owner/repository", "roadmap-maintenance", cancellation.Token));
 
         // Assert
-        var error = await verify.ShouldThrow<OperationCanceledException>();
         error.CancellationToken.ShouldBe(cancellation.Token);
     }
 }

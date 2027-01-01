@@ -3,6 +3,7 @@ using SharedKernel.CodeAnalysis;
 namespace SharedKernel.CI.Tool.Tests.Conventions;
 
 /// <summary>Guards the rule constants that suppressions use: each names its own value, and every rule that SharedKernel ships has one.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class RuleIdConventionTests
 {
     [Fact]

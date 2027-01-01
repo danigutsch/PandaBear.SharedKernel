@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the UUID version 7 and generated-identity assertions for entity ids.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class EntityIdentityShouldAssertionTests
 {
     [Theory]
@@ -35,10 +36,9 @@ public sealed class EntityIdentityShouldAssertionTests
     {
         // Arrange
         var id = Guid.Parse(text);
-        Action assertion = () => id.ShouldBeUuidV7();
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.EqualException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(() => id.ShouldBeUuidV7());
     }
 
     [Theory]
@@ -49,10 +49,9 @@ public sealed class EntityIdentityShouldAssertionTests
     {
         // Arrange
         var id = Guid.Parse(text);
-        Action assertion = () => id.ShouldBeUuidV7();
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.TrueException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.TrueException>(() => id.ShouldBeUuidV7());
     }
 
     [Fact]
@@ -79,10 +78,9 @@ public sealed class EntityIdentityShouldAssertionTests
         var first = new ReferenceIdentityAssertionEntity();
         var second = new ReferenceIdentityAssertionEntity();
         var different = new ReferenceIdentityAssertionEntity();
-        Action assertion = () => first.ShouldHaveGeneratedIdentitySemantics(second, different);
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.TrueException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.TrueException>(() => first.ShouldHaveGeneratedIdentitySemantics(second, different));
     }
 
     [Fact]
@@ -92,10 +90,9 @@ public sealed class EntityIdentityShouldAssertionTests
         var first = new InconsistentHashIdentityAssertionEntity(1);
         var second = new InconsistentHashIdentityAssertionEntity(2);
         var different = new InconsistentHashIdentityAssertionEntity(3);
-        Action assertion = () => first.ShouldHaveGeneratedIdentitySemantics(second, different);
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.EqualException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(() => first.ShouldHaveGeneratedIdentitySemantics(second, different));
     }
 
     [Fact]
@@ -105,10 +102,9 @@ public sealed class EntityIdentityShouldAssertionTests
         var first = new object();
         var second = new object();
         var different = new object();
-        Action assertion = () => first.ShouldHaveGeneratedIdentitySemantics(second, different);
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.NotNullException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.NotNullException>(() => first.ShouldHaveGeneratedIdentitySemantics(second, different));
     }
 
     [Fact]
@@ -127,10 +123,9 @@ public sealed class EntityIdentityShouldAssertionTests
         {
             Id = Guid.Empty
         };
-        Action assertion = () => first.ShouldHaveGeneratedIdentitySemantics(second, different);
 
         // Act, Assert
-        assertion.ShouldThrow<Xunit.Sdk.NotNullException>();
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.NotNullException>(() => first.ShouldHaveGeneratedIdentitySemantics(second, different));
     }
 
     [Theory]
@@ -144,12 +139,11 @@ public sealed class EntityIdentityShouldAssertionTests
         var second = new IdentityAssertionEntity();
         var different = new IdentityAssertionEntity();
         var actualFirst = parameter == "first" ? null! : first;
-        Action assertion = () => actualFirst.ShouldHaveGeneratedIdentitySemantics(
-            parameter == "second" ? null! : second,
-            parameter == "different" ? null! : different);
 
         // Act
-        var exception = assertion.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => actualFirst.ShouldHaveGeneratedIdentitySemantics(
+            parameter == "second" ? null! : second,
+            parameter == "different" ? null! : different));
 
         // Assert
         exception.ParamName.ShouldBe(parameter);

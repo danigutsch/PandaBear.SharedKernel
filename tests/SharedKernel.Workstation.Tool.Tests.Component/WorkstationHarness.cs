@@ -233,12 +233,12 @@ internal sealed class WorkstationHarness : IDisposable
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 
     /// <summary>Runs a command line that can be canceled.</summary>
-    public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
+    public async Task<CommandRun> Run(CancellationToken ct, params string[] arguments)
     {
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
-        var exitCode = await CommandLine().Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        var exitCode = await CommandLine().Parse(arguments).InvokeAsync(configuration, ct);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 
@@ -271,7 +271,7 @@ internal sealed class WorkstationHarness : IDisposable
             SystemRoot = _root.Path,
             InterfaceAddresses = name => InterfaceAddresses(name),
             ProbeGuest = async (_, _, _, _) => await ProbeGuest(),
-            SendInput = async (startInfo, input, cancellationToken) => await SendInput(startInfo, input, cancellationToken),
+            SendInput = async (startInfo, input, ct) => await SendInput(startInfo, input, ct),
         },
         OpenInput = () => InputStream ?? (Input is null ? null : new MemoryStream(System.Text.Encoding.UTF8.GetBytes(Input))),
         InputLimit = InputLimit,
@@ -287,6 +287,6 @@ internal sealed class WorkstationHarness : IDisposable
         SecretTool = SecretTool,
         SessionBus = SessionBus,
         VaultRunner = Vault,
-        RunKeyring = async (startInfo, input, cancellationToken) => await RunKeyring(startInfo, input, cancellationToken),
+        RunKeyring = async (startInfo, input, ct) => await RunKeyring(startInfo, input, ct),
     };
 }

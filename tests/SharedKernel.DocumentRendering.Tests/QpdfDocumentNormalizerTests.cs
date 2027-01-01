@@ -8,6 +8,7 @@ using SharedKernel.Testing;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Verifies the bounded metadata rewrite for renderer-owned tagged documents.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class QpdfDocumentNormalizerTests
 {
@@ -70,8 +71,7 @@ public sealed class QpdfDocumentNormalizerTests
         var content = Encoding.UTF8.GetBytes(input);
 
         // Act
-        Func<Task> normalization = async () => await normalizer.Normalize(content, DateTimeOffset.UnixEpoch, ct);
-        var failure = await normalization.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await normalizer.Normalize(content, DateTimeOffset.UnixEpoch, ct));
 
         // Assert
         failure.Message.ShouldBe("The generated PDF does not have a supported bounded input.");
@@ -94,8 +94,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
-        var failure = await normalization.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct));
 
         // Assert
         failure.Message.ShouldBe("qpdf could not normalize the generated PDF.");
@@ -131,8 +130,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
-        var failure = await normalization.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct));
 
         // Assert
         failure.Message.ShouldBe("qpdf did not return supported metadata for a fresh Chromium tagged PDF.");
@@ -200,8 +198,7 @@ public sealed class QpdfDocumentNormalizerTests
             });
 
         // Act
-        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, cancellation.Token);
-        await normalization.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, cancellation.Token));
 
         // Assert
         Directory.Exists(scratch).ShouldBeFalse();
@@ -217,11 +214,10 @@ public sealed class QpdfDocumentNormalizerTests
             Path.Combine(Path.GetTempPath(), "qualified-qpdf"),
             4_096,
             TimeSpan.FromMilliseconds(500),
-            async (_, _, token) => await unfinished.Task.WaitAsync(token));
+            async (_, _, ct) => await unfinished.Task.WaitAsync(ct));
 
         // Act
-        Func<Task> normalization = async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct);
-        var failure = await normalization.ShouldThrow<TimeoutException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await normalizer.Normalize(GeneratedPdf, DateTimeOffset.UnixEpoch, ct));
 
         // Assert
         failure.Message.ShouldBe("Generated PDF normalization exceeded its time limit.");

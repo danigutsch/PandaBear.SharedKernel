@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that ordered lists stored as JSON text columns round-trip and are change-tracked by content.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "JsonColumns")]
 public sealed class JsonColumnTests
 {

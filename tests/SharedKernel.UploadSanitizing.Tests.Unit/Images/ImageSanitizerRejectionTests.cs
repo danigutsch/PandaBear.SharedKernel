@@ -137,7 +137,7 @@ public sealed class ImageSanitizerRejectionTests
     public void A_huge_declared_length_is_rejected_without_a_matching_allocation(string because, byte[] bytes)
     {
         // Arrange
-        ImageSanitizer.SanitizeInPlace(bytes.ToArray(), ImageSanitizerOptions.Default);
+        _ = ImageSanitizer.SanitizeInPlace(bytes.ToArray(), ImageSanitizerOptions.Default);
         var before = GC.GetAllocatedBytesForCurrentThread();
 
         // Act

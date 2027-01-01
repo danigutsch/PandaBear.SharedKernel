@@ -129,33 +129,33 @@ internal sealed class EnginePipeStep : IConvergenceStep
     }
 
     /// <summary>Plans the key, the pin, and the line in <c>authorized_keys</c>.</summary>
-    private async Task<List<PlannedChange>> PlanAccess(CancellationToken cancellationToken)
+    private async Task<List<PlannedChange>> PlanAccess(CancellationToken ct)
     {
         List<PlannedChange> changes = [];
-        var key = await _key.Read(cancellationToken).ConfigureAwait(false);
+        var key = await _key.Read(ct).ConfigureAwait(false);
         if (key is null)
         {
             changes.Add(Change("create the SSH key of the pipe", _key.Create));
         }
 
-        var server = await _distribution.ServerKey(cancellationToken).ConfigureAwait(false);
-        if (!await _pin.IsPinned(server, cancellationToken).ConfigureAwait(false))
+        var server = await _distribution.ServerKey(ct).ConfigureAwait(false);
+        if (!await _pin.IsPinned(server, ct).ConfigureAwait(false))
         {
-            changes.Add(Change("pin the key of the SSH server in .ssh/known_hosts", async stop => await _pin.Add(server, stop).ConfigureAwait(false)));
+            changes.Add(Change("pin the key of the SSH server in .ssh/known_hosts", async ct => await _pin.Add(server, ct).ConfigureAwait(false)));
         }
 
-        if (key is null || !await _distribution.IsAuthorized(key, cancellationToken).ConfigureAwait(false))
+        if (key is null || !await _distribution.IsAuthorized(key, ct).ConfigureAwait(false))
         {
             changes.Add(Change(
                 $"authorize the key in the WSL distribution {_declaration.Distribution} for forwarding only",
-                async stop => await _distribution.Authorize(await RequireKey(stop).ConfigureAwait(false), stop).ConfigureAwait(false)));
+                async ct => await _distribution.Authorize(await RequireKey(ct).ConfigureAwait(false), ct).ConfigureAwait(false)));
         }
 
         return changes;
     }
 
     /// <summary>Plans the running helper and its start at sign-in.</summary>
-    private async Task<List<PlannedChange>> PlanHelper(EnginePipeHelper helper, PipeOwner? owner, bool hasNewAccess, CancellationToken cancellationToken)
+    private async Task<List<PlannedChange>> PlanHelper(EnginePipeHelper helper, PipeOwner? owner, bool hasNewAccess, CancellationToken ct)
     {
         List<PlannedChange> changes = [];
         var reason = owner switch
@@ -163,12 +163,12 @@ internal sealed class EnginePipeStep : IConvergenceStep
             null => $"start {EnginePipeHelper.FileName}",
             _ when !helper.IsCurrent(owner) => $"restart {EnginePipeHelper.FileName} with the declared settings",
             _ when hasNewAccess => $"restart {EnginePipeHelper.FileName} with the new access",
-            _ when !await _host.Answers(_declaration.Name, cancellationToken).ConfigureAwait(false) => $"restart {EnginePipeHelper.FileName}, behind which no engine answers",
+            _ when !await _host.Answers(_declaration.Name, ct).ConfigureAwait(false) => $"restart {EnginePipeHelper.FileName}, behind which no engine answers",
             _ => null,
         };
         if (reason is not null)
         {
-            changes.Add(Change($"{reason} for the pipe {_declaration.Name}", async stop => await Restart(helper, stop).ConfigureAwait(false)));
+            changes.Add(Change($"{reason} for the pipe {_declaration.Name}", async ct => await Restart(helper, ct).ConfigureAwait(false)));
         }
 
         if (_host.SignInCommand(SignInName) != helper.CommandLine)
@@ -184,32 +184,32 @@ internal sealed class EnginePipeStep : IConvergenceStep
         return changes;
     }
 
-    private async Task Restart(EnginePipeHelper helper, CancellationToken cancellationToken)
+    private async Task Restart(EnginePipeHelper helper, CancellationToken ct)
     {
-        _ = await RequireKey(cancellationToken).ConfigureAwait(false);
-        if (!await _pin.IsPinned(await _distribution.ServerKey(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false))
+        _ = await RequireKey(ct).ConfigureAwait(false);
+        if (!await _pin.IsPinned(await _distribution.ServerKey(ct).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException($".ssh/known_hosts does not name the SSH server, so {EnginePipeHelper.FileName} would accept every server, and was not started.");
         }
 
-        if (await Owner(helper, cancellationToken).ConfigureAwait(false) is { } owner)
+        if (await Owner(helper, ct).ConfigureAwait(false) is { } owner)
         {
-            await _host.Stop(owner, cancellationToken).ConfigureAwait(false);
+            await _host.Stop(owner, ct).ConfigureAwait(false);
         }
 
         _host.EnsureDirectory(_host.StateDirectory);
         _host.RequireProgram(helper.Program);
         using var started = _host.Start(helper.StartInfo(_home));
-        await WaitForEngine(started, cancellationToken).ConfigureAwait(false);
+        await WaitForEngine(started, ct).ConfigureAwait(false);
 
         // WHY: Another program can have taken the name between the check and the start.
-        _ = await Owner(helper, cancellationToken).ConfigureAwait(false);
+        _ = await Owner(helper, ct).ConfigureAwait(false);
     }
 
-    private async Task WaitForEngine(StartedProgram started, CancellationToken cancellationToken)
+    private async Task WaitForEngine(StartedProgram started, CancellationToken ct)
     {
         using CancellationTokenSource deadline = new(Deadline, Time);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, ct);
         try
         {
             while (!await _host.Answers(_declaration.Name, either.Token).ConfigureAwait(false))
@@ -223,25 +223,25 @@ internal sealed class EnginePipeStep : IConvergenceStep
                 await Task.Delay(Interval, Time, either.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException(
                 $"No engine answers at the pipe {_declaration.Name}. Check that the SSH server and the Podman socket of the account run in the WSL distribution {_declaration.Distribution}.");
         }
     }
 
-    private async Task<string> RequireKey(CancellationToken cancellationToken) =>
-        await _key.Read(cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException("The SSH key of the pipe does not exist.");
+    private async Task<string> RequireKey(CancellationToken ct) =>
+        await _key.Read(ct).ConfigureAwait(false) ?? throw new InvalidOperationException("The SSH key of the pipe does not exist.");
 
     /// <summary>Returns the own helper that serves the pipe, or <see langword="null"/> when nothing does.</summary>
     /// <remarks>The helper accepts no connection until it reached the SSH server, and Windows names the process of a pipe only through a connection.</remarks>
     /// <exception cref="InvalidOperationException">Another program serves it, and is never stopped.</exception>
-    private async Task<PipeOwner?> Owner(EnginePipeHelper helper, CancellationToken cancellationToken)
+    private async Task<PipeOwner?> Owner(EnginePipeHelper helper, CancellationToken ct)
     {
-        var owner = await _host.Owner(_declaration.Name, cancellationToken).ConfigureAwait(false);
+        var owner = await _host.Owner(_declaration.Name, ct).ConfigureAwait(false);
         if (owner is { IsBusy: true })
         {
-            return await _host.Recorded(cancellationToken).ConfigureAwait(false) is { } recorded && helper.IsOwn(recorded)
+            return await _host.Recorded(ct).ConfigureAwait(false) is { } recorded && helper.IsOwn(recorded)
                 ? recorded
                 : throw new InvalidOperationException($"The pipe {_declaration.Name} is busy, so its program is not known. Run the command again.");
         }

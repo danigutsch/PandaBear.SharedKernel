@@ -58,7 +58,7 @@ internal sealed class IntegrationEventTransportMessageConfiguration : IEntityTyp
         builder.HasKey(message => message.Id);
         builder.Property(message => message.Id).ValueGeneratedNever();
         builder.Property(message => message.ConsumerName).HasMaxLength(IntegrationEventTransportMessage.ConsumerNameMaxLength).IsRequired();
-        builder.HasIndex(message => new { message.ConsumerName, message.EventId }).IsUnique();
+        builder.HasIndex(message => new { message.ConsumerName, message.EventId }).HasUniqueRule("integration-event.transport-event");
         builder.HasIndex(message => new { message.ConsumerName, message.ProcessedAt, message.NextConsumeAttemptAt, message.ReceivedAt });
         builder.HasIndex(message => new { message.ConsumerName, message.PoisonedAt });
         builder.HasIndex(message => new { message.ConsumerName, message.WorkflowCorrelationId, message.ReceivedAt, message.Id })

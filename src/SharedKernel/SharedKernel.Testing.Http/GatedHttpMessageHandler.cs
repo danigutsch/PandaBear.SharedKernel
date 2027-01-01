@@ -64,11 +64,11 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
 
     /// <summary>Waits until at least <paramref name="count"/> requests have arrived at the gate.</summary>
     /// <param name="count">The number of requests to wait for.</param>
-    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <param name="ct">Cancels the wait.</param>
     /// <returns>The first <paramref name="count"/> arrived requests.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is less than 1.</exception>
-    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
-        await _journal.WaitFor(count, cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken ct) =>
+        await _journal.WaitFor(count, ct).ConfigureAwait(false);
 
     /// <summary>Opens the gate for held and later requests. Calling it again has no effect.</summary>
     public void Release() => _gate.TrySetResult();
@@ -169,13 +169,13 @@ public sealed class GatedHttpMessageHandler(HttpMessageHandler innerHandler)
         return !OnlyFirstMatch || Interlocked.Exchange(ref _matchTaken, 1) == 0;
     }
 
-    private async Task WaitAtGate(CancellationToken cancellationToken)
+    private async Task WaitAtGate(CancellationToken ct)
     {
         try
         {
-            await _gate.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await _gate.Task.WaitAsync(ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             _cancelled.TrySetResult();
             throw;

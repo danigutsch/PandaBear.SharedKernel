@@ -16,14 +16,14 @@ internal sealed class SetupPhaseRun(bool allowElevation)
     public IReadOnlySet<PackageManagerKind> Unready => _unready;
 
     /// <summary>Observes a phase and applies its pending steps. A failed or refused step does not stop the next one.</summary>
-    public async Task Apply(SetupPhase phase, CancellationToken cancellationToken)
+    public async Task Apply(SetupPhase phase, CancellationToken ct)
     {
-        var observation = await phase.Observe(cancellationToken).ConfigureAwait(false);
+        var observation = await phase.Observe(ct).ConfigureAwait(false);
         var succeeded = observation.Problems.Count == 0;
         foreach (var step in observation.Steps)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var execution = await ApplyStep(phase, step, cancellationToken).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            var execution = await ApplyStep(phase, step, ct).ConfigureAwait(false);
             succeeded &= execution.Outcome == PackageChangeOutcome.Applied;
             _executions.Add(execution);
         }
@@ -76,7 +76,7 @@ internal sealed class SetupPhaseRun(bool allowElevation)
         return ended.IsSuccess;
     }
 
-    private async Task<PackageSetupStepExecution> ApplyStep(SetupPhase phase, SetupStep step, CancellationToken cancellationToken)
+    private async Task<PackageSetupStepExecution> ApplyStep(SetupPhase phase, SetupStep step, CancellationToken ct)
     {
         var described = phase.Describe(step);
         if (step.Privilege == PackageChangePrivilege.Elevated && !allowElevation)
@@ -91,7 +91,7 @@ internal sealed class SetupPhaseRun(bool allowElevation)
 
         try
         {
-            var result = await step.Apply(cancellationToken).ConfigureAwait(false);
+            var result = await step.Apply(ct).ConfigureAwait(false);
             return result.IsSuccess
                 ? new PackageSetupStepExecution(described, PackageChangeOutcome.Applied, null)
                 : new PackageSetupStepExecution(described, PackageChangeOutcome.Failed, result.ErrorDetails?.Detail);

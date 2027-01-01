@@ -81,8 +81,7 @@ public sealed class BranchPublisherTests
         PlannedCommit[] commits = [new("l1", "feat: one", null, [new FileChange("a.txt", "blob")])];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct));
 
         // Assert
         exception.Message.ShouldContain("not at the base commit", StringComparison.Ordinal);
@@ -104,8 +103,7 @@ public sealed class BranchPublisherTests
         ];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct));
 
         // Assert
         exception.Published.ShouldBe([new PublishedCommit("l1", FakeGitHub.RemoteOid(0))]);
@@ -128,8 +126,7 @@ public sealed class BranchPublisherTests
         PlannedCommit[] commits = [new("l1", "feat: one", null, [new FileChange("a.txt", "blob")])];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -153,8 +150,7 @@ public sealed class BranchPublisherTests
         ];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct));
 
         // Assert
         commits.Select(static commit => commit.ChangesWorkflows).ShouldBe([false, true]);
@@ -236,8 +232,7 @@ public sealed class BranchPublisherTests
         PlannedCommit[] commits = [new("l1", "feat: one", null, [new FileChange("a.txt", "blob")])];
 
         // Act
-        Func<Task> publish = async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct);
-        var exception = await publish.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new BranchPublisher(client, FakeGitHub.Secret, Target).Publish(FakeGitHub.BaseOid, commits, (_, _) => Task.FromResult(new byte[] { 1 }), ct));
 
         // Assert
         exception.Message.ShouldContain("HTTP 422", StringComparison.Ordinal);

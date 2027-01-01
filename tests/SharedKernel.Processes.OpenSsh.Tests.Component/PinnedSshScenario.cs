@@ -45,19 +45,19 @@ internal sealed class PinnedSshScenario : IDisposable
     /// <summary>Tries to open a session for <paramref name="target"/>.</summary>
     /// <param name="target">The target to pin.</param>
     /// <param name="useSudo">Whether guest commands run through sudo.</param>
-    /// <param name="token">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The result of opening the session.</returns>
-    public async Task<Result<PinnedSshRunner>> Open(SshTarget target, bool useSudo, CancellationToken token) =>
-        await PinnedSshRunner.Open(target, Tools, Controller, useSudo, token);
+    public async Task<Result<PinnedSshRunner>> Open(SshTarget target, bool useSudo, CancellationToken ct) =>
+        await PinnedSshRunner.Open(target, Tools, Controller, useSudo, ct);
 
     /// <summary>Opens a session for <paramref name="target"/> and fails when it does not open.</summary>
     /// <param name="target">The target to pin.</param>
     /// <param name="useSudo">Whether guest commands run through sudo.</param>
-    /// <param name="token">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>The open session.</returns>
-    public async Task<PinnedSshRunner> Opened(SshTarget target, bool useSudo, CancellationToken token)
+    public async Task<PinnedSshRunner> Opened(SshTarget target, bool useSudo, CancellationToken ct)
     {
-        var opened = await Open(target, useSudo, token);
+        var opened = await Open(target, useSudo, ct);
         return opened.ShouldBeSuccess();
     }
 

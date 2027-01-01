@@ -835,11 +835,8 @@ public sealed class JsonSettingsKindTests
     [Fact]
     public void A_file_of_another_account_is_refused()
     {
-        // Arrange
-        Action check = static () => InstalledFile.Require(isOwned: false, hasOtherNames: false);
-
         // Act
-        var exception = check.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => InstalledFile.Require(isOwned: false, hasOtherNames: false));
 
         // Assert
         exception.Message.ShouldContain("belongs to another account", StringComparison.Ordinal);

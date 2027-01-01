@@ -196,7 +196,7 @@ public sealed class CandidateValidator
 
         var bytes = Encoding.UTF8.GetBytes(inventory.ToString());
         if (!await AtomicFile.CreateIfAbsent(Path.Combine(feed, "symbols.sha256"),
-                async (stream, token) => await stream.WriteAsync(bytes.AsMemory(), token).ConfigureAwait(false), ct).ConfigureAwait(false))
+                async (stream, ct) => await stream.WriteAsync(bytes.AsMemory(), ct).ConfigureAwait(false), ct).ConfigureAwait(false))
         {
             throw new IOException("The candidate symbol inventory already exists.");
         }

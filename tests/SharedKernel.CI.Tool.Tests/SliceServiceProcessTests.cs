@@ -7,6 +7,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// settings of <c>Program.cs</c>, and which environment the service inherits from the process. The service is a fake shell
 /// script behind a <c>dotnet</c> shell script.
 /// </summary>
+[TestScope(TestScope.Component)]
 [UnsupportedOSPlatform("windows")]
 public sealed class SliceServiceProcessTests
 {

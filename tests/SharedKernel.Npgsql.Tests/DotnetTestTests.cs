@@ -52,8 +52,7 @@ public sealed class DotnetTestTests
         var token = new CancellationToken(canceled: true);
 
         // Act
-        Func<Task> run = async () => await DotnetTest.Run([], [], token);
-        var failure = await run.ShouldThrowAssignableTo<OperationCanceledException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await DotnetTest.Run([], [], token));
 
         // Assert
         failure.CancellationToken.ShouldBe(token);
@@ -110,8 +109,7 @@ public sealed class DotnetTestTests
         var suite = await started.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         var suiteId = suite.Id;
         await cancellation.CancelAsync();
-        Func<Task> wait = async () => await run;
-        var failure = await wait.ShouldThrowAssignableTo<OperationCanceledException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await run);
 
         // Assert
         failure.CancellationToken.ShouldBe(cancellation.Token);
@@ -126,7 +124,7 @@ public sealed class DotnetTestTests
         var suites = 0;
 
         // Act
-        Func<Task> run = async () => await DotnetTest.RunWithServices(
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await DotnetTest.RunWithServices(
             [],
             static _ => Task.FromException<StartedTestServices>(new InvalidOperationException("no container runtime")),
             TextWriter.Null,
@@ -135,8 +133,7 @@ public sealed class DotnetTestTests
             {
                 suites++;
                 return StandInSuite.Shell("exit 0");
-            });
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+            }));
 
         // Assert
         failure.Message.ShouldBe("no container runtime");

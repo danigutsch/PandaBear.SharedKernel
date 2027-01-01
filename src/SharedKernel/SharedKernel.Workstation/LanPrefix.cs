@@ -35,11 +35,11 @@ internal sealed record LanPrefix(string Text, Ipv4Range Range)
     /// <param name="action">What the program does, for the message of a failure.</param>
     /// <param name="program">The absolute path of the program.</param>
     /// <param name="arguments">The arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program exited with a non-zero code.</exception>
-    public async Task<string> Run(IProcessRunner runner, string action, string program, string[] arguments, CancellationToken cancellationToken)
+    public async Task<string> Run(IProcessRunner runner, string action, string program, string[] arguments, CancellationToken ct)
     {
-        var output = await runner.Run(HostProgram.StartInfo(program, arguments), null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(HostProgram.StartInfo(program, arguments), null, ct).ConfigureAwait(false);
         return output.ExitCode == 0 ? output.StandardOutput : throw Failed(action, output);
     }
 

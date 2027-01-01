@@ -32,11 +32,11 @@ internal static class HostProgram
     /// <param name="runner">Runs the program.</param>
     /// <param name="startInfo">The program.</param>
     /// <param name="action">What the program does, for the message of a failure.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The program did not start or exited with a non-zero code.</exception>
-    public static async Task<string> Output(IProcessRunner runner, ProcessStartInfo startInfo, string action, CancellationToken cancellationToken)
+    public static async Task<string> Output(IProcessRunner runner, ProcessStartInfo startInfo, string action, CancellationToken ct)
     {
-        var output = await runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(startInfo, null, ct).ConfigureAwait(false);
         return output.ExitCode == 0 ? output.StandardOutput : throw Failed(action, output);
     }
 

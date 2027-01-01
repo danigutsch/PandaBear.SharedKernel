@@ -292,14 +292,11 @@ public sealed class HttpOutcomeMapperTests
         // Arrange
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
-        using var scenario = HttpOutcomeScenario.Handling((_, token) => throw new OperationCanceledException(token));
+        using var scenario = HttpOutcomeScenario.Handling((_, ct) => throw new OperationCanceledException(ct));
 
-        // Act
-        Func<Task> action = async () => await scenario.Get(cancellationToken: cts.Token)
-            .ConfigureAwait(false);
-
-        // Assert
-        await action.ShouldThrowAssignableTo<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.Get(cancellationToken: cts.Token)
+            .ConfigureAwait(false));
     }
 
     [Fact]
@@ -314,7 +311,7 @@ public sealed class HttpOutcomeMapperTests
         var validations = 0;
 
         // Act
-        Func<Task> action = async () => await scenario.Send(
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.Send(
                 new HttpRequestMessage(HttpMethod.Get, "/content"),
                 HttpStatusCode.OK,
                 cts.Token,
@@ -323,9 +320,7 @@ public sealed class HttpOutcomeMapperTests
                     validations++;
                     return true;
                 })
-            .ConfigureAwait(false);
-        var exception = await action
-            .ShouldThrowAssignableTo<OperationCanceledException>();
+            .ConfigureAwait(false));
 
         // Assert
         responseBody.ReadStarted.IsCompletedSuccessfully.ShouldBeTrue();
@@ -344,11 +339,10 @@ public sealed class HttpOutcomeMapperTests
             () => HttpOutcomeMapperTestResponses.Stream(HttpStatusCode.BadRequest, responseBody, "application/problem+json"),
             HttpOutcomeScenario.Admin,
             TimeSpan.FromMinutes(1));
-        Func<Task> action = async () => await scenario.PostWithoutValue("/customers", HttpStatusCode.Created, cts.Token)
-            .ConfigureAwait(false);
 
         // Act
-        var exception = await action.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.PostWithoutValue("/customers", HttpStatusCode.Created, cts.Token)
+            .ConfigureAwait(false));
 
         // Assert
         exception.CancellationToken.ShouldBe(cts.Token);
@@ -390,11 +384,10 @@ public sealed class HttpOutcomeMapperTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/images") { Content = requestContent };
 
         // Act
-        Func<Task> action = async () => await scenario.Send(request, HttpStatusCode.Created)
-            .ConfigureAwait(false);
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await scenario.Send(request, HttpStatusCode.Created)
+            .ConfigureAwait(false));
 
         // Assert
-        await action.ShouldThrow<IOException>();
         requestContent.IsDisposed.ShouldBeTrue();
     }
 
@@ -502,9 +495,8 @@ public sealed class HttpOutcomeMapperTests
         var failure = new HttpRequestException("Synthetic caller validation failure.");
 
         // Act
-        Func<Task> send = async () => await scenario.Send(request, HttpStatusCode.OK, validateValue: _ => throw failure)
-            .ConfigureAwait(false);
-        var result = await send.ShouldThrow<HttpRequestException>();
+        var result = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await scenario.Send(request, HttpStatusCode.OK, validateValue: _ => throw failure)
+            .ConfigureAwait(false));
 
         // Assert
         result.ShouldBe(failure);
@@ -522,10 +514,9 @@ public sealed class HttpOutcomeMapperTests
         using var client = new HttpClient();
 
         // Act
-        Func<Task> send = async () => await HttpOutcomeMapper.Send(client, request, HttpStatusCode.OK,
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await HttpOutcomeMapper.Send(client, request, HttpStatusCode.OK,
                 json.HttpOutcomeMapperTestPayload, json.ContractValidationProblemDto, validateValue: null!, TestContext.Current.CancellationToken)
-            .ConfigureAwait(false);
-        var failure = await send.ShouldThrow<ArgumentNullException>();
+            .ConfigureAwait(false));
 
         // Assert
         failure.ParamName.ShouldBe("validateValue");

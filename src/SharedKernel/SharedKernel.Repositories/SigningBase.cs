@@ -27,9 +27,9 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// <param name="git">Reads the commits.</param>
     /// <param name="revision">The full commit id or remote-tracking branch.</param>
     /// <param name="tip">The tip of the branch.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The revision cannot be a base, its name is too long to review, or the branch has no commits beyond it.</exception>
-    public static async Task<SigningBase> Read(SigningGit git, string revision, string tip, CancellationToken cancellationToken)
+    public static async Task<SigningBase> Read(SigningGit git, string revision, string tip, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(revision) || revision.StartsWith('-', StringComparison.Ordinal) || revision.Any(char.IsControl))
         {
@@ -39,7 +39,7 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
         var isId = SigningGit.IsCommitId(revision);
         var reference = isId
             ? string.Empty
-            : await git.Read(["rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", revision], cancellationToken).ConfigureAwait(false);
+            : await git.Read(["rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", revision], ct).ConfigureAwait(false);
         if (!isId && !reference.StartsWith(Tracking, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
@@ -47,9 +47,9 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
         }
 
         SigningPreview.RequireReviewable("base", reference);
-        var remote = isId ? string.Empty : await FindRemote(git, reference, cancellationToken).ConfigureAwait(false);
-        var commit = await git.ReadCommit(isId ? revision : reference, cancellationToken).ConfigureAwait(false);
-        var parent = await git.Read(["merge-base", commit, tip], cancellationToken).ConfigureAwait(false);
+        var remote = isId ? string.Empty : await FindRemote(git, reference, ct).ConfigureAwait(false);
+        var commit = await git.ReadCommit(isId ? revision : reference, ct).ConfigureAwait(false);
+        var parent = await git.Read(["merge-base", commit, tip], ct).ConfigureAwait(false);
         return parent == tip
             ? throw new InvalidOperationException("The branch has no commits beyond its base.")
             : new SigningBase(reference, remote, commit, parent);
@@ -62,17 +62,17 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// <param name="git">Compares the commits.</param>
     /// <param name="remote">The remote that was asked for the base.</param>
     /// <param name="remoteTip">The tip that it reports for the base, or <see langword="null"/>.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException">The remote does not have the parent in that branch, or the checkout cannot tell.</exception>
-    public async Task RequirePublished(SigningGit git, SigningRemote remote, string? remoteTip, CancellationToken cancellationToken)
+    public async Task RequirePublished(SigningGit git, SigningRemote remote, string? remoteTip, CancellationToken ct)
     {
-        if (Branch is null || await IsIn(git, remoteTip, cancellationToken).ConfigureAwait(false))
+        if (Branch is null || await IsIn(git, remoteTip, ct).ConfigureAwait(false))
         {
             return;
         }
 
-        var isKnown = remoteTip is not null && await git.Succeeds(["cat-file", "-e", remoteTip + "^{commit}"], cancellationToken).ConfigureAwait(false);
-        var isElsewhere = await remote.IsNotFetched(cancellationToken).ConfigureAwait(false);
+        var isKnown = remoteTip is not null && await git.Succeeds(["cat-file", "-e", remoteTip + "^{commit}"], ct).ConfigureAwait(false);
+        var isElsewhere = await remote.IsNotFetched(ct).ConfigureAwait(false);
         var name = isElsewhere ? "push address" : "remote";
         var reason = remoteTip is null
             ? $"The {name} has no branch {Branch} that could confirm the base {Reference}."
@@ -90,12 +90,12 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
     /// </summary>
     /// <param name="git">Compares the commits.</param>
     /// <param name="pushTips">The tips that the push remote reports, or <see langword="null"/> for a branch that it does not have.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public async Task<SigningBase> WarnUnlessPushed(SigningGit git, string?[] pushTips, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public async Task<SigningBase> WarnUnlessPushed(SigningGit git, string?[] pushTips, CancellationToken ct)
     {
         foreach (var tip in pushTips)
         {
-            if (await IsIn(git, tip, cancellationToken).ConfigureAwait(false))
+            if (await IsIn(git, tip, ct).ConfigureAwait(false))
             {
                 return this;
             }
@@ -107,12 +107,12 @@ internal sealed record SigningBase(string Reference, string Remote, string Commi
         };
     }
 
-    private async Task<bool> IsIn(SigningGit git, string? tip, CancellationToken cancellationToken) =>
-        tip is not null && (tip == Parent || await git.Succeeds(["merge-base", "--is-ancestor", Parent, tip], cancellationToken).ConfigureAwait(false));
+    private async Task<bool> IsIn(SigningGit git, string? tip, CancellationToken ct) =>
+        tip is not null && (tip == Parent || await git.Succeeds(["merge-base", "--is-ancestor", Parent, tip], ct).ConfigureAwait(false));
 
-    private static async Task<string> FindRemote(SigningGit git, string reference, CancellationToken cancellationToken)
+    private static async Task<string> FindRemote(SigningGit git, string reference, CancellationToken ct)
     {
-        var names = await git.Read(["remote"], cancellationToken).ConfigureAwait(false);
+        var names = await git.Read(["remote"], ct).ConfigureAwait(false);
         var matches = names.Split('\n').Select(static name => name.TrimEnd('\r'))
             .Where(name => name.Length > 0 && reference.StartsWith(Tracking + name + "/", StringComparison.Ordinal)).ToArray();
         return matches is [var remote]

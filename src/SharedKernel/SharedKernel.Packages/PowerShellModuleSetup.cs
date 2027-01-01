@@ -23,7 +23,7 @@ internal sealed class PowerShellModuleSetup(
         "Install-PSResource -Name $args[0] -Version $args[1] -Repository $args[2] -Scope CurrentUser -TrustRepository -Quiet -ErrorAction Stop";
 
     /// <summary>Lists the modules without an installed version from their minimum.</summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         if (modules.Count == 0)
         {
@@ -39,7 +39,7 @@ internal sealed class PowerShellModuleSetup(
         List<string> problems = [];
         foreach (var module in modules)
         {
-            var satisfied = await IsSatisfied(pwsh, module, cancellationToken).ConfigureAwait(false);
+            var satisfied = await IsSatisfied(pwsh, module, ct).ConfigureAwait(false);
             if (satisfied.IsFailure)
             {
                 problems.Add(satisfied.ErrorDetails.Detail);
@@ -49,10 +49,10 @@ internal sealed class PowerShellModuleSetup(
                 steps.Add(new SetupStep(
                     $"install the PowerShell module {module.Name} {module.MinimumVersion} or later from {module.Repository}",
                     PackageChangePrivilege.Unprivileged,
-                    async token =>
+                    async ct =>
                     {
                         var (_, failure) = await Run(
-                            installer, pwsh, Install, [module.Name, $"[{module.MinimumVersion},)", module.Repository], token).ConfigureAwait(false);
+                            installer, pwsh, Install, [module.Name, $"[{module.MinimumVersion},)", module.Repository], ct).ConfigureAwait(false);
                         return failure is null ? Result.Ok() : Result.Error(failure);
                     }));
             }
@@ -66,9 +66,9 @@ internal sealed class PowerShellModuleSetup(
         ? new Version(version.Major, version.Minor, Math.Max(version.Build, 0), Math.Max(version.Revision, 0))
         : null;
 
-    private async Task<Result<bool>> IsSatisfied(string pwsh, PowerShellModule module, CancellationToken cancellationToken)
+    private async Task<Result<bool>> IsSatisfied(string pwsh, PowerShellModule module, CancellationToken ct)
     {
-        var (output, failure) = await Run(observer, pwsh, ReadVersions, [module.Name], cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await Run(observer, pwsh, ReadVersions, [module.Name], ct).ConfigureAwait(false);
         if (failure is not null)
         {
             return Result.Error<bool>(failure);
@@ -82,7 +82,7 @@ internal sealed class PowerShellModuleSetup(
     }
 
     private async Task<(ProcessOutput? Output, string? Failure)> Run(
-        IProcessRunner runner, string pwsh, string script, string[] values, CancellationToken cancellationToken)
+        IProcessRunner runner, string pwsh, string script, string[] values, CancellationToken ct)
     {
         var cache = Directory.CreateTempSubdirectory("sharedkernel-packages-");
         try
@@ -90,7 +90,7 @@ internal sealed class PowerShellModuleSetup(
             var start = PackageReaderSupport.CreateStartInfo(pwsh, ["-NoLogo", "-NoProfile", "-NonInteractive", "-CommandWithArgs", script, .. values]);
             start.WorkingDirectory = homeDirectory;
             start.Environment["XDG_CACHE_HOME"] = cache.FullName;
-            return await PackageReaderSupport.Run(runner, start, Program, cancellationToken).ConfigureAwait(false);
+            return await PackageReaderSupport.Run(runner, start, Program, ct).ConfigureAwait(false);
         }
         finally
         {

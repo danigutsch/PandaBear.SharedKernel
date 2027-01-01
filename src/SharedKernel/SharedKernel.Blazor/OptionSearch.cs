@@ -138,12 +138,12 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// from <c>OnAfterRenderAsync</c> when <c>firstRender</c> is <see langword="true"/>, which never runs while prerendering; later
     /// calls do nothing.
     /// </summary>
-    /// <param name="cancellationToken">Cancels this search.</param>
+    /// <param name="ct">Cancels this search.</param>
     /// <returns>A task that completes when the first search has finished or was superseded.</returns>
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while this was the latest search.</exception>
-    public async Task Start(CancellationToken cancellationToken = default)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled while this was the latest search.</exception>
+    public async Task Start(CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -153,7 +153,7 @@ public sealed class OptionSearch<TOption> : IDisposable
         }
 
         IsStarted = true;
-        await Run(Query, TimeSpan.Zero, cancellationToken).ConfigureAwait(false);
+        await Run(Query, TimeSpan.Zero, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -162,12 +162,12 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// the query.
     /// </summary>
     /// <param name="query">The search text; it is trimmed and cut to <see cref="MaxQueryLength"/>, and <see langword="null"/> is empty.</param>
-    /// <param name="cancellationToken">Cancels this search, for example when the component is disposed.</param>
+    /// <param name="ct">Cancels this search, for example when the component is disposed.</param>
     /// <returns>A task that completes when the search has finished or was superseded.</returns>
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled while this was the latest search.</exception>
-    public async Task Search(string? query, CancellationToken cancellationToken = default)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled while this was the latest search.</exception>
+    public async Task Search(string? query, CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -178,7 +178,7 @@ public sealed class OptionSearch<TOption> : IDisposable
             return;
         }
 
-        await Run(text, _debounce, cancellationToken).ConfigureAwait(false);
+        await Run(text, _debounce, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -226,7 +226,7 @@ public sealed class OptionSearch<TOption> : IDisposable
         _running = null;
     }
 
-    private async Task Run(string text, TimeSpan delay, CancellationToken cancellationToken)
+    private async Task Run(string text, TimeSpan delay, CancellationToken ct)
     {
         var previous = _running;
         var generation = ++_generation;
@@ -246,7 +246,7 @@ public sealed class OptionSearch<TOption> : IDisposable
             return;
         }
 
-        using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _running = source;
         IsSearching = true;
         try

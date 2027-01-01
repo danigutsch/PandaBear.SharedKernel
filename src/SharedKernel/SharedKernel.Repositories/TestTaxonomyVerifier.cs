@@ -12,22 +12,22 @@ public static class TestTaxonomyVerifier
 
     /// <summary>Reports gaps between the typed inventory and the regular projects and registers in the Git index.</summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>Actionable diagnostics in deterministic order.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is null or empty.</exception>
     /// <exception cref="InvalidOperationException">The inventory is unusable or Git cannot list the index.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
         var root = Path.GetFullPath(rootPath);
-        var files = await GitTrackedFiles.Read(root, ["."], cancellationToken).ConfigureAwait(false);
+        var files = await GitTrackedFiles.Read(root, ["."], ct).ConfigureAwait(false);
         var tracked = files.ToHashSet(StringComparer.Ordinal);
         if (!tracked.Contains(InventoryPath))
         {
             throw new InvalidOperationException($"Track the repository test taxonomy at {InventoryPath}.");
         }
 
-        var content = await BoundedReader.ReadFile(Path.Combine(root, InventoryPath), MaximumInventoryBytes, cancellationToken).ConfigureAwait(false);
+        var content = await BoundedReader.ReadFile(Path.Combine(root, InventoryPath), MaximumInventoryBytes, ct).ConfigureAwait(false);
         var inventory = content is null
             ? null
             : JsonSerializer.Deserialize(RepositoryFile.WithoutUtf8ByteOrderMark(content).Span, TestTaxonomyJsonContext.Default.TestTaxonomyInventory);

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests replacing the registrations of a service with <see cref="CallProxy"/> wrappers.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class CallProxyServiceCollectionTests
 {
     private static readonly ServiceProviderOptions Validated = new() { ValidateScopes = true, ValidateOnBuild = true };

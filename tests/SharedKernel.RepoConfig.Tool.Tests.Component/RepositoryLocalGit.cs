@@ -22,8 +22,8 @@ internal sealed class RepositoryLocalGit
 
     /// <summary>Writes an executable fake <c>git</c> script into <paramref name="rootPath"/> and builds the environment that reaches it through a relative <c>PATH</c> entry.</summary>
     /// <param name="rootPath">The repository root that receives the script.</param>
-    /// <param name="cancellationToken">The token that cancels writing the script.</param>
-    public static async Task<RepositoryLocalGit> Create(string rootPath, CancellationToken cancellationToken)
+    /// <param name="ct">The token that cancels writing the script.</param>
+    public static async Task<RepositoryLocalGit> Create(string rootPath, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -35,7 +35,7 @@ internal sealed class RepositoryLocalGit
         await File.WriteAllTextAsync(
             fakeGitPath,
             "#!/bin/sh\n: > \"$REPO_CONFIG_FAKE_GIT_MARKER\"\nexit 99\n",
-            cancellationToken);
+            ct);
         File.SetUnixFileMode(
             fakeGitPath,
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);

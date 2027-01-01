@@ -12,12 +12,12 @@ internal static class SshClientCommand
         new Command("ssh-client", "Give the SSH client the hosts of the JSON document on standard input, with pinned host keys. Keeps the user's own configuration."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(!host.Workstation.IsWindows, "Linux or macOS");
             var declaration = WorkstationCommandLine.Required(request.Configuration.SshClient, "sshClient");
-            var hosts = await ProtectedInput.Read(host.OpenInput, host.InputLimit, SshHost.ParseDocument, cancellationToken).ConfigureAwait(false);
+            var hosts = await ProtectedInput.Read(host.OpenInput, host.InputLimit, SshHost.ParseDocument, ct).ConfigureAwait(false);
             SshClientStep step = new(declaration, hosts, host.Workstation.RequireHome());
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
         });
 }

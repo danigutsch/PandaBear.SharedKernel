@@ -8,8 +8,8 @@ internal interface ITrainGit
     /// A member that conflicts is evicted unless <paramref name="allOrNothing"/> is set, which fails the build instead.
     /// </summary>
     /// <exception cref="GitCommandException"><c>git</c> fails for another reason than a conflict, or the candidate is not signed.</exception>
-    Task<CandidateBuild> BuildCandidate(string branch, IReadOnlyList<QueuedPullRequest> members, bool allOrNothing, CancellationToken cancellationToken);
+    Task<CandidateBuild> BuildCandidate(string branch, IReadOnlyList<QueuedPullRequest> members, bool allOrNothing, CancellationToken ct);
 
     /// <summary>Rebases the branch of a pull request onto its base in the worktree that holds it, checks the signatures, and pushes it.</summary>
-    Task<SyncOutcome> Sync(QueuedPullRequest row, CancellationToken cancellationToken);
+    Task<SyncOutcome> Sync(QueuedPullRequest row, CancellationToken ct);
 }

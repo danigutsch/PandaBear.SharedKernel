@@ -7,6 +7,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// block and a PascalCase event name unique in its package, event ids are unique across SharedKernel because hosts log several packages
 /// into one process, placeholders are PascalCase, and the documentation lists every event.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public sealed partial class LogMessageConventionTests
 {
     private static string RepositoryRoot => PackagingConventionTestFiles.GetRepositoryRoot();

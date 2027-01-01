@@ -6,7 +6,7 @@ SharedKernel.Scheduling.BatchDrain.Run(System.Func<System.Threading.Cancellation
 SharedKernel.Scheduling.PollingBackgroundService
 SharedKernel.Scheduling.PollingBackgroundService.PollingBackgroundService(Microsoft.Extensions.Logging.ILogger! logger, string! serviceName, System.TimeSpan pollInterval) -> void
 SharedKernel.Scheduling.SchedulingTelemetry
-abstract SharedKernel.Scheduling.PollingBackgroundService.ExecuteBatch(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.ValueTask<int>
+abstract SharedKernel.Scheduling.PollingBackgroundService.ExecuteBatch(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
 override SharedKernel.Scheduling.PollingBackgroundService.ExecuteAsync(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.Task!
 static SharedKernel.Scheduling.SchedulingTelemetry.ActivityPollingCycle.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.MetricPollingBatchActiveDuration.get -> string!
@@ -22,7 +22,7 @@ static SharedKernel.Scheduling.SchedulingTelemetry.TagItemCount.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.TagOutcome.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.TagErrorType.get -> string!
 static SharedKernel.Scheduling.SchedulingTelemetry.TagServiceName.get -> string!
-virtual SharedKernel.Scheduling.PollingBackgroundService.ExecuteDrainCycle(System.Threading.CancellationToken stoppingToken) -> System.Threading.Tasks.ValueTask
+virtual SharedKernel.Scheduling.PollingBackgroundService.ExecuteDrainCycle(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.Scheduling.BatchDrain.BatchDrain(string! serviceName, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 SharedKernel.Scheduling.PollingBackgroundService.PollingBackgroundService(Microsoft.Extensions.Logging.ILogger! logger, string! serviceName, System.TimeSpan pollInterval, System.Diagnostics.Metrics.IMeterFactory! meterFactory) -> void
 SharedKernel.Scheduling.Backoff

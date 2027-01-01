@@ -239,10 +239,9 @@ public sealed class SecureFileTests : IDisposable
         // Arrange
         var path = Path.Combine(DirectoryPath, "out.json");
         File.WriteAllText(path, "existing");
-        var action = () => SecureFile.WriteAllText(path, "new", overwrite: false);
 
         // Act
-        action.ShouldThrow<IOException>();
+        ShouldAssertionExtensions.ShouldThrow<IOException>(() => SecureFile.WriteAllText(path, "new", overwrite: false));
 
         // Assert
         File.ReadAllText(path).ShouldBe("existing");
@@ -290,10 +289,9 @@ public sealed class SecureFileTests : IDisposable
         var path = Path.Combine(DirectoryPath, "out.json");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var action = () => SecureFile.WriteAllText(path, "content".AsSpan(), overwrite: false, cancellation.Token);
 
         // Act
-        action.ShouldThrow<OperationCanceledException>();
+        ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(() => SecureFile.WriteAllText(path, "content".AsSpan(), overwrite: false, cancellation.Token));
 
         // Assert
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBeEmpty();
@@ -308,10 +306,9 @@ public sealed class SecureFileTests : IDisposable
         var path = Path.Combine(DirectoryPath, "missing", "out.json");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var action = () => SecureFile.WriteAllText(path, "content".AsSpan(), overwrite: false, cancellation.Token);
 
         // Act
-        action.ShouldThrow<OperationCanceledException>();
+        ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(() => SecureFile.WriteAllText(path, "content".AsSpan(), overwrite: false, cancellation.Token));
 
         // Assert
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBeEmpty();
@@ -325,10 +322,9 @@ public sealed class SecureFileTests : IDisposable
         File.WriteAllText(path, "existing");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var action = () => SecureFile.WriteAllText(path, "new".AsSpan(), overwrite: true, cancellation.Token);
 
         // Act
-        action.ShouldThrow<OperationCanceledException>();
+        ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(() => SecureFile.WriteAllText(path, "new".AsSpan(), overwrite: true, cancellation.Token));
 
         // Assert
         File.ReadAllText(path).ShouldBe("existing");
@@ -340,10 +336,9 @@ public sealed class SecureFileTests : IDisposable
     {
         // Arrange
         var path = Directory.CreateDirectory(Path.Combine(DirectoryPath, "out.json")).FullName;
-        var action = () => SecureFile.WriteAllText(path, "content", overwrite: true);
 
         // Act
-        action.ShouldThrow<IOException>();
+        ShouldAssertionExtensions.ShouldThrow<IOException>(() => SecureFile.WriteAllText(path, "content", overwrite: true));
 
         // Assert
         Directory.GetFileSystemEntries(DirectoryPath).ShouldBe([path]);

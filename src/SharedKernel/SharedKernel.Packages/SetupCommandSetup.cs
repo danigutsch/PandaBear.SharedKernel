@@ -18,7 +18,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
     private readonly IProcessRunner _installer = programs.Wrap(host.Installer, changes: true);
 
     /// <summary>Lists the commands whose condition does not hold. One whose program is in the Homebrew prefix of an excluded account is left out.</summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         SetupCommand[] applicable = [.. commands.Where(command => !IsExcluded(command.Unless.Program) && !IsExcluded(command.Run.Program))];
         if (applicable.Length == 0)
@@ -35,7 +35,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
         List<string> problems = [];
         foreach (var command in applicable)
         {
-            var state = await Check(command, cancellationToken).ConfigureAwait(false);
+            var state = await Check(command, ct).ConfigureAwait(false);
             if (state.Problem is { } problem)
             {
                 problems.Add(problem);
@@ -45,7 +45,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
                 steps.Add(new SetupStep(
                     $"run the setup command {command.Name}: {command.Run}",
                     PackageChangePrivilege.Unprivileged,
-                    async token => await Apply(command, token).ConfigureAwait(false)));
+                    async ct => await Apply(command, ct).ConfigureAwait(false)));
             }
         }
 
@@ -67,7 +67,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
     }
 
     /// <summary>Runs a command once and requires that its condition then holds. Nothing starts while <c>sudo</c> keeps the credentials of an earlier command.</summary>
-    private async Task<Result> Apply(SetupCommand command, CancellationToken cancellationToken)
+    private async Task<Result> Apply(SetupCommand command, CancellationToken ct)
     {
         if (host.HomebrewSudo.MayHaveCredentials && await host.HomebrewSudo.End(CancellationToken.None).ConfigureAwait(false) is { IsFailure: true } kept)
         {
@@ -75,7 +75,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
         }
 
         // WHY: An earlier command or package can have met the condition since the phase was read, and a second initializer could do harm.
-        var state = await Check(command, cancellationToken).ConfigureAwait(false);
+        var state = await Check(command, ct).ConfigureAwait(false);
         if (state is { Problem: not null } or { IsMet: true })
         {
             return state.Problem is null ? Result.Ok() : Result.Error(state.Problem);
@@ -93,27 +93,27 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
             return Result.Error(failure ?? $"{command.Name}: {command.Run.Program} does not exist.");
         }
 
-        var run = await Run(path, command.Run, cancellationToken).ConfigureAwait(false);
+        var run = await Run(path, command.Run, ct).ConfigureAwait(false);
         if (run.IsFailure)
         {
             return run;
         }
 
-        state = await Check(command, cancellationToken).ConfigureAwait(false);
+        state = await Check(command, ct).ConfigureAwait(false);
         return state.IsMet
             ? Result.Ok()
             : Result.Error(state.Problem ?? $"{command.Run.Program} ended successfully, but the condition of {command.Name} is still not met.");
     }
 
     /// <summary>Starts a command, and then makes <c>sudo</c> forget the credentials that it can have cached, also when it failed or the run is canceled.</summary>
-    private async Task<Result> Run(string path, SetupCommandProgram program, CancellationToken cancellationToken)
+    private async Task<Result> Run(string path, SetupCommandProgram program, CancellationToken ct)
     {
         var ended = Result.Ok();
         string? failure;
         host.HomebrewSudo.Started();
         try
         {
-            (_, failure) = await PackageReaderSupport.Run(_installer, Describe(path, program.Arguments), program.Program, cancellationToken).ConfigureAwait(false);
+            (_, failure) = await PackageReaderSupport.Run(_installer, Describe(path, program.Arguments), program.Program, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -129,7 +129,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
     /// Runs the check. A failure is an answer for a check of the exit code or of the text that a tool prints, because an incomplete tool fails
     /// too. It is none for an inventory, or when the program did not end by itself.
     /// </summary>
-    private async Task<SetupCommandState> Check(SetupCommand command, CancellationToken cancellationToken)
+    private async Task<SetupCommandState> Check(SetupCommand command, CancellationToken ct)
     {
         var condition = command.Unless;
         var (path, problem) = Locate(command.Name, condition.Program);
@@ -141,7 +141,7 @@ internal sealed class SetupCommandSetup(IReadOnlyList<SetupCommand> commands, Pa
         ProcessOutput output;
         try
         {
-            output = await _observer.Run(Describe(path, condition.Arguments), null, cancellationToken).ConfigureAwait(false);
+            output = await _observer.Run(Describe(path, condition.Arguments), null, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

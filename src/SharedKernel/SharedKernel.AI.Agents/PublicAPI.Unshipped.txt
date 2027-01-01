@@ -91,7 +91,7 @@ SharedKernel.AI.Agents.AgentResult.Rounds.get -> int
 SharedKernel.AI.Agents.AgentResult.Rounds.init -> void
 SharedKernel.AI.Agents.AgentRunner
 SharedKernel.AI.Agents.AgentRunner.AgentRunner(Microsoft.Extensions.AI.IChatClient! client, System.TimeProvider! timeProvider) -> void
-SharedKernel.AI.Agents.AgentRunner.Run(SharedKernel.AI.Agents.AgentAssignment! assignment, SharedKernel.AI.Agents.IAgentLog! log, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.AI.Agents.AgentResult!>!
+SharedKernel.AI.Agents.AgentRunner.Run(SharedKernel.AI.Agents.AgentAssignment! assignment, SharedKernel.AI.Agents.IAgentLog! log, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.AI.Agents.AgentResult!>!
 SharedKernel.AI.Agents.AgentSkills
 SharedKernel.AI.Agents.AgentSkills.<Clone>$() -> SharedKernel.AI.Agents.AgentSkills!
 SharedKernel.AI.Agents.AgentSkills.Command.get -> SharedKernel.Sandbox.Containers.SandboxCommand!
@@ -112,7 +112,7 @@ SharedKernel.AI.Agents.AgentWorkspace.HiddenDirectories.get -> System.Collection
 SharedKernel.AI.Agents.AgentWorkspace.HiddenDirectories.init -> void
 SharedKernel.AI.Agents.AgentWorkspace.Root.get -> string!
 SharedKernel.AI.Agents.IAgentLog
-SharedKernel.AI.Agents.IAgentLog.Append(SharedKernel.AI.Agents.AgentEvent! entry, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.AI.Agents.IAgentLog.Append(SharedKernel.AI.Agents.AgentEvent! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 const SharedKernel.AI.Agents.AgentTelemetry.SourceName = "SharedKernel.AI.Agents" -> string!
 override SharedKernel.AI.Agents.AgentAssignment.Equals(object? obj) -> bool
 override SharedKernel.AI.Agents.AgentAssignment.GetHashCode() -> int
@@ -133,7 +133,7 @@ static SharedKernel.AI.Agents.AgentAssignment.operator !=(SharedKernel.AI.Agents
 static SharedKernel.AI.Agents.AgentAssignment.operator ==(SharedKernel.AI.Agents.AgentAssignment? left, SharedKernel.AI.Agents.AgentAssignment? right) -> bool
 static SharedKernel.AI.Agents.AgentEvent.operator !=(SharedKernel.AI.Agents.AgentEvent? left, SharedKernel.AI.Agents.AgentEvent? right) -> bool
 static SharedKernel.AI.Agents.AgentEvent.operator ==(SharedKernel.AI.Agents.AgentEvent? left, SharedKernel.AI.Agents.AgentEvent? right) -> bool
-static SharedKernel.AI.Agents.AgentInstructions.Read(string! directory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.AI.Agents.AgentInstructions.Read(string! directory, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.AI.Agents.AgentLimits.operator !=(SharedKernel.AI.Agents.AgentLimits? left, SharedKernel.AI.Agents.AgentLimits? right) -> bool
 static SharedKernel.AI.Agents.AgentLimits.operator ==(SharedKernel.AI.Agents.AgentLimits? left, SharedKernel.AI.Agents.AgentLimits? right) -> bool
 static SharedKernel.AI.Agents.AgentResult.operator !=(SharedKernel.AI.Agents.AgentResult? left, SharedKernel.AI.Agents.AgentResult? right) -> bool

@@ -226,7 +226,7 @@ public sealed class LiveRefresh : ComponentBase, IDisposable
         }
     }
 
-    private async ValueTask OnSignalReceived(ChangeSignal signal, CancellationToken cancellationToken) =>
+    private async ValueTask OnSignalReceived(ChangeSignal signal, CancellationToken ct) =>
         await InvokeAsync(async () => await OnSignal(timed: false).ConfigureAwait(true)).ConfigureAwait(false);
 
     private async Task OnSignal(bool timed)

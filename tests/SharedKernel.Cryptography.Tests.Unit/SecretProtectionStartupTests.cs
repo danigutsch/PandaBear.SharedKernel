@@ -45,10 +45,9 @@ public sealed class SecretProtectionStartupTests
         });
 
         // Act
-        Func<Task> start = async () => await host.StartAsync(TestContext.Current.CancellationToken);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await host.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var failure = await start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldBe("The key 'k1' must be 32 bytes as Base64.");
         failure.ToString().ShouldNotContain(key, StringComparison.Ordinal);
     }
@@ -64,10 +63,9 @@ public sealed class SecretProtectionStartupTests
         });
 
         // Act
-        Func<Task> start = async () => await host.StartAsync(TestContext.Current.CancellationToken);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await host.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var failure = await start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldStartWith("Every key needs an id", StringComparison.Ordinal);
     }
 
@@ -77,11 +75,8 @@ public sealed class SecretProtectionStartupTests
         // Arrange
         using var host = SecretRings.Host([]);
 
-        // Act
-        Func<Task> start = async () => await host.StartAsync(TestContext.Current.CancellationToken);
-
-        // Assert
-        await start.ShouldThrow<OptionsValidationException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(async () => await host.StartAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

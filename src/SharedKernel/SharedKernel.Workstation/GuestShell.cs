@@ -15,10 +15,10 @@ internal sealed class GuestShell(GuestRun run)
     /// <summary>Runs a command in the guest.</summary>
     /// <param name="limit">How long it may take.</param>
     /// <param name="command">The absolute path of the program in the guest and its arguments.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>How the command ended, or <see langword="null"/> when the guest gave no answer in time.</returns>
     /// <exception cref="InvalidOperationException">The host could not run the command, which is no answer of the guest.</exception>
-    public async Task<ProcessOutput?> Ask(TimeSpan limit, string[] command, CancellationToken cancellationToken)
+    public async Task<ProcessOutput?> Ask(TimeSpan limit, string[] command, CancellationToken ct)
     {
         if (limit <= TimeSpan.Zero)
         {
@@ -30,7 +30,7 @@ internal sealed class GuestShell(GuestRun run)
         // WHY: The program runs as root, which this process may not be able to end, so a limiter that is root ends it. The token is only the second line.
         var seconds = Math.Max(limit.TotalSeconds, 0.001).ToString("0.###", CultureInfo.InvariantCulture);
         using CancellationTokenSource bound = new(limit * 2, run.Time);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, bound.Token);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(ct, bound.Token);
         ProcessOutput answer;
         try
         {
@@ -40,13 +40,13 @@ internal sealed class GuestShell(GuestRun run)
         {
             throw NotRun(UntrustedText.Shown(exception.Message));
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             return null;
         }
         catch (TimeoutException)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             return null;
         }
 

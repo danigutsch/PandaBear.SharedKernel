@@ -26,13 +26,13 @@ public sealed class GitHubIssueStore(string repository, GitHubConnection connect
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses a request or returns an invalid answer, or more than 5,000 issues have the label.</exception>
-    public async Task<IReadOnlyList<RepositoryIssue>> ListOpen(string label, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RepositoryIssue>> ListOpen(string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
         List<RepositoryIssue> issues = [];
         for (var page = 1; page <= ForgeItems.MaxPages; page++)
         {
-            var entries = await ReadPage(PageRequest(label, page), cancellationToken).ConfigureAwait(false);
+            var entries = await ReadPage(PageRequest(label, page), ct).ConfigureAwait(false);
             issues.AddRange(entries.OfType<RepositoryIssue>().Where(issue => issue.IsOpen && issue.HasLabel(label)));
             if (entries.Count < ForgeItems.PageSize)
             {
@@ -45,39 +45,39 @@ public sealed class GitHubIssueStore(string repository, GitHubConnection connect
     }
 
     /// <inheritdoc />
-    public async Task<RepositoryIssue?> Find(long number, CancellationToken cancellationToken)
+    public async Task<RepositoryIssue?> Find(long number, CancellationToken ct)
     {
         var request = _api.Request(HttpMethod.Get, Path(number), HttpStatusCode.OK) with { Handled = HttpStatusCode.NotFound };
-        var answer = await _api.Send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(request, ct).ConfigureAwait(false);
         return answer.Status == HttpStatusCode.NotFound ? null : Items.Issue(answer.Content);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="body"/> is blank.</exception>
-    public async Task Comment(long number, string body, CancellationToken cancellationToken)
+    public async Task Comment(long number, string body, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(body);
         var request = _api.Request(HttpMethod.Post, Path(number) + "/comments", HttpStatusCode.Created) with { Body = ForgeItems.Json(writer => writer.WriteString("body", body)) };
-        await _api.Send(request, cancellationToken).ConfigureAwait(false);
+        await _api.Send(request, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <remarks>GitHub creates a label that the repository does not have.</remarks>
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
-    public async Task AddLabel(long number, string label, CancellationToken cancellationToken)
+    public async Task AddLabel(long number, string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
-        await _api.Send(_api.Request(HttpMethod.Post, Path(number) + "/labels", HttpStatusCode.OK) with { Body = ForgeItems.LabelBody(label) }, cancellationToken).ConfigureAwait(false);
+        await _api.Send(_api.Request(HttpMethod.Post, Path(number) + "/labels", HttpStatusCode.OK) with { Body = ForgeItems.LabelBody(label) }, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses the request, or the issue does not exist.</exception>
-    public async Task RemoveLabel(long number, string label, CancellationToken cancellationToken)
+    public async Task RemoveLabel(long number, string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
         var request = _api.Request(HttpMethod.Delete, $"{Path(number)}/labels/{Uri.EscapeDataString(label)}", HttpStatusCode.OK) with { Handled = HttpStatusCode.NotFound };
-        var answer = await _api.Send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(request, ct).ConfigureAwait(false);
 
         if (answer.Status != HttpStatusCode.NotFound)
         {
@@ -85,7 +85,7 @@ public sealed class GitHubIssueStore(string repository, GitHubConnection connect
         }
 
         // WHY: GitHub answers 404 for an issue without the label, and also for an issue that is missing or that the account cannot see.
-        var issue = await Find(number, cancellationToken).ConfigureAwait(false);
+        var issue = await Find(number, ct).ConfigureAwait(false);
         if (issue is null || issue.HasLabel(label))
         {
             throw new InvalidOperationException($"{Operation} failed with HTTP 404.");
@@ -110,14 +110,14 @@ public sealed class GitHubIssueStore(string repository, GitHubConnection connect
         }
     }
 
-    private async Task<List<RepositoryIssue?>> ReadPage(ForgeRequest request, CancellationToken cancellationToken)
+    private async Task<List<RepositoryIssue?>> ReadPage(ForgeRequest request, CancellationToken ct)
     {
         if (_pages.TryGetValue(request.Address, out var known))
         {
             request = request with { EntityTag = known.EntityTag, Handled = HttpStatusCode.NotModified };
         }
 
-        var answer = await _api.Send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(request, ct).ConfigureAwait(false);
         if (answer.Status == HttpStatusCode.NotModified)
         {
             return known.Issues;

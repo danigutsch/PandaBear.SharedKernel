@@ -3,6 +3,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests PostgreSqlScenarioCleanup.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class PostgreSqlScenarioCleanupTests
@@ -18,11 +19,10 @@ public sealed class PostgreSqlScenarioCleanupTests
         await using var succeedingResource = new TrackingAsyncDisposable("second", disposalOrder);
 
         // Act
-        Func<Task> disposeResources = async () => await PostgreSqlScenarioCleanup.DisposeResources(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await PostgreSqlScenarioCleanup.DisposeResources(
             operationFailure,
             failingResource,
-            succeedingResource);
-        var exception = await disposeResources.ShouldThrow<AggregateException>();
+            succeedingResource));
 
         // Assert
         failingResource.DisposeCalled.ShouldBeTrue();

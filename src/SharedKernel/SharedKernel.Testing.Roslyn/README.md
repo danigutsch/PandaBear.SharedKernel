@@ -8,7 +8,7 @@ Reusable Roslyn test helpers for SharedKernel analyzer and generator test suites
 
 ## Usage
 
-Use `AnalyzerTestHarness.CreateCompilation` to build in-memory C# compilations with explicit references. `AnalyzerConfigTextOptionsProvider` reads options from `.editorconfig` text with the parser of the compiler, so a test sees a value exactly as a build does; `ForEveryFile` takes them as key and value pairs. `TestAnalyzerConfigOptionsProvider` supplies global options without parsing, and `DiagnosticLocationKey.Create` gives stable diagnostic location keys. Test source and expected diagnostics remain caller-owned.
+Use `AnalyzerTestHarness.CreateCompilation` to build in-memory C# compilations with explicit references. They also reference the xUnit assemblies of the test process; `WithoutTestFramework()` removes those for a rule that treats test code differently, and `CodeFixWorkspaceOptions.ReferencesTestFramework` does the same for a workspace. `AnalyzerConfigTextOptionsProvider` reads options from `.editorconfig` text with the parser of the compiler, so a test sees a value exactly as a build does; `ForEveryFile` takes them as key and value pairs. `TestAnalyzerConfigOptionsProvider` supplies global options without parsing, and `DiagnosticLocationKey.Create` gives stable diagnostic location keys. Test source and expected diagnostics remain caller-owned.
 
 ## Governed constants
 

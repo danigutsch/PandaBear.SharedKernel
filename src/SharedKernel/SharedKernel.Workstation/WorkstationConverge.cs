@@ -73,9 +73,9 @@ public sealed class WorkstationConverge
     /// program of the account runs, and at the end, also after a failure or a cancellation.
     /// </summary>
     /// <param name="apply">Whether to change the host.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>What the run saw and did.</returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     /// <exception cref="InvalidOperationException">
     /// The path of the root leads through a link, or the configuration is missing or invalid, or another account can change it, or a document is missing, not valid, or for another device, and
     /// nothing ran but <c>sudo -k</c>. Or the run ended with an exception, and
@@ -83,7 +83,7 @@ public sealed class WorkstationConverge
     /// </exception>
     /// <exception cref="IOException">The configuration or a directory of it is a link or cannot be read. Nothing ran.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system cannot check who can change the configuration.</exception>
-    public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken cancellationToken)
+    public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken ct)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_root));
         if (Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(root)) != root)
@@ -92,14 +92,14 @@ public sealed class WorkstationConverge
             throw new InvalidOperationException("The path of the root leads through a symbolic link. Resolve it once, and pass the result to every read.");
         }
 
-        var configuration = await WorkstationConfiguration.ReadTrusted(root, cancellationToken).ConfigureAwait(false);
-        var isWsl = _host.IsLinux && await WslHost.IsWsl(_host.SystemRoot, cancellationToken).ConfigureAwait(false);
+        var configuration = await WorkstationConfiguration.ReadTrusted(root, ct).ConfigureAwait(false);
+        var isWsl = _host.IsLinux && await WslHost.IsWsl(_host.SystemRoot, ct).ConfigureAwait(false);
 
         SudoCredentials credentials = new(_host, apply);
         WorkstationSteps steps = new(configuration, root, _host, apply, AllowElevation ? credentials.Runner : null);
         HomeFilesStep? homeFiles = null;
         LanRouteStep? lanRoute = null;
-        using var documents = await DocumentSteps.Read(this, configuration, _host, apply, credentials, cancellationToken).ConfigureAwait(false);
+        using var documents = await DocumentSteps.Read(this, configuration, _host, apply, credentials, ct).ConfigureAwait(false);
         ConvergeSection[] declared = [.. Sections(configuration, steps, documents, () => homeFiles = steps.HomeFiles(Assets), () => lanRoute = steps.LanRoute(), credentials)];
         ConvergeSection[] present = [.. declared.Where(IsForHost)];
         string[] names = [.. present.Select(static section => section.Name)];
@@ -108,10 +108,10 @@ public sealed class WorkstationConverge
         ConvergenceReport? verification = null;
         try
         {
-            report = await converge.Run(apply, (name, _) => present.Any(section => section.Name == name && section.MayElevate), cancellationToken).ConfigureAwait(false);
+            report = await converge.Run(apply, (name, _) => present.Any(section => section.Name == name && section.MayElevate), ct).ConfigureAwait(false);
             if (apply && report.IsComplete)
             {
-                verification = await converge.Run(cancellationToken: cancellationToken).ConfigureAwait(false);
+                verification = await converge.Run(ct: ct).ConfigureAwait(false);
             }
         }
         catch (Exception exception)
@@ -220,11 +220,11 @@ public sealed class WorkstationConverge
         {
             Requires = step.Requires ?? [],
             MayElevate = AllowElevation,
-            Prepare = async cancellationToken =>
+            Prepare = async ct =>
             {
                 // WHY: The first call covers credentials from before this run, the second one those that the step leaves behind.
                 credentials.ExpectOthers();
-                await credentials.Require(cancellationToken).ConfigureAwait(false);
+                await credentials.Require(ct).ConfigureAwait(false);
                 credentials.ExpectOthers();
             },
         };

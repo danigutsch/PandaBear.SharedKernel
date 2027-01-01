@@ -22,13 +22,13 @@ internal sealed class GitLock : IDisposable
     /// <summary>Takes the lock of a configuration.</summary>
     /// <param name="file">The configuration.</param>
     /// <param name="recovery">The recovery directory, on the same file system.</param>
-    /// <param name="cancellationToken">Observed before the lock is taken.</param>
+    /// <param name="ct">Observed before the lock is taken.</param>
     /// <exception cref="IOException">Another program has the lock, or the file system has no hard links.</exception>
-    public static GitLock Take(string file, string recovery, CancellationToken cancellationToken)
+    public static GitLock Take(string file, string recovery, CancellationToken ct)
     {
         var id = Guid.NewGuid().ToString("N");
         var claim = Path.Join(recovery, ClaimPrefix + id);
-        SecureFile.WriteAllBytes(claim, Encoding.ASCII.GetBytes(id), overwrite: false, cancellationToken);
+        SecureFile.WriteAllBytes(claim, Encoding.ASCII.GetBytes(id), overwrite: false, ct);
         try
         {
             File.CreateHardLink(LockOf(file), claim);

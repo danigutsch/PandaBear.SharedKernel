@@ -54,7 +54,7 @@ public sealed class BrowserReviewSessionTests
         bool seen = false;
 
         // Act
-        Func<Task> review = async () => await BrowserSession.Drive(
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await BrowserSession.Drive(
             async () => await BrowserEdit.Rules(repository, stop.Token),
             app =>
             {
@@ -63,10 +63,9 @@ public sealed class BrowserReviewSessionTests
                     seen = true;
                     stop.Cancel();
                 }
-            });
+            }));
 
         // Assert
-        await review.ShouldThrow<OperationCanceledException>();
         seen.ShouldBeTrue();
         var original = await root.Read(SecretsConfigurationFile.RelativePath);
         original.ShouldBe(config);
@@ -87,7 +86,7 @@ public sealed class BrowserReviewSessionTests
         bool opened = false;
 
         // Act
-        Func<Task> review = async () => await BrowserSession.Drive(
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await BrowserSession.Drive(
             async () => await AgeBrowserEditor.Run(setup.Repository, "sample.age", setup.Key, (_, reveal) => reveal() + " edited", TextWriter.Null, stop.Token),
             app =>
             {
@@ -97,10 +96,9 @@ public sealed class BrowserReviewSessionTests
                     stop.Cancel();
                 }
             },
-            initialized: beforeInput ? stop.Cancel : null);
+            initialized: beforeInput ? stop.Cancel : null));
 
         // Assert
-        await review.ShouldThrow<OperationCanceledException>();
         opened.ShouldBe(!beforeInput);
         var after = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
         after.ShouldBe(prior);

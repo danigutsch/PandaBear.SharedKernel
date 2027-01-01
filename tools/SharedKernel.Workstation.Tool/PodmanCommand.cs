@@ -16,20 +16,20 @@ internal static class PodmanCommand
         RootOption root = new(workingDirectory);
         Option<bool> force = new("--force") { Description = "Remove the resources. Without it the command only says what it would prune." };
         Command prune = new("prune", "Remove unused resources of the local rootless Podman that are older than the declared age.") { root, force };
-        prune.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        prune.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             var configuration = await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.PodmanPrune, "podmanPrune");
             var remove = parseResult.GetValue(force);
-            var report = await new PodmanPrune(declaration, remove ? host.Changer : host.Observer).Run(remove, output, cancellationToken).ConfigureAwait(false);
+            var report = await new PodmanPrune(declaration, remove ? host.Changer : host.Observer).Run(remove, output, ct).ConfigureAwait(false);
             if (report.Outcome == PodmanPruneOutcome.Previewed)
             {
                 await output.WriteLineAsync(string.Create(
                     CultureInfo.InvariantCulture,
                     $"podman: would prune unused resources older than {declaration.OlderThanHours} hours: {string.Join(", ", declaration.Resources)}. Add --force to remove them.")
-                    .AsMemory(), cancellationToken).ConfigureAwait(false);
+                    .AsMemory(), ct).ConfigureAwait(false);
             }
 
             if (report.Detail is { } detail)

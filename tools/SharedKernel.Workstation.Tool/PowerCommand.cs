@@ -12,10 +12,10 @@ internal static class PowerCommand
         new Command("power", "Set the standby and hibernate timeouts of the active Windows power scheme on mains power. apply needs an elevated terminal."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).AcPower(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).AcPower(), request, host.IsElevated, ct).ConfigureAwait(false);
         },
 
         // WHY: An elevated process changes the scheme of the machine, so there the configuration is always checked.

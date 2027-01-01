@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the job image and Forgejo action pin rules of <c>ci verify-workflows</c>.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class WorkflowPinTests
 {
     private const string Form = "<registry>/<name>:<tag>@sha256:<64 hex>";

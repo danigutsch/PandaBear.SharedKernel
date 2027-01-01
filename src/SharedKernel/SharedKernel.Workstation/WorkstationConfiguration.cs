@@ -114,14 +114,14 @@ public sealed class WorkstationConfiguration
     /// file: a declaration for a step that can run through <c>sudo</c> or in an elevated process must come from <see cref="ReadTrusted"/>.
     /// </summary>
     /// <param name="root">The repository root directory.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, or not a valid configuration of version 1.</exception>
-    public static async Task<WorkstationConfiguration> Read(string root, CancellationToken cancellationToken)
+    public static async Task<WorkstationConfiguration> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return new WorkstationConfiguration(await WorkstationConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false));
+        return new WorkstationConfiguration(await WorkstationConfigurationFile.Read(root, ct).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -132,7 +132,7 @@ public sealed class WorkstationConfiguration
     /// check and the opening of the file is not excluded. The content comes from the same open file that was checked.
     /// </summary>
     /// <param name="root">The absolute repository root directory, with its symbolic links resolved by the caller.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The validated configuration.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -140,9 +140,9 @@ public sealed class WorkstationConfiguration
     /// </exception>
     /// <exception cref="IOException">The file or a directory is a link or cannot be read.</exception>
     /// <exception cref="PlatformNotSupportedException">The operating system is not Linux, macOS, or Windows.</exception>
-    public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<WorkstationConfiguration> ReadTrusted(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return new WorkstationConfiguration(await WorkstationConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false));
+        return new WorkstationConfiguration(await WorkstationConfigurationFile.ReadTrusted(root, ct).ConfigureAwait(false));
     }
 }

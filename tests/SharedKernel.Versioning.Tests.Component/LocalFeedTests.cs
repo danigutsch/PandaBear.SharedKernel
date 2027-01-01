@@ -188,14 +188,13 @@ public static class LocalFeedTests
         var relativeUri = new Uri("v3/index.json", UriKind.Relative);
 
         // Act
-        Func<Task> action = async () => await LocalFeed.WriteNuGetConfig(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await LocalFeed.WriteNuGetConfig(
             temporaryDirectory.OutputDirectory,
             temporaryDirectory.PackageDirectory,
             ["PandaBear.SharedKernel.Results"],
-            relativeUri);
+            relativeUri));
 
         // Assert
-        var exception = await action.ShouldThrow<ArgumentException>();
         exception.Message.ShouldContain("NuGet source URL must be absolute.", StringComparison.Ordinal);
     }
 

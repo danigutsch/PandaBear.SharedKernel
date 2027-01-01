@@ -16,6 +16,8 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     PostgreSqlTestDatabaseLease database, NpgsqlDataSource dataSource, ServiceProvider provider,
     ConcurrentQueue<string> commands) : IAsyncDisposable
 {
+    private NpgsqlConnection? _pause;
+
     /// <summary>The executed PostgreSQL operations whose SQL and bounded projection can be inspected.</summary>
     public ConcurrentQueue<string> Commands => commands;
 
@@ -273,7 +275,8 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
     /// <summary>
     /// Makes every observation write pause after its primary key entry and before its consumer event entry. PostgreSQL
     /// writes the index entries of a row in the order the indexes were created, so the pausing index is created before the
-    /// consumer event index, which is created again from its own definition.
+    /// consumer event index, which is created again from its own definition. The writes wait for a lock that this scenario holds
+    /// until <see cref="ResumeWrites"/>.
     /// </summary>
     public async Task PauseBetweenUniqueIndexEntries(CancellationToken ct)
     {
@@ -281,7 +284,7 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
         var context = scope.ServiceProvider.GetRequiredService<ConsumerTransportDbContext>();
         await context.Database.ExecuteSqlAsync($"""
             CREATE FUNCTION custom_inbox.paused(value text) RETURNS text LANGUAGE plpgsql IMMUTABLE AS
-            'BEGIN PERFORM pg_sleep(0.3); RETURN value; END';
+            'BEGIN PERFORM pg_advisory_xact_lock_shared(1); RETURN value; END';
             DO '
             DECLARE consumer_event regclass; definition text;
             BEGIN
@@ -292,24 +295,47 @@ internal sealed class PostgreSqlInboxDuplicateScenario(
                 EXECUTE definition;
             END';
             """, ct);
+        _pause = await dataSource.OpenConnectionAsync(ct);
+        await using var command = _pause.CreateCommand();
+        command.CommandText = "SELECT pg_advisory_lock(1)";
+        await command.ExecuteNonQueryAsync(ct);
     }
 
-    /// <summary>Waits until an observation write pauses between its unique index entries.</summary>
-    public async Task<bool> IsWritePaused(CancellationToken ct)
+    /// <summary>Lets the writes that pause between their unique index entries continue.</summary>
+    public async Task ResumeWrites(CancellationToken ct)
+    {
+        if (_pause is null)
+        {
+            throw new InvalidOperationException("No pause was requested.");
+        }
+
+        await using var command = _pause.CreateCommand();
+        command.CommandText = "SELECT pg_advisory_unlock(1)";
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Waits until the given number of observation writes wait for the pause or for each other.</summary>
+    public async Task<bool> AreWritesWaiting(int count, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT EXISTS (
-                SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'PgSleep'
-            )
+            SELECT count(*) >= @count FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
             """;
+        command.Parameters.AddWithValue("count", count);
         return await BecomesTrue(command, ct);
     }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() =>
+    public async ValueTask DisposeAsync()
+    {
+        if (_pause is not null)
+        {
+            await _pause.DisposeAsync();
+        }
+
         await PostgreSqlScenarioCleanup.DisposeResources(null, provider, dataSource, database);
+    }
 
     private static void ConfigureInbox(IdempotencyStorageOptions options)
     {

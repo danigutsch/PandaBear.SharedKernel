@@ -9,7 +9,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class PaperlessExportAudit
 {
     /// <summary>Verifies a quiescent operator-controlled export before passing it to the native importer.</summary>
-    public static async Task<Result> Check(string root, PaperlessReceipt receipt, string manifestDigest, string metadataDigest, int expectedCount, CancellationToken token)
+    public static async Task<Result> Check(string root, PaperlessReceipt receipt, string manifestDigest, string metadataDigest, int expectedCount, CancellationToken ct)
     {
         if (expectedCount < 1)
         {
@@ -18,18 +18,18 @@ internal static class PaperlessExportAudit
 
         try
         {
-            var metadataBytes = await VerifiedArtifact.Read(root, "metadata.json", metadataDigest, 64 * 1024, token).ConfigureAwait(false);
+            var metadataBytes = await VerifiedArtifact.Read(root, "metadata.json", metadataDigest, 64 * 1024, ct).ConfigureAwait(false);
             using var metadata = JsonDocument.Parse(metadataBytes);
             if (!MatchesFormat(metadata.RootElement))
             {
                 return Result.Conflict("The native version or export encryption metadata disagreed with the qualified profile.");
             }
 
-            await VerifiedArtifact.Verify(root, "manifest.json", manifestDigest, token).ConfigureAwait(false);
+            await VerifiedArtifact.Verify(root, "manifest.json", manifestDigest, ct).ConfigureAwait(false);
             var input = File.OpenRead(RepositoryPath.Parse("manifest.json").ResolveUnder(root));
             await using (input.ConfigureAwait(false))
             {
-                return await VerifyEntries(input, root, receipt, expectedCount, token).ConfigureAwait(false);
+                return await VerifyEntries(input, root, receipt, expectedCount, ct).ConfigureAwait(false);
             }
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or JsonException or KeyNotFoundException or ArgumentException or FormatException)
@@ -47,11 +47,11 @@ internal static class PaperlessExportAudit
             && salt is { Length: 32 } && salt.All(char.IsAsciiHexDigit);
     }
 
-    private static async Task<Result> VerifyEntries(Stream source, string root, PaperlessReceipt receipt, int expectedCount, CancellationToken token)
+    private static async Task<Result> VerifyEntries(Stream source, string root, PaperlessReceipt receipt, int expectedCount, CancellationToken ct)
     {
         var found = new HashSet<int>();
         var witnessed = false;
-        var entries = JsonSerializer.DeserializeAsyncEnumerable(source, PaperlessExportJsonContext.Default.JsonElement, cancellationToken: token);
+        var entries = JsonSerializer.DeserializeAsyncEnumerable(source, PaperlessExportJsonContext.Default.JsonElement, cancellationToken: ct);
         await foreach (var entry in entries.ConfigureAwait(false))
         {
             if (entry.GetProperty("model").GetString() != "documents.document")
@@ -68,7 +68,7 @@ internal static class PaperlessExportAudit
             var fields = entry.GetProperty("fields");
             var original = entry.GetProperty("__exported_file_name__").GetString()!;
             var hash = fields.GetProperty("checksum").GetString()!;
-            await VerifiedArtifact.Verify(root, original, hash, token).ConfigureAwait(false);
+            await VerifiedArtifact.Verify(root, original, hash, ct).ConfigureAwait(false);
             if (id == receipt.DocumentId)
             {
                 witnessed = string.Equals(hash, receipt.OriginalSha256, StringComparison.OrdinalIgnoreCase) && new FileInfo(RepositoryPath.Parse(original).ResolveUnder(root)).Length == receipt.OriginalBytes;
@@ -77,7 +77,7 @@ internal static class PaperlessExportAudit
             if (fields.GetProperty("archive_checksum").ValueKind != JsonValueKind.Null)
             {
                 var archive = entry.GetProperty("__exported_archive_name__").GetString()!;
-                await VerifiedArtifact.Verify(root, archive, fields.GetProperty("archive_checksum").GetString()!, token).ConfigureAwait(false);
+                await VerifiedArtifact.Verify(root, archive, fields.GetProperty("archive_checksum").GetString()!, ct).ConfigureAwait(false);
             }
         }
 

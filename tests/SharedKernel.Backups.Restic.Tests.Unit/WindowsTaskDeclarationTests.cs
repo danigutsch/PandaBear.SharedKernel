@@ -54,10 +54,9 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
         ArgumentNullException.ThrowIfNull(property);
         var section = System.Text.Json.Nodes.JsonNode.Parse(Section)!.AsObject();
         section[property] = value;
-        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{section.ToJsonString(JsonSerializerOptions.Web)}} }""");
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{section.ToJsonString(JsonSerializerOptions.Web)}} }"""));
 
         // Assert
         exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
@@ -91,10 +90,9 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
     {
         // Arrange
         var configuration = await _repository.ReadTaskAt(Section, "~/notes");
-        Func<object> resolve = () => configuration.ResolveWindowsTask(home);
 
         // Act
-        var exception = resolve.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => configuration.ResolveWindowsTask(home));
 
         // Assert
         exception.Message.ShouldContain("$.windowsTask.credentialFile starts with ~", StringComparison.Ordinal);
@@ -120,11 +118,8 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
     [InlineData("keptLogs", "1001")]
     public async Task A_value_out_of_range_is_refused_by_its_name(string property, string value)
     {
-        // Arrange
-        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "{{property}}": {{value}} } }""");
-
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "{{property}}": {{value}} } }"""));
 
         // Assert
         exception.Message.ShouldContain("$.windowsTask." + property, StringComparison.Ordinal);
@@ -166,10 +161,9 @@ public sealed class WindowsTaskDeclarationTests : IDisposable
         ArgumentNullException.ThrowIfNull(property);
         var vault = System.Text.Json.Nodes.JsonNode.Parse("""{ "distribution": "Example", "program": "/opt/vault", "accountPasswordItem": "a", "repositoryPasswordItem": "b" }""")!.AsObject();
         vault[property] = value;
-        Func<Task> read = async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "vault": {{vault.ToJsonString(JsonSerializerOptions.Web)}} } }""");
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _repository.Read($$"""{ "version": 1, "windowsTask": {{Section.TrimEnd()[..^1]}}, "vault": {{vault.ToJsonString(JsonSerializerOptions.Web)}} } }"""));
 
         // Assert
         exception.Message.ShouldContain("$.windowsTask.vault." + property, StringComparison.Ordinal);

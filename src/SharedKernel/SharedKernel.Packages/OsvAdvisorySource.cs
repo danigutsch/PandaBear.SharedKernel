@@ -63,7 +63,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
         PackageManagerKind manager,
         IReadOnlyCollection<InstalledPackage> packages,
         NetworkAccess access,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(packages);
         if (access != NetworkAccess.Allowed)
@@ -94,7 +94,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
 
         foreach (var chunk in misses.Chunk(BatchSize))
         {
-            var batch = await QueryBatch(ecosystem.Value, chunk, idsByPair, cancellationToken).ConfigureAwait(false);
+            var batch = await QueryBatch(ecosystem.Value, chunk, idsByPair, ct).ConfigureAwait(false);
             if (batch.IsFailure)
             {
                 return Result<IReadOnlyList<Advisory>>.FromError(batch.ErrorDetails);
@@ -110,7 +110,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
         Dictionary<string, OsvRecord> records = new(StringComparer.Ordinal);
         foreach (var id in ids)
         {
-            var record = await GetRecord(id, cancellationToken).ConfigureAwait(false);
+            var record = await GetRecord(id, ct).ConfigureAwait(false);
             if (record.IsFailure)
             {
                 return Result<IReadOnlyList<Advisory>>.FromError(record.ErrorDetails);
@@ -177,7 +177,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
         return Result.Ok<IReadOnlyList<Advisory>>(advisories);
     }
 
-    private async Task<Result> QueryBatch(string ecosystem, InstalledPackage[] chunk, Dictionary<InstalledPackage, string[]> idsByPair, CancellationToken cancellationToken)
+    private async Task<Result> QueryBatch(string ecosystem, InstalledPackage[] chunk, Dictionary<InstalledPackage, string[]> idsByPair, CancellationToken ct)
     {
         var found = chunk.Select(static _ => new List<string>()).ToArray();
         Dictionary<int, string> tokens = [];
@@ -195,7 +195,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
                 Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(new OsvWire.BatchRequest(queries), OsvJsonContext.Default.BatchRequest)),
             };
             request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-            var sent = await BoundedHttp.Send(_client, request, Host, MaxResponseBytes, _timeout, "OSV batch query", cancellationToken).ConfigureAwait(false);
+            var sent = await BoundedHttp.Send(_client, request, Host, MaxResponseBytes, _timeout, "OSV batch query", ct).ConfigureAwait(false);
             if (sent.IsFailure)
             {
                 return Result.FromError(sent.ErrorDetails);
@@ -255,7 +255,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
         return Result.Ok();
     }
 
-    private async Task<Result<OsvRecord>> GetRecord(string id, CancellationToken cancellationToken)
+    private async Task<Result<OsvRecord>> GetRecord(string id, CancellationToken ct)
     {
         if (_recordCache.TryGet(id, out var cached))
         {
@@ -263,7 +263,7 @@ public sealed class OsvAdvisorySource : IAdvisorySource
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"https://{Host}/v1/vulns/{Uri.EscapeDataString(id)}"));
-        var sent = await BoundedHttp.Send(_client, request, Host, MaxResponseBytes, _timeout, "OSV vulnerability lookup", cancellationToken).ConfigureAwait(false);
+        var sent = await BoundedHttp.Send(_client, request, Host, MaxResponseBytes, _timeout, "OSV vulnerability lookup", ct).ConfigureAwait(false);
         if (sent.IsFailure)
         {
             return Result<OsvRecord>.FromError(sent.ErrorDetails);

@@ -155,10 +155,9 @@ public sealed class LiteLlmResourceTests
         var password = builder.AddParameter("key-password", "example", secret: true);
 
         // Act
-        Func<Task> configure = async () => await ResourceVariables.WithCertificate(gateway.Resource, password.Resource);
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await ResourceVariables.WithCertificate(gateway.Resource, password.Resource));
 
         // Assert
-        var error = await configure.ShouldThrow<InvalidOperationException>();
         error.Message.ShouldContain("gateway", StringComparison.Ordinal);
         error.Message.ShouldContain("password", StringComparison.Ordinal);
     }

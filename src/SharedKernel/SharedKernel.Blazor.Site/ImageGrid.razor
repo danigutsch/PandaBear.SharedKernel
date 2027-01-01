@@ -6,7 +6,7 @@
         var priority = PrioritizeFirstImage && index == 0;
         var picture = ResponsiveImageMarkup.Render(image.Image, eager: priority || index < EagerCount, highPriority: priority, sizes: EffectiveSizes, language: image.TextLanguage);
         var reviewed = image.ReviewedCredit is { } attribution && PhotoCredit.HasCompactCredit(attribution) ? attribution : null;
-        <figure class="site-image-grid__item">
+        <figure @key="index" class="site-image-grid__item">
             @if (image.Href is null)
             {
                 @picture

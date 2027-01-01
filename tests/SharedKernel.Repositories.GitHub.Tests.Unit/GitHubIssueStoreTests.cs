@@ -140,10 +140,9 @@ public sealed class GitHubIssueStoreTests
 
         // Act
         await store.RemoveLabel(4, "agent: ready", TestContext.Current.CancellationToken);
-        Func<Task> missing = async () => await store.RemoveLabel(5, "agent: ready", TestContext.Current.CancellationToken);
 
         // Assert
-        var missingException = await missing.ShouldThrow<InvalidOperationException>();
+        var missingException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.RemoveLabel(5, "agent: ready", TestContext.Current.CancellationToken));
         missingException.Message.ShouldContain("404", StringComparison.Ordinal);
     }
 
@@ -184,10 +183,9 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+        var statusException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken));
 
         // Assert
-        var statusException = await list.ShouldThrow<InvalidOperationException>();
         statusException.Message.ShouldBe(message);
     }
 
@@ -270,10 +268,9 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken);
+        var pagingException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.ListOpen("agent: ready", TestContext.Current.CancellationToken));
 
         // Assert
-        var pagingException = await list.ShouldThrow<InvalidOperationException>();
         pagingException.Message.ShouldBe("GitHub issues of owner/name with the label agent: ready span more than 100 pages.");
     }
 
@@ -290,10 +287,9 @@ public sealed class GitHubIssueStoreTests
         var store = new GitHubIssueStore("owner/name", connection);
 
         // Act
-        Func<Task> list = async () => await store.ListOpen("agent: ready", caller.Token);
+        var cancellation = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await store.ListOpen("agent: ready", caller.Token));
 
         // Assert
-        var cancellation = await list.ShouldThrow<OperationCanceledException>();
         cancellation.CancellationToken.ShouldBe(caller.Token);
     }
 }

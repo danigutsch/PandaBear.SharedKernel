@@ -31,7 +31,7 @@ public sealed class MergeTrain
             new TrainGit(_clone, policy),
             policy,
             TimeProvider.System,
-            static async (time, cancellationToken) => await Task.Delay(time, TimeProvider.System, cancellationToken).ConfigureAwait(false));
+            static async (time, ct) => await Task.Delay(time, TimeProvider.System, ct).ConfigureAwait(false));
     }
 
     /// <summary>Creates a train with its Git work, clock, pauses and journal replaced.</summary>
@@ -42,12 +42,12 @@ public sealed class MergeTrain
     }
 
     /// <summary>Reads the queue and describes what the first round of a train would do, without changing anything.</summary>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <returns>One line per pull request, then one line per action.</returns>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
-    public async Task<IReadOnlyList<string>> Preview(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<string>> Preview(CancellationToken ct)
     {
-        return await TrainPreview.Describe(_parts.Forge, _parts.Policy, cancellationToken).ConfigureAwait(false);
+        return await TrainPreview.Describe(_parts.Forge, _parts.Policy, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -56,20 +56,20 @@ public sealed class MergeTrain
     /// </summary>
     /// <param name="options">How long and how often to work.</param>
     /// <param name="say">Receives one line for everything that happens.</param>
-    /// <param name="cancellationToken">The token that stops the train between two steps.</param>
+    /// <param name="ct">The token that stops the train between two steps.</param>
     /// <returns>How the train ended.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> or <paramref name="say"/> is <see langword="null"/>.</exception>
     /// <exception cref="GitCommandException">The clone cannot be read.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task<TrainResult> Run(TrainOptions options, Action<string> say, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task<TrainResult> Run(TrainOptions options, Action<string> say, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(say);
-        var journal = await Journal(cancellationToken).ConfigureAwait(false);
+        var journal = await Journal(ct).ConfigureAwait(false);
         using var held = journal?.TryLock();
         if (journal is not null && held is null)
         {
-            return await new RunningTrainReport(_clone, _parts.Time).Say(journal, say, cancellationToken).ConfigureAwait(false);
+            return await new RunningTrainReport(_clone, _parts.Time).Say(journal, say, ct).ConfigureAwait(false);
         }
 
         if (journal?.ReadEnd() is { QueueEmptied: false, Queue.Count: > 0 } last)
@@ -78,7 +78,7 @@ public sealed class MergeTrain
         }
 
         var session = new TrainSession(_parts, options, say, journal);
-        var result = await session.Drive(cancellationToken).ConfigureAwait(false);
+        var result = await session.Drive(ct).ConfigureAwait(false);
         journal?.RecordEnd(new TrainEnd(Environment.ProcessId, _parts.Time.GetUtcNow(), result.QueueEmptied, session.Waiting));
         say(string.Create(CultureInfo.InvariantCulture, $"FINISHED parked=[{TrainText.Numbers(result.Parked.Keys)}] stranded=[{TrainText.Numbers(result.Stranded.Keys)}] queue_emptied={result.QueueEmptied}"));
         return result;
@@ -92,36 +92,36 @@ public sealed class MergeTrain
     /// <param name="ignoreChecks">Whether to land it although its checks have not succeeded.</param>
     /// <param name="force">Whether to act; without it the call only says whether the pull request would land.</param>
     /// <param name="say">Receives one line for everything that happens.</param>
-    /// <param name="cancellationToken">The token that cancels the requests.</param>
+    /// <param name="ct">The token that cancels the requests.</param>
     /// <returns>Whether the pull request landed; for a preview, whether it would be sent to the forge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="say"/> is <see langword="null"/>.</exception>
     /// <exception cref="ForgeException">The forge refuses a read or does not answer.</exception>
-    public async Task<bool> LandOne(long number, bool ignoreChecks, bool force, Action<string> say, CancellationToken cancellationToken)
+    public async Task<bool> LandOne(long number, bool ignoreChecks, bool force, Action<string> say, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(say);
-        return await SingleLanding.Land(_parts, number, (ignoreChecks, force), say, cancellationToken).ConfigureAwait(false);
+        return await SingleLanding.Land(_parts, number, (ignoreChecks, force), say, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reports whether a train holds the lock of this clone.</summary>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <exception cref="GitCommandException">The clone cannot be read.</exception>
-    public async Task<bool> IsRunning(CancellationToken cancellationToken)
+    public async Task<bool> IsRunning(CancellationToken ct)
     {
-        var journal = await Journal(cancellationToken).ConfigureAwait(false);
+        var journal = await Journal(ct).ConfigureAwait(false);
         using var held = journal?.TryLock();
         return journal is not null && held is null;
     }
 
     /// <summary>Returns the file that a detached train of this clone writes its lines to.</summary>
-    /// <param name="cancellationToken">The token that cancels the reading.</param>
+    /// <param name="ct">The token that cancels the reading.</param>
     /// <exception cref="GitCommandException">The clone cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The train has no clone.</exception>
-    public async Task<string> LogPath(CancellationToken cancellationToken)
+    public async Task<string> LogPath(CancellationToken ct)
     {
-        var journal = await Journal(cancellationToken).ConfigureAwait(false);
+        var journal = await Journal(ct).ConfigureAwait(false);
         return journal?.LogPath ?? throw new InvalidOperationException("The train has no clone to keep a log in.");
     }
 
-    private async Task<TrainJournal?> Journal(CancellationToken cancellationToken) =>
-        _journal ?? (_clone is null ? null : new TrainJournal(await _clone.CommonDirectory(cancellationToken).ConfigureAwait(false)));
+    private async Task<TrainJournal?> Journal(CancellationToken ct) =>
+        _journal ?? (_clone is null ? null : new TrainJournal(await _clone.CommonDirectory(ct).ConfigureAwait(false)));
 }

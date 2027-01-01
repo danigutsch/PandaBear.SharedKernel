@@ -1,0 +1,15 @@
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- A suite named <SUT>.Tests.<Type> has one test type, so its name declares the scope of every test (SKTEST018). The classes of a suite with several types declare their own. -->
+	<PropertyGroup Condition="$(MSBuildProjectName.Contains('.Tests.'))">
+		<SuiteTestScope>$([System.IO.Path]::GetExtension('$(MSBuildProjectName)').TrimStart('.').ToLowerInvariant())</SuiteTestScope>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(SuiteTestScope)' != ''">
+		<AssemblyAttribute Include="Xunit.TraitAttribute">
+			<_Parameter1>Scope</_Parameter1>
+			<_Parameter2>$(SuiteTestScope)</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>

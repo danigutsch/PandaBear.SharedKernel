@@ -5,6 +5,7 @@ using SharedKernel.Testing.Http;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the raw upload clients, the gated multipart upload and the request lifetime probe against a loopback server.</summary>
+[TestScope(TestScope.Component)]
 public sealed class UploadWireKitTests
 {
     private static readonly byte[] Body = [.. Enumerable.Range(0, 64).Select(static i => (byte)i)];
@@ -88,15 +89,14 @@ public sealed class UploadWireKitTests
 
         // Act
         upload.Abort();
-        Func<Task> readUntilEnd = async () =>
+
+        // Assert
+        var failure = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () =>
         {
             while (await stream.ReadAsync(buffer, ct) > 0)
             {
             }
-        };
-
-        // Assert
-        var failure = await readUntilEnd.ShouldThrow<IOException>();
+        });
         failure.InnerException.ShouldBeOfType<SocketException>().SocketErrorCode.ShouldBe(SocketError.ConnectionReset);
     }
 
@@ -173,10 +173,9 @@ public sealed class UploadWireKitTests
         using var content = new ByteArrayContent(Body);
         using var response = await client.PostAsync(new Uri(host.BaseAddress, "/upload"), content, ct);
         await host.Probe.Finished;
-        Func<Task> waitingForMore = async () => await host.Probe.WaitForBytes(Body.Length * 2);
 
         // Act
-        var failure = await waitingForMore.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await host.Probe.WaitForBytes(Body.Length * 2));
 
         // Assert
         failure.Message.ShouldContain("200", StringComparison.Ordinal);
@@ -187,10 +186,7 @@ public sealed class UploadWireKitTests
     [Fact]
     public async Task MultipartPayload_rejects_a_missing_form()
     {
-        // Arrange
-        Func<Task> act = async () => await MultipartPayload.From(null!, ct);
-
         // Act, Assert
-        await act.ShouldThrow<ArgumentNullException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await MultipartPayload.From(null!, ct));
     }
 }

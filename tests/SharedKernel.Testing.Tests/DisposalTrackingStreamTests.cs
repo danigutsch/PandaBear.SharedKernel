@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the stream wrapper that records synchronous and asynchronous disposal.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class DisposalTrackingStreamTests
 {
     private static readonly TimeSpan FailureGuard = TimeSpan.FromSeconds(10);
@@ -68,10 +69,9 @@ public sealed class DisposalTrackingStreamTests
     {
         // Arrange
         await using var stream = new DisposalTrackingStream(new FailingDisposeStream());
-        Func<Task> dispose = async () => await stream.DisposeAsync();
 
         // Act
-        await dispose.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stream.DisposeAsync());
 
         // Assert
         stream.IsDisposed.ShouldBeTrue();
@@ -91,10 +91,9 @@ public sealed class DisposalTrackingStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> pending = async () => await read.WaitAsync(FailureGuard, ct);
 
         // Assert
-        await pending.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await read.WaitAsync(FailureGuard, ct));
         inner.BlockedReadCancelled.ShouldBeTrue();
     }
 

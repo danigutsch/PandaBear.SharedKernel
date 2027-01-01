@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Checks the read observations and ownership of the borrowed stream.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ReadObservingStreamTests
 {
     [Fact]
@@ -57,10 +58,9 @@ public sealed class ReadObservingStreamTests
         var pending = stream.ReadAsync(new byte[4], cancellation.Token).AsTask();
         await inner.Blocked.WaitAsync(timeout, ct);
         await cancellation.CancelAsync();
-        Func<Task> read = async () => await pending.WaitAsync(timeout, ct);
 
         // Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await pending.WaitAsync(timeout, ct));
         inner.BlockedReadCancelled.ShouldBeTrue();
         observations.ShouldBe(0);
     }
@@ -76,8 +76,7 @@ public sealed class ReadObservingStreamTests
         using var stream = new ReadObservingStream(inner.ReadAsync, (_, _) => observations++);
 
         // Act
-        Func<Task> read = async () => await stream.ReadExactlyAsync(new byte[1], ct);
-        var thrown = await read.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stream.ReadExactlyAsync(new byte[1], ct));
 
         // Assert
         thrown.ShouldBeSameAs(failure);
@@ -96,10 +95,9 @@ public sealed class ReadObservingStreamTests
         await stream.DisposeAsync();
         var buffer = new byte[1];
         var innerRead = await inner.ReadAsync(buffer, ct);
-        Func<Task> read = async () => await stream.ReadExactlyAsync(buffer, ct);
 
         // Assert
-        await read.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await stream.ReadExactlyAsync(buffer, ct));
         stream.CanRead.ShouldBeFalse();
         inner.IsDisposed.ShouldBeFalse();
         innerRead.ShouldBe(1);

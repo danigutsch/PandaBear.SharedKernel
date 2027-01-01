@@ -26,11 +26,11 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
     /// </exception>
     /// <exception cref="OperationCanceledException">The caller cancelled.</exception>
     /// <exception cref="TimeoutException">The forge does not answer within 30 seconds.</exception>
-    public async Task<ForgeAnswer> Send(HttpClient client, ForgeRequest request, CancellationToken cancellationToken)
+    public async Task<ForgeAnswer> Send(HttpClient client, ForgeRequest request, CancellationToken ct)
     {
         using var message = Message(request);
         using var timeout = new CancellationTokenSource(RequestTimeout, timeProvider);
-        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, requestCancellation.Token).ConfigureAwait(false);
@@ -45,9 +45,9 @@ internal sealed class ForgeHttp(string operation, int maxResponseBytes, TimeProv
                 ?? throw new InvalidOperationException($"{operation} response exceeded the allowed size.");
             return new ForgeAnswer(response.StatusCode, content, response.Headers);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {

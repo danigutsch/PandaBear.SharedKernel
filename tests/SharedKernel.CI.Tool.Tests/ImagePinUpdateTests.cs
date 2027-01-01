@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards <c>ci update-image-pin</c>, which rewrites the tag and digest of a job image in workflow files.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ImagePinUpdateTests
 {
     [Fact]

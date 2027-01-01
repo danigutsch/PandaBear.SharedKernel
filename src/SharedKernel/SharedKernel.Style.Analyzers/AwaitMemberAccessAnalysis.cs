@@ -15,7 +15,7 @@ internal static class AwaitMemberAccessAnalysis
         messageFormat: "Assign the awaited result to a named variable before using its members",
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: false,
+        isEnabledByDefault: true,
         description: "In '(await Call()).Member' the reader has to work outwards from the parentheses to learn what was awaited and what the member belongs to. A variable names the result and leaves one step on each line.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle035");
 

@@ -1,16 +1,16 @@
 #nullable enable
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Close(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.CountBehind(string! headSha, string! baseSha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.DeleteBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Close(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.CountBehind(string! headSha, string! baseSha, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.DeleteBranch(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Dispose() -> void
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.FindBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.ForgeBranch?>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.FindBranch(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.ForgeBranch?>!
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ForgejoPullRequestForge(System.Net.Http.HttpMessageHandler! handler, System.Uri! server, string! repository, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string? token) -> void
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ListOpen(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.OpenPullRequest!>!>!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ListTasks(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.ActionTask!>!>!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Merge(long number, SharedKernel.Forge.MergeRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Open(SharedKernel.Forge.NewPullRequest! pullRequest, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Read(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
-SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ListOpen(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.OpenPullRequest!>!>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ListTasks(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.ActionTask!>!>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Merge(long number, SharedKernel.Forge.MergeRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Open(SharedKernel.Forge.NewPullRequest! pullRequest, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<long>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Read(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
+SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Repository.get -> string!

@@ -25,8 +25,7 @@ public sealed class FailureKindTests
         using var identity = TestIdentities.Identity();
 
         // Act
-        Func<Task> mint = async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var exception = await mint.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Failure.ShouldBe(expected);
@@ -44,10 +43,8 @@ public sealed class FailureKindTests
         using var identity = TestIdentities.Identity();
 
         // Act
-        Func<Task> first = async () => await InstallationToken.Mint(unreachableClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var transport = await first.ShouldThrow<GitHubAppException>();
-        Func<Task> second = async () => await InstallationToken.Mint(emptyClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var noToken = await second.ShouldThrow<GitHubAppException>();
+        var transport = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(unreachableClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
+        var noToken = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(emptyClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         transport.Failure.ShouldBe(GitHubAppFailure.Unreachable);

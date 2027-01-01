@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the command-line surface of the CI tool: help text, version, parsing, and option validation.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RepositoryCommandLineTests
 {
     [Fact]

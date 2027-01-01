@@ -25,9 +25,9 @@ internal sealed class ReplacingCodeFix : CodeFixProvider
         context.RegisterCodeFix(
             CodeAction.Create(
                 "Replace with Fixed",
-                async cancellationToken =>
+                async ct =>
                 {
-                    var text = await document.GetTextAsync(cancellationToken).ConfigureAwait(false);
+                    var text = await document.GetTextAsync(ct).ConfigureAwait(false);
                     return document.WithText(text.WithChanges(new TextChange(span, "Fixed")));
                 },
                 equivalenceKey: Id),

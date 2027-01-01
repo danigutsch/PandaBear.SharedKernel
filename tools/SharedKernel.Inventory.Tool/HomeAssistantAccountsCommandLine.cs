@@ -17,7 +17,7 @@ internal static class HomeAssistantAccountsCommandLine
             new("apply", "Create missing accounts and verify them with an independent login."),
             new("verify", "Read the accounts and report drift without changing anything."),
         ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.People is not null,
-            "Home Assistant did not confirm the declared accounts.", async (context, token) => await new HomeAssistantAccountsReconciliation(context).Execute(verb, args.GetValue(reset), token).ConfigureAwait(false), ct).ConfigureAwait(false),
+            "Home Assistant did not confirm the declared accounts.", async (context, ct) => await new HomeAssistantAccountsReconciliation(context).Execute(verb, args.GetValue(reset), ct).ConfigureAwait(false), ct).ConfigureAwait(false),
             (_, command) => command.Options.Add(reset));
 
         return group;

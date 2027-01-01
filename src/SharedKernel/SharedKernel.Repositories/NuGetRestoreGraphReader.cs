@@ -10,25 +10,25 @@ internal static class NuGetRestoreGraphReader
 
     /// <summary>Reads every evaluated project and reports missing or stale assets per project.</summary>
     public static async Task<Dictionary<string, NuGetRestoreProject>> Read(
-        string root, string specPath, CancellationToken cancellationToken)
+        string root, string specPath, CancellationToken ct)
     {
-        using var specification = await Open(specPath, cancellationToken).ConfigureAwait(false);
+        using var specification = await Open(specPath, ct).ConfigureAwait(false);
         var expected = specification.RootElement.GetProperty("projects");
         var result = new Dictionary<string, NuGetRestoreProject>(StringComparer.Ordinal);
         foreach (var project in expected.EnumerateObject().OrderBy(property => property.Name, StringComparer.Ordinal))
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var projectPath = Path.GetFullPath(project.Name, root);
             RollbackFileWriteBatch.ValidateWritePath(root, projectPath);
             var name = Path.GetRelativePath(root, projectPath).Replace('\\', '/');
-            result.Add(name, await ReadProject(root, project.Value, cancellationToken).ConfigureAwait(false));
+            result.Add(name, await ReadProject(root, project.Value, ct).ConfigureAwait(false));
         }
 
         return result;
     }
 
     private static async Task<NuGetRestoreProject> ReadProject(
-        string root, JsonElement specification, CancellationToken cancellationToken)
+        string root, JsonElement specification, CancellationToken ct)
     {
         var restore = specification.GetProperty("restore");
         var lockExempt = restore.TryGetProperty("restoreLockProperties", out var locks)
@@ -49,8 +49,8 @@ internal static class NuGetRestoreGraphReader
                 return new(lockExempt, null, "Restore assets or cache are missing.");
             }
 
-            using var assets = await Open(assetsPath, cancellationToken).ConfigureAwait(false);
-            using var cache = await Open(cachePath, cancellationToken).ConfigureAwait(false);
+            using var assets = await Open(assetsPath, ct).ConfigureAwait(false);
+            using var cache = await Open(cachePath, ct).ConfigureAwait(false);
             if (!cache.RootElement.GetProperty("success").GetBoolean()
                 || !string.Equals(cache.RootElement.GetProperty("projectFilePath").GetString(), project, PathComparison)
                 || !JsonElement.DeepEquals(assets.RootElement.GetProperty("project"), specification))
@@ -82,9 +82,9 @@ internal static class NuGetRestoreGraphReader
     private static StringComparison PathComparison =>
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-    private static async Task<JsonDocument> Open(string path, CancellationToken cancellationToken)
+    private static async Task<JsonDocument> Open(string path, CancellationToken ct)
     {
-        var bytes = await BoundedReader.ReadFile(path, MaximumInputBytes, cancellationToken).ConfigureAwait(false)
+        var bytes = await BoundedReader.ReadFile(path, MaximumInputBytes, ct).ConfigureAwait(false)
             ?? throw new InvalidDataException("Restore graph input is missing or exceeds the size limit.");
         return JsonDocument.Parse(RepositoryFile.WithoutUtf8ByteOrderMark(bytes));
     }

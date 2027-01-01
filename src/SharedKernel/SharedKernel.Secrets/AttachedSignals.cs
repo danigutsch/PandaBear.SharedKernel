@@ -17,9 +17,9 @@ internal sealed class AttachedSignals : IDisposable
     private readonly TaskCompletionSource _delivered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Starts to listen when the program ends gracefully.</summary>
-    public AttachedSignals(bool endsGracefully, CancellationToken cancellationToken)
+    public AttachedSignals(bool endsGracefully, CancellationToken ct)
     {
-        _ended = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _ended = CancellationTokenSource.CreateLinkedTokenSource(ct);
         if (endsGracefully)
         {
             _interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => _delivered.TrySetResult());

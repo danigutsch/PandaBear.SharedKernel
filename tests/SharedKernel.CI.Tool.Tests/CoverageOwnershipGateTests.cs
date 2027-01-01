@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards that the coverage gate counts changed lines only from the test projects that own their source project.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CoverageOwnershipGateTests
 {
     [Fact]

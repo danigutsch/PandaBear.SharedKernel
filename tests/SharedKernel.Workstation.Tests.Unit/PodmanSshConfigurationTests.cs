@@ -202,11 +202,10 @@ public sealed class PodmanSshConfigurationTests
         // Arrange
         using EngineClientScenario account = new();
         _ = account.Home.WithInstalled("a[b]/.ssh/config", "Include fragment\n");
-        Func<Task> check = async () => await PodmanSshConfiguration.RequireSameHost(
-            account.Home.PathOf("a[b]"), account.Home.PathOf("system/etc/ssh/ssh_config"), Host, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await check.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PodmanSshConfiguration.RequireSameHost(
+            account.Home.PathOf("a[b]"), account.Home.PathOf("system/etc/ssh/ssh_config"), Host, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(NotFollowed, StringComparison.Ordinal);

@@ -8,6 +8,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// Tests <c>pack-tool-assets</c> and <c>verify-tool-assets</c>, which publish the files of a built tool beside a candidate
 /// and let a consumer check a download against one pinned hash.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class ToolAssetsTests
 {
     private const string Revision = "0123456789abcdef0123456789abcdef01234567";

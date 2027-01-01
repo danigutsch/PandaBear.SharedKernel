@@ -67,14 +67,14 @@ internal sealed class StreamDispatchTestScenario : IDisposable
     }
 
     /// <summary>Streams the request through the reference dispatcher.</summary>
-    public IAsyncEnumerable<string> SendReference(CancellationToken cancellationToken = default)
+    public IAsyncEnumerable<string> SendReference(CancellationToken ct = default)
     {
-        return ReferenceDispatcher.Send(Request, cancellationToken);
+        return ReferenceDispatcher.Send(Request, ct);
     }
 
     /// <summary>Streams the request through the generated mediator.</summary>
-    public IAsyncEnumerable<string> SendGenerated(CancellationToken cancellationToken = default)
+    public IAsyncEnumerable<string> SendGenerated(CancellationToken ct = default)
     {
-        return Mediator.Send(Request, cancellationToken);
+        return Mediator.Send(Request, ct);
     }
 }

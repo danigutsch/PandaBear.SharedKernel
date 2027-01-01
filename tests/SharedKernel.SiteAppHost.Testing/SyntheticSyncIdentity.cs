@@ -13,6 +13,7 @@ internal sealed class SyntheticSyncIdentity
     private string Key { get; }
 
     /// <summary>Generates an independent identity inside the reviewed native image.</summary>
+    /// <exception cref="InvalidOperationException">The native generator returned no device ID, certificate or key.</exception>
     public static async Task<SyntheticSyncIdentity> Generate(SyncthingRuntime runtime, CancellationToken ct)
     {
         const string generate = """

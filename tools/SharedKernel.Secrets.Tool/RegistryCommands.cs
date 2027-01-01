@@ -20,11 +20,11 @@ internal static class RegistryCommands
             rootOption,
             dueWithin,
         };
-        SecretsCommandLine.SetRootAction(status, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.RegistryStatus(
+        SecretsCommandLine.SetRootAction(status, rootOption, environment, async (parseResult, repository, ct) => await repository.RegistryStatus(
             new RegistryStatusSettings { DueWithinDays = parseResult.GetValue(dueWithin) },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return new Command("registry", "Work with the credentials that .config/sharedkernel-secrets-registry.json declares.") { status, Set(rootOption, identityOption, environment) };
     }
 
@@ -43,15 +43,15 @@ internal static class RegistryCommands
             identityOption,
             rootOption,
         };
-        SecretsCommandLine.SetRootAction(set, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        SecretsCommandLine.SetRootAction(set, rootOption, environment, async (parseResult, repository, ct) =>
         {
             if (environment.IsInputTerminal())
             {
-                await parseResult.InvocationConfiguration.Error.WriteLineAsync("registry set reads the value from a pipe, and standard input is a terminal. Nothing was read or written.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await parseResult.InvocationConfiguration.Error.WriteLineAsync("registry set reads the value from a pipe, and standard input is a terminal. Nothing was read or written.".AsMemory(), ct).ConfigureAwait(false);
                 return ToolExitCodes.NoResult;
             }
 
-            if (await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) is not { } identity)
+            if (await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) is not { } identity)
             {
                 return ToolExitCodes.NoResult;
             }
@@ -66,7 +66,7 @@ internal static class RegistryCommands
                 },
                 parseResult.InvocationConfiguration.Output,
                 parseResult.InvocationConfiguration.Error,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         });
         return set;
     }

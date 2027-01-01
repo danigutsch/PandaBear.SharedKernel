@@ -20,8 +20,8 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
     /// <param name="identity">The age identity that decrypts the document.</param>
     /// <param name="reference">The key path to set.</param>
     /// <param name="value">The UTF-8 value.</param>
-    /// <param name="cancellationToken">Cancels the runs.</param>
-    public async Task<Result<string>> Set(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the runs.</param>
+    public async Task<Result<string>> Set(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken ct)
     {
         var input = JsonString(value.Span);
         if (input is null)
@@ -33,23 +33,23 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {
-            var supported = await RequireValueStdin(directory.FullName, cancellationToken).ConfigureAwait(false);
+            var supported = await RequireValueStdin(directory.FullName, ct).ConfigureAwait(false);
             if (supported.IsFailure)
             {
                 return Result.Error<string>(supported.ErrorDetails?.Detail ?? "sops cannot set a value.");
             }
 
-            var copy = await ProcessSopsTool.WritePrivateCopy(directory.FullName, document, format, cancellationToken).ConfigureAwait(false);
+            var copy = await ProcessSopsTool.WritePrivateCopy(directory.FullName, document, format, ct).ConfigureAwait(false);
             var type = ProcessSopsTool.FormatName(format);
             var call = tool.Request(["set", "--value-stdin", "--input-type", type, "--output-type", type, copy, reference.SopsExtractPath], identity, input, directory.FullName);
-            var run = await runner.RunToSuccess("sops", call, cancellationToken).ConfigureAwait(false);
+            var run = await runner.RunToSuccess("sops", call, ct).ConfigureAwait(false);
             if (run.IsFailure)
             {
                 return Result.Error<string>(run.ErrorDetails?.Detail ?? "sops failed.");
             }
 
             run.Value.Dispose();
-            return Result.Ok(await File.ReadAllTextAsync(copy, cancellationToken).ConfigureAwait(false));
+            return Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false));
         }
         finally
         {
@@ -84,9 +84,9 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
         }
     }
 
-    private async Task<Result> RequireValueStdin(string directory, CancellationToken cancellationToken)
+    private async Task<Result> RequireValueStdin(string directory, CancellationToken ct)
     {
-        var run = await runner.RunToSuccess("sops", tool.Request(["--disable-version-check", "--version"], null, default, directory), cancellationToken).ConfigureAwait(false);
+        var run = await runner.RunToSuccess("sops", tool.Request(["--disable-version-check", "--version"], null, default, directory), ct).ConfigureAwait(false);
         if (run.IsFailure)
         {
             return Result.Error("sops did not report its version.");

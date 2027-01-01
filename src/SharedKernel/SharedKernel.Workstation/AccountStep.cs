@@ -38,28 +38,28 @@ public sealed class AccountStep : IConvergenceStep
     public string Name => "account";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
-        var (name, presentShell) = await ReadAccount(cancellationToken).ConfigureAwait(false);
+        var (name, presentShell) = await ReadAccount(ct).ConfigureAwait(false);
         List<PlannedChange> changes = [];
         if (_declaration.LoginShell is { } shell && shell != presentShell)
         {
-            await RequireShell(shell, cancellationToken).ConfigureAwait(false);
+            await RequireShell(shell, ct).ConfigureAwait(false);
             changes.Add(Change($"set the login shell of {name} from {presentShell} to {shell}", "-s", shell, name));
         }
 
         // WHY: With the name, id reads the database of the host. Without it, it would report the groups of this session.
-        var memberships = await Output("/usr/bin/id", "id", cancellationToken, "-G", "--", name).ConfigureAwait(false);
+        var memberships = await Output("/usr/bin/id", "id", ct, "-G", "--", name).ConfigureAwait(false);
         HashSet<string> numbers = [.. memberships.Split(' ', StringSplitOptions.TrimEntries)];
         foreach (var group in _declaration.Groups)
         {
-            var number = await GroupId(group, cancellationToken).ConfigureAwait(false);
+            var number = await GroupId(group, ct).ConfigureAwait(false);
             if (!numbers.Contains(number))
             {
                 changes.Add(Change($"add {name} to the group {group}{Warning(group)}", "-aG", group, name));
@@ -78,13 +78,13 @@ public sealed class AccountStep : IConvergenceStep
         // WHY: usermod reads a word that starts with - as an option. The checks of the shell, the group, and the account name refuse one.
         SshListenerPrograms programs = new(_observer, _privileged, SshListenerPrograms.DefaultLimit);
         return StepGuard.Change(
-            description, ChangePrivilege.Elevated, async token => await programs.Run(["/usr/sbin/usermod", option, value, name], token).ConfigureAwait(false));
+            description, ChangePrivilege.Elevated, async ct => await programs.Run(["/usr/sbin/usermod", option, value, name], ct).ConfigureAwait(false));
     }
 
     /// <summary>Reads the name and the login shell of the account that runs the step from the database of the host, not from the environment.</summary>
-    private async Task<(string Name, string Shell)> ReadAccount(CancellationToken cancellationToken)
+    private async Task<(string Name, string Shell)> ReadAccount(CancellationToken ct)
     {
-        var output = await Output("/usr/bin/id", "id", cancellationToken, "-u").ConfigureAwait(false);
+        var output = await Output("/usr/bin/id", "id", ct, "-u").ConfigureAwait(false);
         var number = output.Trim();
         if (number == "0")
         {
@@ -96,18 +96,18 @@ public sealed class AccountStep : IConvergenceStep
             throw new InvalidOperationException("id does not report the number of the account.");
         }
 
-        var row = await Output("/usr/bin/getent", "getent passwd", cancellationToken, "passwd", number).ConfigureAwait(false);
+        var row = await Output("/usr/bin/getent", "getent passwd", ct, "passwd", number).ConfigureAwait(false);
         return row.TrimEnd('\n').Split(':') is [var name, _, var owner, _, _, _, var shell] && owner == number && DeclarationRules.IsName(name, "_.-")
             ? (name, shell)
             : throw new InvalidOperationException($"getent does not report the account {number}.");
     }
 
     [SupportedOSPlatform("linux")]
-    private async Task RequireShell(string shell, CancellationToken cancellationToken)
+    private async Task RequireShell(string shell, CancellationToken ct)
     {
         const string List = "/etc/shells";
-        var isPresent = await SystemFile.RequireProtected(_observer, SystemRoot, List, cancellationToken).ConfigureAwait(false);
-        var listed = isPresent ? await File.ReadAllLinesAsync(Path.Join(SystemRoot, List), cancellationToken).ConfigureAwait(false) : [];
+        var isPresent = await SystemFile.RequireProtected(_observer, SystemRoot, List, ct).ConfigureAwait(false);
+        var listed = isPresent ? await File.ReadAllLinesAsync(Path.Join(SystemRoot, List), ct).ConfigureAwait(false) : [];
         if (!listed.Contains(shell, StringComparer.Ordinal))
         {
             throw new InvalidOperationException($"{List} does not list {shell}.");
@@ -121,9 +121,9 @@ public sealed class AccountStep : IConvergenceStep
         }
     }
 
-    private async Task<string> GroupId(string group, CancellationToken cancellationToken)
+    private async Task<string> GroupId(string group, CancellationToken ct)
     {
-        var output = await _observer.Run(HostProgram.StartInfo("/usr/bin/getent", "group", group), null, cancellationToken).ConfigureAwait(false);
+        var output = await _observer.Run(HostProgram.StartInfo("/usr/bin/getent", "group", group), null, ct).ConfigureAwait(false);
         if (output.ExitCode == 2)
         {
             throw new InvalidOperationException($"The group {group} does not exist.");
@@ -139,6 +139,6 @@ public sealed class AccountStep : IConvergenceStep
             : number;
     }
 
-    private async Task<string> Output(string program, string action, CancellationToken cancellationToken, params string[] arguments) =>
-        await HostProgram.Output(_observer, HostProgram.StartInfo(program, arguments), action, cancellationToken).ConfigureAwait(false);
+    private async Task<string> Output(string program, string action, CancellationToken ct, params string[] arguments) =>
+        await HostProgram.Output(_observer, HostProgram.StartInfo(program, arguments), action, ct).ConfigureAwait(false);
 }

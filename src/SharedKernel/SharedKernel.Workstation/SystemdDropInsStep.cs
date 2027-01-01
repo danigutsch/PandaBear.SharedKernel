@@ -46,19 +46,19 @@ public sealed class SystemdDropInsStep : IConvergenceStep
     public string Name => "systemd-dropins";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step needs Linux.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
         List<SystemFile> changed = [];
         foreach (var entry in _declaration.Files)
         {
             var content = Encoding.UTF8.GetBytes(Header + entry.Text());
-            var file = await SystemFile.Read(_observer, SystemRoot, entry.Path, _ => content, cancellationToken).ConfigureAwait(false);
+            var file = await SystemFile.Read(_observer, SystemRoot, entry.Path, _ => content, ct).ConfigureAwait(false);
             if (file.Previous is { } previous && !previous.Content.Span.StartsWith(Encoding.UTF8.GetBytes(Header)))
             {
                 throw new InvalidOperationException($"Another program wrote {entry.Path}. Move it away first.");
@@ -70,7 +70,7 @@ public sealed class SystemdDropInsStep : IConvergenceStep
             }
         }
 
-        var needsReload = await RequireUnits(cancellationToken).ConfigureAwait(false);
+        var needsReload = await RequireUnits(ct).ConfigureAwait(false);
         if (changed.Count == 0 && !needsReload)
         {
             return StepObservation.Satisfied();
@@ -80,10 +80,10 @@ public sealed class SystemdDropInsStep : IConvergenceStep
         SshListenerPrograms programs = new(_observer, _privileged, SshListenerPrograms.DefaultLimit);
         SystemFilesChange change = new(changed, programs, SystemRoot, _runtimeDirectory)
         {
-            Activate = async token =>
+            Activate = async ct =>
             {
-                await programs.Run(Reload, token).ConfigureAwait(false);
-                _ = await RequireUnits(token).ConfigureAwait(false);
+                await programs.Run(Reload, ct).ConfigureAwait(false);
+                _ = await RequireUnits(ct).ConfigureAwait(false);
             },
             Reactivation = [Reload],
         };
@@ -93,13 +93,13 @@ public sealed class SystemdDropInsStep : IConvergenceStep
 
     /// <summary>Checks that systemd has every unit, and that the options of a mount are for a tmpfs.</summary>
     /// <returns>Whether systemd still has to read a file of one of the units.</returns>
-    private async Task<bool> RequireUnits(CancellationToken cancellationToken)
+    private async Task<bool> RequireUnits(CancellationToken ct)
     {
         var needsReload = false;
         foreach (var entry in _declaration.Files)
         {
             var startInfo = HostProgram.StartInfo(Reload[0], "show", "--property=Id,LoadState,NeedDaemonReload,Type", "--", entry.Unit);
-            var output = await HostProgram.Output(_observer, startInfo, $"systemctl show {entry.Unit}", cancellationToken).ConfigureAwait(false);
+            var output = await HostProgram.Output(_observer, startInfo, $"systemctl show {entry.Unit}", ct).ConfigureAwait(false);
             var state = HostProgram.Lines(output);
             var load = Property(state, "LoadState=");
             if (load != "loaded")

@@ -257,7 +257,7 @@ internal sealed class ConvergeScenario : IDisposable
     public async Task<WorkstationConvergeReport> Apply() => await Run(apply: true, TestContext.Current.CancellationToken);
 
     /// <summary>Runs every section.</summary>
-    public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken cancellationToken)
+    public async Task<WorkstationConvergeReport> Run(bool apply, CancellationToken ct)
     {
         WorkstationConverge converge = new(Link ?? Root, Host)
         {
@@ -267,7 +267,7 @@ internal sealed class ConvergeScenario : IDisposable
             ReadDocuments = ReadDocuments,
             PackageSteps = PackageSteps,
         };
-        return await converge.Run(apply, cancellationToken);
+        return await converge.Run(apply, ct);
     }
 
     /// <summary>Returns what creates the steps of an apply.</summary>

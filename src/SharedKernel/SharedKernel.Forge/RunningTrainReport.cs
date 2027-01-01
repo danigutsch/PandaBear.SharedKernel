@@ -9,7 +9,7 @@ internal sealed class RunningTrainReport(GitClone? clone, TimeProvider time)
 {
     /// <summary>Says what the running train does and whether the worktree of this invocation holds a pull request up.</summary>
     /// <exception cref="GitCommandException"><c>git</c> cannot run.</exception>
-    public async Task<TrainResult> Say(TrainJournal journal, Action<string> say, CancellationToken cancellationToken)
+    public async Task<TrainResult> Say(TrainJournal journal, Action<string> say, CancellationToken ct)
     {
         say("A merge train is already running on this clone. Not starting a second one: two trains re-sync the same branches and can leave a merged pull request's commits on no branch that reaches the trunk.");
         say("It reads every open pull request each round, so one opened since it started is already in its queue.");
@@ -21,7 +21,7 @@ internal sealed class RunningTrainReport(GitClone? clone, TimeProvider time)
         }
 
         SayQueue(round, say);
-        var (branch, head) = await Here(cancellationToken).ConfigureAwait(false);
+        var (branch, head) = await Here(ct).ConfigureAwait(false);
         var mine = false;
         foreach (var parked in round.Parked)
         {
@@ -58,15 +58,15 @@ internal sealed class RunningTrainReport(GitClone? clone, TimeProvider time)
         }
     }
 
-    private async Task<(string? Branch, string? Head)> Here(CancellationToken cancellationToken)
+    private async Task<(string? Branch, string? Head)> Here(CancellationToken ct)
     {
         if (clone is null)
         {
             return (null, null);
         }
 
-        var branch = await clone.Try(clone.Root, GitClone.Local, cancellationToken, "rev-parse", "--abbrev-ref", "HEAD").ConfigureAwait(false);
-        var head = await clone.Try(clone.Root, GitClone.Local, cancellationToken, "rev-parse", "HEAD").ConfigureAwait(false);
+        var branch = await clone.Try(clone.Root, GitClone.Local, ct, "rev-parse", "--abbrev-ref", "HEAD").ConfigureAwait(false);
+        var head = await clone.Try(clone.Root, GitClone.Local, ct, "rev-parse", "HEAD").ConfigureAwait(false);
         return (branch.ExitCode == 0 && branch.Output != "HEAD" ? branch.Output : null, head.ExitCode == 0 ? head.Output : null);
     }
 }

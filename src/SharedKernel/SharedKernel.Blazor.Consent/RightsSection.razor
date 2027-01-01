@@ -11,7 +11,7 @@
         <ul class="privacy-notice__list">
             @foreach (var right in NoticeKeys.Rights(regime))
             {
-                <li>@Words.Get(right)</li>
+                <li @key="right">@Words.Get(right)</li>
             }
         </ul>
     }

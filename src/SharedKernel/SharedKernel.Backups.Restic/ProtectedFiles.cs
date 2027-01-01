@@ -123,9 +123,9 @@ internal sealed class ProtectedFiles(IWindowsFileSystem system, string account) 
         }
     }
 
-    private static async Task<bool> HasDigest(Stream stream, ApprovedFile file, CancellationToken cancellationToken)
+    private static async Task<bool> HasDigest(Stream stream, ApprovedFile file, CancellationToken ct)
     {
-        var digest = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        var digest = await SHA256.HashDataAsync(stream, ct).ConfigureAwait(false);
         return Convert.ToHexString(digest).Equals(file.Sha256, StringComparison.OrdinalIgnoreCase);
     }
 

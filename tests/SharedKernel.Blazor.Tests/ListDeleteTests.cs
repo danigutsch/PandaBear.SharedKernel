@@ -141,8 +141,7 @@ public sealed class ListDeleteTests
         flow.Ask(id);
 
         // Act
-        Func<Task> act = async () => await flow.Run(id, () => throw new InvalidOperationException("down"), _page.Reload, _page.Removed.Add);
-        var thrown = await act.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await flow.Run(id, () => throw new InvalidOperationException("down"), _page.Reload, _page.Removed.Add));
 
         // Assert
         thrown.Message.ShouldBe("down");
@@ -157,8 +156,7 @@ public sealed class ListDeleteTests
         var flow = new ListDelete<Guid>(FailureMessage);
 
         // Act
-        Func<Task> act = async () => await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Conflict("changed")), () => throw new InvalidOperationException("down"), _page.Removed.Add);
-        await act.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Conflict("changed")), () => throw new InvalidOperationException("down"), _page.Removed.Add));
         await flow.Run(Guid.NewGuid(), () => ValueTask.FromResult(Result.Ok()), _page.Reload, _page.Removed.Add);
 
         // Assert

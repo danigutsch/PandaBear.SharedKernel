@@ -44,21 +44,17 @@ public sealed class BoundedProcessRunnerTests
     {
         // Arrange
         // Act
-        Func<Task> run = async () => await new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await new BoundedProcessRunner().Run(ShellStartInfo.Create("yes"), TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await run.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_relative_file_name_is_rejected_before_anything_starts()
     {
-        // Act
-        Func<Task> run = async () => await new BoundedProcessRunner().Run(new ProcessStartInfo("git"), null, TestContext.Current.CancellationToken);
-
-        // Assert
-        await run.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await new BoundedProcessRunner().Run(new ProcessStartInfo("git"), null, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -69,10 +65,9 @@ public sealed class BoundedProcessRunnerTests
         var missing = Path.Combine(directory.Path, "missing-sharedkernel-command");
 
         // Act
-        Func<Task> run = async () => await new BoundedProcessRunner().Run(new ProcessStartInfo(missing), null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await new BoundedProcessRunner().Run(new ProcessStartInfo(missing), null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await run.ShouldThrow<ProcessStartException>();
         exception.InnerException.ShouldBeOfType<Win32Exception>();
         exception.Message.ShouldBe($"Failed to start {missing}: {exception.InnerException.ShouldNotBeNull().Message}");
     }

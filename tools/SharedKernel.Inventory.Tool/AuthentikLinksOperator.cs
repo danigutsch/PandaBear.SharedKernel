@@ -15,7 +15,7 @@ internal static class AuthentikLinksOperator
         var file = new Option<string>("--links-file") { Required = true, Description = "Where the links are written, readable only by their owner." };
         var command = new Command("links", "Mint fresh set-password links for the named declared people. Links are single-use and short-lived: mint them at handoff time.") { site, people, file };
         command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
-            async (api, declared, token) => await Mint(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Mint(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(people), args.GetRequiredValue(file), ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

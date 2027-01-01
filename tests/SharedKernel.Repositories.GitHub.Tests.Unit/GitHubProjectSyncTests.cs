@@ -25,8 +25,7 @@ public sealed class GitHubProjectSyncTests
         var syncer = new GitHubRoadmapSyncer(project, connection, timeProvider);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub sync timed out after 30 seconds.");
@@ -37,8 +36,7 @@ public sealed class GitHubProjectSyncTests
         using var retryHttpClient = new HttpClient(retryHandler);
         using var retryHttpClientConnection = new GitHubConnection(retryHttpClient);
         var retrySyncer = new GitHubRoadmapSyncer(project, retryHttpClientConnection, timeProvider);
-        Func<Task> retry = async () => await retrySyncer.Apply(TestContext.Current.CancellationToken);
-        await retry.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await retrySyncer.Apply(TestContext.Current.CancellationToken));
         retryHandler.Requests.ShouldBeEmpty();
     }
 
@@ -52,8 +50,7 @@ public sealed class GitHubProjectSyncTests
         var client = new GitHubProjectClient(httpClient);
 
         // Act
-        Func<Task> action = async () => await client.GetFieldValues("item-id", TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetFieldValues("item-id", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project request failed (FORBIDDEN).");
@@ -157,8 +154,7 @@ public sealed class GitHubProjectSyncTests
         var target = new GitHubProjectTarget("project-id", "owner", 1);
 
         // Act
-        Func<Task> find = async () => _ = await client.FindItemId(target, "issue-id", TestContext.Current.CancellationToken);
-        var exception = await find.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await client.FindItemId(target, "issue-id", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project item pagination exceeded the page limit.");
@@ -211,8 +207,7 @@ public sealed class GitHubProjectSyncTests
         var client = new GitHubProjectClient(httpClient);
 
         // Act
-        Func<Task> action = async () => await client.GetFields(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetFields(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project request failed (FORBIDDEN).");
@@ -242,10 +237,9 @@ public sealed class GitHubProjectSyncTests
         handler.EnqueueJson(HttpStatusCode.OK, "{ \"data\": { \"node\": { \"id\": \"project-id\", \"number\": 2, \"owner\": { \"login\": \"owner\" } } } }");
         using var httpClient = new HttpClient(handler);
         var client = new GitHubProjectClient(httpClient);
-        Func<Task> action = async () => await client.VerifyTarget(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.VerifyTarget(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("Configured GitHub Project target could not be verified.");
@@ -259,10 +253,9 @@ public sealed class GitHubProjectSyncTests
         handler.EnqueueJson(HttpStatusCode.OK, "{ \"data\": { \"repository\": { \"issue\": {} } } }");
         using var httpClient = new HttpClient(handler);
         var client = new GitHubProjectClient(httpClient);
-        Func<Task> action = async () => await client.GetIssueNodeId("owner/repository", 1, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetIssueNodeId("owner/repository", 1, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub issue mapping could not be found: #1.");
@@ -276,10 +269,9 @@ public sealed class GitHubProjectSyncTests
         handler.EnqueueJson(HttpStatusCode.Forbidden, "{}");
         using var httpClient = new HttpClient(handler);
         var client = new GitHubProjectClient(httpClient);
-        Func<Task> action = async () => await client.GetFields(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetFields(new GitHubProjectTarget("project-id", "owner", 1), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project request failed with HTTP 403.");
@@ -293,10 +285,9 @@ public sealed class GitHubProjectSyncTests
         handler.EnqueueJson(HttpStatusCode.OK, "{ \"data\": { \"node\": {} } }");
         using var httpClient = new HttpClient(handler);
         var client = new GitHubProjectClient(httpClient);
-        Func<Task> action = async () => await client.GetFieldValues("item-id", TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.GetFieldValues("item-id", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project field values could not be read.");
@@ -310,10 +301,9 @@ public sealed class GitHubProjectSyncTests
         handler.EnqueueJson(HttpStatusCode.OK, "{ \"data\": { \"node\": {} } }");
         using var httpClient = new HttpClient(handler);
         var client = new GitHubProjectClient(httpClient);
-        Func<Task> action = async () => await client.FindItemId(new GitHubProjectTarget("project-id", "owner", 1), "issue-id", TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await client.FindItemId(new GitHubProjectTarget("project-id", "owner", 1), "issue-id", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub Project items could not be read.");
@@ -366,8 +356,7 @@ public sealed class GitHubProjectSyncTests
         var syncer = new GitHubRoadmapSyncer(project, connection, timeProvider);
 
         // Act
-        Func<Task> action = async () => await syncer.Apply(TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await syncer.Apply(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub sync timed out after 30 seconds.");

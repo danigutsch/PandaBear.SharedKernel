@@ -4,6 +4,7 @@ using SharedKernel.Testing.AI;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Verifies how the configured AI fake records and answers image text requests.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class TestImageTextGeneratorTests
 {
     [Fact]
@@ -41,8 +42,7 @@ public sealed class TestImageTextGeneratorTests
         };
 
         // Act
-        Func<Task> generate = async () => await generator.GenerateImageText(request, TestContext.Current.CancellationToken);
-        var failure = await generate.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await generator.GenerateImageText(request, TestContext.Current.CancellationToken));
 
         // Assert
         failure.ShouldBeSameAs(expected);
@@ -67,8 +67,7 @@ public sealed class TestImageTextGeneratorTests
         var cancellation = new CancellationToken(canceled: true);
 
         // Act
-        Func<Task> generate = async () => await generator.GenerateImageText(request, cancellation);
-        var failure = await generate.ShouldThrow<OperationCanceledException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await generator.GenerateImageText(request, cancellation));
 
         // Assert
         failure.CancellationToken.ShouldBe(cancellation);
@@ -87,10 +86,10 @@ public sealed class TestImageTextGeneratorTests
         CancellationToken? observedToken = null;
         var generator = new TestImageTextGenerator(expected)
         {
-            BeforeResult = async token =>
+            BeforeResult = async ct =>
             {
-                observedToken = token;
-                await release.Task.WaitAsync(token);
+                observedToken = ct;
+                await release.Task.WaitAsync(ct);
             },
         };
 
@@ -121,8 +120,7 @@ public sealed class TestImageTextGeneratorTests
 
         // Act
         var generation = generator.GenerateImageText(request, cancellation.Token).AsTask();
-        Func<Task> generate = async () => await generation;
-        var failure = await generate.ShouldThrow<TaskCanceledException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await generation);
 
         // Assert
         failure.CancellationToken.ShouldBe(cancellation.Token);

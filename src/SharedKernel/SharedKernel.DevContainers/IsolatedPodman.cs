@@ -24,7 +24,7 @@ public static class IsolatedPodman
     /// <param name="runner">Process runner for the test command.</param>
     /// <param name="output">Receives the child's standard output.</param>
     /// <param name="error">Receives the child's standard error and engine diagnostics.</param>
-    /// <param name="cancellationToken">Cancels the test and starts bounded cleanup.</param>
+    /// <param name="ct">Cancels the test and starts bounded cleanup.</param>
     /// <returns>The child's exit code, or 1 when preflight or cleanup fails and the child had no failure.</returns>
     /// <exception cref="ArgumentException">The image-store path, executable path, network helper, or child execution settings are invalid.</exception>
     /// <exception cref="InvalidOperationException">Local rootless Podman or the private engine scope could not be verified.</exception>
@@ -39,8 +39,8 @@ public static class IsolatedPodman
         IProcessRunner runner,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) =>
-        await Run(host, imageStore, networkHelper, null, command, runner, output, error, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(host, imageStore, networkHelper, null, command, runner, output, error, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Runs a command with private Podman storage and an optional separate parent for transient engine state.
@@ -58,7 +58,7 @@ public static class IsolatedPodman
     /// <param name="runner">Process runner for the test command.</param>
     /// <param name="output">Receives the child's standard output.</param>
     /// <param name="error">Receives the child's standard error and engine diagnostics.</param>
-    /// <param name="cancellationToken">Cancels the test and starts bounded cleanup.</param>
+    /// <param name="ct">Cancels the test and starts bounded cleanup.</param>
     /// <returns>The child's exit code, or 1 when preflight or cleanup fails and the child had no failure.</returns>
     /// <exception cref="ArgumentNullException">A required host, command, runner or writer is null.</exception>
     /// <exception cref="ArgumentException">An engine path, network helper or child execution setting is invalid.</exception>
@@ -75,8 +75,8 @@ public static class IsolatedPodman
         IProcessRunner runner,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) =>
-        await Run(host, imageStore, networkHelper, runtimeParent, null, command, runner, output, error, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(host, imageStore, networkHelper, runtimeParent, null, command, runner, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Runs a command with an isolated engine and optionally verifies a caller-owned user systemd slice.</summary>
     /// <param name="host">Host details and bounded runner for local probes and cleanup.</param>
@@ -92,7 +92,7 @@ public static class IsolatedPodman
     /// <param name="runner">Process runner for the test command.</param>
     /// <param name="output">Receives the child standard output.</param>
     /// <param name="error">Receives the child standard error and verification or cleanup diagnostics.</param>
-    /// <param name="cancellationToken">Cancels the test and starts bounded cleanup.</param>
+    /// <param name="ct">Cancels the test and starts bounded cleanup.</param>
     /// <returns>The child exit code, or 1 when engine preflight or cleanup fails and the child had no failure.</returns>
     /// <exception cref="ArgumentNullException">A required host, command, runner or writer is null.</exception>
     /// <exception cref="ArgumentException">An engine path, network helper, slice name or child execution setting is invalid.</exception>
@@ -110,8 +110,8 @@ public static class IsolatedPodman
         IProcessRunner runner,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) =>
-        await Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(host, imageStore, networkHelper, runtimeParent, cgroupParentSlice, command, runner, output, error, null, null, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Runs a command with an isolated engine, like the overload without teardown reporting, and reports whether the private engine
@@ -134,7 +134,7 @@ public static class IsolatedPodman
     /// How long teardown waits for the engine's own processes to exit after a child that ran to its own exit, or
     /// <see langword="null"/> for 30 seconds.
     /// </param>
-    /// <param name="cancellationToken">Cancels the test and starts bounded cleanup.</param>
+    /// <param name="ct">Cancels the test and starts bounded cleanup.</param>
     /// <returns>The child exit code, or 1 when engine preflight or cleanup fails and the child had no failure.</returns>
     /// <exception cref="ArgumentNullException">A required host, command, runner, or writer is null.</exception>
     /// <exception cref="ArgumentException">An engine path, network helper, slice name, or child execution setting is invalid.</exception>
@@ -154,7 +154,7 @@ public static class IsolatedPodman
         TextWriter error,
         Action<bool>? reportTeardown,
         TimeSpan? ownedProcessWait,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(command);
@@ -201,9 +201,9 @@ public static class IsolatedPodman
             TestPlatformPipeDirectory.VerifyLength(pipeParent);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var budget = cgroupParentSlice is null ? null
-            : await IsolatedPodmanCgroupBudget.Resolve(host, cgroupParentSlice, cancellationToken).ConfigureAwait(false);
+            : await IsolatedPodmanCgroupBudget.Resolve(host, cgroupParentSlice, ct).ConfigureAwait(false);
         var child = CopyCommand(command);
         var workspace = new Workspace(Path.GetFullPath(imageStore), networkHelper, runtimeParent);
         var privateHost = host with
@@ -223,10 +223,10 @@ public static class IsolatedPodman
         var exitCode = 1;
         try
         {
-            await workspace.WriteConfiguration(cancellationToken).ConfigureAwait(false);
-            await workspace.Verify(privateHost, cancellationToken).ConfigureAwait(false);
+            await workspace.WriteConfiguration(ct).ConfigureAwait(false);
+            await workspace.Verify(privateHost, ct).ConfigureAwait(false);
             verified = true;
-            if (await PodmanDnsPreflight.Run(privateHost, quiet: true, output, error, cancellationToken).ConfigureAwait(false) == 0)
+            if (await PodmanDnsPreflight.Run(privateHost, quiet: true, output, error, ct).ConfigureAwait(false) == 0)
             {
                 workspace.SetEnvironment(child);
                 // WHY: a compiler server, MSBuild node or MSBuild server that the child started would inherit the private engine
@@ -242,17 +242,17 @@ public static class IsolatedPodman
                 try
                 {
                     result = budget is null
-                        ? await runner.Run(child, forward: null, cancellationToken).ConfigureAwait(false)
+                        ? await runner.Run(child, forward: null, ct).ConfigureAwait(false)
                         : await budget.Run(child, runner, workspace.VerifyFiles, async (arguments, ct) => await RunBoundedQuery(privateHost, arguments, ct).ConfigureAwait(false),
-                            error, cancellationToken).ConfigureAwait(false);
+                            error, ct).ConfigureAwait(false);
                 }
                 catch (TimeoutException)
                 {
                     childTimedOut = true;
                     throw;
                 }
-                await output.WriteAsync(result.StandardOutput.AsMemory(), cancellationToken).ConfigureAwait(false);
-                await error.WriteAsync(result.StandardError.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteAsync(result.StandardOutput.AsMemory(), ct).ConfigureAwait(false);
+                await error.WriteAsync(result.StandardError.AsMemory(), ct).ConfigureAwait(false);
                 exitCode = result.ExitCode;
                 childCompleted = true;
             }
@@ -387,7 +387,7 @@ public static class IsolatedPodman
         }
     }
 
-    private static async Task<bool> Signal(PodmanDnsHost host, string name, int pid, CancellationToken cancellationToken)
+    private static async Task<bool> Signal(PodmanDnsHost host, string name, int pid, CancellationToken ct)
     {
         var kill = new PathExecutableResolver(string.Concat("/usr/bin", Path.PathSeparator, "/bin"), isWindows: false).Find("kill");
         if (kill is null)
@@ -407,21 +407,21 @@ public static class IsolatedPodman
         }
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);
-        var completed = await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false);
+        var completed = await host.RunProcess(startInfo, ct).ConfigureAwait(false);
         return completed.ExitCode == 0;
     }
 
     private static async Task RemoveContainers(
-        Workspace workspace, PodmanDnsHost host, bool childTimedOut, CancellationToken cancellationToken)
+        Workspace workspace, PodmanDnsHost host, bool childTimedOut, CancellationToken ct)
     {
         string[] arguments = ["rm", "--all", "--force", "--time", "0"];
-        var result = await RunBoundedQuery(host, arguments, cancellationToken).ConfigureAwait(false);
+        var result = await RunBoundedQuery(host, arguments, ct).ConfigureAwait(false);
         if (childTimedOut && result.ExitCode != 0)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            await workspace.Verify(host, cancellationToken).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            await workspace.Verify(host, ct).ConfigureAwait(false);
             workspace.VerifyFiles();
-            await Query(host, arguments, cancellationToken).ConfigureAwait(false);
+            await Query(host, arguments, ct).ConfigureAwait(false);
             return;
         }
 
@@ -431,16 +431,16 @@ public static class IsolatedPodman
         }
     }
 
-    private static async Task<string> Query(PodmanDnsHost host, string[] arguments, CancellationToken cancellationToken)
+    private static async Task<string> Query(PodmanDnsHost host, string[] arguments, CancellationToken ct)
     {
-        var result = await RunBoundedQuery(host, arguments, cancellationToken).ConfigureAwait(false);
+        var result = await RunBoundedQuery(host, arguments, ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? result.StandardOutput.TrimEnd('\r', '\n') : throw QueryFailure(arguments[0]);
     }
 
     private static async Task<PodmanCommandResult> RunBoundedQuery(
-        PodmanDnsHost host, string[] arguments, CancellationToken cancellationToken)
+        PodmanDnsHost host, string[] arguments, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var startInfo = new ProcessStartInfo(host.PodmanExecutable!)
         {
             UseShellExecute = false,
@@ -452,7 +452,7 @@ public static class IsolatedPodman
         {
             startInfo.ArgumentList.Add(argument);
         }
-        var result = await host.RunProcess(startInfo, cancellationToken).ConfigureAwait(false);
+        var result = await host.RunProcess(startInfo, ct).ConfigureAwait(false);
         if (result.StandardOutput.Length > 1_048_576 || result.StandardError.Length > 1_048_576)
         {
             throw QueryFailure(arguments[0]);

@@ -58,10 +58,9 @@ public abstract class ObjectStoreContractTests
         using var content = SampleObject.Content(SampleObject.Payload, seekable);
 
         // Act
-        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content, SampleObject.Checksum([4, 3, 2, 1])), TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await Subject.Store.Put(SampleObject.Request(content, SampleObject.Checksum([4, 3, 2, 1])), TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<InvalidDataException>();
         Subject.StoredBytes(SampleObject.Key).ShouldBeNull();
         content.CanRead.ShouldBeTrue();
     }
@@ -77,10 +76,9 @@ public abstract class ObjectStoreContractTests
         using var content = SampleObject.Content(SampleObject.Payload, seekable);
 
         // Act
-        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = declaredLength }, TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = declaredLength }, TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<InvalidDataException>();
         Subject.StoredBytes(SampleObject.Key).ShouldBeNull();
         content.CanRead.ShouldBeTrue();
     }
@@ -95,10 +93,9 @@ public abstract class ObjectStoreContractTests
         using var content = new MemoryStream(SampleObject.Payload);
 
         // Act
-        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content, checksum), TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await Subject.Store.Put(SampleObject.Request(content, checksum), TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<ArgumentException>();
         Subject.StoredBytes(SampleObject.Key).ShouldBeNull();
     }
 
@@ -109,10 +106,9 @@ public abstract class ObjectStoreContractTests
         using var content = new MemoryStream(SampleObject.Payload);
 
         // Act
-        Func<Task> act = async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = -1 }, TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await Subject.Store.Put(SampleObject.Request(content) with { Length = -1 }, TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<ArgumentOutOfRangeException>();
         Subject.StoredBytes(SampleObject.Key).ShouldBeNull();
     }
 

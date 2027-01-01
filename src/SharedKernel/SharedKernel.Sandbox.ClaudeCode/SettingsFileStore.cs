@@ -37,7 +37,7 @@ internal static class SettingsFileStore
     /// <returns>The text, or <see langword="null"/> when the file does not exist.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is larger than 1 MiB or not valid UTF-8.</exception>
-    public static async Task<string?> Read(string path, string displayName, CancellationToken cancellationToken)
+    public static async Task<string?> Read(string path, string displayName, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(path);
         if (!File.Exists(path))
@@ -49,7 +49,7 @@ internal static class SettingsFileStore
         await using (stream.ConfigureAwait(false))
         {
             var buffer = new byte[MaxBytes + 1];
-            var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
+            var length = await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct).ConfigureAwait(false);
 
             if (length > MaxBytes)
             {

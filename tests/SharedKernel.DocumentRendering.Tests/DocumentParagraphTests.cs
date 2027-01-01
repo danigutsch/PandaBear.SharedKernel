@@ -5,6 +5,7 @@ namespace SharedKernel.DocumentRendering.Tests;
 /// <summary>
 /// Tests the prose paragraphs of a document section and the compatibility of sections without paragraphs.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class DocumentParagraphTests
 {

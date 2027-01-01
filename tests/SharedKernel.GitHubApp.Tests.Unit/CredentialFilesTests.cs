@@ -40,8 +40,7 @@ public sealed class CredentialFilesTests
         File.SetUnixFileMode(files.Directory, File.GetUnixFileMode(files.Directory) | extra);
 
         // Act
-        Action load = () => files.Load().Dispose();
-        var exception = load.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Load().Dispose());
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
@@ -59,8 +58,7 @@ public sealed class CredentialFilesTests
         Directory.CreateSymbolicLink(link, target.Directory);
 
         // Act
-        Action load = () => new CredentialFiles(link).Load().Dispose();
-        var exception = load.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => new CredentialFiles(link).Load().Dispose());
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
@@ -108,8 +106,7 @@ public sealed class CredentialFilesTests
         files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
 
         // Act
-        Action refuse = () => files.Install(new AppCredentials(3, 4), TestKeys.PrivatePem, overwrite: false);
-        var exception = refuse.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Install(new AppCredentials(3, 4), TestKeys.PrivatePem, overwrite: false));
         var kept = File.ReadAllText(files.SettingsPath);
         files.Install(new AppCredentials(3, 4), TestKeys.PrivatePem, overwrite: true);
 
@@ -131,8 +128,7 @@ public sealed class CredentialFilesTests
         var files = new CredentialFiles(Path.Combine(root.Path, "x"));
 
         // Act
-        Action install = () => files.Install(new AppCredentials(appId, installationId), TestKeys.PrivatePem, overwrite: false);
-        var exception = install.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Install(new AppCredentials(appId, installationId), TestKeys.PrivatePem, overwrite: false));
 
         // Assert
         exception.Message.ShouldContain("positive", StringComparison.Ordinal);
@@ -147,8 +143,7 @@ public sealed class CredentialFilesTests
         var files = new CredentialFiles(Path.Combine(root.Path, "x"));
 
         // Act
-        Action install = () => files.Install(new AppCredentials(1, 2), "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----\n", overwrite: false);
-        var exception = install.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Install(new AppCredentials(1, 2), "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----\n", overwrite: false));
 
         // Assert
         exception.Message.ShouldNotContain("QUJD", StringComparison.Ordinal);
@@ -164,8 +159,7 @@ public sealed class CredentialFilesTests
         Directory.CreateDirectory(files.SettingsPath);
 
         // Act
-        Action install = () => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false);
-        var exception = install.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: false));
 
         // Assert
         exception.ShouldNotBeNull();
@@ -202,8 +196,7 @@ public sealed class CredentialFilesTests
         File.SetUnixFileMode(root.Path, (UnixFileMode)mode);
 
         // Act
-        Action install = () => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: true);
-        var exception = install.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Install(new AppCredentials(1, 2), TestKeys.PrivatePem, overwrite: true));
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);

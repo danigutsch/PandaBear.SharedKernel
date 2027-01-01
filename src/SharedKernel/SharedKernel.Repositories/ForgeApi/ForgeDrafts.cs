@@ -11,11 +11,11 @@ internal sealed class ForgeDrafts(string operation, string repository, Func<Forg
     /// <summary>Opens a pull request, and fails unless it is a draft.</summary>
     /// <param name="create">The request that opens it.</param>
     /// <param name="close">Creates the request, without a body, that changes the pull request with a number.</param>
-    /// <param name="cancellationToken">The token that cancels opening it.</param>
+    /// <param name="ct">The token that cancels opening it.</param>
     /// <exception cref="InvalidOperationException">The forge refuses the request or returns an invalid answer, or the pull request is not a draft.</exception>
-    public async Task<RepositoryPullRequest> Open(ForgeRequest create, Func<long, ForgeRequest> close, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest> Open(ForgeRequest create, Func<long, ForgeRequest> close, CancellationToken ct)
     {
-        var answer = await send(create, cancellationToken).ConfigureAwait(false);
+        var answer = await send(create, ct).ConfigureAwait(false);
 
         // WHY: the number and the draft state are read first, so that a pull request that is ready to merge is closed even when the rest is invalid.
         var (number, isDraft) = _items.DraftState(answer.Content);

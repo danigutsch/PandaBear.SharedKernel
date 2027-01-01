@@ -27,15 +27,15 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         var service = new System.CommandLine.Option<string>("--service") { Required = true, Description = "Selected service ID." };
         var identity = new System.CommandLine.Option<string>("--age-identity") { Required = true, Description = "Age identity file for the protected operator readback." };
         var verify = new Command("verify", Verification) { site, service, identity };
-        verify.SetAction(async (parsed, token) => await Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OperatorHttp.Handler, token).ConfigureAwait(false));
+        verify.SetAction(async (parsed, ct) => await Verify(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), parsed.GetRequiredValue(identity), readToken ?? ReadToken, handler ?? OperatorHttp.Handler, ct).ConfigureAwait(false));
         return new Command(Name, Description) { verify };
     }
 
     private async Task<int> Verify(ParseResult parsed, string site, string selected, string identityFile,
-        Func<string, SecretRef, string, CancellationToken, Task<Result<SecretBytes>>> readToken, Func<HttpMessageHandler> openHandler, CancellationToken token)
+        Func<string, SecretRef, string, CancellationToken, Task<Result<SecretBytes>>> readToken, Func<HttpMessageHandler> openHandler, CancellationToken ct)
     {
         var error = parsed.InvocationConfiguration.Error;
-        var loaded = await InventoryYamlReader.ReadFile(site, token).ConfigureAwait(false);
+        var loaded = await InventoryYamlReader.ReadFile(site, ct).ConfigureAwait(false);
         if (loaded.TryGetError(out var invalid))
         {
             return InventoryCommandLine.Report(error, invalid);
@@ -43,19 +43,19 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
 
         if (loaded.Value.Services.OfType<T>().SingleOrDefault(item => item.Id == selected) is not { } service)
         {
-            await error.WriteLineAsync("Select a declared service of this type.".AsMemory(), token).ConfigureAwait(false);
+            await error.WriteLineAsync("Select a declared service of this type.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
         var root = Path.GetDirectoryName(Path.GetFullPath(site))!;
-        var policy = await InventorySecretVerifier.Verify(loaded.Value, root, token).ConfigureAwait(false);
+        var policy = await InventorySecretVerifier.Verify(loaded.Value, root, ct).ConfigureAwait(false);
         if (policy.TryGetError(out var rejected))
         {
             return InventoryCommandLine.Report(error, rejected);
         }
 
         var reference = SecretRef.Create(Selector(service)).Value;
-        var decrypted = await readToken(root, reference, identityFile, token).ConfigureAwait(false);
+        var decrypted = await readToken(root, reference, identityFile, ct).ConfigureAwait(false);
         if (decrypted.TryGetError(out var unavailable))
         {
             return InventoryCommandLine.Report(error, unavailable);
@@ -64,17 +64,17 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
         using var secret = decrypted.Value;
         using var handler = openHandler();
         using var http = new HttpClient(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
-        var verified = await Check(http, service, secret, token).ConfigureAwait(false);
+        var verified = await Check(http, service, secret, ct).ConfigureAwait(false);
         if (verified.TryGetError(out var failure))
         {
             return InventoryCommandLine.Report(error, failure);
         }
 
-        await parsed.InvocationConfiguration.Output.WriteLineAsync(Success.AsMemory(), token).ConfigureAwait(false);
+        await parsed.InvocationConfiguration.Output.WriteLineAsync(Success.AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 
-    private static async Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken token)
+    private static async Task<Result<SecretBytes>> ReadToken(string root, SecretRef reference, string identityFile, CancellationToken ct)
     {
         var identity = AgeIdentityRef.Create(identityFile);
         var sops = PathExecutableResolver.Default.Find("sops");
@@ -83,6 +83,6 @@ internal sealed record ProtectedSiteCommand<T>(string Name, string Description, 
             return Result.Error<SecretBytes>("Supply an age identity file and the SOPS executable.");
         }
 
-        return await new ProcessSopsTool(new SystemToolRunner(), sops).DecryptValue(root, reference, identity.Value, token).ConfigureAwait(false);
+        return await new ProcessSopsTool(new SystemToolRunner(), sops).DecryptValue(root, reference, identity.Value, ct).ConfigureAwait(false);
     }
 }

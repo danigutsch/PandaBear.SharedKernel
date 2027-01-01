@@ -441,11 +441,10 @@ public sealed class IsolatedPodmanCommandTests
         });
 
         // Act
-        Func<Task> run = async () => await IsolatedPodman.Run(
-            context.Host, context.ImageStore, "slirp4netns", child, runner, TextWriter.Null, TextWriter.Null, cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await IsolatedPodman.Run(
+            context.Host, context.ImageStore, "slirp4netns", child, runner, TextWriter.Null, TextWriter.Null, cancellation.Token));
 
         // Assert
-        await run.ShouldThrow<TaskCanceledException>();
         Directory.Exists(context.Roots.ShouldHaveSingleItem()).ShouldBeFalse();
         context.Operations.ShouldContain("pod rm --all --force --time 0");
     }
@@ -483,9 +482,8 @@ public sealed class IsolatedPodmanCommandTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> run = async () => _ = await IsolatedPodman.Run(host, context.ImageStore, "pasta", runtimeParent.Path,
-            child, runner, TextWriter.Null, error, cancellationToken);
-        var failure = await run.ShouldThrow<TimeoutException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => _ = await IsolatedPodman.Run(host, context.ImageStore, "pasta", runtimeParent.Path,
+            child, runner, TextWriter.Null, error, cancellationToken));
 
         // Assert
         ReferenceEquals(failure, timeout).ShouldBeTrue();
@@ -540,9 +538,8 @@ public sealed class IsolatedPodmanCommandTests
         var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
-        Func<Task> run = async () => _ = await IsolatedPodman.Run(host, context.ImageStore, "pasta", runtimeParent.Path,
-            child, runner, TextWriter.Null, error, cancellationToken);
-        var thrown = await run.ShouldThrow<TimeoutException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => _ = await IsolatedPodman.Run(host, context.ImageStore, "pasta", runtimeParent.Path,
+            child, runner, TextWriter.Null, error, cancellationToken));
 
         // Assert
         ReferenceEquals(thrown, timeout).ShouldBeTrue();

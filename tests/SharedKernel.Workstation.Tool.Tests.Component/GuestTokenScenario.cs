@@ -70,10 +70,10 @@ internal sealed class GuestTokenScenario : IDisposable
     /// <summary>Runs the command for the guest on this host, with what the SSH client got.</summary>
     /// <param name="startInfo">The SSH client.</param>
     /// <param name="input">What it got.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public static async Task<ProcessOutput> RunHere(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public static async Task<ProcessOutput> RunHere(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
-        var output = await new BoundedProcessRunner().Capture(new ProcessStartInfo("/bin/sh", ["-c", startInfo.ArgumentList[^1]]), input, 1024, 1024, cancellationToken);
+        var output = await new BoundedProcessRunner().Capture(new ProcessStartInfo("/bin/sh", ["-c", startInfo.ArgumentList[^1]]), input, 1024, 1024, ct);
         return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
     }
 
@@ -81,7 +81,7 @@ internal sealed class GuestTokenScenario : IDisposable
     public async Task<CommandRun> Deliver() => await Deliver(TestContext.Current.CancellationToken);
 
     /// <summary>Delivers a token until the delivery is canceled.</summary>
-    public async Task<CommandRun> Deliver(CancellationToken cancellationToken) => await Harness.Run(cancellationToken, "guest-vm", "token");
+    public async Task<CommandRun> Deliver(CancellationToken ct) => await Harness.Run(ct, "guest-vm", "token");
 
     /// <summary>Removes a file from the directory of the access.</summary>
     public void Remove(string name) => File.Delete(PathOf(name));
@@ -99,12 +99,12 @@ internal sealed class GuestTokenScenario : IDisposable
     /// <inheritdoc />
     public void Dispose() => Harness.Dispose();
 
-    private async Task<ProcessOutput> Send(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Send(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         Clients.Add(startInfo);
         Sent = Encoding.UTF8.GetString(input.Span);
         SentMemory = input;
-        return await Client(startInfo, input, cancellationToken);
+        return await Client(startInfo, input, ct);
     }
 
     private sealed class RecordingHandler(GuestTokenScenario scenario) : HttpMessageHandler

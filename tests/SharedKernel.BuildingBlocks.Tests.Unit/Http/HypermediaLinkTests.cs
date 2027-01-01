@@ -92,20 +92,14 @@ public sealed class HypermediaLinkTests
     [Fact]
     public void Deserialize_withblankvalue_throwsargumentexception()
     {
-        // Arrange
-        Func<object?> act = () => JsonSerializer.Deserialize("""{"rel":"","href":"/x","method":"GET"}""", HypermediaLinkTestsJsonContext.Default.HypermediaLink);
-
         // Act, Assert
-        act.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => JsonSerializer.Deserialize("""{"rel":"","href":"/x","method":"GET"}""", HypermediaLinkTestsJsonContext.Default.HypermediaLink));
     }
 
     [Fact]
     public void Deserialize_withmissingvalue_throwsargumentnullexception()
     {
-        // Arrange
-        Func<object?> act = () => JsonSerializer.Deserialize("""{"rel":"self","href":"/x"}""", HypermediaLinkTestsJsonContext.Default.HypermediaLink);
-
         // Act, Assert
-        act.ShouldThrow<ArgumentNullException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => JsonSerializer.Deserialize("""{"rel":"self","href":"/x"}""", HypermediaLinkTestsJsonContext.Default.HypermediaLink));
     }
 }

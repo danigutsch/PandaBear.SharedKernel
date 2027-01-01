@@ -309,7 +309,11 @@ public sealed class CodeFixWorkspace
             outputFilePath: Path.Combine(directory, assemblyName + ".dll"),
             compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: options.NullableContextOptions),
             parseOptions: new CSharpParseOptions(LanguageVersion.Preview, options.DocumentationMode),
-            metadataReferences: [.. AnalyzerTestHarness.GetTrustedPlatformReferences(), .. options.AdditionalReferences]));
+            metadataReferences:
+            [
+                .. AnalyzerTestHarness.GetTrustedPlatformReferences().Where(reference => options.ReferencesTestFramework || !AnalyzerTestHarness.IsTestFramework(reference)),
+                .. options.AdditionalReferences,
+            ]));
         return projectId;
     }
 

@@ -65,10 +65,9 @@ public sealed class SelfOriginTests
         site.WithSelfOrigin("PublicSite__Origin", "public");
 
         // Act
-        Func<Task> evaluate = async () => await EnvironmentVariables.Of(site.Resource);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await EnvironmentVariables.Of(site.Resource));
 
         // Assert
-        var failure = await evaluate.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldContain("'public'", StringComparison.Ordinal);
     }
 
@@ -81,10 +80,9 @@ public sealed class SelfOriginTests
         site.WithSelfOrigin("PublicSite__Origin");
 
         // Act
-        Func<Task> evaluate = async () => await EnvironmentVariables.Of(site.Resource);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await EnvironmentVariables.Of(site.Resource));
 
         // Assert
-        var failure = await evaluate.ShouldThrow<InvalidOperationException>();
         failure.Message.ShouldContain("'site'", StringComparison.Ordinal);
     }
 }

@@ -7,6 +7,9 @@ namespace SharedKernel.AI.Agents.Mcp.Tests.Unit;
 /// <summary>Checks the tools of a real server in this process: what is listed, what an agent gets, and how answers come back.</summary>
 public sealed class McpConnectionTests
 {
+    /// <summary>The limit also covers the connection itself, which takes more than a second on a busy computer.</summary>
+    private static readonly TimeSpan ShortLimit = TimeSpan.FromSeconds(5);
+
     [Fact]
     public async Task The_tools_of_a_server_are_listed_with_what_a_model_reads_and_can_be_called()
     {
@@ -77,22 +80,21 @@ public sealed class McpConnectionTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var server = new InProcessServer(McpServerTool.Create(
-            async (CancellationToken token) =>
+            async (CancellationToken ct) =>
             {
-                await Task.Delay(Timeout.Infinite, token);
+                await Task.Delay(Timeout.Infinite, ct);
                 return "never";
             },
             new McpServerToolCreateOptions { Name = "search", Description = "Searches." }));
-        await using var connection = await server.Connect(TimeSpan.FromMilliseconds(300));
+        await using var connection = await server.Connect(ShortLimit);
         var tools = await connection.ListTools(ct);
         var tool = tools.ShouldHaveSingleItem();
 
         // Act
-        Func<Task> call = async () => await tool.InvokeAsync(new AIFunctionArguments(), ct);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AgentToolException>(async () => await tool.InvokeAsync(new AIFunctionArguments(), ct));
 
         // Assert
-        var exception = await call.ShouldThrow<AgentToolException>();
-        exception.Message.ShouldBe("The tool search of the server docs did not answer in 0 seconds.");
+        exception.Message.ShouldBe("The tool search of the server docs did not answer in 5 seconds.");
     }
 
     [Fact]
@@ -101,14 +103,13 @@ public sealed class McpConnectionTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var server = new InProcessServer();
-        await using var connection = await server.Connect(TimeSpan.FromMilliseconds(300));
+        await using var connection = await server.Connect(ShortLimit);
         await server.DisposeAsync();
 
         // Act
-        Func<Task> list = async () => await connection.ListTools(ct);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<McpConnectionException>(async () => await connection.ListTools(ct));
 
         // Assert
-        var exception = await list.ShouldThrow<McpConnectionException>();
         exception.Message.ShouldContain("The server docs (command in-process) did not list its tools", StringComparison.Ordinal);
     }
 }

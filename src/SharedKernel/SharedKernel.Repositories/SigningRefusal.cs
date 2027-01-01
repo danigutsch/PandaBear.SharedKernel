@@ -10,7 +10,7 @@ internal static class SigningRefusal
     /// Returns the exit code of <paramref name="run"/>, or <see cref="ToolExitCodes.NoResult"/> after it wrote why the run
     /// was refused, with backslashes and control characters escaped.
     /// </summary>
-    public static async Task<int> Report(TextWriter error, Func<Task<int>> run, CancellationToken cancellationToken)
+    public static async Task<int> Report(TextWriter error, Func<Task<int>> run, CancellationToken ct)
     {
         try
         {
@@ -21,7 +21,7 @@ internal static class SigningRefusal
         {
             foreach (var line in EscapeLines(exception.Message))
             {
-                await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
             }
 
             return ToolExitCodes.NoResult;

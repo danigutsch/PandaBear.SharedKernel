@@ -25,33 +25,33 @@ public static class AnalyzerPolicyVerifier
     /// <paramref name="rootPath"/>.
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The findings, or none when no file hides a protected rule.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no analyzerPolicy section, or Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var policy = configuration.AnalyzerPolicy
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no analyzerPolicy section.");
-        return await Verify(rootPath, policy, cancellationToken).ConfigureAwait(false);
+        return await Verify(rootPath, policy, ct).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Reports, in ordinal path order, each tracked MSBuild file that turns an analyzer switch off or makes it conditional,
     /// excludes or removes the assets of an analyzer package, removes a catalog from the additional files, or leaves a
     /// project without a required catalog; each tracked <c>.editorconfig</c> or global config file that sets
-    /// <c>generated_code = true</c> outside an allowed section; and each tracked C# file matching <c>sources</c> that is named or marked as generated, or has a
+    /// <c>generated_code = true</c> outside an allowed section or lowers a protected rule without an exception; and each tracked C# file matching <c>sources</c> that is named or marked as generated, or has a
     /// <c>SuppressMessage</c> attribute for a protected rule or with a check ID that is not a string literal.
     /// </summary>
-    internal static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, AnalyzerPolicyConfiguration policy, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, AnalyzerPolicyConfiguration policy, CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
-        var tracked = await GitTrackedFiles.Read(root, ["."], cancellationToken).ConfigureAwait(false);
+        var tracked = await GitTrackedFiles.Read(root, ["."], ct).ConfigureAwait(false);
         var msbuild = tracked.Where(IsMsBuildFile).Order(StringComparer.Ordinal).ToArray();
-        var files = await MsBuildFileSet.Read(root, msbuild, cancellationToken).ConfigureAwait(false);
+        var files = await MsBuildFileSet.Read(root, msbuild, ct).ConfigureAwait(false);
         List<VerificationIssue> issues = [];
         foreach (var path in msbuild)
         {
@@ -68,8 +68,8 @@ public static class AnalyzerPolicyVerifier
         }
 
         CheckCatalogs(tracked, files, policy, issues);
-        await AnalyzerPolicyTextChecks.CheckConfigFiles(root, tracked, policy, issues, cancellationToken).ConfigureAwait(false);
-        await AnalyzerPolicyTextChecks.CheckSources(root, tracked, policy, issues, cancellationToken).ConfigureAwait(false);
+        await AnalyzerPolicyTextChecks.CheckConfigFiles(root, tracked, policy, issues, ct).ConfigureAwait(false);
+        await AnalyzerPolicyTextChecks.CheckSources(root, tracked, policy, issues, ct).ConfigureAwait(false);
         return issues;
     }
 
@@ -79,6 +79,12 @@ public static class AnalyzerPolicyVerifier
         if (AnalyzerSwitches.Contains(name, StringComparer.Ordinal) && !string.Equals(element.Value.Trim(), "true", StringComparison.OrdinalIgnoreCase))
         {
             issues.Add(Issue(path, element, $"{name} is '{element.Value.Trim()}'. Analyzers must run in every build; remove the property or set it to true."));
+        }
+
+        if (name is "NoWarn" or "WarningsNotAsErrors"
+            && AnalyzerPolicyTextChecks.DiagnosticId().Matches(element.Value).Select(static id => id.Value).Where(policy.Protects).ToArray() is { Length: > 0 } hidden)
+        {
+            issues.Add(Issue(path, element, $"{name} lowers a protected rule ({string.Join(", ", hidden)}). Fix the code or teach the rule the legitimate shape."));
         }
 
         if (name == "Analyzer" && element.Attribute("Remove")?.Value is { } removed && RemovesAnalyzer(removed, policy))

@@ -6,11 +6,11 @@ namespace SharedKernel.Testing;
 /// <summary>Runs external processes for tests.</summary>
 public static class TestProcess
 {
-    /// <summary>Runs a process to completion, capturing standard output and standard error, and kills its process tree when <paramref name="cancellationToken" /> is canceled.</summary>
+    /// <summary>Runs a process to completion, capturing standard output and standard error, and kills its process tree when <paramref name="ct" /> is canceled.</summary>
     /// <param name="fileName">The executable to start.</param>
     /// <param name="workingDirectory">The working directory of the process.</param>
     /// <param name="arguments">The arguments passed without shell interpretation.</param>
-    /// <param name="cancellationToken">Cancels the wait and kills the process.</param>
+    /// <param name="ct">Cancels the wait and kills the process.</param>
     /// <param name="environment">Environment variables to set or, with a <see langword="null" /> value, to remove.</param>
     /// <returns>The exit code and captured output.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="arguments"/> is <see langword="null"/>.</exception>
@@ -19,7 +19,7 @@ public static class TestProcess
         string fileName,
         string workingDirectory,
         IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         IReadOnlyDictionary<string, string?>? environment = null)
     {
         ArgumentNullException.ThrowIfNull(arguments);
@@ -49,7 +49,7 @@ public static class TestProcess
         var standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
         try
         {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            await process.WaitForExitAsync(ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

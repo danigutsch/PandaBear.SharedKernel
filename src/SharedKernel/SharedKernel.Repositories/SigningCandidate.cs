@@ -16,14 +16,14 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
     /// <summary>Reads what an earlier run saved for the same branch, destination, commits and key.</summary>
     /// <param name="git">Reads the references.</param>
     /// <param name="context">The values that identify the publication; only their hash is saved.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public static async Task<SigningCandidate> Read(SigningGit git, string[] context, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public static async Task<SigningCandidate> Read(SigningGit git, string[] context, CancellationToken ct)
     {
         var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', context))));
         var commitReference = "refs/signing/branch/" + id;
         var leaseReference = "refs/signing/lease/" + id;
-        var commit = await git.FindReference(commitReference, cancellationToken).ConfigureAwait(false);
-        var published = commit is null ? null : await git.FindReference(leaseReference, cancellationToken).ConfigureAwait(false);
+        var commit = await git.FindReference(commitReference, ct).ConfigureAwait(false);
+        var published = commit is null ? null : await git.FindReference(leaseReference, ct).ConfigureAwait(false);
         return new SigningCandidate(commitReference, leaseReference, commit, published);
     }
 
@@ -32,12 +32,12 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
     /// branch. Anyone who can write the references can save a commit there.
     /// </summary>
     /// <exception cref="InvalidOperationException">A saved commit does not match.</exception>
-    public async Task Verify(SigningGit git, SigningProposal proposal, CancellationToken cancellationToken)
+    public async Task Verify(SigningGit git, SigningProposal proposal, CancellationToken ct)
     {
         foreach (var commit in new[] { Commit, PublishedTip }.OfType<string>())
         {
-            if (!await git.Trusts(commit, cancellationToken).ConfigureAwait(false)
-                || !await proposal.IsContentOf(git, commit, cancellationToken).ConfigureAwait(false))
+            if (!await git.Trusts(commit, ct).ConfigureAwait(false)
+                || !await proposal.IsContentOf(git, commit, ct).ConfigureAwait(false))
             {
                 throw new InvalidOperationException($"The saved signed commit does not match the reviewed branch and its trust policy. Inspect {CommitReference}, and delete it to sign again.");
             }
@@ -49,7 +49,7 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
     /// the only other tip that a later push may replace.
     /// </summary>
     /// <exception cref="InvalidOperationException">Another run changed the references.</exception>
-    public async Task<SigningCandidate> Replace(SigningGit git, string commit, string? remoteTip, CancellationToken cancellationToken)
+    public async Task<SigningCandidate> Replace(SigningGit git, string commit, string? remoteTip, CancellationToken ct)
     {
         var updates = Commit is null ? $"create {CommitReference} {commit}\n" : $"update {CommitReference} {commit} {Commit}\n";
         var published = PublishedTip;
@@ -60,13 +60,13 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
         }
 
         await git.UpdateReferences(
-            updates, "sign-branch", "Another signing run changed the saved commit. Review it and retry.", cancellationToken).ConfigureAwait(false);
+            updates, "sign-branch", "Another signing run changed the saved commit. Review it and retry.", ct).ConfigureAwait(false);
         return this with { Commit = commit, PublishedTip = published };
     }
 
     /// <summary>Moves the local branch to the published commit and removes the saved references, all or nothing.</summary>
     /// <exception cref="InvalidOperationException">The branch or a reference has changed.</exception>
-    public async Task Adopt(SigningGit git, string branch, string original, CancellationToken cancellationToken)
+    public async Task Adopt(SigningGit git, string branch, string original, CancellationToken ct)
     {
         var updates = $"update {branch} {Commit} {original}\ndelete {CommitReference} {Commit}\n";
         if (PublishedTip is not null)
@@ -75,6 +75,6 @@ internal sealed record SigningCandidate(string CommitReference, string LeaseRefe
         }
 
         await git.UpdateReferences(
-            updates, "sign-branch", $"{Commit} is published, but the local branch changed before it could follow.", cancellationToken).ConfigureAwait(false);
+            updates, "sign-branch", $"{Commit} is published, but the local branch changed before it could follow.", ct).ConfigureAwait(false);
     }
 }

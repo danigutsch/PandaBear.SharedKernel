@@ -8,14 +8,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceRuntime
 {
     /// <summary>Reads selected, non-secret Docker inspect fields.</summary>
-    public static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, CancellationToken token)
+    public static async Task<bool> Matches(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, CancellationToken ct)
     {
-        if (service.User is { } user && !await RunsAs(user, observer, container, token).ConfigureAwait(false))
+        if (service.User is { } user && !await RunsAs(user, observer, container, ct).ConfigureAwait(false))
         {
             return false;
         }
 
-        var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}\n{{json .NetworkSettings.Networks}}", container], token).ConfigureAwait(false);
+        var native = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{json .Mounts}}\n{{json .HostConfig.PortBindings}}\n{{json .NetworkSettings.Networks}}", container], ct).ConfigureAwait(false);
         if (native.IsFailure || native.Value.Split('\n') is not [var mounts, var ports, var networks])
         {
             return false;
@@ -63,9 +63,9 @@ internal static class ServiceRuntime
         }
     }
 
-    private static async Task<bool> RunsAs(string user, IProcessRunner observer, string container, CancellationToken token)
+    private static async Task<bool> RunsAs(string user, IProcessRunner observer, string container, CancellationToken ct)
     {
-        var configured = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.User}}", container], token).ConfigureAwait(false);
+        var configured = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.User}}", container], ct).ConfigureAwait(false);
         return configured.IsSuccess && configured.Value == user;
     }
 

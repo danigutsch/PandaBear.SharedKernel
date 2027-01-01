@@ -37,7 +37,7 @@ internal abstract class ExternalEntry
     public abstract string? Obstacle(string path);
 
     /// <summary>Reports whether <paramref name="path"/> holds the pinned installation. It reads only local files.</summary>
-    public abstract Task<bool> IsInstalled(string path, CancellationToken cancellationToken);
+    public abstract Task<bool> IsInstalled(string path, CancellationToken ct);
 
     /// <summary>
     /// Installs content that passed <see cref="Sha256"/> at <paramref name="path"/> after checking it against the installed pin.
@@ -46,5 +46,5 @@ internal abstract class ExternalEntry
     /// <exception cref="InvalidDataException">The content is malformed, over a limit, or differs from the installed pin; nothing was replaced.</exception>
     /// <exception cref="InvalidOperationException">A program that decodes the content is missing.</exception>
     /// <exception cref="IOException">A file or directory cannot be written or moved.</exception>
-    public abstract Task<string?> Install(string path, byte[] content, ExternalDecoder decoder, ExternalLimits limits, CancellationToken cancellationToken);
+    public abstract Task<string?> Install(string path, byte[] content, ExternalDecoder decoder, ExternalLimits limits, CancellationToken ct);
 }

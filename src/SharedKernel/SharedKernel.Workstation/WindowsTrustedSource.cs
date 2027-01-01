@@ -15,11 +15,11 @@ internal static class WindowsTrustedSource
     /// <param name="root">The absolute root of the repository.</param>
     /// <param name="file">The path below the root with <c>/</c> separators.</param>
     /// <param name="limit">The largest size in bytes.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The content, or <see langword="null"/> when the file is larger.</returns>
     /// <exception cref="InvalidOperationException">Another account can change the file or a directory, or one of them is a link.</exception>
     /// <exception cref="IOException">The file or a directory does not exist or cannot be read.</exception>
-    public static async Task<byte[]?> Read(string root, string file, int limit, CancellationToken cancellationToken)
+    public static async Task<byte[]?> Read(string root, string file, int limit, CancellationToken ct)
     {
         var account = WindowsAccess.CurrentAccount().Value;
         WindowsAccess.RequireTrustedDirectory(root, account);
@@ -33,7 +33,7 @@ internal static class WindowsTrustedSource
         var stream = OpenTrusted(Path.Join(root, file), account);
         await using (stream.ConfigureAwait(false))
         {
-            return await BoundedReader.ReadToEnd(stream, limit, cancellationToken).ConfigureAwait(false);
+            return await BoundedReader.ReadToEnd(stream, limit, ct).ConfigureAwait(false);
         }
     }
 

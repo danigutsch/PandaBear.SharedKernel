@@ -25,7 +25,7 @@ public static class PodmanDnsPreflight
         bool quiet,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(output);
@@ -35,25 +35,25 @@ public static class PodmanDnsPreflight
 
         if (host.PodmanExecutable is null)
         {
-            return await WriteHealthy(output, quiet, "podman is not installed; nothing to check", cancellationToken).ConfigureAwait(false);
+            return await WriteHealthy(output, quiet, "podman is not installed; nothing to check", ct).ConfigureAwait(false);
         }
 
         if (!Path.IsPathFullyQualified(host.PodmanExecutable))
         {
-            return await WriteFailure(error, "podman executable path is not absolute", cancellationToken).ConfigureAwait(false);
+            return await WriteFailure(error, "podman executable path is not absolute", ct).ConfigureAwait(false);
         }
 
         if (!host.IsLinux)
         {
-            return await WriteFailure(error, "local Podman state can be inspected only on Linux", cancellationToken).ConfigureAwait(false);
+            return await WriteFailure(error, "local Podman state can be inspected only on Linux", ct).ConfigureAwait(false);
         }
 
         InspectionDependencies dependencies = new(host.PodmanExecutable, host.StatExecutable, host.ProcRoot, host.RunProcess);
         try
         {
-            return await Inspect(dependencies, output, error, quiet, cancellationToken).ConfigureAwait(false);
+            return await Inspect(dependencies, output, error, quiet, ct).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
@@ -63,7 +63,7 @@ public static class PodmanDnsPreflight
             or UnauthorizedAccessException
             or DecoderFallbackException)
         {
-            return await WriteFailure(error, exception.Message, cancellationToken).ConfigureAwait(false);
+            return await WriteFailure(error, exception.Message, ct).ConfigureAwait(false);
         }
     }
 
@@ -72,42 +72,42 @@ public static class PodmanDnsPreflight
         TextWriter output,
         TextWriter error,
         bool quiet,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        await EnsureLocalService(dependencies, cancellationToken).ConfigureAwait(false);
-        if (!await IsRootless(dependencies, cancellationToken).ConfigureAwait(false))
+        await EnsureLocalService(dependencies, ct).ConfigureAwait(false);
+        if (!await IsRootless(dependencies, ct).ConfigureAwait(false))
         {
             return await WriteHealthy(
                 output,
                 quiet,
                 "podman is rootful; the shared rootless namespace does not exist",
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         }
 
-        var runRoot = await ReadValidatedRunRoot(dependencies, cancellationToken).ConfigureAwait(false);
-        var initial = await CreateInitialInspection(dependencies, runRoot, cancellationToken).ConfigureAwait(false);
-        var evidence = await InspectState(dependencies, initial, cancellationToken).ConfigureAwait(false);
+        var runRoot = await ReadValidatedRunRoot(dependencies, ct).ConfigureAwait(false);
+        var initial = await CreateInitialInspection(dependencies, runRoot, ct).ConfigureAwait(false);
+        var evidence = await InspectState(dependencies, initial, ct).ConfigureAwait(false);
         if (evidence.Reasons.Count > 0)
         {
-            return await WriteStale(error, evidence.Reasons, cancellationToken).ConfigureAwait(false);
+            return await WriteStale(error, evidence.Reasons, ct).ConfigureAwait(false);
         }
 
-        await RevalidateHealthyState(dependencies, initial, evidence, cancellationToken).ConfigureAwait(false);
+        await RevalidateHealthyState(dependencies, initial, evidence, ct).ConfigureAwait(false);
         return await WriteHealthy(
             output,
             quiet,
             $"healthy (aardvark-dns pid {evidence.AardvarkPid?.ToString(CultureInfo.InvariantCulture) ?? "none"}, {initial.RunningContainerCount.ToString(CultureInfo.InvariantCulture)} container(s) running)",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
-    private static async Task EnsureLocalService(InspectionDependencies dependencies, CancellationToken cancellationToken)
+    private static async Task EnsureLocalService(InspectionDependencies dependencies, CancellationToken ct)
     {
         var serviceIsRemote = await QuerySingleValue(
             dependencies.PodmanExecutable,
             ["info", "--format", "{{.Host.ServiceIsRemote}}"],
             "podman info failed while reading remote-service mode",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         switch (serviceIsRemote)
         {
             case "false":
@@ -121,14 +121,14 @@ public static class PodmanDnsPreflight
         }
     }
 
-    private static async Task<bool> IsRootless(InspectionDependencies dependencies, CancellationToken cancellationToken)
+    private static async Task<bool> IsRootless(InspectionDependencies dependencies, CancellationToken ct)
     {
         var rootless = await QuerySingleValue(
             dependencies.PodmanExecutable,
             ["info", "--format", "{{.Host.Security.Rootless}}"],
             "podman info failed while reading rootless mode",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return rootless switch
         {
             "true" => true,
@@ -139,14 +139,14 @@ public static class PodmanDnsPreflight
 
     private static async Task<string> ReadValidatedRunRoot(
         InspectionDependencies dependencies,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var reportedRunRoot = await QuerySingleValue(
             dependencies.PodmanExecutable,
             ["info", "--format", "{{.Store.RunRoot}}"],
             "podman info failed while reading the run root",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (!Path.IsPathFullyQualified(reportedRunRoot))
         {
             throw new InvalidOperationException($"podman reported an invalid run root: {Display(reportedRunRoot)}");
@@ -168,14 +168,14 @@ public static class PodmanDnsPreflight
     private static async Task<InitialInspection> CreateInitialInspection(
         InspectionDependencies dependencies,
         string runRoot,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var runningContainerOutput = await Query(
             dependencies.PodmanExecutable,
             ["ps", "--quiet"],
             "podman ps failed while checking running containers",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var paths = CreatePaths(runRoot);
         var networksDirectoryExists = DirectoryEntryExists(paths.NetworksDirectory);
         var currentUserId = ReadEffectiveUserId(Path.Combine(dependencies.ProcRoot, "self", "status"));
@@ -206,17 +206,17 @@ public static class PodmanDnsPreflight
     private static async Task<InspectionEvidence> InspectState(
         InspectionDependencies dependencies,
         InitialInspection initial,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         List<string> reasons = [];
-        await InspectNamespaceState(dependencies, initial, reasons, cancellationToken).ConfigureAwait(false);
+        await InspectNamespaceState(dependencies, initial, reasons, ct).ConfigureAwait(false);
         var (pidFileValue, aardvarkPid) = InspectPidState(dependencies, initial, reasons);
         var refCountValue = InspectReferenceCount(initial, reasons);
         var (configEntries, knownNetworkOutput) = await InspectConfiguration(
             dependencies,
             initial,
             reasons,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return new InspectionEvidence(
             reasons,
             pidFileValue,
@@ -230,7 +230,7 @@ public static class PodmanDnsPreflight
         InspectionDependencies dependencies,
         InitialInspection initial,
         List<string> reasons,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (initial.RunRootDaemonPids.Count == 0)
         {
@@ -254,7 +254,7 @@ public static class PodmanDnsPreflight
                 initial.Paths.ActiveNamespacePath,
                 processNamespacePath,
                 dependencies.ProcessRunner,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (!namespaceMatches)
             {
                 reasons.Add($"aardvark-dns PID {processId.ToString(CultureInfo.InvariantCulture)} runs in a different network namespace than {initial.Paths.ActiveNamespacePath}");
@@ -316,7 +316,7 @@ public static class PodmanDnsPreflight
         InspectionDependencies dependencies,
         InitialInspection initial,
         List<string> reasons,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var configEntries = ReadConfigEntries(initial.Paths.AardvarkDirectory);
         if (configEntries.Length == 0)
@@ -329,7 +329,7 @@ public static class PodmanDnsPreflight
             ["network", "ls", "--format", "{{.Name}}"],
             "podman network ls failed while checking aardvark-dns configuration",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var knownNetworks = SplitLines(knownNetworkOutput).ToHashSet(StringComparer.Ordinal);
         var orphanConfigs = configEntries
             .Where(entry => !knownNetworks.Contains(RemoveInternalSuffix(entry)))
@@ -350,25 +350,25 @@ public static class PodmanDnsPreflight
         InspectionDependencies dependencies,
         InitialInspection initial,
         InspectionEvidence evidence,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        await RevalidateContainerAndDaemonState(dependencies, initial, cancellationToken).ConfigureAwait(false);
-        await RevalidateFilesAndNetworks(dependencies, initial, evidence, cancellationToken).ConfigureAwait(false);
-        await RevalidateRunRootAndDaemonState(dependencies, initial, cancellationToken).ConfigureAwait(false);
-        await RevalidateNamespaceState(dependencies, initial, cancellationToken).ConfigureAwait(false);
+        await RevalidateContainerAndDaemonState(dependencies, initial, ct).ConfigureAwait(false);
+        await RevalidateFilesAndNetworks(dependencies, initial, evidence, ct).ConfigureAwait(false);
+        await RevalidateRunRootAndDaemonState(dependencies, initial, ct).ConfigureAwait(false);
+        await RevalidateNamespaceState(dependencies, initial, ct).ConfigureAwait(false);
     }
 
     private static async Task RevalidateContainerAndDaemonState(
         InspectionDependencies dependencies,
         InitialInspection initial,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var finalRunningContainerOutput = await Query(
             dependencies.PodmanExecutable,
             ["ps", "--quiet"],
             "podman ps failed while rechecking running containers",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (!string.Equals(initial.RunningContainerOutput, finalRunningContainerOutput, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("running container state changed during inspection");
@@ -381,7 +381,7 @@ public static class PodmanDnsPreflight
         InspectionDependencies dependencies,
         InitialInspection initial,
         InspectionEvidence evidence,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var finalPidFileValue = ReadOptionalFileValue(initial.Paths.PidFile, "PID");
         if (!string.Equals(evidence.PidFileValue, finalPidFileValue, StringComparison.Ordinal))
@@ -410,7 +410,7 @@ public static class PodmanDnsPreflight
                 ["network", "ls", "--format", "{{.Name}}"],
                 "podman network ls failed while rechecking aardvark-dns configuration",
                 dependencies.ProcessRunner,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (!string.Equals(evidence.KnownNetworkOutput, finalKnownNetworkOutput, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("Podman network state changed during inspection");
@@ -421,14 +421,14 @@ public static class PodmanDnsPreflight
     private static async Task RevalidateRunRootAndDaemonState(
         InspectionDependencies dependencies,
         InitialInspection initial,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var finalReportedRunRoot = await QuerySingleValue(
             dependencies.PodmanExecutable,
             ["info", "--format", "{{.Store.RunRoot}}"],
             "podman info failed while rechecking the run root",
             dependencies.ProcessRunner,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var finalRunRoot = Path.IsPathFullyQualified(finalReportedRunRoot)
             ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(finalReportedRunRoot))
             : string.Empty;
@@ -448,7 +448,7 @@ public static class PodmanDnsPreflight
     private static async Task RevalidateNamespaceState(
         InspectionDependencies dependencies,
         InitialInspection initial,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (initial.RunRootDaemonPids.Count == 0)
         {
@@ -467,7 +467,7 @@ public static class PodmanDnsPreflight
                     initial.Paths.ActiveNamespacePath,
                     processNamespacePath,
                     dependencies.ProcessRunner,
-                    cancellationToken).ConfigureAwait(false))
+                    ct).ConfigureAwait(false))
             {
                 throw new InvalidOperationException("network namespace identity changed during inspection");
             }
@@ -493,16 +493,16 @@ public static class PodmanDnsPreflight
     private static async Task<int> WriteStale(
         TextWriter error,
         List<string> reasons,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        await error.WriteLineAsync("verify-podman-dns: stale aardvark-dns state detected".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await error.WriteLineAsync("verify-podman-dns: stale aardvark-dns state detected".AsMemory(), ct).ConfigureAwait(false);
         foreach (var reason in reasons)
         {
-            await error.WriteLineAsync($"  - {ControlCharacters.Escape(reason)}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"  - {ControlCharacters.Escape(reason)}".AsMemory(), ct).ConfigureAwait(false);
         }
 
-        await error.WriteLineAsync("No changes were made. Stop all rootless Podman containers and other Podman operations,".AsMemory(), cancellationToken).ConfigureAwait(false);
-        await error.WriteLineAsync("then follow the scoped recovery guidance in docs/TEST_GUIDELINES.md.".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await error.WriteLineAsync("No changes were made. Stop all rootless Podman containers and other Podman operations,".AsMemory(), ct).ConfigureAwait(false);
+        await error.WriteLineAsync("then follow the scoped recovery guidance in docs/TEST_GUIDELINES.md.".AsMemory(), ct).ConfigureAwait(false);
         return 1;
     }
 
@@ -817,9 +817,9 @@ public static class PodmanDnsPreflight
         IReadOnlyList<string> arguments,
         string failureMessage,
         Func<ProcessStartInfo, CancellationToken, Task<PodmanCommandResult>> runProcess,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var output = await Query(podmanExecutable, arguments, failureMessage, runProcess, cancellationToken).ConfigureAwait(false);
+        var output = await Query(podmanExecutable, arguments, failureMessage, runProcess, ct).ConfigureAwait(false);
         var value = output.TrimEnd('\r', '\n');
         if (value.Length == 0 || value.Contains('\r', StringComparison.Ordinal) || value.Contains('\n', StringComparison.Ordinal))
         {
@@ -834,16 +834,16 @@ public static class PodmanDnsPreflight
         string activeNamespacePath,
         string processNamespacePath,
         Func<ProcessStartInfo, CancellationToken, Task<PodmanCommandResult>> runProcess,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         Exception? lastError = null;
         for (var attempt = 0; attempt < 2; attempt++)
         {
             try
             {
-                var firstActiveIdentity = await QueryNamespaceIdentity(statExecutable, activeNamespacePath, runProcess, cancellationToken).ConfigureAwait(false);
-                var processIdentity = await QueryNamespaceIdentity(statExecutable, processNamespacePath, runProcess, cancellationToken).ConfigureAwait(false);
-                var secondActiveIdentity = await QueryNamespaceIdentity(statExecutable, activeNamespacePath, runProcess, cancellationToken).ConfigureAwait(false);
+                var firstActiveIdentity = await QueryNamespaceIdentity(statExecutable, activeNamespacePath, runProcess, ct).ConfigureAwait(false);
+                var processIdentity = await QueryNamespaceIdentity(statExecutable, processNamespacePath, runProcess, ct).ConfigureAwait(false);
+                var secondActiveIdentity = await QueryNamespaceIdentity(statExecutable, activeNamespacePath, runProcess, ct).ConfigureAwait(false);
                 if (string.Equals(firstActiveIdentity, secondActiveIdentity, StringComparison.Ordinal))
                 {
                     return string.Equals(firstActiveIdentity, processIdentity, StringComparison.Ordinal);
@@ -869,7 +869,7 @@ public static class PodmanDnsPreflight
         string statExecutable,
         string path,
         Func<ProcessStartInfo, CancellationToken, Task<PodmanCommandResult>> runProcess,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(statExecutable)
         {
@@ -885,7 +885,7 @@ public static class PodmanDnsPreflight
         startInfo.ArgumentList.Add("--");
         startInfo.ArgumentList.Add(path);
 
-        var result = await runProcess(startInfo, cancellationToken).ConfigureAwait(false);
+        var result = await runProcess(startInfo, ct).ConfigureAwait(false);
         var identity = result.StandardOutput.TrimEnd('\r', '\n');
         var identityParts = identity.Split(':');
         if (result.ExitCode != 0
@@ -908,7 +908,7 @@ public static class PodmanDnsPreflight
         IReadOnlyList<string> arguments,
         string failureMessage,
         Func<ProcessStartInfo, CancellationToken, Task<PodmanCommandResult>> runProcess,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(podmanExecutable)
         {
@@ -925,7 +925,7 @@ public static class PodmanDnsPreflight
             startInfo.ArgumentList.Add(argument);
         }
 
-        var result = await runProcess(startInfo, cancellationToken).ConfigureAwait(false);
+        var result = await runProcess(startInfo, ct).ConfigureAwait(false);
         if (result.ExitCode != 0
             || result.StandardOutput.Length > MaximumPodmanOutputLength
             || result.StandardError.Length > MaximumPodmanOutputLength)
@@ -938,11 +938,11 @@ public static class PodmanDnsPreflight
 
     /// <summary>Starts the process and returns its exit code and bounded captured output.</summary>
     /// <param name="startInfo">Process to start.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="startInfo"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The process could not be started.</exception>
     /// <exception cref="TimeoutException">The command does not complete in time.</exception>
-    public static async Task<PodmanCommandResult> RunProcess(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    public static async Task<PodmanCommandResult> RunProcess(ProcessStartInfo startInfo, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
 
@@ -958,7 +958,7 @@ public static class PodmanDnsPreflight
         }
 
         using (process)
-        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
             timeout.CancelAfter(PodmanTimeout);
             try
@@ -971,7 +971,7 @@ public static class PodmanDnsPreflight
                     await standardOutput.ConfigureAwait(false),
                     await standardError.ConfigureAwait(false));
             }
-            catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
             {
                 await Stop(process).ConfigureAwait(false);
                 throw new TimeoutException("host inspection command timed out", exception);
@@ -990,12 +990,12 @@ public static class PodmanDnsPreflight
 
     /// <summary>Reads the stream to the end, keeping only a bounded amount of output.</summary>
     /// <param name="reader">Stream to read.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    internal static async Task<string> ReadBoundedOutput(StreamReader reader, CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    internal static async Task<string> ReadBoundedOutput(StreamReader reader, CancellationToken ct)
     {
         var output = new StringBuilder();
         var buffer = new char[4096];
-        while (await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false) is var count && count > 0)
+        while (await reader.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false) is var count && count > 0)
         {
             var remaining = MaximumPodmanOutputLength + 1 - output.Length;
             if (remaining > 0)
@@ -1011,20 +1011,20 @@ public static class PodmanDnsPreflight
         TextWriter output,
         bool quiet,
         string message,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (!quiet)
         {
-            await output.WriteLineAsync($"verify-podman-dns: {message}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"verify-podman-dns: {message}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         return 0;
     }
 
-    private static async Task<int> WriteFailure(TextWriter error, string message, CancellationToken cancellationToken)
+    private static async Task<int> WriteFailure(TextWriter error, string message, CancellationToken ct)
     {
         var escapedMessage = ControlCharacters.Escape(message);
-        await error.WriteLineAsync($"verify-podman-dns: unable to verify safely: {escapedMessage}".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await error.WriteLineAsync($"verify-podman-dns: unable to verify safely: {escapedMessage}".AsMemory(), ct).ConfigureAwait(false);
         return 1;
     }
 

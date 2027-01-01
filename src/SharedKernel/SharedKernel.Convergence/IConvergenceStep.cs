@@ -16,7 +16,7 @@ public interface IConvergenceStep
     bool ChangesAreIndependent => false;
 
     /// <summary>Reads current state without changing anything and returns what the step needs.</summary>
-    /// <param name="cancellationToken">Cancels the observation.</param>
+    /// <param name="ct">Cancels the observation.</param>
     /// <returns>The observation.</returns>
-    Task<StepObservation> Observe(CancellationToken cancellationToken);
+    Task<StepObservation> Observe(CancellationToken ct);
 }

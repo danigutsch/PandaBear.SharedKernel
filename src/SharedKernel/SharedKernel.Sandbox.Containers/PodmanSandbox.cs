@@ -22,21 +22,21 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     internal RestoreUpstream Upstream { get; init; } = RestoreUpstream.Network;
 
     /// <inheritdoc />
-    public async Task Prepare(string image, CancellationToken cancellationToken)
+    public async Task Prepare(string image, CancellationToken ct)
     {
         PodmanArguments.CheckImage(image);
-        await CheckEngine(cancellationToken).ConfigureAwait(false);
-        var found = await Execute(QueryTime, ["--remote=false", "image", "exists", image], cancellationToken).ConfigureAwait(false);
+        await CheckEngine(ct).ConfigureAwait(false);
+        var found = await Execute(QueryTime, ["--remote=false", "image", "exists", image], ct).ConfigureAwait(false);
         if (found.ExitCode == 1)
         {
-            found = await Execute(DownloadTime, ["--remote=false", "pull", "--quiet", image], cancellationToken).ConfigureAwait(false);
+            found = await Execute(DownloadTime, ["--remote=false", "pull", "--quiet", image], ct).ConfigureAwait(false);
         }
 
         Require(found, "Podman could not provide the image");
     }
 
     /// <inheritdoc />
-    public async Task<SandboxResult> Run(SandboxCommand command, CancellationToken cancellationToken)
+    public async Task<SandboxResult> Run(SandboxCommand command, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(command);
         var name = $"sandbox-{Guid.NewGuid():N}";
@@ -47,12 +47,12 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
             // WHY: Inside the try, so that the proxy also ends when the command is not valid or the engine is not usable.
             proxy = command.Access is SandboxAccess.Restore ? RestoreProxy.Start(command.RestoreHosts, Upstream) : null;
             var start = Start(PodmanArguments.Run(command, name, hosts, proxy?.Port));
-            var disk = DiskWatch.For(command, await CheckEngine(cancellationToken).ConfigureAwait(false));
+            var disk = DiskWatch.For(command, await CheckEngine(ct).ConfigureAwait(false));
             disk.CheckStart();
 
             // WHY: Podman would write the names and addresses of this machine into the container.
-            await File.WriteAllTextAsync(hosts, $"127.0.0.1 localhost {PodmanArguments.HostName}\n::1 localhost\n", cancellationToken).ConfigureAwait(false);
-            var result = await Run(start, name, command.Limits, disk, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(hosts, $"127.0.0.1 localhost {PodmanArguments.HostName}\n::1 localhost\n", ct).ConfigureAwait(false);
+            var result = await Run(start, name, command.Limits, disk, ct).ConfigureAwait(false);
             return proxy is null ? result : result with { Denials = proxy.Denials };
         }
         finally
@@ -73,17 +73,17 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
         }
     }
 
-    private async Task<SandboxResult> Run(ProcessStartInfo start, string name, SandboxLimits limits, DiskWatch disk, CancellationToken cancellationToken)
+    private async Task<SandboxResult> Run(ProcessStartInfo start, string name, SandboxLimits limits, DiskWatch disk, CancellationToken ct)
     {
         using var output = new KeptOutput(limits.Output);
         using var error = new KeptOutput(limits.Output);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var watch = Task.Run(async () => await disk.Watch(DiskWatch.Interval, stop).ConfigureAwait(false), CancellationToken.None);
         try
         {
             var exitCode = await new BoundedProcessRunner(limits.Time).RunToStreams(start, output, long.MaxValue, error, long.MaxValue, stop.Token).ConfigureAwait(false);
             var result = new SandboxResult(exitCode, output.ToText(), error.ToText());
-            await CheckEnd(name, result, cancellationToken).ConfigureAwait(false);
+            await CheckEnd(name, result, ct).ConfigureAwait(false);
             return result;
         }
         catch (OperationCanceledException) when (disk.IsReached)
@@ -110,9 +110,9 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     }
 
     // The exit code of the program is that of the command only when the container ended with the same one. Podman can fail with any code, or be killed.
-    private async Task CheckEnd(string name, SandboxResult result, CancellationToken cancellationToken)
+    private async Task CheckEnd(string name, SandboxResult result, CancellationToken ct)
     {
-        var state = await Execute(QueryTime, ["--remote=false", "inspect", "--type=container", "--format={{.State.Status}} {{.State.ExitCode}}", name], cancellationToken).ConfigureAwait(false);
+        var state = await Execute(QueryTime, ["--remote=false", "inspect", "--type=container", "--format={{.State.Status}} {{.State.ExitCode}}", name], ct).ConfigureAwait(false);
         var end = state.StandardOutput.Trim();
 
         // WHY: A container is "stopped" between its end and the cleanup, and "exited" afterwards.
@@ -123,14 +123,14 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     }
 
     // Returns the directory where Podman keeps containers, which holds the changes to an isolated home directory.
-    private async Task<string> CheckEngine(CancellationToken cancellationToken)
+    private async Task<string> CheckEngine(CancellationToken ct)
     {
         if (_storage is { } storage)
         {
             return storage;
         }
 
-        var info = await Execute(QueryTime, ["--remote=false", "info", "--format={{.Host.Security.Rootless}}\n{{.Store.GraphRoot}}"], cancellationToken).ConfigureAwait(false);
+        var info = await Execute(QueryTime, ["--remote=false", "info", "--format={{.Host.Security.Rootless}}\n{{.Store.GraphRoot}}"], ct).ConfigureAwait(false);
         Require(info, "Podman does not work");
         var lines = info.StandardOutput.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (lines is not ["true", ..])
@@ -150,11 +150,11 @@ public sealed class PodmanSandbox(IExecutableResolver executables) : ICommandSan
     private async Task Remove(string name) =>
         Require(await Execute(QueryTime, ["--remote=false", "rm", "--force", "--time=0", "--ignore", name], CancellationToken.None).ConfigureAwait(false), $"The container {name} could not be removed");
 
-    private async Task<ProcessOutput> Execute(TimeSpan time, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Execute(TimeSpan time, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         try
         {
-            return await new BoundedProcessRunner(time).Run(Start(arguments), null, cancellationToken).ConfigureAwait(false);
+            return await new BoundedProcessRunner(time).Run(Start(arguments), null, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {

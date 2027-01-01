@@ -25,6 +25,7 @@ public sealed class ContractHttpClientTestHelper : HttpClient
     /// </summary>
     /// <param name="responseFactory">Creates the response for each request.</param>
     /// <returns>An HTTP client with a stable base address.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="responseFactory"/> is <see langword="null"/>.</exception>
     public static HttpClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
     {
         ArgumentNullException.ThrowIfNull(responseFactory);
@@ -37,6 +38,7 @@ public sealed class ContractHttpClientTestHelper : HttpClient
     /// </summary>
     /// <param name="responseFactory">Creates the response for each request and observes request cancellation.</param>
     /// <returns>An HTTP client with a stable base address.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="responseFactory"/> is <see langword="null"/>.</exception>
     public static HttpClient CreateClient(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responseFactory)
     {
         ArgumentNullException.ThrowIfNull(responseFactory);
@@ -50,6 +52,7 @@ public sealed class ContractHttpClientTestHelper : HttpClient
     /// <param name="json">The JSON response body.</param>
     /// <param name="statusCode">The response status code.</param>
     /// <returns>A JSON HTTP response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="json"/> is <see langword="null"/>.</exception>
     public static HttpResponseMessage JsonResponse(string json, HttpStatusCode statusCode = HttpStatusCode.OK)
     {
         ArgumentNullException.ThrowIfNull(json);

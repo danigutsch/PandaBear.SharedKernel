@@ -94,11 +94,8 @@ public sealed class SlugTests
     [Fact]
     public void A_non_positive_limit_is_a_caller_error()
     {
-        // Act
-        var create = () => { Slug.Create("a", maxLength: 0); };
-
-        // Assert
-        create.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => { _ = Slug.Create("a", maxLength: 0); });
     }
 
     [Fact]
@@ -160,10 +157,7 @@ public sealed class SlugTests
     [InlineData(" ")]
     public void Restore_rejects_a_blank_value(string? value)
     {
-        // Act
-        var restore = () => { Slug.Restore(value!); };
-
-        // Assert
-        restore.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => { Slug.Restore(value!); });
     }
 }

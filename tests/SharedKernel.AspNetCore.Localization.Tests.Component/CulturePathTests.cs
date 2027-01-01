@@ -60,11 +60,8 @@ public sealed class CulturePathTests
     [Fact]
     public void Prepend_rejects_an_unsupported_culture()
     {
-        // Act
-        var prepend = () => { CulturePath.Prepend(new PathString("/tours"), Fr, Supported); };
-
-        // Assert
-        prepend.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => { CulturePath.Prepend(new PathString("/tours"), Fr, Supported); });
     }
 
     [Theory]

@@ -43,16 +43,16 @@ public sealed class WslConfStep : IConvergenceStep
     public string Name => "wsl-conf";
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
         OperatingSystem.IsLinux()
-            ? await ObserveLinux(cancellationToken).ConfigureAwait(false)
+            ? await ObserveLinux(ct).ConfigureAwait(false)
             : StepObservation.Blocked("This step runs in a WSL distribution.")).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private async Task<StepObservation> ObserveLinux(CancellationToken cancellationToken)
+    private async Task<StepObservation> ObserveLinux(CancellationToken ct)
     {
-        await WslHost.Require(SystemRoot, cancellationToken).ConfigureAwait(false);
-        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, Desired, cancellationToken).ConfigureAwait(false);
+        await WslHost.Require(SystemRoot, ct).ConfigureAwait(false);
+        var file = await SystemFile.Read(_observer, SystemRoot, FilePath, Desired, ct).ConfigureAwait(false);
         if (file.IsInstalled)
         {
             return StepObservation.Satisfied();

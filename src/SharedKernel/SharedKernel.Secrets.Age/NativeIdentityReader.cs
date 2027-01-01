@@ -30,11 +30,11 @@ public sealed class NativeIdentityReader
 
     /// <summary>Inspects native key lines, allowing comments, blank lines and repeated copies of one identity.</summary>
     /// <param name="identity">The caller's bounded private input. The caller retains ownership of its memory.</param>
-    /// <param name="cancellationToken">Cancels the inspection and the child process.</param>
+    /// <param name="ct">Cancels the inspection and the child process.</param>
     /// <returns>The public recipient, or a redacted error for unsupported input, failed inspection or multiple distinct recipients.</returns>
-    public async Task<Result<AgeRecipient>> Read(ReadOnlyMemory<byte> identity, CancellationToken cancellationToken)
+    public async Task<Result<AgeRecipient>> Read(ReadOnlyMemory<byte> identity, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var snapshot = identity.ToArray();
         try
         {
@@ -43,7 +43,7 @@ public sealed class NativeIdentityReader
                 return Result.Error<AgeRecipient>("An age identity file must contain native key material.");
             }
 
-            using var tool = await _runner.Run(new ToolRequest(_keygen, ["-y"], standardInput: snapshot), cancellationToken).ConfigureAwait(false);
+            using var tool = await _runner.Run(new ToolRequest(_keygen, ["-y"], standardInput: snapshot), ct).ConfigureAwait(false);
             return tool.ExitCode == 0 ? ParseRecipients(tool.StandardOutput.AsSpan()) : InspectionFailed();
         }
         catch (Exception error) when (error is InvalidOperationException or IOException or TimeoutException or UnauthorizedAccessException)

@@ -24,11 +24,11 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
     private readonly List<(string[] List, string File)> _withdrawn = [];
 
     /// <summary>Returns the settings with every variable replaced and every such entry resolved.</summary>
-    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <param name="ct">Cancels the reads.</param>
     /// <exception cref="InvalidOperationException">The source is invalid, or a file that names a host must not be used.</exception>
     /// <exception cref="IOException">A directory or a file cannot be read.</exception>
-    public async Task<JsonObject> Read(CancellationToken cancellationToken) =>
-        await Members(JsonMembers.Object(context.Source, "The source"), [], false, cancellationToken).ConfigureAwait(false);
+    public async Task<JsonObject> Read(CancellationToken ct) =>
+        await Members(JsonMembers.Object(context.Source, "The source"), [], false, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Refuses the settings when an installed list would lose an entry while nothing decides the host of an entry of the source, because the lost
@@ -90,8 +90,8 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
     /// <param name="declared">The object.</param>
     /// <param name="path">The names that lead to it, or to the outermost list around it.</param>
     /// <param name="isInList">Whether a list is around it, which is replaced as a whole.</param>
-    /// <param name="cancellationToken">Cancels the reads.</param>
-    private async Task<JsonObject> Members(JsonObject declared, string[] path, bool isInList, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the reads.</param>
+    private async Task<JsonObject> Members(JsonObject declared, string[] path, bool isInList, CancellationToken ct)
     {
         JsonObject resolved = [];
         foreach (var (name, value) in declared)
@@ -101,18 +101,18 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
                 throw new InvalidOperationException($"The source can have {entry} only as the one member of an object in a list.");
             }
 
-            resolved[name] = await Value(value, isInList ? path : [.. path, name], isInList, cancellationToken).ConfigureAwait(false);
+            resolved[name] = await Value(value, isInList ? path : [.. path, name], isInList, ct).ConfigureAwait(false);
         }
 
         return resolved;
     }
 
-    private async Task<JsonNode?> Value(JsonNode? declared, string[] path, bool isInList, CancellationToken cancellationToken)
+    private async Task<JsonNode?> Value(JsonNode? declared, string[] path, bool isInList, CancellationToken ct)
     {
         switch (declared)
         {
             case JsonObject members:
-                return await Members(members, path, isInList, cancellationToken).ConfigureAwait(false);
+                return await Members(members, path, isInList, ct).ConfigureAwait(false);
             case JsonArray entries:
                 JsonArray resolved = [];
                 foreach (var entry in entries)
@@ -123,7 +123,7 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
                         continue;
                     }
 
-                    foreach (var value in await Entry(entry, path, cancellationToken).ConfigureAwait(false))
+                    foreach (var value in await Entry(entry, path, ct).ConfigureAwait(false))
                     {
                         resolved.Add(value);
                     }
@@ -137,20 +137,20 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
         }
     }
 
-    private async Task<IEnumerable<JsonNode?>> Entry(JsonNode? declared, string[] list, CancellationToken cancellationToken)
+    private async Task<IEnumerable<JsonNode?>> Entry(JsonNode? declared, string[] list, CancellationToken ct)
     {
         if (declared is not JsonObject { Count: 1 } members || members.First() is not { Key: ['$', ..] name } member)
         {
-            return [await Value(declared, list, true, cancellationToken).ConfigureAwait(false)];
+            return [await Value(declared, list, true, ct).ConfigureAwait(false)];
         }
 
-        KeyValuePair<string, JsonNode?> entry = new(name, await Value(member.Value, list, true, cancellationToken).ConfigureAwait(false));
+        KeyValuePair<string, JsonNode?> entry = new(name, await Value(member.Value, list, true, ct).ConfigureAwait(false));
 
         IEnumerable<string> found = entry.Key switch
         {
             // WHY: The entry is written in the form of the host, as a repository of a search is, so both kinds of entry match the same paths.
             Existing => Path.GetFullPath(AbsolutePath(entry)) is var path && Path.Exists(path) ? [path] : [],
-            Host => await AgentName(Text(entry), list, cancellationToken).ConfigureAwait(false) is { } agentHost ? [agentHost] : [],
+            Host => await AgentName(Text(entry), list, ct).ConfigureAwait(false) is { } agentHost ? [agentHost] : [],
             Repositories => Search(entry.Value).Find(context.Home),
             _ => throw new InvalidOperationException($"The source has an entry with an unknown name. The names are {Existing}, {Host}, and {Repositories}."),
         };
@@ -158,12 +158,12 @@ internal sealed class SettingsValues(HomeFileContext context, SettingsHost host)
     }
 
     /// <summary>Returns the host that a file names. When private files are declared, only one of them as the last delivery left it can name a host.</summary>
-    private async Task<string?> AgentName(string file, string[] list, CancellationToken cancellationToken)
+    private async Task<string?> AgentName(string file, string[] list, CancellationToken ct)
     {
         var isDelivery = host.PrivateFiles is null || host.PrivateFiles.Files.Any(delivered => delivered.Target == file && delivered.Format == PrivateFile.Raw);
-        var installed = isDelivery ? await AgentHost.Read(context.Home, file, cancellationToken).ConfigureAwait(false) : null;
+        var installed = isDelivery ? await AgentHost.Read(context.Home, file, ct).ConfigureAwait(false) : null;
         if (host.PrivateFiles is { } files
-            && (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, cancellationToken).ConfigureAwait(false)))
+            && (installed is null || !await PrivateFilesStep.IsUnchanged(files, context.Home, file, installed, ct).ConfigureAwait(false)))
         {
             _undecided.Add((
                 list, file, "it is no raw file of privateFiles that the receipt lists as delivered and unchanged",

@@ -24,11 +24,11 @@ internal static class AuthorizedKeysCommand
         var device = Device();
         Command command = new(Name, "Let the public keys of the JSON document on standard input log in to this account. Keeps every other entry.");
         command.Subcommands.Add(AuthorizedKeysMatchCommand.Create(workingDirectory, host));
-        return StepCommand.Create(command, workingDirectory, [device], async (request, cancellationToken) =>
+        return StepCommand.Create(command, workingDirectory, [device], async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var declaration = WorkstationCommandLine.Required(request.Configuration.AuthorizedKeys, "authorizedKeys");
-            var keys = await ProtectedInput.Read(host.OpenInput, host.InputLimit, InboundKeys.ParseDocument, cancellationToken).ConfigureAwait(false);
+            var keys = await ProtectedInput.Read(host.OpenInput, host.InputLimit, InboundKeys.ParseDocument, ct).ConfigureAwait(false);
             var selected = request.ParseResult.GetRequiredValue(device);
             if (keys.Device != selected)
             {
@@ -36,7 +36,7 @@ internal static class AuthorizedKeysCommand
             }
 
             AuthorizedKeysStep step = new(declaration, keys, selected, host.Workstation.RequireHome());
-            return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
         });
     }
 }

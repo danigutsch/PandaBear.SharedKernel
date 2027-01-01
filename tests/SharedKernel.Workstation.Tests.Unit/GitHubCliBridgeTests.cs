@@ -65,10 +65,9 @@ public sealed class GitHubCliBridgeTests
     {
         // Arrange
         using GitHubCliBridgeScenario account = new() { Status = new ProcessOutput(exitCode, output, "secret-error") };
-        Func<Task> prepare = async () => await account.Prepare("github.com", "pr", "list");
 
         // Act
-        var exception = await prepare.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await account.Prepare("github.com", "pr", "list"));
 
         // Assert
         exception.Message.ShouldBe("The keyring of the program of credentialCli has no active login for github.com.");
@@ -81,10 +80,9 @@ public sealed class GitHubCliBridgeTests
         // Arrange
         using GitHubCliBridgeScenario account = new();
         account.Test = arguments => arguments[0] is "-x" or "-O" || (arguments[0] == account.Cli && arguments[^1].EndsWith("bin/gh", StringComparison.Ordinal));
-        Func<Task> prepare = async () => await account.Prepare("github.com", "pr", "list");
 
         // Act
-        var exception = await prepare.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await account.Prepare("github.com", "pr", "list"));
 
         // Assert
         exception.Message.ShouldBe("The program of cli is the file that starts the bridge.");
@@ -96,10 +94,9 @@ public sealed class GitHubCliBridgeTests
         // Arrange
         using GitHubCliBridgeScenario account = new();
         File.Delete(account.CredentialCli);
-        Func<Task> prepare = async () => await account.Prepare("github.com", "auth", "status");
 
         // Act
-        var exception = await prepare.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await account.Prepare("github.com", "auth", "status"));
 
         // Assert
         exception.Message.ShouldBe("The program of credentialCli does not exist or cannot be executed.");
@@ -110,10 +107,9 @@ public sealed class GitHubCliBridgeTests
     {
         // Arrange
         using GitHubCliBridgeScenario account = new() { Test = static arguments => arguments[0] == "-x" };
-        Func<Task> prepare = async () => await account.Prepare("github.com", "pr", "list");
 
         // Act
-        var exception = await prepare.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await account.Prepare("github.com", "pr", "list"));
 
         // Assert
         exception.Message.ShouldStartWith("XDG_RUNTIME_DIR must name a directory", StringComparison.Ordinal);

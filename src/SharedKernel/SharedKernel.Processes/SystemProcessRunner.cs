@@ -19,7 +19,7 @@ public sealed class SystemProcessRunner : IProcessRunner
     public async Task<ProcessOutput> Run(
         ProcessStartInfo startInfo,
         TextWriter? forward,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         if (!Path.IsPathFullyQualified(startInfo.FileName))
@@ -27,7 +27,6 @@ public sealed class SystemProcessRunner : IProcessRunner
             throw new ArgumentException("The executable must be a fully qualified path.", nameof(startInfo));
         }
 
-        var ct = cancellationToken;
         using var process = new Process { StartInfo = startInfo };
         ct.ThrowIfCancellationRequested();
         try

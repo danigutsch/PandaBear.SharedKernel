@@ -1,6 +1,7 @@
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the stream that holds asynchronous reads until it is released and counts the bytes it served.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class GatedCountingReadStreamTests
 {
     private static readonly TimeSpan FailureGuard = TimeSpan.FromSeconds(10);
@@ -63,10 +64,9 @@ public sealed class GatedCountingReadStreamTests
 
         // Act
         await cancellation.CancelAsync();
-        Func<Task> held = async () => await read.WaitAsync(FailureGuard, TestContext.Current.CancellationToken);
 
         // Assert
-        await held.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await read.WaitAsync(FailureGuard, TestContext.Current.CancellationToken));
         stream.BytesRead.ShouldBe(0);
     }
 }

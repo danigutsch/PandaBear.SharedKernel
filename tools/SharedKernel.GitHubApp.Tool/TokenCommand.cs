@@ -45,9 +45,9 @@ internal static class TokenCommand
             directory, permissions, repositories, allRepositories, outputFile, config, refuseUnder,
         };
         var options = new TokenOptions(directory, permissions, repositories, allRepositories, outputFile, config, refuseUnder);
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, options, environment, output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, options, environment, output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -75,7 +75,7 @@ internal static class TokenCommand
         return new TokenRequest(TokenPermissions.Parse(permissions), scope, output, IsGuarded: false);
     }
 
-    private static async Task<TokenRequest> FromSettings(string file, ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, CancellationToken cancellationToken)
+    private static async Task<TokenRequest> FromSettings(string file, ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, CancellationToken ct)
     {
         if (new Option[] { options.Permissions, options.Repositories, options.AllRepositories, options.Output }.Any(option => parseResult.GetResult(option) is { Implicit: false }))
         {
@@ -87,15 +87,15 @@ internal static class TokenCommand
             .. (parseResult.GetValue(options.RefuseUnder) ?? []).Select(directory => FullPath(directory, "--refuse-under", environment)),
             options.Directory.Resolve(parseResult, environment).Directory,
         ];
-        var settings = await TokenSettings.Read(FullPath(file, "--config", environment), cancellationToken).ConfigureAwait(false);
+        var settings = await TokenSettings.Read(FullPath(file, "--config", environment), ct).ConfigureAwait(false);
         return new TokenRequest(settings.Permissions, settings.Repositories, TokenFilePath.Resolve(settings.TokenFile, environment.HomeDirectory, refused), IsGuarded: true);
     }
 
-    private static async Task<int> Run(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(ParseResult parseResult, TokenOptions options, GitHubAppEnvironment environment, TextWriter output, CancellationToken ct)
     {
         var request = parseResult.GetResult(options.Config) is null
             ? FromOptions(parseResult, options, environment)
-            : await FromSettings(parseResult.GetValue(options.Config)!, parseResult, options, environment, cancellationToken).ConfigureAwait(false);
+            : await FromSettings(parseResult.GetValue(options.Config)!, parseResult, options, environment, ct).ConfigureAwait(false);
         if (request is { IsGuarded: true, OutputPath: { } guarded })
         {
             TokenFilePath.Prepare(guarded, environment.HomeDirectory);
@@ -103,10 +103,10 @@ internal static class TokenCommand
 
         using var identity = CredentialDirectory.Load(options.Directory.Resolve(parseResult, environment), environment.HomeDirectory);
         using var client = environment.CreateClient();
-        var token = await InstallationToken.Mint(client, identity, request.Permissions, environment.Time, request.Repositories, cancellationToken).ConfigureAwait(false);
+        var token = await InstallationToken.Mint(client, identity, request.Permissions, environment.Time, request.Repositories, ct).ConfigureAwait(false);
         if (request.OutputPath is not { } path)
         {
-            await output.WriteLineAsync(token.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(token.AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
 
@@ -121,7 +121,7 @@ internal static class TokenCommand
             TokenFilePath.RequireHolds(path, environment.HomeDirectory, token);
         }
 
-        await CommandRun.Line(output, $"Wrote the token to {path} with mode 0600.", cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, $"Wrote the token to {path} with mode 0600.", ct).ConfigureAwait(false);
         return 0;
     }
 

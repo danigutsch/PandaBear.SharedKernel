@@ -21,23 +21,23 @@ internal static class VerifyLiveCommand
         {
             repository, directory, tokenFile, keep, force,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, VerifyOptions options, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, VerifyOptions options, TextWriter output, CancellationToken ct)
     {
         options.Bearer.RequireSource(parseResult, environment);
         var repository = parseResult.GetRequiredValue(options.Repository);
         var keep = parseResult.GetValue(options.Keep);
         var now = environment.Time.GetUtcNow();
         var branch = LiveVerifier.BranchName(now);
-        await CommandRun.Line(output, $"would create {branch} in {repository}, publish two commits, merge the second scratch branch {LiveVerifier.SideBranchName(now)} into it, read back the signatures, and " + (keep ? "keep the branches" : "delete the branches"), cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, $"would create {branch} in {repository}, publish two commits, merge the second scratch branch {LiveVerifier.SideBranchName(now)} into it, read back the signatures, and " + (keep ? "keep the branches" : "delete the branches"), ct).ConfigureAwait(false);
         if (!parseResult.GetValue(options.Force))
         {
-            await CommandRun.Line(output, "Preview only; nothing was sent. Pass --force to run.", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "Preview only; nothing was sent. Pass --force to run.", ct).ConfigureAwait(false);
             return 0;
         }
 
@@ -47,30 +47,30 @@ internal static class VerifyLiveCommand
             repository,
             async (client, token) =>
             {
-                var result = await new LiveVerifier(client, token, repository).Run(environment.Time.GetUtcNow(), keep, cancellationToken).ConfigureAwait(false);
-                return await Report(result, output, cancellationToken).ConfigureAwait(false);
+                var result = await new LiveVerifier(client, token, repository).Run(environment.Time.GetUtcNow(), keep, ct).ConfigureAwait(false);
+                return await Report(result, output, ct).ConfigureAwait(false);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Report(LiveVerification result, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Report(LiveVerification result, TextWriter output, CancellationToken ct)
     {
         foreach (var facts in result.Commits)
         {
-            await CommandRun.Line(output, $"commit {facts.Oid}: signature={facts.SignatureState} valid={facts.IsValid} signedByGitHub={facts.SignedByGitHub} signer={facts.Signer ?? "none"} author={facts.AuthorLogin ?? "none"} committer={facts.CommitterName} <{facts.CommitterEmail}>", cancellationToken).ConfigureAwait(false);
-            await CommandRun.Line(output, $"commit {facts.Oid}: Co-authored-by trailer in the author list: {(facts.CoAuthorListed ? "yes" : "no")} (information only)", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, $"commit {facts.Oid}: signature={facts.SignatureState} valid={facts.IsValid} signedByGitHub={facts.SignedByGitHub} signer={facts.Signer ?? "none"} author={facts.AuthorLogin ?? "none"} committer={facts.CommitterName} <{facts.CommitterEmail}>", ct).ConfigureAwait(false);
+            await CommandRun.Line(output, $"commit {facts.Oid}: Co-authored-by trailer in the author list: {(facts.CoAuthorListed ? "yes" : "no")} (information only)", ct).ConfigureAwait(false);
         }
 
         foreach (var branch in new[] { result.Branch, result.SideBranch }.OfType<string>())
         {
-            await CommandRun.Line(output, (result.BranchKept ? "branch kept: " : "branch deleted: ") + branch, cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, (result.BranchKept ? "branch kept: " : "branch deleted: ") + branch, ct).ConfigureAwait(false);
         }
         foreach (var difference in result.Differences)
         {
-            await CommandRun.Line(output, "differs: " + difference, cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "differs: " + difference, ct).ConfigureAwait(false);
         }
 
-        await CommandRun.Line(output, result.Passed ? "Verified: the two commits and the merge commit are signed by GitHub with the App as author and GitHub as committer." : "Not verified.", cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, result.Passed ? "Verified: the two commits and the merge commit are signed by GitHub with the App as author and GitHub as committer." : "Not verified.", ct).ConfigureAwait(false);
         return result.Passed ? 0 : ToolExitCodes.Failed;
     }
 

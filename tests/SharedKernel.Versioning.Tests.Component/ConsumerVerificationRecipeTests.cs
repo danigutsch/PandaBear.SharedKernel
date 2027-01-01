@@ -279,15 +279,15 @@ public sealed class ConsumerVerificationRecipeTests
         var system = new SystemProcessRunner();
         var started = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var runner = new ScriptedProcessRunner(async (start, forward, token) =>
+        var runner = new ScriptedProcessRunner(async (start, forward, ct) =>
         {
             if (start.ArgumentList.SequenceEqual(["rev-parse", "--show-toplevel"]))
             {
                 started.SetResult(start.WorkingDirectory);
-                await blocked.Task.WaitAsync(token);
+                await blocked.Task.WaitAsync(ct);
             }
 
-            return await system.Run(start, forward, token);
+            return await system.Run(start, forward, ct);
         });
         var verifier = new ConsumerVerifier(runner, PathExecutableResolver.Default);
         var options = new ConsumerVerificationOptions(scope.Root, scope.Manifest, null, scope.EvidencePath, []) { Recipe = Recipe };
@@ -300,8 +300,7 @@ public sealed class ConsumerVerificationRecipeTests
         await cancellation.CancelAsync();
 
         // Assert
-        Func<Task> observe = async () => await verification;
-        await observe.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await verification);
         runner.Runs.SelectMany(static run => run.StartInfo.ArgumentList).ShouldNotContain("test.after-cancel");
         File.Exists(scope.EvidencePath).ShouldBeFalse();
         Directory.Exists(Path.GetDirectoryName(clone)!).ShouldBeFalse();

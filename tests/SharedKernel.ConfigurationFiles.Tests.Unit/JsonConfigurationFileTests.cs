@@ -45,10 +45,9 @@ public sealed class JsonConfigurationFileTests
         await SampleFile.Write(root, """{"version":1,"name":"a"}""" + new string(' ', JsonConfigurationFile.MaxBytes));
 
         // Act
-        Func<Task> read = async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken);
+        var oversizedException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken));
 
         // Assert
-        var oversizedException = await read.ShouldThrow<InvalidOperationException>();
         oversizedException.Message.ShouldBe(".config/sample.json is larger than 1 MiB.");
     }
 
@@ -62,10 +61,9 @@ public sealed class JsonConfigurationFileTests
         await File.WriteAllTextAsync(Path.Combine(elsewhere.Path, "sample.json"), """{"version":1,"name":"a"}""", TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken);
+        var linkException = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await JsonConfigurationFile.Read(root.Path, RelativePath, SampleConfigurationJsonContext.Default.SampleConfiguration, TestContext.Current.CancellationToken));
 
         // Assert
-        var linkException = await read.ShouldThrow<InvalidOperationException>();
         linkException.Message.ShouldBe(".config/sample.json: Symbolic links are not followed in repository paths.");
     }
 

@@ -19,32 +19,32 @@ public sealed class GitCommitReader(string directory)
 
     /// <summary>Resolves a revision to the id of a commit.</summary>
     /// <param name="revision">A branch, tag, or id.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="revision"/> is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException"><paramref name="revision"/> is not a commit.</exception>
-    public async Task<string> Resolve(string revision, CancellationToken cancellationToken)
+    public async Task<string> Resolve(string revision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(revision);
-        var output = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], ct).ConfigureAwait(false);
         return Encoding.UTF8.GetString(output).Trim();
     }
 
     /// <summary>Reads the commits of <c>baseId..headId</c>, oldest first.</summary>
     /// <param name="baseId">The commit that the remote branch starts from.</param>
     /// <param name="headId">The newest commit to publish.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The commits, empty when the range holds none.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">A commit cannot be reproduced; the message names the commit and, where one applies, the path.</exception>
-    public async Task<IReadOnlyList<PlannedCommit>> Read(string baseId, string headId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PlannedCommit>> Read(string baseId, string headId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(baseId);
         ArgumentNullException.ThrowIfNull(headId);
-        var list = await GitProcess.Run(directory, ["rev-list", "--reverse", "--parents", "--end-of-options", baseId + ".." + headId], cancellationToken).ConfigureAwait(false);
+        var list = await GitProcess.Run(directory, ["rev-list", "--reverse", "--parents", "--end-of-options", baseId + ".." + headId], ct).ConfigureAwait(false);
         var commits = new List<PlannedCommit>();
         foreach (var line in Encoding.UTF8.GetString(list).Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            commits.Add(await ReadCommit(line.Split(' '), cancellationToken).ConfigureAwait(false));
+            commits.Add(await ReadCommit(line.Split(' '), ct).ConfigureAwait(false));
         }
 
         return commits;
@@ -52,27 +52,27 @@ public sealed class GitCommitReader(string directory)
 
     /// <summary>Reads the content of a blob.</summary>
     /// <param name="blobId">The Git object id of a file's content.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException"><paramref name="blobId"/> is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">The object does not exist.</exception>
-    public async Task<byte[]> ReadBlob(string blobId, CancellationToken cancellationToken)
+    public async Task<byte[]> ReadBlob(string blobId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(blobId);
-        return await GitProcess.Run(directory, ["cat-file", "blob", blobId], cancellationToken).ConfigureAwait(false);
+        return await GitProcess.Run(directory, ["cat-file", "blob", blobId], ct).ConfigureAwait(false);
     }
 
     /// <summary>Returns whether <paramref name="ancestorId"/> is <paramref name="descendantId"/> or one of its ancestors.</summary>
     /// <param name="ancestorId">The commit that may be reachable.</param>
     /// <param name="descendantId">The commit to reach it from.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">A commit does not exist.</exception>
-    public async Task<bool> IsAncestor(string ancestorId, string descendantId, CancellationToken cancellationToken)
+    public async Task<bool> IsAncestor(string ancestorId, string descendantId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(ancestorId);
         ArgumentNullException.ThrowIfNull(descendantId);
         string[] arguments = ["merge-base", "--is-ancestor", "--end-of-options", ancestorId, descendantId];
-        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, ct).ConfigureAwait(false);
         return output.ExitCode switch
         {
             0 => true,
@@ -87,16 +87,16 @@ public sealed class GitCommitReader(string directory)
     /// </summary>
     /// <param name="oursId">The commit that receives the merge.</param>
     /// <param name="theirsId">The commit to merge.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The id of the merged tree, or <see langword="null"/> when the merge has a conflict.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="GitHubAppException">A commit does not exist, or <c>git</c> has no <c>merge-tree --write-tree</c>.</exception>
-    public async Task<string?> MergeTree(string oursId, string theirsId, CancellationToken cancellationToken)
+    public async Task<string?> MergeTree(string oursId, string theirsId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(oursId);
         ArgumentNullException.ThrowIfNull(theirsId);
         string[] arguments = ["merge-tree", "--write-tree", "--no-messages", "--end-of-options", oursId, theirsId];
-        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, cancellationToken).ConfigureAwait(false);
+        var output = await GitProcess.Capture(directory, arguments, ReadOnlyMemory<byte>.Empty, [], GitStartInfo.Timeout, ct).ConfigureAwait(false);
         return output.ExitCode switch
         {
             0 => Encoding.UTF8.GetString(output.StandardOutput.Span).Trim(),
@@ -111,7 +111,7 @@ public sealed class GitCommitReader(string directory)
         : newMode is not (Regular or Executable or Absent) ? "an unsupported file mode"
         : null;
 
-    private async Task<PlannedCommit> ReadCommit(string[] fields, CancellationToken cancellationToken)
+    private async Task<PlannedCommit> ReadCommit(string[] fields, CancellationToken ct)
     {
         var id = fields[0];
         if (fields.Length != 2)
@@ -120,10 +120,10 @@ public sealed class GitCommitReader(string directory)
             throw new GitHubAppException($"Commit {id} is {kind}, which publish cannot reproduce.");
         }
 
-        var raw = await GitProcess.Run(directory, ["diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-commit-id", id], cancellationToken).ConfigureAwait(false);
+        var raw = await GitProcess.Run(directory, ["diff-tree", "--raw", "-r", "-z", "--no-renames", "--no-commit-id", id], ct).ConfigureAwait(false);
         var changes = ParseChanges(id, Encoding.UTF8.GetString(raw));
-        var message = await GitProcess.Run(directory, ["show", "--no-patch", "--format=%B", "--end-of-options", id], cancellationToken).ConfigureAwait(false);
-        var tree = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", id + "^{tree}"], cancellationToken).ConfigureAwait(false);
+        var message = await GitProcess.Run(directory, ["show", "--no-patch", "--format=%B", "--end-of-options", id], ct).ConfigureAwait(false);
+        var tree = await GitProcess.Run(directory, ["rev-parse", "--verify", "--end-of-options", id + "^{tree}"], ct).ConfigureAwait(false);
         var (headline, body) = SplitMessage(Encoding.UTF8.GetString(message));
         return changes.Count == 0 || headline.Length == 0
             ? throw new GitHubAppException($"Commit {id} has {(changes.Count == 0 ? "no file changes" : "an empty message")}, which publish cannot reproduce.")

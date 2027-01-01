@@ -20,11 +20,11 @@ internal static class GitCredentialsCommand
             new Command("git-credentials", "Give declared values of the decrypted JSON document on standard input to Git as credentials, which its credential helper keeps."),
             workingDirectory,
             [revision],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
                 var declaration = WorkstationCommandLine.Required(request.Configuration.GitCredentials, "gitCredentials");
-                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, cancellationToken).ConfigureAwait(false);
+                using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, ct).ConfigureAwait(false);
                 GitCredentialsStep step;
                 try
                 {
@@ -35,7 +35,7 @@ internal static class GitCredentialsCommand
                     throw new InvalidOperationException(exception.Message, exception);
                 }
 
-                return await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
             });
         command.Subcommands.Add(CreateStatus(workingDirectory, host.Workstation));
         return command;
@@ -46,15 +46,15 @@ internal static class GitCredentialsCommand
         RootOption root = new(workingDirectory);
         Option<string> revision = new("--revision") { Description = RevisionDescription, Required = true };
         Command command = new("status", "Report without the document whether the last delivery was of this revision and Git still has its credentials. Changes nothing.") { root, revision };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, _) =>
         {
-            var configuration = await WorkstationCommandLine.Configuration(root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             var declaration = WorkstationCommandLine.Required(configuration.GitCredentials, "gitCredentials");
             bool isDelivered;
             try
             {
-                isDelivered = await GitCredentialsStep.IsDelivered(declaration, host.RequireHome(), parseResult.GetRequiredValue(revision), cancellationToken).ConfigureAwait(false);
+                isDelivered = await GitCredentialsStep.IsDelivered(declaration, host.RequireHome(), parseResult.GetRequiredValue(revision), ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is ArgumentException or TimeoutException)
             {

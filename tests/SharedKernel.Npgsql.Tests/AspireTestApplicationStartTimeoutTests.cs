@@ -16,12 +16,11 @@ public sealed class AspireTestApplicationStartTimeoutTests
         var timeout = TimeSpan.FromSeconds(5);
         var builder = AspireTestApplication.CreateBuilder();
         ReplicatedProcess.Add(builder, "never-created", "no-line", replicas: 1, healthy: true);
-        builder.Eventing.Subscribe<BeforeStartEvent>(static async (_, stop) => await Task.Delay(Timeout.InfiniteTimeSpan, stop));
+        builder.Eventing.Subscribe<BeforeStartEvent>(static async (_, ct) => await Task.Delay(Timeout.InfiniteTimeSpan, ct));
         var starting = AspireTestApplication.Start(builder, ["never-created"], timeout, ct);
-        Func<Task> start = async () => await starting.WaitAsync(timeout + TeardownBudget, ct);
 
         // Act
-        var failure = await start.ShouldThrow<TimeoutException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await starting.WaitAsync(timeout + TeardownBudget, ct));
 
         // Assert
         failure.InnerException.ShouldBeAssignableTo<OperationCanceledException>();

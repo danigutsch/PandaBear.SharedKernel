@@ -41,7 +41,7 @@ public sealed class ValidationTests
         var run = new ConvergenceRun([new RenamingStep()]);
 
         // Act
-        var report = await run.Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps[0].Name.ShouldBe("step-0");
@@ -56,7 +56,7 @@ public sealed class ValidationTests
 
         // Act
         var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>((Func<Task>)(async () =>
-            await run.Run(cancellationToken: TestContext.Current.CancellationToken)));
+            await run.Run(ct: TestContext.Current.CancellationToken)));
 
         // Assert
         thrown.Message.Contains("files", StringComparison.Ordinal).ShouldBeTrue();
@@ -105,7 +105,7 @@ public sealed class ValidationTests
         steps.Clear();
 
         // Act
-        var report = await run.Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps.Count.ShouldBe(1);
@@ -132,7 +132,7 @@ public sealed class ValidationTests
         // Arrange
         var log = new List<string>();
         var run = new ConvergenceRun([ConvergenceSamples.StepWithChanges("files", log, "write a")]);
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
         var clearSteps = () => ((IList<StepReport>)report.Steps).Clear();
         var clearExecutions = () => ((IList<ChangeExecution>)report.Steps[0].Executions).Clear();
 

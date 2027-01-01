@@ -3,6 +3,7 @@ using static SharedKernel.CI.Tool.Tests.Conventions.LibraryBoundaryFiles;
 namespace SharedKernel.CI.Tool.Tests.Conventions;
 
 /// <summary>Guards the dependency, naming, and source-text rules that keep SharedKernel libraries product-neutral and consistent.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class LibraryBoundaryTests
 {
 

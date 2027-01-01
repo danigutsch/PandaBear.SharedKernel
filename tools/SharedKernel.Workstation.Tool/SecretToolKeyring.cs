@@ -26,13 +26,13 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
     /// Returns the one item of a protocol and a host, and of a user when one is named. Without a user name, several users of the host are
     /// no answer, because nothing tells which one is meant. A keyring that fails, stays locked, or does not answer in time is no answer either.
     /// </summary>
-    public async Task<GitKeyringItem?> Find(string protocol, string host, string? userName, CancellationToken cancellationToken)
+    public async Task<GitKeyringItem?> Find(string protocol, string host, string? userName, CancellationToken ct)
     {
         CapturedProcessOutput answer;
         try
         {
             // WHY: --all shows a second user of the host, and --unlock asks the session to unlock the keyring, as a lookup does.
-            answer = await Run(["search", "--all", "--unlock", .. Attributes(protocol, host, userName)], default, cancellationToken).ConfigureAwait(false);
+            answer = await Run(["search", "--all", "--unlock", .. Attributes(protocol, host, userName)], default, ct).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -54,10 +54,10 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
 
     /// <summary>Keeps a password, in place of the one that the keyring has for the same protocol, host, and user.</summary>
     /// <exception cref="InvalidOperationException">The program failed or did not answer in time.</exception>
-    public async Task Store(string protocol, string host, string userName, ReadOnlyMemory<byte> password, CancellationToken cancellationToken)
+    public async Task Store(string protocol, string host, string userName, ReadOnlyMemory<byte> password, CancellationToken ct)
     {
         // WHY: The program keeps every byte of its standard input, so no line end follows the password.
-        var answer = await Change(["store", $"--label=Git: {protocol}://{userName}@{host}", .. Attributes(protocol, host, userName)], password, cancellationToken).ConfigureAwait(false);
+        var answer = await Change(["store", $"--label=Git: {protocol}://{userName}@{host}", .. Attributes(protocol, host, userName)], password, ct).ConfigureAwait(false);
         if (answer.ExitCode != 0)
         {
             throw Failed("store", answer);
@@ -66,9 +66,9 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
 
     /// <summary>Removes the items of a protocol and a host, and only those of a user when one is named.</summary>
     /// <exception cref="InvalidOperationException">The program failed or did not answer in time.</exception>
-    public async Task Clear(string protocol, string host, string? userName, CancellationToken cancellationToken)
+    public async Task Clear(string protocol, string host, string? userName, CancellationToken ct)
     {
-        var answer = await Change(["clear", .. Attributes(protocol, host, userName)], default, cancellationToken).ConfigureAwait(false);
+        var answer = await Change(["clear", .. Attributes(protocol, host, userName)], default, ct).ConfigureAwait(false);
 
         // WHY: The program exits with 1 and says nothing when no item matched.
         if (answer.ExitCode != 0 && (answer.ExitCode != 1 || !string.IsNullOrWhiteSpace(answer.StandardError)))
@@ -84,11 +84,11 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
     private static string[] Attributes(string protocol, string host, string? userName) =>
         [MarkerName, MarkerValue, "protocol", protocol, "host", host, .. userName is null ? Array.Empty<string>() : ["username", userName]];
 
-    private async Task<CapturedProcessOutput> Change(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<CapturedProcessOutput> Change(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         try
         {
-            return await Run(arguments, input, cancellationToken).ConfigureAwait(false);
+            return await Run(arguments, input, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {
@@ -96,13 +96,13 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
         }
     }
 
-    private async Task<CapturedProcessOutput> Run(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<CapturedProcessOutput> Run(string[] arguments, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(program, arguments) { CreateNoWindow = true };
 
         // WHY: The program prints attributes in the encoding of its locale, and a user name can have other characters than ASCII.
         startInfo.Environment["LC_ALL"] = "C.UTF-8";
-        return await run(startInfo, input, cancellationToken).ConfigureAwait(false);
+        return await run(startInfo, input, ct).ConfigureAwait(false);
     }
 
     /// <summary>

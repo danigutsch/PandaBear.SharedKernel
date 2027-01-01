@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies the checkout and file boundaries of <c>ci verify-format</c>.</summary>
+[TestScope(TestScope.Component)]
 public static class FormatCommandTests
 {
     private const string BaseRevision = "0123456789abcdef0123456789abcdef01234567";

@@ -31,12 +31,12 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <returns>The file, or <see langword="null"/> when nothing has the name.</returns>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The entry is not such a file, or it is too large.</exception>
-    public static async Task<InstalledFile?> Read(string path, CancellationToken cancellationToken)
+    public static async Task<InstalledFile?> Read(string path, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
             return Path.Exists(path) || new FileInfo(path).LinkTarget is not null
-                ? await ReadToEnd(Open(path), cancellationToken).ConfigureAwait(false)
+                ? await ReadToEnd(Open(path), ct).ConfigureAwait(false)
                 : null;
         }
 
@@ -49,7 +49,7 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         var status = UnixFileStatus.Read(handle);
         var leftover = status is { IsOwnedByCurrentUser: true, LinkCount: 2 } ? LeftoverName.Find(path, status) : null;
         Require(status.IsOwnedByCurrentUser, hasOtherNames: status.LinkCount != 1 && leftover is null);
-        var file = await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
+        var file = await ReadToEnd(handle, ct).ConfigureAwait(false);
         return file with { Mode = status.Mode, SharedMode = status.SharedMode, Inode = status.Inode, Leftover = leftover };
     }
 
@@ -90,9 +90,9 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <returns>The file, or <see langword="null"/> when nothing has the name.</returns>
     /// <exception cref="IOException">The file cannot be read, or the second name cannot be removed.</exception>
     /// <exception cref="InvalidOperationException">The entry is not such a file, or it is too large.</exception>
-    public static async Task<InstalledFile?> ReadAndTidy(string path, CancellationToken cancellationToken)
+    public static async Task<InstalledFile?> ReadAndTidy(string path, CancellationToken ct)
     {
-        var file = await Read(path, cancellationToken).ConfigureAwait(false);
+        var file = await Read(path, ct).ConfigureAwait(false);
         if (file?.Leftover is null)
         {
             return file;
@@ -107,8 +107,8 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The entry is not a regular file, or it is too large.</exception>
     [UnsupportedOSPlatform("windows")]
-    public static async Task<InstalledFile?> ReadSystem(string path, CancellationToken cancellationToken) => Status(path) is { } status
-        ? new InstalledFile(await ReadContent(path, cancellationToken).ConfigureAwait(false), status.Mode, status.Inode)
+    public static async Task<InstalledFile?> ReadSystem(string path, CancellationToken ct) => Status(path) is { } status
+        ? new InstalledFile(await ReadContent(path, ct).ConfigureAwait(false), status.Mode, status.Inode)
         : null;
 
     /// <summary>Reports whether two readings found the same content and the same permissions, or both found nothing.</summary>
@@ -120,10 +120,10 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
     /// <summary>Reads a regular file of any owner without following a symbolic link in its name.</summary>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="InvalidOperationException">The entry is not a regular file, or it is too large.</exception>
-    public static async Task<ReadOnlyMemory<byte>> ReadContent(string path, CancellationToken cancellationToken)
+    public static async Task<ReadOnlyMemory<byte>> ReadContent(string path, CancellationToken ct)
     {
         using var handle = Open(path);
-        var file = await ReadToEnd(handle, cancellationToken).ConfigureAwait(false);
+        var file = await ReadToEnd(handle, ct).ConfigureAwait(false);
         return file.Content;
     }
 
@@ -167,12 +167,12 @@ internal sealed record InstalledFile(ReadOnlyMemory<byte> Content, UnixFileMode?
         throw new IOException("The file was replaced while it was opened.");
     }
 
-    private static async Task<InstalledFile> ReadToEnd(SafeFileHandle handle, CancellationToken cancellationToken)
+    private static async Task<InstalledFile> ReadToEnd(SafeFileHandle handle, CancellationToken ct)
     {
         FileStream stream = new(handle, FileAccess.Read, bufferSize: 0);
         await using (stream.ConfigureAwait(false))
         {
-            var content = await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false)
+            var content = await BoundedReader.ReadToEnd(stream, MaxBytes, ct).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The file is larger than 16 MiB.");
 
             // WHY: The identity comes from the open file after the read, so a change during the read does not count as the state before it.

@@ -77,10 +77,9 @@ public sealed class ForgejoReleaseStoreTests
         handler.Enqueue(new HttpResponseMessage(HttpStatusCode.NotFound));
 
         using var store = TestReleaseStores.Anonymous(handler);
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await list.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GET https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1 returned 404 NotFound.");
@@ -97,10 +96,9 @@ public sealed class ForgejoReleaseStoreTests
         handler.EnqueueJson(HttpStatusCode.OK, json);
 
         using var store = TestReleaseStores.Anonymous(handler);
-        Func<Task> list = async () => await store.List(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await list.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("GET https://forge.example/api/v1/repos/owner/name/releases?limit=50&page=1 returned a release list that is not valid: ", StringComparison.Ordinal);
@@ -117,10 +115,9 @@ public sealed class ForgejoReleaseStoreTests
         }
 
         using var store = TestReleaseStores.Anonymous(handler);
-        Func<Task> list = async () => await ((IReleaseStore)store).List(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await list.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ((IReleaseStore)store).List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The releases of owner/name span more than 200 pages of 50 items; nothing was read from a partial list.");
@@ -136,10 +133,9 @@ public sealed class ForgejoReleaseStoreTests
         using var handler = new TestHttpMessageHandler();
 
         // Act
-        Action create = () => new ForgejoReleaseStore(handler, Server, repository, UserAgent, null).Dispose();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ForgejoReleaseStore(handler, Server, repository, UserAgent, null).Dispose());
 
         // Assert
-        var exception = create.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("repository");
         exception.Message.ShouldBe("The repository must be owner/name, each part of ASCII letters, digits, '-', '.', and '_', and neither part '.' nor '..'. (Parameter 'repository')");
     }

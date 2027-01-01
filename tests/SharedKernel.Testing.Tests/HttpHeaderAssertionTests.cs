@@ -6,6 +6,7 @@ using Xunit.Sdk;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the header, no-store, and entity tag assertions.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class HttpHeaderAssertionTests
 {
     [Theory]

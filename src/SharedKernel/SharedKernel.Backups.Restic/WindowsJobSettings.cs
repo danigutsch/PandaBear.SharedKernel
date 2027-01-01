@@ -23,13 +23,13 @@ internal static class WindowsJobSettings
     /// <summary>Reads the approved settings.</summary>
     /// <param name="files">The installed files.</param>
     /// <param name="settings">The settings, with the digest that the task names.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The job.</returns>
     /// <exception cref="InvalidOperationException">The file is not trusted or not the approved one, or its content is not a job.</exception>
-    public static async Task<WindowsJobDocument> Read(IWindowsFiles files, ApprovedFile settings, CancellationToken cancellationToken)
+    public static async Task<WindowsJobDocument> Read(IWindowsFiles files, ApprovedFile settings, CancellationToken ct)
     {
-        using var stream = await files.Hold(settings, cancellationToken).ConfigureAwait(false);
-        var content = await BoundedReader.ReadToEnd(stream, MaxBytes, cancellationToken).ConfigureAwait(false);
+        using var stream = await files.Hold(settings, ct).ConfigureAwait(false);
+        var content = await BoundedReader.ReadToEnd(stream, MaxBytes, ct).ConfigureAwait(false);
         if (content is null || !Convert.ToHexString(SHA256.HashData(content)).Equals(settings.Sha256, StringComparison.OrdinalIgnoreCase))
         {
             throw Invalid();

@@ -4,6 +4,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL tests of domain-event dispatch while saving aggregates.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DomainEventDispatchCapability)]
 public sealed class PostgreSqlDomainEventDispatchTests(PostgreSqlFixture fixture)

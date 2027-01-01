@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Exercises metrics commands against source and report files through their CLI entry point.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsCliTests
 {
     [Theory]

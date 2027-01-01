@@ -24,6 +24,7 @@ public sealed record NavRoute
     /// <param name="input">The input.</param>
     /// <param name="field">The field of the button.</param>
     /// <returns>The route, or validation errors.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is <see langword="null"/>.</exception>
     public static Result<NavRoute> Create(NavLink input, string field)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -41,6 +42,7 @@ public sealed record NavRoute
     /// <summary>Rebuilds a stored route without validation.</summary>
     /// <param name="input">The stored input.</param>
     /// <returns>The route.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is <see langword="null"/>.</exception>
     public static NavRoute Restore(NavLink input)
     {
         ArgumentNullException.ThrowIfNull(input);

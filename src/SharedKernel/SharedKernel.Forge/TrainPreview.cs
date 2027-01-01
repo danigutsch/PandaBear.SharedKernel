@@ -7,9 +7,9 @@ internal static class TrainPreview
 {
     /// <summary>Reads the queue and returns one line per pull request, then one line per action, without changing anything.</summary>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
-    public static async Task<IReadOnlyList<string>> Describe(IPullRequestForge forge, TrainPolicy policy, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<string>> Describe(IPullRequestForge forge, TrainPolicy policy, CancellationToken ct)
     {
-        var rows = await new QueueSurvey(forge, policy).Read(new Dictionary<long, string>(), cancellationToken).ConfigureAwait(false);
+        var rows = await new QueueSurvey(forge, policy).Read(new Dictionary<long, string>(), ct).ConfigureAwait(false);
         var step = QueuePlanner.Plan(rows, policy, QueueMemory.Empty with { Waited = true });
         List<string> lines = [.. rows.Select(static row => row.Refused is null
             ? string.Create(CultureInfo.InvariantCulture, $"#{row.Number} {row.Head} -> {row.Base}: {TrainText.Of(row.Status)}, {row.Behind} behind, {(row.Mergeable ? "mergeable" : "not mergeable")}")

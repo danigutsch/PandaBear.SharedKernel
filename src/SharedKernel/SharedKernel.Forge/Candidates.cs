@@ -16,12 +16,12 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
     /// Builds, pushes and opens a candidate. Returns <see langword="null"/> when it could not be made, which is never fatal
     /// for a train: the queue falls back to one pull request at a time.
     /// </summary>
-    public async Task<Candidate?> Start(IReadOnlyList<QueuedPullRequest> members, bool allOrNothing, CancellationToken cancellationToken)
+    public async Task<Candidate?> Start(IReadOnlyList<QueuedPullRequest> members, bool allOrNothing, CancellationToken ct)
     {
         CandidateBuild build;
         try
         {
-            build = await git.BuildCandidate(CandidateDescription.Branch(policy.CandidatePrefix, members), members, allOrNothing, cancellationToken).ConfigureAwait(false);
+            build = await git.BuildCandidate(CandidateDescription.Branch(policy.CandidatePrefix, members), members, allOrNothing, ct).ConfigureAwait(false);
         }
         catch (GitCommandException exception)
         {
@@ -38,7 +38,7 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
         {
             // WHY: a candidate of one costs a pull request and two merges to learn what the round of that member says for free.
             say(string.Create(CultureInfo.InvariantCulture, $"candidate abandoned: {build.Evicted.Count} of {members.Count} members were evicted"));
-            await DeleteBranch(build.Branch, cancellationToken).ConfigureAwait(false);
+            await DeleteBranch(build.Branch, ct).ConfigureAwait(false);
             return null;
         }
 
@@ -46,14 +46,14 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
         {
             var number = await forge.Open(
                 new NewPullRequest(CandidateDescription.Title(build.Kept), CandidateDescription.Body(policy.Trunk, build.Kept), build.Branch, policy.Trunk),
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             say(string.Create(CultureInfo.InvariantCulture, $"candidate #{number} opened on {build.Branch} with {Numbers(build.Kept)}"));
             return new Candidate(number, build.Branch, build.Sha, build.Kept);
         }
         catch (ForgeException exception)
         {
             say($"candidate pull request not opened: {exception.Message}");
-            await DeleteBranch(build.Branch, cancellationToken).ConfigureAwait(false);
+            await DeleteBranch(build.Branch, ct).ConfigureAwait(false);
             return null;
         }
     }
@@ -62,32 +62,32 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
     /// Lands a green candidate and tidies its members up. The merge call is never repeated: it may have landed, so the
     /// candidate is read back. Returns whether it landed.
     /// </summary>
-    public async Task<bool> Land(Candidate candidate, CancellationToken cancellationToken)
+    public async Task<bool> Land(Candidate candidate, CancellationToken ct)
     {
         try
         {
             // WHY: the checks judged the heads that were merged in. A member that moved since would land commits nobody judged.
             foreach (var member in candidate.Members)
             {
-                var now = await forge.Read(member.Number, cancellationToken).ConfigureAwait(false);
+                var now = await forge.Read(member.Number, ct).ConfigureAwait(false);
                 if (now.HeadSha != member.Sha || !now.IsOpen)
                 {
                     say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number}: #{member.Number} moved or closed since it was built, dropping the candidate"));
-                    await Drop(candidate.Number, candidate.Branch, cancellationToken).ConfigureAwait(false);
+                    await Drop(candidate.Number, candidate.Branch, ct).ConfigureAwait(false);
                     return false;
                 }
             }
 
             try
             {
-                await forge.Merge(candidate.Number, new MergeRequest(candidate.Sha, policy.CandidateMergeStyle, DeleteBranch: true), cancellationToken).ConfigureAwait(false);
+                await forge.Merge(candidate.Number, new MergeRequest(candidate.Sha, policy.CandidateMergeStyle, DeleteBranch: true), ct).ConfigureAwait(false);
             }
             catch (ForgeException exception)
             {
                 say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number} merge call: {exception.Message}"));
             }
 
-            var landed = await forge.Read(candidate.Number, cancellationToken).ConfigureAwait(false);
+            var landed = await forge.Read(candidate.Number, ct).ConfigureAwait(false);
             if (!landed.IsMerged)
             {
                 say(string.Create(CultureInfo.InvariantCulture, $"candidate #{candidate.Number} did not merge"));
@@ -105,32 +105,32 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
         // WHY: top first. A pull request is closed before the branch below it goes, so no open pull request loses its base.
         foreach (var member in candidate.Members.Reverse())
         {
-            await CloseMember(member, candidate.Number, cancellationToken).ConfigureAwait(false);
+            await CloseMember(member, candidate.Number, ct).ConfigureAwait(false);
         }
 
         return true;
     }
 
     /// <summary>Closes a candidate pull request and deletes its branch. Left open it would be judged as a queue member.</summary>
-    public async Task Drop(long number, string branch, CancellationToken cancellationToken)
+    public async Task Drop(long number, string branch, CancellationToken ct)
     {
         try
         {
-            await forge.Close(number, cancellationToken).ConfigureAwait(false);
+            await forge.Close(number, ct).ConfigureAwait(false);
         }
         catch (ForgeException exception)
         {
             say(string.Create(CultureInfo.InvariantCulture, $"candidate #{number} was not closed: {exception.Message}"));
         }
 
-        await DeleteBranch(branch, cancellationToken).ConfigureAwait(false);
+        await DeleteBranch(branch, ct).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Reports whether the head branch of a landed pull request is still on the forge, or <see langword="null"/> when the
     /// forge gave no answer. A pull request without a branch has nothing to delete.
     /// </summary>
-    public async Task<bool?> BranchSurvived(string head, CancellationToken cancellationToken)
+    public async Task<bool?> BranchSurvived(string head, CancellationToken ct)
     {
         if (TrainGit.IsBranchless(head))
         {
@@ -139,7 +139,7 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
 
         try
         {
-            return await forge.FindBranch(head, cancellationToken).ConfigureAwait(false) is not null;
+            return await forge.FindBranch(head, ct).ConfigureAwait(false) is not null;
         }
         catch (ForgeException)
         {
@@ -158,11 +158,11 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
 
     private static string Numbers(IEnumerable<QueuedPullRequest> rows) => string.Join(' ', rows.Select(static row => string.Create(CultureInfo.InvariantCulture, $"#{row.Number}")));
 
-    private async Task CloseMember(QueuedPullRequest member, long candidate, CancellationToken cancellationToken)
+    private async Task CloseMember(QueuedPullRequest member, long candidate, CancellationToken ct)
     {
         try
         {
-            var state = await forge.Read(member.Number, cancellationToken).ConfigureAwait(false);
+            var state = await forge.Read(member.Number, ct).ConfigureAwait(false);
             if (state.IsMerged || !state.IsOpen)
             {
                 say(Line(member, string.Create(CultureInfo.InvariantCulture, $"LANDED in candidate #{candidate}")));
@@ -173,8 +173,8 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
                 await forge.Comment(
                     member.Number,
                     string.Create(CultureInfo.InvariantCulture, $"Landed in `{policy.Trunk}` inside merge-train candidate #{candidate}. Every commit of this branch is an ancestor of `{policy.Trunk}`, so there is nothing left to merge and this is closed rather than merged."),
-                    cancellationToken).ConfigureAwait(false);
-                await forge.Close(member.Number, cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
+                await forge.Close(member.Number, ct).ConfigureAwait(false);
                 say(Line(member, string.Create(CultureInfo.InvariantCulture, $"LANDED in candidate #{candidate}, closed")));
             }
         }
@@ -192,7 +192,7 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
         ForgeBranch? branch;
         try
         {
-            branch = await forge.FindBranch(member.Head, cancellationToken).ConfigureAwait(false);
+            branch = await forge.FindBranch(member.Head, ct).ConfigureAwait(false);
         }
         catch (ForgeException)
         {
@@ -211,18 +211,18 @@ internal sealed class Candidates(IPullRequestForge forge, ITrainGit git, TrainPo
             return;
         }
 
-        await DeleteBranch(member.Head, cancellationToken).ConfigureAwait(false);
-        if (await BranchSurvived(member.Head, cancellationToken).ConfigureAwait(false) == true)
+        await DeleteBranch(member.Head, ct).ConfigureAwait(false);
+        if (await BranchSurvived(member.Head, ct).ConfigureAwait(false) == true)
         {
             Strand(member);
         }
     }
 
-    private async Task DeleteBranch(string branch, CancellationToken cancellationToken)
+    private async Task DeleteBranch(string branch, CancellationToken ct)
     {
         try
         {
-            await forge.DeleteBranch(branch, cancellationToken).ConfigureAwait(false);
+            await forge.DeleteBranch(branch, ct).ConfigureAwait(false);
         }
         catch (ForgeException exception)
         {

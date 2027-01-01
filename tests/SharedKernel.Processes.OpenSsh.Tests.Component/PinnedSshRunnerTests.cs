@@ -96,10 +96,9 @@ public sealed class PinnedSshRunnerTests
         using var scenario = new PinnedSshScenario();
         var target = await SyntheticSsh.Target(scenario.Root, token);
         using var ssh = await scenario.Opened(target, useSudo: false, token);
-        Func<Task> upload = async () => await ssh.Upload(target.IdentityFile, path, token);
 
         // Act
-        var exception = await upload.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await ssh.Upload(target.IdentityFile, path, token));
 
         // Assert
         exception.Message.ShouldContain("absolute", StringComparison.Ordinal);
@@ -269,10 +268,9 @@ public sealed class PinnedSshRunnerTests
         var token = TestContext.Current.CancellationToken;
         using var scenario = new PinnedSshScenario();
         var target = await SyntheticSsh.Target(scenario.Root, token);
-        Func<Task> open = async () => await PinnedSshRunner.Open(target, scenario.Tools, scenario.Controller, useSudo: false, [program], token);
 
         // Act
-        await open.ShouldThrow<ArgumentException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await PinnedSshRunner.Open(target, scenario.Tools, scenario.Controller, useSudo: false, [program], token));
 
         // Assert
         scenario.Controller.ShouldNotHaveStartedAnyProcess();

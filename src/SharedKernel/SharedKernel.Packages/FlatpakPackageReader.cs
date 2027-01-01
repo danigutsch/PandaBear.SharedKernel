@@ -26,9 +26,9 @@ public sealed class FlatpakPackageReader : IPackageReader
     }
 
     /// <inheritdoc />
-    public async Task<Result<IReadOnlyList<InstalledPackage>>> ListInstalled(CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<InstalledPackage>>> ListInstalled(CancellationToken ct)
     {
-        var (output, failure) = await PackageReaderSupport.Run(_runner, _flatpak, "flatpak", Arguments, cancellationToken).ConfigureAwait(false);
+        var (output, failure) = await PackageReaderSupport.Run(_runner, _flatpak, "flatpak", Arguments, ct).ConfigureAwait(false);
         if (failure is not null)
         {
             return PackageReaderSupport.Failure(failure);

@@ -18,63 +18,63 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
     /// <param name="apply">Whether to sign and push.</param>
     /// <param name="review">The value of the preview that was reviewed, or <see langword="null"/> for a preview.</param>
     /// <param name="output">Receives the proposal.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>0 when the branch is one signed commit on the remote, or 1 after a preview of a change.</returns>
     /// <exception cref="InvalidOperationException">A guard refuses the branch, or a step failed.</exception>
-    public async Task<int> Run(string baseRevision, bool apply, string? review, TextWriter output, CancellationToken cancellationToken)
+    public async Task<int> Run(string baseRevision, bool apply, string? review, TextWriter output, CancellationToken ct)
     {
-        var start = await SigningBase.Read(git, baseRevision, original, cancellationToken).ConfigureAwait(false);
-        var upstream = await SigningUpstream.Read(git, branch, cancellationToken).ConfigureAwait(false);
+        var start = await SigningBase.Read(git, baseRevision, original, ct).ConfigureAwait(false);
+        var upstream = await SigningUpstream.Read(git, branch, ct).ConfigureAwait(false);
         upstream.RequireReplaceable(branch, start.Reference);
-        if (await git.HasStagedChanges(original, cancellationToken).ConfigureAwait(false))
+        if (await git.HasStagedChanges(original, ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException("Commit or unstage the staged changes before you sign the branch.");
         }
 
-        var remote = await SigningRemote.OpenForPush(git, upstream.Remote, cancellationToken).ConfigureAwait(false);
+        var remote = await SigningRemote.OpenForPush(git, upstream.Remote, ct).ConfigureAwait(false);
         var baseRemote = start.Branch is null || start.Remote == upstream.Remote
             ? null
-            : await SigningRemote.OpenForFetch(git, start.Remote, cancellationToken).ConfigureAwait(false);
-        await WriteAddresses(output, remote, baseRemote, cancellationToken).ConfigureAwait(false);
-        (var remoteTip, start) = await ReadTips(start, upstream, remote, baseRemote, cancellationToken).ConfigureAwait(false);
-        var history = await git.Read(["rev-list", "--reverse", start.Parent + ".." + original], cancellationToken).ConfigureAwait(false);
+            : await SigningRemote.OpenForFetch(git, start.Remote, ct).ConfigureAwait(false);
+        await WriteAddresses(output, remote, baseRemote, ct).ConfigureAwait(false);
+        (var remoteTip, start) = await ReadTips(start, upstream, remote, baseRemote, ct).ConfigureAwait(false);
+        var history = await git.Read(["rev-list", "--reverse", start.Parent + ".." + original], ct).ConfigureAwait(false);
         var commits = history.ReplaceLineEndings("\n").Split('\n');
         if (commits.Length == 1 && remoteTip == original
-            && await git.Trusts(original, cancellationToken).ConfigureAwait(false)
-            && await key.Signed(original, cancellationToken).ConfigureAwait(false))
+            && await git.Trusts(original, ct).ConfigureAwait(false)
+            && await key.Signed(original, ct).ConfigureAwait(false))
         {
-            await SigningPreview.WriteSigned(output, branch, original, cancellationToken).ConfigureAwait(false);
+            await SigningPreview.WriteSigned(output, branch, original, ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
-        var proposal = await SigningProposal.Read(git, start.Parent, commits[0], original, cancellationToken).ConfigureAwait(false);
+        var proposal = await SigningProposal.Read(git, start.Parent, commits[0], original, ct).ConfigureAwait(false);
         var candidate = await SigningCandidate.Read(
-            git, [branch, upstream.Target, remote.Address, start.Parent, original, key.Value], cancellationToken).ConfigureAwait(false);
-        await candidate.Verify(git, proposal, cancellationToken).ConfigureAwait(false);
-        await RequireReviewedTip(candidate, upstream, remoteTip, cancellationToken).ConfigureAwait(false);
+            git, [branch, upstream.Target, remote.Address, start.Parent, original, key.Value], ct).ConfigureAwait(false);
+        await candidate.Verify(git, proposal, ct).ConfigureAwait(false);
+        await RequireReviewedTip(candidate, upstream, remoteTip, ct).ConfigureAwait(false);
         var proposed = Describe(proposal, start, upstream, remote.Address, baseRemote?.Address, remoteTip, commits.Length);
         proposed.RequireReviewed(review);
-        await proposed.Write(output, apply, cancellationToken).ConfigureAwait(false);
+        await proposed.Write(output, apply, ct).ConfigureAwait(false);
         if (!apply)
         {
             return ToolExitCodes.Failed;
         }
 
-        candidate = await Renew(candidate, proposal, remoteTip, cancellationToken).ConfigureAwait(false);
-        await Publish(candidate, upstream, remote, remoteTip, output, cancellationToken).ConfigureAwait(false);
+        candidate = await Renew(candidate, proposal, remoteTip, ct).ConfigureAwait(false);
+        await Publish(candidate, upstream, remote, remoteTip, output, ct).ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 
     /// <summary>Names the hosts before the first connection, which can offer a key or ask for a password.</summary>
-    private static async Task WriteAddresses(TextWriter output, SigningRemote remote, SigningRemote? baseRemote, CancellationToken cancellationToken)
+    private static async Task WriteAddresses(TextWriter output, SigningRemote remote, SigningRemote? baseRemote, CancellationToken ct)
     {
-        await output.WriteLineAsync(SigningPreview.Describe(PushAddressLabel, remote.Address).AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync(SigningPreview.Describe(PushAddressLabel, remote.Address).AsMemory(), ct).ConfigureAwait(false);
         if (baseRemote is not null)
         {
-            await output.WriteLineAsync(SigningPreview.Describe(BaseAddressLabel, baseRemote.Address).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(SigningPreview.Describe(BaseAddressLabel, baseRemote.Address).AsMemory(), ct).ConfigureAwait(false);
         }
 
-        await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+        await output.FlushAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -83,9 +83,9 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
     /// </summary>
     /// <exception cref="InvalidOperationException">The base is not published, or the remote must not get the branch.</exception>
     private async Task<(string? RemoteTip, SigningBase Start)> ReadTips(
-        SigningBase start, SigningUpstream upstream, SigningRemote remote, SigningRemote? baseRemote, CancellationToken cancellationToken)
+        SigningBase start, SigningUpstream upstream, SigningRemote remote, SigningRemote? baseRemote, CancellationToken ct)
     {
-        var (remoteTip, baseTip, defaultTip) = await remote.ReadTips(upstream.Target, start.Branch, cancellationToken).ConfigureAwait(false);
+        var (remoteTip, baseTip, defaultTip) = await remote.ReadTips(upstream.Target, start.Branch, ct).ConfigureAwait(false);
         if (remoteTip is null)
         {
             upstream.RequireCreatable(branch);
@@ -93,13 +93,13 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
 
         if (baseRemote is null)
         {
-            await start.RequirePublished(git, remote, baseTip, cancellationToken).ConfigureAwait(false);
+            await start.RequirePublished(git, remote, baseTip, ct).ConfigureAwait(false);
             return (remoteTip, start);
         }
 
-        var confirmedTip = await baseRemote.ReadTip(start.Branch!, cancellationToken).ConfigureAwait(false);
-        await start.RequirePublished(git, baseRemote, confirmedTip, cancellationToken).ConfigureAwait(false);
-        return (remoteTip, await start.WarnUnlessPushed(git, [baseTip, defaultTip, remoteTip], cancellationToken).ConfigureAwait(false));
+        var confirmedTip = await baseRemote.ReadTip(start.Branch!, ct).ConfigureAwait(false);
+        await start.RequirePublished(git, baseRemote, confirmedTip, ct).ConfigureAwait(false);
+        return (remoteTip, await start.WarnUnlessPushed(git, [baseTip, defaultTip, remoteTip], ct).ConfigureAwait(false));
     }
 
     private SigningReview Describe(
@@ -118,14 +118,14 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
             proposal.Message,
             start.Warning);
 
-    private async Task RequireReviewedTip(SigningCandidate candidate, SigningUpstream upstream, string? remoteTip, CancellationToken cancellationToken)
+    private async Task RequireReviewedTip(SigningCandidate candidate, SigningUpstream upstream, string? remoteTip, CancellationToken ct)
     {
         var isReviewed = remoteTip is null
             ? upstream.FetchedTip is null && candidate.PublishedTip is null
             : remoteTip == candidate.Commit || (candidate.PublishedTip is { } published
                 ? remoteTip == published
                 : remoteTip == upstream.FetchedTip
-                    && await git.Succeeds(["merge-base", "--is-ancestor", remoteTip, original], cancellationToken).ConfigureAwait(false));
+                    && await git.Succeeds(["merge-base", "--is-ancestor", remoteTip, original], ct).ConfigureAwait(false));
         if (!isReviewed)
         {
             throw new InvalidOperationException("The remote branch has changed. Fetch and review its commits.");
@@ -133,35 +133,35 @@ internal sealed class SigningBranch(SigningGit git, SelectedSigningKey key, stri
     }
 
     private async Task<SigningCandidate> Renew(
-        SigningCandidate candidate, SigningProposal proposal, string? remoteTip, CancellationToken cancellationToken)
+        SigningCandidate candidate, SigningProposal proposal, string? remoteTip, CancellationToken ct)
     {
         if (candidate.Commit is { } saved
-            && await key.Signed(saved, cancellationToken).ConfigureAwait(false)
-            && await proposal.HasCommitterOf(git, saved, cancellationToken).ConfigureAwait(false))
+            && await key.Signed(saved, ct).ConfigureAwait(false)
+            && await proposal.HasCommitterOf(git, saved, ct).ConfigureAwait(false))
         {
             return candidate;
         }
 
-        var commit = await key.Sign(proposal, cancellationToken).ConfigureAwait(false);
-        await git.RequireCheckout(branch, cancellationToken).ConfigureAwait(false);
-        return await candidate.Replace(git, commit, remoteTip, cancellationToken).ConfigureAwait(false);
+        var commit = await key.Sign(proposal, ct).ConfigureAwait(false);
+        await git.RequireCheckout(branch, ct).ConfigureAwait(false);
+        return await candidate.Replace(git, commit, remoteTip, ct).ConfigureAwait(false);
     }
 
     private async Task Publish(
-        SigningCandidate candidate, SigningUpstream upstream, SigningRemote remote, string? remoteTip, TextWriter output, CancellationToken cancellationToken)
+        SigningCandidate candidate, SigningUpstream upstream, SigningRemote remote, string? remoteTip, TextWriter output, CancellationToken ct)
     {
         var commit = candidate.Commit!;
         if (commit != remoteTip)
         {
-            await git.RequireCheckout(branch, cancellationToken).ConfigureAwait(false);
-            await remote.Push(upstream.Target, commit, remoteTip, cancellationToken).ConfigureAwait(false);
+            await git.RequireCheckout(branch, ct).ConfigureAwait(false);
+            await remote.Push(upstream.Target, commit, remoteTip, ct).ConfigureAwait(false);
         }
 
-        await git.RequireCheckout(branch, cancellationToken).ConfigureAwait(false);
-        await candidate.Adopt(git, branch, original, cancellationToken).ConfigureAwait(false);
+        await git.RequireCheckout(branch, ct).ConfigureAwait(false);
+        await candidate.Adopt(git, branch, original, ct).ConfigureAwait(false);
         var isFollowed = await git.Succeeds(
-            ["update-ref", "-m", "sign-branch push", upstream.Tracking, commit, upstream.FetchedTip ?? string.Empty], cancellationToken).ConfigureAwait(false);
+            ["update-ref", "-m", "sign-branch push", upstream.Tracking, commit, upstream.FetchedTip ?? string.Empty], ct).ConfigureAwait(false);
         var message = isFollowed ? $"Published {commit}." : $"Published {commit}. Fetch {upstream.Remote} to refresh its tracking reference.";
-        await output.WriteLineAsync(SigningPreview.Render(message).AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync(SigningPreview.Render(message).AsMemory(), ct).ConfigureAwait(false);
     }
 }

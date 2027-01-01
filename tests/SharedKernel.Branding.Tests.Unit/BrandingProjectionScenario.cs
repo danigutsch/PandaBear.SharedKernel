@@ -23,17 +23,17 @@ internal sealed class BrandingProjectionScenario
     public BrandingProjectionRecoveryService Recovery { get; }
 
     /// <summary>Applies <paramref name="incoming"/> as the starting state.</summary>
-    public async Task Seed(BrandingSettingsChangedIntegrationEvent incoming, CancellationToken cancellationToken) =>
-        await Applier.Apply(incoming, cancellationToken);
+    public async Task Seed(BrandingSettingsChangedIntegrationEvent incoming, CancellationToken ct) =>
+        await Applier.Apply(incoming, ct);
 
     /// <summary>Fences the projection for <paramref name="reason"/> as the starting state.</summary>
-    public async Task Fence(string reason, CancellationToken cancellationToken) =>
-        await Recovery.Begin(reason, cancellationToken);
+    public async Task Fence(string reason, CancellationToken ct) =>
+        await Recovery.Begin(reason, ct);
 
     /// <summary>Authorizes <paramref name="request"/> on a fenced projection as the starting state; setup fails when it is refused.</summary>
-    public async Task AuthorizeReseed(BrandingReseedRequest request, CancellationToken cancellationToken)
+    public async Task AuthorizeReseed(BrandingReseedRequest request, CancellationToken ct)
     {
-        var authorization = await Recovery.AuthorizeReseed(request, cancellationToken);
+        var authorization = await Recovery.AuthorizeReseed(request, ct);
         authorization.ShouldBeSuccess();
     }
 }

@@ -108,8 +108,8 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
         List<PlannedChange> changes = [];
         if (!exists)
         {
-            changes.Add(StepGuard.Change($"create the network ACL {settings.Acl}", ChangePrivilege.Elevated, async token =>
-                await _client.Run("The creation of the network ACL", ["network", "acl", "create", settings.Acl], token).ConfigureAwait(false)));
+            changes.Add(StepGuard.Change($"create the network ACL {settings.Acl}", ChangePrivilege.Elevated, async ct =>
+                await _client.Run("The creation of the network ACL", ["network", "acl", "create", settings.Acl], ct).ConfigureAwait(false)));
         }
 
         if (body is not null)
@@ -118,8 +118,8 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
             var description = string.Create(
                 CultureInfo.InvariantCulture,
                 $"let the network ACL {settings.Acl} allow only the proxy at {network.HostAddress}:{guest.Proxy.Port} out and SSH from {network.HostAddress} in{stale}");
-            changes.Add(StepGuard.Change(description, ChangePrivilege.Elevated, async token =>
-                await _client.Run("The change of the network ACL", ["query", "--request", "PUT", "--data", body, path], token).ConfigureAwait(false)));
+            changes.Add(StepGuard.Change(description, ChangePrivilege.Elevated, async ct =>
+                await _client.Run("The change of the network ACL", ["query", "--request", "PUT", "--data", body, path], ct).ConfigureAwait(false)));
         }
 
         return changes;
@@ -183,14 +183,14 @@ internal sealed class IncusGuestProvider(GuestVmDeclaration guest, IncusSettings
         $"Incus cannot choose a range for the bridge {guest.Network.Bridge}, because {cause} contains every range that it chooses from (10.x.y.0/24). Take that route down for this run, or declare guestVm.network.address.";
 
     /// <summary>Checks which image Incus has used, before anything of it runs.</summary>
-    private async Task RequireImage(CancellationToken cancellationToken)
+    private async Task RequireImage(CancellationToken ct)
     {
         if (settings.Fingerprint is null)
         {
             return;
         }
 
-        var used = await _client.Query($"{Instances}/{guest.Name}", static instance => IncusIsolation.Text(instance.GetProperty("config"), "volatile.base_image"), cancellationToken)
+        var used = await _client.Query($"{Instances}/{guest.Name}", static instance => IncusIsolation.Text(instance.GetProperty("config"), "volatile.base_image"), ct)
             .ConfigureAwait(false);
         if (used != settings.Fingerprint)
         {

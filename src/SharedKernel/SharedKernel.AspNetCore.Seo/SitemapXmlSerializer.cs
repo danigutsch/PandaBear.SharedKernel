@@ -25,11 +25,11 @@ public static class SitemapXmlSerializer
     /// Serializes URL entries into a sitemap XML document.
     /// </summary>
     /// <param name="entries">The sitemap URL entries.</param>
-    /// <param name="cancellationToken">The token used to cancel serialization.</param>
+    /// <param name="ct">The token used to cancel serialization.</param>
     /// <returns>A task that represents the serialization operation. The task result contains a readable UTF-8 sitemap XML stream positioned at its beginning.</returns>
     /// <exception cref="InvalidOperationException">Thrown when more than <see cref="MaximumUrlCount" /> entries are provided.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="entries"/> is <see langword="null"/> or contains a <see langword="null"/> entry.</exception>
-    public static async Task<Stream> Serialize(IEnumerable<SitemapEntry> entries, CancellationToken cancellationToken = default)
+    public static async Task<Stream> Serialize(IEnumerable<SitemapEntry> entries, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(entries);
 
@@ -55,7 +55,7 @@ public static class SitemapXmlSerializer
         var document = new XDocument(new XDeclaration("1.0", "utf-8", null), root);
 
         var stream = new MemoryStream();
-        await document.SaveAsync(stream, SaveOptions.DisableFormatting, cancellationToken).ConfigureAwait(false);
+        await document.SaveAsync(stream, SaveOptions.DisableFormatting, ct).ConfigureAwait(false);
         stream.Position = 0;
         return stream;
     }

@@ -36,7 +36,7 @@
         <tbody>
             @foreach (var check in _contrast)
             {
-                <tr>
+                <tr @key="check">
                     <th scope="row">
                         <span class="site-theme-preview__swatch" aria-hidden="true" data-foreground="@ThemeNames.Css(check.Foreground)" data-background="@ThemeNames.Css(check.Background)">Aa</span>
                         @PairName(check)

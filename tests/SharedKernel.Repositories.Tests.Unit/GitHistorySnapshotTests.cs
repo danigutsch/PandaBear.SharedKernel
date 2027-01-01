@@ -102,10 +102,7 @@ public sealed class GitHistorySnapshotTests
         var head = await repository.RunGit(["rev-parse", "HEAD"], ct);
         await File.WriteAllTextAsync(Path.Join(repository.RootPath, ".git", marker), marker == "shallow" ? head : "", ct);
 
-        // Act
-        Func<Task> open = async () => await GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct);
-
-        // Assert
-        await open.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await GitHistorySnapshot.OpenAll(repository.RootPath, Git, ct));
     }
 }

@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Proves how unfinalized revisions and the host rows that belong to them leave the store.</summary>
 /// <param name="fixture">The shared PostgreSQL test fixture.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlDocumentDraftRemovalTests(PostgreSqlFixture fixture)
 {

@@ -18,23 +18,23 @@ internal sealed class PrefixPolicies(IProcessRunner runner)
 
     /// <summary>Reads a table.</summary>
     /// <exception cref="InvalidOperationException"><c>netsh</c> failed or printed something else.</exception>
-    public async Task<PrefixPolicy[]> Read(string store, CancellationToken cancellationToken) => PrefixPolicy.ParseTable(
-        await Run($"Reading the {store} prefix policies", ["show", "prefixpolicies", $"store={store}"], cancellationToken).ConfigureAwait(false));
+    public async Task<PrefixPolicy[]> Read(string store, CancellationToken ct) => PrefixPolicy.ParseTable(
+        await Run($"Reading the {store} prefix policies", ["show", "prefixpolicies", $"store={store}"], ct).ConfigureAwait(false));
 
     /// <summary>Adds a row, or changes the one with the same prefix.</summary>
     /// <param name="action"><c>add</c> for a prefix that no table has, otherwise <c>set</c>.</param>
     /// <param name="row">The row.</param>
     /// <param name="store">The table.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <exception cref="InvalidOperationException"><c>netsh</c> failed.</exception>
-    public async Task Write(string action, PrefixPolicy row, string store, CancellationToken cancellationToken) => await Run(
+    public async Task Write(string action, PrefixPolicy row, string store, CancellationToken ct) => await Run(
         $"Writing the {store} prefix policy {row.Text}",
         [
             action, "prefixpolicy", row.Text, row.Precedence.ToString(CultureInfo.InvariantCulture), row.Label.ToString(CultureInfo.InvariantCulture),
             $"store={store}",
         ],
-        cancellationToken).ConfigureAwait(false);
+        ct).ConfigureAwait(false);
 
-    private async Task<string> Run(string action, string[] arguments, CancellationToken cancellationToken) =>
-        await Netsh.Run(runner, action, ["interface", "ipv6", .. arguments], cancellationToken).ConfigureAwait(false);
+    private async Task<string> Run(string action, string[] arguments, CancellationToken ct) =>
+        await Netsh.Run(runner, action, ["interface", "ipv6", .. arguments], ct).ConfigureAwait(false);
 }

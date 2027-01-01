@@ -79,13 +79,13 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
     /// <summary>Runs the CLI with explicit wrapper options and a direct child executable.</summary>
     /// <param name="options">Options for the wrapper.</param>
     /// <param name="child">The executable and its argument values.</param>
-    /// <param name="cancellationToken">Cancels the CLI operation.</param>
+    /// <param name="ct">Cancels the CLI operation.</param>
     /// <param name="runner">Optional replacement runner for the console mode.</param>
     /// <returns>The exit code and captured CLI output.</returns>
     public async Task<(int ExitCode, string Output, string Error)> RunCommand(
         string[] options,
         string[] child,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         IProcessRunner? runner = null)
     {
         using var output = new InvariantStringWriter();
@@ -98,7 +98,7 @@ internal sealed class IsolatedPodmanTestContext : IDisposable
         };
         var exitCode = await RepoConfigToolRunner.Run(
             ["run-isolated-podman", "--image-store", ImageStore, .. options, "--", .. child],
-            output, error, environment, cancellationToken).ConfigureAwait(false);
+            output, error, environment, ct).ConfigureAwait(false);
         return (exitCode, output.ToString(), error.ToString());
     }
 

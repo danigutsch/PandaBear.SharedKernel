@@ -47,10 +47,9 @@ public sealed class PostgreSqlIndexHealthCollectorTests
         var collector = new PostgreSqlIndexHealthCollector(dataSource);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> collect = async () => await collector.Collect(cancellation.Token).AsTask();
 
         // Act
-        var exception = await collect.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await collector.Collect(cancellation.Token).AsTask());
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);

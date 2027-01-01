@@ -109,11 +109,11 @@ internal sealed class PackageSetupScenario : IDisposable
         return await setup.Apply(allowElevation, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Applies the setup until <paramref name="cancellationToken"/> is canceled.</summary>
-    public async Task<PackageSetupReport> ApplyUntil(CancellationToken cancellationToken)
+    /// <summary>Applies the setup until <paramref name="ct"/> is canceled.</summary>
+    public async Task<PackageSetupReport> ApplyUntil(CancellationToken ct)
     {
         var setup = await Setup();
-        return await setup.Apply(allowElevation: true, cancellationToken);
+        return await setup.Apply(allowElevation: true, ct);
     }
 
     /// <inheritdoc />

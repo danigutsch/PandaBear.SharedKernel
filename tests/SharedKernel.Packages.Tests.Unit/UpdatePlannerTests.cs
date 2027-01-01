@@ -228,10 +228,7 @@ public sealed class UpdatePlannerTests
         // Arrange
         var registry = new FakeRegistrySource([], []);
 
-        // Act
-        Func<object?> create = () => new UpdatePlanner(null!, registry, registry, TimeProvider.System);
-
-        // Assert
-        create.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => new UpdatePlanner(null!, registry, registry, TimeProvider.System));
     }
 }

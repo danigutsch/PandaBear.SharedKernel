@@ -32,12 +32,12 @@ public sealed class ForgejoIssueStore : IRepositoryIssueStore
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses a request or returns an invalid answer, or there are more than 100 pages.</exception>
-    public async Task<IReadOnlyList<RepositoryIssue>> ListOpen(string label, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RepositoryIssue>> ListOpen(string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
         try
         {
-            var issues = await ForgejoPager.ReadAll(ReadPage, ForgeItems.MaxPages, $"The issues of {Repository} with the label {label}", cancellationToken).ConfigureAwait(false);
+            var issues = await ForgejoPager.ReadAll(ReadPage, ForgeItems.MaxPages, $"The issues of {Repository} with the label {label}", ct).ConfigureAwait(false);
             return [.. issues.OfType<RepositoryIssue>().Where(issue => issue.IsOpen && issue.HasLabel(label))];
         }
         catch (InvalidDataException exception)
@@ -56,30 +56,30 @@ public sealed class ForgejoIssueStore : IRepositoryIssueStore
     }
 
     /// <inheritdoc />
-    public async Task<RepositoryIssue?> Find(long number, CancellationToken cancellationToken)
+    public async Task<RepositoryIssue?> Find(long number, CancellationToken ct)
     {
         var request = _connection.Request(HttpMethod.Get, Path(number), HttpStatusCode.OK) with { Handled = HttpStatusCode.NotFound };
-        var answer = await _send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _send(request, ct).ConfigureAwait(false);
         return answer.Status == HttpStatusCode.NotFound ? null : Items.Issue(answer.Content);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="body"/> is blank.</exception>
-    public async Task Comment(long number, string body, CancellationToken cancellationToken)
+    public async Task Comment(long number, string body, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(body);
         var request = _connection.Request(HttpMethod.Post, Path(number) + "/comments", HttpStatusCode.Created) with { Body = ForgeItems.Json(writer => writer.WriteString("body", body)) };
-        await _send(request, cancellationToken).ConfigureAwait(false);
+        await _send(request, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses the request, or the repository does not have the label.</exception>
-    public async Task AddLabel(long number, string label, CancellationToken cancellationToken)
+    public async Task AddLabel(long number, string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
-        await _send(_connection.Request(HttpMethod.Post, Path(number) + "/labels", HttpStatusCode.OK) with { Body = ForgeItems.LabelBody(label) }, cancellationToken).ConfigureAwait(false);
-        if (await Find(number, cancellationToken).ConfigureAwait(false) is not { } issue || !issue.HasLabel(label))
+        await _send(_connection.Request(HttpMethod.Post, Path(number) + "/labels", HttpStatusCode.OK) with { Body = ForgeItems.LabelBody(label) }, ct).ConfigureAwait(false);
+        if (await Find(number, ct).ConfigureAwait(false) is not { } issue || !issue.HasLabel(label))
         {
             throw new InvalidOperationException($"Forgejo did not add the label {label}. Check that {Repository} has it.");
         }
@@ -87,13 +87,13 @@ public sealed class ForgejoIssueStore : IRepositoryIssueStore
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="label"/> is blank, <c>.</c> or <c>..</c>, or has a comma.</exception>
-    public async Task RemoveLabel(long number, string label, CancellationToken cancellationToken)
+    public async Task RemoveLabel(long number, string label, CancellationToken ct)
     {
         ForgeItems.CheckLabel(label);
 
         // WHY: 422 means that the repository does not have the label, so the issue does not either.
         var request = _connection.Request(HttpMethod.Delete, $"{Path(number)}/labels/{Uri.EscapeDataString(label)}", HttpStatusCode.NoContent) with { Handled = HttpStatusCode.UnprocessableEntity };
-        await _send(request, cancellationToken).ConfigureAwait(false);
+        await _send(request, ct).ConfigureAwait(false);
     }
 
     private static string Path(long number) => string.Create(CultureInfo.InvariantCulture, $"issues/{number}");

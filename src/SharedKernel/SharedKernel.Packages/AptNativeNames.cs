@@ -27,7 +27,7 @@ internal static class AptNativeNames
     }
 
     /// <summary>Projects only an unqualified or native-qualified observation onto each declaration.</summary>
-    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, PackageSet desired, IReadOnlyList<InstalledPackage> installed, CancellationToken token)
+    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, PackageSet desired, IReadOnlyList<InstalledPackage> installed, CancellationToken ct)
     {
         Dictionary<string, PackageRequirement> requirements = new(StringComparer.Ordinal);
         foreach (var requirement in desired.Requirements)
@@ -44,7 +44,7 @@ internal static class AptNativeNames
             return Result.Ok(PackagePlanner.Plan(desired.Requirements, installed));
         }
 
-        var read = await AptBootstrap.Command(observer, "dpkg", ["--print-architecture"], token).ConfigureAwait(false);
+        var read = await AptBootstrap.Command(observer, "dpkg", ["--print-architecture"], ct).ConfigureAwait(false);
         var native = read.IsSuccess ? read.Value.TrimEnd('\r', '\n') : "";
         if (!ValidArchitecture(native) || desired.Requirements.Any(requirement => requirement.Name.Value.Split(':') is [_, var arch] && arch != native))
         {

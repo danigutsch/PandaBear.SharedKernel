@@ -15,10 +15,10 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     public static ServiceGuest Connect(ManagedHost host)
     {
         var transport = new BoundedProcessRunner(TimeSpan.FromMinutes(12));
-        return new ServiceGuest(host.Administrative, async (command, input, token) =>
+        return new ServiceGuest(host.Administrative, async (command, input, ct) =>
         {
             var target = host.Ssh.CreateCommand(AdministrativeRunner.Elevate(command));
-            var result = await transport.Capture(target, input, 2048, 8192, token).ConfigureAwait(false);
+            var result = await transport.Capture(target, input, 2048, 8192, ct).ConfigureAwait(false);
             return result.ExitCode == 0 ? Result.Ok() : Result.Error("The native service operation failed its preconditions, authentication or readiness check.");
         });
     }
@@ -33,14 +33,14 @@ internal sealed class ServiceGuest(IProcessRunner observer, Func<ProcessStartInf
     }
 
     /// <summary>Runs a read-only guest process and returns only its selected public output.</summary>
-    public static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken token)
+    public static async Task<Result<string>> Read(IProcessRunner observer, string command, string[] arguments, CancellationToken ct)
     {
-        var result = await observer.Run(HostCommandLine.Command(command, arguments), null, token).ConfigureAwait(false);
+        var result = await observer.Run(HostCommandLine.Command(command, arguments), null, ct).ConfigureAwait(false);
         return result.ExitCode == 0 ? Result.Ok(result.StandardOutput.TrimEnd('\r', '\n')) : Result.Error<string>("A guest observation failed or the deployment ownership check refused access.");
     }
 
     /// <summary>Runs a native privileged command with sensitive standard input and suppresses both output streams.</summary>
-    public async Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken token) => await send(command, input, token).ConfigureAwait(false);
+    public async Task<Result> Send(ProcessStartInfo command, byte[] input, CancellationToken ct) => await send(command, input, ct).ConfigureAwait(false);
 
     /// <summary>Builds a shell invocation with fixed source and positional inputs.</summary>
     public static ProcessStartInfo Script(string source, params ReadOnlySpan<string> arguments) =>

@@ -35,7 +35,7 @@ internal sealed class ImmichImportOperator(Func<HttpMessageHandler>? openTranspo
             return ToolExitCodes.NoResult;
         }
 
-        return await session.Run(io, path, Needs, async (site, api, read, token) => await Login(io, site, api, read, (source, execute), token).ConfigureAwait(false), ct).ConfigureAwait(false);
+        return await session.Run(io, path, Needs, async (site, api, read, ct) => await Login(io, site, api, read, (source, execute), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     private static async Task<int> Login(InvocationConfiguration io, ImmichSite site, ImmichApi api, Func<string, string?> read, (string Source, bool Execute) request, CancellationToken ct)

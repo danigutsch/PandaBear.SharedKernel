@@ -96,10 +96,9 @@ public sealed class GuestConnectionTests
     {
         // Arrange
         using RelayScenario scenario = new();
-        Func<Task> open = async () => await scenario.Open("no-such-device", ["127.0.0.1/8"], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await open.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Open("no-such-device", ["127.0.0.1/8"], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("Cannot bind a connection to the device no-such-device: ", StringComparison.Ordinal);
@@ -117,11 +116,10 @@ public sealed class GuestConnectionTests
         // Arrange
         ArgumentNullException.ThrowIfNull(addresses);
         using RelayScenario scenario = new();
-        Func<Task> open = async () => await scenario.Open(
-            "lo", addresses.Split(' ', StringSplitOptions.RemoveEmptyEntries), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await open.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Open(
+            "lo", addresses.Split(' ', StringSplitOptions.RemoveEmptyEntries), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The address 127.0.0.1 is not in the one IPv4 network that the device lo must have.");
@@ -135,10 +133,9 @@ public sealed class GuestConnectionTests
         using MemoryStream input = new([1]);
         using MemoryStream output = new();
         var connection = GuestConnection.Parse("no-such-device", "172.30.5.10", "22").ShouldNotBeNull();
-        Func<Task> relay = async () => await connection.Relay(input, output, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await relay.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await connection.Relay(input, output, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The address 172.30.5.10 is not in the one IPv4 network that the device no-such-device must have.");
@@ -153,10 +150,9 @@ public sealed class GuestConnectionTests
         using RelayScenario scenario = new();
         using CancellationTokenSource canceled = new();
         await canceled.CancelAsync();
-        Func<Task> open = async () => await scenario.Open("lo", ["127.0.0.1/8"], canceled.Token);
 
         // Act
-        var exception = await open.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.Open("lo", ["127.0.0.1/8"], canceled.Token));
 
         // Assert
         exception.ShouldNotBeNull();

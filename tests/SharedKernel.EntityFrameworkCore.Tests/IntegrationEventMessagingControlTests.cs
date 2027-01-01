@@ -4,6 +4,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests the bounded payload reader, outbox republish, and terminal purges through EF Core mappings.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class IntegrationEventMessagingControlTests

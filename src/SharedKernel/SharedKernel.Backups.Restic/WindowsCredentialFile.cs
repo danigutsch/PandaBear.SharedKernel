@@ -17,7 +17,7 @@ internal sealed class WindowsCredentialFile(WindowsTaskDeclaration task, IWindow
     /// <summary>Returns why the file must be written, or <see langword="null"/> when the job reads exactly these credentials from it.</summary>
     /// <exception cref="InvalidOperationException">A part of the path is a link, or a file of another account is in the place of the temporary file.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
-    public async Task<string?> Difference(RepositoryCredentials credentials, CancellationToken cancellationToken)
+    public async Task<string?> Difference(RepositoryCredentials credentials, CancellationToken ct)
     {
         if (!HasDirectory())
         {
@@ -41,16 +41,16 @@ internal sealed class WindowsCredentialFile(WindowsTaskDeclaration task, IWindow
             return "another account owns it or has access to it";
         }
 
-        return await ReadCurrent(stream, cancellationToken).ConfigureAwait(false) == credentials ? null : "it does not hold the credentials of the vault";
+        return await ReadCurrent(stream, ct).ConfigureAwait(false) == credentials ? null : "it does not hold the credentials of the vault";
     }
 
     /// <summary>Writes the file and reads it back. The previous file stays in place until the new one is complete.</summary>
     /// <param name="credentials">The credentials.</param>
     /// <param name="content">The content with the credentials, which the job accepts.</param>
-    /// <param name="cancellationToken">Cancels the comparison before and after the write, and never the write.</param>
+    /// <param name="ct">Cancels the comparison before and after the write, and never the write.</param>
     /// <exception cref="InvalidOperationException">Another run writes the file, or the result is not as expected.</exception>
     /// <exception cref="IOException">A file cannot be written.</exception>
-    public async Task Publish(RepositoryCredentials credentials, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    public async Task Publish(RepositoryCredentials credentials, ReadOnlyMemory<byte> content, CancellationToken ct)
     {
         if (!HasDirectory())
         {
@@ -66,7 +66,7 @@ internal sealed class WindowsCredentialFile(WindowsTaskDeclaration task, IWindow
             files.Delete(_pending);
         }
 
-        if (await Difference(credentials, cancellationToken).ConfigureAwait(false) is null)
+        if (await Difference(credentials, ct).ConfigureAwait(false) is null)
         {
             // WHY: Another run can have written the file since the comparison, or only the temporary file was left.
             return;
@@ -83,7 +83,7 @@ internal sealed class WindowsCredentialFile(WindowsTaskDeclaration task, IWindow
             throw;
         }
 
-        if (await Difference(credentials, cancellationToken).ConfigureAwait(false) is { } problem)
+        if (await Difference(credentials, ct).ConfigureAwait(false) is { } problem)
         {
             throw new InvalidOperationException($"{_path} was written, but {problem}.");
         }
@@ -169,11 +169,11 @@ internal sealed class WindowsCredentialFile(WindowsTaskDeclaration task, IWindow
     }
 
     /// <summary>Returns the credentials that the job reads from the file, or <see langword="null"/> when it refuses them.</summary>
-    private async Task<RepositoryCredentials?> ReadCurrent(Stream stream, CancellationToken cancellationToken)
+    private async Task<RepositoryCredentials?> ReadCurrent(Stream stream, CancellationToken ct)
     {
         try
         {
-            return await WindowsJob.ReadCredentials(stream, _path, task.Repository, task.Account, cancellationToken).ConfigureAwait(false);
+            return await WindowsJob.ReadCredentials(stream, _path, task.Repository, task.Account, ct).ConfigureAwait(false);
         }
         catch (InvalidOperationException)
         {

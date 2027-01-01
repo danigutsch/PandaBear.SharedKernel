@@ -75,9 +75,9 @@ public sealed class ProcessSopsToolTests
         var reference = SecretRef.Create("a.sops.yaml#k").ShouldBeSuccess();
 
         // Act
-        await tool.Encrypt(SopsFormat.Yaml, TestRecipients.Set(TestRecipients.First), "a: b"u8.ToArray(), TestContext.Current.CancellationToken);
-        await tool.Decrypt("/repo/a.sops.yaml", Identity, TestContext.Current.CancellationToken);
-        await tool.DecryptValue("/repo", reference, Identity, TestContext.Current.CancellationToken);
+        _ = await tool.Encrypt(SopsFormat.Yaml, TestRecipients.Set(TestRecipients.First), "a: b"u8.ToArray(), TestContext.Current.CancellationToken);
+        _ = await tool.Decrypt("/repo/a.sops.yaml", Identity, TestContext.Current.CancellationToken);
+        _ = await tool.DecryptValue("/repo", reference, Identity, TestContext.Current.CancellationToken);
 
         // Assert
         runner.Requests.Count.ShouldBe(3);
@@ -108,9 +108,9 @@ public sealed class ProcessSopsToolTests
         var tool = new ProcessSopsTool(runner, Sops);
 
         // Act
-        await tool.Decrypt("/repo/a.sops.yaml", Identity, TestContext.Current.CancellationToken);
+        _ = await tool.Decrypt("/repo/a.sops.yaml", Identity, TestContext.Current.CancellationToken);
         await tool.TrialDecrypt("/repo/a.sops.yaml", Identity, TestContext.Current.CancellationToken);
-        await tool.Encrypt(SopsFormat.Yaml, TestRecipients.Set(TestRecipients.First), "a: b"u8.ToArray(), TestContext.Current.CancellationToken);
+        _ = await tool.Encrypt(SopsFormat.Yaml, TestRecipients.Set(TestRecipients.First), "a: b"u8.ToArray(), TestContext.Current.CancellationToken);
 
         // Assert
         seen.Count.ShouldBe(3);

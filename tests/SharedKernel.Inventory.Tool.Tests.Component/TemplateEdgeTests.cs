@@ -83,8 +83,7 @@ public sealed class TemplateEdgeTests
         using var store = new CustodyStore();
 
         // Act
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: \"#rows\"}\n    as: x\n");
-        var exception = await expand.ShouldThrow<CustodyRefusalException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: \"#rows\"}\n    as: x\n"));
 
         // Assert
         exception.Message.ShouldBe("A roster file is a relative path inside the site store.");
@@ -98,8 +97,7 @@ public sealed class TemplateEdgeTests
         store.Write("rows.yaml", "rows:\n  - {id: r}\n");
 
         // Act
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{}\"\n");
-        var exception = await expand.ShouldThrow<FormatException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{}\"\n"));
 
         // Assert
         exception.Message.ShouldStartWith("A placeholder is a field name", StringComparison.Ordinal);
@@ -141,8 +139,7 @@ public sealed class TemplateEdgeTests
         store.Write("rows.yaml", Rows);
 
         // Act
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, declaration + "\n");
-        var exception = await expand.ShouldThrow<FormatException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await TemplateRun.Expand(store, People, declaration + "\n"));
 
         // Assert
         exception.Message.ShouldBe("A roster or template value cannot be tagged or an alias.");

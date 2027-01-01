@@ -40,9 +40,7 @@ public sealed class GitHubReleaseStoreTests
         using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
-        Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
-
-        var exception = await action.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GET https://api.github.com/repos/owner/name/releases?per_page=100&page=1 returned 403 Forbidden.");
@@ -61,9 +59,7 @@ public sealed class GitHubReleaseStoreTests
         using var store = TestReleaseStores.Anonymous(handler);
 
         // Act
-        Func<Task> action = async () => await store.List(TestContext.Current.CancellationToken);
-
-        var exception = await action.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await store.List(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("GET https://api.github.com/repos/owner/name/releases?per_page=100&page=1 returned a release list that is not valid: ", StringComparison.Ordinal);
@@ -82,9 +78,8 @@ public sealed class GitHubReleaseStoreTests
 
         // Act
         await store.Delete(release, TestContext.Current.CancellationToken);
-        Func<Task> action = async () => await store.Delete(release, TestContext.Current.CancellationToken);
 
-        var exception = await action.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await store.Delete(release, TestContext.Current.CancellationToken));
 
         // Assert
         handler.Requests.ShouldAllSatisfy(static request =>
@@ -102,10 +97,9 @@ public sealed class GitHubReleaseStoreTests
         // Arrange
         using var handler = TestHttpMessageHandler.FromException(new HttpRequestException("connection reset"));
         using var store = TestReleaseStores.Authenticated(handler);
-        Func<Task> delete = async () => await store.Delete(new RepositoryRelease(7, "v1", false, true, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await delete.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await store.Delete(new RepositoryRelease(7, "v1", false, true, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("DELETE https://api.github.com/repos/owner/name/releases/7 failed: connection reset");

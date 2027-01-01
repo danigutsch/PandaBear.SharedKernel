@@ -28,15 +28,15 @@ public sealed partial class IsolatedGitRepository
 
     /// <summary>Asks a server for the name of its default branch.</summary>
     /// <param name="remote">The repository on the server.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <param name="ct">The token that cancels the request.</param>
     /// <returns>The name, such as <c>main</c>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="remote"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The server refuses, or the repository has no default branch.</exception>
     /// <exception cref="TimeoutException">The server does not answer in time.</exception>
-    public async Task<string> DefaultBranch(GitRemote remote, CancellationToken cancellationToken)
+    public async Task<string> DefaultBranch(GitRemote remote, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(remote);
-        var answer = await _git.Ask(remote, "Git could not read the default branch", ["ls-remote", "--symref", "--", remote.Address.AbsoluteUri, "HEAD"], cancellationToken).ConfigureAwait(false);
+        var answer = await _git.Ask(remote, "Git could not read the default branch", ["ls-remote", "--symref", "--", remote.Address.AbsoluteUri, "HEAD"], ct).ConfigureAwait(false);
         var match = DefaultBranchLine().Match(answer);
         return match.Success ? match.Groups[1].Value : throw new InvalidOperationException("The repository has no default branch.");
     }
@@ -44,17 +44,17 @@ public sealed partial class IsolatedGitRepository
     /// <summary>Asks a server for the commit of a branch.</summary>
     /// <param name="remote">The repository on the server.</param>
     /// <param name="branch">The branch.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <param name="ct">The token that cancels the request.</param>
     /// <returns>The commit, or <see langword="null"/> when there is no such branch.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="remote"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="branch"/> is not the name of a branch.</exception>
     /// <exception cref="InvalidOperationException">The server refuses.</exception>
     /// <exception cref="TimeoutException">The server does not answer in time.</exception>
-    public async Task<string?> FindBranch(GitRemote remote, string branch, CancellationToken cancellationToken)
+    public async Task<string?> FindBranch(GitRemote remote, string branch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(remote);
-        var reference = await Reference(branch, cancellationToken).ConfigureAwait(false);
-        var answer = await _git.Ask(remote, "Git could not read the branches", ["ls-remote", "--refs", "--", remote.Address.AbsoluteUri, reference], cancellationToken).ConfigureAwait(false);
+        var reference = await Reference(branch, ct).ConfigureAwait(false);
+        var answer = await _git.Ask(remote, "Git could not read the branches", ["ls-remote", "--refs", "--", remote.Address.AbsoluteUri, reference], ct).ConfigureAwait(false);
 
         // WHY: The server matches the end of the name too, such as "other/refs/heads/main".
         return answer.Split('\n').Select(static line => line.Split('\t')).Where(line => line.Length == 2 && line[1] == reference).Select(static line => line[0]).FirstOrDefault();
@@ -63,29 +63,29 @@ public sealed partial class IsolatedGitRepository
     /// <summary>Downloads the latest commit of a branch, without its history.</summary>
     /// <param name="remote">The repository on the server.</param>
     /// <param name="branch">The branch.</param>
-    /// <param name="cancellationToken">The token that cancels the download.</param>
+    /// <param name="ct">The token that cancels the download.</param>
     /// <returns>The commit.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="remote"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="branch"/> is not the name of a branch.</exception>
     /// <exception cref="InvalidOperationException">The server refuses, or has no such branch.</exception>
     /// <exception cref="TimeoutException">The server does not answer in time.</exception>
-    public async Task<string> Fetch(GitRemote remote, string branch, CancellationToken cancellationToken)
+    public async Task<string> Fetch(GitRemote remote, string branch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(remote);
-        var reference = await Reference(branch, cancellationToken).ConfigureAwait(false);
-        await _git.Ask(remote, "Git could not download the branch", ["fetch", "--quiet", "--no-tags", "--depth=1", "--", remote.Address.AbsoluteUri, $"+{reference}:refs/fetched"], cancellationToken).ConfigureAwait(false);
-        return await _git.Read("Git could not read the branch", null, ["rev-parse", "--verify", "refs/fetched^{commit}"], cancellationToken).ConfigureAwait(false);
+        var reference = await Reference(branch, ct).ConfigureAwait(false);
+        await _git.Ask(remote, "Git could not download the branch", ["fetch", "--quiet", "--no-tags", "--depth=1", "--", remote.Address.AbsoluteUri, $"+{reference}:refs/fetched"], ct).ConfigureAwait(false);
+        return await _git.Read("Git could not read the branch", null, ["rev-parse", "--verify", "refs/fetched^{commit}"], ct).ConfigureAwait(false);
     }
 
     /// <summary>Changes the files in a directory from one commit to another. Files that are in neither commit stay, such as the output of a build.</summary>
     /// <param name="directory">The directory.</param>
     /// <param name="from">The commit that the directory has the files of, or <see langword="null"/> for an empty directory. Other changes to these files are lost.</param>
     /// <param name="to">The commit to change to.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <exception cref="ArgumentException"><paramref name="directory"/> is not absolute, or a commit is not a full commit name.</exception>
     /// <exception cref="InvalidOperationException">Git fails, the commit or the directory has something that is not supported, or a file cannot be removed.</exception>
     /// <exception cref="TimeoutException">Git does not finish in time.</exception>
-    public async Task Switch(string directory, string? from, string to, CancellationToken cancellationToken)
+    public async Task Switch(string directory, string? from, string to, CancellationToken ct)
     {
         RequireAbsolute(directory);
         RequireCommit(to);
@@ -97,13 +97,13 @@ public sealed partial class IsolatedGitRepository
         }
 
         // WHY: Loading the target first checks it before any file changes.
-        await files.Load(to, cancellationToken).ConfigureAwait(false);
+        await files.Load(to, ct).ConfigureAwait(false);
         if (from is not null)
         {
-            await files.Load(from, cancellationToken).ConfigureAwait(false);
+            await files.Load(from, ct).ConfigureAwait(false);
         }
 
-        await files.Write(to, to, cancellationToken).ConfigureAwait(false);
+        await files.Write(to, to, ct).ConfigureAwait(false);
     }
 
     /// <summary>Commits the files in a directory. Files that Git ignores are left out and stay in the directory, also those that a new ignore file names.</summary>
@@ -113,13 +113,13 @@ public sealed partial class IsolatedGitRepository
     /// <param name="message">The commit message.</param>
     /// <param name="author">Who the commit names as author and committer.</param>
     /// <param name="canChange">Returns whether the file with a path, relative to the directory and with <c>/</c> separators, may differ from the parent. Others are put back.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The commit, and the files that were put back.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="directory"/> is not absolute, or <paramref name="parent"/> is not a full commit name.</exception>
     /// <exception cref="InvalidOperationException">Git fails, the commit or the directory has something that is not supported, or a file cannot be put back.</exception>
     /// <exception cref="TimeoutException">Git does not finish in time.</exception>
-    public async Task<GitCommitResult> Commit(string directory, string parent, string message, GitAuthor author, Func<string, bool> canChange, CancellationToken cancellationToken)
+    public async Task<GitCommitResult> Commit(string directory, string parent, string message, GitAuthor author, Func<string, bool> canChange, CancellationToken ct)
     {
         RequireAbsolute(directory);
         RequireCommit(parent);
@@ -128,30 +128,30 @@ public sealed partial class IsolatedGitRepository
         ArgumentNullException.ThrowIfNull(canChange);
         NestedRepositories.Refuse(directory);
         using var files = new IsolatedGitFiles(_git, directory);
-        await files.Load(parent, cancellationToken).ConfigureAwait(false);
-        var (tree, putBack) = await files.Record(parent, canChange, cancellationToken).ConfigureAwait(false);
-        if (tree == await _git.Read("Git could not read the commit", null, ["rev-parse", "--verify", parent + "^{tree}"], cancellationToken).ConfigureAwait(false))
+        await files.Load(parent, ct).ConfigureAwait(false);
+        var (tree, putBack) = await files.Record(parent, canChange, ct).ConfigureAwait(false);
+        if (tree == await _git.Read("Git could not read the commit", null, ["rev-parse", "--verify", parent + "^{tree}"], ct).ConfigureAwait(false))
         {
             return new GitCommitResult(parent, putBack);
         }
 
-        var commit = await _git.Commit(tree, parent, message, author, cancellationToken).ConfigureAwait(false);
+        var commit = await _git.Commit(tree, parent, message, author, ct).ConfigureAwait(false);
         return new GitCommitResult(commit, putBack);
     }
 
     /// <summary>Lists the files that differ between two commits.</summary>
     /// <param name="from">The older commit.</param>
     /// <param name="to">The newer commit.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The files, ordered by path.</returns>
     /// <exception cref="ArgumentException">A commit is not a full commit name.</exception>
     /// <exception cref="InvalidOperationException">Git fails.</exception>
     /// <exception cref="TimeoutException">Git does not finish in time.</exception>
-    public async Task<IReadOnlyList<GitChange>> Changes(string from, string to, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GitChange>> Changes(string from, string to, CancellationToken ct)
     {
         RequireCommit(from);
         RequireCommit(to);
-        var list = await _git.Read("Git could not compare the commits", null, ["diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", from, to], cancellationToken).ConfigureAwait(false);
+        var list = await _git.Read("Git could not compare the commits", null, ["diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", from, to], ct).ConfigureAwait(false);
         return [.. RawChange.Parse(list).Select(static change => new GitChange(change.Path, change.Kind))];
     }
 
@@ -159,37 +159,37 @@ public sealed partial class IsolatedGitRepository
     /// <param name="from">The older commit.</param>
     /// <param name="to">The newer commit.</param>
     /// <param name="maxBytes">The most bytes to return.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The difference.</returns>
     /// <exception cref="ArgumentException">A commit is not a full commit name.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is not positive.</exception>
     /// <exception cref="InvalidOperationException">Git fails.</exception>
     /// <exception cref="TimeoutException">Git does not finish in time.</exception>
-    public async Task<GitDiff> Diff(string from, string to, int maxBytes, CancellationToken cancellationToken)
+    public async Task<GitDiff> Diff(string from, string to, int maxBytes, CancellationToken ct)
     {
         RequireCommit(from);
         RequireCommit(to);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-        return await _git.ReadStart("Git could not compare the commits", ["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", from, to], maxBytes, cancellationToken).ConfigureAwait(false);
+        return await _git.ReadStart("Git could not compare the commits", ["diff", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames", from, to], maxBytes, ct).ConfigureAwait(false);
     }
 
     /// <summary>Creates a branch on a server. Nothing happens when the branch has the commit already, and a branch with another commit is never changed.</summary>
     /// <param name="remote">The repository on the server.</param>
     /// <param name="commit">The commit.</param>
     /// <param name="branch">The new branch.</param>
-    /// <param name="cancellationToken">The token that cancels the upload.</param>
+    /// <param name="ct">The token that cancels the upload.</param>
     /// <exception cref="ArgumentNullException"><paramref name="remote"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="commit"/> is not a full commit name, or <paramref name="branch"/> is not the name of a branch.</exception>
     /// <exception cref="InvalidOperationException">The server refuses, or the branch has another commit.</exception>
     /// <exception cref="TimeoutException">The server does not answer in time. It can have created the branch.</exception>
-    public async Task Push(GitRemote remote, string commit, string branch, CancellationToken cancellationToken)
+    public async Task Push(GitRemote remote, string commit, string branch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(remote);
         RequireCommit(commit);
-        var reference = await Reference(branch, cancellationToken).ConfigureAwait(false);
+        var reference = await Reference(branch, ct).ConfigureAwait(false);
 
         // WHY: The empty expectation after the colon means that the branch must not exist.
-        await _git.Ask(remote, "Git could not push the branch", ["push", "--quiet", $"--force-with-lease={reference}:", "--", remote.Address.AbsoluteUri, $"{commit}:{reference}"], cancellationToken).ConfigureAwait(false);
+        await _git.Ask(remote, "Git could not push the branch", ["push", "--quiet", $"--force-with-lease={reference}:", "--", remote.Address.AbsoluteUri, $"{commit}:{reference}"], ct).ConfigureAwait(false);
     }
 
     private static void RequireAbsolute(string directory)
@@ -216,11 +216,11 @@ public sealed partial class IsolatedGitRepository
     [GeneratedRegex("^[0-9a-f]{40}\\z")]
     private static partial Regex CommitName();
 
-    private async Task<string> Reference(string branch, CancellationToken cancellationToken)
+    private async Task<string> Reference(string branch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(branch);
         var reference = "refs/heads/" + branch;
-        return await _git.Succeeds(["check-ref-format", reference], cancellationToken).ConfigureAwait(false)
+        return await _git.Succeeds(["check-ref-format", reference], ct).ConfigureAwait(false)
             ? reference
             : throw new ArgumentException("This is not the name of a branch.", nameof(branch));
     }

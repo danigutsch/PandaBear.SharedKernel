@@ -201,10 +201,9 @@ public sealed class Ga4ConversionTargetTests
         builder.AddConversions().AddGa4();
 
         // Act
-        Action start = () => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+        var failure = ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(() => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult());
 
         // Assert
-        var failure = start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldContain("ConnectionStrings:ga4", StringComparison.Ordinal);
         failure.Message.ShouldNotContain("hidden", StringComparison.Ordinal);
     }
@@ -258,10 +257,9 @@ public sealed class Ga4ConversionTargetTests
         builder.AddConversions().AddGa4(configure: options => options.Endpoint = new Uri("http://insecure.test/mp/collect"));
 
         // Act
-        Action start = () => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+        var failure = ShouldAssertionExtensions.ShouldThrow<OptionsValidationException>(() => builder.Build().StartAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult());
 
         // Assert
-        var failure = start.ShouldThrow<OptionsValidationException>();
         failure.Message.ShouldContain("Endpoint", StringComparison.Ordinal);
     }
 

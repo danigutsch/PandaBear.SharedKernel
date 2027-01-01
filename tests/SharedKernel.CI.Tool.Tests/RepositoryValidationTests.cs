@@ -4,6 +4,7 @@ using System.Xml.Linq;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>run</c> command, which restores, builds, and tests the test projects that a selection plan chose for a slice.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RepositoryValidationTests
 {
     private const string CoreTests = "tests/Core.Tests/Core.Tests.csproj";
@@ -309,12 +310,12 @@ public sealed class RepositoryValidationTests
         using var scope = new RepositoryTestScope();
         var selection = scope.WriteSelection("fixture", ("library", [CoreTests, HostedTests]));
         var results = Path.Combine(selection, "execution-library", "results");
-        var processes = new ProcessLog(async (fileName, arguments, token) =>
+        var processes = new ProcessLog(async (fileName, arguments, ct) =>
         {
             if (arguments is ["test", ..])
             {
                 Directory.CreateDirectory(Path.Combine(results, "Core.Tests", "net10.0_x64"));
-                await File.WriteAllTextAsync(Path.Combine(results, "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml"), "<coverage />", token);
+                await File.WriteAllTextAsync(Path.Combine(results, "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml"), "<coverage />", ct);
             }
 
             return fileName == "git" ? "fixture" : string.Empty;
@@ -345,7 +346,7 @@ public sealed class RepositoryValidationTests
         var selection = scope.WriteSelection("fixture", ("library", [CoreTests]));
         var report = Path.Combine(selection, "execution-library", "results", "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml");
         var outside = Path.Combine(Path.GetDirectoryName(scope.Root)!, "outside", "Code.cs");
-        var processes = new ProcessLog(async (fileName, arguments, token) =>
+        var processes = new ProcessLog(async (fileName, arguments, ct) =>
         {
             if (arguments is ["test", ..])
             {
@@ -358,7 +359,7 @@ public sealed class RepositoryValidationTests
                             new XElement("class", new XAttribute("filename", Path.Combine(scope.Root, "src", "Core", "Code.cs")), new XElement("lines")),
                             new XElement("class", new XAttribute("filename", Path.Combine("Core", "Other.cs")), new XElement("lines")),
                             new XElement("class", new XAttribute("filename", outside), new XElement("lines")))))).ToString(),
-                    token);
+                    ct);
             }
 
             return fileName == "git" ? "fixture" : string.Empty;
@@ -405,12 +406,12 @@ public sealed class RepositoryValidationTests
         using var scope = new RepositoryTestScope();
         var selection = scope.WriteSelection("fixture", ("library", [CoreTests]));
         var results = Path.Combine(selection, "execution-library", "results");
-        var processes = new ProcessLog(async (fileName, arguments, token) =>
+        var processes = new ProcessLog(async (fileName, arguments, ct) =>
         {
             if (arguments is ["test", ..])
             {
                 Directory.CreateDirectory(Path.Combine(results, "Core.Tests", "net10.0_x64"));
-                await File.WriteAllTextAsync(Path.Combine(results, "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml"), "<coverage />", token);
+                await File.WriteAllTextAsync(Path.Combine(results, "Core.Tests", "net10.0_x64", "coverage.cobertura.1.xml"), "<coverage />", ct);
             }
 
             return fileName == "git" ? "fixture" : string.Empty;
@@ -645,12 +646,12 @@ public sealed class RepositoryValidationTests
         using var scope = new RepositoryTestScope();
         var selection = scope.WriteSelection("fixture", ("library", [CoreTests]));
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var processes = new ProcessLog(async (fileName, arguments, processToken) =>
+        var processes = new ProcessLog(async (fileName, arguments, ct) =>
         {
             if (fileName == "dotnet" && arguments[0] == "build")
             {
                 await cancellation.CancelAsync();
-                await Task.Delay(Timeout.Infinite, processToken);
+                await Task.Delay(Timeout.Infinite, ct);
             }
 
             return fileName == "git" ? "fixture" : string.Empty;

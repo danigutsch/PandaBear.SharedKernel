@@ -52,10 +52,9 @@ public sealed class FileSystemObjectStoreTests
         await store.Put(new ObjectWriteRequest(key, initial, "image/webp", 3), ct);
 
         // Act
-        Func<Task> put = async () => await store.Put(new ObjectWriteRequest(key, replacement, "image/webp", length, checksum), ct);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await store.Put(new ObjectWriteRequest(key, replacement, "image/webp", length, checksum), ct));
 
         // Assert
-        await put.ShouldThrow<InvalidDataException>();
         Directory.GetFiles(folder.Path, "*", SearchOption.AllDirectories).ShouldHaveSingleItem()
             .ShouldBe(Path.Combine(folder.Path, "posters", "schedule.webp"));
         var persisted = await File.ReadAllBytesAsync(Path.Combine(folder.Path, "posters", "schedule.webp"), ct);

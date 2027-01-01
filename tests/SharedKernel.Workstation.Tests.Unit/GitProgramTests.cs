@@ -107,10 +107,9 @@ public sealed class GitProgramTests
         // Arrange
         using HomeScenario home = new();
         GitProgram git = new(home.Home) { Executable = null };
-        Func<Task> list = async () => await git.List(default, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        var exception = await list.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await git.List(default, TestContext.Current.CancellationToken));
         exception.Message.ShouldBe("Git is needed to read the Git configuration, and it is not installed.");
     }
 

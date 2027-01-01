@@ -31,12 +31,12 @@ public sealed class HttpNotifier
 
     /// <summary>Sends the problems, one in each line, within 15 seconds.</summary>
     /// <param name="problems">The problems, at least one.</param>
-    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="ct">Cancels the request.</param>
     /// <returns>A task that completes when the server accepted the text.</returns>
     /// <exception cref="ArgumentException"><paramref name="problems"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">The server did not accept the text.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public async Task Send(IReadOnlyList<string> problems, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public async Task Send(IReadOnlyList<string> problems, CancellationToken ct)
     {
         if (problems is not { Count: > 0 })
         {
@@ -49,7 +49,7 @@ public sealed class HttpNotifier
         request.Headers.Authorization = _recipient.Authorization;
         try
         {
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"The notification was refused with status {(int)response.StatusCode}."));
@@ -60,7 +60,7 @@ public sealed class HttpNotifier
             // WHY: The message of the exception can name the address, whose path can be as secret as a password.
             throw new InvalidOperationException($"The notification could not be sent ({exception.HttpRequestError}).");
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw new InvalidOperationException("The notification was not accepted within 15 seconds.");
         }

@@ -79,11 +79,8 @@ public sealed class ShouldAssertionExtensionsTests
     [Fact]
     public void Should_contain_in_order_rejects_out_of_order_fragments()
     {
-        // Act
-        Action action = () => "second first".ShouldContainInOrder("first", "second");
-
-        // Assert
-        action.ShouldThrow<Xunit.Sdk.TrueException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.TrueException>(() => "second first".ShouldContainInOrder("first", "second"));
     }
 
     [Fact]
@@ -92,11 +89,8 @@ public sealed class ShouldAssertionExtensionsTests
         // Arrange
         string? actual = null;
 
-        // Act
-        Action action = () => actual.ShouldContainInOrder();
-
-        // Assert
-        action.ShouldThrow<Xunit.Sdk.NotNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.NotNullException>(() => actual.ShouldContainInOrder());
     }
 
     [Fact]
@@ -134,11 +128,8 @@ public sealed class ShouldAssertionExtensionsTests
     [Fact]
     public void Should_be_with_a_user_message_states_it_before_the_failure()
     {
-        // Arrange
-        Action action = () => 1.ShouldBe(2, "Each item counts once.");
-
         // Act
-        var exception = action.ShouldThrow<Xunit.Sdk.XunitException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.XunitException>(() => 1.ShouldBe(2, "Each item counts once."));
 
         // Assert
         exception.Message.ShouldStartWith("Each item counts once.", StringComparison.Ordinal);
@@ -150,10 +141,9 @@ public sealed class ShouldAssertionExtensionsTests
     {
         // Arrange
         int[] values = [1, 2];
-        Action action = () => values.ShouldContain(static value => value == 3, "The third value is added.");
 
         // Act
-        var exception = action.ShouldThrow<Xunit.Sdk.XunitException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.XunitException>(() => values.ShouldContain(static value => value == 3, "The third value is added."));
 
         // Assert
         exception.Message.ShouldStartWith("The third value is added.", StringComparison.Ordinal);
@@ -165,10 +155,9 @@ public sealed class ShouldAssertionExtensionsTests
     {
         // Arrange
         int[] values = [1, 2];
-        Action action = () => values.ShouldNotContain(static value => value == 2, "The second value is removed.");
 
         // Act
-        var exception = action.ShouldThrow<Xunit.Sdk.XunitException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.XunitException>(() => values.ShouldNotContain(static value => value == 2, "The second value is removed."));
 
         // Assert
         exception.Message.ShouldStartWith("The second value is removed.", StringComparison.Ordinal);

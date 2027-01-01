@@ -50,8 +50,8 @@ public sealed class CatalogGuestTests
         using var report = new InvariantStringWriter();
 
         // Act
-        await new ServiceDeployment(host, [service], guest, inputs).Run("apply", async (_, token) => await ServicePasswords.Read([], (_, _) =>
-            throw new InvalidOperationException("No secrets were declared."), token), report, TestContext.Current.CancellationToken);
+        _ = await new ServiceDeployment(host, [service], guest, inputs).Run("apply", async (_, ct) => await ServicePasswords.Read([], (_, ct) =>
+            throw new InvalidOperationException("No secrets were declared."), ct), report, TestContext.Current.CancellationToken);
 
         // Assert
         frame.ShouldBe("reviewed-yamlscrape_configs: [][{targets: []}]");

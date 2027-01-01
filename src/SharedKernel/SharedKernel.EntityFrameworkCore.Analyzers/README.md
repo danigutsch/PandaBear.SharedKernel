@@ -48,8 +48,8 @@ fluent API instead.
 public class Customer { ... }
 ```
 
-Not reported: `IsUnique(false)` and non-constant arguments, non-unique indexes, primary keys and `HasAlternateKey`, and compilations
-without `SharedKernel.EntityFrameworkCore`.
+Not reported: `IsUnique(false)` and non-constant arguments, non-unique indexes, primary keys and `HasAlternateKey`, model snapshots that
+the Entity Framework Core tools write, test code, and compilations without `SharedKernel.EntityFrameworkCore`.
 
 Limitation: when the chain result is stored in a local variable, the analyzer accepts a `HasUniqueRule` call on that local
 anywhere in the block that declares it. Other indirect forms (an index builder passed to a helper method, a field, or a

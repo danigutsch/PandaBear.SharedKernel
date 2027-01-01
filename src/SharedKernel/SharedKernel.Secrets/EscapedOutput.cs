@@ -7,15 +7,15 @@ namespace SharedKernel.Secrets;
 internal static class EscapedOutput
 {
     /// <summary>Writes <paramref name="text"/> with control characters escaped, then a line end.</summary>
-    public static async Task Line(TextWriter writer, string text, CancellationToken cancellationToken) =>
-        await writer.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
+    public static async Task Line(TextWriter writer, string text, CancellationToken ct) =>
+        await writer.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), ct).ConfigureAwait(false);
 
     /// <summary>Writes each diagnostic line with control characters escaped and returns the command failure code.</summary>
-    public static async Task<int> Failure(TextWriter writer, string diagnostic, CancellationToken cancellationToken)
+    public static async Task<int> Failure(TextWriter writer, string diagnostic, CancellationToken ct)
     {
         foreach (var line in ControlCharacters.EscapeLines(diagnostic))
         {
-            await writer.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await writer.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
         }
 
         return ToolExitCodes.NoResult;

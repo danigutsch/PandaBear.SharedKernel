@@ -42,10 +42,9 @@ public sealed class GitHubIssueReferenceResolverTests
         using var client = new HttpClient(handler);
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
 
         // Assert
-        await action.ShouldThrow<InvalidOperationException>();
         handler.Requests.Count.ShouldBe(1);
     }
 
@@ -97,11 +96,8 @@ public sealed class GitHubIssueReferenceResolverTests
         handler.EnqueueJson(HttpStatusCode.OK, """{"number":18,"node_id":"PR_new","html_url":"https://github.com/owner/library/issues/18","pull_request":{}}""");
         using var client = new HttpClient(handler);
 
-        // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
-
-        // Assert
-        await action.ShouldThrow<InvalidOperationException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
     }
     [Fact]
     public async Task Resolve_accepts_the_last_successful_rate_limit_allowance()
@@ -148,8 +144,7 @@ public sealed class GitHubIssueReferenceResolverTests
         using var client = new HttpClient(handler);
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("loop", StringComparison.Ordinal);
@@ -166,8 +161,7 @@ public sealed class GitHubIssueReferenceResolverTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, cancellation.Token);
-        await action.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, cancellation.Token));
 
         // Assert
         handler.Requests.Count.ShouldBe(0);
@@ -183,8 +177,7 @@ public sealed class GitHubIssueReferenceResolverTests
         using var client = new HttpClient(handler);
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("exceeded the allowed size", StringComparison.Ordinal);
@@ -199,8 +192,7 @@ public sealed class GitHubIssueReferenceResolverTests
         using var client = new HttpClient(handler);
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client, timeProvider).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await new GitHubIssueReferenceResolver(client, timeProvider).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("120 seconds", StringComparison.Ordinal);
@@ -216,8 +208,7 @@ public sealed class GitHubIssueReferenceResolverTests
         using var client = new HttpClient(handler);
 
         // Act
-        Func<Task> action = async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken);
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new GitHubIssueReferenceResolver(client).Resolve("owner/app", 457, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("rate limited", StringComparison.Ordinal);

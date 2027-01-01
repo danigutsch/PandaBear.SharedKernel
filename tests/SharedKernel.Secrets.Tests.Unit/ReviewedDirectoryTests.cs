@@ -42,10 +42,9 @@ public sealed class ReviewedDirectoryTests
         File.WriteAllText(marker, "retained");
 
         MoveNative.Remove(directory, "absent");
-        Action remove = () => MoveNative.Remove(directory, "existing");
 
         // Act
-        var refusal = remove.ShouldThrow<IOException>();
+        var refusal = ShouldAssertionExtensions.ShouldThrow<IOException>(() => MoveNative.Remove(directory, "existing"));
 
         // Assert
         refusal.Message.ShouldContain("Inspect existing", StringComparison.Ordinal);

@@ -23,7 +23,7 @@ internal static class RenderCommand
             ObtainiumInputs inputs = new(command, workingDirectory, host);
             FileOption outputFile = new("--output", workingDirectory) { Aliases = { "-o" }, Description = "The file to write. An existing file is replaced.", HelpName = "file", Required = true };
             command.Options.Add(outputFile);
-            PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
             {
                 var target = parseResult.GetRequiredValue(outputFile)!;
                 inputs.CheckOutput(parseResult, target);
@@ -32,7 +32,7 @@ internal static class RenderCommand
                     return await ObtainiumInputs.ReportNotCompared(output).ConfigureAwait(false);
                 }
 
-                var (content, undiscovered) = await inputs.Render(parseResult, cancellationToken).ConfigureAwait(false);
+                var (content, undiscovered) = await inputs.Render(parseResult, ct).ConfigureAwait(false);
                 try
                 {
                     if (undiscovered > 0 && !inputs.IsLinks(parseResult))
@@ -40,7 +40,7 @@ internal static class RenderCommand
                         await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{undiscovered} declared apps are unknown to the phone and are not in the import. Use --kind links to add them.")).ConfigureAwait(false);
                     }
 
-                    return await Write(target, content, isApply, output, cancellationToken).ConfigureAwait(false);
+                    return await Write(target, content, isApply, output, ct).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -49,9 +49,9 @@ internal static class RenderCommand
             });
         });
 
-    private static async Task<int> Write(string target, byte[] content, bool isApply, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Write(string target, byte[] content, bool isApply, TextWriter output, CancellationToken ct)
     {
-        if (await IsCurrent(target, content, cancellationToken).ConfigureAwait(false))
+        if (await IsCurrent(target, content, ct).ConfigureAwait(false))
         {
             await PhoneCommandLine.WriteLines(output, "The rendered file is current.").ConfigureAwait(false);
             return ToolExitCodes.Success;
@@ -63,19 +63,19 @@ internal static class RenderCommand
             return ToolExitCodes.Failed;
         }
 
-        SecureFile.WriteAllBytes(target, content, overwrite: true, cancellationToken);
+        SecureFile.WriteAllBytes(target, content, overwrite: true, ct);
         await PhoneCommandLine.WriteLines(output, "Wrote the rendered file. Review it before the delivery.").ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 
-    private static async Task<bool> IsCurrent(string path, byte[] content, CancellationToken cancellationToken)
+    private static async Task<bool> IsCurrent(string path, byte[] content, CancellationToken ct)
     {
         if (!File.Exists(path) || (!OperatingSystem.IsWindows() && File.GetUnixFileMode(path) != Owner))
         {
             return false;
         }
 
-        var existing = await BoundedReader.ReadFile(path, ObtainiumImport.MaxBytes, cancellationToken).ConfigureAwait(false);
+        var existing = await BoundedReader.ReadFile(path, ObtainiumImport.MaxBytes, ct).ConfigureAwait(false);
         var isCurrent = existing.AsSpan().SequenceEqual(content);
         CryptographicOperations.ZeroMemory(existing);
         return isCurrent;

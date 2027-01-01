@@ -40,11 +40,11 @@ internal sealed class ProxyClient : IDisposable
             Resolved.Add(host);
             return addresses.Length == 0 ? Task.FromException<IPAddress[]>(new SocketException((int)SocketError.HostNotFound)) : Task.FromResult(addresses.Select(IPAddress.Parse).ToArray());
         },
-        async (address, cancellationToken) =>
+        async (address, ct) =>
         {
             Connected.Add(address);
             var client = new TcpClient();
-            await client.ConnectAsync((IPEndPoint)_host.LocalEndpoint, cancellationToken);
+            await client.ConnectAsync((IPEndPoint)_host.LocalEndpoint, ct);
             return client.GetStream();
         });
 

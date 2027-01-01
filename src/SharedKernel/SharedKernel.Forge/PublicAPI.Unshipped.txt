@@ -45,17 +45,17 @@ SharedKernel.Forge.ForgeException.ForgeException(string! message, int status) ->
 SharedKernel.Forge.ForgeException.IsTransient.get -> bool
 SharedKernel.Forge.ForgeException.Status.get -> int?
 SharedKernel.Forge.IPullRequestForge
-SharedKernel.Forge.IPullRequestForge.Close(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.IPullRequestForge.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.IPullRequestForge.CountBehind(string! headSha, string! baseSha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Forge.IPullRequestForge.DeleteBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.IPullRequestForge.FindBranch(string! name, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.ForgeBranch?>!
-SharedKernel.Forge.IPullRequestForge.ListOpen(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.OpenPullRequest!>!>!
-SharedKernel.Forge.IPullRequestForge.ListTasks(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.ActionTask!>!>!
-SharedKernel.Forge.IPullRequestForge.Merge(long number, SharedKernel.Forge.MergeRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Forge.IPullRequestForge.Open(SharedKernel.Forge.NewPullRequest! pullRequest, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
-SharedKernel.Forge.IPullRequestForge.Read(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
-SharedKernel.Forge.IPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
+SharedKernel.Forge.IPullRequestForge.Close(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.CountBehind(string! headSha, string! baseSha, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Forge.IPullRequestForge.DeleteBranch(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.FindBranch(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.ForgeBranch?>!
+SharedKernel.Forge.IPullRequestForge.ListOpen(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.OpenPullRequest!>!>!
+SharedKernel.Forge.IPullRequestForge.ListTasks(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.ActionTask!>!>!
+SharedKernel.Forge.IPullRequestForge.Merge(long number, SharedKernel.Forge.MergeRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.IPullRequestForge.Open(SharedKernel.Forge.NewPullRequest! pullRequest, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<long>!
+SharedKernel.Forge.IPullRequestForge.Read(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
+SharedKernel.Forge.IPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
 SharedKernel.Forge.IPullRequestForge.Repository.get -> string!
 SharedKernel.Forge.MergeRequest
 SharedKernel.Forge.MergeRequest.<Clone>$() -> SharedKernel.Forge.MergeRequest!
@@ -130,7 +130,7 @@ static SharedKernel.Forge.PullRequestOutcome.operator ==(SharedKernel.Forge.Pull
 SharedKernel.Forge.TrainPolicy
 SharedKernel.Forge.TrainPolicyFile
 const SharedKernel.Forge.TrainPolicyFile.RelativePath = ".config/sharedkernel-forge.json" -> string!
-static SharedKernel.Forge.TrainPolicyFile.Read(string! root, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainPolicy!>!
+static SharedKernel.Forge.TrainPolicyFile.Read(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainPolicy!>!
 SharedKernel.Forge.GitCommandException
 SharedKernel.Forge.GitCommandException.GitCommandException() -> void
 SharedKernel.Forge.GitCommandException.GitCommandException(string! message) -> void
@@ -173,18 +173,18 @@ static SharedKernel.Forge.TrainOptions.operator ==(SharedKernel.Forge.TrainOptio
 static SharedKernel.Forge.TrainResult.operator !=(SharedKernel.Forge.TrainResult? left, SharedKernel.Forge.TrainResult? right) -> bool
 static SharedKernel.Forge.TrainResult.operator ==(SharedKernel.Forge.TrainResult? left, SharedKernel.Forge.TrainResult? right) -> bool
 SharedKernel.Forge.MergeTrain
-SharedKernel.Forge.MergeTrain.LogPath(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string!>!
+SharedKernel.Forge.MergeTrain.LogPath(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 SharedKernel.Forge.MergeTrain.MergeTrain(SharedKernel.Forge.IPullRequestForge! forge, string! root, SharedKernel.Forge.TrainPolicy! policy) -> void
-SharedKernel.Forge.MergeTrain.Preview(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
-SharedKernel.Forge.MergeTrain.Run(SharedKernel.Forge.TrainOptions! options, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainResult!>!
+SharedKernel.Forge.MergeTrain.Preview(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Forge.MergeTrain.Run(SharedKernel.Forge.TrainOptions! options, System.Action<string!>! say, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.TrainResult!>!
 SharedKernel.Forge.StackedPullRequests
-SharedKernel.Forge.StackedPullRequests.Land(long top, SharedKernel.Forge.TrainOptions! options, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.Land(long top, SharedKernel.Forge.TrainOptions! options, bool force, System.Action<string!>! say, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 SharedKernel.Forge.StackedPullRequests.StackedPullRequests(SharedKernel.Forge.IPullRequestForge! forge, string! root, SharedKernel.Forge.TrainPolicy! policy) -> void
-SharedKernel.Forge.StackedPullRequests.Restack(long top, string? oldBase, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-SharedKernel.Forge.StackedPullRequests.Submit(System.Collections.Generic.IReadOnlyList<string!>! branches, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-SharedKernel.Forge.StackedPullRequests.View(long top, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
-SharedKernel.Forge.MergeTrain.IsRunning(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-SharedKernel.Forge.MergeTrain.LandOne(long number, bool ignoreChecks, bool force, System.Action<string!>! say, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.Restack(long top, string? oldBase, bool force, System.Action<string!>! say, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.Submit(System.Collections.Generic.IReadOnlyList<string!>! branches, bool force, System.Action<string!>! say, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.StackedPullRequests.View(long top, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Forge.MergeTrain.IsRunning(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.MergeTrain.LandOne(long number, bool ignoreChecks, bool force, System.Action<string!>! say, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 SharedKernel.Forge.TrainPolicy.<Clone>$() -> SharedKernel.Forge.TrainPolicy!
 SharedKernel.Forge.TrainPolicy.AcceptBranchless.get -> bool
 SharedKernel.Forge.TrainPolicy.AcceptBranchless.init -> void

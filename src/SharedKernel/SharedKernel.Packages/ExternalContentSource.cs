@@ -12,8 +12,8 @@ internal sealed class ExternalContentSource(HttpClient client, string repository
     /// <exception cref="InvalidOperationException">A symbolic link is on the path of the repository file.</exception>
     /// <exception cref="IOException">The repository file cannot be read.</exception>
     /// <exception cref="TimeoutException">The download does not finish in time.</exception>
-    public async Task<byte[]> Read(ExternalEntry entry, CancellationToken cancellationToken) =>
+    public async Task<byte[]> Read(ExternalEntry entry, CancellationToken ct) =>
         entry.LocalSource is { } source
-            ? await PinnedAsset.ReadFile(repositoryRoot, source, entry.Sha256, maxBytes, cancellationToken).ConfigureAwait(false)
-            : await PinnedAsset.Download(client, entry.Url, entry.Sha256, maxBytes, cancellationToken).ConfigureAwait(false);
+            ? await PinnedAsset.ReadFile(repositoryRoot, source, entry.Sha256, maxBytes, ct).ConfigureAwait(false)
+            : await PinnedAsset.Download(client, entry.Url, entry.Sha256, maxBytes, ct).ConfigureAwait(false);
 }

@@ -3,6 +3,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Checks the hosted selection and required aggregate across CI event groups.</summary>
+[TestScope(TestScope.Architecture)]
 public static class CiTaskGroupWorkflowTests
 {
     [Fact]

@@ -14,7 +14,7 @@ internal static class DecryptOperation
 {
     /// <summary>Runs the operation and returns its exit code.</summary>
     /// <exception cref="InvalidOperationException">The input is invalid, <c>--output</c> lacks <c>--force</c>, the output exists, a tool is missing, or sops failed.</exception>
-    public static async Task<int> Run(string root, SecretsPrograms programs, DecryptSettings settings, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, SecretsPrograms programs, DecryptSettings settings, CancellationToken ct)
     {
         var outputPath = settings.OutputPath;
         var target = settings.Target;
@@ -37,7 +37,7 @@ internal static class DecryptOperation
             var reference = SecretRef.Create(target, "target");
             plaintext = reference.IsFailure
                 ? throw new InvalidOperationException(reference.ErrorDetails?.Detail ?? "The secret reference is invalid.")
-                : await sops.DecryptValue(root, reference.Value, identity.Value, cancellationToken).ConfigureAwait(false);
+                : await sops.DecryptValue(root, reference.Value, identity.Value, ct).ConfigureAwait(false);
         }
         else
         {
@@ -45,7 +45,7 @@ internal static class DecryptOperation
             var resolved = path.IsFailure ? throw new InvalidOperationException(path.ErrorDetails?.Detail ?? "The file path is invalid.") : path.Value.ResolveUnder(root);
             plaintext = resolved.IsFailure
                 ? throw new InvalidOperationException(resolved.ErrorDetails?.Detail ?? "The file path cannot be resolved under the root.")
-                : await sops.Decrypt(resolved.Value, identity.Value, cancellationToken).ConfigureAwait(false);
+                : await sops.Decrypt(resolved.Value, identity.Value, ct).ConfigureAwait(false);
         }
 
         if (plaintext.IsFailure)
@@ -60,13 +60,13 @@ internal static class DecryptOperation
             await using (standardOutput.ConfigureAwait(false))
             {
                 secret.WriteTo(standardOutput);
-                await standardOutput.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await standardOutput.FlushAsync(ct).ConfigureAwait(false);
             }
 
             return ToolExitCodes.Success;
         }
 
-        await WriteNewOwnerOnlyFile(destination!, secret, cancellationToken).ConfigureAwait(false);
+        await WriteNewOwnerOnlyFile(destination!, secret, ct).ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 
@@ -94,7 +94,7 @@ internal static class DecryptOperation
     /// Writes the plaintext to a new file next to <paramref name="destination"/> (mode 0600, created exclusively), then renames it into place without
     /// overwriting. A failure at any step deletes the temporary file, so no partial plaintext is left.
     /// </summary>
-    private static async Task WriteNewOwnerOnlyFile(string destination, SecretBytes secret, CancellationToken cancellationToken)
+    private static async Task WriteNewOwnerOnlyFile(string destination, SecretBytes secret, CancellationToken ct)
     {
         var temporary = Path.Combine(Path.GetDirectoryName(destination)!, $".{RandomNumberGenerator.GetHexString(32)}.tmp");
         FileStreamOptions options = new()
@@ -111,11 +111,11 @@ internal static class DecryptOperation
         try
         {
             var stream = new FileStream(temporary, options);
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             await using (stream.ConfigureAwait(false))
             {
                 secret.WriteTo(stream);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(ct).ConfigureAwait(false);
             }
 
             File.Move(temporary, destination, overwrite: false);

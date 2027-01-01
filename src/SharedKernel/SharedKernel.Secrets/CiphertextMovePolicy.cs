@@ -28,14 +28,14 @@ internal static class CiphertextMovePolicy
             : throw new InvalidOperationException("Choose a standalone .age file or a SOPS JSON or YAML file.");
     }
 
-    private static async Task<SopsFileRecipients?> ReadFile(MoveDirectory directory, string name, SopsFormat? format, CancellationToken token)
+    private static async Task<SopsFileRecipients?> ReadFile(MoveDirectory directory, string name, SopsFormat? format, CancellationToken ct)
     {
         using var stream = directory.OpenFile(name);
         if (format is null)
         {
             // WHY: A standalone age envelope has no comparable public recipient labels. Identify only its header.
             byte[] header = new byte[36];
-            int length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, token).ConfigureAwait(false);
+            int length = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct).ConfigureAwait(false);
             if (header.AsSpan(0, length).StartsWith("age-encryption.org/v1\n"u8)
                 || header.AsSpan(0, length).StartsWith("-----BEGIN AGE ENCRYPTED FILE-----\n"u8)
                 || header.AsSpan(0, length).StartsWith("-----BEGIN AGE ENCRYPTED FILE-----\r\n"u8))
@@ -46,7 +46,7 @@ internal static class CiphertextMovePolicy
             throw new InvalidOperationException("The selected file has no recognized age envelope header.");
         }
 
-        var content = await BoundedReader.ReadToEnd(stream, SopsFileLimits.MaxBytes, token).ConfigureAwait(false);
+        var content = await BoundedReader.ReadToEnd(stream, SopsFileLimits.MaxBytes, ct).ConfigureAwait(false);
         if (content is not null)
         {
             var holders = SopsMetadataReader.Read(Encoding.UTF8.GetString(content), format.Value);
@@ -61,10 +61,10 @@ internal static class CiphertextMovePolicy
 
     /// <summary>Checks that the captured ciphertext keeps the same protection at its requested destination.</summary>
     /// <exception cref="InvalidOperationException">The ciphertext or the effective rules prevent the move.</exception>
-    public static async Task Check(string root, string source, string destination, MoveDirectory directory, string name, SopsFormat? format, CancellationToken token)
+    public static async Task Check(string root, string source, string destination, MoveDirectory directory, string name, SopsFormat? format, CancellationToken ct)
     {
-        var holders = await ReadFile(directory, name, format, token).ConfigureAwait(false);
-        var rules = await SecretsConfigurationFile.ReadOptional(root, token).ConfigureAwait(false);
+        var holders = await ReadFile(directory, name, format, ct).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.ReadOptional(root, ct).ConfigureAwait(false);
         var original = rules?.FirstMatchPath(source);
         var target = rules?.FirstMatchPath(destination);
         if (holders is null)

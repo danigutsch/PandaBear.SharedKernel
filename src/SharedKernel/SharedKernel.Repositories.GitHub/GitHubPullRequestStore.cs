@@ -23,7 +23,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="head"/> is blank.</exception>
-    public async Task<RepositoryPullRequest?> FindOpen(string head, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest?> FindOpen(string head, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(head);
 
@@ -31,7 +31,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
         var path = string.Create(
             CultureInfo.InvariantCulture,
             $"pulls?state=open&head={Uri.EscapeDataString(_api.Owner + ":" + head)}&sort=created&direction=asc&per_page={ForgeItems.PageSize}&page=1");
-        var answer = await _api.Send(_api.Request(HttpMethod.Get, path, HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(_api.Request(HttpMethod.Get, path, HttpStatusCode.OK), ct).ConfigureAwait(false);
         return Items.PullRequests(answer.Content)
             .Where(item => item.PullRequest.Head == head && string.Equals(item.HeadRepository, Repository, StringComparison.OrdinalIgnoreCase))
             .Select(static item => item.PullRequest)
@@ -42,7 +42,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
     /// <remarks>GitHub offers drafts in private repositories only on paid plans, and otherwise refuses the request.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="draft"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses the request or returns an invalid answer, or the pull request is not a draft.</exception>
-    public async Task<RepositoryPullRequest> CreateDraft(RepositoryPullRequestDraft draft, CancellationToken cancellationToken)
+    public async Task<RepositoryPullRequest> CreateDraft(RepositoryPullRequestDraft draft, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(draft);
         var body = ForgeItems.Json(writer =>
@@ -56,15 +56,15 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
         return await new ForgeDrafts(Operation, Repository, _api.Send).Open(
             _api.Request(HttpMethod.Post, "pulls", HttpStatusCode.Created) with { Body = body },
             number => _api.Request(HttpMethod.Patch, string.Create(CultureInfo.InvariantCulture, $"pulls/{number}"), HttpStatusCode.OK),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <remarks>GitHub has no REST call for this, so the store uses the GraphQL mutation <c>markPullRequestReadyForReview</c>.</remarks>
     /// <exception cref="InvalidOperationException">GitHub refuses a request or returns an invalid answer, or the pull request is still a draft afterwards.</exception>
-    public async Task MarkReady(long number, CancellationToken cancellationToken)
+    public async Task MarkReady(long number, CancellationToken ct)
     {
-        var found = await _api.Send(_api.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), cancellationToken).ConfigureAwait(false);
+        var found = await _api.Send(_api.Request(HttpMethod.Get, PullPath(number), HttpStatusCode.OK), ct).ConfigureAwait(false);
         var (id, isDraft) = Read(found.Content, static root => (root.GetProperty("node_id").GetString(), root.TryGetProperty("draft", out var draft) && draft.ValueKind is JsonValueKind.True));
         if (!isDraft)
         {
@@ -78,7 +78,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
             writer.WriteString("id", id);
             writer.WriteEndObject();
         });
-        var answer = await _api.Send(new ForgeRequest(HttpMethod.Post, GraphQl, HttpStatusCode.OK) { Body = body }, cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(new ForgeRequest(HttpMethod.Post, GraphQl, HttpStatusCode.OK) { Body = body }, ct).ConfigureAwait(false);
         var stillDraft = Read(answer.Content, static root =>
             root.TryGetProperty("errors", out var errors) && errors.ValueKind is JsonValueKind.Array && errors.GetArrayLength() > 0
             || !root.TryGetProperty("data", out var data)
@@ -96,13 +96,13 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
     /// <remarks>GitHub has check runs and commit statuses, and both count. A skipped or neutral check run says nothing.</remarks>
     /// <exception cref="ArgumentException"><paramref name="commit"/> is not a full hash.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses a request or returns an invalid answer, or there are more check runs than the store reads.</exception>
-    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken cancellationToken) =>
-        await GitHubChecks.Read(_api, Repository, commit, cancellationToken).ConfigureAwait(false);
+    public async Task<CommitChecks> ReadChecks(string commit, CancellationToken ct) =>
+        await GitHubChecks.Read(_api, Repository, commit, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentException"><paramref name="head"/> is not a full hash.</exception>
     /// <exception cref="InvalidOperationException">GitHub refuses the request in another way than not merging, or returns an invalid answer.</exception>
-    public async Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken cancellationToken)
+    public async Task<PullRequestMerge> Merge(long number, string head, PullRequestMergeMethod method, CancellationToken ct)
     {
         ForgeMerges.CheckCommit(head, nameof(head));
         var body = ForgeItems.Json(writer =>
@@ -111,7 +111,7 @@ public sealed class GitHubPullRequestStore(string repository, GitHubConnection c
             writer.WriteString("merge_method", method is PullRequestMergeMethod.Squash ? "squash" : "merge");
         });
         var request = _api.Request(HttpMethod.Put, PullPath(number) + "/merge", HttpStatusCode.OK) with { Body = body, Hidden = [HttpStatusCode.MethodNotAllowed, HttpStatusCode.Conflict] };
-        var answer = await _api.Send(request, cancellationToken).ConfigureAwait(false);
+        var answer = await _api.Send(request, ct).ConfigureAwait(false);
         return answer.Status switch
         {
             HttpStatusCode.Conflict => new PullRequestMerge(PullRequestMergeOutcome.HeadMoved, ForgeMerges.Reason(answer.Content)),

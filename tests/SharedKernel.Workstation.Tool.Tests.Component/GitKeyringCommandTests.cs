@@ -485,7 +485,7 @@ public sealed class GitKeyringCommandTests
             printf 'attribute.username = someone\n' >&2
             """);
         BoundedProcessRunner runner = new(TimeSpan.FromMinutes(1));
-        scenario.Harness.RunKeyring = async (startInfo, input, cancellationToken) => await runner.Capture(startInfo, input, 64 * 1024, 64 * 1024, cancellationToken);
+        scenario.Harness.RunKeyring = async (startInfo, input, ct) => await runner.Capture(startInfo, input, 64 * 1024, 64 * 1024, ct);
 
         // Act
         var store = await scenario.Ask("store", $"{Address}username=someone\npassword={Password}\n");

@@ -48,7 +48,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// The process runs longer than the time limit: <c>The process did not finish within two minutes.</c> by default, or the
     /// limit in seconds.
     /// </exception>
-    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> Run(ProcessStartInfo startInfo, TextWriter? forward, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         if (!Path.IsPathFullyQualified(startInfo.FileName))
@@ -62,7 +62,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
 
         using var timeout = new CancellationTokenSource(_timeout);
         using var overflow = new CancellationTokenSource();
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, overflow.Token);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token, overflow.Token);
         using var process = Start(startInfo);
 
         if (startInfo.RedirectStandardInput)
@@ -94,7 +94,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         }
         catch (OperationCanceledException)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (ct.IsCancellationRequested)
             {
                 throw;
             }
@@ -129,7 +129,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <param name="standardInput">The bytes written to standard input before it is closed; empty closes it at once.</param>
     /// <param name="maxOutputBytes">The most standard output bytes the process may write.</param>
     /// <param name="maxErrorBytes">The most standard error bytes the process may write.</param>
-    /// <param name="cancellationToken">Cancels the run and ends the process tree.</param>
+    /// <param name="ct">Cancels the run and ends the process tree.</param>
     /// <returns>The exit code, the standard output bytes, and the standard error text.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The file name of <paramref name="startInfo"/> is not a fully qualified path.</exception>
@@ -139,17 +139,17 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <see cref="Win32Exception"/> inside), writes more than a limit, or leaves its output open after it exits.
     /// </exception>
     /// <exception cref="TimeoutException">The process runs longer than the time limit.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled; the exception carries it.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled; the exception carries it.</exception>
     public async Task<CapturedProcessOutput> Capture(
         ProcessStartInfo startInfo,
         ReadOnlyMemory<byte> standardInput,
         int maxOutputBytes,
         int maxErrorBytes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using MemoryStream output = new();
         using MemoryStream error = new();
-        var exitCode = await RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, cancellationToken).ConfigureAwait(false);
+        var exitCode = await RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, ct).ConfigureAwait(false);
         return new CapturedProcessOutput(exitCode, output.ToArray(), Encoding.UTF8.GetString(error.GetBuffer(), 0, (int)error.Length));
     }
 
@@ -166,7 +166,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <param name="maxOutputBytes">The most standard output bytes to write, including on failure.</param>
     /// <param name="error">A writable stream for standard error that remains open after the run. Both destinations may be <see cref="Stream.Null"/>.</param>
     /// <param name="maxErrorBytes">The most standard error bytes to write, including on failure.</param>
-    /// <param name="cancellationToken">Cancels the run and ends the process tree.</param>
+    /// <param name="ct">Cancels the run and ends the process tree.</param>
     /// <returns>The child process exit code.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="ArgumentException">The executable is relative, a destination is read-only, or both outputs share a destination other than <see cref="Stream.Null"/>.</exception>
@@ -181,8 +181,8 @@ public sealed class BoundedProcessRunner : IProcessRunner
         long maxOutputBytes,
         Stream error,
         long maxErrorBytes,
-        CancellationToken cancellationToken) =>
-        await RunBytes(startInfo, null, output, maxOutputBytes, error, maxErrorBytes, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await RunBytes(startInfo, null, output, maxOutputBytes, error, maxErrorBytes, ct).ConfigureAwait(false);
 
     /// <summary>Writes and closes the child's standard input while transferring its two output streams under independent byte limits.</summary>
     /// <param name="startInfo">The direct child process to start, with an absolute executable path.</param>
@@ -191,7 +191,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
     /// <param name="maxOutputBytes">Maximum number of standard output bytes, including discarded bytes.</param>
     /// <param name="error">Writable destination for standard error. Both outputs may use <see cref="Stream.Null"/>.</param>
     /// <param name="maxErrorBytes">Maximum number of standard error bytes, including discarded bytes.</param>
-    /// <param name="cancellationToken">Cancels the child and its stream transfers.</param>
+    /// <param name="ct">Cancels the child and its stream transfers.</param>
     /// <returns>The child's exit code after the transfers finish. Caller-owned streams stay open.</returns>
     /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     /// <exception cref="ArgumentException">The executable path or an output destination is invalid.</exception>
@@ -207,8 +207,8 @@ public sealed class BoundedProcessRunner : IProcessRunner
         long maxOutputBytes,
         Stream error,
         long maxErrorBytes,
-        CancellationToken cancellationToken) =>
-        await RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await RunBytes(startInfo, standardInput, output, maxOutputBytes, error, maxErrorBytes, ct).ConfigureAwait(false);
 
     private async Task<int> RunBytes(
         ProcessStartInfo startInfo,
@@ -217,7 +217,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
         long maxOutputBytes,
         Stream error,
         long maxErrorBytes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         ArgumentNullException.ThrowIfNull(output);
@@ -234,7 +234,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxErrorBytes);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
 
         startInfo.RedirectStandardInput |= standardInput.HasValue;
         startInfo.RedirectStandardOutput = true;
@@ -243,7 +243,7 @@ public sealed class BoundedProcessRunner : IProcessRunner
 
         using var timeout = new CancellationTokenSource(_timeout);
         using var failureSignal = new CancellationTokenSource();
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, failureSignal.Token);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token, failureSignal.Token);
         using var process = Start(startInfo);
         var streams = new ProcessByteStreams(
             startInfo.RedirectStandardInput ? process.StandardInput.BaseStream : null,
@@ -276,9 +276,9 @@ public sealed class BoundedProcessRunner : IProcessRunner
         }
         catch (OperationCanceledException exception)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (ct.IsCancellationRequested)
             {
-                throw new OperationCanceledException(exception.Message, exception, cancellationToken);
+                throw new OperationCanceledException(exception.Message, exception, ct);
             }
 
             streams.ThrowIfFailed();

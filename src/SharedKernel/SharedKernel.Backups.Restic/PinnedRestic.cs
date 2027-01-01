@@ -21,13 +21,13 @@ internal sealed class PinnedRestic : IDisposable
     private readonly PrivateCopy? _authority;
     private readonly BackupHost _host;
 
-    private PinnedRestic(byte[] program, byte[]? authority, BackupHost host, CancellationToken cancellationToken)
+    private PinnedRestic(byte[] program, byte[]? authority, BackupHost host, CancellationToken ct)
     {
         _host = host;
-        _program = PrivateCopy.Create(host.TemporaryDirectory, program, "restic", UnixFileMode.UserRead | UnixFileMode.UserExecute, cancellationToken);
+        _program = PrivateCopy.Create(host.TemporaryDirectory, program, "restic", UnixFileMode.UserRead | UnixFileMode.UserExecute, ct);
         try
         {
-            _authority = authority is null ? null : PrivateCopy.Create(host.TemporaryDirectory, authority, "authorities.pem", UnixFileMode.UserRead, cancellationToken);
+            _authority = authority is null ? null : PrivateCopy.Create(host.TemporaryDirectory, authority, "authorities.pem", UnixFileMode.UserRead, ct);
         }
         catch
         {
@@ -39,7 +39,7 @@ internal sealed class PinnedRestic : IDisposable
     /// <summary>Checks and copies the declared program and the declared certificate authorities.</summary>
     /// <exception cref="InvalidOperationException">The program does not match the declaration, or a file is too large or empty.</exception>
     /// <exception cref="IOException">A file cannot be read.</exception>
-    public static async Task<PinnedRestic> Open(ResticDeclaration declaration, BackupHost host, CancellationToken cancellationToken)
+    public static async Task<PinnedRestic> Open(ResticDeclaration declaration, BackupHost host, CancellationToken ct)
     {
         var path = BackupRules.ResolveHome(declaration.Path, host.Home);
         using var stream = new FileStream(LinuxRegularFile.OpenRead(path), FileAccess.Read);
@@ -48,21 +48,21 @@ internal sealed class PinnedRestic : IDisposable
             throw new InvalidOperationException($"{path} is not executable.");
         }
 
-        var content = await BoundedReader.ReadToEnd(stream, MaxProgramBytes, cancellationToken).ConfigureAwait(false);
+        var content = await BoundedReader.ReadToEnd(stream, MaxProgramBytes, ct).ConfigureAwait(false);
         if (content is null || !Convert.ToHexString(SHA256.HashData(content)).Equals(declaration.Sha256, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException($"{path} does not have the declared SHA-256.");
         }
 
-        var authority = await ReadAuthority(declaration, host.Home, cancellationToken).ConfigureAwait(false);
-        return new PinnedRestic(content, authority, host, cancellationToken);
+        var authority = await ReadAuthority(declaration, host.Home, ct).ConfigureAwait(false);
+        return new PinnedRestic(content, authority, host, ct);
     }
 
     /// <summary>Runs restic for a repository.</summary>
     /// <param name="credentials">The restic variables of the repository.</param>
     /// <param name="arguments">The command, which holds no secret.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
-    public async Task<ProcessOutput> Run(RepositoryCredentials credentials, IEnumerable<string> arguments, CancellationToken cancellationToken)
+    /// <param name="ct">Cancels the run.</param>
+    public async Task<ProcessOutput> Run(RepositoryCredentials credentials, IEnumerable<string> arguments, CancellationToken ct)
     {
         ProcessStartInfo startInfo = new(_program.Path, ["--no-cache", "--no-lock", .. arguments]) { UseShellExecute = false };
         startInfo.Environment.Clear();
@@ -78,7 +78,7 @@ internal sealed class PinnedRestic : IDisposable
             startInfo.Environment["RESTIC_CACERT"] = _authority.Path;
         }
 
-        return await _host.Runner.Run(startInfo, null, cancellationToken).ConfigureAwait(false);
+        return await _host.Runner.Run(startInfo, null, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -88,7 +88,7 @@ internal sealed class PinnedRestic : IDisposable
         _authority?.Dispose();
     }
 
-    private static async Task<byte[]?> ReadAuthority(ResticDeclaration declaration, string home, CancellationToken cancellationToken)
+    private static async Task<byte[]?> ReadAuthority(ResticDeclaration declaration, string home, CancellationToken ct)
     {
         if (declaration.CertificateAuthority is null)
         {
@@ -98,7 +98,7 @@ internal sealed class PinnedRestic : IDisposable
         // WHY: The certificate bundles of a system are often links.
         var path = FilePaths.ResolveLinks(BackupRules.ResolveHome(declaration.CertificateAuthority, home));
         using var stream = new FileStream(LinuxRegularFile.OpenRead(path), FileAccess.Read);
-        var content = await BoundedReader.ReadToEnd(stream, MaxAuthorityBytes, cancellationToken).ConfigureAwait(false);
+        var content = await BoundedReader.ReadToEnd(stream, MaxAuthorityBytes, ct).ConfigureAwait(false);
         return content is { Length: > 0 }
             ? content
             : throw new InvalidOperationException($"{path} is empty or larger than 2 MiB.");

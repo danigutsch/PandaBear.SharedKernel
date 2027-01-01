@@ -8,22 +8,22 @@ public static class RepositoryBaseline
 {
     /// <summary>Reports each managed file and Git setting that differs from the baseline and returns 1 when any does.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public static async Task<int> Verify(string rootPath, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Verify(string rootPath, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
 
-        var plan = await Plan(rootPath, cancellationToken).ConfigureAwait(false);
+        var plan = await Plan(rootPath, ct).ConfigureAwait(false);
         var drifted = plan.Files.Where(static entry => entry.Status != BaselineStatus.Current).ToArray();
         var driftedSettings = plan.Settings.Where(static entry => entry.Status != BaselineStatus.Current).ToArray();
         var unimported = BaselineMsBuildFolder.FindUnimported(Path.GetFullPath(rootPath), plan.Baseline);
         if (drifted.Length + driftedSettings.Length + unimported.Count == 0)
         {
-            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Repository baseline matches {plan.Files.Count + plan.Settings.Count} {plan.Noun}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Repository baseline matches {plan.Files.Count + plan.Settings.Count} {plan.Noun}.").AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
 
-        await error.WriteLineAsync("Repository baseline verification failed:".AsMemory(), cancellationToken).ConfigureAwait(false);
+        await error.WriteLineAsync("Repository baseline verification failed:".AsMemory(), ct).ConfigureAwait(false);
         foreach (var entry in drifted)
         {
             var reason = entry.Status switch
@@ -34,18 +34,18 @@ public static class RepositoryBaseline
                 BaselineStatus.Modified => "was edited after the baseline wrote it.",
                 _ => "exists without the baseline marker.",
             };
-            await error.WriteLineAsync($"- {ControlCharacters.Escape(entry.Path)}: {reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"- {ControlCharacters.Escape(entry.Path)}: {reason}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var (path, reason) in unimported)
         {
-            await error.WriteLineAsync($"- {ControlCharacters.Escape(path)}: {reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"- {ControlCharacters.Escape(path)}: {reason}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var entry in driftedSettings)
         {
             var reason = entry.Status == BaselineStatus.Missing ? "not set." : "set to a different value.";
-            await error.WriteLineAsync($"- git config {entry.Key}: {reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"- git config {entry.Key}: {reason}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         return 1;
@@ -56,12 +56,12 @@ public static class RepositoryBaseline
     /// Git settings. A conflict anywhere writes nothing, in a preview too, and returns 1.
     /// </summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public static async Task<int> Apply(string rootPath, bool force, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Apply(string rootPath, bool force, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
 
-        var plan = await Plan(rootPath, cancellationToken).ConfigureAwait(false);
+        var plan = await Plan(rootPath, ct).ConfigureAwait(false);
         var changes = plan.Files.Where(static entry => entry.Status != BaselineStatus.Current && !entry.IsConflict).ToArray();
         var settingChanges = plan.Settings.Where(static entry => entry.Status != BaselineStatus.Current && !entry.IsConflict).ToArray();
         var conflicts = plan.Files.Where(static entry => entry.IsConflict).ToArray();
@@ -74,12 +74,12 @@ public static class RepositoryBaseline
         foreach (var conflict in conflicts)
         {
             var reason = conflict.Status == BaselineStatus.Modified ? "was edited after the baseline wrote it" : "exists without the baseline marker";
-            await error.WriteLineAsync($"conflict: {ControlCharacters.Escape(conflict.Path)} {reason}; set overwriteExisting on its entry to replace it.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"conflict: {ControlCharacters.Escape(conflict.Path)} {reason}; set overwriteExisting on its entry to replace it.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var conflict in settingConflicts)
         {
-            await error.WriteLineAsync($"conflict: git config {conflict.Key} is set to a different value; set overwriteExisting on its entry to replace it.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"conflict: git config {conflict.Key} is set to a different value; set overwriteExisting on its entry to replace it.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (conflicts.Length + settingConflicts.Length > 0)
@@ -97,18 +97,18 @@ public static class RepositoryBaseline
 
             foreach (var change in settingChanges)
             {
-                await BaselineGit.Set(Path.GetFullPath(rootPath), change, cancellationToken).ConfigureAwait(false);
+                await BaselineGit.Set(Path.GetFullPath(rootPath), change, ct).ConfigureAwait(false);
             }
         }
 
         foreach (var change in changes)
         {
-            await Report(output, force, change.Status, ControlCharacters.Escape(change.Path), cancellationToken).ConfigureAwait(false);
+            await Report(output, force, change.Status, ControlCharacters.Escape(change.Path), ct).ConfigureAwait(false);
         }
 
         foreach (var change in settingChanges)
         {
-            await output.WriteLineAsync((force ? $"Set git config {change.Key}." : $"preview: would set git config {change.Key}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync((force ? $"Set git config {change.Key}." : $"preview: would set git config {change.Key}.").AsMemory(), ct).ConfigureAwait(false);
         }
 
         var any = changes.Length + settingChanges.Length > 0;
@@ -116,11 +116,11 @@ public static class RepositoryBaseline
             (force
                 ? string.Create(CultureInfo.InvariantCulture, $"{plan.Baseline.RepositoryName}: {created} created, {updated} updated, {overwritten} overwritten, and {unchanged} unchanged {plan.Noun}.")
                 : string.Create(CultureInfo.InvariantCulture, $"preview: {created} would be created, {updated} updated, {overwritten} overwritten, and {unchanged} unchanged{(any ? "; --force writes them" : string.Empty)}.")).AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return 0;
     }
 
-    private static async Task Report(TextWriter output, bool force, BaselineStatus status, string path, CancellationToken cancellationToken)
+    private static async Task Report(TextWriter output, bool force, BaselineStatus status, string path, CancellationToken ct)
     {
         var (verb, previewVerb) = status switch
         {
@@ -128,20 +128,20 @@ public static class RepositoryBaseline
             BaselineStatus.Outdated => ("Updated", "update"),
             _ => ("Overwrote", "overwrite"),
         };
-        await output.WriteLineAsync((force ? $"{verb} {path}." : $"preview: would {previewVerb} {path}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync((force ? $"{verb} {path}." : $"preview: would {previewVerb} {path}.").AsMemory(), ct).ConfigureAwait(false);
     }
 
     private static string? Normalize(string? text) => text?.Replace("\r\n", "\n", StringComparison.Ordinal);
 
-    private static async Task<BaselinePlan> Plan(string rootPath, CancellationToken cancellationToken)
+    private static async Task<BaselinePlan> Plan(string rootPath, CancellationToken ct)
     {
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var baseline = configuration.Baseline
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no baseline section.");
-        var files = await BaselinePlanner.Plan(rootPath, baseline, cancellationToken).ConfigureAwait(false);
+        var files = await BaselinePlanner.Plan(rootPath, baseline, ct).ConfigureAwait(false);
         var settings = baseline.GitSettings.Count == 0
             ? []
-            : await BaselineGit.Plan(Path.GetFullPath(rootPath), baseline.GitSettings, cancellationToken).ConfigureAwait(false);
+            : await BaselineGit.Plan(Path.GetFullPath(rootPath), baseline.GitSettings, ct).ConfigureAwait(false);
         return new BaselinePlan(baseline, files, settings);
     }
 

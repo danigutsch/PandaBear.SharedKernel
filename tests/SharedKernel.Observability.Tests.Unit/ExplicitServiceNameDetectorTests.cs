@@ -8,11 +8,8 @@ public class ExplicitServiceNameDetectorTests
     [InlineData(" ")]
     public void A_blank_service_name_is_rejected(string serviceName)
     {
-        // Arrange
-        Func<object?> create = () => new ExplicitServiceNameDetector(serviceName);
-
         // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ExplicitServiceNameDetector(serviceName));
 
         // Assert
         exception.ParamName.ShouldBe("serviceName");

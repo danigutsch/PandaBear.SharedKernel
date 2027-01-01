@@ -8,7 +8,6 @@
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>testing;http;shared-kernel;dotnet</PackageTags>
         <IsAotCompatible>false</IsAotCompatible>
-        <EnableTestingAnalyzers>true</EnableTestingAnalyzers>
     </PropertyGroup>
 
     <ItemGroup>

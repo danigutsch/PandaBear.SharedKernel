@@ -37,11 +37,11 @@ public sealed class RoutingHttpMessageHandler : HttpMessageHandler
 
     /// <summary>Waits until at least <paramref name="count"/> requests are recorded.</summary>
     /// <param name="count">The number of requests to wait for.</param>
-    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <param name="ct">Cancels the wait.</param>
     /// <returns>The first <paramref name="count"/> recorded requests.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count"/> is less than 1.</exception>
-    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken cancellationToken) =>
-        await _journal.WaitFor(count, cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<CapturedHttpRequest>> WaitForRequests(int count, CancellationToken ct) =>
+        await _journal.WaitFor(count, ct).ConfigureAwait(false);
 
     /// <summary>Maps a method and path to a response delegate, replacing an earlier route for the same pair.</summary>
     /// <param name="method">The request method.</param>

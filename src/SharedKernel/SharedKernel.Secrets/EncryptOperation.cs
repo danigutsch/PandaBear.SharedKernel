@@ -13,9 +13,9 @@ internal static class EncryptOperation
 {
     /// <summary>Runs the operation and returns its exit code.</summary>
     /// <exception cref="InvalidOperationException">The input is invalid, no rule matches, the file exists, a tool is missing or failed, or the result is not exact.</exception>
-    public static async Task<int> Run(string root, SecretsPrograms programs, EncryptSettings settings, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, SecretsPrograms programs, EncryptSettings settings, TextWriter output, CancellationToken ct)
     {
-        var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(root, ct).ConfigureAwait(false);
         var path = EncryptedFilePath.Create(settings.File);
         if (path.IsFailure)
         {
@@ -38,16 +38,16 @@ internal static class EncryptOperation
         var sops = programs.Sops();
         if (!settings.Force)
         {
-            await EscapedOutput.Line(output, $"Preview: would encrypt standard input to {path.Value} for {rule.Recipients.Count} recipients (rule {rule.PathRegex}).", cancellationToken).ConfigureAwait(false);
-            await EscapedOutput.Line(output, "Standard input was not read and nothing was written. Run again with --force to encrypt.", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"Preview: would encrypt standard input to {path.Value} for {rule.Recipients.Count} recipients (rule {rule.PathRegex}).", ct).ConfigureAwait(false);
+            await EscapedOutput.Line(output, "Standard input was not read and nothing was written. Run again with --force to encrypt.", ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
-        var plaintext = await PlaintextInput.Read(settings.OpenPlaintext(), cancellationToken).ConfigureAwait(false);
+        var plaintext = await PlaintextInput.Read(settings.OpenPlaintext(), ct).ConfigureAwait(false);
         Result<string> encrypted;
         try
         {
-            encrypted = await sops.Encrypt(format, rule.Recipients, plaintext, cancellationToken).ConfigureAwait(false);
+            encrypted = await sops.Encrypt(format, rule.Recipients, plaintext, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -63,17 +63,17 @@ internal static class EncryptOperation
         var created = new FileStream(target.Value, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true);
         await using (created.ConfigureAwait(false))
         {
-            await created.WriteAsync(Encoding.UTF8.GetBytes(encrypted.Value), cancellationToken).ConfigureAwait(false);
+            await created.WriteAsync(Encoding.UTF8.GetBytes(encrypted.Value), ct).ConfigureAwait(false);
         }
 
-        var check = await SopsFileReader.ReadRecipients(target.Value, cancellationToken).ConfigureAwait(false);
+        var check = await SopsFileReader.ReadRecipients(target.Value, ct).ConfigureAwait(false);
         if (check.IsFailure || !RecipientVerification.Compare(check.Value, rule).IsExact)
         {
             File.Delete(target.Value);
             throw new InvalidOperationException("The encrypted file does not carry exactly the rule's recipients; it was removed.");
         }
 
-        await EscapedOutput.Line(output, $"Encrypted {path.Value} to {rule.Recipients.Count} recipients.", cancellationToken).ConfigureAwait(false);
+        await EscapedOutput.Line(output, $"Encrypted {path.Value} to {rule.Recipients.Count} recipients.", ct).ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 }

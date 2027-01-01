@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests which changes mark the version of a record that the model declares, and by how much.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class RecordVersionTests
 {

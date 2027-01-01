@@ -78,7 +78,7 @@ internal static class MediatorDiagnosticDescriptors
         title: "CancellationToken parameter has no effect in non-iterator stream handler",
         messageFormat: "CancellationToken parameter '{0}' in non-iterator stream handler '{1}' has no effect via WithCancellation(); pass the token explicitly to the inner IAsyncEnumerable<T>",
         category: UsageCategory,
-        defaultSeverity: DiagnosticSeverity.Info,
+        defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed008");
 
@@ -177,7 +177,7 @@ internal static class MediatorDiagnosticDescriptors
         title: "Handler should not call mediator send APIs directly",
         messageFormat: "Handler '{0}' should not call mediator send APIs directly",
         category: ArchitectureCategory,
-        defaultSeverity: DiagnosticSeverity.Info,
+        defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Mediator.Analyzers/README.md#skmed500");
 }

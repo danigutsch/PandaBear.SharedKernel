@@ -14,8 +14,8 @@ internal static class SigningPreview
     private const string FreeTextLabel = "author";
 
     /// <summary>Writes that a commit needs no signature, and which one it is, because it can be another one than the reviewed one.</summary>
-    public static async Task WriteSigned(TextWriter output, string branch, string commit, CancellationToken cancellationToken) =>
-        await output.WriteLineAsync($"Nothing to sign: {Render(branch)} is at {commit}, which has your signature.".AsMemory(), cancellationToken).ConfigureAwait(false);
+    public static async Task WriteSigned(TextWriter output, string branch, string commit, CancellationToken ct) =>
+        await output.WriteLineAsync($"Nothing to sign: {Render(branch)} is at {commit}, which has your signature.".AsMemory(), ct).ConfigureAwait(false);
 
     /// <summary>
     /// Returns the line of a detail. Blank characters that could push the rest of the value to the start of another line are
@@ -47,9 +47,9 @@ internal static class SigningPreview
     /// <param name="summary">What the run does, in one line.</param>
     /// <param name="details">The labels and values that the signature or the push covers.</param>
     /// <param name="message">The message of the commit.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     public static async Task Write(
-        TextWriter output, string summary, (string Label, string Value)[] details, string message, CancellationToken cancellationToken)
+        TextWriter output, string summary, (string Label, string Value)[] details, string message, CancellationToken ct)
     {
         var escaped = Render(summary);
         string[] lines =
@@ -61,7 +61,7 @@ internal static class SigningPreview
         ];
         foreach (var line in lines)
         {
-            await output.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
         }
     }
 

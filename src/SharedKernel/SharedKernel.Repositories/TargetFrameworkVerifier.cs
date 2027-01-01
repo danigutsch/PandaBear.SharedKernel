@@ -25,20 +25,20 @@ public static partial class TargetFrameworkVerifier
     /// <paramref name="rootPath"/>; see <see cref="Verify(string, TargetFrameworkConfiguration, CancellationToken)"/> for the findings.
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The deviations, or none when the projects follow the policy.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">
     /// The consumer configuration is invalid or has no targetFrameworks section, or Git cannot list the index.
     /// </exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var targetFrameworks = configuration.TargetFrameworks
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no targetFrameworks section.");
-        return await Verify(rootPath, targetFrameworks, cancellationToken).ConfigureAwait(false);
+        return await Verify(rootPath, targetFrameworks, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ public static partial class TargetFrameworkVerifier
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
     /// <param name="configuration">The policy to check the projects against.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The deviations, or none when the projects follow the policy.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="configuration"/> is <see langword="null"/>.</exception>
@@ -60,12 +60,12 @@ public static partial class TargetFrameworkVerifier
     public static async Task<IReadOnlyList<VerificationIssue>> Verify(
         string rootPath,
         TargetFrameworkConfiguration configuration,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
         ArgumentNullException.ThrowIfNull(configuration);
         var root = Path.GetFullPath(rootPath);
-        var tracked = await GitTrackedFiles.Read(root, ["."], cancellationToken).ConfigureAwait(false);
+        var tracked = await GitTrackedFiles.Read(root, ["."], ct).ConfigureAwait(false);
         var trackedSet = tracked.ToHashSet(StringComparer.Ordinal);
         var projects = tracked.Where(static path => ProjectExtensions.Any(extension => path.EndsWith(extension, StringComparison.Ordinal))).Order(StringComparer.Ordinal).ToArray();
         var buildFiles = tracked.Where(static path => IsBuildFile(path));
@@ -75,7 +75,7 @@ public static partial class TargetFrameworkVerifier
             readPaths = readPaths.Append(propertiesFile);
         }
 
-        var files = await MsBuildFileSet.Read(root, readPaths.Distinct(StringComparer.Ordinal), cancellationToken).ConfigureAwait(false);
+        var files = await MsBuildFileSet.Read(root, readPaths.Distinct(StringComparer.Ordinal), ct).ConfigureAwait(false);
 
         List<VerificationIssue> issues = [];
         var frameworkProperties = ReadFrameworkProperties(configuration, files, issues);
@@ -107,20 +107,20 @@ public static partial class TargetFrameworkVerifier
             if (effective.Count > 0)
             {
                 effectiveByProject[project] = effective;
-                await CheckLock(root, project, trackedSet, effective, issues, cancellationToken).ConfigureAwait(false);
+                await CheckLock(root, project, trackedSet, effective, issues, ct).ConfigureAwait(false);
             }
         }
 
         if (trackedSet.Contains("global.json"))
         {
-            await CheckSdk(root, projects, effectiveByProject, issues, cancellationToken).ConfigureAwait(false);
+            await CheckSdk(root, projects, effectiveByProject, issues, ct).ConfigureAwait(false);
         }
 
-        await CheckCommandFiles(root, configuration, tracked, projects, effectiveByProject, issues, cancellationToken).ConfigureAwait(false);
+        await CheckCommandFiles(root, configuration, tracked, projects, effectiveByProject, issues, ct).ConfigureAwait(false);
 
         if (configuration.FrameworkProperties is not null)
         {
-            await CheckFrameworkNames(root, configuration.FrameworkProperties, frameworkProperties, tracked, issues, cancellationToken).ConfigureAwait(false);
+            await CheckFrameworkNames(root, configuration.FrameworkProperties, frameworkProperties, tracked, issues, ct).ConfigureAwait(false);
         }
 
         HashSet<(string, string)> seen = [];
@@ -257,11 +257,11 @@ public static partial class TargetFrameworkVerifier
         IReadOnlyDictionary<string, string>? properties,
         IReadOnlyList<string> tracked,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         foreach (var file in tracked.Where(path => path != propertiesFile && IsScanned(path)).Order(StringComparer.Ordinal))
         {
-            var (content, failure) = await Read(root, file, cancellationToken).ConfigureAwait(false);
+            var (content, failure) = await Read(root, file, ct).ConfigureAwait(false);
             if (content is null)
             {
                 issues.Add(new VerificationIssue(file, failure!));
@@ -345,7 +345,7 @@ public static partial class TargetFrameworkVerifier
         HashSet<string> tracked,
         IReadOnlyList<string> effective,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var separator = project.LastIndexOf('/', StringComparison.Ordinal);
         var path = separator < 0 ? "packages.lock.json" : project[..separator] + "/packages.lock.json";
@@ -354,7 +354,7 @@ public static partial class TargetFrameworkVerifier
             return;
         }
 
-        var (content, failure) = await Read(root, path, cancellationToken).ConfigureAwait(false);
+        var (content, failure) = await Read(root, path, ct).ConfigureAwait(false);
         if (content is null)
         {
             issues.Add(new VerificationIssue(path, failure!));
@@ -382,9 +382,9 @@ public static partial class TargetFrameworkVerifier
         string[] projects,
         Dictionary<string, IReadOnlyList<string>> effectiveByProject,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var (content, failure) = await Read(root, "global.json", cancellationToken).ConfigureAwait(false);
+        var (content, failure) = await Read(root, "global.json", ct).ConfigureAwait(false);
         if (content is null)
         {
             issues.Add(new VerificationIssue("global.json", failure!));
@@ -454,12 +454,12 @@ public static partial class TargetFrameworkVerifier
         string[] projects,
         Dictionary<string, IReadOnlyList<string>> effectiveByProject,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var patterns = configuration.CommandFiles ?? [];
         foreach (var file in tracked.Where(path => patterns.Any(pattern => Matches(pattern, path))).Order(StringComparer.Ordinal))
         {
-            var (content, failure) = await Read(root, file, cancellationToken).ConfigureAwait(false);
+            var (content, failure) = await Read(root, file, ct).ConfigureAwait(false);
             if (content is null)
             {
                 issues.Add(new VerificationIssue(file, failure!));
@@ -489,11 +489,11 @@ public static partial class TargetFrameworkVerifier
         return project is not null && effectiveByProject.TryGetValue(project, out var effective) ? effective : null;
     }
 
-    private static async Task<(byte[]? Content, string? Failure)> Read(string root, string path, CancellationToken cancellationToken)
+    private static async Task<(byte[]? Content, string? Failure)> Read(string root, string path, CancellationToken ct)
     {
         try
         {
-            var content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            var content = await BoundedReader.ReadFile(Path.Combine(root, path), MaxFileBytes, ct).ConfigureAwait(false);
             return content is null ? (null, "Exceeds the 16 MiB file size limit.") : (content, null);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)

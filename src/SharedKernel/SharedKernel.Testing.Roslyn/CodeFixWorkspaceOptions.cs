@@ -24,6 +24,12 @@ public sealed class CodeFixWorkspaceOptions
     /// <summary>Gets the references that the project has besides the trusted platform assemblies of the test process.</summary>
     public IReadOnlyList<MetadataReference> AdditionalReferences { get; init; } = [];
 
+    /// <summary>
+    /// Gets whether the project keeps the xUnit assemblies of the test process. Set it to <see langword="false"/> for a rule that treats
+    /// test code differently. The default is <see langword="true"/>.
+    /// </summary>
+    public bool ReferencesTestFramework { get; init; } = true;
+
     /// <summary>Gets the path of the main document <c>Test0.cs</c>; the project file and output lie in its directory. The default is <c>/Test0.cs</c>.</summary>
     public string DocumentPath { get; init; } = "/Test0.cs";
 

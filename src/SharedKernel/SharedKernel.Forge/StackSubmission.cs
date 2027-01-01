@@ -9,14 +9,14 @@ internal static class StackSubmission
     /// <exception cref="ArgumentException"><paramref name="branches"/> is empty, repeats a branch, or names the trunk.</exception>
     /// <exception cref="ForgeException">The forge refuses a request or does not answer.</exception>
     /// <exception cref="GitCommandException">A branch does not exist, or the remote refuses the push.</exception>
-    public static async Task<bool> Submit(IPullRequestForge forge, StackGit stackGit, string trunk, IReadOnlyList<string> branches, (bool Force, Action<string> Say) mode, CancellationToken cancellationToken)
+    public static async Task<bool> Submit(IPullRequestForge forge, StackGit stackGit, string trunk, IReadOnlyList<string> branches, (bool Force, Action<string> Say) mode, CancellationToken ct)
     {
         if (branches.Count == 0 || branches.Distinct(StringComparer.Ordinal).Count() != branches.Count || branches.Contains(trunk, StringComparer.Ordinal))
         {
             throw new ArgumentException($"Name each branch of the stack once, bottom first, without {trunk}.", nameof(branches));
         }
 
-        var open = await forge.ListOpen(cancellationToken).ConfigureAwait(false);
+        var open = await forge.ListOpen(ct).ConfigureAwait(false);
         List<NewPullRequest> missing = [];
         for (var index = 0; index < branches.Count; index++)
         {
@@ -27,7 +27,7 @@ internal static class StackSubmission
                 continue;
             }
 
-            var (subject, body) = await stackGit.Describe(branches[index], cancellationToken).ConfigureAwait(false);
+            var (subject, body) = await stackGit.Describe(branches[index], ct).ConfigureAwait(false);
             missing.Add(new NewPullRequest(subject, body, branches[index], target));
             mode.Say($"{(mode.Force ? "opening" : "would open")} a pull request for {branches[index]} onto {target}: {subject}");
         }
@@ -38,10 +38,10 @@ internal static class StackSubmission
             return true;
         }
 
-        await stackGit.Push(branches, cancellationToken).ConfigureAwait(false);
+        await stackGit.Push(branches, ct).ConfigureAwait(false);
         foreach (var pull in missing)
         {
-            var number = await forge.Open(pull, cancellationToken).ConfigureAwait(false);
+            var number = await forge.Open(pull, ct).ConfigureAwait(false);
             mode.Say(string.Create(CultureInfo.InvariantCulture, $"{pull.Head}: opened #{number} onto {pull.Base}"));
         }
 

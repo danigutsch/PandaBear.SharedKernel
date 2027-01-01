@@ -11,7 +11,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("a"), DependencySamples.Counting("b", observed), DependencySamples.Counting("c", observed)]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         observed.ShouldBeEmpty();
@@ -30,7 +30,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("a"), DependencySamples.Counting("b", observed, requires: [])]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         observed.ShouldBe(["b"]);
@@ -46,7 +46,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("files"), DependencySamples.Counting("config", observed, requires: ["files"])]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         var step = report.Steps[1];
@@ -64,7 +64,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("a"), DependencySamples.Counting("b", observed, requires: ["a"]), DependencySamples.Counting("c", observed, requires: ["b"])]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         observed.ShouldBeEmpty();
@@ -80,7 +80,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([blocked, DependencySamples.Counting("proxy", observed), DependencySamples.Counting("other", observed, requires: [])]);
 
         // Act
-        var report = await run.Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         observed.ShouldBe(["other"]);
@@ -99,7 +99,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([ConvergenceSamples.StepWithChanges("a", log, "write"), DependencySamples.Counting("b", observed)]);
 
         // Act
-        var report = await run.Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         observed.ShouldBe(["b"]);
@@ -133,7 +133,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("a")]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps[0].Executions.ShouldHaveSingleItem().Outcome.ShouldBe(ChangeOutcome.Failed);
@@ -146,7 +146,7 @@ public sealed class DependencyTests
         var run = new ConvergenceRun([DependencySamples.Failing("a", independentChanges: true)]);
 
         // Act
-        var report = await run.Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps[0].Executions.Select(static execution => execution.Outcome).ToArray()

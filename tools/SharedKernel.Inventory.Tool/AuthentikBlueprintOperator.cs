@@ -23,7 +23,7 @@ internal sealed class AuthentikBlueprintOperator(Func<HttpMessageHandler>? openT
             new("apply", "Re-apply every declared instance, read each back, and exit 1 unless every one ended successful. Never touches an undeclared instance."),
             new("verify", "Read the blueprint instances and exit 1 unless every declared instance exists and ended successful."),
         ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("blueprints", static declared => declared.Blueprints is not null, AuthentikRole.Operator),
-            async (api, declared, token) => await Execute(args.InvocationConfiguration, api, declared.Blueprints!, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Execute(args.InvocationConfiguration, api, declared.Blueprints!, verb, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<int> Execute(InvocationConfiguration io, AuthentikApi api, AuthentikBlueprintDeclaration declaration, string verb, CancellationToken ct)

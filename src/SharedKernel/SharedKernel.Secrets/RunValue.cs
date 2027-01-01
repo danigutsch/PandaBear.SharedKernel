@@ -15,10 +15,10 @@ internal static class RunValue
     /// <summary>Reads a value from an input to its end and removes one line end after it. The bytes are cleared, also when the value is refused.</summary>
     /// <exception cref="InvalidOperationException">The value is not text that a variable can hold.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled, also while the input did not end.</exception>
-    public static async Task<string> Read(Func<Stream> open, CancellationToken cancellationToken) =>
+    public static async Task<string> Read(Func<Stream> open, CancellationToken ct) =>
 
         // WHY: A read of a pipe blocks its thread and cannot be canceled. The abandoned read still clears its bytes when it ends.
-        await Task.Run(async () => await ReadToEnd(open, cancellationToken).ConfigureAwait(false), cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Task.Run(async () => await ReadToEnd(open, ct).ConfigureAwait(false), ct).WaitAsync(ct).ConfigureAwait(false);
 
     /// <summary>Decodes a value, which <paramref name="subject"/> names in a refusal.</summary>
     /// <exception cref="InvalidOperationException">The value is empty, too long, not UTF-8, or holds a null character.</exception>
@@ -50,8 +50,8 @@ internal static class RunValue
         }
     }
 
-    private static async Task<string> ReadToEnd(Func<Stream> open, CancellationToken cancellationToken) =>
-        Take(await PlaintextInput.Read(open(), MaxBytes + LongestLineEnd, OutOfRange(Input), cancellationToken).ConfigureAwait(false));
+    private static async Task<string> ReadToEnd(Func<Stream> open, CancellationToken ct) =>
+        Take(await PlaintextInput.Read(open(), MaxBytes + LongestLineEnd, OutOfRange(Input), ct).ConfigureAwait(false));
 
     private static ReadOnlySpan<byte> WithoutLineEnd(ReadOnlySpan<byte> bytes) =>
         bytes.EndsWith("\r\n"u8) ? bytes[..^2] : bytes.EndsWith("\n"u8) ? bytes[..^1] : bytes;

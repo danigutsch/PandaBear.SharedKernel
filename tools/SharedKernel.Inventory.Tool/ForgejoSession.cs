@@ -21,6 +21,6 @@ internal sealed class ForgejoSession(Func<HttpMessageHandler>? openTransport = n
         Func<ForgejoApi, ForgejoSite, CancellationToken, Task<int>> run, CancellationToken ct)
         => await session.Run(io, path, site => section.Present(site) ? null : $"has no {section.Name} section.",
             new(site => section.Role(site) == ForgejoRole.SiteAdmin ? site.Operator : site.Delegate,
-                async (api, site, account, token) => await ForgejoCaller.Refusal(api, account, section.Role(site), token).ConfigureAwait(false)),
+                async (api, site, account, ct) => await ForgejoCaller.Refusal(api, account, section.Role(site), ct).ConfigureAwait(false)),
             run, ct).ConfigureAwait(false);
 }

@@ -11,10 +11,10 @@ internal static class PaperlessCredentials
 
     /// <summary>Authenticates both database controls and compares the selected configuration using a private input pipe.</summary>
     public static async Task<Result> Check(PaperlessService archive, ServiceGuest guest, ServicePasswords passwords,
-        IReadOnlyDictionary<string, string> containers, CancellationToken token)
+        IReadOnlyDictionary<string, string> containers, CancellationToken ct)
     {
         var database = new GuestDatabaseCredentials(archive.Id + "-db", archive.StorageRoot + "/postgres", "paperless", "paperless", archive.Settings.DatabasePassword);
-        var authenticated = await GuestDatabaseCredentials.Check(guest, passwords, [database], containers, token).ConfigureAwait(false);
+        var authenticated = await GuestDatabaseCredentials.Check(guest, passwords, [database], containers, ct).ConfigureAwait(false);
         if (authenticated.IsFailure)
         {
             return authenticated;
@@ -32,7 +32,7 @@ internal static class PaperlessCredentials
 
         foreach (var (variable, binding) in Bindings(archive.Settings))
         {
-            var matches = await Matches(guest, passwords, web, variable, binding, token).ConfigureAwait(false);
+            var matches = await Matches(guest, passwords, web, variable, binding, ct).ConfigureAwait(false);
             if (!matches)
             {
                 return Result.Error("The initialized archive's bootstrap values differ from the approved configuration or cannot be verified.");
@@ -42,13 +42,13 @@ internal static class PaperlessCredentials
         return Result.Ok();
     }
 
-    private static async Task<bool> Matches(ServiceGuest guest, ServicePasswords passwords, string web, string variable, ServicePassword? binding, CancellationToken token)
+    private static async Task<bool> Matches(ServiceGuest guest, ServicePasswords passwords, string web, string variable, ServicePassword? binding, CancellationToken ct)
     {
         var secret = binding is null ? [] : passwords.Copy(binding);
         try
         {
             var probe = HostCommandLine.Command("/usr/bin/docker", "exec", "-i", "--user", "paperless", web, "python3", "-c", Compare, variable);
-            var comparison = await guest.Send(probe, secret, token).ConfigureAwait(false);
+            var comparison = await guest.Send(probe, secret, ct).ConfigureAwait(false);
             return comparison.IsSuccess;
         }
         finally

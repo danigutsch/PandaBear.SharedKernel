@@ -271,8 +271,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public async Task An_expression_that_cannot_be_used_is_refused_with_its_path(string tag, string settings, string path)
     {
         // Act
-        Func<Task> act = async () => await _scenario.Check(ReleaseScenario.Policy(Good, tag: tag, settings: settings));
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Check(ReleaseScenario.Policy(Good, tag: tag, settings: settings)));
 
         // Assert
         exception.Message.ShouldContain("is not valid", StringComparison.Ordinal);
@@ -342,8 +341,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public async Task A_pin_of_a_store_app_is_refused_also_with_another_source_type()
     {
         // Act
-        Func<Task> act = async () => await _scenario.Check("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/packages/org.example.app", "obtainium": { "overrideSource": "HTML" } }], "pins": { "a": {} } }""");
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Check("""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/packages/org.example.app", "obtainium": { "overrideSource": "HTML" } }], "pins": { "a": {} } }"""));
 
         // Assert
         exception.Message.ShouldContain("a pin without a GitHub app", StringComparison.Ordinal);
@@ -377,8 +375,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public async Task A_store_address_of_another_form_is_refused(string path)
     {
         // Act
-        Func<Task> act = async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/{{path}}" }], "pins": {} }""");
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://f-droid.org/{{path}}" }], "pins": {} }"""));
 
         // Assert
         exception.Message.ShouldContain("packages/<package>", StringComparison.Ordinal);
@@ -455,8 +452,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public async Task An_acknowledgement_that_names_no_unsupported_app_is_refused(string names)
     {
         // Act
-        Func<Task> act = async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }, { "name": "b", "source": "https://f-droid.org/packages/org.example.app" }], "pins": {}, "acknowledgedUnsupported": {{names}} }""");
-        var exception = await act.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Check($$"""{ "version": 1, "apps": [{ "name": "a", "source": "https://example.invalid/a" }, { "name": "b", "source": "https://f-droid.org/packages/org.example.app" }], "pins": {}, "acknowledgedUnsupported": {{names}} }"""));
 
         // Assert
         exception.Message.ShouldContain("$.acknowledgedUnsupported", StringComparison.Ordinal);
@@ -565,8 +561,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public void An_invalid_policy_is_refused_without_its_values(string policy, string expected)
     {
         // Act
-        Func<object?> act = () => ReleaseCheck.Create(Encoding.UTF8.GetBytes(policy), new ReleaseSettings(), hasDetails: false);
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => ReleaseCheck.Create(Encoding.UTF8.GetBytes(policy), new ReleaseSettings(), hasDetails: false));
 
         // Assert
         exception.ToString().ShouldContain(expected, StringComparison.Ordinal);
@@ -577,8 +572,7 @@ public sealed class ReleaseCheckTests : IDisposable
     public void Invalid_settings_are_refused()
     {
         // Act, Assert
-        Func<object?> act = static () => ReleaseCheck.Create("{}"u8, new ReleaseSettings(window: 0), hasDetails: false);
-        act.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => ReleaseCheck.Create("{}"u8, new ReleaseSettings(window: 0), hasDetails: false));
     }
 
     /// <inheritdoc />

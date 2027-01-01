@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Checks target policies and their exit codes through the public command.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsPolicyTests
 {
     private const string Report = """

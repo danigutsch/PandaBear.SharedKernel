@@ -34,24 +34,24 @@ internal static class VerifyOperation
         VerifySettings options,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
-        var baseline = options.BaseRevision is null ? null : await GitBase.Open(programs, root, options.BaseRevision, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(root, ct).ConfigureAwait(false);
+        var baseline = options.BaseRevision is null ? null : await GitBase.Open(programs, root, options.BaseRevision, ct).ConfigureAwait(false);
         Tally tally = new();
-        foreach (var entry in SopsFileFinder.Find(root, cancellationToken))
+        foreach (var entry in SopsFileFinder.Find(root, ct))
         {
-            await Examine(programs, entry, rules, baseline, tally, output, error, cancellationToken).ConfigureAwait(false);
+            await Examine(programs, entry, rules, baseline, tally, output, error, ct).ConfigureAwait(false);
         }
 
         await EscapedOutput.Line(
             output,
             string.Create(CultureInfo.InvariantCulture, $"{tally.Covered} files match a creation rule: {tally.Covered - tally.Different - tally.Unreadable} consistent, {tally.Different} differ, {tally.Unreadable} unreadable. {tally.Uncovered} other SOPS files are not covered by a rule, {tally.Unjudgeable} entries cannot be judged, {tally.Changed} have changed recipients."),
-            cancellationToken).ConfigureAwait(false);
-        await EscapedOutput.Line(output, ProofNote, cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
+        await EscapedOutput.Line(output, ProofNote, ct).ConfigureAwait(false);
         if (tally.Covered == 0)
         {
-            await EscapedOutput.Line(error, "No file matches a creation rule, so nothing was verified.", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, "No file matches a creation rule, so nothing was verified.", ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
@@ -73,13 +73,13 @@ internal static class VerifyOperation
         Tally tally,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var relative = entry.RelativePath;
         if (entry.Kind == ScanEntryKind.UnreadableDirectory)
         {
             tally.Unjudgeable++;
-            await EscapedOutput.Line(error, $"{relative}: {entry.Problem}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, $"{relative}: {entry.Problem}", ct).ConfigureAwait(false);
             return;
         }
 
@@ -87,7 +87,7 @@ internal static class VerifyOperation
         var named = Path.GetFileName(relative).Contains(".sops.", StringComparison.OrdinalIgnoreCase);
         if (entry.Kind == ScanEntryKind.Link)
         {
-            await ExamineLink(relative, rules, named, tally, output, error, cancellationToken).ConfigureAwait(false);
+            await ExamineLink(relative, rules, named, tally, output, error, ct).ConfigureAwait(false);
             return;
         }
 
@@ -100,7 +100,7 @@ internal static class VerifyOperation
         {
             // WHY: The structural rule: nothing in a rule's scope is skipped because of what it contains. A file that is not named *.sops.* is not judged, and that fails the run.
             tally.Unjudgeable++;
-            await EscapedOutput.Line(error, $"{relative}: not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or move it out of the rule's scope)", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, $"{relative}: not judged: name does not mark it as SOPS-encrypted (rename it to *.sops.<ext>, or move it out of the rule's scope)", ct).ConfigureAwait(false);
             return;
         }
 
@@ -109,13 +109,13 @@ internal static class VerifyOperation
             return;
         }
 
-        var (bytes, problem) = await GuardedFileReader.Read(entry.AbsolutePath, SopsFileLimits.MaxBytes, programs.FileReadTimeout, cancellationToken).ConfigureAwait(false);
+        var (bytes, problem) = await GuardedFileReader.Read(entry.AbsolutePath, SopsFileLimits.MaxBytes, programs.FileReadTimeout, ct).ConfigureAwait(false);
         if (problem is not null)
         {
             if (named)
             {
                 tally.Unjudgeable++;
-                await EscapedOutput.Line(error, $"{relative}: {problem}", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(error, $"{relative}: {problem}", ct).ConfigureAwait(false);
             }
 
             return;
@@ -128,7 +128,7 @@ internal static class VerifyOperation
             if (named || sniffed == SniffResult.Sops)
             {
                 tally.Uncovered++;
-                await EscapedOutput.Line(output, $"{relative}: no creation rule matches, not verified", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(output, $"{relative}: no creation rule matches, not verified", ct).ConfigureAwait(false);
             }
 
             return;
@@ -137,7 +137,7 @@ internal static class VerifyOperation
         if (relative.Any(static c => char.IsControl(c) || c is ':' or '\\'))
         {
             tally.Unjudgeable++;
-            await EscapedOutput.Line(error, $"{relative}: the path cannot be checked: it has a control character, ':' or '\\'", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, $"{relative}: the path cannot be checked: it has a control character, ':' or '\\'", ct).ConfigureAwait(false);
             return;
         }
 
@@ -149,7 +149,7 @@ internal static class VerifyOperation
         if (holders.IsFailure)
         {
             tally.Unreadable++;
-            await EscapedOutput.Line(error, $"{relative}: {holders.ErrorDetails?.Detail}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, $"{relative}: {holders.ErrorDetails?.Detail}", ct).ConfigureAwait(false);
             return;
         }
 
@@ -159,10 +159,10 @@ internal static class VerifyOperation
             tally.Different++;
         }
 
-        await RecipientsOperation.Report(output, relative, verification, cancellationToken).ConfigureAwait(false);
+        await RecipientsOperation.Report(output, relative, verification, ct).ConfigureAwait(false);
         if (baseline is not null)
         {
-            tally.Changed += await ReportChanges(baseline, relative, holders.Value, output, cancellationToken).ConfigureAwait(false);
+            tally.Changed += await ReportChanges(baseline, relative, holders.Value, output, ct).ConfigureAwait(false);
         }
     }
 
@@ -170,23 +170,23 @@ internal static class VerifyOperation
     /// A symbolic link is never followed, so what is behind it is never checked. One that sits where a rule applies, or that a rule could apply under
     /// (a directory link whose children a rule matches), is unjudgeable. One elsewhere that is named like a SOPS file is listed as uncovered.
     /// </summary>
-    private static async Task ExamineLink(string relative, SopsCreationRuleSet rules, bool named, Tally tally, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    private static async Task ExamineLink(string relative, SopsCreationRuleSet rules, bool named, Tally tally, TextWriter output, TextWriter error, CancellationToken ct)
     {
         if (rules.FirstMatchPath(relative) is not null || ProbeNames.Any(probe => rules.FirstMatchPath(relative + probe) is not null))
         {
             tally.Unjudgeable++;
-            await EscapedOutput.Line(error, $"{relative}: a symbolic link cannot be checked", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(error, $"{relative}: a symbolic link cannot be checked", ct).ConfigureAwait(false);
         }
         else if (named)
         {
             tally.Uncovered++;
-            await EscapedOutput.Line(output, $"{relative}: no creation rule matches, not verified", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{relative}: no creation rule matches, not verified", ct).ConfigureAwait(false);
         }
     }
 
-    private static async Task<int> ReportChanges(GitBase baseline, string relative, SopsFileRecipients current, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> ReportChanges(GitBase baseline, string relative, SopsFileRecipients current, TextWriter output, CancellationToken ct)
     {
-        var before = await baseline.ReadHolders(relative, cancellationToken).ConfigureAwait(false);
+        var before = await baseline.ReadHolders(relative, ct).ConfigureAwait(false);
         var changes = 0;
         foreach (var (label, enc) in current.Envelopes.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
@@ -203,7 +203,7 @@ internal static class VerifyOperation
             if (reason is not null)
             {
                 changes++;
-                await EscapedOutput.Line(output, $"{relative}: changed: needs review: recipient {label} {reason}", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(output, $"{relative}: changed: needs review: recipient {label} {reason}", ct).ConfigureAwait(false);
             }
         }
 

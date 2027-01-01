@@ -111,10 +111,9 @@ public sealed class PageViewConsentTests
         await using var app = OptionsTestHost.Build(UmamiConnections.Default, configureUmami: options => options.RequireConsent = true);
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("builder.AddConsent()", StringComparison.Ordinal);
         exception.Message.ShouldContain("umami", StringComparison.Ordinal);
     }
@@ -143,10 +142,9 @@ public sealed class PageViewConsentTests
             configureHost: host => host.AddConsent());
 
         // Act
-        var start = async () => await app.StartAsync(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await app.StartAsync(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await start.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain("other", StringComparison.Ordinal);
         exception.Message.ShouldContain(nameof(ConsentCategory.Analytics), StringComparison.Ordinal);
         exception.Message.ShouldContain(nameof(ProcessingDeclaration), StringComparison.Ordinal);

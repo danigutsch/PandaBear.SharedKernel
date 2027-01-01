@@ -135,10 +135,9 @@ public sealed class ProjectionRunnerTests
         scenario.AddProjection("tours").FailAt = 2;
         var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> project = async () => await runner.Project(ct);
 
         // Act
-        await project.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await runner.Project(ct));
 
         // Assert
         scenario.Checkpoints.PositionOf("tours").ShouldBeNull("the batch failed, so the next run replays it");
@@ -157,10 +156,9 @@ public sealed class ProjectionRunnerTests
         await source.CancelAsync();
         scenario.AddProjection("tours");
         var runner = scenario.Runner();
-        Func<Task> project = async () => await runner.Project(source.Token);
 
         // Act
-        await project.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await runner.Project(source.Token));
 
         // Assert
         scenario.Capture.Measurements.ShouldBeEmpty("a canceled batch is not a failure");
@@ -175,10 +173,9 @@ public sealed class ProjectionRunnerTests
         scenario.AddProjection("tours");
         var runner = scenario.Runner();
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> project = async () => await runner.Project(ct);
 
         // Act
-        await project.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await runner.Project(ct));
 
         // Assert
         scenario.Capture.ShouldHaveSingleMeasurementWithOutcome("error");

@@ -64,11 +64,10 @@ public sealed class PostgreSqlTestServerFixtureTests(PostgreSqlTestServerFixture
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> openWithCancellation = async () =>
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () =>
         {
             await using var connection = await lease.DataSource.OpenConnectionAsync(cancellation.Token);
-        };
-        var exception = await openWithCancellation.ShouldThrowAssignableTo<OperationCanceledException>();
+        });
         await lease.DisposeAsync();
         var databaseExists = await fixture.DatabaseExists(databaseName, ct);
 

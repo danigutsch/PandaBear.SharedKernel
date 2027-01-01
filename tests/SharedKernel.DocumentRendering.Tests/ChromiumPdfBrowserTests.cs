@@ -6,6 +6,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Exercises the renderer's failure boundaries using the shared test browser.</summary>
+[Trait(TestTraitNames.ScopeName, "system")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFixture<ChromiumFixture>
 {
@@ -23,8 +24,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
-        var failure = await render.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct));
 
         // Assert
         failure.Message.ShouldContain("logo", StringComparison.Ordinal);
@@ -40,8 +40,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf, maxPdfBytes: 1_024);
 
         // Act
-        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
-        var failure = await render.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct));
 
         // Assert
         failure.Message.ShouldContain("byte limit", StringComparison.Ordinal);
@@ -64,8 +63,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct);
-        var failure = await render.ShouldThrow<InvalidDataException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, ct));
 
         // Assert
         failure.Message.ShouldBe("The document HTML exceeds its byte limit.");
@@ -83,8 +81,7 @@ public sealed class ChromiumPdfBrowserTests(ChromiumFixture chromium) : IClassFi
         var renderer = ChromiumPdfTestRuntime.Renderer(chromium.Browser, _unavailableQpdf);
 
         // Act
-        Func<Task> render = async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, includePageNumbers, ct);
-        var failure = await render.ShouldThrow<ProcessStartException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await renderer.Render(document, ChromiumPdfTestRuntime.DocumentDate, includePageNumbers, ct));
 
         // Assert
         failure.InnerException.ShouldBeOfType<Win32Exception>();

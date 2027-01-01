@@ -60,18 +60,18 @@ public sealed class GitCredentialsStep : IConvergenceStep
     /// <param name="declaration">The credentials.</param>
     /// <param name="home">The absolute home directory.</param>
     /// <param name="revision">The revision of the document.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>Whether a delivery of this revision is recorded and its credentials are there.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">An argument is invalid.</exception>
     /// <exception cref="IOException">The receipt cannot be read.</exception>
     /// <exception cref="InvalidOperationException">Another account can change a directory on the way, or Git cannot run.</exception>
     /// <exception cref="TimeoutException">Git does not answer in time.</exception>
-    public static async Task<bool> IsDelivered(GitCredentialsDeclaration declaration, string home, string revision, CancellationToken cancellationToken)
+    public static async Task<bool> IsDelivered(GitCredentialsDeclaration declaration, string home, string revision, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(revision);
         var directory = Validate(declaration, home, revision);
-        return await IsDelivered(declaration, directory, revision, new GitCredentialStore(directory), cancellationToken).ConfigureAwait(false);
+        return await IsDelivered(declaration, directory, revision, new GitCredentialStore(directory), ct).ConfigureAwait(false);
     }
 
     /// <summary>Checks that the document has a usable password for every credential, before anything changes.</summary>
@@ -85,12 +85,12 @@ public sealed class GitCredentialsStep : IConvergenceStep
     }
 
     /// <inheritdoc />
-    public async Task<StepObservation> Observe(CancellationToken cancellationToken) => await StepGuard.Observe(async () =>
+    public async Task<StepObservation> Observe(CancellationToken ct) => await StepGuard.Observe(async () =>
     {
         List<PlannedChange> changes = [];
         foreach (var credential in _declaration.Credentials)
         {
-            if (!await Store.HasHelper(credential.Address, cancellationToken).ConfigureAwait(false))
+            if (!await Store.HasHelper(credential.Address, ct).ConfigureAwait(false))
             {
                 if (ExpectedHelpers.Contains(credential.Address))
                 {
@@ -105,22 +105,22 @@ public sealed class GitCredentialsStep : IConvergenceStep
             }
 
             var password = Password(credential);
-            var kept = await Store.Find(credential, cancellationToken).ConfigureAwait(false);
+            var kept = await Store.Find(credential, ct).ConfigureAwait(false);
             if (kept != password)
             {
                 changes.Add(StepGuard.Change(
                     $"{(kept is null ? "store" : "replace")} the credential of {credential.UserName} for {credential.Address}",
                     ChangePrivilege.Unprivileged,
-                    async stop => await Keep(credential, password, stop).ConfigureAwait(false)));
+                    async ct => await Keep(credential, password, ct).ConfigureAwait(false)));
             }
         }
 
-        if (_revision is not null && (changes.Count != 0 || !await IsDelivered(_declaration, _home, _revision, Store, cancellationToken).ConfigureAwait(false)))
+        if (_revision is not null && (changes.Count != 0 || !await IsDelivered(_declaration, _home, _revision, Store, ct).ConfigureAwait(false)))
         {
             changes.Add(StepGuard.Change(
                 $"record the delivery in {_declaration.Receipt}",
                 ChangePrivilege.Unprivileged,
-                async stop => await OwnerOnlyWrite.Write(Descent(_home, _declaration.Receipt), Access, GitCredentialsReceipt.Of(_declaration, _revision).ToBytes(), stop).ConfigureAwait(false)));
+                async ct => await OwnerOnlyWrite.Write(Descent(_home, _declaration.Receipt), Access, GitCredentialsReceipt.Of(_declaration, _revision).ToBytes(), ct).ConfigureAwait(false)));
         }
 
         return StepGuard.Planned(changes);
@@ -136,9 +136,9 @@ public sealed class GitCredentialsStep : IConvergenceStep
         return HomeDescent.Normalize(home);
     }
 
-    private static async Task<bool> IsDelivered(GitCredentialsDeclaration declaration, string home, string revision, GitCredentialStore store, CancellationToken cancellationToken)
+    private static async Task<bool> IsDelivered(GitCredentialsDeclaration declaration, string home, string revision, GitCredentialStore store, CancellationToken ct)
     {
-        var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), cancellationToken).ConfigureAwait(false);
+        var receipt = await HomeWrite.Observe(Descent(home, declaration.Receipt), ct).ConfigureAwait(false);
         if (receipt is null || !receipt.Content.Span.SequenceEqual(GitCredentialsReceipt.Of(declaration, revision).ToBytes()))
         {
             return false;
@@ -146,7 +146,7 @@ public sealed class GitCredentialsStep : IConvergenceStep
 
         foreach (var credential in declaration.Credentials)
         {
-            if (await store.Find(credential, cancellationToken).ConfigureAwait(false) is null)
+            if (await store.Find(credential, ct).ConfigureAwait(false) is null)
             {
                 return false;
             }
@@ -161,10 +161,10 @@ public sealed class GitCredentialsStep : IConvergenceStep
             ? text
             : throw new InvalidOperationException($"The member {credential.Member} of the decrypted document must be a text that is not empty and has no control character.");
 
-    private async Task Keep(StoredCredential credential, string password, CancellationToken cancellationToken)
+    private async Task Keep(StoredCredential credential, string password, CancellationToken ct)
     {
-        await Store.Keep(credential, password, cancellationToken).ConfigureAwait(false);
-        if (await Store.Find(credential, cancellationToken).ConfigureAwait(false) != password)
+        await Store.Keep(credential, password, ct).ConfigureAwait(false);
+        if (await Store.Find(credential, ct).ConfigureAwait(false) != password)
         {
             throw new InvalidOperationException($"Git did not keep the credential for {credential.Address}: its credential helper stores nothing, or answers another password.");
         }

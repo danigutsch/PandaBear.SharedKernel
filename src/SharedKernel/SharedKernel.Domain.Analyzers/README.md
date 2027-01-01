@@ -12,10 +12,31 @@ This Roslyn component reports domain state that callers can change without going
 Rich domain models keep invariants inside entities and aggregates: state changes through
 intent-revealing methods, and collections are exposed as read-only views.
 
-Reference this package only from domain-model projects. The analyzer treats every property in the
-compilation as domain state and every static class that only creates results as a domain error
-catalog, so the package reference is the activation boundary. Do not reference it from DTO,
-read-model, persistence, API, or test projects.
+Referencing the package marks a project as a domain-model project. The analyzer then treats every
+property in the compilation as domain state and every static class that only creates results as a
+domain error catalog. Without further configuration, do not reference it from DTO, read-model,
+persistence, API, or test projects.
+
+To reference it from every project, for example in `Directory.Build.props`, make the
+`SharedKernelDomainProject` property visible to the compiler and set it in the domain-model projects:
+
+```xml
+<ItemGroup>
+    <PackageReference Include="PandaBear.SharedKernel.Domain.Analyzers" PrivateAssets="all" />
+    <CompilerVisibleProperty Include="SharedKernelDomainProject" />
+</ItemGroup>
+```
+
+```xml
+<PropertyGroup>
+    <SharedKernelDomainProject>true</SharedKernelDomainProject>
+</PropertyGroup>
+```
+
+A project that does not set it to `true` is checked only inside its domain types: a type that
+implements `IEntity<TId>` or `IAggregateRoot`, derives from `ValueObject`, or is nested in such a
+type. `SKDOM001`, `SKDOM002` and `SKDOM003` apply there. `SKDOM004` applies to domain-model projects
+only, because a static class carries no sign that its results are domain errors.
 
 ## Diagnostics
 
@@ -131,8 +152,7 @@ and generated classes; and compilations that do not reference `SharedKernel.Resu
 
 Fix: rename the class. `SharedKernel.Domain.CodeFixes` offers "Rename to '...'", which appends
 `Errors` (`OrderError` becomes `OrderErrors`) and updates every reference in the solution. There is
-no configuration option; the package reference is the opt-in, and an `.editorconfig` severity or
-`#pragma warning disable SKDOM004` handles a justified exception.
+no configuration option. The rule checks only projects that set `SharedKernelDomainProject` to `true`.
 
 ## Package boundary
 

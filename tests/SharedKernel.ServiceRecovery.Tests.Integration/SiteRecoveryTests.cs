@@ -22,8 +22,7 @@ public sealed class SiteRecoveryTests
         var sourceDeployment = await site.SourceDeployment(ct);
         var targetDeployment = await site.TargetDeployment(ct);
         var interruptedSource = site.SourceThatLosesItsStopAcknowledgement();
-        Func<Task> attemptedBackup = async () => await interruptedSource.Backup(sourceDeployment, site.InterruptedArchive, site.Token, false, ct);
-        await attemptedBackup.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await interruptedSource.Backup(sourceDeployment, site.InterruptedArchive, site.Token, false, ct));
         var sourceBeforeBackup = await site.ReadSource(ct);
         sourceBeforeBackup.ShouldBeTheSeededRepository();
         var ordinaryBackup = await site.Invoke(["backup", .. site.Source, "--archive", site.OrdinaryArchive], ct);
@@ -45,8 +44,7 @@ public sealed class SiteRecoveryTests
         retained.Trim().ShouldBe("17");
         await site.QueryTarget(runtime, "DROP TABLE preservation_check", ct);
         var interruptedTarget = site.TargetThatLosesItsStartAcknowledgement();
-        Func<Task> attemptedRestore = async () => await interruptedTarget.Restore(sourceDeployment, targetDeployment, site.FencedArchive, site.Identity, site.Token, ct);
-        await attemptedRestore.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await interruptedTarget.Restore(sourceDeployment, targetDeployment, site.FencedArchive, site.Identity, site.Token, ct));
         var restoredObjects = await site.QueryTarget(runtime, "SELECT count(*) FROM pg_tables WHERE schemaname='public'", ct);
         restoredObjects.Trim().ShouldBe("0");
         var stopped = await site.TargetServiceRunning(runtime, ct);

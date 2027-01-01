@@ -39,6 +39,7 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// </summary>
     /// <param name="projectFileContent">The project file content.</param>
     /// <param name="files">The source files to write into the consumer project.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="files"/> is <see langword="null"/>.</exception>
     public void WriteProject(string projectFileContent, params (string FileName, string Content)[] files)
     {
         ArgumentNullException.ThrowIfNull(files);
@@ -130,6 +131,7 @@ public sealed class PackageConsumptionWorkspace : IDisposable
     /// <param name="projectName">The name of the additional project.</param>
     /// <param name="projectFileContent">The project file content.</param>
     /// <param name="files">The source files to write into the additional project.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="files"/> is <see langword="null"/>.</exception>
     public void WriteAdditionalProject(string projectName, string projectFileContent, params (string FileName, string Content)[] files)
     {
         ArgumentNullException.ThrowIfNull(files);

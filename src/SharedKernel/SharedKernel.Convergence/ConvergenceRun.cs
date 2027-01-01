@@ -56,16 +56,16 @@ public sealed class ConvergenceRun
     /// </remarks>
     /// <param name="apply">Applies the planned changes.</param>
     /// <param name="authorizeElevation">Approves elevation for a step name and change; without it every elevated change is denied.</param>
-    /// <param name="cancellationToken">Cancels the run before the next observation or change.</param>
+    /// <param name="ct">Cancels the run before the next observation or change.</param>
     /// <returns>What the run saw and did.</returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     /// <exception cref="InvalidOperationException">A step returned no task or no observation.</exception>
     /// <remarks>
     /// Exceptions thrown by a step's <see cref="IConvergenceStep.Observe"/> or by <paramref name="authorizeElevation"/> are not caught: they
     /// are bugs in the caller's code, not failed changes, and propagate from this method.
     /// </remarks>
     public async Task<ConvergenceReport> Run(
-        bool apply = false, Func<string, PlannedChange, bool>? authorizeElevation = null, CancellationToken cancellationToken = default)
+        bool apply = false, Func<string, PlannedChange, bool>? authorizeElevation = null, CancellationToken ct = default)
     {
         List<StepReport> reports = [];
         var planned = 0;
@@ -76,7 +76,7 @@ public sealed class ConvergenceRun
         {
             var step = steps[index];
             var name = names[index];
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var unmet = requirements[index].Where(required => !met[required]).Select(required => (int?)required).FirstOrDefault();
             if (unmet is { } missing)
             {
@@ -87,7 +87,7 @@ public sealed class ConvergenceRun
                 continue;
             }
 
-            var observed = await Observe(step, name, cancellationToken).ConfigureAwait(false);
+            var observed = await Observe(step, name, ct).ConfigureAwait(false);
             planned += observed.PlannedChanges.Count;
             if (observed.Kind == ObservationKind.Blocked)
             {
@@ -113,7 +113,7 @@ public sealed class ConvergenceRun
                 continue;
             }
 
-            var executions = await Execute(name, observed, step.ChangesAreIndependent, authorizeElevation, cancellationToken).ConfigureAwait(false);
+            var executions = await Execute(name, observed, step.ChangesAreIndependent, authorizeElevation, ct).ConfigureAwait(false);
             var allApplied = executions.Count == observed.PlannedChanges.Count && executions.All(static execution => execution.Outcome == ChangeOutcome.Applied);
             if (!allApplied && !step.ChangesAreIndependent)
             {
@@ -122,7 +122,7 @@ public sealed class ConvergenceRun
                 continue;
             }
 
-            var remaining = await Observe(step, name, cancellationToken).ConfigureAwait(false);
+            var remaining = await Observe(step, name, ct).ConfigureAwait(false);
             reports.Add(new StepReport(name, observed, executions, remaining));
             if (allApplied && remaining.Kind == ObservationKind.Satisfied)
             {
@@ -162,13 +162,13 @@ public sealed class ConvergenceRun
     }
 
     private static async Task<IReadOnlyList<ChangeExecution>> Execute(
-        string stepName, StepObservation observed, bool independent, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
+        string stepName, StepObservation observed, bool independent, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken ct)
     {
         List<ChangeExecution> executions = [];
         foreach (var change in observed.PlannedChanges)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var execution = await ExecuteOne(stepName, change, authorizeElevation, cancellationToken).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            var execution = await ExecuteOne(stepName, change, authorizeElevation, ct).ConfigureAwait(false);
             executions.Add(execution);
             if (execution.Outcome != ChangeOutcome.Applied && !independent)
             {
@@ -179,15 +179,15 @@ public sealed class ConvergenceRun
         return executions.AsReadOnly();
     }
 
-    private static async Task<StepObservation> Observe(IConvergenceStep step, string name, CancellationToken cancellationToken)
+    private static async Task<StepObservation> Observe(IConvergenceStep step, string name, CancellationToken ct)
     {
-        var task = step.Observe(cancellationToken) ?? throw new InvalidOperationException($"Step '{name}' returned no task.");
+        var task = step.Observe(ct) ?? throw new InvalidOperationException($"Step '{name}' returned no task.");
         return await task.ConfigureAwait(false) ?? throw new InvalidOperationException($"Step '{name}' returned no observation.");
     }
 
     [SuppressMessage(RuleCategories.Design, RuleIds.CA1031, Justification = "A change action is caller code; any exception it throws is recorded as that change's failure so the report keeps what was already applied. Only cancellation of the run token propagates.")]
     private static async Task<ChangeExecution> ExecuteOne(
-        string stepName, PlannedChange change, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken cancellationToken)
+        string stepName, PlannedChange change, Func<string, PlannedChange, bool>? authorizeElevation, CancellationToken ct)
     {
         if (change.Privilege == ChangePrivilege.Unsupported)
         {
@@ -201,12 +201,12 @@ public sealed class ConvergenceRun
 
         try
         {
-            var result = await change.Apply(cancellationToken).ConfigureAwait(false);
+            var result = await change.Apply(ct).ConfigureAwait(false);
             return result.IsSuccess
                 ? new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Applied, null)
                 : new ChangeExecution(stepName, change.Description, change.Privilege, ChangeOutcome.Failed, Describe(result));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }

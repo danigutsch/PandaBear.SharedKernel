@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies routine matching between two metric reports.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsComparisonTests
 {
     [Fact]

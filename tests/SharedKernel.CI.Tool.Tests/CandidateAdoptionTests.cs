@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests <c>adopt-candidate</c>, which moves a consumer repository to a published candidate, against a fake release.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateAdoptionTests
 {
     private const string New = CandidateStagingScope.Version;

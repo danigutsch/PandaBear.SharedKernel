@@ -7,6 +7,7 @@ namespace SharedKernel.Testing.Tests;
 /// Tests the build asset of the packed <c>PandaBear.SharedKernel.GovernedLiterals.Build</c> package that records the compiler inputs of a project.
 /// </summary>
 /// <param name="packageFeed">The fixture that packs the package into a local feed.</param>
+[TestScope(TestScope.Unit)]
 [Trait(TestTraitNames.CategoryName, "PackageConsumption")]
 public sealed class GovernedLiteralInputsPackageTests(GovernedLiteralsPackageFeedFixture packageFeed)
     : IClassFixture<GovernedLiteralsPackageFeedFixture>

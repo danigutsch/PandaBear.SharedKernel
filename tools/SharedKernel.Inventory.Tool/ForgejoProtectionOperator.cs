@@ -25,7 +25,7 @@ internal sealed class ForgejoProtectionOperator(Func<HttpMessageHandler>? openTr
             new("apply", "Create or patch the declared rules, then read back and require a match. Never deletes a rule."),
             new("verify", "Read branch protection and exit 1 on any drift or refusal."),
         ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.SiteAdmin),
-            async (api, declared, token) => await Execute(args.InvocationConfiguration.Output, api, declared, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Execute(args.InvocationConfiguration.Output, api, declared, verb, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<int> Execute(TextWriter output, ForgejoApi api, ForgejoSite site, string verb, CancellationToken ct)

@@ -4,6 +4,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the browser diagnostics, the diagnosing interactive wait, the retrying fill and the failure artifacts in Chromium; they skip when the browser is not installed.</summary>
+[TestScope(TestScope.System)]
 public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : IClassFixture<ChromiumPageFixture>
 {
     [ChromiumFact]
@@ -30,10 +31,9 @@ public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : I
         var page = await chromium.Show("<p>Never interactive</p>");
         var diagnostics = new PageDiagnostics(page);
         _ = await page.RunAndWaitForConsoleMessageAsync(async () => await page.EvaluateAsync("() => console.error('websocket refused')"));
-        Func<Task> wait = async () => await page.WaitForBlazorInteractive(diagnostics, 300);
 
         // Act
-        var timeout = await wait.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await page.WaitForBlazorInteractive(diagnostics, 300));
 
         // Assert
         timeout.Message.ShouldContain("never became interactive", StringComparison.Ordinal);
@@ -45,10 +45,9 @@ public sealed class PlaywrightDiagnosticsTests(ChromiumPageFixture chromium) : I
     {
         // Arrange
         var page = await chromium.Show("<div id='stackpage'>Unhandled exception</div>");
-        Func<Task> wait = async () => await page.WaitForBlazorInteractive(new PageDiagnostics(page), 300);
 
         // Act
-        var failure = await wait.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await page.WaitForBlazorInteractive(new PageDiagnostics(page), 300));
 
         // Assert
         failure.Message.ShouldContain("developer exception page", StringComparison.Ordinal);

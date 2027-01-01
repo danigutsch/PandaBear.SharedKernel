@@ -85,11 +85,8 @@ public sealed class S3UploadTicketTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
         var request = new ObjectUploadRequest(key, contentType, length, TimeSpan.FromSeconds(seconds));
 
-        // Act
-        Func<Task> act = async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
-
-        // Assert
-        await act.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask());
     }
 
     [Theory]
@@ -103,10 +100,7 @@ public sealed class S3UploadTicketTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
         var request = new ObjectUploadRequest("pending/image.jpg", "image/jpeg", length, TimeSpan.FromSeconds(seconds));
 
-        // Act
-        Func<Task> act = async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask();
-
-        // Assert
-        await act.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await store.CreateUploadUrl(request, TestContext.Current.CancellationToken).AsTask());
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.IO.Analyzers;
 
@@ -58,7 +59,7 @@ public sealed partial class IOAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(static start =>
         {
             var types = KnownTypes.Create(start.Compilation);
-            if (types is null)
+            if (types is null || TestCode.DeclaresTests(start.Compilation))
             {
                 return;
             }

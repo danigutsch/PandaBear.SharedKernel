@@ -27,13 +27,13 @@ internal static class InitCommand
                 result.AddError("Give either --app-id or --client-id.");
             }
         });
-        command.SetAction(async (parseResult, cancellationToken) => await CommandRun.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new InitOptions(appId, clientId, installationId, privateKey, directory, move, force), output, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, environment, new InitOptions(appId, clientId, installationId, privateKey, directory, move, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken ct)
     {
         var files = options.Directory.Resolve(parseResult, environment);
         if (TokenFilePath.LinkedComponent(files.Directory, environment.HomeDirectory) is { } linked)
@@ -49,7 +49,7 @@ internal static class InitCommand
         }
 
         var pem = CredentialFiles.ReadKeyFile(source);
-        var credentials = await Identify(parseResult, environment, options, pem, output, cancellationToken).ConfigureAwait(false);
+        var credentials = await Identify(parseResult, environment, options, pem, output, ct).ConfigureAwait(false);
         var force = parseResult.GetValue(options.Force);
         var plan = files.Plan(credentials, pem, force);
         if (force)
@@ -59,27 +59,27 @@ internal static class InitCommand
 
         foreach (var line in plan)
         {
-            await CommandRun.Line(output, line, cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, line, ct).ConfigureAwait(false);
         }
 
         if (!force)
         {
-            await CommandRun.Line(output, "Preview only; nothing was written. Pass --force to write.", cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "Preview only; nothing was written. Pass --force to write.", ct).ConfigureAwait(false);
             return 0;
         }
 
         if (move)
         {
             File.Delete(source);
-            await CommandRun.Line(output, "remove " + source, cancellationToken).ConfigureAwait(false);
+            await CommandRun.Line(output, "remove " + source, ct).ConfigureAwait(false);
         }
 
-        await CommandRun.Line(output, "Wrote the credentials.", cancellationToken).ConfigureAwait(false);
+        await CommandRun.Line(output, "Wrote the credentials.", ct).ConfigureAwait(false);
         return 0;
     }
 
     /// <summary>Returns the ids of the options, or asks GitHub for the missing ones and prints what it found.</summary>
-    private static async Task<AppCredentials> Identify(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, string pem, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<AppCredentials> Identify(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, string pem, TextWriter output, CancellationToken ct)
     {
         var appId = parseResult.GetValue(options.AppId);
         var clientId = parseResult.GetValue(options.ClientId);
@@ -91,8 +91,8 @@ internal static class InitCommand
 
         using var client = environment.CreateClient();
         var found = await AppInstallation.Find(
-            client, clientId ?? appId.ToString(CultureInfo.InvariantCulture), pem, installationId > 0 ? installationId : null, environment.Time, cancellationToken).ConfigureAwait(false);
-        await CommandRun.Line(output, string.Create(CultureInfo.InvariantCulture, $"use App {found.AppId}, installation {found.InstallationId}"), cancellationToken).ConfigureAwait(false);
+            client, clientId ?? appId.ToString(CultureInfo.InvariantCulture), pem, installationId > 0 ? installationId : null, environment.Time, ct).ConfigureAwait(false);
+        await CommandRun.Line(output, string.Create(CultureInfo.InvariantCulture, $"use App {found.AppId}, installation {found.InstallationId}"), ct).ConfigureAwait(false);
         return found;
     }
 

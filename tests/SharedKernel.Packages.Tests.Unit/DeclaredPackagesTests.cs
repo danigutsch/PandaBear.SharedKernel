@@ -129,10 +129,7 @@ public sealed class DeclaredPackagesTests
     [Fact]
     public void A_manager_that_is_not_a_defined_value_is_rejected_as_an_argument_error()
     {
-        // Act
-        Func<object?> act = () => DeclaredPackages.Create(Declare(((PackageManagerKind)99, ["git"])));
-
-        // Assert
-        act.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => DeclaredPackages.Create(Declare(((PackageManagerKind)99, ["git"]))));
     }
 }

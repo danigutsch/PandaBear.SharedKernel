@@ -707,10 +707,9 @@ public sealed class GuestVmStepsTests
 
             return null;
         };
-        Func<Task> apply = async () => await host.Apply();
 
         // Act
-        await apply.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await host.Apply());
 
         // Assert
         host.Firewall[0].ShouldBe("Anywhere on sandboxbr0 DENY Anywhere");

@@ -61,13 +61,13 @@ internal sealed class ForgejoApi
     /// <exception cref="InvalidDataException">A page is not an array of objects, or the list has more pages than the tool reads.</exception>
     public async Task<IReadOnlyList<JsonObject>> List(string path, CancellationToken ct)
     {
-        return await ForgejoPager.ReadAll(async (number, token) =>
+        return await ForgejoPager.ReadAll(async (number, ct) =>
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"{path.TrimStart('/')}?limit={ForgejoPager.PageSize}&page={number}");
             request.Headers.Authorization = authorization;
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            return ForgejoPager.Page(Objects(await Read(response, token).ConfigureAwait(false)), response.Headers);
+            return ForgejoPager.Page(Objects(await Read(response, ct).ConfigureAwait(false)), response.Headers);
         }, MaxPages, "A Forgejo list", ct).ConfigureAwait(false);
     }
 

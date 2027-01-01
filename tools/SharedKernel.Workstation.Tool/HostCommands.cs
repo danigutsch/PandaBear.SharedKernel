@@ -48,9 +48,9 @@ internal static class HostCommands
         new Command("dconf", "Set the declared dconf keys of your account."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            return await StepCommand.Run(request.Steps(host).Dconf(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).Dconf(), request, mayElevate: false, ct).ConfigureAwait(false);
         });
 }

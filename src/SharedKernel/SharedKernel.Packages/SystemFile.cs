@@ -18,32 +18,32 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content)
     public bool HasDigest(string sha256) => string.Equals(Digest, sha256, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reports whether the installed file has the declared content, owner, and mode. It needs no privilege.</summary>
-    public async Task<bool> IsInstalled(IProcessRunner observer, CancellationToken cancellationToken)
+    public async Task<bool> IsInstalled(IProcessRunner observer, CancellationToken ct)
     {
         // WHY: Check the mode first: a key that only root can read is unreadable for this caller and for apt's own account.
-        var status = await Status(observer, cancellationToken).ConfigureAwait(false);
+        var status = await Status(observer, ct).ConfigureAwait(false);
         return status.IsSuccess && status.Value.TrimEnd('\n') == DeclaredStatus
-            && await VerifiedCopies.HasDigest(observer, Path, Digest, cancellationToken).ConfigureAwait(false);
+            && await VerifiedCopies.HasDigest(observer, Path, Digest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Reports whether something exists at the path whose content is another one or cannot be read. It needs no privilege.</summary>
-    public async Task<bool> ReplacesOther(IProcessRunner observer, CancellationToken cancellationToken)
+    public async Task<bool> ReplacesOther(IProcessRunner observer, CancellationToken ct)
     {
-        var status = await Status(observer, cancellationToken).ConfigureAwait(false);
-        return status.IsSuccess && !await VerifiedCopies.HasDigest(observer, Path, Digest, cancellationToken).ConfigureAwait(false);
+        var status = await Status(observer, ct).ConfigureAwait(false);
+        return status.IsSuccess && !await VerifiedCopies.HasDigest(observer, Path, Digest, ct).ConfigureAwait(false);
     }
 
     /// <summary>Installs the files in order from verified private copies.</summary>
-    public static async Task<Result> Install(IProcessRunner privileged, IReadOnlyList<SystemFile> files, CancellationToken cancellationToken) =>
+    public static async Task<Result> Install(IProcessRunner privileged, IReadOnlyList<SystemFile> files, CancellationToken ct) =>
         await VerifiedCopies.Use(
             privileged,
             [.. files.Select(static file => (file.Name, file.Content))],
-            async (directory, token) => await InstallCopies(privileged, files, directory, token).ConfigureAwait(false),
-            cancellationToken).ConfigureAwait(false);
+            async (directory, ct) => await InstallCopies(privileged, files, directory, ct).ConfigureAwait(false),
+            ct).ConfigureAwait(false);
 
     private string Name => System.IO.Path.GetFileName(Path);
 
-    private static async Task<Result> InstallCopies(IProcessRunner privileged, IReadOnlyList<SystemFile> files, string directory, CancellationToken cancellationToken)
+    private static async Task<Result> InstallCopies(IProcessRunner privileged, IReadOnlyList<SystemFile> files, string directory, CancellationToken ct)
     {
         foreach (var file in files)
         {
@@ -51,7 +51,7 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content)
                 privileged,
                 "install",
                 ["-D", "--no-target-directory", "--owner=root", "--group=root", "--mode=0644", "--", $"{directory}/{file.Name}", file.Path],
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (installed.IsFailure)
             {
                 return installed.ToResult();
@@ -61,6 +61,6 @@ internal sealed record SystemFile(string Path, ReadOnlyMemory<byte> Content)
         return Result.Ok();
     }
 
-    private async Task<Result<string>> Status(IProcessRunner observer, CancellationToken cancellationToken) =>
-        await AptBootstrap.Command(observer, "stat", ["--format=%u:%g:%f", "--", Path], cancellationToken).ConfigureAwait(false);
+    private async Task<Result<string>> Status(IProcessRunner observer, CancellationToken ct) =>
+        await AptBootstrap.Command(observer, "stat", ["--format=%u:%g:%f", "--", Path], ct).ConfigureAwait(false);
 }
