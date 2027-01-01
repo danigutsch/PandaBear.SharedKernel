@@ -6,7 +6,7 @@ namespace SharedKernel.Forge.Tool;
 /// <summary>The <c>train</c> command: lands the open pull requests, or one of them.</summary>
 internal sealed class TrainCommand
 {
-    private readonly ForgeToolServices _services;
+    private readonly ForgeCommandLine _services;
     private readonly ForgeTarget _target;
     private readonly Timing _timing = new();
     private readonly Argument<long?> _number = new("number") { Description = "Land only this pull request, now, and do not start a train.", Arity = ArgumentArity.ZeroOrOne };
@@ -15,14 +15,14 @@ internal sealed class TrainCommand
     private readonly Option<string?> _log = new("--log") { Description = "Append the lines of the train to this file and not to standard output.", HelpName = "path" };
     private readonly Option<bool> _ignoreChecks = new("--ignore-checks") { Description = "With a number: land the pull request although its checks have not succeeded. A conflict is never overridden." };
 
-    private TrainCommand(string workingDirectory, ForgeToolServices services)
+    private TrainCommand(string workingDirectory, ForgeCommandLine services)
     {
         _services = services;
         _target = new ForgeTarget(workingDirectory);
     }
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, ForgeToolServices services) => new TrainCommand(workingDirectory, services).Build();
+    public static Command Create(string workingDirectory, ForgeCommandLine services) => new TrainCommand(workingDirectory, services).Build();
 
     private Command Build()
     {
@@ -60,7 +60,7 @@ internal sealed class TrainCommand
         var root = _target.Root.GetExistingDirectory(parseResult);
         var policy = await TrainPolicyFile.Read(root, ct).ConfigureAwait(false);
         var destination = await _target.Resolve(parseResult, _services, root, policy, ct).ConfigureAwait(false);
-        using var forge = destination.CreateForge(_services);
+        using var forge = destination.CreateForge(_services.CreateHandler(), ForgeCommandLine.UserAgent);
         var train = new MergeTrain(forge, root, policy);
         var output = parseResult.InvocationConfiguration.Output;
         CommandExecution.Reporter(output)(destination.Summary);

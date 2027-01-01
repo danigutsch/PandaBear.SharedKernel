@@ -1,23 +1,31 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.RegularExpressions;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Forge.Tool;
+namespace SharedKernel.Forge;
 
 /// <summary>Reads the forge and the repository of a clone from the URL of one of its Git remotes.</summary>
-internal static partial class RemoteAddress
+public static partial class GitRemoteAddress
 {
     private const string Advice = "so the forge cannot be read from it. Pass --forge and --repository.";
 
     /// <summary>Reads the one URL of <paramref name="remote"/> in the clone at <paramref name="root"/>.</summary>
+    /// <param name="askGit">Runs one short <c>git</c> call with the given standard input, such as <see cref="GitQuery.Run"/>.</param>
+    /// <param name="root">A directory of the clone.</param>
+    /// <param name="remote">The name of the remote, such as <c>origin</c>.</param>
+    /// <param name="ct">Cancels the call.</param>
+    /// <returns>The address of the forge and the <c>owner/name</c> of the repository.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="askGit"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidDataException">
-    /// The remote has no single URL, or its URL is not one that <see cref="TryParse"/> reads. The message names the remote
+    /// The remote has no single URL, or its URL has another form than <c>https://host/owner/name</c>, <c>ssh://host/owner/name</c> or <c>host:owner/name</c>. The message names the remote
     /// and the two options, and never the URL, which may hold user information.
     /// </exception>
-    public static async Task<(Uri Forgejo, string Repository)> Read(ForgeToolServices services, string root, string remote, CancellationToken ct)
+    public static async Task<(Uri Forgejo, string Repository)> Read(Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> askGit, string root, string remote, CancellationToken ct)
     {
-        var answer = await services.AskGit(GitStartInfo.Create(root, ["remote", "get-url", "--all", "--", remote]), ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(askGit);
+        var answer = await askGit(GitStartInfo.Create(root, ["remote", "get-url", "--all", "--", remote]), ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         var urls = Encoding.UTF8.GetString(answer.StandardOutput.Span).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (answer.ExitCode != 0 || urls is not [var url])
         {
@@ -34,7 +42,7 @@ internal static partial class RemoteAddress
     /// <c>[user@]host:owner/name</c>, each with or without <c>.git</c>. The forge is <c>https://host</c>: the port of an
     /// HTTPS URL is kept, and the port of an SSH URL is dropped, because it says nothing about HTTPS.
     /// </summary>
-    public static bool TryParse(string url, [NotNullWhen(true)] out Uri? forgejo, [NotNullWhen(true)] out string? repository)
+    private static bool TryParse(string url, [NotNullWhen(true)] out Uri? forgejo, [NotNullWhen(true)] out string? repository)
     {
         forgejo = null;
         repository = null;

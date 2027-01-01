@@ -74,3 +74,5 @@ static SharedKernel.Processes.ProcessEnvironment.DisableMSBuildServers(System.Di
 static SharedKernel.Processes.ProcessEnvironment.MSBuildServerOptOut.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.Processes.CurrentProgram
 static SharedKernel.Processes.CurrentProgram.Command(string! assemblyName) -> System.Collections.Generic.IReadOnlyList<string!>!
+static SharedKernel.Processes.DetachedProcess.Start(System.Collections.Generic.IEnumerable<string!>! command, string! workingDirectory) -> int
+SharedKernel.Processes.DetachedProcess

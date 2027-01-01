@@ -10,7 +10,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_tool_command()
     {
         // Arrange
-        var root = ForgeCommandLine.Create(Path.GetTempPath(), ForgeToolServices.CreateDefault());
+        var root = new ForgeCommandLine().Create(Path.GetTempPath());
         var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme());
 
         // Act

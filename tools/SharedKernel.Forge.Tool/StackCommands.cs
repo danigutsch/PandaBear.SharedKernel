@@ -7,7 +7,7 @@ namespace SharedKernel.Forge.Tool;
 internal static partial class StackCommands
 {
     /// <summary>Creates the <c>stack</c> command with its subcommands.</summary>
-    public static Command Create(string workingDirectory, ForgeToolServices services) =>
+    public static Command Create(string workingDirectory, ForgeCommandLine services) =>
         new("stack", "Work with a stack: pull requests in a chain, the lowest onto the trunk and each other onto the branch of the one below it.")
         {
             View(workingDirectory, services),
@@ -29,7 +29,7 @@ internal static partial class StackCommands
         return top;
     }
 
-    private static Command View(string workingDirectory, ForgeToolServices services)
+    private static Command View(string workingDirectory, ForgeCommandLine services)
     {
         var target = new ForgeTarget(workingDirectory);
         var top = Top();
@@ -49,7 +49,7 @@ internal static partial class StackCommands
         return command;
     }
 
-    private static Command Submit(string workingDirectory, ForgeToolServices services)
+    private static Command Submit(string workingDirectory, ForgeCommandLine services)
     {
         var target = new ForgeTarget(workingDirectory);
         var branches = new Argument<string[]>("branches") { Description = "The local branches of the stack, bottom first.", Arity = ArgumentArity.OneOrMore };
@@ -67,7 +67,7 @@ internal static partial class StackCommands
         return command;
     }
 
-    private static Command Restack(string workingDirectory, ForgeToolServices services)
+    private static Command Restack(string workingDirectory, ForgeCommandLine services)
     {
         var target = new ForgeTarget(workingDirectory);
         var top = Top();
@@ -86,7 +86,7 @@ internal static partial class StackCommands
         return command;
     }
 
-    private static Command Land(string workingDirectory, ForgeToolServices services)
+    private static Command Land(string workingDirectory, ForgeCommandLine services)
     {
         var target = new ForgeTarget(workingDirectory);
         var timing = new Timing();
@@ -98,7 +98,7 @@ internal static partial class StackCommands
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, ForgeTarget target, ForgeToolServices services, Func<StackedPullRequests, Action<string>, Task<bool>> action, CancellationToken ct) =>
+    private static async Task<int> Run(ParseResult parseResult, ForgeTarget target, ForgeCommandLine services, Func<StackedPullRequests, Action<string>, Task<bool>> action, CancellationToken ct) =>
         await CommandExecution.Execute(
             parseResult,
             async () =>
@@ -106,7 +106,7 @@ internal static partial class StackCommands
                 var root = target.Root.GetExistingDirectory(parseResult);
                 var policy = await TrainPolicyFile.Read(root, ct).ConfigureAwait(false);
                 var destination = await target.Resolve(parseResult, services, root, policy, ct).ConfigureAwait(false);
-                using var forge = destination.CreateForge(services);
+                using var forge = destination.CreateForge(services.CreateHandler(), ForgeCommandLine.UserAgent);
                 var say = CommandExecution.Reporter(parseResult.InvocationConfiguration.Output);
                 say(destination.Summary);
                 return await action(new StackedPullRequests(forge, root, policy), say).ConfigureAwait(false);

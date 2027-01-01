@@ -35,3 +35,7 @@ var open = await forge.ListOpen(ct);
   pull request without a branch is the label of its head without the login of its author and the slash after it.
 - Give the handler no automatic redirects, so the token never reaches another address. A refused request becomes a
   `ForgeException` that names the method, the path and the status, and never the answer of the forge.
+
+`AgentAccounts` creates restricted accounts for coding agents and their access tokens through the administration API, and
+refuses to change an account that is not such an agent. `ForgejoDestination` holds a repository with its token and creates
+the `ForgejoPullRequestForge` for it; the token is in none of its texts.

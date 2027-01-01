@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Forge.Forgejo;
 using SharedKernel.IO;
 
 namespace SharedKernel.Forge.Tool;
@@ -6,7 +7,7 @@ namespace SharedKernel.Forge.Tool;
 /// <summary>The <c>account</c> commands: create an account of a type that the tool knows, and an access token for it.</summary>
 internal sealed class AccountCommands
 {
-    private readonly ForgeToolServices _services;
+    private readonly ForgeCommandLine _services;
     private readonly Argument<string> _name = new("name") { Description = "Name of the account, such as someone-agents." };
     private readonly Option<string> _type = new("--type") { Description = "Type of the account, which decides its rights. An agent is restricted, is no administrator, and has no repositories or organizations of its own.", Required = true };
     private readonly Option<string> _email = new("--email") { Description = "Email address of the account. It links commits to the account and needs no mailbox.", HelpName = "address", Required = true };
@@ -18,10 +19,10 @@ internal sealed class AccountCommands
     private readonly Option<string> _output = new("--output") { Description = "New file that gets the token. The token is never printed.", HelpName = "path", Required = true };
     private readonly Option<bool> _forceToken = new("--force") { Description = "Create the token. Without it, the command only previews." };
 
-    private AccountCommands(ForgeToolServices services) => _services = services;
+    private AccountCommands(ForgeCommandLine services) => _services = services;
 
     /// <summary>Creates the command group.</summary>
-    public static Command Create(ForgeToolServices services)
+    public static Command Create(ForgeCommandLine services)
     {
         var commands = new AccountCommands(services);
         commands.AddRules();
@@ -42,7 +43,7 @@ internal sealed class AccountCommands
                 result.AddError("The account name must start with an ASCII letter or digit and hold only ASCII letters, digits, '-', '_' and '.'.");
             }
         });
-        _scopes.AcceptOnlyFromAmong(AgentAccounts.TokenScopes);
+        _scopes.AcceptOnlyFromAmong([.. AgentAccounts.TokenScopes]);
         _title.Validators.Add(static result =>
         {
             if (result.GetValueOrDefault<string>() is not { } title || string.IsNullOrWhiteSpace(title) || title.Any(char.IsControl))
@@ -89,7 +90,7 @@ internal sealed class AccountCommands
             throw new InvalidDataException($"{output} must be a new file in a directory that exists. Nothing was changed.");
         }
 
-        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false));
+        using var accounts = new AgentAccounts(_services.CreateHandler(), forgejo, ForgeCommandLine.UserAgent, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false), _services.Time);
         if (!await accounts.Exists(name, email: null, ct).ConfigureAwait(false))
         {
             throw new InvalidDataException($"{name} does not exist at {forgejo}. Create the account first.");
@@ -125,7 +126,7 @@ internal sealed class AccountCommands
         var email = parseResult.GetRequiredValue(_email);
         var forgejo = parseResult.GetRequiredValue(_forge).Server;
         var report = CommandExecution.Reporter(parseResult.InvocationConfiguration.Output);
-        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false));
+        using var accounts = new AgentAccounts(_services.CreateHandler(), forgejo, ForgeCommandLine.UserAgent, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false), _services.Time);
 
         var exists = await accounts.Exists(name, email, ct).ConfigureAwait(false);
         if (!parseResult.GetValue(_force))

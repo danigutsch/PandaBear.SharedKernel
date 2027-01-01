@@ -14,3 +14,23 @@ SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Open(SharedKernel.Forge.NewPu
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Read(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.PullRequestOutcome!>!
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.ReadChecks(string! sha, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Forge.CommitCheck!>!>!
 SharedKernel.Forge.Forgejo.ForgejoPullRequestForge.Repository.get -> string!
+SharedKernel.Forge.Forgejo.AgentAccounts.CreateToken(string! name, string! title, System.Collections.Generic.IReadOnlyList<string!>! scopes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Forge.Forgejo.AgentToken!>!
+SharedKernel.Forge.Forgejo.AgentAccounts
+SharedKernel.Forge.Forgejo.AgentAccounts.DeleteToken(string! name, SharedKernel.Forge.Forgejo.AgentToken! token, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.AgentAccounts.Dispose() -> void
+const SharedKernel.Forge.Forgejo.AgentAccounts.Type = "agent" -> string!
+static SharedKernel.Forge.Forgejo.AgentAccounts.TokenScopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Forge.Forgejo.AgentAccounts.AgentAccounts(System.Net.Http.HttpMessageHandler! handler, System.Uri! forgejo, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent, string! administrator, string! password, System.TimeProvider! timeProvider) -> void
+SharedKernel.Forge.Forgejo.AgentAccounts.Exists(string! name, string? email, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+SharedKernel.Forge.Forgejo.AgentAccounts.Create(string! name, string! email, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.AgentAccounts.Limit(string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Forge.Forgejo.AgentToken.Value.get -> string!
+SharedKernel.Forge.Forgejo.AgentToken
+SharedKernel.Forge.Forgejo.AgentToken.AgentToken(long id, string! value) -> void
+SharedKernel.Forge.Forgejo.AgentToken.Id.get -> long
+SharedKernel.Forge.Forgejo.ForgejoDestination.Forgejo.get -> System.Uri!
+SharedKernel.Forge.Forgejo.ForgejoDestination.Repository.get -> string!
+SharedKernel.Forge.Forgejo.ForgejoDestination.Summary.get -> string!
+SharedKernel.Forge.Forgejo.ForgejoDestination.CreateForge(System.Net.Http.HttpMessageHandler! handler, System.Net.Http.Headers.ProductInfoHeaderValue! userAgent) -> SharedKernel.Forge.Forgejo.ForgejoPullRequestForge!
+SharedKernel.Forge.Forgejo.ForgejoDestination
+SharedKernel.Forge.Forgejo.ForgejoDestination.ForgejoDestination(System.Uri! forgejo, string! repository, string? token, string! tokenSource) -> void
