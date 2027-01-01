@@ -62,8 +62,7 @@ The canonical GitHub `main` build records every packed symbol archive in `symbol
 Before artifact retention, it verifies Source Link using that inventory so any archive lost after creation fails verification.
 The artifact retains the inventory and `source-link-report.json` for the exact manifest. The check also covers the
 first-party portable PDBs bundled in the Packages and Versioning tools. Verify the symbol inventory and its hashes
-against the downloaded artifact and check the report's manifest and revision before the separately authorized prerelease
-step. The Versioning tool can repeat the archive check offline.
+against the downloaded artifact and check the report's manifest and revision before consumption. The Versioning tool can repeat the archive check offline.
 
 ## Lock files
 

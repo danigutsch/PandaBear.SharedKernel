@@ -630,3 +630,56 @@ jobs:
             echo "Missing selection evidence." >&2
             exit 1
           fi
+
+  publish-prerelease:
+    needs: [validation-summary, candidate]
+    # A skipped job counts as no failure of this condition, so both results are required by name: a documentation-only push has no candidate.
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'danigutsch/PandaBear.SharedKernel' &&
+      needs.validation-summary.result == 'success' && needs.candidate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The only job of this workflow that writes. It checks out and builds nothing, so no restored package runs with these permissions.
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-packages
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-tool-assets
+          path: tool-assets
+      - name: Verify the candidate and its tool files and pack the package archive
+        env:
+          PACKAGE_VERSION: ${{ needs.candidate.outputs.package_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$PWD/release/$PACKAGE_VERSION"
+          jq -e --arg revision "$GITHUB_SHA" --arg version "$PACKAGE_VERSION" '.libraryRevision == $revision and .packageVersion == $version and .libraryDirty == false' "$candidate/candidate.json"
+          jq -e --arg revision "$GITHUB_SHA" --arg version "$PACKAGE_VERSION" '.libraryRevision == $revision and .packageVersion == $version' tool-assets/tool-assets.json
+          (cd "$candidate" && sha256sum --check --strict --quiet symbols.sha256)
+          (cd tool-assets && jq -er '.archive | to_entries[] | "\(.value)  \(.key)"' tool-assets.json | sha256sum --check --strict)
+          mkdir ci-tool
+          tar -xf tool-assets/tool-assets-linux-x64.tar -C ci-tool ci
+          chmod u+x ci-tool/ci
+          # The command checks the SHA-256 of every package against candidate.json before it writes the archive.
+          ci-tool/ci pack-candidate-archive --candidate "$candidate"
+          mv tool-assets/tool-assets-linux-x64.tar tool-assets/tool-assets.json "$candidate/"
+          (cd "$candidate" && sha256sum -- *) > release.sha256
+      - name: Attest the build provenance of every release file
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release.sha256
+      - name: Publish the prerelease once every file is uploaded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ needs.candidate.outputs.package_version }}
+        shell: bash
+        # gh uploads the files to a draft and publishes it last, so no consumer sees an incomplete release.
+        run: gh release create "v$PACKAGE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "$PACKAGE_VERSION" --generate-notes --notes "Prerelease only; nothing is published to a package registry." "release/$PACKAGE_VERSION"/*

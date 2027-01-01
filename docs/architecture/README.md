@@ -473,6 +473,7 @@ flowchart TB
     published_candidate_consumption[published-candidate-consumption]
     published_candidate_comparison[published-candidate-comparison]
     validation_summary[SharedKernel Validation]
+    publish_prerelease[publish-prerelease]
     trigger --> selection
     selection --> validate
     selection --> source_build
@@ -488,5 +489,6 @@ flowchart TB
     trigger --> published_candidate_consumption
     trigger --> published_candidate_comparison
     trigger --> validation_summary
+    trigger --> publish_prerelease
 ```
 <!-- generated:library-ci:end -->
