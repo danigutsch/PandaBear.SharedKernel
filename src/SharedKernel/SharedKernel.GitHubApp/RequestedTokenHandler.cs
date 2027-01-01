@@ -3,7 +3,7 @@ using System.Security.Authentication;
 using System.Text.Json;
 using SharedKernel.IO;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.GitHubApp;
 
 /// <summary>
 /// Reads what GitHub says about a new token before anything uses it: a token that can do more than requested is refused. It also tells the failures
@@ -12,7 +12,7 @@ namespace SharedKernel.Workstation.Tool;
 /// <param name="inner">Sends the request.</param>
 /// <param name="repositories">The names of the requested repositories.</param>
 /// <param name="permissions">The requested permissions.</param>
-internal sealed class GuestTokenAnswer(HttpMessageHandler inner, IReadOnlyList<string> repositories, IReadOnlyDictionary<string, string> permissions)
+public sealed class RequestedTokenHandler(HttpMessageHandler inner, IReadOnlyList<string> repositories, IReadOnlyDictionary<string, string> permissions)
     : DelegatingHandler(inner)
 {
     private const int MaxAnswer = 1024 * 1024;

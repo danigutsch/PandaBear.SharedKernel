@@ -91,6 +91,7 @@ SharedKernel.Packages.PackageRequirement
 SharedKernel.Packages.PackageRequirement.Name.get -> SharedKernel.Packages.PackageName!
 SharedKernel.Packages.PackageRequirement.PackageRequirement(SharedKernel.Packages.PackageName! name, SharedKernel.Packages.PackageVersion? version = null) -> void
 SharedKernel.Packages.PackageRequirement.Version.get -> SharedKernel.Packages.PackageVersion?
+SharedKernel.Packages.PackageSteps
 SharedKernel.Packages.PackageVersion
 SharedKernel.Packages.PackageVersion.Value.get -> string!
 SharedKernel.Packages.SnapPackageReader
@@ -142,6 +143,7 @@ static SharedKernel.Packages.PackageReportWriter.WriteInstalled(SharedKernel.Pac
 static SharedKernel.Packages.PackageReportWriter.WriteMissing(System.IO.TextWriter! error, System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.MissingTool!>! missing, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Packages.PackageReportWriter.WritePending(SharedKernel.Packages.PackageSetupPlan! plan, System.Func<string!, string!, SharedKernel.Packages.PackageChangePrivilege, string!>! format, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Packages.PackageReportWriter.WriteProblems(SharedKernel.Packages.PackageSetupPlan! plan, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.Packages.PackageSteps.Read(string! root, SharedKernel.Packages.PackageHost! host, System.Net.Http.HttpClient! client, bool allowElevation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Convergence.IConvergenceStep!>!>!
 static SharedKernel.Packages.PackageVersion.Create(string? value, string! field = "version") -> SharedKernel.Results.Result<SharedKernel.Packages.PackageVersion!>
 static SharedKernel.Packages.UpdatePolicy.Decide(SharedKernel.Packages.UpdateCandidate! candidate, System.Collections.Generic.IEnumerable<SharedKernel.Packages.Advisory!>! advisories, SharedKernel.Packages.MinimumReleaseAge! minimumAge, System.DateTimeOffset now) -> SharedKernel.Packages.UpdateDecision!
 SharedKernel.Packages.IAdvisorySource

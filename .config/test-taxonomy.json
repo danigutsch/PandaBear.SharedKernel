@@ -204,6 +204,7 @@
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Android.Tool/SharedKernel.Android.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -1485,8 +1486,10 @@
     {
       "path": "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The commands decrypt the declared documents, so their tests drive both through one command line.",
       "seams": [
-        {"sut":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","WorkstationCommands","GuestVm","Remote"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","WorkstationCommands","GuestVm","Remote"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj","type":"Component","dependency":"in-process","capabilities":["ConvergeDocumentCommand","ConvergeVaultCommand"],"lane":"library"}
       ]
     }
   ],

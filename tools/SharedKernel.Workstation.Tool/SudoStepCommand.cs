@@ -40,14 +40,14 @@ internal static class SudoStepCommand
         Command command,
         string workingDirectory,
         WorkstationHost host,
-        Func<WorkstationSteps, StepRequest, bool, CancellationToken, Task<int>> run,
+        Func<WorkstationSteps, ModeRequest, bool, CancellationToken, Task<int>> run,
         IReadOnlyDictionary<string, string>? environment = null,
         IProcessRunner? changer = null)
     {
         var allowElevation = AllowElevation();
-        return StepCommand.Create(command, workingDirectory, [allowElevation], async (request, ct) =>
+        return StepCommand.Create(command, workingDirectory, [allowElevation], async (configuration, request, ct) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
+            CommandExecution.RequirePlatform(host.IsLinux, "Linux");
             if (!request.ParseResult.GetValue(allowElevation))
             {
                 if (request.Apply)
@@ -55,7 +55,7 @@ internal static class SudoStepCommand
                     throw new InvalidOperationException($"{command.Name} changes the host as root. Add --allow-elevation to allow sudo.");
                 }
 
-                return await run(request.Steps(host), request, false, ct).ConfigureAwait(false);
+                return await run(request.Steps(configuration, host), request, false, ct).ConfigureAwait(false);
             }
 
             SudoProcessRunner sudo = new(request.Apply ? changer ?? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
@@ -63,7 +63,7 @@ internal static class SudoStepCommand
                 NonInteractive = !request.Apply,
             };
             return await RunElevated(
-                async () => await run(request.Steps(host, sudo), request, request.Apply, ct).ConfigureAwait(false), request, sudo, host).ConfigureAwait(false);
+                async () => await run(request.Steps(configuration, host, sudo), request, request.Apply, ct).ConfigureAwait(false), request, sudo, host).ConfigureAwait(false);
         });
     }
 
@@ -83,7 +83,7 @@ internal static class SudoStepCommand
             failure = await privileged.Forget(host.Observer, CancellationToken.None).ConfigureAwait(false);
             if (failure is not null)
             {
-                await WorkstationCommandLine.WriteLines(
+                await CommandExecution.WriteLines(
                     request.Error, $"{failure} The credentials of sudo can still be cached. Run sudo -k.").ConfigureAwait(false);
             }
         }

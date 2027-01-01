@@ -1,10 +1,9 @@
 using SharedKernel.Convergence;
-using SharedKernel.Packages;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.Packages;
 
 /// <summary>Creates the steps that install the release assets and the packages of a repository.</summary>
-internal static class PackageSteps
+public static class PackageSteps
 {
     /// <summary>Reads each package file that the repository has, and returns its steps in their order.</summary>
     /// <param name="root">The absolute root of the repository, with its links resolved by the caller.</param>
@@ -13,17 +12,21 @@ internal static class PackageSteps
     /// <param name="allowElevation">Whether packages may use <c>sudo</c>.</param>
     /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">A file is not valid, or another account can change it.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public static async Task<IReadOnlyList<IConvergenceStep>> Read(
-        string root, ToolHost host, HttpClient client, bool allowElevation, CancellationToken ct)
+        string root, PackageHost host, HttpClient client, bool allowElevation, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(client);
         var externals = Declares(root, ExternalsConfiguration.RelativePath)
             ? new ExternalAssetsStep(
-                new ExternalAssetInstaller(client, host.Executables, host.Workstation.RequireHome(), root),
+                host.Externals(client, Home(host), root),
                 await ExternalsConfiguration.ReadTrusted(root, ct).ConfigureAwait(false))
             : null;
         var packages = Declares(root, PackagesConfiguration.RelativePath)
             ? new PackagesStep(
-                new PackageSetup(await PackagesConfiguration.ReadTrusted(root, ct).ConfigureAwait(false), SetupHost(root, host)),
+                host.Setup(await PackagesConfiguration.ReadTrusted(root, ct).ConfigureAwait(false), root),
                 allowElevation)
             : null;
         return (externals, packages) switch
@@ -38,14 +41,6 @@ internal static class PackageSteps
     // WHY: A link counts as declared, also one that leads nowhere, so that the trusted read refuses it instead of nobody naming it.
     private static bool Declares(string root, string path) => new FileInfo(Path.Join(root, path)) is { Exists: true } or { LinkTarget: not null };
 
-    private static PackageSetupHost SetupHost(string root, ToolHost host) => new(
-        host.Executables,
-        host.PackageObserver,
-        host.Workstation.Changer,
-        PackageHttp.CreateDownloadClient,
-        host.Workstation.RequireHome(),
-        root)
-    {
-        IsElevated = host.Workstation.IsElevated,
-    };
+    private static string Home(PackageHost host) =>
+        host.HomeDirectory ?? throw new InvalidOperationException("The account has no home directory.");
 }

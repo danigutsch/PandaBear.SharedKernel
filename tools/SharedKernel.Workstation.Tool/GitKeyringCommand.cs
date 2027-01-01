@@ -12,13 +12,13 @@ internal static class GitKeyringCommand
 {
     /// <summary>Creates the command.</summary>
     /// <param name="host">The host.</param>
-    public static Command Create(ToolHost host)
+    public static Command Create(WorkstationCommandLine host)
     {
         Argument<string> operation = new("operation") { Description = "The operation that Git names: get, store, or erase. Any other one does nothing." };
         Command command = new("git-keyring", "Answer Git as a credential helper that keeps credentials in the keyring of the desktop session.") { operation };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (_, _) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
+            CommandExecution.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var requested = parseResult.GetValue(operation);
 
             // WHY: Git requires a helper to ignore an operation that it does not know. Without a session bus there is no keyring, and an
@@ -33,7 +33,7 @@ internal static class GitKeyringCommand
                 throw new InvalidOperationException($"{host.SecretTool} is missing. Install the package libsecret-tools.");
             }
 
-            using var request = await GitCredentialExchange.Read(host, "git-keyring", ct).ConfigureAwait(false);
+            using var request = await GitCredentialExchange.Read(host.OpenInput, host.InputLimit, "git-keyring", ct).ConfigureAwait(false);
             if (request.Protocol is { } protocol && request.Host is { } address)
             {
                 await Run(requested, new SecretToolKeyring(host.SecretTool, host.RunKeyring), request, protocol, address, host.OpenOutput, ct).ConfigureAwait(false);
@@ -73,7 +73,7 @@ internal static class GitKeyringCommand
         {
             await GitCredentialExchange.Answer(openOutput(), item.UserName, item.Password, ct).ConfigureAwait(false);
         }
-        else if (CryptographicOperations.FixedTimeEquals(item.Password, request.Password))
+        else if (CryptographicOperations.FixedTimeEquals(item.Password.Span, request.Password.GetValueOrDefault().Span))
         {
             // WHY: Git tells every helper to erase a credential that a server refused, also one that another helper answered. Only the
             // password that Git names is erased, as the helpers of Git do, so a refused password of another source keeps this one.

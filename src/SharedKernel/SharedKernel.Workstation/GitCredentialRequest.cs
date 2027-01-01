@@ -1,14 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.Workstation;
 
 /// <summary>
 /// The description of a credential that Git writes to a credential helper, as
 /// <see href="https://git-scm.com/docs/git-credential#IOFMT">lines of <c>key=value</c></see>. The password stays bytes, so no text of
 /// it is left in memory after <see cref="Dispose"/>.
 /// </summary>
-internal sealed class GitCredentialRequest : IDisposable
+public sealed class GitCredentialRequest : IDisposable
 {
     /// <summary>The most bytes that a description may have.</summary>
     public const int MaxBytes = 64 * 1024;
@@ -17,6 +17,8 @@ internal sealed class GitCredentialRequest : IDisposable
     public const int MaxPasswordBytes = 4096;
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    private byte[]? _password;
 
     private GitCredentialRequest()
     {
@@ -32,7 +34,8 @@ internal sealed class GitCredentialRequest : IDisposable
     public string? UserName { get; private set; }
 
     /// <summary>Gets the password, or <see langword="null"/>.</summary>
-    public byte[]? Password { get; private set; }
+    // WHY: null would convert to empty memory here, and a request without a password must not look like one with an empty password.
+    public ReadOnlyMemory<byte>? Password => _password is { } password ? new ReadOnlyMemory<byte>(password) : default(ReadOnlyMemory<byte>?);
 
     /// <summary>Reads the lines up to the first empty one. Other keys than the four are ignored, and an empty value counts as none.</summary>
     /// <param name="input">What Git wrote.</param>
@@ -93,8 +96,8 @@ internal sealed class GitCredentialRequest : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        CryptographicOperations.ZeroMemory(Password);
-        Password = null;
+        CryptographicOperations.ZeroMemory(_password);
+        _password = null;
     }
 
     private void Set(ReadOnlySpan<byte> key, ReadOnlySpan<byte> value)
@@ -121,7 +124,7 @@ internal sealed class GitCredentialRequest : IDisposable
 
             // WHY: Git lets a later line replace an earlier one.
             Dispose();
-            Password = value.IsEmpty ? null : value.ToArray();
+            _password = value.IsEmpty ? null : value.ToArray();
         }
     }
 

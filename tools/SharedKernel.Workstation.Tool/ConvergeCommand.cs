@@ -4,6 +4,7 @@ using SharedKernel.Convergence;
 using SharedKernel.IO;
 using SharedKernel.Packages;
 using SharedKernel.Processes;
+using SharedKernel.Workstation.Documents;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -15,12 +16,12 @@ internal static class ConvergeCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         var allowElevation = SudoStepCommand.AllowElevation();
         var distribution = HyperVFirewallCommand.Distribution(isRequired: false);
         DirectoryOption assets = new("--assets", workingDirectory) { Description = "Directory that the sources of homeFiles are below. Defaults to the repository root." };
-        var secretsRoot = SecretsRoot.Option(workingDirectory);
+        var secretsRoot = new SecretsRootOption(workingDirectory);
         Option<string> device = new("--device") { Description = "Name of this device, for authorizedKeys. The document must be for the same one.", HelpName = "name" };
         Option<string> identity = new("--identity") { Description = "Absolute path of the age identity file that decrypts the documents.", HelpName = "file" };
         var command = StepCommand.CreateModes(
@@ -34,8 +35,12 @@ internal static class ConvergeCommand
                 // WHY: A link that changes during the run must not lead a later read to another directory than the one that was checked.
                 var root = FilePaths.ResolveLinks(request.Root);
                 DocumentReader documents = new(
-                    SecretsRoot.Resolve(request.ParseResult.GetValue(secretsRoot), root), request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops,
-                    async ct => await VaultPrograms.Open(root, host, ct).ConfigureAwait(false));
+                    secretsRoot.Resolve(request.ParseResult, root), request.Apply ? request.ParseResult.GetValue(identity) : null, host.FindSops,
+                    async ct => await host.OpenVault(root, ct).ConfigureAwait(false));
+                PackageHost packages = new(host.Executables, host.PackageObserver, host.Workstation.Changer, Path.IsPathFullyQualified(host.Workstation.Home) ? host.Workstation.Home : null)
+                {
+                    IsElevated = host.Workstation.IsElevated,
+                };
                 using var client = PackageHttp.CreateDownloadClient();
 
                 // WHY: The run reads the configuration itself and checks on every system who can change it.
@@ -46,7 +51,7 @@ internal static class ConvergeCommand
                     Distribution = request.ParseResult.GetValue(distribution),
                     Device = request.ParseResult.GetValue(device),
                     ReadDocuments = documents.Read,
-                    PackageSteps = await PackageSteps.Read(root, host, client, elevate, ct).ConfigureAwait(false),
+                    PackageSteps = await PackageSteps.Read(root, packages, client, elevate, ct).ConfigureAwait(false),
                 };
                 return await Write(await converge.Run(request.Apply, ct).ConfigureAwait(false), request).ConfigureAwait(false);
             });
@@ -66,24 +71,24 @@ internal static class ConvergeCommand
 
         foreach (var note in report.Notes)
         {
-            await WorkstationCommandLine.WriteLines(request.Error, note).ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, note).ConfigureAwait(false);
         }
 
         var undone = await WriteUndone(report.Verification, request).ConfigureAwait(false);
         foreach (var step in report.Run.Steps)
         {
-            await WorkstationCommandLine.WriteLines(
+            await CommandExecution.WriteLines(
                 request.Output, $"{Name}: {step.Name}: {Outcome(step, undone, report.NotCompared)}").ConfigureAwait(false);
         }
 
         if (report.Run.Steps.Count == 0)
         {
-            await WorkstationCommandLine.WriteLines(request.Output, $"{Name}: no section to run").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Output, $"{Name}: no section to run").ConfigureAwait(false);
         }
 
         if (report.CredentialFailure is { } failure)
         {
-            await WorkstationCommandLine.WriteLines(request.Error, failure).ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, failure).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
@@ -101,14 +106,14 @@ internal static class ConvergeCommand
             await StepCommand.WriteRemaining(step.Name, step.Observed, request).ConfigureAwait(false);
             if (step.Observed.Reason is { } reason)
             {
-                await WorkstationCommandLine.WriteLines(request.Error, $"{step.Name}: {reason}").ConfigureAwait(false);
+                await CommandExecution.WriteLines(request.Error, $"{step.Name}: {reason}").ConfigureAwait(false);
             }
         }
 
         string[] names = [.. undone.Select(static step => step.Name)];
         if (names.Length > 0)
         {
-            await WorkstationCommandLine.WriteLines(
+            await CommandExecution.WriteLines(
                 request.Error, $"{Name}: the check after the apply found differences in {string.Join(", ", names)}").ConfigureAwait(false);
         }
 

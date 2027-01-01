@@ -14,26 +14,26 @@ internal static class StepCommand
     /// <param name="command">The command without subcommands.</param>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="options">The options of both subcommands besides <c>--root</c>.</param>
-    /// <param name="run">Runs the step and returns the exit code.</param>
+    /// <param name="run">Runs the step with the configuration and returns the exit code.</param>
     /// <param name="maySkipAccessCheck">
-    /// Whether the command takes <see cref="WorkstationCommandLine.SkipAccessCheckName"/>. Only a command that starts no declared program and
+    /// Whether the command takes <see cref="CommandExecution.SkipAccessCheckName"/>. Only a command that starts no declared program and
     /// never runs elevated may.
     /// </param>
     public static Command Create(
         Command command,
         string workingDirectory,
         Option[] options,
-        Func<StepRequest, CancellationToken, Task<int>> run,
+        Func<WorkstationConfiguration, ModeRequest, CancellationToken, Task<int>> run,
         bool maySkipAccessCheck = false)
     {
-        Option<bool> skip = new(WorkstationCommandLine.SkipAccessCheckName) { Description = WorkstationCommandLine.SkipAccessCheckDescription };
+        Option<bool> skip = new(CommandExecution.SkipAccessCheckName) { Description = CommandExecution.SkipAccessCheckDescription };
         return CreateModes(command, workingDirectory, maySkipAccessCheck ? [.. options, skip] : options, async (mode, ct) =>
         {
             // WHY: The step takes its files from the path that the configuration was read from, also when a link to it changes meanwhile.
             var resolved = mode with { Root = FilePaths.ResolveLinks(mode.Root) };
             var skipsAccessCheck = maySkipAccessCheck && mode.ParseResult.GetValue(skip);
-            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, skipsAccessCheck, ct).ConfigureAwait(false);
-            return await run(new StepRequest(configuration, resolved), ct).ConfigureAwait(false);
+            var configuration = await CommandExecution.Configuration(resolved.Root, skipsAccessCheck, ct).ConfigureAwait(false);
+            return await run(configuration, resolved, ct).ConfigureAwait(false);
         });
     }
 
@@ -58,7 +58,7 @@ internal static class StepCommand
                 mode.Options.Add(option);
             }
 
-            mode.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+            mode.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (output, error) =>
                 await run(new ModeRequest(root.GetExistingDirectory(parseResult), parseResult, apply, output, error), ct).ConfigureAwait(false))
                 .ConfigureAwait(false));
             return mode;
@@ -108,19 +108,19 @@ internal static class StepCommand
         {
             foreach (var change in observed.PlannedChanges)
             {
-                await WorkstationCommandLine.WriteLines(request.Output, $"{result.Name}: would {change.Description}").ConfigureAwait(false);
+                await CommandExecution.WriteLines(request.Output, $"{result.Name}: would {change.Description}").ConfigureAwait(false);
             }
         }
 
         var reason = observed.Reason ?? result.Remaining?.Reason;
         if (reason is not null)
         {
-            await WorkstationCommandLine.WriteLines(request.Error, $"{result.Name}: {reason}").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, $"{result.Name}: {reason}").ConfigureAwait(false);
         }
 
         if (observed.Kind == ObservationKind.Satisfied)
         {
-            await WorkstationCommandLine.WriteLines(request.Output, $"{result.Name}: nothing to change").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Output, $"{result.Name}: nothing to change").ConfigureAwait(false);
         }
     }
 
@@ -132,7 +132,7 @@ internal static class StepCommand
     {
         foreach (var note in notes)
         {
-            await WorkstationCommandLine.WriteLines(request.Error, $"{name}: note: {note}").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, $"{name}: note: {note}").ConfigureAwait(false);
         }
     }
 
@@ -144,7 +144,7 @@ internal static class StepCommand
     {
         foreach (var change in observed?.PlannedChanges ?? [])
         {
-            await WorkstationCommandLine.WriteLines(request.Error, $"{name}: still needs to {change.Description}").ConfigureAwait(false);
+            await CommandExecution.WriteLines(request.Error, $"{name}: still needs to {change.Description}").ConfigureAwait(false);
         }
     }
 
@@ -154,11 +154,11 @@ internal static class StepCommand
         {
             if (execution.Outcome == ChangeOutcome.Applied)
             {
-                await WorkstationCommandLine.WriteLines(request.Output, $"{result.Name}: {execution.Description}").ConfigureAwait(false);
+                await CommandExecution.WriteLines(request.Output, $"{result.Name}: {execution.Description}").ConfigureAwait(false);
             }
             else
             {
-                await WorkstationCommandLine.WriteLines(
+                await CommandExecution.WriteLines(
                     request.Error, $"{result.Name}: could not {execution.Description}: {ControlCharacters.Escape(execution.Detail ?? "no reason was given")}").ConfigureAwait(false);
             }
         }

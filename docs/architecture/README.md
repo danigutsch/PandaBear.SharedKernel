@@ -22,7 +22,7 @@ flowchart TB
     Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>153 projects"]
     Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
     Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>34 projects"]
-    Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>8 projects"]
+    Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>9 projects"]
     UserEnvironment["UserEnvironment<br/>Bringing one user's environment on a machine to a declared state: home files, shell, agent settings, signing<br/>0 projects"]
     Infrastructure["Infrastructure<br/>Declaring, setting up, backing up and recovering self-hosted servers and their services<br/>14 projects"]
     Secrets --> Main
@@ -41,13 +41,14 @@ flowchart TB
 
 | Temporary exception | Applies to | Reason |
 | --- | --- | --- |
-| `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
+| `workstation-before-split` | `SharedKernel.Workstation`, `SharedKernel.Workstation.Documents`, `SharedKernel.Workstation.Tool` counted in Machines | Workstation holds machine steps and user-environment steps in one project until it is split between Machines and UserEnvironment. |
 | `android-tool-secrets-age` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Age` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
 | `android-tool-secrets-sops` | `SharedKernel.Android.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The phone tool reads the declared apps and tokens of a phone from encrypted documents until the Workstation split decides whether Machines may depend on Secrets. |
 | `inventory-tool-forgejo-pager` | `SharedKernel.Inventory.Tool` (Infrastructure) references `SharedKernel.Forgejo` (Engineering) | The inventory tool reads the lists of a Forgejo instance with the Forgejo pager until the forge clients offer paging behind a forge-neutral surface. |
 | `workstation-openssh` | `SharedKernel.Workstation` (Machines) references `SharedKernel.Processes.OpenSsh` (Infrastructure) | The guest shell and guest token delivery reach a guest over OpenSSH until the Workstation split decides where the OpenSSH process library and these steps belong. |
 | `workstation-tool-github` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHub` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
 | `workstation-tool-github-app` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.GitHubApp` (Engineering) | The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command. |
+| `workstation-documents-secrets` | `SharedKernel.Workstation.Documents` (Machines) references `SharedKernel.Secrets` (Secrets) | The documents library checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 | `workstation-tool-secrets` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 | `workstation-tool-secrets-sops` | `SharedKernel.Workstation.Tool` (Machines) references `SharedKernel.Secrets.Sops` (Secrets) | The tool checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets. |
 <!-- generated:repository-clusters:end -->
@@ -411,6 +412,9 @@ flowchart TB
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Processes_OpenSsh[SharedKernel.Processes.OpenSsh]
     SharedKernel_Workstation[SharedKernel.Workstation] --> SharedKernel_Results[SharedKernel.Results]
+    SharedKernel_Workstation_Documents[SharedKernel.Workstation.Documents] --> SharedKernel_Results[SharedKernel.Results]
+    SharedKernel_Workstation_Documents[SharedKernel.Workstation.Documents] --> SharedKernel_Secrets[SharedKernel.Secrets]
+    SharedKernel_Workstation_Documents[SharedKernel.Workstation.Documents] --> SharedKernel_Workstation[SharedKernel.Workstation]
 ```
 <!-- generated:library-dependencies:end -->
 

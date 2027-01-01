@@ -446,6 +446,15 @@
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
         ] },
+        { "tests": "SharedKernel.Workstation.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.GitHubApp/RequestedTokenHandler.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageSteps.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitCredentialExchange.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitCredentialRequest.cs",
+          "src/SharedKernel/SharedKernel.Workstation/GitKeyringItem.cs",
+          "src/SharedKernel/SharedKernel.Workstation/SecretToolKeyring.cs",
+          "src/SharedKernel/SharedKernel.Workstation.Documents/*"
+        ] },
         { "tests": "SharedKernel.Packages.Tool.Tests.Component", "covers": [
           "src/SharedKernel/SharedKernel.Packages/PackageCheckOptions.cs",
           "src/SharedKernel/SharedKernel.Packages/PackageHost.cs",

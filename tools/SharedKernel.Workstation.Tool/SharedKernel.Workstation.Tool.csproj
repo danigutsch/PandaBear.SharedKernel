@@ -32,6 +32,7 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets\SharedKernel.Secrets.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Secrets.Sops\SharedKernel.Secrets.Sops.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Workstation\SharedKernel.Workstation.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Workstation.Documents\SharedKernel.Workstation.Documents.csproj" />
     </ItemGroup>
 
     <ItemGroup>

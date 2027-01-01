@@ -355,6 +355,7 @@
   <Project Path="src/SharedKernel/SharedKernel.Convergence/SharedKernel.Convergence.csproj" />
   <Project Path="tests/SharedKernel.Convergence.Tests.Unit/SharedKernel.Convergence.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj" />
   <Project Path="tests/SharedKernel.Workstation.Tests.Unit/SharedKernel.Workstation.Tests.Unit.csproj" />
   <Project Path="tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj" />
   <Project Path="tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj" />

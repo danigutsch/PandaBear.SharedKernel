@@ -17,7 +17,7 @@ public sealed class WorkstationCommandLineTests
         parsed.InvocationConfiguration.Error = error;
 
         // Act
-        var exitCode = await WorkstationCommandLine.Execute(parsed, static (_, _) => throw new PlatformNotSupportedException("The C library has no statx."));
+        var exitCode = await CommandExecution.Execute(parsed, static (_, _) => throw new PlatformNotSupportedException("The C library has no statx."));
 
         // Assert
         exitCode.ShouldBe(2);

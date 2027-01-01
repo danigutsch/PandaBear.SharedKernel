@@ -82,3 +82,8 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
 Modes are set and checked on Unix. On Windows, access control lists stand in for them: a new credential directory gets a list for
 your account only, and `Plan`, `Install`, `Load`, `Inspect`, and `TokenFile.Read` refuse a directory or file that lets an account other
 than yours, administrators, or the system in.
+
+## Answers of GitHub
+
+`RequestedTokenHandler` reads the answer to a token request before anything uses it. When the token can do more than the request named, its
+`Problem` says so and the caller must not use the token.

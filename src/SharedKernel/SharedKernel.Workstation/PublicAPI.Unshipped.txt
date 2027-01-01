@@ -1,9 +1,32 @@
 #nullable enable
+const SharedKernel.Workstation.GitCredentialRequest.MaxBytes = 65536 -> int
+const SharedKernel.Workstation.GitCredentialRequest.MaxPasswordBytes = 4096 -> int
+SharedKernel.Workstation.GitCredentialExchange
+SharedKernel.Workstation.GitCredentialRequest
+SharedKernel.Workstation.GitCredentialRequest.Dispose() -> void
+SharedKernel.Workstation.GitCredentialRequest.Host.get -> string?
+SharedKernel.Workstation.GitCredentialRequest.Password.get -> System.ReadOnlyMemory<byte>?
+SharedKernel.Workstation.GitCredentialRequest.Protocol.get -> string?
+SharedKernel.Workstation.GitCredentialRequest.UserName.get -> string?
+SharedKernel.Workstation.GitKeyringItem
+SharedKernel.Workstation.GitKeyringItem.Dispose() -> void
+SharedKernel.Workstation.GitKeyringItem.GitKeyringItem(string! userName, byte[]! password) -> void
+SharedKernel.Workstation.GitKeyringItem.Password.get -> System.ReadOnlyMemory<byte>
+SharedKernel.Workstation.GitKeyringItem.UserName.get -> string!
+SharedKernel.Workstation.SecretToolKeyring
+SharedKernel.Workstation.SecretToolKeyring.Clear(string! protocol, string! host, string? userName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Workstation.SecretToolKeyring.Find(string! protocol, string! host, string? userName, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.GitKeyringItem?>!
+SharedKernel.Workstation.SecretToolKeyring.SecretToolKeyring(string! program, System.Func<System.Diagnostics.ProcessStartInfo!, System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!>! run) -> void
+SharedKernel.Workstation.SecretToolKeyring.Store(string! protocol, string! host, string! userName, System.ReadOnlyMemory<byte> password, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Workstation.WorkstationConfiguration.WslBoot.get -> SharedKernel.Workstation.WslBootDeclaration?
 SharedKernel.Workstation.WorkstationSteps.WslBoot(string! distribution) -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.WslBootDeclaration
 SharedKernel.Workstation.WslBootDeclaration.Task.get -> string!
 SharedKernel.Workstation.WslBootDeclaration.WslBootDeclaration(string! task) -> void
+static SharedKernel.Workstation.GitCredentialExchange.Answer(System.IO.Stream! output, string! userName, System.ReadOnlyMemory<byte> password, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static SharedKernel.Workstation.GitCredentialExchange.Read(System.Func<System.IO.Stream?>! openInput, System.TimeSpan limit, string! command, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.GitCredentialRequest!>!
+static SharedKernel.Workstation.GitCredentialRequest.HasControlCharacter(System.ReadOnlySpan<byte> value) -> bool
+static SharedKernel.Workstation.GitCredentialRequest.Parse(System.ReadOnlySpan<byte> input) -> SharedKernel.Workstation.GitCredentialRequest!
 static SharedKernel.Workstation.WorkstationSteps.TailscaleSignIn(SharedKernel.Workstation.WorkstationHost! host, SharedKernel.Processes.SudoProcessRunner? sudo, System.Action<string!>! write) -> SharedKernel.Convergence.IConvergenceStep!
 SharedKernel.Workstation.FontsDeclaration
 SharedKernel.Workstation.FontsDeclaration.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!

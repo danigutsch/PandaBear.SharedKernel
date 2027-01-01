@@ -1,10 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.Workstation.Documents;
 
 /// <summary>
 /// Reads the declared SOPS files and vault items for a run of <see cref="WorkstationConverge"/>, or one of them. It checks the recipients of
@@ -15,7 +14,7 @@ namespace SharedKernel.Workstation.Tool;
 /// <param name="identity">The path of the age identity file, or <see langword="null"/>.</param>
 /// <param name="findSops">Finds the program that decrypts.</param>
 /// <param name="openVault">Reads the configuration of the vault.</param>
-internal sealed class DocumentReader(string root, string? identity, Func<ISopsTool> findSops, Func<CancellationToken, Task<VaultClient>> openVault)
+public sealed class DocumentReader(string root, string? identity, Func<ISopsTool> findSops, Func<CancellationToken, Task<VaultClient>> openVault)
 {
     /// <summary>What a delivery of a vault item is recorded as. The vault program tells no version of an item.</summary>
     private const string VaultRevision = "vault";
@@ -26,11 +25,16 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     /// <param name="ct">Cancels the work.</param>
     /// <exception cref="VaultLockedException">The vault is locked.</exception>
     /// <exception cref="InvalidOperationException">A file, its rule, the identity, or a vault item is refused, or a file changed. No message quotes a value.</exception>
-    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken ct) => await Read(
-        [.. new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>()],
-        apply,
-        (files, contents) => Documents(declared, files, contents),
-        ct).ConfigureAwait(false);
+    /// <exception cref="ArgumentNullException"><paramref name="declared"/> is <see langword="null"/>.</exception>
+    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(declared);
+        return await Read(
+            [.. new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>()],
+            apply,
+            (files, contents) => Documents(declared, files, contents),
+            ct).ConfigureAwait(false);
+    }
 
     /// <summary>Reads one document with the checks of an apply, and overwrites its text after <paramref name="parse"/>.</summary>
     /// <param name="declared">Where the document is.</param>
@@ -177,49 +181,9 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
 
     private static ReadOnlySpan<byte> Content(DocumentDeclaration entry, SecretBytes text) => entry.Member is not { } member
         ? text.AsSpan()
-        : Member(text.AsSpan(), member) is { } range
+        : JsonMember.Find(text.AsSpan(), member) is { } range
             ? text.AsSpan()[range]
             : throw new InvalidOperationException($"{entry.File}: The decrypted document has no member {member}.");
-
-    /// <summary>
-    /// Returns where the value at a path of member names with <c>.</c> between them is. The text is a JSON object, and no object in it repeats a
-    /// name, which the decryption checked.
-    /// </summary>
-    private static Range? Member(ReadOnlySpan<byte> json, string path)
-    {
-        var (start, end) = (0, json.Length);
-        foreach (var name in path.Split('.'))
-        {
-            if (Value(json[start..end], name) is not { } range)
-            {
-                return null;
-            }
-
-            (start, end) = (start + range.Start.Value, start + range.End.Value);
-        }
-
-        return start..end;
-    }
-
-    /// <summary>Returns where the value of a member is, or <see langword="null"/> when the text has none or is no object.</summary>
-    private static Range? Value(ReadOnlySpan<byte> json, string name)
-    {
-        Utf8JsonReader reader = new(json);
-        reader.Read();
-        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
-        {
-            var isMember = reader.ValueTextEquals(name);
-            reader.Read();
-            var start = (int)reader.TokenStartIndex;
-            reader.Skip();
-            if (isMember)
-            {
-                return start..(int)reader.BytesConsumed;
-            }
-        }
-
-        return null;
-    }
 
     private static T Require<T>(Result<T> result)
         where T : notnull =>

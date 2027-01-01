@@ -14,16 +14,16 @@ internal static class PrivateFilesCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         Option<string> revision = new("--revision") { Description = RevisionDescription + " Without it, nothing is recorded." };
         var command = StepCommand.Create(
             new Command("private-files", "Put declared values of the decrypted JSON document on standard input into files that only their owner can read."),
             workingDirectory,
             [revision],
-            async (request, ct) =>
+            async (configuration, request, ct) =>
             {
-                var declaration = Declaration(request.Configuration);
+                var declaration = Declaration(configuration);
                 using var document = await ProtectedInput.Read(host.OpenInput, host.InputLimit, PrivateDocument.Parse, ct).ConfigureAwait(false);
                 PrivateFilesStep step;
                 try
@@ -42,16 +42,16 @@ internal static class PrivateFilesCommand
     }
 
     private static PrivateFilesDeclaration Declaration(WorkstationConfiguration configuration) =>
-        WorkstationCommandLine.Required(configuration.PrivateFiles, "privateFiles");
+        CommandExecution.Required(configuration.PrivateFiles, "privateFiles");
 
     private static Command CreateStatus(string workingDirectory, WorkstationHost host)
     {
         RootOption root = new(workingDirectory);
         Option<string> revision = new("--revision") { Description = RevisionDescription, Required = true };
         Command command = new("status", "Report without the document whether the last delivery was of this revision and is unchanged. Does not check access control lists on Windows. Changes nothing.") { root, revision };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (output, error) =>
         {
-            var declaration = Declaration(await WorkstationCommandLine.Configuration(
+            var declaration = Declaration(await CommandExecution.Configuration(
                 root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false));
             bool isDelivered;
             try
@@ -64,10 +64,10 @@ internal static class PrivateFilesCommand
                 throw new InvalidOperationException(exception.Message, exception);
             }
 
-            await WorkstationCommandLine.WriteLines(output, isDelivered ? "private-files: delivered" : "private-files: not delivered").ConfigureAwait(false);
+            await CommandExecution.WriteLines(output, isDelivered ? "private-files: delivered" : "private-files: not delivered").ConfigureAwait(false);
             if (isDelivered && host.IsWindows)
             {
-                await WorkstationCommandLine.WriteLines(error, "private-files: note: the access control lists of the files were not checked. plan checks them.").ConfigureAwait(false);
+                await CommandExecution.WriteLines(error, "private-files: note: the access control lists of the files were not checked. plan checks them.").ConfigureAwait(false);
             }
 
             return isDelivered ? ToolExitCodes.Success : ToolExitCodes.Failed;

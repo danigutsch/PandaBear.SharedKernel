@@ -16,12 +16,12 @@ internal static class PodmanCommand
         RootOption root = new(workingDirectory);
         Option<bool> force = new("--force") { Description = "Remove the resources. Without it the command only says what it would prune." };
         Command prune = new("prune", "Remove unused resources of the local rootless Podman that are older than the declared age.") { root, force };
-        prune.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        prune.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (output, error) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            var configuration = await WorkstationCommandLine.Configuration(
+            CommandExecution.RequirePlatform(host.IsLinux, "Linux");
+            var configuration = await CommandExecution.Configuration(
                 root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
-            var declaration = WorkstationCommandLine.Required(configuration.PodmanPrune, "podmanPrune");
+            var declaration = CommandExecution.Required(configuration.PodmanPrune, "podmanPrune");
             var remove = parseResult.GetValue(force);
             var report = await new PodmanPrune(declaration, remove ? host.Changer : host.Observer).Run(remove, output, ct).ConfigureAwait(false);
             if (report.Outcome == PodmanPruneOutcome.Previewed)
@@ -34,7 +34,7 @@ internal static class PodmanCommand
 
             if (report.Detail is { } detail)
             {
-                await WorkstationCommandLine.WriteLines(error, $"podman: {detail}").ConfigureAwait(false);
+                await CommandExecution.WriteLines(error, $"podman: {detail}").ConfigureAwait(false);
             }
 
             return report.Outcome switch

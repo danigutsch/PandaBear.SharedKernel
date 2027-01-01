@@ -1,0 +1,5 @@
+#nullable enable
+SharedKernel.Workstation.Documents.DocumentReader
+SharedKernel.Workstation.Documents.DocumentReader.DocumentReader(string! root, string? identity, System.Func<SharedKernel.Secrets.ISopsTool!>! findSops, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Secrets.VaultClient!>!>! openVault) -> void
+SharedKernel.Workstation.Documents.DocumentReader.Read(SharedKernel.Workstation.DocumentsDeclaration! declared, bool apply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Workstation.ConvergeDocuments!>!
+SharedKernel.Workstation.Documents.DocumentReader.Read<T>(SharedKernel.Workstation.DocumentDeclaration! declared, System.Func<System.ReadOnlySpan<byte>, T>! parse, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<T>!

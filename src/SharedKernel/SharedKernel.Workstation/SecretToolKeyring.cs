@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.Workstation;
 
 /// <summary>
 /// Keeps the credentials of Git in the Secret Service keyring of the desktop session, through <c>secret-tool</c> of libsecret. A password
@@ -13,7 +13,7 @@ namespace SharedKernel.Workstation.Tool;
 /// </summary>
 /// <param name="program">The absolute path of <c>secret-tool</c>.</param>
 /// <param name="run">Runs the program with content on its standard input, and limits its time and its output.</param>
-internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> run)
+public sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, ReadOnlyMemory<byte>, CancellationToken, Task<CapturedProcessOutput>> run)
 {
     /// <summary>The attribute that only the items of this helper have, so that it never reads or clears an item of another program.</summary>
     private const string MarkerName = "application";
@@ -26,8 +26,11 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
     /// Returns the one item of a protocol and a host, and of a user when one is named. Without a user name, several users of the host are
     /// no answer, because nothing tells which one is meant. A keyring that fails, stays locked, or does not answer in time is no answer either.
     /// </summary>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public async Task<GitKeyringItem?> Find(string protocol, string host, string? userName, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(protocol);
+        ArgumentNullException.ThrowIfNull(host);
         CapturedProcessOutput answer;
         try
         {
@@ -54,8 +57,12 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
 
     /// <summary>Keeps a password, in place of the one that the keyring has for the same protocol, host, and user.</summary>
     /// <exception cref="InvalidOperationException">The program failed or did not answer in time.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public async Task Store(string protocol, string host, string userName, ReadOnlyMemory<byte> password, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(protocol);
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(userName);
         // WHY: The program keeps every byte of its standard input, so no line end follows the password.
         var answer = await Change(["store", $"--label=Git: {protocol}://{userName}@{host}", .. Attributes(protocol, host, userName)], password, ct).ConfigureAwait(false);
         if (answer.ExitCode != 0)
@@ -66,8 +73,11 @@ internal sealed class SecretToolKeyring(string program, Func<ProcessStartInfo, R
 
     /// <summary>Removes the items of a protocol and a host, and only those of a user when one is named.</summary>
     /// <exception cref="InvalidOperationException">The program failed or did not answer in time.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public async Task Clear(string protocol, string host, string? userName, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(protocol);
+        ArgumentNullException.ThrowIfNull(host);
         var answer = await Change(["clear", .. Attributes(protocol, host, userName)], default, ct).ConfigureAwait(false);
 
         // WHY: The program exits with 1 and says nothing when no item matched.

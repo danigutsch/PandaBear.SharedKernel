@@ -195,6 +195,7 @@
     "src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj",
     "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
     "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj",
+    "src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj",
     "src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj"
   ],
   "links": {
