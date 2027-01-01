@@ -51,11 +51,11 @@ internal static class PhoneCommandLine
     /// <summary>Sets an action that prints the message of a refusal or a host failure instead of failing.</summary>
     /// <param name="command">The command.</param>
     /// <param name="action">The action, which gets the writer of its output.</param>
-    public static void SetAction(Command command, Func<ParseResult, TextWriter, CancellationToken, Task<int>> action) => command.SetAction(async (parseResult, cancellationToken) =>
+    public static void SetAction(Command command, Func<ParseResult, TextWriter, CancellationToken, Task<int>> action) => command.SetAction(async (parseResult, ct) =>
     {
         try
         {
-            return await action(parseResult, parseResult.InvocationConfiguration.Output, cancellationToken).ConfigureAwait(false);
+            return await action(parseResult, parseResult.InvocationConfiguration.Output, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -82,7 +82,7 @@ internal static class PhoneCommandLine
 
     /// <summary>Reads a file, or standard input for <c>-</c>.</summary>
     /// <exception cref="InvalidOperationException">The input is larger than <paramref name="maxBytes"/>.</exception>
-    public static async Task<byte[]> ReadInput(string path, string workingDirectory, PhoneHost host, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<byte[]> ReadInput(string path, string workingDirectory, PhoneHost host, int maxBytes, CancellationToken ct)
     {
         byte[]? content;
         if (path == "-")
@@ -90,12 +90,12 @@ internal static class PhoneCommandLine
             var input = host.OpenStandardInput();
             await using (input.ConfigureAwait(false))
             {
-                content = await BoundedReader.ReadToEnd(input, maxBytes, cancellationToken).ConfigureAwait(false);
+                content = await BoundedReader.ReadToEnd(input, maxBytes, ct).ConfigureAwait(false);
             }
         }
         else
         {
-            content = await BoundedReader.ReadFile(Path.GetFullPath(path, workingDirectory), maxBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(Path.GetFullPath(path, workingDirectory), maxBytes, ct).ConfigureAwait(false);
         }
 
         return content ?? throw new InvalidOperationException("An input is larger than its limit.");

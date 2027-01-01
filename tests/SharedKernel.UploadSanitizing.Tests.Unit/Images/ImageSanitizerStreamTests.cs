@@ -79,7 +79,7 @@ public sealed class ImageSanitizerStreamTests
         // Arrange
         var options = ImageSanitizerOptions.Default;
         await using var warmUp = new TestStream(ImageSamples.Png(), seekable: true, declaredLength: long.MaxValue);
-        await ImageSanitizer.Sanitize(warmUp, options, TestContext.Current.CancellationToken);
+        _ = await ImageSanitizer.Sanitize(warmUp, options, TestContext.Current.CancellationToken);
         await using var stream = new TestStream(ImageSamples.Png(), seekable: true, declaredLength: long.MaxValue);
         var before = GC.GetAllocatedBytesForCurrentThread();
 

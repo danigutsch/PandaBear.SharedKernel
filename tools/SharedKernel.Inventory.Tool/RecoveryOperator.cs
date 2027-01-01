@@ -44,7 +44,7 @@ internal sealed class RecoveryOperator(Func<Uri, IPAddress?, HttpMessageHandler>
         }
 
         var clock = time ?? TimeProvider.System;
-        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? SiteCustody.Read, clock, delay ?? (async (wait, token) => await Task.Delay(wait, clock, token).ConfigureAwait(false)), seconds);
+        var environment = new RecoveryEnvironment(openTransport ?? RecoveryTransport.Open, readSecret ?? SiteCustody.Read, clock, delay ?? (async (wait, ct) => await Task.Delay(wait, clock, ct).ConfigureAwait(false)), seconds);
         var verdicts = (service, site) switch
         {
             ("authentik", { Authentik: { } authentik }) => await RecoveryAuthentikRun.Run(authentik, environment, ct).ConfigureAwait(false),

@@ -65,7 +65,7 @@ internal sealed class OpenCloudRevokeOperator(OpenCloudHost host)
     {
         var verdict = new OpenCloudTokenVerifier(session.Http, timeout);
         var collection = OpenCloudNames.Collection(site.Server);
-        var sweep = new OpenCloudSweep(session.Api, async (header, expected, token) => await verdict.Check(collection, header, expected, token).ConfigureAwait(false));
+        var sweep = new OpenCloudSweep(session.Api, async (header, expected, ct) => await verdict.Check(collection, header, expected, ct).ConfigureAwait(false));
         try
         {
             var result = await sweep.Run(own, user, ct).ConfigureAwait(false);

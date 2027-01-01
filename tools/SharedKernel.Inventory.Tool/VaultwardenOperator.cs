@@ -45,7 +45,7 @@ internal sealed class VaultwardenOperator(Func<HttpMessageHandler>? openTranspor
         }
 
         var read = readStored ?? VaultwardenStore.Read;
-        var values = await VaultwardenValues.Resolve(site, readVariable ?? SiteCustody.Read, async (reference, token) => await read(root, reference, request.Identity, token).ConfigureAwait(false), ct).ConfigureAwait(false);
+        var values = await VaultwardenValues.Resolve(site, readVariable ?? SiteCustody.Read, async (reference, ct) => await read(root, reference, request.Identity, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
         if (values.TryGetError(out var unavailable))
         {
             await io.Error.WriteLineAsync(unavailable.Detail.AsMemory(), ct).ConfigureAwait(false);

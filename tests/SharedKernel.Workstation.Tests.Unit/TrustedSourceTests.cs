@@ -15,10 +15,9 @@ public sealed class TrustedSourceTests
         // Arrange
         using var parent = ConfiguredRoot.Create("""{ "version": 1 }""");
         var root = ConfiguredRoot.MoveBelow(parent, mode);
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(root, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await WorkstationConfiguration.ReadTrusted(root, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain(
@@ -50,10 +49,9 @@ public sealed class TrustedSourceTests
         using TemporaryDirectory other = new();
         var link = Path.Join(other.Path, "link");
         Directory.CreateSymbolicLink(link, parent.Path);
-        Func<Task> read = async () => await WorkstationConfiguration.ReadTrusted(Path.Join(link, "repository"), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await WorkstationConfiguration.ReadTrusted(Path.Join(link, "repository"), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("no part of its path may be a symbolic link", StringComparison.Ordinal);

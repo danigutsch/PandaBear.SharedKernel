@@ -58,8 +58,8 @@ internal sealed class AccountCommands
         {
             _name, _type, _email, _administrator, _forge, _force,
         };
-        command.SetAction(async (parseResult, cancellationToken) =>
-            await CommandExecution.Execute(parseResult, async () => await Run(parseResult, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) =>
+            await CommandExecution.Execute(parseResult, async () => await Run(parseResult, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -69,12 +69,12 @@ internal sealed class AccountCommands
         {
             _name, _title, _scopes, _output, _administrator, _forge, _forceToken,
         };
-        command.SetAction(async (parseResult, cancellationToken) =>
-            await CommandExecution.Execute(parseResult, async () => await RunToken(parseResult, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) =>
+            await CommandExecution.Execute(parseResult, async () => await RunToken(parseResult, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
-    private async Task<bool> RunToken(ParseResult parseResult, CancellationToken cancellationToken)
+    private async Task<bool> RunToken(ParseResult parseResult, CancellationToken ct)
     {
         var name = parseResult.GetRequiredValue(_name);
         var title = parseResult.GetRequiredValue(_title);
@@ -89,8 +89,8 @@ internal sealed class AccountCommands
             throw new InvalidDataException($"{output} must be a new file in a directory that exists. Nothing was changed.");
         }
 
-        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(cancellationToken).ConfigureAwait(false));
-        if (!await accounts.Exists(name, email: null, cancellationToken).ConfigureAwait(false))
+        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false));
+        if (!await accounts.Exists(name, email: null, ct).ConfigureAwait(false))
         {
             throw new InvalidDataException($"{name} does not exist at {forgejo}. Create the account first.");
         }
@@ -103,7 +103,7 @@ internal sealed class AccountCommands
             return true;
         }
 
-        var token = await accounts.CreateToken(name, title, scopes, cancellationToken).ConfigureAwait(false);
+        var token = await accounts.CreateToken(name, title, scopes, ct).ConfigureAwait(false);
         try
         {
             SecureFile.WriteAllText(output, token.Value + "\n", overwrite: false);
@@ -119,15 +119,15 @@ internal sealed class AccountCommands
         return true;
     }
 
-    private async Task<bool> Run(ParseResult parseResult, CancellationToken cancellationToken)
+    private async Task<bool> Run(ParseResult parseResult, CancellationToken ct)
     {
         var name = parseResult.GetRequiredValue(_name);
         var email = parseResult.GetRequiredValue(_email);
         var forgejo = parseResult.GetRequiredValue(_forge).Server;
         var report = CommandExecution.Reporter(parseResult.InvocationConfiguration.Output);
-        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(cancellationToken).ConfigureAwait(false));
+        using var accounts = new AgentAccounts(_services, forgejo, parseResult.GetRequiredValue(_administrator), await ReadPassword(ct).ConfigureAwait(false));
 
-        var exists = await accounts.Exists(name, email, cancellationToken).ConfigureAwait(false);
+        var exists = await accounts.Exists(name, email, ct).ConfigureAwait(false);
         if (!parseResult.GetValue(_force))
         {
             report(exists ? $"{name} is an agent at {forgejo}; would limit it again" : $"would create the agent {name} <{email}> at {forgejo}");
@@ -137,18 +137,18 @@ internal sealed class AccountCommands
 
         if (!exists)
         {
-            await accounts.Create(name, email, cancellationToken).ConfigureAwait(false);
+            await accounts.Create(name, email, ct).ConfigureAwait(false);
             report($"created the agent {name} <{email}> at {forgejo}");
         }
 
-        await accounts.Limit(name, cancellationToken).ConfigureAwait(false);
+        await accounts.Limit(name, ct).ConfigureAwait(false);
         report($"limited {name}: restricted, no administrator, no repositories or organizations of its own");
         return true;
     }
 
-    private async Task<string> ReadPassword(CancellationToken cancellationToken)
+    private async Task<string> ReadPassword(CancellationToken ct)
     {
-        var password = _services.Input is null ? null : await _services.Input.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+        var password = _services.Input is null ? null : await _services.Input.ReadLineAsync(ct).ConfigureAwait(false);
         return string.IsNullOrEmpty(password) || password.Any(char.IsControl)
             ? throw new InvalidDataException("The password of the administrator must be the first line of standard input, from a pipe or a file. It is missing, empty or holds a control character.")
             : password;

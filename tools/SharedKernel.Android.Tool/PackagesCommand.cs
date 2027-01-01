@@ -43,10 +43,10 @@ internal static class PackagesCommand
                 command.Options.Add(force);
             }
 
-            PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
             {
-                var content = await PhoneCommandLine.ReadInput(parseResult.GetRequiredValue(list)!, workingDirectory, host, PackageList.MaxBytes, cancellationToken).ConfigureAwait(false);
-                var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var content = await PhoneCommandLine.ReadInput(parseResult.GetRequiredValue(list)!, workingDirectory, host, PackageList.MaxBytes, ct).ConfigureAwait(false);
+                var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var makesChange = isApply && (!needsForce || parseResult.GetValue(force));
                 PackageChanges changes = new(
                     host.Adb(parseResult.GetValue(adb)),
@@ -61,7 +61,7 @@ internal static class PackagesCommand
                         ProtectedPackages = configuration.Packages.Protected,
                         Apply = makesChange,
                     });
-                var count = await changes.Run(output, cancellationToken).ConfigureAwait(false);
+                var count = await changes.Run(output, ct).ConfigureAwait(false);
                 await PhoneCommandLine.WriteLines(output, string.Create(CultureInfo.InvariantCulture, $"{(makesChange ? "Changed" : "Pending")} packages: {count}.")).ConfigureAwait(false);
                 if (isApply && !makesChange && count > 0)
                 {

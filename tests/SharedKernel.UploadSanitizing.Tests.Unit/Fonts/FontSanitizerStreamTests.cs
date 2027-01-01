@@ -80,7 +80,7 @@ public sealed class FontSanitizerStreamTests
             MaxBytes = FontSanitizerOptions.MaxBytesLimit
         };
         await using var warmUp = new TestStream(Woff2Samples.Font(), seekable: true, declaredLength: long.MaxValue);
-        await FontSanitizer.Sanitize(warmUp, options, TestContext.Current.CancellationToken);
+        _ = await FontSanitizer.Sanitize(warmUp, options, TestContext.Current.CancellationToken);
         await using var stream = new TestStream(Woff2Samples.Font(), seekable: true, declaredLength: long.MaxValue);
         var before = GC.GetAllocatedBytesForCurrentThread();
 

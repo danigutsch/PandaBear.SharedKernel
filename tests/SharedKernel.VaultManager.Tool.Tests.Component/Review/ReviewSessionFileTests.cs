@@ -93,10 +93,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         // Arrange
         var workspace = Workspace(ConflictingLogins(DirectoryPath));
         workspace.Session.ChooseMember(GroupOf(workspace.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
-        var action = () => workspace.Save();
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => workspace.Save());
 
         // Assert
         exception.Message.ShouldContain("--decisions", StringComparison.Ordinal);
@@ -109,10 +108,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         // Arrange
         string output = Path.Combine(DirectoryPath, "merged.json");
         var workspace = Workspace(ConflictingLogins(DirectoryPath), files: new ReviewFiles(null, new PipelineOutput(output)));
-        var action = () => workspace.Write(ExportPassword);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => workspace.Write(ExportPassword));
 
         // Assert
         exception.Message.ShouldContain("1 field(s) and 0 finding(s)", StringComparison.Ordinal);
@@ -125,10 +123,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         // Arrange
         string output = Path.Combine(DirectoryPath, "merged.json");
         var workspace = Workspace(Scan(DirectoryPath, CodesAndPasswordInNotes("rec-github", PipelineSecrets.GitHubRecoveryCodes(620), NotesPassword)), files: new ReviewFiles(null, new PipelineOutput(output)));
-        var action = () => workspace.Write(ExportPassword);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => workspace.Write(ExportPassword));
 
         // Assert
         exception.Message.ShouldContain("0 field(s) and 1 finding(s)", StringComparison.Ordinal);
@@ -183,10 +180,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
         var workspace = Workspace(ConflictingLogins(DirectoryPath), files: new ReviewFiles(null, new PipelineOutput(output)));
         workspace.Session.ChooseMember(GroupOf(workspace.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
-        var action = () => workspace.Write(password);
 
         // Act
-        var exception = action.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => workspace.Write(password));
 
         // Assert
         exception.Message.ShouldContain("at least 12 characters", StringComparison.Ordinal);
@@ -203,10 +199,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         kept.Session.ChooseMember(GroupOf(kept.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
         var replaced = Workspace(ConflictingLogins(DirectoryPath), files: new ReviewFiles(null, new PipelineOutput(output, Plaintext: true, Force: true)));
         replaced.Session.ChooseMember(GroupOf(replaced.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
-        var refused = () => kept.Write(null);
 
         // Act
-        var exception = refused.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => kept.Write(null));
         string afterRefusal = File.ReadAllText(output);
         replaced.Write(null);
 
@@ -225,10 +220,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         File.WriteAllText(input, "fixture input");
         var workspace = Workspace(scanned, files: new ReviewFiles(null, new PipelineOutput(input, Plaintext: true, Force: true)));
         workspace.Session.ChooseMember(GroupOf(workspace.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
-        var action = () => workspace.Write(null);
 
         // Act
-        var exception = action.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => workspace.Write(null));
 
         // Assert
         exception.Message.ShouldContain("is also an input file", StringComparison.Ordinal);
@@ -241,10 +235,9 @@ public sealed class ReviewSessionFileTests : IDisposable
         // Arrange
         var workspace = Workspace(ConflictingLogins(DirectoryPath));
         workspace.Session.ChooseMember(GroupOf(workspace.Session, KeeperKey).Key, FieldPaths.LoginPassword, KeeperKey);
-        var action = () => workspace.Write(ExportPassword);
 
         // Act
-        var exception = action.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => workspace.Write(ExportPassword));
 
         // Assert
         exception.Message.ShouldContain("--output", StringComparison.Ordinal);

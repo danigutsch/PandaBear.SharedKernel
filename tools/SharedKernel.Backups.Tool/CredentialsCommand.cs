@@ -21,13 +21,13 @@ internal static class CredentialsCommand
     {
         RootOption root = new(workingDirectory);
         Command command = new(name, description) { root };
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
             parseResult,
             async output =>
             {
-                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
-                return await BackupsCommandLine.Report(output, await host.RunCredentials(declaration, isApply, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+                return await BackupsCommandLine.Report(output, await host.RunCredentials(declaration, isApply, ct).ConfigureAwait(false)).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }

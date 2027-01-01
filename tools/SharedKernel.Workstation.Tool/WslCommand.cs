@@ -34,18 +34,18 @@ internal static class WslCommand
             Description = "Send the problems to the address and with the secret of the JSON document on standard input, which is read also when there is no problem.",
         };
         Command command = new("health", "Report the declared conditions that the distribution does not meet. Changes nothing.") { root, notify };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             WorkstationCommandLine.RequirePlatform(workstation.IsLinux, "Linux");
             var sendsSecret = parseResult.GetValue(notify);
 
             // WHY: The configuration can name the address that gets the secret, so its check comes before the secret is read.
             var configuration = await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.Wsl, "wsl");
             WslHealthCheck check = new(declaration, workstation.Observer) { SystemRoot = workstation.SystemRoot };
-            var notifier = sendsSecret ? await Notifier(declaration, host, cancellationToken).ConfigureAwait(false) : null;
-            var problems = await check.Run(cancellationToken).ConfigureAwait(false);
+            var notifier = sendsSecret ? await Notifier(declaration, host, ct).ConfigureAwait(false) : null;
+            var problems = await check.Run(ct).ConfigureAwait(false);
             if (problems.Count == 0)
             {
                 await WorkstationCommandLine.WriteLines(output, "wsl-health: no problem").ConfigureAwait(false);
@@ -57,20 +57,20 @@ internal static class WslCommand
                 await WorkstationCommandLine.WriteLines(output, $"wsl-health: {problem}").ConfigureAwait(false);
             }
 
-            await Send(notifier, problems, error, cancellationToken).ConfigureAwait(false);
+            await Send(notifier, problems, error, ct).ConfigureAwait(false);
             return ToolExitCodes.Failed;
         }).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<HttpNotifier> Notifier(WslDeclaration declaration, ToolHost host, CancellationToken cancellationToken)
+    private static async Task<HttpNotifier> Notifier(WslDeclaration declaration, ToolHost host, CancellationToken ct)
     {
         var health = declaration.Health ?? new WslHealthDeclaration();
-        var recipient = await ProtectedInput.Read(host.OpenInput, host.InputLimit, json => NotificationRecipient.ParseDocument(json, health.NotifyAddress, health.NotifyUser, "wsl.health.notifyAddress"), cancellationToken).ConfigureAwait(false);
+        var recipient = await ProtectedInput.Read(host.OpenInput, host.InputLimit, json => NotificationRecipient.ParseDocument(json, health.NotifyAddress, health.NotifyUser, "wsl.health.notifyAddress"), ct).ConfigureAwait(false);
         return new HttpNotifier(recipient, host.NotificationHandler);
     }
 
-    private static async Task Send(HttpNotifier? notifier, IReadOnlyList<string> problems, TextWriter error, CancellationToken cancellationToken)
+    private static async Task Send(HttpNotifier? notifier, IReadOnlyList<string> problems, TextWriter error, CancellationToken ct)
     {
         if (notifier is null)
         {
@@ -79,7 +79,7 @@ internal static class WslCommand
 
         try
         {
-            await notifier.Send(problems, cancellationToken).ConfigureAwait(false);
+            await notifier.Send(problems, ct).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception)
         {

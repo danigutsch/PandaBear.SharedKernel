@@ -54,13 +54,13 @@ internal static class GrafanaDashboardActions
 
     /// <summary>Runs the panel queries of the provisioned dashboards of the Grafana at <paramref name="url"/> and returns the exit code.</summary>
     public static async Task<int> Verify(
-        ParseResult parseResult, string rootPath, string url, string? uid, string[] folders, CancellationToken cancellationToken)
+        ParseResult parseResult, string rootPath, string url, string? uid, string[] folders, CancellationToken ct)
     {
         var output = parseResult.InvocationConfiguration.Output;
         var error = parseResult.InvocationConfiguration.Error;
         if (!Uri.TryCreate(url, UriKind.Absolute, out var grafana) || grafana.Scheme is not ("http" or "https"))
         {
-            await error.WriteLineAsync("--url must be an absolute http or https address.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync("--url must be an absolute http or https address.".AsMemory(), ct).ConfigureAwait(false);
             return UsageExitCode;
         }
 
@@ -69,19 +69,19 @@ internal static class GrafanaDashboardActions
         {
             foreach (var file in EnumerateFiles(rootPath, folders))
             {
-                var document = JsonDocument.Parse(await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false));
+                var document = JsonDocument.Parse(await File.ReadAllTextAsync(file, ct).ConfigureAwait(false));
                 checkedIn[document.RootElement.GetProperty("uid").GetString()!] = document;
             }
 
             using var http = GrafanaQueryVerifier.CreateClient(
                 grafana, Environment.GetEnvironmentVariable("GRAFANA_USER"), Environment.GetEnvironmentVariable("GRAFANA_PASSWORD"));
             var verifier = new GrafanaQueryVerifier(http, grafana, TimeProvider.System.GetUtcNow().ToUnixTimeSeconds(), output, error);
-            var failures = await verifier.Verify(uid, checkedIn, cancellationToken).ConfigureAwait(false);
+            var failures = await verifier.Verify(uid, checkedIn, ct).ConfigureAwait(false);
             return failures.Count == 0 ? SuccessExitCode : FailureExitCode;
         }
         catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException or HttpRequestException or InvalidOperationException or KeyNotFoundException or TaskCanceledException)
         {
-            await error.WriteLineAsync($"Dashboard verification failed: {exception.Message}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"Dashboard verification failed: {exception.Message}".AsMemory(), ct).ConfigureAwait(false);
             return FailureExitCode;
         }
         finally

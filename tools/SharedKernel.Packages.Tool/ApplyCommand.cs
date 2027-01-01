@@ -27,7 +27,7 @@ internal static class ApplyCommand
             executeOption,
             elevationOption,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) => await Run(
                 PackagesCommandLine.Root(rootOption, parseResult),
@@ -36,28 +36,28 @@ internal static class ApplyCommand
                 host,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+                ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
     private static async Task<int> Run(
-        string root, bool execute, bool allowElevation, PackageHost host, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string root, bool execute, bool allowElevation, PackageHost host, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
+        var configuration = await PackagesConfiguration.Read(root, ct).ConfigureAwait(false);
         var setup = host.Setup(configuration, root);
         return execute
-            ? await Execute(setup, allowElevation, output, error, cancellationToken).ConfigureAwait(false)
-            : await Preview(setup, output, error, cancellationToken).ConfigureAwait(false);
+            ? await Execute(setup, allowElevation, output, error, ct).ConfigureAwait(false)
+            : await Preview(setup, output, error, ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Preview(PackageSetup setup, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    private static async Task<int> Preview(PackageSetup setup, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var plan = await setup.Plan(cancellationToken).ConfigureAwait(false);
-        await SetupReport.WritePending(plan, static (id, action, privilege) => $"{id}: {action} ({Describe(privilege)})", output, cancellationToken).ConfigureAwait(false);
-        await SetupReport.WriteProblems(plan, error, cancellationToken).ConfigureAwait(false);
+        var plan = await setup.Plan(ct).ConfigureAwait(false);
+        await SetupReport.WritePending(plan, static (id, action, privilege) => $"{id}: {action} ({Describe(privilege)})", output, ct).ConfigureAwait(false);
+        await SetupReport.WriteProblems(plan, error, ct).ConfigureAwait(false);
         if (plan.PendingCount > 0)
         {
-            await output.WriteLineAsync("Preview only. Pass --execute to install.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync("Preview only. Pass --execute to install.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (!plan.IsComplete)
@@ -70,23 +70,23 @@ internal static class ApplyCommand
             return PlanCommand.DifferencesExitCode;
         }
 
-        await SetupReport.WriteInstalled(plan, output, cancellationToken).ConfigureAwait(false);
+        await SetupReport.WriteInstalled(plan, output, ct).ConfigureAwait(false);
         return 0;
     }
 
     private static async Task<int> Execute(
-        PackageSetup setup, bool allowElevation, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        PackageSetup setup, bool allowElevation, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var report = await setup.Apply(allowElevation, cancellationToken).ConfigureAwait(false);
-        await SetupReport.WriteAttempts(report, output, cancellationToken).ConfigureAwait(false);
-        await SetupReport.WritePending(report.Remaining, static (id, action, _) => $"{id}: still needed: {action}", output, cancellationToken).ConfigureAwait(false);
-        await SetupReport.WriteProblems(report.Remaining, error, cancellationToken).ConfigureAwait(false);
+        var report = await setup.Apply(allowElevation, ct).ConfigureAwait(false);
+        await SetupReport.WriteAttempts(report, output, ct).ConfigureAwait(false);
+        await SetupReport.WritePending(report.Remaining, static (id, action, _) => $"{id}: still needed: {action}", output, ct).ConfigureAwait(false);
+        await SetupReport.WriteProblems(report.Remaining, error, ct).ConfigureAwait(false);
         if (!report.IsComplete)
         {
             return PlanCommand.FailureExitCode;
         }
 
-        await SetupReport.WriteInstalled(report.Remaining, output, cancellationToken).ConfigureAwait(false);
+        await SetupReport.WriteInstalled(report.Remaining, output, ct).ConfigureAwait(false);
         return 0;
     }
 

@@ -116,17 +116,16 @@ public sealed class GuestVmCommandTests
         using CancellationTokenSource source = new();
         using GuestTokenScenario host = new()
         {
-            Client = async (_, _, cancellationToken) =>
+            Client = async (_, _, ct) =>
             {
                 await source.CancelAsync();
-                cancellationToken.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
                 return new ProcessOutput(0, string.Empty);
             },
         };
-        Func<Task> deliver = async () => await host.Deliver(source.Token);
 
         // Act
-        await deliver.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await host.Deliver(source.Token));
 
         // Assert
         host.Sent.ShouldBe(GuestTokenScenario.Token);
@@ -163,7 +162,7 @@ public sealed class GuestVmCommandTests
         await File.WriteAllTextAsync(file, "the previous token", TestContext.Current.CancellationToken);
         using GuestTokenScenario host = new("token.guestFile", $"\"{file}\"")
         {
-            Client = static async (startInfo, input, cancellationToken) => await GuestTokenScenario.RunHere(startInfo, input[..^1], cancellationToken),
+            Client = static async (startInfo, input, ct) => await GuestTokenScenario.RunHere(startInfo, input[..^1], ct),
         };
 
         // Act

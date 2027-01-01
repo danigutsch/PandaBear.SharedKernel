@@ -14,7 +14,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
 {
     /// <summary>Executes a site inspection with independent per-request deadlines.</summary>
     public async Task<int> Run(Func<MetricInspection> getView, VictoriaMetricsService service, Uri? origin, string root,
-        bool json, CancellationToken token)
+        bool json, CancellationToken ct)
     {
         MetricInspection view;
         try
@@ -30,7 +30,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         {
             if (view.View == "rules")
             {
-                var catalog = await Rules(root, service.Rules, token).ConfigureAwait(false);
+                var catalog = await Rules(root, service.Rules, ct).ConfigureAwait(false);
                 if (catalog.IsFailure)
                 {
                     return Fail(catalog.ErrorDetails.Detail, "REJECTED");
@@ -45,7 +45,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
                 return await new ArchiveVerification(output, error).Run(service, root,
                     async (expression, window) => origin is null
                         ? Result.Error<JsonElement>("Select a VictoriaMetrics service with an operator HTTP endpoint.")
-                        : await Read(MetricQuery.Instant(expression, window), origin, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                        : await Read(MetricQuery.Instant(expression, window), origin, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             }
 
             if (origin is null)
@@ -56,10 +56,10 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
             if (view.View == "dashboards")
             {
                 return await new DashboardVerification(output, error).Run(service, root,
-                    async (expression, window) => await Read(MetricQuery.Instant(expression, window), origin, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                    async (expression, window) => await Read(MetricQuery.Instant(expression, window), origin, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
             }
 
-            var read = await Read(view.Query!, origin, token).ConfigureAwait(false);
+            var read = await Read(view.Query!, origin, ct).ConfigureAwait(false);
             if (read.IsFailure)
             {
                 var subject = view.Subject is null ? view.View : ControlCharacters.Escape(view.Subject);
@@ -68,7 +68,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
 
             if (view.View == "alerts" && !json)
             {
-                return await Alerts(read.Value, service.Rules, root, origin, token).ConfigureAwait(false);
+                return await Alerts(read.Value, service.Rules, root, origin, ct).ConfigureAwait(false);
             }
 
             MetricQueryOutput.Write(output, view, read.Value, json);
@@ -80,7 +80,7 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         }
     }
 
-    private async Task<int> Alerts(JsonElement data, MetricRuleSource? rules, string root, Uri origin, CancellationToken token)
+    private async Task<int> Alerts(JsonElement data, MetricRuleSource? rules, string root, Uri origin, CancellationToken ct)
     {
         if (rules is null)
         {
@@ -88,15 +88,15 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         }
 
         var rows = MetricQueryOutput.Vector(data);
-        var health = await Read(MetricQuery.Instant(rules.EvaluatorQuery), origin, token).ConfigureAwait(false);
+        var health = await Read(MetricQuery.Instant(rules.EvaluatorQuery), origin, ct).ConfigureAwait(false);
         MetricAlertOutput.Evaluator(output, health);
         if (rows.GetArrayLength() == 0)
         {
-            await output.WriteLineAsync($"(no ALERTS series — nothing firing or pending, if and only if the note above is absent — {origin.AbsoluteUri.TrimEnd('/')})".AsMemory(), token).ConfigureAwait(false);
+            await output.WriteLineAsync($"(no ALERTS series — nothing firing or pending, if and only if the note above is absent — {origin.AbsoluteUri.TrimEnd('/')})".AsMemory(), ct).ConfigureAwait(false);
             return 0;
         }
 
-        var catalog = await Rules(root, rules, token).ConfigureAwait(false);
+        var catalog = await Rules(root, rules, ct).ConfigureAwait(false);
         if (catalog.IsFailure)
         {
             return Fail(catalog.ErrorDetails.Detail, "REJECTED");
@@ -106,11 +106,11 @@ internal sealed class MetricInspectionRunner(HttpClient client, TimeSpan timeout
         return 0;
     }
 
-    private static async Task<Result<JsonArray>> Rules(string root, MetricRuleSource? source, CancellationToken token) => source is null
-        ? Result.Error<JsonArray>("Declare the mounted rule directory.") : await MetricRuleCatalog.Read(root, source.Directory, token).ConfigureAwait(false);
+    private static async Task<Result<JsonArray>> Rules(string root, MetricRuleSource? source, CancellationToken ct) => source is null
+        ? Result.Error<JsonArray>("Declare the mounted rule directory.") : await MetricRuleCatalog.Read(root, source.Directory, ct).ConfigureAwait(false);
 
-    private async Task<Result<JsonElement>> Read(MetricQuery query, Uri origin, CancellationToken token)
-        => await new MetricStoreReader(client, origin, timeout).Read(query, token).ConfigureAwait(false);
+    private async Task<Result<JsonElement>> Read(MetricQuery query, Uri origin, CancellationToken ct)
+        => await new MetricStoreReader(client, origin, timeout).Read(query, ct).ConfigureAwait(false);
 
     private int Fail(string message, string label)
     {

@@ -26,16 +26,16 @@ internal sealed class SshListenerScenario : IDisposable
     {
         Observer = ScriptedProcessRunner.Answering(Show);
         var changes = ScriptedProcessRunner.Answering(Change);
-        Privileged = new ScriptedProcessRunner(async (startInfo, forward, cancellationToken) =>
+        Privileged = new ScriptedProcessRunner(async (startInfo, forward, ct) =>
         {
             var command = $"{Path.GetFileName(startInfo.FileName)} {string.Join(' ', startInfo.ArgumentList)}";
             if (Hangs(command))
             {
-                return await new SystemProcessRunner().Run(new ProcessStartInfo("/usr/bin/sleep", ["5"]), forward, cancellationToken);
+                return await new SystemProcessRunner().Run(new ProcessStartInfo("/usr/bin/sleep", ["5"]), forward, ct);
             }
 
-            var output = await changes.Run(startInfo, forward, cancellationToken);
-            if (cancellationToken.IsCancellationRequested)
+            var output = await changes.Run(startInfo, forward, ct);
+            if (ct.IsCancellationRequested)
             {
                 Interrupted.Add(command);
             }

@@ -16,7 +16,7 @@ internal static class BundleReadbackCommand
         var manifest = new Option<string>("--manifest") { Required = true, Description = "Local version 1 UTF-8 JSON file manifest." };
         var report = new Option<bool>("--report-members") { Description = "Print member names and comparison verdicts as JSON." };
         var command = new Command("verify-bundle", "Compare a recovery bundle with the expected members and optional SHA-256 digests.") { archive, manifest, report };
-        command.SetAction(async (parsed, token) => await Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(archive), parsed.GetRequiredValue(manifest), parsed.GetValue(report), token).ConfigureAwait(false));
+        command.SetAction(async (parsed, ct) => await Run(parsed.InvocationConfiguration, parsed.GetRequiredValue(archive), parsed.GetRequiredValue(manifest), parsed.GetValue(report), ct).ConfigureAwait(false));
         return command;
     }
 

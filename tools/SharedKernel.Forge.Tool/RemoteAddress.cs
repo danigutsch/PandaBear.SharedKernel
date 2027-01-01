@@ -15,9 +15,9 @@ internal static partial class RemoteAddress
     /// The remote has no single URL, or its URL is not one that <see cref="TryParse"/> reads. The message names the remote
     /// and the two options, and never the URL, which may hold user information.
     /// </exception>
-    public static async Task<(Uri Forgejo, string Repository)> Read(ForgeToolServices services, string root, string remote, CancellationToken cancellationToken)
+    public static async Task<(Uri Forgejo, string Repository)> Read(ForgeToolServices services, string root, string remote, CancellationToken ct)
     {
-        var answer = await services.AskGit(GitStartInfo.Create(root, ["remote", "get-url", "--all", "--", remote]), ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+        var answer = await services.AskGit(GitStartInfo.Create(root, ["remote", "get-url", "--all", "--", remote]), ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         var urls = Encoding.UTF8.GetString(answer.StandardOutput.Span).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (answer.ExitCode != 0 || urls is not [var url])
         {

@@ -38,10 +38,9 @@ public static class ExternalCommandsTests
         var commands = new ExternalCommands(runner, UsrBin);
 
         // Act
-        Func<Task> action = async () => await commands.Run("git", ["status", "--porcelain"], null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await commands.Run("git", ["status", "--porcelain"], null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await action.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe($"Command failed (3): git status --porcelain{Environment.NewLine}out{Environment.NewLine}err");
     }
 
@@ -53,10 +52,9 @@ public static class ExternalCommandsTests
         var missing = Path.Combine(Path.GetTempPath(), "missing-" + Guid.NewGuid().ToString("N"));
 
         // Act
-        Func<Task> action = async () => await commands.Run(missing, [], null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await commands.Run(missing, [], null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await action.ShouldThrow<ProcessStartException>();
         exception.Message.ShouldStartWith("Failed to start " + missing + ": ", StringComparison.Ordinal);
         exception.InnerException.ShouldBeOfType<Win32Exception>();
     }
@@ -106,11 +104,10 @@ public static class ExternalCommandsTests
         var commands = new ExternalCommands(runner, UsrBin);
 
         // Act
-        Func<Task> action = async () => await commands.RunStreaming(
-            "dotnet", ["test", "--no-build"], "/clone", new Dictionary<string, string?>(), TextWriter.Null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await commands.RunStreaming(
+            "dotnet", ["test", "--no-build"], "/clone", new Dictionary<string, string?>(), TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await action.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("Command failed (1): dotnet test --no-build");
     }
 }

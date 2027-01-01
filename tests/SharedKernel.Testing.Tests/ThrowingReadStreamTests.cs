@@ -3,6 +3,7 @@ using SharedKernel.CodeAnalysis;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the stream that serves a prefix and then throws a chosen exception.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class ThrowingReadStreamTests
 {
     [Fact]
@@ -11,10 +12,9 @@ public sealed class ThrowingReadStreamTests
         // Arrange
         var failure = new IOException("unreadable");
         using var stream = new ThrowingReadStream(failure);
-        Func<Task> read = async () => await stream.ReadExactlyAsync(new byte[4], TestContext.Current.CancellationToken);
 
         // Act
-        var thrown = await read.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stream.ReadExactlyAsync(new byte[4], TestContext.Current.CancellationToken));
 
         // Assert
         thrown.ShouldBeSameAs(failure);
@@ -28,10 +28,9 @@ public sealed class ThrowingReadStreamTests
         // Arrange
         using var stream = new ThrowingReadStream([1, 2], new IOException("copy failure"));
         using var destination = new MemoryStream();
-        Func<Task> copy = async () => await stream.CopyToAsync(destination, TestContext.Current.CancellationToken);
 
         // Act
-        await copy.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stream.CopyToAsync(destination, TestContext.Current.CancellationToken));
 
         // Assert
         destination.ToArray().ShouldBe(new byte[] { 1, 2 });
@@ -62,10 +61,9 @@ public sealed class ThrowingReadStreamTests
         using var stream = new ThrowingReadStream(new IOException("unreadable"));
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> read = async () => await stream.ReadExactlyAsync(new byte[1], cancellation.Token);
 
         // Act, Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await stream.ReadExactlyAsync(new byte[1], cancellation.Token));
     }
 
     [Fact]
@@ -110,8 +108,7 @@ public sealed class ThrowingReadStreamTests
         // Act
         var prefixRead = stream.ReadAsync(buffer, 1, 3, TestContext.Current.CancellationToken);
         var count = await prefixRead;
-        Func<Task> nextRead = async () => await stream.ReadAsync(buffer, 0, 4, TestContext.Current.CancellationToken);
-        var thrown = await nextRead.ShouldThrow<IOException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stream.ReadAsync(buffer, 0, 4, TestContext.Current.CancellationToken));
 
         // Assert
         count.ShouldBe(2);

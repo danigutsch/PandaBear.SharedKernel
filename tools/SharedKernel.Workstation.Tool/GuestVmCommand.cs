@@ -26,10 +26,10 @@ internal static class GuestVmCommand
         return command;
     }
 
-    private static async Task<int> Run(WorkstationSteps steps, StepRequest request, bool mayElevate, CancellationToken cancellationToken)
+    private static async Task<int> Run(WorkstationSteps steps, StepRequest request, bool mayElevate, CancellationToken ct)
     {
         var guest = GuestVmSteps.Create(steps);
-        var report = await new ConvergenceRun(guest.Steps).Run(request.Apply, (_, _) => mayElevate, cancellationToken).ConfigureAwait(false);
+        var report = await new ConvergenceRun(guest.Steps).Run(request.Apply, (_, _) => mayElevate, ct).ConfigureAwait(false);
         foreach (var step in report.Steps)
         {
             await StepCommand.Write(step, request).ConfigureAwait(false);

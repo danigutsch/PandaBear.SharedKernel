@@ -95,13 +95,13 @@ internal sealed class UploadWireHost : IAsyncDisposable
     /// abort, and a request that has already finished never sees the token fire, so a handler that returned at once
     /// would make the abort a race that the Windows loopback reset loses.
     /// </summary>
-    private static async Task HoldUntilAborted(CancellationToken requestAborted)
+    private static async Task HoldUntilAborted(CancellationToken ct)
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(20), requestAborted);
+            await Task.Delay(TimeSpan.FromSeconds(20), ct);
         }
-        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // The abort the test waits for was signaled.
         }

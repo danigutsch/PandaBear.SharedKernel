@@ -23,15 +23,15 @@ internal static class TaskCommand
         Option<string?> worker = new("--worker") { Description = "The approved worker to install. Needed with workerSha256 until that version is installed, and refused without it." };
         Option<string?> restic = new("--restic") { Description = "The approved restic to install. Needed until the declared version is installed." };
         Command command = new(name, description) { root, worker, restic };
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
             parseResult,
             async output =>
             {
-                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
+                var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
                 TaskRequest request = new(
                     declaration, Resolve(workingDirectory, parseResult.GetValue(worker)), Resolve(workingDirectory, parseResult.GetValue(restic)), isApply);
-                return await BackupsCommandLine.Report(output, await host.RunTask(request, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+                return await BackupsCommandLine.Report(output, await host.RunTask(request, ct).ConfigureAwait(false)).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }

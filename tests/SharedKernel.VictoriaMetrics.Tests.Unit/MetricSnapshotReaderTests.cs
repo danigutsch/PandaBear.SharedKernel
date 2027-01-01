@@ -155,11 +155,9 @@ public sealed class MetricSnapshotReaderTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> read = async () => await MetricSnapshotReader.Read(client, Origin, Selectors, cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await MetricSnapshotReader.Read(client, Origin, Selectors, cancellation.Token));
 
         // Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
-
         native.Requests.ShouldBeEmpty();
     }
 

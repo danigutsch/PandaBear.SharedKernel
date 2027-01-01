@@ -109,10 +109,9 @@ public sealed class WslHealthTests
             _ => throw new HttpRequestException(HttpRequestError.NameResolutionError, Address),
         });
         HttpNotifier notifier = new(TrialRecipient.Parse(Token), server);
-        Func<Task> send = async () => await notifier.Send(["First."], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await send.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await notifier.Send(["First."], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe(message);
@@ -176,10 +175,9 @@ public sealed class WslHealthTests
     {
         // Arrange
         HttpNotifier notifier = new(TrialRecipient.Parse(Token));
-        Func<Task> send = async () => await notifier.Send([], TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await send.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await notifier.Send([], TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("There must be a problem to send.", StringComparison.Ordinal);

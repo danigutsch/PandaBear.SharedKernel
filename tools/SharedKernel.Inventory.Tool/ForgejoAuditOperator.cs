@@ -19,7 +19,7 @@ internal sealed class ForgejoAuditOperator(Func<HttpMessageHandler>? openTranspo
         var site = new SiteOption("Private versioned Forgejo declaration with a protection section and an API token reference.");
         var command = new Command("audit", "Read recent merges and exit 1 when one landed before its required checks were green and is not a declared known override.") { site };
         command.SetAction(async (args, ct) => await worker.session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("protection", static declared => declared.Rules is not null, static _ => ForgejoRole.Owner),
-            async (api, declared, token) => await Execute(args.InvocationConfiguration.Output, api, declared, token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Execute(args.InvocationConfiguration.Output, api, declared, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

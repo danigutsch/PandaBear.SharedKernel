@@ -30,7 +30,7 @@ internal static class ExternalsCommand
             homeOption,
             executeOption,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) =>
             {
@@ -38,48 +38,48 @@ internal static class ExternalsCommand
                 var home = homeOption.GetExistingDirectory(parseResult);
                 using var client = (createClient ?? PackageHttp.CreateDownloadClient)();
                 return await Run(
-                    root, host.Externals(client, home, root), parseResult.GetValue(executeOption), output, error, cancellationToken).ConfigureAwait(false);
+                    root, host.Externals(client, home, root), parseResult.GetValue(executeOption), output, error, ct).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }
 
     private static async Task<int> Run(
-        string root, ExternalAssetInstaller installer, bool execute, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string root, ExternalAssetInstaller installer, bool execute, TextWriter output, TextWriter error, CancellationToken ct)
     {
-        var configuration = await ExternalsConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
+        var configuration = await ExternalsConfiguration.Read(root, ct).ConfigureAwait(false);
         if (configuration.IsFailure)
         {
-            await Write(error, configuration.ErrorDetails!.Detail, cancellationToken).ConfigureAwait(false);
+            await Write(error, configuration.ErrorDetails!.Detail, ct).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
         if (!execute)
         {
-            var plan = await installer.Plan(configuration.Value, cancellationToken).ConfigureAwait(false);
-            return await Preview(plan, output, error, cancellationToken).ConfigureAwait(false);
+            var plan = await installer.Plan(configuration.Value, ct).ConfigureAwait(false);
+            return await Preview(plan, output, error, ct).ConfigureAwait(false);
         }
 
-        var report = await installer.Apply(configuration.Value, cancellationToken).ConfigureAwait(false);
+        var report = await installer.Apply(configuration.Value, ct).ConfigureAwait(false);
         foreach (var outcome in report.Outcomes)
         {
-            await Write(output, $"{Describe(outcome.Asset)}: {Result(outcome)}", cancellationToken).ConfigureAwait(false);
+            await Write(output, $"{Describe(outcome.Asset)}: {Result(outcome)}", ct).ConfigureAwait(false);
         }
 
-        return await WriteCheck(report, output, cancellationToken).ConfigureAwait(false);
+        return await WriteCheck(report, output, ct).ConfigureAwait(false);
     }
 
-    private static async Task<int> Preview(ExternalAssetPlan plan, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    private static async Task<int> Preview(ExternalAssetPlan plan, TextWriter output, TextWriter error, CancellationToken ct)
     {
         if (plan.Pending.Count == 0)
         {
-            await WriteInstalled(plan, output, cancellationToken).ConfigureAwait(false);
+            await WriteInstalled(plan, output, ct).ConfigureAwait(false);
             return 0;
         }
 
         foreach (var asset in plan.Pending)
         {
             var line = asset.Problem is null ? Describe(asset) : $"{Id(asset)}: {asset.Target}: {asset.Problem}";
-            await Write(asset.Problem is null ? output : error, line, cancellationToken).ConfigureAwait(false);
+            await Write(asset.Problem is null ? output : error, line, ct).ConfigureAwait(false);
         }
 
         if (plan.Pending.Any(static asset => asset.Problem is not null))
@@ -87,21 +87,21 @@ internal static class ExternalsCommand
             return PlanCommand.FailureExitCode;
         }
 
-        await Write(output, "Preview only. Pass --execute to install.", cancellationToken).ConfigureAwait(false);
+        await Write(output, "Preview only. Pass --execute to install.", ct).ConfigureAwait(false);
         return PlanCommand.DifferencesExitCode;
     }
 
-    private static async Task<int> WriteCheck(ExternalAssetReport report, TextWriter output, CancellationToken cancellationToken)
+    private static async Task<int> WriteCheck(ExternalAssetReport report, TextWriter output, CancellationToken ct)
     {
         if (report.IsComplete)
         {
-            await WriteInstalled(report.Remaining, output, cancellationToken).ConfigureAwait(false);
+            await WriteInstalled(report.Remaining, output, ct).ConfigureAwait(false);
             return 0;
         }
 
         foreach (var asset in report.Remaining.Pending)
         {
-            await Write(output, $"{Id(asset)}: still needed: {Action(asset)}", cancellationToken).ConfigureAwait(false);
+            await Write(output, $"{Id(asset)}: still needed: {Action(asset)}", ct).ConfigureAwait(false);
         }
 
         return PlanCommand.FailureExitCode;
@@ -120,12 +120,12 @@ internal static class ExternalsCommand
 
     private static string Action(ExternalAsset asset) => $"{(asset.Replaces ? "replace" : "install")} {asset.Target}";
 
-    private static async Task WriteInstalled(ExternalAssetPlan plan, TextWriter output, CancellationToken cancellationToken) =>
+    private static async Task WriteInstalled(ExternalAssetPlan plan, TextWriter output, CancellationToken ct) =>
         await Write(
             output,
             string.Create(CultureInfo.InvariantCulture, $"All {plan.DeclaredCount} declared external assets are installed."),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
-    private static async Task Write(TextWriter writer, string line, CancellationToken cancellationToken) =>
-        await writer.WriteLineAsync(ControlCharacters.Escape(line).AsMemory(), cancellationToken).ConfigureAwait(false);
+    private static async Task Write(TextWriter writer, string line, CancellationToken ct) =>
+        await writer.WriteLineAsync(ControlCharacters.Escape(line).AsMemory(), ct).ConfigureAwait(false);
 }

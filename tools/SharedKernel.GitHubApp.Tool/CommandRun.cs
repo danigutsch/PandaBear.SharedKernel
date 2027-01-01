@@ -50,6 +50,6 @@ internal static class CommandRun
     public static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
 
     /// <summary>Writes a line with control characters escaped.</summary>
-    public static async Task Line(TextWriter output, string text, CancellationToken cancellationToken) =>
-        await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
+    public static async Task Line(TextWriter output, string text, CancellationToken ct) =>
+        await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), ct).ConfigureAwait(false);
 }

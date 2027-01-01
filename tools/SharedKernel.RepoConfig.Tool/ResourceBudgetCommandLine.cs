@@ -134,7 +134,7 @@ internal static class ResourceBudgetCommandLine
 
         using var reportStream = new FileStream(reportPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
         var result = await ResourceBudgetGuard.Run(limits, () => LinuxResourceBudgetSampler.Measure(scratch),
-            async token => await Task.Delay(interval, TimeProvider.System, token).ConfigureAwait(false), async token => await Start(workingDirectory, scratch, cooperativePodmanCleanup, arguments, token).ConfigureAwait(false),
+            async ct => await Task.Delay(interval, TimeProvider.System, ct).ConfigureAwait(false), async ct => await Start(workingDirectory, scratch, cooperativePodmanCleanup, arguments, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
         WriteReport(reportStream, result, limits, interval);
         return result.Reason switch

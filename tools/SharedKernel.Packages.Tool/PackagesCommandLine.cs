@@ -47,7 +47,7 @@ internal static class PackagesCommandLine
         {
             rootOption,
         };
-        plan.SetAction(async (parseResult, cancellationToken) => await Execute(
+        plan.SetAction(async (parseResult, ct) => await Execute(
             parseResult,
             async (output, error) => await PlanCommand.Run(
                 Root(rootOption, parseResult),
@@ -55,7 +55,7 @@ internal static class PackagesCommandLine
                 host,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+                ct).ConfigureAwait(false)).ConfigureAwait(false));
 
         var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, prepares their sources and package managers, and refuses a package with more than one owner. Installs the pinned release assets that .config/sharedkernel-externals.json declares.");
 
@@ -98,7 +98,7 @@ internal static class PackagesCommandLine
     }
 
     /// <summary>Prints why each program cannot be used.</summary>
-    public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken cancellationToken)
+    public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken ct)
     {
         foreach (var tool in missing)
         {
@@ -106,11 +106,11 @@ internal static class PackagesCommandLine
             var line = tool.Detail is { } detail
                 ? $"{id}: {ControlCharacters.Escape(detail)} The declared packages await it."
                 : $"{tool.Executable} was not found on PATH; the declared {id} packages await it.";
-            await error.WriteLineAsync(line.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Prints <paramref name="detail"/> for <paramref name="manager"/> with its control characters escaped.</summary>
-    public static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken cancellationToken) =>
-        await error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), cancellationToken).ConfigureAwait(false);
+    public static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken ct) =>
+        await error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), ct).ConfigureAwait(false);
 }

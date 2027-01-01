@@ -68,10 +68,9 @@ public sealed class ReportedProfileTests
         var program = home.Program("pwsh", $"printf '%s' '{home.PathOf(Profile)}'");
         PowerShellProfile profile = new(new PowerShellProgram(home.Home) { Executable = program }, static _ => { });
         HomeDescent script = new(home.Home, RepositoryPath.Parse(Profile), AllowsGroupWrite: true);
-        Func<Task> plan = async () => await profile.Plan(script, default, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await plan.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await profile.Plan(script, default, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The target is the profile itself. Choose another file, which the profile then runs.");

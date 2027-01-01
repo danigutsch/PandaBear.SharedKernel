@@ -16,7 +16,7 @@ internal static class GitKeyringCommand
     {
         Argument<string> operation = new("operation") { Description = "The operation that Git names: get, store, or erase. Any other one does nothing." };
         Command command = new("git-keyring", "Answer Git as a credential helper that keeps credentials in the keyring of the desktop session.") { operation };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var requested = parseResult.GetValue(operation);
@@ -33,10 +33,10 @@ internal static class GitKeyringCommand
                 throw new InvalidOperationException($"{host.SecretTool} is missing. Install the package libsecret-tools.");
             }
 
-            using var request = await GitCredentialExchange.Read(host, "git-keyring", cancellationToken).ConfigureAwait(false);
+            using var request = await GitCredentialExchange.Read(host, "git-keyring", ct).ConfigureAwait(false);
             if (request.Protocol is { } protocol && request.Host is { } address)
             {
-                await Run(requested, new SecretToolKeyring(host.SecretTool, host.RunKeyring), request, protocol, address, host.OpenOutput, cancellationToken).ConfigureAwait(false);
+                await Run(requested, new SecretToolKeyring(host.SecretTool, host.RunKeyring), request, protocol, address, host.OpenOutput, ct).ConfigureAwait(false);
             }
 
             return ToolExitCodes.Success;
@@ -45,13 +45,13 @@ internal static class GitKeyringCommand
     }
 
     private static async Task Run(
-        string operation, SecretToolKeyring keyring, GitCredentialRequest request, string protocol, string host, Func<Stream> openOutput, CancellationToken cancellationToken)
+        string operation, SecretToolKeyring keyring, GitCredentialRequest request, string protocol, string host, Func<Stream> openOutput, CancellationToken ct)
     {
         if (operation == "store")
         {
             if (request.UserName is { } userName && request.Password is { } password)
             {
-                await keyring.Store(protocol, host, userName, password, cancellationToken).ConfigureAwait(false);
+                await keyring.Store(protocol, host, userName, password, ct).ConfigureAwait(false);
             }
 
             return;
@@ -59,11 +59,11 @@ internal static class GitKeyringCommand
 
         if (operation == "erase" && request.Password is null)
         {
-            await keyring.Clear(protocol, host, request.UserName, cancellationToken).ConfigureAwait(false);
+            await keyring.Clear(protocol, host, request.UserName, ct).ConfigureAwait(false);
             return;
         }
 
-        using var item = await keyring.Find(protocol, host, request.UserName, cancellationToken).ConfigureAwait(false);
+        using var item = await keyring.Find(protocol, host, request.UserName, ct).ConfigureAwait(false);
         if (item is null)
         {
             return;
@@ -71,13 +71,13 @@ internal static class GitKeyringCommand
 
         if (operation == "get")
         {
-            await GitCredentialExchange.Answer(openOutput(), item.UserName, item.Password, cancellationToken).ConfigureAwait(false);
+            await GitCredentialExchange.Answer(openOutput(), item.UserName, item.Password, ct).ConfigureAwait(false);
         }
         else if (CryptographicOperations.FixedTimeEquals(item.Password, request.Password))
         {
             // WHY: Git tells every helper to erase a credential that a server refused, also one that another helper answered. Only the
             // password that Git names is erased, as the helpers of Git do, so a refused password of another source keeps this one.
-            await keyring.Clear(protocol, host, item.UserName, cancellationToken).ConfigureAwait(false);
+            await keyring.Clear(protocol, host, item.UserName, ct).ConfigureAwait(false);
         }
     }
 }

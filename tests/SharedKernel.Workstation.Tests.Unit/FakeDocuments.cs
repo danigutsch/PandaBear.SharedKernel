@@ -39,7 +39,7 @@ internal sealed class FakeDocuments
     public ConvergeScenario Host(params string[] sections) => new([.. sections, ConvergeScenario.Documents]) { ReadDocuments = Read };
 
     /// <summary>Returns the documents of the declared sections.</summary>
-    public Task<ConvergeDocuments> Read(DocumentsDeclaration declaration, bool apply, CancellationToken cancellationToken)
+    public Task<ConvergeDocuments> Read(DocumentsDeclaration declaration, bool apply, CancellationToken ct)
     {
         (string Name, DocumentDeclaration? Declared)[] sections =
         [

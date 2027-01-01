@@ -23,14 +23,14 @@ internal static class CatalogCommand
         RootOption root = new(workingDirectory);
         var inventory = CreateInventoryOption();
         Command command = new("check", "Compare the catalog with the declared backups and their excludes. Reads no backup.") { root, inventory };
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
             parseResult,
             async output =>
             {
                 var directory = root.GetExistingDirectory(parseResult);
-                var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
-                var catalog = await Read(directory, host, parseResult.GetValue(inventory), cancellationToken).ConfigureAwait(false);
-                var findings = await catalog.Check(directory, configuration, cancellationToken).ConfigureAwait(false);
+                var configuration = await BackupsConfiguration.Read(directory, ct).ConfigureAwait(false);
+                var catalog = await Read(directory, host, parseResult.GetValue(inventory), ct).ConfigureAwait(false);
+                var findings = await catalog.Check(directory, configuration, ct).ConfigureAwait(false);
                 return await BackupsCommandLine.Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
@@ -44,12 +44,12 @@ internal static class CatalogCommand
         platform.AcceptOnlyFromAmong("linux", "wsl", "windows", "macos", "android");
         Argument<string> name = new("name") { Description = "The name of the entry." };
         Command command = new("show", "Print what the catalog says about one name.") { platform, name, root, inventory };
-        command.SetAction(async (parseResult, cancellationToken) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
             parseResult,
             async output =>
             {
                 var hasInventory = parseResult.GetValue(inventory);
-                var catalog = await Read(root.GetExistingDirectory(parseResult), host, hasInventory, cancellationToken).ConfigureAwait(false);
+                var catalog = await Read(root.GetExistingDirectory(parseResult), host, hasInventory, ct).ConfigureAwait(false);
                 var (wantedPlatform, wantedName) = (parseResult.GetRequiredValue(platform), parseResult.GetRequiredValue(name));
                 var properties = catalog.Describe(wantedPlatform, wantedName);
                 if (properties.Count == 0)
@@ -72,9 +72,9 @@ internal static class CatalogCommand
         Description = "Read the private inventory from standard input and add it to the catalog.",
     };
 
-    private static async Task<BackupCatalog> Read(string directory, BackupsHost host, bool hasInventory, CancellationToken cancellationToken)
+    private static async Task<BackupCatalog> Read(string directory, BackupsHost host, bool hasInventory, CancellationToken ct)
     {
-        var catalog = await BackupCatalog.Read(directory, cancellationToken).ConfigureAwait(false);
+        var catalog = await BackupCatalog.Read(directory, ct).ConfigureAwait(false);
         if (!hasInventory)
         {
             return catalog;
@@ -83,7 +83,7 @@ internal static class CatalogCommand
         var input = host.OpenInput() ?? throw new InvalidOperationException("--inventory-stdin reads a JSON document from standard input. Pipe it to the command.");
         await using (input.ConfigureAwait(false))
         {
-            return await catalog.AddInventory(input, cancellationToken).ConfigureAwait(false);
+            return await catalog.AddInventory(input, ct).ConfigureAwait(false);
         }
     }
 }

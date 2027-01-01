@@ -11,15 +11,15 @@ internal sealed record PackageReviewTerminal(Func<bool> IsInteractive, Func<Pack
     public static PackageReviewTerminal Console { get; } =
         new(static () => !System.Console.IsInputRedirected && !System.Console.IsOutputRedirected, RunWindow);
 
-    private static int RunWindow(PackageReviewSession session, CancellationToken cancellationToken)
+    private static int RunWindow(PackageReviewSession session, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         using IApplication app = Application.Create();
         app.Init();
         using var window = new PackageReviewWindow(session);
-        using CancellationTokenRegistration registration = cancellationToken.Register(() => app.Invoke(window.Close));
-        cancellationToken.ThrowIfCancellationRequested();
+        using CancellationTokenRegistration registration = ct.Register(() => app.Invoke(window.Close));
+        ct.ThrowIfCancellationRequested();
         app.Run(window, null);
-        return cancellationToken.IsCancellationRequested ? PlanCommand.FailureExitCode : session.ExitCode;
+        return ct.IsCancellationRequested ? PlanCommand.FailureExitCode : session.ExitCode;
     }
 }

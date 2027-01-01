@@ -16,7 +16,7 @@ internal static class HomeAssistantRestoreCommandLine
         var root = new Option<string>("--archive-root") { Required = true, Description = "Directory that the restore wrote the repository's archives to; the newest .tar is used." };
         var verify = new Command("verify", "Check the newest archive locally, then upload it to the declared agent without touching what is running.") { site, root };
         verify.SetAction(async (args, ct) => await appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(site), static declared => declared.Restore is not null,
-            "Home Assistant did not accept the archive.", async (context, token) => await new HomeAssistantRestoreVerification(context).Execute(args.GetRequiredValue(root), token).ConfigureAwait(false), ct, Limit).ConfigureAwait(false));
+            "Home Assistant did not accept the archive.", async (context, ct) => await new HomeAssistantRestoreVerification(context).Execute(args.GetRequiredValue(root), ct).ConfigureAwait(false), ct, Limit).ConfigureAwait(false));
         group.Subcommands.Add(verify);
 
         var confirmSite = new SiteOption(SiteDescription);
@@ -24,7 +24,7 @@ internal static class HomeAssistantRestoreCommandLine
         var remove = new Option<bool>("--remove-drill-copy") { Description = "Delete the backup afterwards, but only when the declared agent is the only location that holds it." };
         var confirm = new Command("confirm", "Require the appliance to list the uploaded backup at the declared agent.") { confirmSite, id, remove };
         confirm.SetAction(async (args, ct) => await appliance.Run(args.InvocationConfiguration, args.GetRequiredValue(confirmSite), static declared => declared.Restore is not null,
-            "Home Assistant did not confirm the backup.", async (context, token) => await new HomeAssistantRestoreConfirmation(context).Execute(args.GetRequiredValue(id), args.GetValue(remove), token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            "Home Assistant did not confirm the backup.", async (context, ct) => await new HomeAssistantRestoreConfirmation(context).Execute(args.GetRequiredValue(id), args.GetValue(remove), ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         group.Subcommands.Add(confirm);
         return group;
     }

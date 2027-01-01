@@ -25,17 +25,17 @@ internal static class GuestTokenCommand
             "Directory that holds github-app.pem and github-app.json. Defaults to the directory of guestVm.access.",
             workingDirectory);
         Command command = new("token", "Create a short-lived GitHub token for the declared repositories and deliver it into the guest. Needs no sudo.") { root, credentials };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var directory = FilePaths.ResolveLinks(root.GetExistingDirectory(parseResult));
-            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
             var delivery = GuestTokenDelivery.Create(configuration, host.Workstation, [.. host.Self, GuestVmCommand.Name, GuestConnectCommand.Name]);
             try
             {
-                await delivery.Check(cancellationToken).ConfigureAwait(false);
-                var token = await Mint(delivery, parseResult.GetValue(credentials) ?? delivery.AccessDirectory, host, cancellationToken).ConfigureAwait(false);
-                await delivery.Deliver(token, cancellationToken).ConfigureAwait(false);
+                await delivery.Check(ct).ConfigureAwait(false);
+                var token = await Mint(delivery, parseResult.GetValue(credentials) ?? delivery.AccessDirectory, host, ct).ConfigureAwait(false);
+                await delivery.Deliver(token, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is TimeoutException or GitHubAppException { Failure: GitHubAppFailure.Unreachable })
             {
@@ -49,7 +49,7 @@ internal static class GuestTokenCommand
         return command;
     }
 
-    private static async Task<string> Mint(GuestTokenDelivery delivery, string credentials, ToolHost host, CancellationToken cancellationToken)
+    private static async Task<string> Mint(GuestTokenDelivery delivery, string credentials, ToolHost host, CancellationToken ct)
     {
         CredentialFiles files = new(credentials);
         RequirePrivate(files.KeyPath);
@@ -63,7 +63,7 @@ internal static class GuestTokenCommand
         string token;
         try
         {
-            token = await InstallationToken.Mint(client, identity, delivery.Permissions, TimeProvider.System, delivery.Repositories, cancellationToken).ConfigureAwait(false);
+            token = await InstallationToken.Mint(client, identity, delivery.Permissions, TimeProvider.System, delivery.Repositories, ct).ConfigureAwait(false);
         }
         catch (GitHubAppException) when (answer.Problem is { } problem)
         {

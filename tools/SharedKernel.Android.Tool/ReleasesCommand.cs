@@ -23,14 +23,14 @@ internal static class ReleasesCommand
                 result.AddError("--allow-unproven needs --network.");
             }
         });
-        PhoneCommandLine.SetAction(check, async (parseResult, output, cancellationToken) =>
+        PhoneCommandLine.SetAction(check, async (parseResult, output, ct) =>
         {
-            var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), cancellationToken).ConfigureAwait(false);
-            var policy = await PhoneCommandLine.ReadInput("-", workingDirectory, host, ReleaseCheck.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
+            var policy = await PhoneCommandLine.ReadInput("-", workingDirectory, host, ReleaseCheck.MaxBytes, ct).ConfigureAwait(false);
             var settings = parseResult.GetValue(window) is { } own ? configuration.Releases.WithWindow(own) : configuration.Releases;
             var releases = ReleaseCheck.Create(policy, settings, parseResult.GetValue(details));
             using var client = parseResult.GetValue(network) ? host.CreateHttpClient() : null;
-            var result = await releases.Run(client, output, cancellationToken).ConfigureAwait(false);
+            var result = await releases.Run(client, output, ct).ConfigureAwait(false);
             return result switch
             {
                 { UnprovenCount: > 0 } when !parseResult.GetValue(allowUnproven) => ToolExitCodes.NoResult,

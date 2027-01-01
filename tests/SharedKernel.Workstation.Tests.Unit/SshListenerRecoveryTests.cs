@@ -121,10 +121,9 @@ public sealed class SshListenerRecoveryTests
 
             return null;
         };
-        Func<Task> apply = async () => await new ConvergenceRun([scenario.Step()]).Run(apply: true, static (_, _) => true, cancellation.Token);
 
         // Act
-        await apply.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await new ConvergenceRun([scenario.Step()]).Run(apply: true, static (_, _) => true, cancellation.Token));
 
         // Assert
         scenario.Interrupted.ShouldBeEmpty();

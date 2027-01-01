@@ -6,7 +6,7 @@ internal static class StepRun
     /// <summary>Observes the step without changing anything.</summary>
     public static async Task<StepObservation> Plan(IConvergenceStep step)
     {
-        var report = await new ConvergenceRun([step]).Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(ct: TestContext.Current.CancellationToken);
         return report.Steps.ShouldHaveSingleItem().Observed;
     }
 

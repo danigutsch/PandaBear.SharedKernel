@@ -35,7 +35,7 @@ internal static class SecretsCommandLine
             keygenOutput,
             forceOption,
         };
-        keygen.SetAction(async (parseResult, cancellationToken) => await Repository(environment, environment.WorkingDirectory).CreateIdentity(
+        keygen.SetAction(async (parseResult, ct) => await Repository(environment, environment.WorkingDirectory).CreateIdentity(
             new CreateIdentitySettings
             {
                 IdentityPath = parseResult.GetValue(keygenOutput)!,
@@ -43,7 +43,7 @@ internal static class SecretsCommandLine
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
 
         var encryptFile = new Argument<string>("file") { Description = "The new encrypted file, relative to the root, such as secrets/app.sops.yaml. A creation rule must match it." };
         var encrypt = new Command("encrypt", "Encrypt standard input to the recipients of the matching creation rule and create the file. Previews unless --force is given; never overwrites.")
@@ -52,7 +52,7 @@ internal static class SecretsCommandLine
             rootOption,
             forceOption,
         };
-        SetRootAction(encrypt, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.Encrypt(
+        SetRootAction(encrypt, rootOption, environment, async (parseResult, repository, ct) => await repository.Encrypt(
             new EncryptSettings
             {
                 File = parseResult.GetValue(encryptFile)!,
@@ -61,7 +61,7 @@ internal static class SecretsCommandLine
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
 
         var decryptTarget = new Argument<string>("target") { Description = "An encrypted file, or file#key.path for one value, relative to the root." };
         var identityOption = new FileOption("--identity", environment.WorkingDirectory)
@@ -81,9 +81,9 @@ internal static class SecretsCommandLine
             decryptOutput,
             forceOption,
         };
-        SetRootAction(decrypt, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        SetRootAction(decrypt, rootOption, environment, async (parseResult, repository, ct) =>
         {
-            var identity = await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
+            var identity = await Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await repository.Decrypt(
@@ -96,7 +96,7 @@ internal static class SecretsCommandLine
                         OpenPlaintextOutput = environment.OpenStandardOutput,
                     },
                     parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
         });
 
         var rotateFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
@@ -107,17 +107,17 @@ internal static class SecretsCommandLine
             identityOption,
             forceOption,
         };
-        SetRootAction(rotate, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        SetRootAction(rotate, rootOption, environment, async (parseResult, repository, ct) =>
         {
             var force = parseResult.GetValue(forceOption);
-            var identity = force ? await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) : OptionalIdentity(parseResult, identityOption, environment);
+            var identity = force ? await Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) : OptionalIdentity(parseResult, identityOption, environment);
             return force && identity is null
                 ? ToolExitCodes.NoResult
                 : await repository.Rotate(
                     new RotateSettings { File = parseResult.GetValue(rotateFile)!, IdentityPath = identity, Force = force },
                     parseResult.InvocationConfiguration.Output,
                     parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
         });
 
         var editFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
@@ -127,23 +127,23 @@ internal static class SecretsCommandLine
             rootOption,
             identityOption,
         };
-        SetRootAction(edit, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        SetRootAction(edit, rootOption, environment, async (parseResult, repository, ct) =>
         {
             var error = parseResult.InvocationConfiguration.Error;
             if (!environment.IsTerminal())
             {
-                await error.WriteLineAsync("edit needs a terminal for the editor. Without one, decrypt the file and encrypt it again instead.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync("edit needs a terminal for the editor. Without one, decrypt the file and encrypt it again instead.".AsMemory(), ct).ConfigureAwait(false);
                 return ToolExitCodes.NoResult;
             }
 
             var editor = NonEmpty(environment.GetEnvironmentVariable("VISUAL")) ?? NonEmpty(environment.GetEnvironmentVariable("EDITOR"));
             if (editor is null)
             {
-                await error.WriteLineAsync("No editor: set VISUAL or EDITOR.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync("No editor: set VISUAL or EDITOR.".AsMemory(), ct).ConfigureAwait(false);
                 return ToolExitCodes.NoResult;
             }
 
-            var identity = await Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
+            var identity = await Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             if (identity is null)
             {
                 return ToolExitCodes.NoResult;
@@ -153,7 +153,7 @@ internal static class SecretsCommandLine
                 BrowserEdit.Settings(environment, parseResult.GetValue(editFile)!, identity, editor),
                 parseResult.InvocationConfiguration.Output,
                 error,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
         });
 
         var root = new RootCommand("Generates, checks, and restores age identities; encrypts, decrypts, and edits SOPS files; updates their recipients and rotates their data keys; and checks every encrypted file against the creation rules in .config/sharedkernel-secrets.json. Secrets travel on standard input and output only, except that run hands one value to a program in its environment.");
@@ -185,13 +185,13 @@ internal static class SecretsCommandLine
         RootOption rootOption,
         SecretsEnvironment environment,
         Func<ParseResult, SecretsRepository, CancellationToken, Task<int>> action) =>
-        command.SetAction(async (parseResult, cancellationToken) =>
-            await OpenRepository(parseResult, rootOption, environment, cancellationToken).ConfigureAwait(false) is { } repository
-                ? await action(parseResult, repository, cancellationToken).ConfigureAwait(false)
+        command.SetAction(async (parseResult, ct) =>
+            await OpenRepository(parseResult, rootOption, environment, ct).ConfigureAwait(false) is { } repository
+                ? await action(parseResult, repository, ct).ConfigureAwait(false)
                 : ToolExitCodes.NoResult);
 
     /// <summary>Returns the repository at the existing <c>--root</c>, or writes that the root is not an existing directory and returns <see langword="null"/>.</summary>
-    public static async Task<SecretsRepository?> OpenRepository(ParseResult parseResult, RootOption rootOption, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<SecretsRepository?> OpenRepository(ParseResult parseResult, RootOption rootOption, SecretsEnvironment environment, CancellationToken ct)
     {
         try
         {
@@ -199,7 +199,7 @@ internal static class SecretsCommandLine
         }
         catch (DirectoryNotFoundException exception)
         {
-            await parseResult.InvocationConfiguration.Error.WriteLineAsync(exception.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await parseResult.InvocationConfiguration.Error.WriteLineAsync(exception.Message.AsMemory(), ct).ConfigureAwait(false);
             return null;
         }
     }
@@ -225,7 +225,7 @@ internal static class SecretsCommandLine
     }
 
     /// <summary>Returns the absolute identity path from <c>--identity</c> or <c>SOPS_AGE_KEY_FILE</c>, or writes why there is none and returns <see langword="null"/>.</summary>
-    public static async Task<string?> Identity(ParseResult parseResult, FileOption identityOption, SecretsEnvironment environment, CancellationToken cancellationToken)
+    public static async Task<string?> Identity(ParseResult parseResult, FileOption identityOption, SecretsEnvironment environment, CancellationToken ct)
     {
         var identity = parseResult.GetValue(identityOption) ?? environment.GetEnvironmentVariable(IdentityVariable);
         if (!string.IsNullOrEmpty(identity))
@@ -235,7 +235,7 @@ internal static class SecretsCommandLine
 
         await parseResult.InvocationConfiguration.Error.WriteLineAsync(
             $"No identity file: pass --identity <path> or set {IdentityVariable} to the path of an identity file.".AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return null;
     }
 }

@@ -7,7 +7,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class MonitoringRequest
 {
     /// <summary>Sends the fixed application request and transfers ownership of its response to the caller.</summary>
-    public static async Task<HttpResponseMessage> Send(HttpClient client, MonitoringCheck check, CancellationToken token)
+    public static async Task<HttpResponseMessage> Send(HttpClient client, MonitoringCheck check, CancellationToken ct)
     {
         var address = check.Address;
         var health = check.Expectation is MonitoringExpectation.HealthyNotification or MonitoringExpectation.HealthyStandby or MonitoringExpectation.DirectHealth;
@@ -22,7 +22,7 @@ internal static class MonitoringRequest
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
             }
 
-            var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+            var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             var next = health && redirects < 10 ? Next(address, response) : null;
             if (next is null)
             {

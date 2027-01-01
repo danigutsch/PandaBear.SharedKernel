@@ -28,10 +28,10 @@ internal static class MetricInspectionCommand
             command.Options.Add(json);
         }
 
-        command.SetAction(async (parsed, token) =>
+        command.SetAction(async (parsed, ct) =>
         {
             var file = parsed.GetRequiredValue(site);
-            var loaded = await InventoryYamlReader.ReadFile(file, token).ConfigureAwait(false);
+            var loaded = await InventoryYamlReader.ReadFile(file, ct).ConfigureAwait(false);
             if (loaded.TryGetError(out var invalid))
             {
                 return InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, invalid);
@@ -42,21 +42,21 @@ internal static class MetricInspectionCommand
             var seconds = parsed.GetValue(timeout);
             if (choices.Length != 1 || !double.IsFinite(seconds) || seconds <= 0 || seconds > (uint.MaxValue - 1L) / 1000d)
             {
-                await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: select one declared metrics store and a finite positive timeout.".AsMemory(), token).ConfigureAwait(false);
+                await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: select one declared metrics store and a finite positive timeout.".AsMemory(), ct).ConfigureAwait(false);
                 return ToolExitCodes.NoResult;
             }
 
             var origin = Origin(loaded.Value, choices[0]);
             if (parsed.GetValue(endpoint) is { } address && !Uri.TryCreate(address, UriKind.Absolute, out origin))
             {
-                await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: supply an absolute metrics endpoint.".AsMemory(), token).ConfigureAwait(false);
+                await parsed.InvocationConfiguration.Error.WriteLineAsync("REJECTED: supply an absolute metrics endpoint.".AsMemory(), ct).ConfigureAwait(false);
                 return ToolExitCodes.NoResult;
             }
             using var client = OperatorHttp.Client(transport);
             var runner = new MetricInspectionRunner(client, TimeSpan.FromSeconds(seconds), parsed.InvocationConfiguration.Output, parsed.InvocationConfiguration.Error);
             return await runner.Run(() => getView(parsed), choices[0], origin,
                 parsed.GetValue(root) ?? Path.GetDirectoryName(Path.GetFullPath(file))!,
-                allowJson && parsed.GetValue(json), token).ConfigureAwait(false);
+                allowJson && parsed.GetValue(json), ct).ConfigureAwait(false);
         });
         parent.Add(command);
     }

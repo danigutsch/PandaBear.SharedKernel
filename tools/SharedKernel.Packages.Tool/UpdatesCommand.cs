@@ -38,7 +38,7 @@ internal static class UpdatesCommand
             pinnedOption,
             managerOption,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) => await Run(
                 PackagesCommandLine.Root(rootOption, parseResult),
@@ -51,7 +51,7 @@ internal static class UpdatesCommand
                 createSources,
                 output,
                 error,
-                cancellationToken).ConfigureAwait(false)).ConfigureAwait(false));
+                ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -69,45 +69,45 @@ internal static class UpdatesCommand
         Func<UpdateSources> createSources,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         if (options.Access != NetworkAccess.Allowed)
         {
-            await error.WriteLineAsync(RefusalMessage.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(RefusalMessage.AsMemory(), ct).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
-        var configuration = await PackagesConfiguration.Read(root, cancellationToken).ConfigureAwait(false);
+        var configuration = await PackagesConfiguration.Read(root, ct).ConfigureAwait(false);
         var minimumAge = MinimumAgeOption.Resolve(configuration, options.MinimumAgeDays);
         if (minimumAge.IsFailure)
         {
-            await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), ct).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
-        var inventory = await host.Setup(configuration, root).Inventory(cancellationToken).ConfigureAwait(false);
+        var inventory = await host.Setup(configuration, root).Inventory(ct).ConfigureAwait(false);
         var report = await inventory.CheckUpdates(
-            options.Select(configuration.Packages), minimumAge.Value, options.Access, createSources, options.IncludePinned, cancellationToken).ConfigureAwait(false);
+            options.Select(configuration.Packages), minimumAge.Value, options.Access, createSources, options.IncludePinned, ct).ConfigureAwait(false);
         foreach (var manager in report.Unsupported)
         {
-            await output.WriteLineAsync($"{PackageManagers.Id(manager)}: not supported by updates, which has release dates for cargo and npm only; skipped.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{PackageManagers.Id(manager)}: not supported by updates, which has release dates for cargo and npm only; skipped.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (report.MissingTools.Count > 0)
         {
-            await PackagesCommandLine.WriteMissing(error, report.MissingTools, cancellationToken).ConfigureAwait(false);
+            await PackagesCommandLine.WriteMissing(error, report.MissingTools, ct).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
         if (report.Managers.Count == 0)
         {
-            await output.WriteLineAsync("No cargo or npm packages are declared; nothing to check.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync("No cargo or npm packages are declared; nothing to check.".AsMemory(), ct).ConfigureAwait(false);
             return report.HasSkipped ? PlanCommand.FailureExitCode : 0;
         }
 
         foreach (var manager in report.Managers)
         {
-            await Write(manager, configuration.Packages.For(manager.Manager), output, error, cancellationToken).ConfigureAwait(false);
+            await Write(manager, configuration.Packages.For(manager.Manager), output, error, ct).ConfigureAwait(false);
         }
 
         if (report.HasFailure)
@@ -115,10 +115,10 @@ internal static class UpdatesCommand
             return PlanCommand.FailureExitCode;
         }
 
-        await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"{report.UpdateCount} of {report.CheckedCount} checked packages have a newer stable version.").AsMemory(), cancellationToken).ConfigureAwait(false);
+        await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"{report.UpdateCount} of {report.CheckedCount} checked packages have a newer stable version.").AsMemory(), ct).ConfigureAwait(false);
         if (report.HasSkipped)
         {
-            await error.WriteLineAsync("Some packages were not checked (see above), so this result is incomplete.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync("Some packages were not checked (see above), so this result is incomplete.".AsMemory(), ct).ConfigureAwait(false);
             return PlanCommand.FailureExitCode;
         }
 
@@ -126,22 +126,22 @@ internal static class UpdatesCommand
     }
 
     private static async Task Write(
-        ManagerUpdates manager, IReadOnlyList<PackageRequirement> declared, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        ManagerUpdates manager, IReadOnlyList<PackageRequirement> declared, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var id = PackageManagers.Id(manager.Manager);
         foreach (var pinned in manager.Pinned)
         {
-            await output.WriteLineAsync($"{id}: {pinned.Name} is pinned to {pinned.Version}; not checked.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{id}: {pinned.Name} is pinned to {pinned.Version}; not checked.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var unknown in manager.NotOnRegistry)
         {
-            await output.WriteLineAsync($"{id}: {unknown} is not on the registry; not checked.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{id}: {unknown} is not on the registry; not checked.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (manager.Error is not null)
         {
-            await PackagesCommandLine.WriteError(error, manager.Manager, manager.Error, cancellationToken).ConfigureAwait(false);
+            await PackagesCommandLine.WriteError(error, manager.Manager, manager.Error, ct).ConfigureAwait(false);
             return;
         }
 
@@ -149,7 +149,7 @@ internal static class UpdatesCommand
         {
             var candidate = decision.Candidate;
             var pin = declared.FirstOrDefault(requirement => requirement.Name == candidate.Package)?.Version is { } version ? $" (pinned to {version})" : string.Empty;
-            await output.WriteLineAsync($"{id}: {decision.Kind} {candidate.Package} {candidate.InstalledVersion} -> {candidate.CandidateVersion}{pin}: {decision.Reason}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{id}: {decision.Kind} {candidate.Package} {candidate.InstalledVersion} -> {candidate.CandidateVersion}{pin}: {decision.Reason}".AsMemory(), ct).ConfigureAwait(false);
         }
     }
 }

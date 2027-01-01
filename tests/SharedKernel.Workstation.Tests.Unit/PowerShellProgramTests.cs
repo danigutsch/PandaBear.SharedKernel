@@ -80,10 +80,9 @@ public sealed class PowerShellProgramTests
         // Arrange
         using HomeScenario home = new();
         PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", script) };
-        Func<Task> read = async () => await program.Read("$x", TestContext.Current.CancellationToken);
 
         // Act, Assert
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await program.Read("$x", TestContext.Current.CancellationToken));
         exception.Message.ShouldBe("PowerShell gave an answer about the installed profile that is not known.");
     }
 
@@ -93,10 +92,9 @@ public sealed class PowerShellProgramTests
         // Arrange
         using HomeScenario home = new();
         PowerShellProgram program = new(home.Home) { Executable = home.Program("pwsh", "exit 1") };
-        Func<Task> ask = async () => await program.Profile(TestContext.Current.CancellationToken);
 
         // Act, Assert
-        var exception = await ask.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await program.Profile(TestContext.Current.CancellationToken));
         exception.Message.ShouldBe("PowerShell could not name the profile of the user.");
     }
 

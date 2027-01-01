@@ -15,11 +15,11 @@ internal static class HyperVFirewallCommand
             new Command("hyperv-firewall", "Create the declared Hyper-V firewall rules on Windows for the current addresses of the host. apply needs an elevated terminal."),
             workingDirectory,
             [distribution],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
                 var step = request.Steps(host).HyperVFirewall(request.ParseResult.GetRequiredValue(distribution));
-                return await StepCommand.Run(step, request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+                return await StepCommand.Run(step, request, host.IsElevated, ct).ConfigureAwait(false);
             });
     }
 

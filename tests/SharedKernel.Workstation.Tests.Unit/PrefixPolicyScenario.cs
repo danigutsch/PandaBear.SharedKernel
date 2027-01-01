@@ -14,9 +14,9 @@ internal sealed class PrefixPolicyScenario
     /// <summary>Creates a host with the rows of a new Windows.</summary>
     public PrefixPolicyScenario()
     {
-        Runner = new ScriptedProcessRunner(async (startInfo, _, cancellationToken) =>
+        Runner = new ScriptedProcessRunner(async (startInfo, _, ct) =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             return await Task.FromResult(Answer(startInfo));
         });
     }

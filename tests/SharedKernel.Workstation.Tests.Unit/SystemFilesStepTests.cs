@@ -91,11 +91,11 @@ public sealed class SystemFilesStepTests
         // Arrange
         using SystemScenario system = new();
         system.WithSource("policy.json", "{}\n");
-        ScriptedProcessRunner slow = new(static async (startInfo, _, cancellationToken) =>
+        ScriptedProcessRunner slow = new(static async (startInfo, _, ct) =>
         {
             if (startInfo.ArgumentList[^1].EndsWith("policy.json", StringComparison.Ordinal) && startInfo.FileName.EndsWith("install", StringComparison.Ordinal))
             {
-                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             }
 
             return new ProcessOutput(0, string.Empty);
@@ -131,10 +131,9 @@ public sealed class SystemFilesStepTests
             return false;
         };
         ConvergenceRun run = new([system.Files(false, Policy, Greeter)]);
-        Func<Task> apply = async () => await run.Run(apply: true, static (_, _) => true, source.Token);
 
         // Act
-        await apply.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await run.Run(apply: true, static (_, _) => true, source.Token));
 
         // Assert
         system.Read("etc/example/policy.json").ShouldBeNull();

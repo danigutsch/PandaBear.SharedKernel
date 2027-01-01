@@ -30,14 +30,14 @@ internal static class MetricCommandLine
         var site = new SiteOption("Path to the versioned site YAML.");
         var service = new Option<string>("--service") { Required = true, Description = "VictoriaMetrics service ID." };
         var command = new Command(name, description) { site, service };
-        command.SetAction(async (parsed, token) => await Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, token).ConfigureAwait(false));
+        command.SetAction(async (parsed, ct) => await Read(parsed, parsed.GetRequiredValue(site), parsed.GetRequiredValue(service), assess, openTransport, clock, ct).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Read(ParseResult parsed, string site, string selected, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, CancellationToken token)
+    private static async Task<int> Read(ParseResult parsed, string site, string selected, bool assess, Func<HttpMessageHandler>? openTransport, TimeProvider? clock, CancellationToken ct)
     {
         var output = parsed.InvocationConfiguration;
-        var loaded = await InventoryYamlReader.ReadFile(site, token).ConfigureAwait(false);
+        var loaded = await InventoryYamlReader.ReadFile(site, ct).ConfigureAwait(false);
         if (loaded.TryGetError(out var invalid))
         {
             return InventoryCommandLine.Report(output.Error, invalid);
@@ -46,20 +46,20 @@ internal static class MetricCommandLine
         var service = loaded.Value.Services.OfType<VictoriaMetricsService>().SingleOrDefault(item => item.Id == selected);
         if (service?.Http is null || service.Observations.Count == 0)
         {
-            await output.Error.WriteLineAsync("Select a published VictoriaMetrics service with named observations.".AsMemory(), token).ConfigureAwait(false);
+            await output.Error.WriteLineAsync("Select a published VictoriaMetrics service with named observations.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
         if (assess && service.Assessment is null)
         {
-            await output.Error.WriteLineAsync("Declare an assessment policy for the selected metrics service.".AsMemory(), token).ConfigureAwait(false);
+            await output.Error.WriteLineAsync("Declare an assessment policy for the selected metrics service.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
         var origin = MetricInspectionCommand.Origin(loaded.Value, service)!;
         using var transport = (openTransport ?? OperatorHttp.Handler)();
         using var client = new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(10) };
-        var snapshot = await MetricSnapshotReader.Read(client, origin, service.Observations, token).ConfigureAwait(false);
+        var snapshot = await MetricSnapshotReader.Read(client, origin, service.Observations, ct).ConfigureAwait(false);
         if (snapshot.TryGetError(out var error))
         {
             return InventoryCommandLine.Report(output.Error, error);
@@ -70,12 +70,12 @@ internal static class MetricCommandLine
         {
             var result = service.Assessment!.Evaluate(readings, (clock ?? TimeProvider.System).GetUtcNow());
             var report = JsonSerializer.Serialize(result, MetricCommandJsonContext.Default.MetricAssessment);
-            await output.Output.WriteLineAsync(report.AsMemory(), token).ConfigureAwait(false);
+            await output.Output.WriteLineAsync(report.AsMemory(), ct).ConfigureAwait(false);
             return result.Status switch { MetricStatus.Healthy => ToolExitCodes.Success, MetricStatus.Unhealthy => ToolExitCodes.Failed, _ => ToolExitCodes.NoResult };
         }
 
         var json = JsonSerializer.Serialize(readings, MetricCommandJsonContext.Default.Samples);
-        await output.Output.WriteLineAsync(json.AsMemory(), token).ConfigureAwait(false);
+        await output.Output.WriteLineAsync(json.AsMemory(), ct).ConfigureAwait(false);
         return readings.Values.Any(sample => sample is null) ? ToolExitCodes.NoResult : ToolExitCodes.Success;
     }
 }

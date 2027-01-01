@@ -42,10 +42,9 @@ public static class PackagerTests
         var runner = ScriptedProcessRunner.Answering(static _ => new ProcessOutput(0, string.Empty));
         var packager = new Packager(runner, UsrBin);
         var options = new PackageConsumptionOptions(repository.Root, repository.Feed, Version);
-        Func<Task> check = async () => await packager.ConsumePackages(options, TextWriter.Null, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await check.ShouldThrow<ArgumentException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await packager.ConsumePackages(options, TextWriter.Null, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Candidate feed contains no packages.");

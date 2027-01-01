@@ -38,12 +38,12 @@ internal sealed class ServiceAssets
     public IEnumerable<string> Arguments => groups.SelectMany(group => new[] { group.Directory, group.Entries.Length.ToString(CultureInfo.InvariantCulture) }.Concat(group.Entries));
 
     /// <summary>Reads the guest's complete immutable directories and rejects any changed or additional member.</summary>
-    public async Task<Result<bool>> Ready(IProcessRunner observer, string state, CancellationToken token)
+    public async Task<Result<bool>> Ready(IProcessRunner observer, string state, CancellationToken ct)
     {
         var complete = true;
         foreach (var (directory, entries) in groups)
         {
-            var result = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestAssetFiles.Observe, "observe-assets", state, directory, .. entries], token).ConfigureAwait(false);
+            var result = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestAssetFiles.Observe, "observe-assets", state, directory, .. entries], ct).ConfigureAwait(false);
             if (result.IsFailure || result.Value is not ("verified" or "missing"))
             {
                 return Result.Error<bool>("The guest scrape configuration differs from its reviewed immutable files or permissions.");

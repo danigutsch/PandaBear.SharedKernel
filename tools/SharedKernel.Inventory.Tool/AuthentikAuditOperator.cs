@@ -26,9 +26,9 @@ internal sealed class AuthentikAuditOperator(Func<HttpMessageHandler>? openTrans
             new("verify", "List every audited kind read-only and exit 1 when an object is neither declared, recorded live-only nor managed by Authentik."),
             new("export", "Export kind, identity, owner and verdict of every audited object as JSON. Never exports an object."),
         ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("audit", static declared => declared.Audit is not null, AuthentikRole.Operator),
-            async (api, declared, token) => await (verb == "verify"
-                ? Verify(args.InvocationConfiguration, api, declared.Audit!, token)
-                : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), token)).ConfigureAwait(false), ct).ConfigureAwait(false),
+            async (api, declared, ct) => await (verb == "verify"
+                ? Verify(args.InvocationConfiguration, api, declared.Audit!, ct)
+                : Export(args.InvocationConfiguration, api, declared.Audit!, args.GetValue(output), ct)).ConfigureAwait(false), ct).ConfigureAwait(false),
             (verb, command) =>
             {
                 if (verb == "export")

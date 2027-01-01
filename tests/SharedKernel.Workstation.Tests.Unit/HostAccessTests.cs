@@ -22,11 +22,8 @@ public sealed class HostAccessTests
     [Fact]
     public async Task A_guest_without_a_valid_address_is_not_contacted()
     {
-        // Arrange
-        Func<Task> probe = async () => await HostAccess.ProbeGuest("example0", "guest.example.invalid", 22, TestContext.Current.CancellationToken);
-
         // Act
-        var exception = await probe.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await HostAccess.ProbeGuest("example0", "guest.example.invalid", 22, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The address of the guest is not valid.");

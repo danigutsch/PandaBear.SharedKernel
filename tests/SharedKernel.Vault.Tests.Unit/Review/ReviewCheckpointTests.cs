@@ -69,10 +69,9 @@ public sealed class ReviewCheckpointTests
         var session = new ReviewSession(pipeline, ReviewCheckpointFixtures.ConflictingLogins(), MergeDecisions.None);
         string path = Path.Combine(directory.Path, "merged.json");
         var output = new PipelineOutput(path, Plaintext: true);
-        Action export = () => session.Write(output, pipeline);
 
         // Act
-        export.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => session.Write(output, pipeline));
 
         // Assert
         session.Written.ShouldBeFalse();

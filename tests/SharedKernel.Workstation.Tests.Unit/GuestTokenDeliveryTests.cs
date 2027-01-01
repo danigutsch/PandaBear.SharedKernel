@@ -286,10 +286,9 @@ public sealed class GuestTokenDeliveryTests
     {
         // Arrange
         using GuestDeliveryScenario host = new();
-        Func<Task> deliver = async () => await host.Deliver(" ");
 
         // Act
-        var exception = await deliver.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await host.Deliver(" "));
 
         // Assert
         exception.ParamName.ShouldBe("token");

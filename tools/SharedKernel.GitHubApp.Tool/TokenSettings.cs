@@ -22,13 +22,13 @@ internal sealed partial record TokenSettings(int Version, IReadOnlyList<string> 
 
     /// <summary>Reads the settings of <paramref name="path"/> and checks every value before any of them is used.</summary>
     /// <param name="path">The absolute path of the JSON file.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="GitHubAppException">
     /// The file is missing, is reached through a symbolic link, cannot be opened, is not the JSON object of the settings, has
     /// an unknown or a repeated member, or holds a value outside the rules. Its kind is <see cref="GitHubAppFailure.InvalidInput"/>.
     /// </exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static async Task<TokenSettings> Read(string path, CancellationToken cancellationToken)
+    public static async Task<TokenSettings> Read(string path, CancellationToken ct)
     {
         if (Path.GetDirectoryName(path) is not { } directory)
         {
@@ -38,7 +38,7 @@ internal sealed partial record TokenSettings(int Version, IReadOnlyList<string> 
         TokenSettings settings;
         try
         {
-            settings = await JsonConfigurationFile.Read(directory, Path.GetFileName(path), TokenSettingsJsonContext.Default.TokenSettings, cancellationToken).ConfigureAwait(false);
+            settings = await JsonConfigurationFile.Read(directory, Path.GetFileName(path), TokenSettingsJsonContext.Default.TokenSettings, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or UnauthorizedAccessException)
         {

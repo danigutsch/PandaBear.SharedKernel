@@ -12,37 +12,37 @@ namespace SharedKernel.Inventory.Tool;
 internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
 {
     /// <summary>Reads the site-owned roster and independently checks the enabled producers.</summary>
-    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
+    public async Task<int> Run(VictoriaMetricsService service, string root, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken ct)
     {
         if (service.ArchiveChecks.Count == 0)
         {
-            await error.WriteLineAsync("REJECTED: declare at least one archive check on the metrics store.".AsMemory(), token).ConfigureAwait(false);
+            await error.WriteLineAsync("REJECTED: declare at least one archive check on the metrics store.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
 
         var exit = 0;
         foreach (var source in service.ArchiveChecks)
         {
-            var roster = await MetricArchiveRosterFile.Read(root, source, token).ConfigureAwait(false);
+            var roster = await MetricArchiveRosterFile.Read(root, source, ct).ConfigureAwait(false);
             if (roster.IsFailure)
             {
-                await error.WriteLineAsync($"REJECTED: {source.Name}: {roster.ErrorDetails.Detail}".AsMemory(), token).ConfigureAwait(false);
+                await error.WriteLineAsync($"REJECTED: {source.Name}: {roster.ErrorDetails.Detail}".AsMemory(), ct).ConfigureAwait(false);
                 exit = ToolExitCodes.NoResult;
             }
             else if (roster.Value.Count == 0)
             {
-                await output.WriteLineAsync($"SKIP {source.Name}: no enabled archives.".AsMemory(), token).ConfigureAwait(false);
+                await output.WriteLineAsync($"SKIP {source.Name}: no enabled archives.".AsMemory(), ct).ConfigureAwait(false);
             }
             else
             {
-                exit = Math.Max(exit, await Check(source, roster.Value, query, token).ConfigureAwait(false));
+                exit = Math.Max(exit, await Check(source, roster.Value, query, ct).ConfigureAwait(false));
             }
         }
 
         return exit;
     }
 
-    private async Task<int> Check(ArchiveMetricSource source, IReadOnlyList<string> names, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken token)
+    private async Task<int> Check(ArchiveMetricSource source, IReadOnlyList<string> names, Func<string, string, Task<Result<JsonElement>>> query, CancellationToken ct)
     {
         var required = names.ToHashSet(StringComparer.Ordinal);
         var evidence = new List<IReadOnlyDictionary<string, double>>();
@@ -55,7 +55,7 @@ internal sealed class ArchiveVerification(TextWriter output, TextWriter error)
             if (values.IsFailure)
             {
                 var code = values.Status == ResultStatus.Unavailable ? ToolExitCodes.NoResult : ToolExitCodes.Failed;
-                await error.WriteLineAsync($"{(code == ToolExitCodes.NoResult ? "UNPROVEN" : "FAIL")} {source.Name}: {values.ErrorDetails.Detail}".AsMemory(), token).ConfigureAwait(false);
+                await error.WriteLineAsync($"{(code == ToolExitCodes.NoResult ? "UNPROVEN" : "FAIL")} {source.Name}: {values.ErrorDetails.Detail}".AsMemory(), ct).ConfigureAwait(false);
                 failed = Math.Max(failed, code);
             }
             else

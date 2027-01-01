@@ -12,14 +12,14 @@ internal static class ProtectedInput
     /// <param name="open">Opens standard input, or returns <see langword="null"/> for a terminal.</param>
     /// <param name="limit">The longest time that the input may take to end.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, does not end in time, or has no valid document.</exception>
-    public static async Task<T> Read<T>(Func<Stream?> open, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
+    public static async Task<T> Read<T>(Func<Stream?> open, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken ct)
     {
         var input = Open(open);
         await using (input.ConfigureAwait(false))
         {
-            return await Read(input, limit, parse, cancellationToken).ConfigureAwait(false);
+            return await Read(input, limit, parse, ct).ConfigureAwait(false);
         }
     }
 
@@ -33,9 +33,9 @@ internal static class ProtectedInput
     /// <param name="input">The input, from <see cref="Open"/>.</param>
     /// <param name="limit">How long the input may take until it ends.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="InvalidOperationException">The input is too large, does not end in time, or has no valid document.</exception>
-    public static async Task<T> Read<T>(Stream input, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken)
+    public static async Task<T> Read<T>(Stream input, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken ct)
     {
         // WHY: One buffer that never grows or moves leaves no other copy of the input behind. Its last byte shows an input over the limit.
         var buffer = GC.AllocateUninitializedArray<byte>(MaxBytes + 1, pinned: true);
@@ -46,7 +46,7 @@ internal static class ProtectedInput
         {
             // WHY: A read of a pipe can neither be canceled nor end while the other program keeps the pipe open. So the read gets a thread of
             // its own, and is left behind after the limit.
-            var length = await read.WaitAsync(limit, cancellationToken).ConfigureAwait(false);
+            var length = await read.WaitAsync(limit, ct).ConfigureAwait(false);
             return length > MaxBytes ? throw new InvalidOperationException("Standard input is larger than 1 MiB.") : parse(buffer.AsSpan(0, length));
         }
         catch (TimeoutException)
@@ -65,13 +65,13 @@ internal static class ProtectedInput
     }
 
     /// <summary>Fills the buffer until the input ends or the buffer is full, and stops after the read during which it was abandoned.</summary>
-    private static async Task<int> Fill(Stream input, Memory<byte> buffer, CancellationToken abandoned)
+    private static async Task<int> Fill(Stream input, Memory<byte> buffer, CancellationToken ct)
     {
         var length = 0;
         int count;
-        while (length < buffer.Length && (count = await input.ReadAsync(buffer[length..], abandoned).ConfigureAwait(false)) > 0)
+        while (length < buffer.Length && (count = await input.ReadAsync(buffer[length..], ct).ConfigureAwait(false)) > 0)
         {
-            abandoned.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             length += count;
         }
 

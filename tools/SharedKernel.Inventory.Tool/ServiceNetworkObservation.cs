@@ -8,12 +8,12 @@ namespace SharedKernel.Inventory.Tool;
 internal static class ServiceNetworkObservation
 {
     /// <summary>Returns the first declared external network which cannot be verified as a local bridge.</summary>
-    public static async Task<string?> Unavailable(IEnumerable<InventoryService> services, IProcessRunner observer, CancellationToken token)
+    public static async Task<string?> Unavailable(IEnumerable<InventoryService> services, IProcessRunner observer, CancellationToken ct)
     {
         var networks = services.SelectMany(service => service.ExternalNetworks).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
         foreach (var name in networks)
         {
-            var result = await ServiceGuest.Read(observer, "/usr/bin/docker", ["network", "inspect", "--format", "{{.Driver}}|{{.Scope}}", name], token).ConfigureAwait(false);
+            var result = await ServiceGuest.Read(observer, "/usr/bin/docker", ["network", "inspect", "--format", "{{.Driver}}|{{.Scope}}", name], ct).ConfigureAwait(false);
             if (result.IsFailure || result.Value != "bridge|local")
             {
                 return name;

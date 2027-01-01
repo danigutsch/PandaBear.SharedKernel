@@ -12,9 +12,9 @@ internal static class UnitsCommand
         new Command("units", "Enable and start the declared systemd user units, and reload the user manager."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            return await StepCommand.Run(request.Steps(host).UserUnits(), request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).UserUnits(), request, mayElevate: false, ct).ConfigureAwait(false);
         });
 }

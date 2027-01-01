@@ -24,11 +24,11 @@ internal static class RecipientsCommands
             listFile,
             rootOption,
         };
-        SecretsCommandLine.SetRootAction(list, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.ListRecipients(
+        SecretsCommandLine.SetRootAction(list, rootOption, environment, async (parseResult, repository, ct) => await repository.ListRecipients(
             parseResult.GetValue(listFile)!,
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return list;
     }
 
@@ -50,7 +50,7 @@ internal static class RecipientsCommands
             proveWith,
             proveAbsent,
         };
-        SecretsCommandLine.SetRootAction(check, rootOption, environment, async (parseResult, repository, cancellationToken) => await repository.CheckRecipients(
+        SecretsCommandLine.SetRootAction(check, rootOption, environment, async (parseResult, repository, ct) => await repository.CheckRecipients(
             new CheckRecipientsSettings
             {
                 File = parseResult.GetValue(checkFile)!,
@@ -59,7 +59,7 @@ internal static class RecipientsCommands
             },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return check;
     }
 
@@ -73,17 +73,17 @@ internal static class RecipientsCommands
             identityOption,
             forceOption,
         };
-        SecretsCommandLine.SetRootAction(update, rootOption, environment, async (parseResult, repository, cancellationToken) =>
+        SecretsCommandLine.SetRootAction(update, rootOption, environment, async (parseResult, repository, ct) =>
         {
             var force = parseResult.GetValue(forceOption);
-            var identity = force ? await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false) : SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment);
+            var identity = force ? await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) : SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment);
             return force && identity is null
                 ? ToolExitCodes.NoResult
                 : await repository.UpdateRecipients(
                     new UpdateRecipientsSettings { File = parseResult.GetValue(updateFile)!, IdentityPath = identity, Force = force },
                     parseResult.InvocationConfiguration.Output,
                     parseResult.InvocationConfiguration.Error,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
         });
         return update;
     }

@@ -64,10 +64,10 @@ internal static class GitWriteScenario
         File.CreateHardLink(LockOf(git), path);
     }
 
-    private static OneChangeStep Step(GitScenario git, string content, bool usesJournal, Func<string, string, bool> exchange, int keptVersions) => new(async token =>
+    private static OneChangeStep Step(GitScenario git, string content, bool usesJournal, Func<string, string, bool> exchange, int keptVersions) => new(async ct =>
     {
         HomeDescent descent = new(git.Home.Home, RepositoryPath.Parse(GitScenario.Config), AllowsGroupWrite: true);
         GitWrite write = new(descent, GitScenario.Recovery) { UsesJournal = usesJournal, Exchange = exchange, KeptVersions = keptVersions };
-        return await write.Plan(await HomeWrite.Observe(descent, token), Encoding.UTF8.GetBytes(content), token);
+        return await write.Plan(await HomeWrite.Observe(descent, ct), Encoding.UTF8.GetBytes(content), ct);
     });
 }

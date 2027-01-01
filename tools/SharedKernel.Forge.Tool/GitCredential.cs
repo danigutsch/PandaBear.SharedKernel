@@ -12,13 +12,13 @@ internal static class GitCredential
 {
     /// <summary>Returns the password that git holds for <paramref name="forgejo"/>, or <see langword="null"/> when it holds none.</summary>
     /// <exception cref="InvalidDataException">Git answers without a password, or with one that is empty or holds a control character. The message never holds the value.</exception>
-    public static async Task<string?> Find(ForgeToolServices services, string root, Uri forgejo, CancellationToken cancellationToken)
+    public static async Task<string?> Find(ForgeToolServices services, string root, Uri forgejo, CancellationToken ct)
     {
         // WHY: a missing credential must fail and never ask. An empty core.askPass keeps git from starting a program that asks
         // for a password, GitStartInfo forbids the terminal prompt and tells Git Credential Manager not to interact, and so does
         // credential.interactive for a manager that reads the configuration of this git.
         var start = GitStartInfo.Create(root, ["-c", "core.askPass=", "-c", "credential.interactive=false", "credential", "fill"]);
-        var answer = await services.AskGit(start, Encoding.UTF8.GetBytes($"protocol=https\nhost={forgejo.Authority}\n\n"), cancellationToken).ConfigureAwait(false);
+        var answer = await services.AskGit(start, Encoding.UTF8.GetBytes($"protocol=https\nhost={forgejo.Authority}\n\n"), ct).ConfigureAwait(false);
         if (answer.ExitCode != 0)
         {
             return null;

@@ -9,6 +9,7 @@ using SharedKernel.Testing.Playwright;
 namespace SharedKernel.Testing.Tests;
 
 /// <summary>Tests the assertion overloads that accept a user message, which is prepended to the underlying failure.</summary>
+[TestScope(TestScope.Unit)]
 public sealed class UserMessageOverloadTests
 {
     private const string Reason = "Deleted orders stay deleted.";
@@ -18,10 +19,9 @@ public sealed class UserMessageOverloadTests
     {
         // Arrange
         object? order = "order";
-        Action assertion = () => order.ShouldBeNull(Reason);
 
         // Act
-        var exception = assertion.ShouldThrow<Xunit.Sdk.XunitException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.XunitException>(() => order.ShouldBeNull(Reason));
 
         // Assert
         var failure = exception.InnerException.ShouldBeOfType<Xunit.Sdk.NullException>();
@@ -51,11 +51,8 @@ public sealed class UserMessageOverloadTests
     [Fact]
     public void Message_overload_passes_argument_errors_through_unchanged()
     {
-        // Arrange
-        Action assertion = () => 1.0.ShouldBe(2.0, -1, Reason);
-
         // Act, Assert
-        assertion.ShouldThrow<ArgumentOutOfRangeException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => 1.0.ShouldBe(2.0, -1, Reason));
     }
 
     [Fact]
@@ -244,15 +241,14 @@ public sealed class UserMessageOverloadTests
         {
             Content = new StringContent("""{"status":400,"detail":"invalid id","code":"invalid"}""", Encoding.UTF8, "application/problem+json")
         };
-        Func<Task> assertion = async () => await response.ShouldBeProblem(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.XunitException>(async () => await response.ShouldBeProblem(
             HttpStatusCode.NotFound,
             null,
             null,
             userMessage: Reason,
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        // Act
-        var exception = await assertion.ShouldThrow<Xunit.Sdk.XunitException>();
+            ct: TestContext.Current.CancellationToken));
 
         // Assert
         var failure = exception.InnerException.ShouldBeOfType<Xunit.Sdk.EqualException>();
@@ -274,12 +270,12 @@ public sealed class UserMessageOverloadTests
             null,
             null,
             userMessage: Reason,
-            cancellationToken: cancellation.Token);
+            ct: cancellation.Token);
         Func<Task> validationAssertion = async () => await response.ShouldBeValidationProblem(
             null,
             null,
             userMessage: Reason,
-            cancellationToken: cancellation.Token);
+            ct: cancellation.Token);
 
         // Act
         var problemCancellation = await problemAssertion.ShouldThrow<OperationCanceledException>();

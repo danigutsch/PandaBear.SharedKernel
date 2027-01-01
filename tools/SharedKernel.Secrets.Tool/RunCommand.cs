@@ -47,14 +47,14 @@ internal static class RunCommand
             pass,
         };
         command.Validators.Add(result => CheckSource(result, secret, valueStdin, [identityOption, rulesRoot, rootOption]));
-        command.SetAction(async (parseResult, cancellationToken) =>
+        command.SetAction(async (parseResult, ct) =>
         {
             if (ProgramSeparator.IsMissing(parseResult, program))
             {
                 return ProgramSeparator.Refuse(parseResult);
             }
 
-            if (await SecretsCommandLine.OpenRepository(parseResult, rootOption, environment, cancellationToken).ConfigureAwait(false) is not { } repository)
+            if (await SecretsCommandLine.OpenRepository(parseResult, rootOption, environment, ct).ConfigureAwait(false) is not { } repository)
             {
                 return RunExitCodes.NotStarted;
             }
@@ -62,11 +62,11 @@ internal static class RunCommand
             var fromInput = parseResult.GetValue(valueStdin);
             if (fromInput && environment.IsInputTerminal())
             {
-                await parseResult.InvocationConfiguration.Error.WriteLineAsync("--value-stdin needs a pipe, and standard input is a terminal. Nothing was read or started.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await parseResult.InvocationConfiguration.Error.WriteLineAsync("--value-stdin needs a pipe, and standard input is a terminal. Nothing was read or started.".AsMemory(), ct).ConfigureAwait(false);
                 return RunExitCodes.NotStarted;
             }
 
-            var identity = fromInput ? null : await SecretsCommandLine.Identity(parseResult, identityOption, environment, cancellationToken).ConfigureAwait(false);
+            var identity = fromInput ? null : await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             if (identity is null && !fromInput)
             {
                 return RunExitCodes.NotStarted;
@@ -86,7 +86,7 @@ internal static class RunCommand
                 Program = words[0],
                 Arguments = words[1..],
             };
-            return await Start(repository, settings, parseResult.InvocationConfiguration.Error, cancellationToken).ConfigureAwait(false);
+            return await Start(repository, settings, parseResult.InvocationConfiguration.Error, ct).ConfigureAwait(false);
         });
         return command;
     }
@@ -131,11 +131,11 @@ internal static class RunCommand
         }
     }
 
-    private static async Task<int> Start(SecretsRepository repository, RunSettings settings, TextWriter error, CancellationToken cancellationToken)
+    private static async Task<int> Start(SecretsRepository repository, RunSettings settings, TextWriter error, CancellationToken ct)
     {
         try
         {
-            return await repository.Run(settings, error, cancellationToken).ConfigureAwait(false);
+            return await repository.Run(settings, error, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

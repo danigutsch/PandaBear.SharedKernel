@@ -22,14 +22,14 @@ internal static class HostCommandLine
         var root = new Command("host", "Provision an Ubuntu service host over pinned SSH.") { plan, apply, verify };
         foreach (var command in root.Subcommands)
         {
-            command.SetAction(async (parsed, token) => await Execute(parsed, ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), token, executables, controller),
-                command == apply ? parsed.GetValue(aptLock) : null, command == apply ? parsed.GetValue(aptDirectory) : null, token).ConfigureAwait(false));
+            command.SetAction(async (parsed, ct) => await Execute(parsed, ManagedHost.Open(parsed.GetRequiredValue(site), parsed.GetRequiredValue(host), ct, executables, controller),
+                command == apply ? parsed.GetValue(aptLock) : null, command == apply ? parsed.GetValue(aptDirectory) : null, ct).ConfigureAwait(false));
         }
 
         return root;
     }
 
-    private static async Task<int> Execute(ParseResult parsed, Task<Results.Result<ManagedHost>> session, string? aptLock, string? aptDirectory, CancellationToken token)
+    private static async Task<int> Execute(ParseResult parsed, Task<Results.Result<ManagedHost>> session, string? aptLock, string? aptDirectory, CancellationToken ct)
     {
         var opened = await session.ConfigureAwait(false);
         if (opened.TryGetError(out var invalid))
@@ -39,13 +39,13 @@ internal static class HostCommandLine
 
         using var host = opened.Value;
         var verb = parsed.CommandResult.Command.Name;
-        var result = await Execute(host, verb, aptLock, aptDirectory, parsed.InvocationConfiguration.Output, token).ConfigureAwait(false);
+        var result = await Execute(host, verb, aptLock, aptDirectory, parsed.InvocationConfiguration.Output, ct).ConfigureAwait(false);
         return result.TryGetError(out var error) ? InventoryCommandLine.Report(parsed.InvocationConfiguration.Error, error) : 0;
     }
 
-    private static async Task<Result> Execute(ManagedHost host, string verb, string? aptLock, string? aptDirectory, TextWriter report, CancellationToken token)
+    private static async Task<Result> Execute(ManagedHost host, string verb, string? aptLock, string? aptDirectory, TextWriter report, CancellationToken ct)
     {
-        var user = await host.Ssh.Run(Command("/usr/bin/id", "-un"), null, token).ConfigureAwait(false);
+        var user = await host.Ssh.Run(Command("/usr/bin/id", "-un"), null, ct).ConfigureAwait(false);
         if (user.ExitCode != 0 || user.StandardOutput.TrimEnd() != host.Host.Management!.Ssh.User)
         {
             return Result.Error("Pinned SSH login verification failed for the selected account.");
@@ -53,14 +53,14 @@ internal static class HostCommandLine
 
         if (verb == "apply")
         {
-            var applied = await HostPackages.Apply(host.Ssh, host.Administrative, aptLock, aptDirectory, token).ConfigureAwait(false);
+            var applied = await HostPackages.Apply(host.Ssh, host.Administrative, aptLock, aptDirectory, ct).ConfigureAwait(false);
             if (applied.IsFailure)
             {
                 return applied;
             }
         }
 
-        var packages = await HostPackages.Plan(host.Ssh, token).ConfigureAwait(false);
+        var packages = await HostPackages.Plan(host.Ssh, ct).ConfigureAwait(false);
         if (packages.IsFailure)
         {
             return packages.ToResult();
@@ -68,7 +68,7 @@ internal static class HostCommandLine
 
         foreach (var change in packages.Value)
         {
-            await report.WriteLineAsync($"package {change.Kind} {change.Requirement}".AsMemory(), token).ConfigureAwait(false);
+            await report.WriteLineAsync($"package {change.Kind} {change.Requirement}".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (verb == "plan")
@@ -81,14 +81,14 @@ internal static class HostCommandLine
             return Result.Conflict("The required guest runtime packages are missing.");
         }
 
-        var server = await host.Administrative.Run(Command("/usr/bin/docker", "version", "--format", "{{.Server.Version}}"), null, token).ConfigureAwait(false);
-        var compose = await host.Ssh.Run(Command("/usr/bin/docker", "compose", "version", "--short"), null, token).ConfigureAwait(false);
+        var server = await host.Administrative.Run(Command("/usr/bin/docker", "version", "--format", "{{.Server.Version}}"), null, ct).ConfigureAwait(false);
+        var compose = await host.Ssh.Run(Command("/usr/bin/docker", "compose", "version", "--short"), null, ct).ConfigureAwait(false);
         if (server.ExitCode != 0 || compose.ExitCode != 0 || string.IsNullOrWhiteSpace(server.StandardOutput) || string.IsNullOrWhiteSpace(compose.StandardOutput))
         {
             return Result.Conflict("The Docker daemon and Compose plugin must both answer their native version queries.");
         }
 
-        await report.WriteLineAsync($"Docker {server.StandardOutput.Trim()} and Compose {compose.StandardOutput.Trim()}".AsMemory(), token).ConfigureAwait(false);
+        await report.WriteLineAsync($"Docker {server.StandardOutput.Trim()} and Compose {compose.StandardOutput.Trim()}".AsMemory(), ct).ConfigureAwait(false);
         return Result.Ok();
     }
 

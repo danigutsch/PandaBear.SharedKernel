@@ -28,7 +28,7 @@ internal sealed class ImmichWindowOperator(Func<HttpMessageHandler>? openTranspo
     private static string? NeedsKey(ImmichSite site) => site.Photos?.ApiKeyRef is null ? "has no photos.apiKeyRef." : null;
 
     private async Task<int> Run(InvocationConfiguration io, string path, string candidates, string[] reports, string output, CancellationToken ct)
-        => await session.Run(io, path, NeedsKey, async (site, api, read, token) => await Execute(io, site, api, read, (candidates, reports, output), token).ConfigureAwait(false), ct).ConfigureAwait(false);
+        => await session.Run(io, path, NeedsKey, async (site, api, read, ct) => await Execute(io, site, api, read, (candidates, reports, output), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
 
     private static async Task<int> Execute(InvocationConfiguration io, ImmichSite site, ImmichApi api, Func<string, string?> read, (string Candidates, string[] Reports, string Output) files, CancellationToken ct)
     {

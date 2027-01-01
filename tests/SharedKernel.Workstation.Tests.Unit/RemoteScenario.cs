@@ -139,7 +139,7 @@ internal sealed class RemoteScenario : IDisposable
     public async Task<(ConvergenceReport Report, IReadOnlyList<string> Notes)> Run(bool apply)
     {
         var steps = await Steps();
-        var report = await new ConvergenceRun(steps.Steps).Run(apply, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun(steps.Steps).Run(apply, ct: TestContext.Current.CancellationToken);
         return (report, steps.Notes);
     }
 

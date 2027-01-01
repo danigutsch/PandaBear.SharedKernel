@@ -25,7 +25,7 @@ internal static class RestoreProofCommand
             name, root, fleet, snapshot, target, keep,
         };
         CheckOptions options = new(command, fleet);
-        command.SetAction(async (parseResult, cancellationToken) => await CheckCommandRun.Run(
+        command.SetAction(async (parseResult, ct) => await CheckCommandRun.Run(
             parseResult,
             root,
             host,
@@ -36,7 +36,7 @@ internal static class RestoreProofCommand
                 parseResult.GetValue(target),
                 parseResult.GetValue(keep),
                 options.Read(parseResult)),
-            cancellationToken).ConfigureAwait(false));
+            ct).ConfigureAwait(false));
         return command;
     }
 }

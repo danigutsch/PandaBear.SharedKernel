@@ -8,7 +8,7 @@ namespace SharedKernel.Inventory.Tool;
 internal static class GuestIdentityReadback
 {
     /// <summary>Checks issuer, authorization, token and key endpoints returned by the native identity service.</summary>
-    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, AuthentikService service, CancellationToken ct)
     {
         var address = host.AddressOn(service.Http.Network);
         foreach (var application in service.Identity.Applications)
@@ -16,7 +16,7 @@ internal static class GuestIdentityReadback
             var path = "/application/o/" + application.Slug + "/.well-known/openid-configuration";
             var url = new UriBuilder("http", address, service.Http.Port, path).Uri.AbsoluteUri;
             var response = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--silent", "--fail", "--max-time", "8",
-                "--max-filesize", "524288", "--header", "Host: " + service.ExternalUrl.Authority, "--header", "X-Forwarded-Proto: " + service.ExternalUrl.Scheme, url], token).ConfigureAwait(false);
+                "--max-filesize", "524288", "--header", "Host: " + service.ExternalUrl.Authority, "--header", "X-Forwarded-Proto: " + service.ExternalUrl.Scheme, url], ct).ConfigureAwait(false);
             if (response.IsFailure || !Matches(response.Value, service.ExternalUrl, application.Slug))
             {
                 return false;
@@ -27,17 +27,17 @@ internal static class GuestIdentityReadback
     }
 
     /// <summary>Waits for the initial native blueprint reconciliation after explicitly applying a site.</summary>
-    public static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, TimeProvider time, CancellationToken token)
+    public static async Task<bool> Wait(IProcessRunner observer, InventoryHost host, AuthentikService service, TimeProvider time, CancellationToken ct)
     {
         var started = time.GetTimestamp();
         do
         {
-            if (await Check(observer, host, service, token).ConfigureAwait(false))
+            if (await Check(observer, host, service, ct).ConfigureAwait(false))
             {
                 return true;
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(5), time, token).ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromSeconds(5), time, ct).ConfigureAwait(false);
         }
         while (time.GetElapsedTime(started) < TimeSpan.FromMinutes(3));
 

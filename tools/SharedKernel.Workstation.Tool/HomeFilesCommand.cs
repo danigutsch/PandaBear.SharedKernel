@@ -12,10 +12,10 @@ internal static class HomeFilesCommand
     {
         DirectoryOption assets = new("--assets", "Directory that the sources are below. Defaults to the repository root.", workingDirectory);
         Command command = new("home-files", "Make the declared files and links of the home directory match the repository. Removes nothing.");
-        return StepCommand.Create(command, workingDirectory, [assets], async (request, cancellationToken) =>
+        return StepCommand.Create(command, workingDirectory, [assets], async (request, ct) =>
         {
             var step = request.Steps(host).HomeFiles(request.ParseResult.GetValue(assets));
-            var exitCode = await StepCommand.Run(step, request, mayElevate: false, cancellationToken).ConfigureAwait(false);
+            var exitCode = await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
             await StepCommand.WriteNotes(step.Name, step.Notes, request).ConfigureAwait(false);
             return exitCode;
         },

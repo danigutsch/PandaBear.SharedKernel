@@ -19,7 +19,7 @@ internal static class HomeAssistantBackupTargetCommandLine
             new("verify", "Fail when the mount is missing, different or not the default backup location."),
             new("confirm", "Fail unless the mount is in step and its state is active, as it must be after an apply."),
         ], async (args, verb, site, ct) => await appliance.Run(args.InvocationConfiguration, site, static declared => declared.BackupTarget is not null,
-            "The backup target could not be compared.", async (context, token) => await Execute(context, verb, args.GetRequiredValue(live), token).ConfigureAwait(false), ct).ConfigureAwait(false),
+            "The backup target could not be compared.", async (context, ct) => await Execute(context, verb, args.GetRequiredValue(live), ct).ConfigureAwait(false), ct).ConfigureAwait(false),
             (_, command) => command.Options.Add(live));
 
         return group;

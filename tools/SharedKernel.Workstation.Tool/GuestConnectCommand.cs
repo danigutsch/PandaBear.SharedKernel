@@ -20,7 +20,7 @@ internal static class GuestConnectCommand
         {
             device, address, port,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (_, error) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, error) =>
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var connection = GuestConnection.Parse(parseResult.GetValue(device), parseResult.GetValue(address), parseResult.GetValue(port))
@@ -32,7 +32,7 @@ internal static class GuestConnectCommand
             {
                 try
                 {
-                    await connection.Relay(input, output, cancellationToken).ConfigureAwait(false);
+                    await connection.Relay(input, output, ct).ConfigureAwait(false);
                     return ToolExitCodes.Success;
                 }
                 catch (IOException exception)

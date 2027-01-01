@@ -31,21 +31,21 @@ internal static class GuestPaperlessReadback
         """;
 
     /// <summary>Checks an anonymous challenge and the exact binary identity without transferring an operator token to the guest.</summary>
-    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, PaperlessService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, PaperlessService service, string container, CancellationToken ct)
     {
         var receipt = service.Library.Readback;
         var id = receipt.DocumentId.ToString(CultureInfo.InvariantCulture);
         var address = host.AddressOn(service.Http.Network);
         var route = new UriBuilder("http", address, service.Http.Port, "/api/documents/" + id + "/download/") { Query = "original=true" };
         var challenge = await ServiceGuest.Read(observer, "/usr/bin/curl", ["--noproxy", "*", "--silent", "--max-time", "8",
-            "--output", "/dev/null", "--write-out", "%{http_code}", "--header", "Host: " + service.ExternalUrl.Authority, route.Uri.AbsoluteUri], token).ConfigureAwait(false);
+            "--output", "/dev/null", "--write-out", "%{http_code}", "--header", "Host: " + service.ExternalUrl.Authority, route.Uri.AbsoluteUri], ct).ConfigureAwait(false);
         if (challenge.IsFailure || challenge.Value is not ("401" or "403"))
         {
             return false;
         }
 
         var original = await ServiceGuest.Read(observer, "/usr/bin/docker", ["exec", "--user", "paperless", container, "python3", "-c",
-            Inspect, id, receipt.OriginalBytes.ToString(CultureInfo.InvariantCulture)], token).ConfigureAwait(false);
+            Inspect, id, receipt.OriginalBytes.ToString(CultureInfo.InvariantCulture)], ct).ConfigureAwait(false);
         return original.IsSuccess && original.Value == receipt.OriginalSha256;
     }
 }

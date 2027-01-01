@@ -27,13 +27,13 @@ internal static class StepCommand
         bool maySkipAccessCheck = false)
     {
         Option<bool> skip = new(WorkstationCommandLine.SkipAccessCheckName) { Description = WorkstationCommandLine.SkipAccessCheckDescription };
-        return CreateModes(command, workingDirectory, maySkipAccessCheck ? [.. options, skip] : options, async (mode, cancellationToken) =>
+        return CreateModes(command, workingDirectory, maySkipAccessCheck ? [.. options, skip] : options, async (mode, ct) =>
         {
             // WHY: The step takes its files from the path that the configuration was read from, also when a link to it changes meanwhile.
             var resolved = mode with { Root = FilePaths.ResolveLinks(mode.Root) };
             var skipsAccessCheck = maySkipAccessCheck && mode.ParseResult.GetValue(skip);
-            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, skipsAccessCheck, cancellationToken).ConfigureAwait(false);
-            return await run(new StepRequest(configuration, resolved), cancellationToken).ConfigureAwait(false);
+            var configuration = await WorkstationCommandLine.Configuration(resolved.Root, skipsAccessCheck, ct).ConfigureAwait(false);
+            return await run(new StepRequest(configuration, resolved), ct).ConfigureAwait(false);
         });
     }
 
@@ -58,8 +58,8 @@ internal static class StepCommand
                 mode.Options.Add(option);
             }
 
-            mode.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
-                await run(new ModeRequest(root.GetExistingDirectory(parseResult), parseResult, apply, output, error), cancellationToken).ConfigureAwait(false))
+            mode.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+                await run(new ModeRequest(root.GetExistingDirectory(parseResult), parseResult, apply, output, error), ct).ConfigureAwait(false))
                 .ConfigureAwait(false));
             return mode;
         }
@@ -69,14 +69,14 @@ internal static class StepCommand
     /// <param name="step">The step.</param>
     /// <param name="request">The request.</param>
     /// <param name="mayElevate">Whether an elevated change may run.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <returns>
     /// <see cref="ToolExitCodes.Success"/> when the host matches, <see cref="ToolExitCodes.Failed"/> when it does not, and
     /// <see cref="ToolExitCodes.NoResult"/> when the step is blocked or a change was not allowed.
     /// </returns>
-    public static async Task<int> Run(IConvergenceStep step, ModeRequest request, bool mayElevate, CancellationToken cancellationToken)
+    public static async Task<int> Run(IConvergenceStep step, ModeRequest request, bool mayElevate, CancellationToken ct)
     {
-        var report = await new ConvergenceRun([step]).Run(request.Apply, (_, _) => mayElevate, cancellationToken).ConfigureAwait(false);
+        var report = await new ConvergenceRun([step]).Run(request.Apply, (_, _) => mayElevate, ct).ConfigureAwait(false);
         await Write(report.Steps[0], request).ConfigureAwait(false);
         return ExitCode(report);
     }

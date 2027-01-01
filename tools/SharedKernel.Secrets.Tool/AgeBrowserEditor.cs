@@ -13,17 +13,17 @@ internal static class AgeBrowserEditor
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     /// <summary>Runs the masked text editor and then the output recipient prompt when the editor requests a save.</summary>
-    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, TextWriter error, CancellationToken cancellationToken) =>
-        await Run(repository, file, identity, edit, () => ChooseRecipients(cancellationToken), error, cancellationToken).ConfigureAwait(false);
+    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, TextWriter error, CancellationToken ct) =>
+        await Run(repository, file, identity, edit, () => ChooseRecipients(ct), error, ct).ConfigureAwait(false);
 
     /// <summary>Runs the presenter with the caller's text editor and explicit recipient confirmation.</summary>
-    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, Func<AgeRecipientSet?> chooseConfirmedRecipients, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(SecretsRepository repository, string file, AgeIdentityRef identity, Func<string, Func<string>, string?> edit, Func<AgeRecipientSet?> chooseConfirmedRecipients, TextWriter error, CancellationToken ct)
     {
         AgeEditSession? session = null;
         bool displayed = false;
         try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             string? text = edit(TerminalText.OneLine(file), Reveal);
             if (text is null)
             {
@@ -44,7 +44,7 @@ internal static class AgeBrowserEditor
             byte[] content = Utf8.GetBytes(text);
             try
             {
-                var saved = await session.Save(content, recipients, cancellationToken).ConfigureAwait(false);
+                var saved = await session.Save(content, recipients, ct).ConfigureAwait(false);
                 if (saved.IsFailure)
                 {
                     throw new InvalidOperationException(saved.ErrorDetails?.Detail ?? "The age file could not be saved.");
@@ -59,12 +59,12 @@ internal static class AgeBrowserEditor
         }
         catch (Exception exception) when (exception is DecoderFallbackException or EncoderFallbackException)
         {
-            await error.WriteLineAsync("Only UTF-8 text can be edited in the terminal.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync("Only UTF-8 text can be edited in the terminal.".AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
         catch (InvalidOperationException exception)
         {
-            await error.WriteLineAsync(TerminalText.OneLine(exception.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(TerminalText.OneLine(exception.Message).AsMemory(), ct).ConfigureAwait(false);
             return ToolExitCodes.NoResult;
         }
         finally
@@ -77,7 +77,7 @@ internal static class AgeBrowserEditor
         {
             if (session is null)
             {
-                var opened = repository.OpenAgeDocument(file, identity, cancellationToken).GetAwaiter().GetResult();
+                var opened = repository.OpenAgeDocument(file, identity, ct).GetAwaiter().GetResult();
                 session = opened.IsSuccess ? opened.Value : throw new InvalidOperationException(opened.ErrorDetails?.Detail ?? "Decryption failed.");
             }
 
@@ -92,19 +92,19 @@ internal static class AgeBrowserEditor
         }
     }
 
-    private static AgeRecipientSet? ChooseRecipients(CancellationToken cancellationToken)
+    private static AgeRecipientSet? ChooseRecipients(CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         using IApplication app = Application.Create();
         app.Init();
         using var dialog = new AgeRecipientsDialog();
-        using var registration = cancellationToken.Register(() => app.Invoke(() => app.RequestStop(dialog)));
-        if (!cancellationToken.IsCancellationRequested)
+        using var registration = ct.Register(() => app.Invoke(() => app.RequestStop(dialog)));
+        if (!ct.IsCancellationRequested)
         {
             app.Run(dialog, null);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         return dialog.Result;
     }
 }

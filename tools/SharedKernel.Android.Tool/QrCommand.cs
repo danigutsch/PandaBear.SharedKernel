@@ -17,10 +17,10 @@ internal static class QrCommand
         {
             DirectoryOption directory = new("--output", workingDirectory) { Aliases = { "-o" }, Description = "The directory of the SVG images.", Required = true };
             command.Options.Add(directory);
-            PhoneCommandLine.SetAction(command, async (parseResult, output, cancellationToken) =>
+            PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
             {
-                var list = await PhoneCommandLine.ReadInput("-", workingDirectory, host, QrCodeImages.MaxBytes, cancellationToken).ConfigureAwait(false);
-                var pending = await QrCodeImages.Parse(list).Write(parseResult.GetRequiredValue(directory)!, isApply, cancellationToken).ConfigureAwait(false);
+                var list = await PhoneCommandLine.ReadInput("-", workingDirectory, host, QrCodeImages.MaxBytes, ct).ConfigureAwait(false);
+                var pending = await QrCodeImages.Parse(list).Write(parseResult.GetRequiredValue(directory)!, isApply, ct).ConfigureAwait(false);
                 foreach (var name in pending)
                 {
                     await PhoneCommandLine.WriteLines(output, (isApply ? "Wrote " : "Missing or different: ") + name).ConfigureAwait(false);

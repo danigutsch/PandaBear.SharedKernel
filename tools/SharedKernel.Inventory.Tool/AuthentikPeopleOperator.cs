@@ -23,7 +23,7 @@ internal static class AuthentikPeopleOperator
             new("apply", "Create and update the declared accounts, converge their groups, deliver set-password links, then read back and require a match. Never deletes an account."),
             new("verify", "Read the live users and groups and exit 1 on any difference."),
         ], async (args, verb, site, ct) => await session.Run(args.InvocationConfiguration, site, ("people", static declared => declared.People is not null, AuthentikRole.Operator),
-            async (api, declared, token) => await Execute(args.InvocationConfiguration, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), token).ConfigureAwait(false), ct).ConfigureAwait(false),
+            async (api, declared, ct) => await Execute(args.InvocationConfiguration, api, declared.People!, verb, verb == "apply" ? args.GetValue(links) : null, verb == "verify" && args.GetValue(mfa), ct).ConfigureAwait(false), ct).ConfigureAwait(false),
             (verb, command) =>
             {
                 if (verb == "apply")

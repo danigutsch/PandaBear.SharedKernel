@@ -15,15 +15,15 @@ internal static class HostPackages
     ]).Value;
 
     /// <summary>Reads the target dpkg database without invoking a privileged runner.</summary>
-    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, CancellationToken cancellationToken) =>
-        await new AptBootstrap(observer, observer).Plan(Runtime, cancellationToken).ConfigureAwait(false);
+    public static async Task<Result<IReadOnlyList<PackageChange>>> Plan(IProcessRunner observer, CancellationToken ct) =>
+        await new AptBootstrap(observer, observer).Plan(Runtime, ct).ConfigureAwait(false);
 
     /// <summary>Applies missing packages from native repositories or a controller-reviewed lock and a target archive directory.</summary>
-    public static async Task<Result> Apply(IProcessRunner observer, IProcessRunner privileged, string? aptLockFile, string? guestArchiveDirectory, CancellationToken cancellationToken)
+    public static async Task<Result> Apply(IProcessRunner observer, IProcessRunner privileged, string? aptLockFile, string? guestArchiveDirectory, CancellationToken ct)
     {
         if (aptLockFile is null && guestArchiveDirectory is null)
         {
-            return await new AptBootstrap(observer, privileged).Apply(Runtime, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return await new AptBootstrap(observer, privileged).Apply(Runtime, ct: ct).ConfigureAwait(false);
         }
 
         if (string.IsNullOrWhiteSpace(aptLockFile) || string.IsNullOrWhiteSpace(guestArchiveDirectory) || guestArchiveDirectory[0] != '/'
@@ -38,7 +38,7 @@ internal static class HostPackages
             var full = Path.GetFullPath(aptLockFile);
             var root = Path.GetPathRoot(full)!;
             var relative = Path.GetRelativePath(root, full).Replace(Path.DirectorySeparatorChar, '/');
-            document = await JsonConfigurationFile.Read(root, relative, HostPackageJsonContext.Default.HostPackageLock, cancellationToken).ConfigureAwait(false);
+            document = await JsonConfigurationFile.Read(root, relative, HostPackageJsonContext.Default.HostPackageLock, ct).ConfigureAwait(false);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
@@ -51,8 +51,8 @@ internal static class HostPackages
             return bundle.ToResult();
         }
 
-        var target = await CheckTarget(observer, document, cancellationToken).ConfigureAwait(false);
-        return target.IsSuccess ? await new AptBootstrap(observer, privileged).Apply(Runtime, bundle.Value, cancellationToken).ConfigureAwait(false) : target;
+        var target = await CheckTarget(observer, document, ct).ConfigureAwait(false);
+        return target.IsSuccess ? await new AptBootstrap(observer, privileged).Apply(Runtime, bundle.Value, ct).ConfigureAwait(false) : target;
     }
 
     private static Result<AptBundle> ReadBundle(HostPackageLock document, string directory)
@@ -100,9 +100,9 @@ internal static class HostPackages
     private static bool ValidFileName(string name) => name.Length is > 4 and <= 255 && char.IsAsciiLetterOrDigit(name[0]) && name.EndsWith(".deb", StringComparison.Ordinal)
         && name.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '+' or '-' or '_' or '%' or ':' or '~');
 
-    private static async Task<Result> CheckTarget(IProcessRunner observer, HostPackageLock document, CancellationToken token)
+    private static async Task<Result> CheckTarget(IProcessRunner observer, HostPackageLock document, CancellationToken ct)
     {
-        var release = await ReadTarget(observer, "/usr/bin/cat", "/etc/os-release", token).ConfigureAwait(false);
+        var release = await ReadTarget(observer, "/usr/bin/cat", "/etc/os-release", ct).ConfigureAwait(false);
         if (release.IsFailure)
         {
             return release.ToResult();
@@ -114,7 +114,7 @@ internal static class HostPackages
             return Result.Error("The apt lock distribution and suite do not match the target operating system.");
         }
 
-        var architecture = await ReadTarget(observer, "/usr/bin/dpkg", "--print-architecture", token).ConfigureAwait(false);
+        var architecture = await ReadTarget(observer, "/usr/bin/dpkg", "--print-architecture", ct).ConfigureAwait(false);
         return architecture.IsSuccess && architecture.Value.TrimEnd() == document.Architecture
             ? Result.Ok() : Result.Error("The apt lock architecture could not be confirmed on the target.");
     }
@@ -122,13 +122,13 @@ internal static class HostPackages
     private static bool HasValue(string[] fields, string key, string value) =>
         fields.Contains(key + "=" + value, StringComparer.Ordinal) || fields.Contains(key + "=\"" + value + "\"", StringComparer.Ordinal);
 
-    private static async Task<Result<string>> ReadTarget(IProcessRunner observer, string tool, string argument, CancellationToken token)
+    private static async Task<Result<string>> ReadTarget(IProcessRunner observer, string tool, string argument, CancellationToken ct)
     {
         var command = new ProcessStartInfo(tool) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         command.ArgumentList.Add(argument);
         try
         {
-            var output = await observer.Run(command, null, token).ConfigureAwait(false);
+            var output = await observer.Run(command, null, ct).ConfigureAwait(false);
             return output.ExitCode == 0 ? Result.Ok(output.StandardOutput) : Result.Error<string>("Could not read the target operating system or architecture.");
         }
         catch (Exception error) when (error is InvalidOperationException or TimeoutException or IOException)

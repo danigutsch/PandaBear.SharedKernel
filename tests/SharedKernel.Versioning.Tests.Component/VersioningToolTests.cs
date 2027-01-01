@@ -446,10 +446,9 @@ public static class VersioningToolTests
         var options = new PackOptions("1.2.3", temporaryDirectory.PackageDirectory, temporaryDirectory.Root);
 
         // Act
-        Func<Task> act = async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ArgumentException>();
         exception.Message.ShouldContain("Package version already exists", StringComparison.Ordinal);
     }
 
@@ -476,10 +475,9 @@ public static class VersioningToolTests
         var options = new PackOptions("1.2.3", "artifacts", temporaryDirectory.Root);
 
         // Act
-        Func<Task> act = async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await SystemPackager.Pack(options, verifyRestore: false, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ArgumentException>();
         exception.Message.ShouldContain("No SharedKernel projects found.", StringComparison.Ordinal);
     }
 
@@ -837,10 +835,9 @@ public static class VersioningToolTests
         var executableName = "missing-sharedkernel-versioning-tool-command";
 
         // Act
-        Func<Task> action = async () => await SystemCommands.Instance.Run(executableName, [], null, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await SystemCommands.Instance.Run(executableName, [], null, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await action.ShouldThrow<ProcessStartException>();
         exception.Message.ShouldContain("Failed to start " + executableName, StringComparison.Ordinal);
     }
 
@@ -851,11 +848,8 @@ public static class VersioningToolTests
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
-        // Act
-        Func<Task> action = async () => await SystemCommands.Instance.Run("missing-sharedkernel-versioning-tool-command", [], null, cancellation.Token);
-
-        // Assert
-        await action.ShouldThrow<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await SystemCommands.Instance.Run("missing-sharedkernel-versioning-tool-command", [], null, cancellation.Token));
     }
 
     [Fact]
@@ -872,11 +866,8 @@ public static class VersioningToolTests
             return argument;
         });
 
-        // Act
-        Func<Task> action = async () => await SystemCommands.Instance.RunOrDefault("missing-sharedkernel-versioning-tool-command", arguments, null, cancellation.Token);
-
-        // Assert
-        await action.ShouldThrow<ProcessStartException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await SystemCommands.Instance.RunOrDefault("missing-sharedkernel-versioning-tool-command", arguments, null, cancellation.Token));
     }
 
     [UnixFact]
@@ -1701,8 +1692,6 @@ public static class VersioningToolTests
     [Fact]
     public static async Task Returns_error_for_missing_prepare_release_package_directory()
     {
-        // Arrange
-
         // Act
         var result = await VersioningCommandLineRunner.Run("prepare-release", "--version", "1.2.3", "--package-dir", "/path/not/found");
 

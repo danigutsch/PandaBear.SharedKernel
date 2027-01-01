@@ -158,10 +158,9 @@ public sealed class SudoStepCommandTests
 
             return new ProcessOutput(0, string.Empty);
         });
-        Func<Task> apply = async () => await harness.Run(cancellation.Token, "ufw", "apply", "--allow-elevation");
 
         // Act
-        await apply.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await harness.Run(cancellation.Token, "ufw", "apply", "--allow-elevation"));
 
         // Assert
         harness.Commands[^1].ShouldBe(Forget);

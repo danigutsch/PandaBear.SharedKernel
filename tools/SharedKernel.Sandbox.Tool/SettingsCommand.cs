@@ -67,7 +67,7 @@ internal static class SettingsCommand
             command.Options.Add(force);
         }
 
-        command.SetAction(async (parseResult, cancellationToken) =>
+        command.SetAction(async (parseResult, ct) =>
         {
             var error = parseResult.InvocationConfiguration.Error;
             try
@@ -75,26 +75,26 @@ internal static class SettingsCommand
                 var root = rootOption.GetExistingDirectory(parseResult);
 
                 var flags = new SettingsRiskFlags(parseResult.GetValue(sockets), parseResult.GetValue(excluded), parseResult.GetValue(denyRead), parseResult.GetValue(broadWrite), parseResult.GetValue(sensitiveWrite), parseResult.GetValue(gitConfiguration));
-                return await Run(root, mode, parseResult.GetValue(force), flags, environment, parseResult.InvocationConfiguration.Output, beforeCommit, cancellationToken).ConfigureAwait(false);
+                return await Run(root, mode, parseResult.GetValue(force), flags, environment, parseResult.InvocationConfiguration.Output, beforeCommit, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
-                await error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), ct).ConfigureAwait(false);
                 return FailureExitCode;
             }
         });
         return command;
     }
 
-    private static async Task<int> Run(string root, SettingsMode mode, bool force, SettingsRiskFlags flags, ISandboxEnvironment environment, TextWriter output, Action? beforeCommit, CancellationToken cancellationToken)
+    private static async Task<int> Run(string root, SettingsMode mode, bool force, SettingsRiskFlags flags, ISandboxEnvironment environment, TextWriter output, Action? beforeCommit, CancellationToken ct)
     {
-        var configuration = await SandboxConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false)
+        var configuration = await SandboxConfigurationFile.Read(root, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"{SandboxConfigurationFile.RelativePath} does not exist; the settings command needs its $.settings section.");
         var desired = DesiredSettings.Build(configuration, flags, [environment.HomeDirectory, environment.AccountHomeDirectory ?? string.Empty], enforce: mode is SettingsMode.Apply && force);
         var file = ClaudeCodeSettingsFile.Locate(root, desired.Target);
-        var plan = await file.Plan(desired, cancellationToken).ConfigureAwait(false);
+        var plan = await file.Plan(desired, ct).ConfigureAwait(false);
 
-        await WriteLine(output, "settings: " + file.Target, cancellationToken).ConfigureAwait(false);
+        await WriteLine(output, "settings: " + file.Target, ct).ConfigureAwait(false);
         foreach (var change in plan.Changes)
         {
             var verb = change.Kind switch
@@ -103,17 +103,17 @@ internal static class SettingsCommand
                 SettingsChangeKind.Remove => "remove",
                 _ => "set",
             };
-            await WriteLine(output, $"{verb} {change.Location}: {change.Value}", cancellationToken).ConfigureAwait(false);
+            await WriteLine(output, $"{verb} {change.Location}: {change.Value}", ct).ConfigureAwait(false);
         }
 
         foreach (var warning in desired.RiskWarnings.Concat(plan.Warnings))
         {
-            await WriteLine(output, "warning: " + warning, cancellationToken).ConfigureAwait(false);
+            await WriteLine(output, "warning: " + warning, ct).ConfigureAwait(false);
         }
 
         if (plan.Changes.Count == 0)
         {
-            await WriteLine(output, mode is SettingsMode.Verify ? "No drift: every managed entry is present." : "Up to date: nothing to change.", cancellationToken).ConfigureAwait(false);
+            await WriteLine(output, mode is SettingsMode.Verify ? "No drift: every managed entry is present." : "Up to date: nothing to change.", ct).ConfigureAwait(false);
             return 0;
         }
 
@@ -121,18 +121,18 @@ internal static class SettingsCommand
         switch (mode)
         {
             case SettingsMode.Verify:
-                await WriteLine(output, $"Drift: {count} managed entries differ. Run 'settings apply --force' to add them.", cancellationToken).ConfigureAwait(false);
+                await WriteLine(output, $"Drift: {count} managed entries differ. Run 'settings apply --force' to add them.", ct).ConfigureAwait(false);
                 return DriftExitCode;
             case SettingsMode.Apply when force:
                 file.Write(plan, beforeCommit);
-                await WriteLine(output, $"Wrote {count} changes to {file.Target}.", cancellationToken).ConfigureAwait(false);
+                await WriteLine(output, $"Wrote {count} changes to {file.Target}.", ct).ConfigureAwait(false);
                 return 0;
             default:
-                await WriteLine(output, $"{count} changes planned. Preview only; nothing was written." + (mode is SettingsMode.Apply ? " Pass --force to write." : " Use 'settings apply --force' to write."), cancellationToken).ConfigureAwait(false);
+                await WriteLine(output, $"{count} changes planned. Preview only; nothing was written." + (mode is SettingsMode.Apply ? " Pass --force to write." : " Use 'settings apply --force' to write."), ct).ConfigureAwait(false);
                 return 0;
         }
     }
 
-    private static async Task WriteLine(TextWriter output, string text, CancellationToken cancellationToken) =>
-        await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), cancellationToken).ConfigureAwait(false);
+    private static async Task WriteLine(TextWriter output, string text, CancellationToken ct) =>
+        await output.WriteLineAsync(ControlCharacters.Escape(text).AsMemory(), ct).ConfigureAwait(false);
 }

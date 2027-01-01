@@ -13,9 +13,9 @@ internal static class CheckCommandRun
     /// <param name="root">The option with the repository root.</param>
     /// <param name="host">The host.</param>
     /// <param name="request">The check.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     public static async Task<int> Run(
-        ParseResult parseResult, RootOption root, BackupsHost host, CheckRequest request, CancellationToken cancellationToken) =>
+        ParseResult parseResult, RootOption root, BackupsHost host, CheckRequest request, CancellationToken ct) =>
         await BackupsCommandLine.Execute(
             parseResult,
             async output =>
@@ -26,18 +26,18 @@ internal static class CheckCommandRun
                 }
 
                 var directory = root.GetExistingDirectory(parseResult);
-                var configuration = await BackupsConfiguration.Read(directory, cancellationToken).ConfigureAwait(false);
-                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks, request.Options), request, output, cancellationToken).ConfigureAwait(false);
+                var configuration = await BackupsConfiguration.Read(directory, ct).ConfigureAwait(false);
+                var findings = await Findings(new BackupVerifier(directory, configuration, host.Checks, request.Options), request, output, ct).ConfigureAwait(false);
                 return await BackupsCommandLine.Report(output, findings).ConfigureAwait(false);
             }).ConfigureAwait(false);
 
     [SupportedOSPlatform("linux")]
-    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, TextWriter output, CancellationToken cancellationToken) => request switch
+    private static async Task<IReadOnlyList<BackupFinding>> Findings(BackupVerifier verifier, CheckRequest request, TextWriter output, CancellationToken ct) => request switch
     {
-        { Name: null, IsFleet: true } => await verifier.CheckFleet(cancellationToken).ConfigureAwait(false),
-        { Name: null } => await verifier.CheckSources(cancellationToken).ConfigureAwait(false),
-        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
-        _ => await verifier.ProveSource(request.Name, request.Snapshot, Output(request, output), cancellationToken).ConfigureAwait(false),
+        { Name: null, IsFleet: true } => await verifier.CheckFleet(ct).ConfigureAwait(false),
+        { Name: null } => await verifier.CheckSources(ct).ConfigureAwait(false),
+        { IsFleet: true } => await verifier.ProveMachine(request.Name, request.Snapshot, Output(request, output), ct).ConfigureAwait(false),
+        _ => await verifier.ProveSource(request.Name, request.Snapshot, Output(request, output), ct).ConfigureAwait(false),
     };
 
     private static RestoreOutput Output(CheckRequest request, TextWriter output) => new()

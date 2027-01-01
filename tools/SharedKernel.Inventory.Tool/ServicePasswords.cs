@@ -15,7 +15,7 @@ internal sealed class ServicePasswords : IDisposable
     private readonly Dictionary<string, SecretBytes> values = new(StringComparer.Ordinal);
 
     /// <summary>Resolves each declared service parameter from the verified encrypted snapshot.</summary>
-    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, string root, string identityPath, CancellationToken token)
+    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, string root, string identityPath, CancellationToken ct)
     {
         if (!services.Any(service => service.Credentials.Count != 0))
         {
@@ -30,18 +30,18 @@ internal sealed class ServicePasswords : IDisposable
         }
 
         var sops = new ProcessSopsTool(new SystemToolRunner(), executable);
-        return await Read(services, async (reference, ct) => await sops.DecryptValue(root, reference, identity.Value, ct).ConfigureAwait(false), token).ConfigureAwait(false);
+        return await Read(services, async (reference, ct) => await sops.DecryptValue(root, reference, identity.Value, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>Validates decrypted scalar bytes before they can enter the native dotenv channel.</summary>
-    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken token)
+    public static async Task<Result<ServicePasswords>> Read(IEnumerable<InventoryService> services, Func<SecretRef, CancellationToken, Task<Result<SecretBytes>>> decrypt, CancellationToken ct)
     {
         ServicePasswords? passwords = new();
         try
         {
             foreach (var binding in services.SelectMany(service => service.Credentials))
             {
-                var value = await decrypt(SecretRef.Create(binding.Secret).Value, token).ConfigureAwait(false);
+                var value = await decrypt(SecretRef.Create(binding.Secret).Value, ct).ConfigureAwait(false);
                 if (value.IsFailure)
                 {
                     return Result.Error<ServicePasswords>("A declared service credential could not be decrypted.");

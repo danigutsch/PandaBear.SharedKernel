@@ -23,44 +23,44 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     /// <summary>Returns the documents of the declared sections, those of files with their content only for an apply.</summary>
     /// <param name="declared">Where the document of each section is.</param>
     /// <param name="apply">Whether to decrypt files.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <exception cref="VaultLockedException">The vault is locked.</exception>
     /// <exception cref="InvalidOperationException">A file, its rule, the identity, or a vault item is refused, or a file changed. No message quotes a value.</exception>
-    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken cancellationToken) => await Read(
+    public async Task<ConvergeDocuments> Read(DocumentsDeclaration declared, bool apply, CancellationToken ct) => await Read(
         [.. new[] { declared.PrivateFiles, declared.SshClient, declared.AuthorizedKeys, declared.GitCredentials }.OfType<DocumentDeclaration>()],
         apply,
         (files, contents) => Documents(declared, files, contents),
-        cancellationToken).ConfigureAwait(false);
+        ct).ConfigureAwait(false);
 
     /// <summary>Reads one document with the checks of an apply, and overwrites its text after <paramref name="parse"/>.</summary>
     /// <param name="declared">Where the document is.</param>
     /// <param name="parse">Reads the JSON text. Its messages must not quote it.</param>
-    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <param name="ct">Cancels the work.</param>
     /// <exception cref="VaultLockedException">The vault is locked.</exception>
     /// <exception cref="InvalidOperationException">The file, its rule, the identity, or the vault item is refused, or the file changed. No message quotes a value.</exception>
-    public async Task<T> Read<T>(DocumentDeclaration declared, Func<ReadOnlySpan<byte>, T> parse, CancellationToken cancellationToken) =>
-        await Read([declared], apply: true, (_, contents) => parse(Content(declared, contents[Source(declared)])), cancellationToken).ConfigureAwait(false);
+    public async Task<T> Read<T>(DocumentDeclaration declared, Func<ReadOnlySpan<byte>, T> parse, CancellationToken ct) =>
+        await Read([declared], apply: true, (_, contents) => parse(Content(declared, contents[Source(declared)])), ct).ConfigureAwait(false);
 
     private async Task<T> Read<T>(
-        DocumentDeclaration[] declared, bool apply, Func<Dictionary<string, VerifiedSopsDocument>, Dictionary<string, SecretBytes>, T> use, CancellationToken cancellationToken)
+        DocumentDeclaration[] declared, bool apply, Func<Dictionary<string, VerifiedSopsDocument>, Dictionary<string, SecretBytes>, T> use, CancellationToken ct)
     {
         string[] names = [.. declared.Select(static entry => entry.File).OfType<string>().Distinct()];
         var key = apply && names.Length > 0 ? Identity() : null;
         Dictionary<string, VerifiedSopsDocument> files = new(StringComparer.Ordinal);
-        var rules = names.Length > 0 ? await SecretsConfigurationFile.ReadTrusted(root, cancellationToken).ConfigureAwait(false) : null;
+        var rules = names.Length > 0 ? await SecretsConfigurationFile.ReadTrusted(root, ct).ConfigureAwait(false) : null;
         foreach (var file in names)
         {
-            files.Add(file, await Verified(file, rules!, cancellationToken).ConfigureAwait(false));
+            files.Add(file, await Verified(file, rules!, ct).ConfigureAwait(false));
         }
 
         Dictionary<string, SecretBytes> contents = new(StringComparer.Ordinal);
         try
         {
-            await ReadVault(declared, contents, cancellationToken).ConfigureAwait(false);
+            await ReadVault(declared, contents, ct).ConfigureAwait(false);
             if (key is not null)
             {
-                await Decrypt(files, contents, key, cancellationToken).ConfigureAwait(false);
-                await RequireUnchanged(files, rules!, cancellationToken).ConfigureAwait(false);
+                await Decrypt(files, contents, key, ct).ConfigureAwait(false);
+                await RequireUnchanged(files, rules!, ct).ConfigureAwait(false);
             }
 
             return use(files, contents);
@@ -75,13 +75,13 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     }
 
     /// <summary>Reads each declared vault item once.</summary>
-    private async Task ReadVault(DocumentDeclaration[] declared, Dictionary<string, SecretBytes> contents, CancellationToken cancellationToken)
+    private async Task ReadVault(DocumentDeclaration[] declared, Dictionary<string, SecretBytes> contents, CancellationToken ct)
     {
         VaultClient? vault = null;
         foreach (var entry in declared.Where(static entry => entry.VaultItem is not null).DistinctBy(Source))
         {
-            vault ??= await openVault(cancellationToken).ConfigureAwait(false);
-            contents.Add(Source(entry), await vault.ReadItem(entry.VaultItem!, entry.WholeItem, cancellationToken).ConfigureAwait(false));
+            vault ??= await openVault(ct).ConfigureAwait(false);
+            contents.Add(Source(entry), await vault.ReadItem(entry.VaultItem!, entry.WholeItem, ct).ConfigureAwait(false));
         }
     }
 
@@ -101,23 +101,23 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
     }
 
     private async Task Decrypt(
-        Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> contents, AgeIdentityRef key, CancellationToken cancellationToken)
+        Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> contents, AgeIdentityRef key, CancellationToken ct)
     {
         var sops = findSops();
         foreach (var (file, document) in files)
         {
-            var text = await document.Decrypt(sops, key, cancellationToken).ConfigureAwait(false);
+            var text = await document.Decrypt(sops, key, ct).ConfigureAwait(false);
             contents.Add(file, text.IsSuccess ? text.Value : throw new InvalidOperationException($"{file}: {text.ErrorDetails.Detail}"));
         }
     }
 
     /// <summary>Refuses a file that no longer has the bytes that were decrypted, because the revision of the delivery names those.</summary>
     private async Task RequireUnchanged(
-        Dictionary<string, VerifiedSopsDocument> files, SopsCreationRuleSet rules, CancellationToken cancellationToken)
+        Dictionary<string, VerifiedSopsDocument> files, SopsCreationRuleSet rules, CancellationToken ct)
     {
         foreach (var (file, document) in files)
         {
-            var again = await VerifiedSopsDocument.ReadTrusted(root, document.File, rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var again = await VerifiedSopsDocument.ReadTrusted(root, document.File, rules, VerifiedSopsDocument.MaxBytes, ct).ConfigureAwait(false);
             if (again.IsFailure)
             {
                 throw new InvalidOperationException($"The check after the decryption failed: {again.ErrorDetails.Detail}");
@@ -130,9 +130,9 @@ internal sealed class DocumentReader(string root, string? identity, Func<ISopsTo
         }
     }
 
-    private async Task<VerifiedSopsDocument> Verified(string file, SopsCreationRuleSet rules, CancellationToken cancellationToken) =>
+    private async Task<VerifiedSopsDocument> Verified(string file, SopsCreationRuleSet rules, CancellationToken ct) =>
         Require(await VerifiedSopsDocument.ReadTrusted(
-            root, Require(EncryptedFilePath.Create(file)), rules, VerifiedSopsDocument.MaxBytes, cancellationToken).ConfigureAwait(false));
+            root, Require(EncryptedFilePath.Create(file)), rules, VerifiedSopsDocument.MaxBytes, ct).ConfigureAwait(false));
 
     private static ConvergeDocuments Documents(
         DocumentsDeclaration declared, Dictionary<string, VerifiedSopsDocument> files, Dictionary<string, SecretBytes> contents)

@@ -21,10 +21,10 @@ internal static class TailscaleCommand
         new Command("tailscale", "Keep Tailscale of Windows connected while nobody is signed in."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).Tailscale(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).Tailscale(), request, host.IsElevated, ct).ConfigureAwait(false);
         });
 
     /// <summary>Creates the command that signs in. It reads no configuration, so a new host needs none.</summary>
@@ -35,7 +35,7 @@ internal static class TailscaleCommand
             new Command("sign-in", "Sign this host in to its tailnet on Windows or Linux. apply waits until you have completed the sign-in in a browser."),
             workingDirectory,
             [allowElevation],
-            async (request, cancellationToken) =>
+            async (request, ct) =>
             {
                 if (host.IsWindows || !request.Apply)
                 {
@@ -54,7 +54,7 @@ internal static class TailscaleCommand
                     WorkstationSteps.TailscaleSignIn(host, runner, line => request.Output.WriteLine(ControlCharacters.Escape(line))),
                     request,
                     mayElevate: runner is not null,
-                    cancellationToken).ConfigureAwait(false);
+                    ct).ConfigureAwait(false);
             });
     }
 }

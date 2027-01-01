@@ -171,7 +171,7 @@ internal sealed class EnginePipeScenario : IDisposable
         Linux.Dispose();
     }
 
-    private async Task<ProcessOutput> SendInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> SendInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         Scripts.Add(startInfo);
         if (DropsScript)
@@ -192,7 +192,7 @@ internal sealed class EnginePipeScenario : IDisposable
             ? new(startInfo.ArgumentList[5], startInfo.ArgumentList.Skip(6))
             : new("/usr/bin/env", [$"--default-signal={EndingSignal}", .. startInfo.ArgumentList.Skip(5)]);
         local.Environment["HOME"] = Linux.Home;
-        var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(local, input, 4096, 4096, cancellationToken);
+        var output = await new BoundedProcessRunner(TimeSpan.FromMinutes(1)).Capture(local, input, 4096, 4096, ct);
         return new ProcessOutput(output.ExitCode, string.Empty, output.StandardError);
     }
 

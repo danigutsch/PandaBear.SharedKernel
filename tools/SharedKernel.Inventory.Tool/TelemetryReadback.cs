@@ -11,14 +11,14 @@ namespace SharedKernel.Inventory.Tool;
 internal static class TelemetryReadback
 {
     /// <summary>Checks the native health body and either a PromQL sample or the anonymous LogSQL challenge.</summary>
-    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken token)
+    public static async Task<bool> Check(IProcessRunner observer, InventoryHost host, InventoryService service, string container, CancellationToken ct)
     {
         var metrics = service is VictoriaMetricsService;
         var endpoint = metrics ? ((VictoriaMetricsService)service).Http : ((VictoriaLogsService)service).Http;
         var address = endpoint is null ? "127.0.0.1" : host.AddressOn(endpoint.Network);
         var port = endpoint?.Port ?? (metrics ? 8428 : 9428);
         var url = new UriBuilder("http", address, port).Uri;
-        var pid = endpoint is null ? await ProcessId(observer, container, token).ConfigureAwait(false) : null;
+        var pid = endpoint is null ? await ProcessId(observer, container, ct).ConfigureAwait(false) : null;
         if (endpoint is null && pid is null)
         {
             return false;
@@ -34,20 +34,20 @@ internal static class TelemetryReadback
             ? await Get("api/v1/query?query=vector%281%29", ["--fail"]).ConfigureAwait(false)
             : await Get("select/logsql/query?query=%2A&limit=1", ["--output", "/dev/null", "--write-out", "%{http_code}"]).ConfigureAwait(false);
         return result.IsSuccess && (metrics ? PrometheusSample(result.Value) : result.Value == "401")
-            && (pid is null || pid == await ProcessId(observer, container, token).ConfigureAwait(false));
+            && (pid is null || pid == await ProcessId(observer, container, ct).ConfigureAwait(false));
 
         async Task<Result<string>> Get(string path, string[] flags)
         {
             string[] args = ["--noproxy", "*", "--silent", "--max-time", "10", .. flags, new Uri(url, path).AbsoluteUri];
-            return await (pid is null ? ServiceGuest.Read(observer, "/usr/bin/curl", args, token)
-                : ServiceGuest.Read(observer, "/usr/bin/nsenter", ["--target", pid, "--net", "--", "/usr/bin/curl", .. args], token)).ConfigureAwait(false);
+            return await (pid is null ? ServiceGuest.Read(observer, "/usr/bin/curl", args, ct)
+                : ServiceGuest.Read(observer, "/usr/bin/nsenter", ["--target", pid, "--net", "--", "/usr/bin/curl", .. args], ct)).ConfigureAwait(false);
         }
     }
 
     /// <summary>Confirms the supplied explicit-apply credential can read the protected service without retaining any records.</summary>
-    public static async Task<bool> Authenticate(ServiceGuest guest, InventoryHost host, VictoriaLogsService service, string container, ServicePasswords passwords, CancellationToken token)
+    public static async Task<bool> Authenticate(ServiceGuest guest, InventoryHost host, VictoriaLogsService service, string container, ServicePasswords passwords, CancellationToken ct)
     {
-        var pid = service.Http is null ? await ProcessId(guest.Observer, container, token).ConfigureAwait(false) : null;
+        var pid = service.Http is null ? await ProcessId(guest.Observer, container, ct).ConfigureAwait(false) : null;
         if (service.Http is null && pid is null)
         {
             return false;
@@ -61,8 +61,8 @@ internal static class TelemetryReadback
         var header = passwords.ForLogs(service);
         try
         {
-            var result = await guest.Send(command, header, token).ConfigureAwait(false);
-            return result.IsSuccess && (pid is null || pid == await ProcessId(guest.Observer, container, token).ConfigureAwait(false));
+            var result = await guest.Send(command, header, ct).ConfigureAwait(false);
+            return result.IsSuccess && (pid is null || pid == await ProcessId(guest.Observer, container, ct).ConfigureAwait(false));
         }
         finally
         {
@@ -70,9 +70,9 @@ internal static class TelemetryReadback
         }
     }
 
-    private static async Task<string?> ProcessId(IProcessRunner observer, string container, CancellationToken token)
+    private static async Task<string?> ProcessId(IProcessRunner observer, string container, CancellationToken ct)
     {
-        var result = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.State.Pid}}", container], token).ConfigureAwait(false);
+        var result = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.State.Pid}}", container], ct).ConfigureAwait(false);
         return result.IsSuccess && int.TryParse(result.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 1
             ? pid.ToString(CultureInfo.InvariantCulture) : null;
     }

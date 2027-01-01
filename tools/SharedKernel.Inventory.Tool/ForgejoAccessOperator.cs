@@ -25,7 +25,7 @@ internal sealed class ForgejoAccessOperator(Func<HttpMessageHandler>? openTransp
             new("apply", "Add the declared people who have an account, then read back and require a match. Never removes anyone."),
             new("verify", "Read team membership and exit 1 when a declared person with an account is missing."),
         ], async (args, verb, site, ct) => await worker.session.Run(args.InvocationConfiguration, site, ("access", static declared => declared.Owners is not null, static _ => ForgejoRole.SiteAdmin),
-            async (api, declared, token) => await Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Execute(args.InvocationConfiguration.Output, api, declared.Owners!, verb, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
     }
 
     private static async Task<ForgejoAccessPlan> Build(ForgejoApi api, ForgejoOwnersDeclaration declaration, CancellationToken ct)

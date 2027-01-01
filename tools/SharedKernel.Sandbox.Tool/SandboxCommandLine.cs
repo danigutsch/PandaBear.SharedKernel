@@ -24,19 +24,19 @@ internal static class SandboxCommandLine
         {
             rootOption,
         };
-        doctor.SetAction(async (parseResult, cancellationToken) =>
+        doctor.SetAction(async (parseResult, ct) =>
         {
             var error = parseResult.InvocationConfiguration.Error;
             try
             {
                 // WHY: a misspelled root would silently skip the denied-read check, which is the security-relevant one.
                 var root = rootOption.GetExistingDirectory(parseResult);
-                var configuration = await SandboxConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
-                return await new SandboxDoctor(environment).Run(configuration, parseResult.InvocationConfiguration.Output, cancellationToken).ConfigureAwait(false);
+                var configuration = await SandboxConfigurationFile.Read(root, ct).ConfigureAwait(false);
+                return await new SandboxDoctor(environment).Run(configuration, parseResult.InvocationConfiguration.Output, ct).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
-                await error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync(ControlCharacters.Escape(exception.Message).AsMemory(), ct).ConfigureAwait(false);
                 return FailureExitCode;
             }
         });

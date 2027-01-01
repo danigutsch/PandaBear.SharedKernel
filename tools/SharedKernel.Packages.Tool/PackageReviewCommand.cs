@@ -24,7 +24,7 @@ internal static class PackageReviewCommand
             ageOption,
             managerOption,
         };
-        command.SetAction(async (parseResult, cancellationToken) => await PackagesCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await PackagesCommandLine.Execute(
             parseResult,
             async (output, error) =>
             {
@@ -34,8 +34,8 @@ internal static class PackageReviewCommand
                     parseResult.GetValue(ageOption),
                     Manager: managerOption.GetManager(parseResult));
                 return terminal.IsInteractive()
-                    ? await RunInteractive(root, options, host, createSources, terminal, error, cancellationToken).ConfigureAwait(false)
-                    : await RunRedirected(root, options, host, createSources, output, error, cancellationToken).ConfigureAwait(false);
+                    ? await RunInteractive(root, options, host, createSources, terminal, error, ct).ConfigureAwait(false)
+                    : await RunRedirected(root, options, host, createSources, output, error, ct).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }
@@ -47,9 +47,9 @@ internal static class PackageReviewCommand
         Func<UpdateSources> createSources,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) => options.Access == NetworkAccess.Allowed
-            ? await UpdatesCommand.Run(root, options, host, createSources, output, error, cancellationToken).ConfigureAwait(false)
-            : await PlanCommand.Run(root, options.Manager, host, output, error, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) => options.Access == NetworkAccess.Allowed
+            ? await UpdatesCommand.Run(root, options, host, createSources, output, error, ct).ConfigureAwait(false)
+            : await PlanCommand.Run(root, options.Manager, host, output, error, ct).ConfigureAwait(false);
 
     private static async Task<int> RunInteractive(
         string root,
@@ -58,9 +58,9 @@ internal static class PackageReviewCommand
         Func<UpdateSources> createSources,
         PackageReviewTerminal terminal,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var edit = await PackageConfigurationEdit.Open(root, cancellationToken).ConfigureAwait(false);
+        var edit = await PackageConfigurationEdit.Open(root, ct).ConfigureAwait(false);
         var configuration = edit.Configuration;
         MinimumReleaseAge? age = null;
         if (options.Access == NetworkAccess.Allowed)
@@ -68,7 +68,7 @@ internal static class PackageReviewCommand
             var minimumAge = MinimumAgeOption.Resolve(configuration, options.MinimumAgeDays);
             if (minimumAge.IsFailure)
             {
-                await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), ct).ConfigureAwait(false);
                 return PlanCommand.FailureExitCode;
             }
 
@@ -76,17 +76,17 @@ internal static class PackageReviewCommand
         }
 
         var declared = options.Select(configuration.Packages);
-        var inventory = await host.Setup(configuration, root).Inventory(cancellationToken).ConfigureAwait(false);
-        var plan = await inventory.Plan(declared, cancellationToken).ConfigureAwait(false);
+        var inventory = await host.Setup(configuration, root).Inventory(ct).ConfigureAwait(false);
+        var plan = await inventory.Plan(declared, ct).ConfigureAwait(false);
         var updates = age is null
             ? null
-            : await inventory.CheckUpdates(declared, age, options.Access, createSources, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+            : await inventory.CheckUpdates(declared, age, options.Access, createSources, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
         var session = new PackageReviewSession(declared, plan, updates, edit) { Only = options.Manager };
-        var exitCode = terminal.Run(session, cancellationToken);
+        var exitCode = terminal.Run(session, ct);
         if (session.ConfirmedEdit is { } confirmed)
         {
-            await edit.Save(confirmed, cancellationToken).ConfigureAwait(false);
+            await edit.Save(confirmed, ct).ConfigureAwait(false);
         }
 
         return exitCode;

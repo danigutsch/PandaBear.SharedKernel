@@ -26,7 +26,7 @@ internal static class SudoStepCommand
             command,
             workingDirectory,
             host,
-            async (steps, request, mayElevate, cancellationToken) => await StepCommand.Run(createStep(steps), request, mayElevate, cancellationToken).ConfigureAwait(false),
+            async (steps, request, mayElevate, ct) => await StepCommand.Run(createStep(steps), request, mayElevate, ct).ConfigureAwait(false),
             environment);
 
     /// <summary>Creates a command like <see cref="Create"/> that runs its steps itself.</summary>
@@ -45,7 +45,7 @@ internal static class SudoStepCommand
         IProcessRunner? changer = null)
     {
         var allowElevation = AllowElevation();
-        return StepCommand.Create(command, workingDirectory, [allowElevation], async (request, cancellationToken) =>
+        return StepCommand.Create(command, workingDirectory, [allowElevation], async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
             if (!request.ParseResult.GetValue(allowElevation))
@@ -55,7 +55,7 @@ internal static class SudoStepCommand
                     throw new InvalidOperationException($"{command.Name} changes the host as root. Add --allow-elevation to allow sudo.");
                 }
 
-                return await run(request.Steps(host), request, false, cancellationToken).ConfigureAwait(false);
+                return await run(request.Steps(host), request, false, ct).ConfigureAwait(false);
             }
 
             SudoProcessRunner sudo = new(request.Apply ? changer ?? host.Changer : host.Observer, environment ?? new Dictionary<string, string>())
@@ -63,7 +63,7 @@ internal static class SudoStepCommand
                 NonInteractive = !request.Apply,
             };
             return await RunElevated(
-                async () => await run(request.Steps(host, sudo), request, request.Apply, cancellationToken).ConfigureAwait(false), request, sudo, host).ConfigureAwait(false);
+                async () => await run(request.Steps(host, sudo), request, request.Apply, ct).ConfigureAwait(false), request, sudo, host).ConfigureAwait(false);
         });
     }
 

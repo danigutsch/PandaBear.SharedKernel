@@ -19,7 +19,7 @@ internal static class AuthentikMfaResetOperator
         var ack = new Option<bool>("--ack") { Description = "Actually delete. Without it nothing changes." };
         var command = new Command("mfa-reset", "Delete one declared person's authenticator devices so that they enroll again at their next login. A dry run without --ack.") { site, person, ack };
         command.SetAction(async (args, ct) => await session.Run(args.InvocationConfiguration, args.GetRequiredValue(site), ("people", static declared => declared.People is not null, AuthentikRole.Delegate),
-            async (api, declared, token) => await Reset(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), token).ConfigureAwait(false), ct).ConfigureAwait(false));
+            async (api, declared, ct) => await Reset(args.InvocationConfiguration, api, declared.People!, args.GetRequiredValue(person), args.GetValue(ack), ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         parent.Subcommands.Add(command);
     }
 

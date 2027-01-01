@@ -50,16 +50,16 @@ internal sealed class TrainCommand
                 result.AddError("--detach starts a train, so it needs --force and takes no pull request number.");
             }
         });
-        command.SetAction(async (parseResult, cancellationToken) =>
-            await CommandExecution.Execute(parseResult, async () => await Run(parseResult, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) =>
+            await CommandExecution.Execute(parseResult, async () => await Run(parseResult, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
-    private async Task<bool> Run(ParseResult parseResult, CancellationToken cancellationToken)
+    private async Task<bool> Run(ParseResult parseResult, CancellationToken ct)
     {
         var root = _target.Root.GetExistingDirectory(parseResult);
-        var policy = await TrainPolicyFile.Read(root, cancellationToken).ConfigureAwait(false);
-        var destination = await _target.Resolve(parseResult, _services, root, policy, cancellationToken).ConfigureAwait(false);
+        var policy = await TrainPolicyFile.Read(root, ct).ConfigureAwait(false);
+        var destination = await _target.Resolve(parseResult, _services, root, policy, ct).ConfigureAwait(false);
         using var forge = destination.CreateForge(_services);
         var train = new MergeTrain(forge, root, policy);
         var output = parseResult.InvocationConfiguration.Output;
@@ -67,12 +67,12 @@ internal sealed class TrainCommand
         var force = parseResult.GetValue(_target.Force);
         if (parseResult.GetValue(_number) is { } single)
         {
-            return await train.LandOne(single, parseResult.GetValue(_ignoreChecks), force, CommandExecution.Reporter(output), cancellationToken).ConfigureAwait(false);
+            return await train.LandOne(single, parseResult.GetValue(_ignoreChecks), force, CommandExecution.Reporter(output), ct).ConfigureAwait(false);
         }
 
         if (!force)
         {
-            foreach (var line in await train.Preview(cancellationToken).ConfigureAwait(false))
+            foreach (var line in await train.Preview(ct).ConfigureAwait(false))
             {
                 CommandExecution.Reporter(output)(line);
             }
@@ -82,16 +82,16 @@ internal sealed class TrainCommand
         }
 
         // WHY: a second invocation is answered here and never detached, because its answer says whether this worktree holds a pull request up.
-        if (parseResult.GetValue(_detach) && !await train.IsRunning(cancellationToken).ConfigureAwait(false))
+        if (parseResult.GetValue(_detach) && !await train.IsRunning(ct).ConfigureAwait(false))
         {
-            var logPath = await train.LogPath(cancellationToken).ConfigureAwait(false);
+            var logPath = await train.LogPath(ct).ConfigureAwait(false);
             var processId = _services.StartDetached(DetachedArguments(parseResult, root, logPath), root);
             CommandExecution.Reporter(output)(string.Create(CultureInfo.InvariantCulture, $"train started as process {processId}; it outlives this shell. Log: {logPath}"));
             return true;
         }
 
         using var file = parseResult.GetValue(_log) is { } path ? new StreamWriter(Path.GetFullPath(path, root), append: true) : null;
-        var result = await train.Run(_timing.Read(parseResult, parseResult.GetValue(_watch)), CommandExecution.Reporter(file ?? output, _services.Time), cancellationToken).ConfigureAwait(false);
+        var result = await train.Run(_timing.Read(parseResult, parseResult.GetValue(_watch)), CommandExecution.Reporter(file ?? output, _services.Time), ct).ConfigureAwait(false);
         return result.Succeeded;
     }
 

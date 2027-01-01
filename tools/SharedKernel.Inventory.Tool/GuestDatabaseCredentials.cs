@@ -25,13 +25,13 @@ internal sealed record GuestDatabaseCredentials(string Id, string Root, string D
 
     /// <summary>Requires an empty uninitialized directory or an existing native role with both positive and negative password controls.</summary>
     public static async Task<Result> Check(ServiceGuest guest, ServicePasswords passwords, IEnumerable<GuestDatabaseCredentials> databases,
-        IReadOnlyDictionary<string, string> members, CancellationToken token)
+        IReadOnlyDictionary<string, string> members, CancellationToken ct)
     {
         foreach (var db in databases)
         {
             if (!members.TryGetValue(db.Id, out var container))
             {
-                var empty = await ServiceGuest.Read(guest.Observer, "/bin/sh", ["-eu", "-c", """if [ -e "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 -printf x -quit; fi""", "check-data", db.Root], token).ConfigureAwait(false);
+                var empty = await ServiceGuest.Read(guest.Observer, "/bin/sh", ["-eu", "-c", """if [ -e "$1" ]; then find "$1" -mindepth 1 -maxdepth 1 -printf x -quit; fi""", "check-data", db.Root], ct).ConfigureAwait(false);
                 if (empty.IsSuccess && empty.Value.Length == 0)
                 {
                     continue;
@@ -45,13 +45,13 @@ internal sealed record GuestDatabaseCredentials(string Id, string Root, string D
             {
                 var probe = HostCommandLine.Command("/usr/bin/docker", "exec", "-i", container, "/bin/sh", "-eu", "-c", Authenticate, "credential-check", db.Database, db.Id, db.Role);
                 var control = System.Text.Encoding.ASCII.GetBytes(RandomNumberGenerator.GetHexString(64));
-                var bypassed = await guest.Send(probe, control, token).ConfigureAwait(false);
+                var bypassed = await guest.Send(probe, control, ct).ConfigureAwait(false);
                 if (bypassed.IsSuccess)
                 {
                     return Result.Error("The database accepted a negative authentication control. Its configured credential could not be verified.");
                 }
 
-                var result = await guest.Send(probe, password, token).ConfigureAwait(false);
+                var result = await guest.Send(probe, password, ct).ConfigureAwait(false);
                 if (result.IsFailure)
                 {
                     return Result.Error("The approved credential could not authenticate against the existing database.");

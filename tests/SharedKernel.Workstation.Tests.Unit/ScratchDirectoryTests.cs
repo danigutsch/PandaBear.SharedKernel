@@ -42,10 +42,9 @@ public sealed class ScratchDirectoryTests
         // Arrange
         using HomeScenario home = new();
         File.SetUnixFileMode(home.Home, Mode(mode));
-        Func<Task> use = async () => await new ScratchDirectory(home.Home).Use(static async path => await Task.FromResult(path));
 
         // Act
-        var exception = await use.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new ScratchDirectory(home.Home).Use(static async path => await Task.FromResult(path)));
 
         // Assert
         exception.Message.ShouldStartWith($"{home.Home} cannot hold private files.", StringComparison.Ordinal);
@@ -63,10 +62,9 @@ public sealed class ScratchDirectoryTests
         Directory.CreateDirectory(home.PathOf("real"));
         File.CreateSymbolicLink(home.PathOf("link"), home.PathOf("real"));
         home.WithInstalled("file", string.Empty);
-        Func<Task> use = async () => await new ScratchDirectory(home.PathOf(kind)).Use(static async path => await Task.FromResult(path));
 
         // Act, Assert
-        var exception = await use.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new ScratchDirectory(home.PathOf(kind)).Use(static async path => await Task.FromResult(path)));
         exception.Message.ShouldStartWith($"{home.PathOf(kind)} cannot hold private files.", StringComparison.Ordinal);
     }
 
@@ -127,10 +125,9 @@ public sealed class ScratchDirectoryTests
     {
         // Arrange
         using HomeScenario home = new();
-        Func<Task> use = async () => await new ScratchDirectory(home.PathOf("missing"), variable).Use(static async path => await Task.FromResult(path));
 
         // Act, Assert
-        var exception = await use.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new ScratchDirectory(home.PathOf("missing"), variable).Use(static async path => await Task.FromResult(path)));
         exception.Message.ShouldEndWith($" Set {variable} to a directory of yours.", StringComparison.Ordinal);
     }
 
@@ -147,10 +144,9 @@ public sealed class ScratchDirectoryTests
         File.CreateSymbolicLink(home.PathOf("link"), home.PathOf("directory"));
         File.CreateSymbolicLink(home.PathOf("dangling"), home.PathOf("missing"));
         ScratchDirectory scratch = new(home.Home) { Name = () => name };
-        Func<Task> use = async () => await scratch.Use(static async path => await Task.FromResult(path));
 
         // Act
-        var exception = await use.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await scratch.Use(static async path => await Task.FromResult(path)));
 
         // Assert
         exception.Message.ShouldBe($"{home.PathOf(name)} exists already, so it is not used for private files. Run the command again.");
@@ -163,10 +159,9 @@ public sealed class ScratchDirectoryTests
     {
         // Arrange
         using StuckScenario stuck = new();
-        Func<Task> use = async () => await stuck.Use(static () => throw new TimeoutException("original"));
 
         // Act, Assert
-        var exception = await use.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await stuck.Use(static () => throw new TimeoutException("original")));
         exception.Message.ShouldBe("original");
     }
 
@@ -175,10 +170,9 @@ public sealed class ScratchDirectoryTests
     {
         // Arrange
         using StuckScenario stuck = new();
-        Func<Task> use = async () => await stuck.Use(static () => 1);
 
         // Act, Assert
-        var exception = await use.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await stuck.Use(static () => 1));
         exception.Message.ShouldBe($"The private directory {stuck.Path} cannot be removed. Remove it yourself.");
     }
 }

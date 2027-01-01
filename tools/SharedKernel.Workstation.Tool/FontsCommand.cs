@@ -12,9 +12,9 @@ internal static class FontsCommand
         new Command("fonts", "Register the declared fonts of the home directory for your account on Windows."),
         workingDirectory,
         [],
-        async (request, cancellationToken) =>
+        async (request, ct) =>
         {
             WorkstationCommandLine.RequirePlatform(host.IsWindows, "Windows");
-            return await StepCommand.Run(request.Steps(host).Fonts(), request, host.IsElevated, cancellationToken).ConfigureAwait(false);
+            return await StepCommand.Run(request.Steps(host).Fonts(), request, host.IsElevated, ct).ConfigureAwait(false);
         });
 }

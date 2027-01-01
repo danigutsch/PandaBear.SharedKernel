@@ -56,10 +56,9 @@ public static class ReleaseHistoryTests
         var history = new ReleaseHistory(runner, UsrBin);
 
         // Act
-        Func<Task> action = async () => await history.CalculateVersion(new ReleaseVersionOptions("/repo", "prerelease", " "), TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await history.CalculateVersion(new ReleaseVersionOptions("/repo", "prerelease", " "), TestContext.Current.CancellationToken));
 
         // Assert
-        await action.ShouldThrow<ArgumentException>();
         runner.Runs.ShouldBeEmpty();
     }
 

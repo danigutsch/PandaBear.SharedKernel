@@ -37,15 +37,15 @@ internal static partial class StackCommands
         command.Options.Add(target.Forge);
         command.Options.Add(target.Repository);
         command.Options.Add(target.Root);
-        command.SetAction(async (parseResult, cancellationToken) => await Run(parseResult, target, services, async (stack, say) =>
+        command.SetAction(async (parseResult, ct) => await Run(parseResult, target, services, async (stack, say) =>
         {
-            foreach (var line in await stack.View(parseResult.GetRequiredValue(top), cancellationToken).ConfigureAwait(false))
+            foreach (var line in await stack.View(parseResult.GetRequiredValue(top), ct).ConfigureAwait(false))
             {
                 say(line);
             }
 
             return true;
-        }, cancellationToken).ConfigureAwait(false));
+        }, ct).ConfigureAwait(false));
         return command;
     }
 
@@ -62,8 +62,8 @@ internal static partial class StackCommands
         });
         var command = new Command("submit", "Push the branches of a stack in one atomic push and open a pull request for each branch that has none, the first onto the trunk and each other onto the branch before it. A preview unless --force is given.") { branches };
         target.AddTo(command);
-        command.SetAction(async (parseResult, cancellationToken) => await Run(parseResult, target, services, async (stack, say) =>
-            await stack.Submit(parseResult.GetRequiredValue(branches), parseResult.GetValue(target.Force), say, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) => await Run(parseResult, target, services, async (stack, say) =>
+            await stack.Submit(parseResult.GetRequiredValue(branches), parseResult.GetValue(target.Force), say, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -81,8 +81,8 @@ internal static partial class StackCommands
         });
         var command = new Command("restack", "Rebase every layer of a stack onto the trunk and onto each other, signed with the key of the account, and push all branches in one atomic push. After a part of the stack landed, this brings the rest onto the trunk. A preview unless --force is given.") { top, oldBase };
         target.AddTo(command);
-        command.SetAction(async (parseResult, cancellationToken) => await Run(parseResult, target, services, async (stack, say) =>
-            await stack.Restack(parseResult.GetRequiredValue(top), parseResult.GetValue(oldBase), parseResult.GetValue(target.Force), say, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) => await Run(parseResult, target, services, async (stack, say) =>
+            await stack.Restack(parseResult.GetRequiredValue(top), parseResult.GetValue(oldBase), parseResult.GetValue(target.Force), say, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
@@ -93,25 +93,25 @@ internal static partial class StackCommands
         var top = Top();
         var command = new Command("land", "Land a whole stack with one round of checks: the trunk plus one merge commit per layer becomes a candidate pull request, and when its checks succeed it lands and every layer is closed. No layer is rebased. A preview unless --force is given.") { top, timing.Hours, timing.Interval };
         target.AddTo(command);
-        command.SetAction(async (parseResult, cancellationToken) => await Run(parseResult, target, services, async (stack, say) =>
-            await stack.Land(parseResult.GetRequiredValue(top), timing.Read(parseResult, watch: false), parseResult.GetValue(target.Force), say, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false));
+        command.SetAction(async (parseResult, ct) => await Run(parseResult, target, services, async (stack, say) =>
+            await stack.Land(parseResult.GetRequiredValue(top), timing.Read(parseResult, watch: false), parseResult.GetValue(target.Force), say, ct).ConfigureAwait(false), ct).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, ForgeTarget target, ForgeToolServices services, Func<StackedPullRequests, Action<string>, Task<bool>> action, CancellationToken cancellationToken) =>
+    private static async Task<int> Run(ParseResult parseResult, ForgeTarget target, ForgeToolServices services, Func<StackedPullRequests, Action<string>, Task<bool>> action, CancellationToken ct) =>
         await CommandExecution.Execute(
             parseResult,
             async () =>
             {
                 var root = target.Root.GetExistingDirectory(parseResult);
-                var policy = await TrainPolicyFile.Read(root, cancellationToken).ConfigureAwait(false);
-                var destination = await target.Resolve(parseResult, services, root, policy, cancellationToken).ConfigureAwait(false);
+                var policy = await TrainPolicyFile.Read(root, ct).ConfigureAwait(false);
+                var destination = await target.Resolve(parseResult, services, root, policy, ct).ConfigureAwait(false);
                 using var forge = destination.CreateForge(services);
                 var say = CommandExecution.Reporter(parseResult.InvocationConfiguration.Output);
                 say(destination.Summary);
                 return await action(new StackedPullRequests(forge, root, policy), say).ConfigureAwait(false);
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
     [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._/-]{0,199}\z", RegexOptions.CultureInvariant)]
     private static partial Regex BranchName();

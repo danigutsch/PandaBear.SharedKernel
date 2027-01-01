@@ -16,16 +16,16 @@ internal static class GitHubCliBridgeCommand
         RootOption root = new(workingDirectory);
         Argument<string[]> arguments = new("arguments") { Description = "The arguments of the GitHub CLI, after --." };
         Command command = new("gh-bridge", "Become the declared GitHub CLI with the login that another installation keeps in its keyring.") { root, arguments };
-        command.SetAction(async (parseResult, cancellationToken) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
+        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (_, _) =>
         {
             WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var forwarded = Forwarded(parseResult, parseResult.GetValue(arguments)?.Length ?? 0);
             var configuration = await WorkstationCommandLine.Configuration(
-                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, cancellationToken).ConfigureAwait(false);
+                root.GetExistingDirectory(parseResult), skipsAccessCheck: false, ct).ConfigureAwait(false);
             var declaration = WorkstationCommandLine.Required(configuration.GitHubCliBridge, "gitHubCliBridge");
             var launch = await new GitHubCliBridge(
                 declaration, host.Workstation.Observer, host.Workstation.RequireHome(), host.Workstation.RuntimeDirectory)
-                .Prepare(forwarded, cancellationToken).ConfigureAwait(false);
+                .Prepare(forwarded, ct).ConfigureAwait(false);
             host.Replace(launch, forwarded.Length);
 
             // WHY: Only a test returns here, because the replacement either takes the place of this process or throws.

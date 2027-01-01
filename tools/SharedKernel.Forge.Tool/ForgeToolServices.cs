@@ -36,11 +36,11 @@ internal sealed record ForgeToolServices(
 
     private const int MaxAnswerBytes = 64 * 1024;
 
-    private static async Task<CapturedProcessOutput> RunGit(ProcessStartInfo start, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private static async Task<CapturedProcessOutput> RunGit(ProcessStartInfo start, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         try
         {
-            return await new BoundedProcessRunner(GitStartInfo.Timeout).Capture(start, input, MaxAnswerBytes, MaxAnswerBytes, cancellationToken).ConfigureAwait(false);
+            return await new BoundedProcessRunner(GitStartInfo.Timeout).Capture(start, input, MaxAnswerBytes, MaxAnswerBytes, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {

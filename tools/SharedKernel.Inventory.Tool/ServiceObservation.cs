@@ -17,17 +17,17 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
     public string Pending { get; init; } = "-";
 
     /// <summary>Reads the guest state, the native Docker configuration and each service through its own endpoint.</summary>
-    public static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken token, string? checkingAttempt = null)
+    public static async Task<Result<ServiceObservation>> Read(InventoryHost host, IProcessRunner observer, ServiceInputs inputs, InventoryService[] services, CancellationToken ct, string? checkingAttempt = null)
     {
         var management = host.Management!;
         var layout = ServiceGuest.Layout(services);
-        var state = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestServiceFiles.Observe, "observe", management.StateRoot, host.Id, management.Project, .. layout], token).ConfigureAwait(false);
+        var state = await ServiceGuest.Read(observer, "/bin/sh", ["-eu", "-c", GuestServiceFiles.Observe, "observe", management.StateRoot, host.Id, management.Project, .. layout], ct).ConfigureAwait(false);
         if (state.IsFailure || GuestDeploymentState.Parse(state.Value) is not { } accepted)
         {
             return Result.Error<ServiceObservation>("The guest deployment state or data directories do not match the selected host's ownership.");
         }
 
-        var members = await Members(observer, management.Project, token).ConfigureAwait(false);
+        var members = await Members(observer, management.Project, ct).ConfigureAwait(false);
         if (members.IsFailure)
         {
             return Result<ServiceObservation>.FromError(members.ErrorDetails);
@@ -36,7 +36,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         var containers = members.Value;
         List<string> changes = [];
         List<string> recreate = [];
-        var assets = await new ServiceAssets(inputs.Assets).Ready(observer, management.StateRoot, token).ConfigureAwait(false);
+        var assets = await new ServiceAssets(inputs.Assets).Ready(observer, management.StateRoot, ct).ConfigureAwait(false);
         if (assets.IsFailure)
         {
             return Result<ServiceObservation>.FromError(assets.ErrorDetails);
@@ -68,7 +68,7 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
                 continue;
             }
 
-            var (difference, repair) = await Compare(observer, host, service, process, container, inputs.Images[process], token).ConfigureAwait(false);
+            var (difference, repair) = await Compare(observer, host, service, process, container, inputs.Images[process], ct).ConfigureAwait(false);
             if (difference is not null)
             {
                 changes.Add(difference);
@@ -83,9 +83,9 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         return Result.Ok(new ServiceObservation(accepted.Digest, accepted.Credentials, containers, changes, recreate, extra.Length != 0) { Pending = accepted.Pending });
     }
 
-    private static async Task<Result<IReadOnlyDictionary<string, string>>> Members(IProcessRunner observer, string project, CancellationToken token)
+    private static async Task<Result<IReadOnlyDictionary<string, string>>> Members(IProcessRunner observer, string project, CancellationToken ct)
     {
-        var members = await ServiceGuest.Read(observer, "/usr/bin/docker", ["ps", "-a", "--filter", "label=com.docker.compose.project=" + project, "--format", "{{.ID}}|{{.Label \"com.docker.compose.service\"}}"], token).ConfigureAwait(false);
+        var members = await ServiceGuest.Read(observer, "/usr/bin/docker", ["ps", "-a", "--filter", "label=com.docker.compose.project=" + project, "--format", "{{.ID}}|{{.Label \"com.docker.compose.service\"}}"], ct).ConfigureAwait(false);
         if (members.IsFailure)
         {
             return Result<IReadOnlyDictionary<string, string>>.FromError(members.ErrorDetails);
@@ -104,27 +104,27 @@ internal sealed record ServiceObservation(string Digest, string Credentials, IRe
         return Result.Ok<IReadOnlyDictionary<string, string>>(containers);
     }
 
-    private static async Task<(string? Difference, bool Recreate)> Compare(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, string expected, CancellationToken token)
+    private static async Task<(string? Difference, bool Recreate)> Compare(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, string expected, CancellationToken ct)
     {
-        if (!await MatchesContainer(observer, host, service, process, container, expected, token).ConfigureAwait(false))
+        if (!await MatchesContainer(observer, host, service, process, container, expected, ct).ConfigureAwait(false))
         {
             return ("reconcile service " + process, true);
         }
 
-        var difference = await service.Unready(observer, host, process, container, token).ConfigureAwait(false);
+        var difference = await service.Unready(observer, host, process, container, ct).ConfigureAwait(false);
         return (difference, difference is not null && service.RecreatesWhenUnready);
     }
 
-    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, string expected, CancellationToken token)
+    private static async Task<bool> MatchesContainer(IProcessRunner observer, InventoryHost host, DeployedService service, string process, string container, string expected, CancellationToken ct)
     {
-        var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], token).ConfigureAwait(false);
-        var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], token).ConfigureAwait(false);
+        var properties = await ServiceGuest.Read(observer, "/usr/bin/docker", ["inspect", "--format", "{{.Config.Image}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.HostConfig.RestartPolicy.Name}}", container], ct).ConfigureAwait(false);
+        var image = await ServiceGuest.Read(observer, "/usr/bin/docker", ["image", "inspect", "--format", "{{.Id}}", expected], ct).ConfigureAwait(false);
         if (properties.IsFailure || image.IsFailure || properties.Value.Split('|') is not [var reference, var actual, "running", var health, "unless-stopped"]
             || reference != expected || string.IsNullOrEmpty(actual) || actual != image.Value)
         {
             return false;
         }
 
-        return health == service.Health && await ServiceRuntime.Matches(observer, host, service, process, container, token).ConfigureAwait(false);
+        return health == service.Health && await ServiceRuntime.Matches(observer, host, service, process, container, ct).ConfigureAwait(false);
     }
 }

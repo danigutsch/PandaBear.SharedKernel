@@ -18,7 +18,7 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
             var user = live[account.Name].FirstOrDefault();
             if (user is null)
             {
-                changes.Add(new([$"user {account.Name}: missing, declared"], async token => await Create(account, session, token).ConfigureAwait(false)));
+                changes.Add(new([$"user {account.Name}: missing, declared"], async ct => await Create(account, session, ct).ConfigureAwait(false)));
             }
             else if (await Account(account, user, session, ct).ConfigureAwait(false) is { } change)
             {
@@ -50,14 +50,14 @@ internal sealed class JellyfinUserPlanner(JellyfinApi api, JellyfinRoster roster
 
         var policy = user["Policy"] as JsonObject ?? [];
         lines.AddRange(Drift(account.Name, policy));
-        return lines.Count == 0 ? null : new(lines, async token =>
+        return lines.Count == 0 ? null : new(lines, async ct =>
         {
             if (reset)
             {
-                await api.Send(HttpMethod.Post, $"Users/{id}/Password", session, new JsonObject { ["NewPw"] = secrets[account.PasswordRef] }, token).ConfigureAwait(false);
+                await api.Send(HttpMethod.Post, $"Users/{id}/Password", session, new JsonObject { ["NewPw"] = secrets[account.PasswordRef] }, ct).ConfigureAwait(false);
             }
 
-            await Converge(id, policy, session, token).ConfigureAwait(false);
+            await Converge(id, policy, session, ct).ConfigureAwait(false);
         });
     }
 
