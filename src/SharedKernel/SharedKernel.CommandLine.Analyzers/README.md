@@ -40,7 +40,7 @@ A tool that still holds its own implementation does not reference the package un
 | ID | Default severity | Purpose |
 | --- | --- | --- |
 | `SKCLI001` | Warning | The tool sends an HTTP request itself instead of calling a client in a library. |
-| `SKCLI002` | Warning | The tool executable declares a type besides the type of its entry point. |
+| `SKCLI002` | Warning | The tool executable declares a type that is neither its entry point nor part of its command line. |
 
 ### SKCLI001
 
@@ -62,8 +62,20 @@ types. The entry point is checked too.
 
 ### SKCLI002
 
-Reported on every type that an executable declares besides the type that contains its entry point, nested types
-included. The compiler identifies the entry point, so the rule treats these alike:
+Reported on every type that an executable declares besides its entry point type and the types of its command line, nested
+types included. A type belongs to the command line when its declaration names a type of the `System.CommandLine` namespace:
+as a base type, or as the type of a field, property, parameter or return value, also inside an array or a generic type. A
+use inside a method body does not count.
+
+```csharp
+internal static class AddCommand          // fine: defines and handles a command
+{
+    public static Command Create() { ... }
+    private static int Run(ParseResult result) { ... }
+}
+```
+
+The compiler identifies the entry point, so the rule treats these alike:
 
 - top-level statements, whose entry point type is the generated `Program`;
 - a `partial class Program` beside top-level statements, which is that same type;
@@ -75,7 +87,7 @@ Console.WriteLine(args.Length);
 internal static class ChangeCounter { }   // SKCLI002: move it to a library
 ```
 
-Not reported: the entry point type and its members, generated code, and every type of a project that has no entry
+Not reported: the entry point type and its members, the types of the command line, generated code, and every type of a project that has no entry
 point, such as a class library.
 
 ### Limits

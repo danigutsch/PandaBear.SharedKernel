@@ -30,3 +30,11 @@ static SharedKernel.CommandLine.DeclaredStateVerb.operator !=(SharedKernel.Comma
 static SharedKernel.CommandLine.DeclaredStateVerb.operator ==(SharedKernel.CommandLine.DeclaredStateVerb? left, SharedKernel.CommandLine.DeclaredStateVerb? right) -> bool
 SharedKernel.CommandLine.TerminationInvocation
 static SharedKernel.CommandLine.TerminationInvocation.InvokeUntilTerminated(this System.CommandLine.ParseResult! parseResult, System.CommandLine.InvocationConfiguration! configuration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.CommandLine.DirectoryOption
+SharedKernel.CommandLine.DirectoryOption.DirectoryOption(string! name, string? workingDirectory) -> void
+SharedKernel.CommandLine.FileOption
+SharedKernel.CommandLine.FileOption.AcceptsStandardInput.get -> bool
+SharedKernel.CommandLine.FileOption.AcceptsStandardInput.init -> void
+SharedKernel.CommandLine.FileOption.FileOption(string! name, string? workingDirectory) -> void
+SharedKernel.CommandLine.FilesOption
+SharedKernel.CommandLine.FilesOption.FilesOption(string! name, string? workingDirectory) -> void

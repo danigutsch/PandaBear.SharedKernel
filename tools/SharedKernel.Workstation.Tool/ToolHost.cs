@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
 using SharedKernel.Secrets.Sops;
@@ -59,28 +60,17 @@ internal sealed class ToolHost
     /// <summary>Gets what runs the program of the password vault. It limits the time and the output of the program.</summary>
     public required IToolRunner VaultRunner { get; init; }
 
-    /// <summary>Returns the program, and its first arguments, that start this tool again.</summary>
-    /// <param name="processPath">The program of this process, which is the host <c>dotnet</c> for a local tool.</param>
-    /// <param name="directory">The directory of the assembly of this tool.</param>
-    /// <exception cref="InvalidOperationException">The system does not name the program of this process.</exception>
-    public static IReadOnlyList<string> SelfCommand(string? processPath, string directory) => processPath switch
-    {
-        null => throw new InvalidOperationException("The path of this program is unknown."),
-        _ when Path.GetFileNameWithoutExtension(processPath) == "dotnet" => [processPath, Path.Combine(directory, $"{typeof(ToolHost).Assembly.GetName().Name}.dll")],
-        _ => [processPath],
-    };
-
     /// <summary>Returns the host that runs this process.</summary>
     public static ToolHost Current() => new()
     {
         Workstation = WorkstationHost.Current(),
-        OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
+        OpenInput = ProtectedInput.OpenRedirected,
         FindSops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
         Executables = PathExecutableResolver.Default,
         PackageObserver = new BoundedProcessRunner(),
         GuestChanger = new BoundedProcessRunner(TimeSpan.FromMinutes(31)),
         OpenOutput = static () => Console.OpenStandardOutput(),
-        Self = SelfCommand(Environment.ProcessPath, AppContext.BaseDirectory),
+        Self = CurrentProgram.Command("SharedKernel.Workstation.Tool"),
         SessionBus = Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"),
         RunKeyring = static async (startInfo, input, ct) =>
         {

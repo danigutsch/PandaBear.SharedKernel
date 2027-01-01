@@ -30,7 +30,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\SharedKernel.Workstation.Tool\ProtectedInput.cs" Link="ProtectedInput.cs" />
     </ItemGroup>
 
     <!-- The build of a candidate names the directory of the native worker, which only Windows can create. -->

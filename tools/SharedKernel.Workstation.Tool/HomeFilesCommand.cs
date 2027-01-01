@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Workstation.Tool;
 
@@ -10,7 +11,7 @@ internal static class HomeFilesCommand
     /// <param name="host">The host.</param>
     public static Command Create(string workingDirectory, WorkstationHost host)
     {
-        DirectoryOption assets = new("--assets", "Directory that the sources are below. Defaults to the repository root.", workingDirectory);
+        DirectoryOption assets = new("--assets", workingDirectory) { Description = "Directory that the sources are below. Defaults to the repository root." };
         Command command = new("home-files", "Make the declared files and links of the home directory match the repository. Removes nothing.");
         return StepCommand.Create(command, workingDirectory, [assets], async (request, ct) =>
         {

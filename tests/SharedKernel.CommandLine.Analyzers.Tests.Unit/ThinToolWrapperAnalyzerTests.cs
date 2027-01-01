@@ -150,6 +150,43 @@ public sealed class ThinToolWrapperAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("internal sealed class AddCommand : Command { public AddCommand() : base(\"add\") { } }")]
+    [InlineData("internal static class AddCommand { public static Command Create() => new(\"add\"); }")]
+    [InlineData("internal static class AddCommand { public static int Run(ParseResult result) => result.Errors.Count; }")]
+    [InlineData("internal static class AddOptions { private static readonly Option<string> Name = new(\"--name\"); }")]
+    [InlineData("internal static class AddOptions { public static IReadOnlyList<Option<string>> All { get; } = []; }")]
+    [InlineData("internal static class AddOptions { public static void Register(Symbol[] symbols) { } }")]
+    [InlineData("internal sealed class AddAction : SynchronousCommandLineAction { public override int Invoke(ParseResult parseResult) => 0; }")]
+    public async Task Executable_tools_can_declare_the_types_of_their_command_line(string declaration)
+    {
+        // Arrange
+        var source = ToolSources.Executable(topLevel: true, declaration);
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("internal static class ChangeCounter { public static string Count() => new Command(\"count\").Name; }")]
+    [InlineData("internal static class ChangeCounter { public static int Count(List<string> changes) => changes.Count; }")]
+    [InlineData("internal sealed record ChangeCounter(string Name);")]
+    public async Task A_type_whose_declaration_names_no_command_line_type_is_an_implementation_type(string declaration)
+    {
+        // Arrange
+        var source = ToolSources.Executable(topLevel: true, declaration);
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(source);
+
+        // Assert
+        var diagnostic = diagnostics.ShouldReportOnly(CommandLineDiagnosticIds.ToolImplementationType);
+        diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("'ChangeCounter'", StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task An_explicit_entry_point_type_can_have_any_name()
     {

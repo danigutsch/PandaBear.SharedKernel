@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tool;
 

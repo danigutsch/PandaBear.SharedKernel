@@ -159,3 +159,8 @@ static SharedKernel.IO.BoundedReader.ReadAllText(string! path, int maxBytes) -> 
 static SharedKernel.IO.BoundedReader.ReadAllText(string! path, int maxBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.IO.BoundedReader.ReadAllText(System.IO.TextReader! reader, int maxCharacters, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.IO.BoundedReader.ReadToEnd(System.IO.Stream! source, int maxBytes) -> byte[]?
+SharedKernel.IO.ProtectedInput
+static SharedKernel.IO.ProtectedInput.Open(System.Func<System.IO.Stream?>! open) -> System.IO.Stream!
+static SharedKernel.IO.ProtectedInput.OpenRedirected() -> System.IO.Stream?
+static SharedKernel.IO.ProtectedInput.Read<T>(System.Func<System.IO.Stream?>! open, System.TimeSpan limit, System.Func<System.ReadOnlySpan<byte>, T>! parse, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<T>!
+static SharedKernel.IO.ProtectedInput.Read<T>(System.IO.Stream! input, System.TimeSpan limit, System.Func<System.ReadOnlySpan<byte>, T>! parse, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<T>!

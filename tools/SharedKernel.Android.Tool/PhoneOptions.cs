@@ -1,5 +1,5 @@
 using System.CommandLine;
-using SharedKernel.Secrets.Tool;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Android.Tool;
 
@@ -7,26 +7,26 @@ namespace SharedKernel.Android.Tool;
 internal static class PhoneOptions
 {
     /// <summary>Creates <c>--adb</c>.</summary>
-    public static Option<string?> Adb(string workingDirectory) => new FileOption("--adb", workingDirectory) { Description = "The adb program. Without it adb, or adb.exe under WSL, is taken from PATH." };
+    public static Option<string> Adb(string workingDirectory) => new FileOption("--adb", workingDirectory) { Description = "The adb program. Without it adb, or adb.exe under WSL, is taken from PATH." };
 
     /// <summary>Creates <c>--serial</c>.</summary>
     public static Option<string> Serial() => new("--serial") { Description = "The phone, as adb devices lists it. No other phone is used.", HelpName = "serial", Required = true };
 
     /// <summary>Creates <c>--secrets-root</c>.</summary>
-    public static Option<string?> SecretsRoot(string workingDirectory, bool isRequired) => new DirectoryOption("--secrets-root", workingDirectory)
+    public static Option<string> SecretsRoot(string workingDirectory, bool isRequired) => new DirectoryOption("--secrets-root", workingDirectory)
     {
         Description = "The repository with the encrypted documents that the configuration names.",
         Required = isRequired,
     };
 
     /// <summary>Creates <c>--rules-root</c>.</summary>
-    public static Option<string?> RulesRoot(string workingDirectory) => new DirectoryOption("--rules-root", workingDirectory)
+    public static Option<string> RulesRoot(string workingDirectory) => new DirectoryOption("--rules-root", workingDirectory)
     {
         Description = "A reviewed checkout whose .config/sharedkernel-secrets.json decides about recipients. Without it the rules come from --secrets-root, so whoever can change that repository can also change the recipients.",
     };
 
     /// <summary>Creates <c>--device-id</c>.</summary>
-    public static Option<string?> DeviceId() => new("--device-id")
+    public static Option<string> DeviceId() => new("--device-id")
     {
         Description = "The serial that the phone must report for its hardware (getprop ro.serialno). Replaces adb.hardwareSerial of the configuration. A phone on the network needs one of them.",
         HelpName = "serial",
@@ -62,7 +62,7 @@ internal static class PhoneOptions
     }
 
     /// <summary>Creates <c>--state</c>.</summary>
-    public static Option<string?> State(string workingDirectory, string content) => new DirectoryOption("--state", workingDirectory)
+    public static Option<string> State(string workingDirectory, string content) => new DirectoryOption("--state", workingDirectory)
     {
         Description = $"The owner-only directory with {content}. Keep it outside the repositories.",
         Required = true,

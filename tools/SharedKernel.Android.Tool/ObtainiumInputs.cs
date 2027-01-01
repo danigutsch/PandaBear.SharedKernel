@@ -4,7 +4,6 @@ using SharedKernel.CommandLine;
 using SharedKernel.IO;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
-using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 
@@ -17,9 +16,9 @@ internal sealed class ObtainiumInputs
     private readonly Option<string> _kind = new("--kind") { Description = "import: a file that Obtainium imports. links: links that Obtainium opens, also for apps that the phone does not know yet.", Required = true };
     private readonly FileOption _declaration;
     private readonly FileOption _export;
-    private readonly Option<string?> _secretsRoot;
+    private readonly Option<string> _secretsRoot;
     private readonly FileOption _identity;
-    private readonly Option<string?> _rulesRoot;
+    private readonly Option<string> _rulesRoot;
 
     /// <summary>Adds the options to a command.</summary>
     public ObtainiumInputs(Command command, string workingDirectory, PhoneHost host)

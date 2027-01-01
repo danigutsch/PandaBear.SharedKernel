@@ -75,6 +75,8 @@ var output = await runner.Run(startInfo, forward: null, cancellationToken);
 - `DotnetStartInfo` describes a `dotnet` run: `Create` applies `DisableBuildServers`, and `CreateWithCompilerServer` applies
   `DisableMSBuildServers`. Start every `dotnet` child through it. A runner that starts any program asks `IsDotnet` and applies
   the variables itself.
+- `CurrentProgram.Command` returns the command that starts the running program again: its executable, or `dotnet` with the
+  assembly of the program when `dotnet` runs it, as it does for a local tool.
 - `SudoProcessRunner` runs each program through `/usr/bin/sudo` and `env -i` with a fixed `PATH`, `LC_ALL=C`, and the
   variables that the caller gives it, such as `DEBIAN_FRONTEND`, so nothing in the caller's environment selects or changes
   what runs elevated. It refuses a program whose path is not absolute or contains `=`, which `env` would read as a variable.

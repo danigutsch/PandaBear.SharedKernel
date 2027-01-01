@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Convergence;
 using SharedKernel.IO;
 using SharedKernel.Packages;
@@ -18,8 +19,7 @@ internal static class ConvergeCommand
     {
         var allowElevation = SudoStepCommand.AllowElevation();
         var distribution = HyperVFirewallCommand.Distribution(isRequired: false);
-        DirectoryOption assets = new(
-            "--assets", "Directory that the sources of homeFiles are below. Defaults to the repository root.", workingDirectory);
+        DirectoryOption assets = new("--assets", workingDirectory) { Description = "Directory that the sources of homeFiles are below. Defaults to the repository root." };
         var secretsRoot = SecretsRoot.Option(workingDirectory);
         Option<string> device = new("--device") { Description = "Name of this device, for authorizedKeys. The document must be for the same one.", HelpName = "name" };
         Option<string> identity = new("--identity") { Description = "Absolute path of the age identity file that decrypts the documents.", HelpName = "file" };

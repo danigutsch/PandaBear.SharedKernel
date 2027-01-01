@@ -1,11 +1,9 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
-using System.Diagnostics;
 using System.Globalization;
 using SharedKernel.CommandLine;
 using SharedKernel.DevContainers;
 using SharedKernel.Forge;
-using SharedKernel.Processes;
 using SharedKernel.Repositories;
 using SharedKernel.Repositories.GitHub;
 
@@ -16,9 +14,6 @@ namespace SharedKernel.RepoConfig.Tool;
 /// </summary>
 internal static class RepoConfigCommandLine
 {
-    /// <summary>The opt-in command that needs time to clean up its private engine after a shutdown signal.</summary>
-    public const string IsolatedPodmanCommandName = "run-isolated-podman";
-
     private const int DefaultLimit = 10;
 
     private static readonly string[] GetQueries =
@@ -79,7 +74,7 @@ internal static class RepoConfigCommandLine
             CreateVerifyTargetFrameworksCommand(environment, root),
             CreateVerifyAnalyzerPolicyCommand(root),
             CreateVerifyPodmanDnsCommand(environment),
-            CreateRunIsolatedPodmanCommand(environment),
+            IsolatedPodmanCommand.Create(environment),
             ResourceBudgetCommandLine.Create(),
             SecurityCommandLine.Create(root),
             CreateDependencyCommand(environment, root),
@@ -708,123 +703,6 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static Command CreateRunIsolatedPodmanCommand(RepoConfigToolEnvironment environment)
-    {
-        const int maxTimeoutSeconds = 4_294_967;
-        Option<string> imageStore = new("--image-store")
-        {
-            Description = "Absolute path to an existing read-only additional overlay image store.",
-            HelpName = "directory",
-            Required = true,
-        };
-        Option<int> timeout = new("--timeout-seconds")
-        {
-            Description = "Maximum duration of the test command, in seconds.",
-            DefaultValueFactory = _ => 1_800,
-        };
-        timeout.Validators.Add(result =>
-        {
-            if (result.GetValueOrDefault<int>() is <= 0 or > maxTimeoutSeconds)
-            {
-                result.AddError($"--timeout-seconds must be between 1 and {maxTimeoutSeconds.ToString(CultureInfo.InvariantCulture)}.");
-            }
-        });
-        Option<string> networkHelper = new("--network-helper")
-        {
-            Description = "Installed rootless network helper. Defaults to pasta.",
-            DefaultValueFactory = _ => "pasta",
-        };
-        networkHelper.AcceptOnlyFromAmong("pasta", "slirp4netns");
-        Option<string?> runtimeParent = new("--runtime-parent")
-        {
-            Description = "Existing absolute directory for private transient engine state. The graph and volumes stay under TMPDIR.",
-            HelpName = "directory",
-        };
-        Option<string?> cgroupParentSlice = new("--cgroup-parent-slice")
-        {
-            Description = "Active user systemd slice that contains the launcher and the private Podman workloads it observes.",
-            HelpName = "slice",
-        };
-        cgroupParentSlice.Validators.Add(result =>
-        {
-            var slice = result.GetValueOrDefault<string?>();
-            if (slice is not null && (!slice.EndsWith(".slice", StringComparison.Ordinal) || slice.AsSpan().IndexOfAny('/', '\\') >= 0))
-            {
-                result.AddError("--cgroup-parent-slice must name a user systemd slice.");
-            }
-        });
-        Option<string?> logDirectory = new("--log-directory")
-        {
-            Description = "Existing absolute directory for new stdout.log and stderr.log files.",
-            HelpName = "directory",
-        };
-        Option<long> maxLogBytes = new("--max-log-bytes")
-        {
-            Description = "Maximum bytes written to each child log. Required with --log-directory.",
-        };
-        maxLogBytes.Validators.Add(result =>
-        {
-            if (result.GetValueOrDefault<long>() <= 0)
-            {
-                result.AddError("--max-log-bytes must be a positive whole number.");
-            }
-        });
-        Argument<string[]> child = new("command")
-        {
-            Arity = ArgumentArity.OneOrMore,
-            Description = "Trusted test executable and arguments. Put '--' before the executable to forward its options.",
-        };
-        Command command = new(IsolatedPodmanCommandName, "Run a test command with its own local rootless Podman engine.")
-        {
-            imageStore, timeout, networkHelper, runtimeParent, cgroupParentSlice, logDirectory, maxLogBytes, child
-        };
-        command.Validators.Add(result =>
-        {
-            if ((result.GetResult(logDirectory) is null) != (result.GetResult(maxLogBytes) is null))
-            {
-                result.AddError("--log-directory and --max-log-bytes must be supplied together.");
-            }
-        });
-        SetGuardedAction(command, async (parseResult, output, error, ct) =>
-        {
-            var arguments = parseResult.GetRequiredValue(child);
-            var executable = PathExecutableResolver.Default.Resolve(arguments[0]);
-            var startInfo = new ProcessStartInfo(executable) { WorkingDirectory = environment.WorkingDirectory };
-            foreach (var argument in arguments.Skip(1))
-            {
-                startInfo.ArgumentList.Add(argument);
-            }
-            var duration = TimeSpan.FromSeconds(parseResult.GetRequiredValue(timeout));
-            if (parseResult.GetValue(logDirectory) is not { } directory)
-            {
-                return await Run(environment.IsolatedPodmanCommandRunner ?? new BoundedProcessRunner(duration)).ConfigureAwait(false);
-            }
-
-            ct.ThrowIfCancellationRequested();
-            var logPath = PodmanFileLogRunner.ResolveDirectory(directory);
-            using var stdout = PodmanFileLogRunner.OpenLog(Path.Combine(logPath, "stdout.log"));
-            using var stderr = PodmanFileLogRunner.OpenLog(Path.Combine(logPath, "stderr.log"));
-            return await Run(new PodmanFileLogRunner(duration, stdout, stderr, parseResult.GetRequiredValue(maxLogBytes))).ConfigureAwait(false);
-
-            async Task<int> Run(IProcessRunner runner) => await ResourceBudgetPodmanAbort.RunParticipant(
-                async (ct, reportTeardown) => await IsolatedPodman.Run(
-                    environment.PodmanHost ?? PodmanDnsHost.Current(),
-                    parseResult.GetRequiredValue(imageStore),
-                    parseResult.GetRequiredValue(networkHelper),
-                    parseResult.GetValue(runtimeParent),
-                    parseResult.GetValue(cgroupParentSlice),
-                    startInfo,
-                    runner,
-                    output,
-                    error,
-                    reportTeardown,
-                    environment.IsolatedPodmanOwnedProcessWait,
-                    ct).ConfigureAwait(false),
-                ct).ConfigureAwait(false);
-        });
-        return command;
-    }
-
     private static Command CreateDependencyCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
         Option<string> sha = new("--sha")
@@ -997,23 +875,7 @@ internal static class RepoConfigCommandLine
         return command;
     }
 
-    private static Option<string> CreatePathOption(string name, string description) =>
-        new(name)
-        {
-            Description = description,
-            HelpName = "path",
-            CustomParser = result =>
-            {
-                var path = result.Tokens.Count == 1 ? result.Tokens[0].Value : null;
-                if (string.IsNullOrWhiteSpace(path) || path.Contains('\0', StringComparison.Ordinal))
-                {
-                    result.AddError($"{name} requires a file path.");
-                    return null;
-                }
-
-                return path;
-            },
-        };
+    private static FileOption CreatePathOption(string name, string description) => new(name, workingDirectory: null) { Description = description };
 
     private static Command CreateVerifyDevcontainerCommand(RepoConfigToolEnvironment environment, RootOption root)
     {
@@ -1029,21 +891,10 @@ internal static class RepoConfigCommandLine
                 result.AddError("--exec requires a command.");
             }
         });
-        Option<string> logDirectory = new("--log-directory")
+        DirectoryOption logDirectory = new("--log-directory", workingDirectory: null)
         {
             Description = $"Directory that receives the logs and metadata.txt. Relative to the root. Defaults to {DevcontainerVerification.DefaultLogDirectory}.",
             HelpName = "directory",
-            CustomParser = result =>
-            {
-                var path = result.Tokens.Count == 1 ? result.Tokens[0].Value : null;
-                if (string.IsNullOrWhiteSpace(path) || path.Contains('\0', StringComparison.Ordinal))
-                {
-                    result.AddError("--log-directory requires a directory path.");
-                    return null;
-                }
-
-                return path;
-            },
         };
         Option<bool> keepContainer = new("--keep-container")
         {

@@ -3,7 +3,7 @@ using SharedKernel.CommandLine;
 using SharedKernel.RepoConfig.Tool;
 
 var invocation = RepoConfigCommandLine.Create(new RepoConfigToolEnvironment(Environment.CurrentDirectory)).Parse(args);
-if (string.Equals(invocation.CommandResult.Command.Name, RepoConfigCommandLine.IsolatedPodmanCommandName, StringComparison.Ordinal))
+if (string.Equals(invocation.CommandResult.Command.Name, IsolatedPodmanCommand.Name, StringComparison.Ordinal))
 {
     // WHY: Allow the bounded child shutdown and its two-minute private-engine cleanup after a signal.
     var configuration = new InvocationConfiguration { ProcessTerminationTimeout = TimeSpan.FromMinutes(3) };

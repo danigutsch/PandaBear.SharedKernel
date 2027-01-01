@@ -2,7 +2,6 @@ using System.CommandLine;
 using System.Globalization;
 using SharedKernel.CommandLine;
 using SharedKernel.Processes;
-using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 

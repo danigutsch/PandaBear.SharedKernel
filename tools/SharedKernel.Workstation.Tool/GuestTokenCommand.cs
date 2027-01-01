@@ -20,10 +20,10 @@ internal static class GuestTokenCommand
     public static Command Create(string workingDirectory, ToolHost host)
     {
         RootOption root = new(workingDirectory);
-        DirectoryOption credentials = new(
-            "--credentials",
-            "Directory that holds github-app.pem and github-app.json. Defaults to the directory of guestVm.access.",
-            workingDirectory);
+        DirectoryOption credentials = new("--credentials", workingDirectory)
+        {
+            Description = "Directory that holds github-app.pem and github-app.json. Defaults to the directory of guestVm.access.",
+        };
         Command command = new("token", "Create a short-lived GitHub token for the declared repositories and deliver it into the guest. Needs no sudo.") { root, credentials };
         command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
         {

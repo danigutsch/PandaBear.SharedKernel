@@ -1,18 +1,25 @@
 using System.Globalization;
 using System.Security.Cryptography;
 
-namespace SharedKernel.Workstation.Tool;
+namespace SharedKernel.IO;
 
 /// <summary>Reads a document from standard input, so that its content is never an argument, a variable, or a file.</summary>
-internal static class ProtectedInput
+public static class ProtectedInput
 {
     private const int MaxBytes = 1024 * 1024;
 
+    /// <summary>Opens the standard input of this process, or returns <see langword="null"/> when it is a terminal.</summary>
+    /// <returns>The input, which the caller disposes, or <see langword="null"/>.</returns>
+    public static Stream? OpenRedirected() => Console.IsInputRedirected ? Console.OpenStandardInput() : null;
+
     /// <summary>Reads the document and clears the bytes afterwards.</summary>
+    /// <typeparam name="T">What the document becomes.</typeparam>
     /// <param name="open">Opens standard input, or returns <see langword="null"/> for a terminal.</param>
     /// <param name="limit">The longest time that the input may take to end.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
     /// <param name="ct">Cancels the read.</param>
+    /// <returns>What <paramref name="parse"/> returns.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="open"/> or <paramref name="parse"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Standard input is a terminal, is too large, does not end in time, or has no valid document.</exception>
     public static async Task<T> Read<T>(Func<Stream?> open, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken ct)
     {
@@ -25,18 +32,29 @@ internal static class ProtectedInput
 
     /// <summary>Opens standard input, for a command that has other work before it reads.</summary>
     /// <param name="open">Opens standard input, or returns <see langword="null"/> for a terminal.</param>
+    /// <returns>The input, which the caller disposes.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="open"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Standard input is a terminal.</exception>
-    public static Stream Open(Func<Stream?> open) =>
-        open() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
+    public static Stream Open(Func<Stream?> open)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        return open() ?? throw new InvalidOperationException("This command reads a JSON document from standard input. Pipe it to the command.");
+    }
 
     /// <summary>Reads the document from an open input and clears the bytes afterwards.</summary>
+    /// <typeparam name="T">What the document becomes.</typeparam>
     /// <param name="input">The input, from <see cref="Open"/>.</param>
     /// <param name="limit">How long the input may take until it ends.</param>
     /// <param name="parse">Reads the bytes. Its messages must not quote them.</param>
     /// <param name="ct">Cancels the read.</param>
+    /// <returns>What <paramref name="parse"/> returns.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> or <paramref name="parse"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The input is too large, does not end in time, or has no valid document.</exception>
     public static async Task<T> Read<T>(Stream input, TimeSpan limit, Func<ReadOnlySpan<byte>, T> parse, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(parse);
+
         // WHY: One buffer that never grows or moves leaves no other copy of the input behind. Its last byte shows an input over the limit.
         var buffer = GC.AllocateUninitializedArray<byte>(MaxBytes + 1, pinned: true);
         using CancellationTokenSource abandoned = new();
