@@ -450,7 +450,9 @@ public sealed class SliceServiceTests
             "dotnet build " + Path.Combine(execution, "tests.slnf") + " -c Release --no-restore",
             "dotnet test --solution " + Path.Combine(execution, "tests.slnf") + " -c Release --no-build --no-restore --results-directory " + Path.Combine(execution, "results"),
         ]);
-        run.Processes.Calls.Where(static call => call.FileName != "git").ShouldAllSatisfy(static call => call.Environment.ShouldNotBeNull().Keys.ShouldNotContain(static name => name.StartsWith("FAKE_", StringComparison.Ordinal), "Without a service, no process gets its variables."));
+        var serviceVariables = run.Processes.Calls.Where(static call => call.FileName != "git").SelectMany(static call => call.Environment?.Keys ?? [])
+            .Where(static name => name.StartsWith("FAKE_", StringComparison.Ordinal)).ToArray();
+        serviceVariables.ShouldBeEmpty("Without a service, no process gets its variables.");
         run.Processes.Calls.Where(static call => call.FileName == "git").ShouldAllSatisfy(static call => call.Environment.ShouldNotBeNull()["GIT_TERMINAL_PROMPT"].ShouldBe("0", "Git always runs without a prompt."));
         var phases = await ServiceRunScope.Phases(execution, ct);
         phases.ShouldBe(["load passed", "restore passed", "build passed", "test passed", "total passed"]);
