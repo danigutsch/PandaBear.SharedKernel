@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class StatusCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var directory = new DirectoryOption(hasAlternative: true);
         var tokenFile = new TokenFileOption();
@@ -18,18 +18,18 @@ internal static class StatusCommand
         };
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(Inspect(parseResult, environment, directory, tokenFile, maxAge), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(Inspect(parseResult, machine, directory, tokenFile, maxAge), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static IReadOnlyList<CredentialFinding> Inspect(ParseResult parseResult, GitHubAppEnvironment environment, DirectoryOption directory, TokenFileOption tokenFile, MaxAgeOption maxAge)
+    private static IReadOnlyList<CredentialFinding> Inspect(ParseResult parseResult, GitHubAppCommandLine machine, DirectoryOption directory, TokenFileOption tokenFile, MaxAgeOption maxAge)
     {
         var age = parseResult.GetValue(maxAge);
-        return tokenFile.Resolve(parseResult, environment, directory) switch
+        return tokenFile.Resolve(parseResult, machine, directory) switch
         {
-            { } path => TokenFilePath.Inspect(path, environment.HomeDirectory, age, environment.Time.GetUtcNow()),
+            { } path => TokenFilePath.Inspect(path, machine.HomeDirectory, age, machine.Time.GetUtcNow()),
             null when age is not null => throw CommandRun.Invalid("--max-age judges a token file: pass --token-file with it."),
-            null => CredentialDirectory.Inspect(directory.Resolve(parseResult, environment), environment.HomeDirectory),
+            null => CredentialDirectory.Inspect(directory.Resolve(parseResult, machine), machine.HomeDirectory),
         };
     }
 

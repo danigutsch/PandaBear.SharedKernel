@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace SharedKernel.GitHubApp.Tool;
+namespace SharedKernel.GitHubApp;
 
 /// <summary>The source-generated metadata of <see cref="TokenSettings"/>, which refuses unknown, repeated, missing and null members.</summary>
 [JsonSourceGenerationOptions(

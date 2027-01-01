@@ -21,16 +21,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.GitHubApp\OwnerOnlyDirectory.cs" Link="OwnerOnlyDirectory.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.GitHubApp\WindowsOwnerOnly.cs" Link="WindowsOwnerOnly.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Workstation\WindowsAccess.cs" Link="WindowsAccess.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Workstation\EngineAccessList.cs" Link="EngineAccessList.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Workstation\EngineAccessRule.cs" Link="EngineAccessRule.cs" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CommandLine\SharedKernel.CommandLine.csproj" />
-        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.ConfigurationFiles\SharedKernel.ConfigurationFiles.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Forge\SharedKernel.Forge.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHub\SharedKernel.GitHub.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.GitHubApp\SharedKernel.GitHubApp.csproj" />

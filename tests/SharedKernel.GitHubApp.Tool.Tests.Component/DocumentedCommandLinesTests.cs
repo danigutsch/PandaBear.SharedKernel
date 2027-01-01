@@ -10,7 +10,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_tool_command()
     {
         // Arrange
-        var root = GitHubAppCommandLine.Create(new GitHubAppEnvironment(Path.GetTempPath(), Path.GetTempPath(), () => new HttpClient(), TimeProvider.System, static _ => null));
+        var root = new GitHubAppCommandLine { WorkingDirectory = Path.GetTempPath(), HomeDirectory = Path.GetTempPath(), ReadVariable = static _ => null }.Create();
         var commandLines = DocumentedCommandLines.Find(DocumentedCommandLines.ReadToolReadme());
 
         // Act

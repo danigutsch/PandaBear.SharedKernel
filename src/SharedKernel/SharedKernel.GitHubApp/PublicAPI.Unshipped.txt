@@ -1,4 +1,7 @@
 #nullable enable
+override SharedKernel.GitHubApp.TokenSettings.Equals(object? obj) -> bool
+override SharedKernel.GitHubApp.TokenSettings.GetHashCode() -> int
+override SharedKernel.GitHubApp.TokenSettings.ToString() -> string!
 SharedKernel.GitHubApp.AppCredentials
 SharedKernel.GitHubApp.AppCredentials.<Clone>$() -> SharedKernel.GitHubApp.AppCredentials!
 SharedKernel.GitHubApp.AppCredentials.AppCredentials(long AppId, long InstallationId) -> void
@@ -43,6 +46,7 @@ SharedKernel.GitHubApp.CommitFacts.SignedByGitHub.get -> bool
 SharedKernel.GitHubApp.CommitFacts.SignedByGitHub.init -> void
 SharedKernel.GitHubApp.CommitFacts.Signer.get -> string?
 SharedKernel.GitHubApp.CommitFacts.Signer.init -> void
+SharedKernel.GitHubApp.CredentialDirectory
 SharedKernel.GitHubApp.CredentialFiles
 SharedKernel.GitHubApp.CredentialFiles.CredentialFiles(string! directory) -> void
 SharedKernel.GitHubApp.CredentialFiles.Directory.get -> string!
@@ -84,6 +88,7 @@ SharedKernel.GitHubApp.GitHubAppException
 SharedKernel.GitHubApp.GitHubAppException.GitHubAppException() -> void
 SharedKernel.GitHubApp.GitHubAppException.GitHubAppException(string! message) -> void
 SharedKernel.GitHubApp.GitHubAppException.GitHubAppException(string! message, System.Exception! innerException) -> void
+SharedKernel.GitHubApp.HomePath
 SharedKernel.GitHubApp.InstallationToken
 SharedKernel.GitHubApp.LiveVerification
 SharedKernel.GitHubApp.LiveVerification.<Clone>$() -> SharedKernel.GitHubApp.LiveVerification!
@@ -129,6 +134,8 @@ SharedKernel.GitHubApp.PublishedCommit.LocalId.init -> void
 SharedKernel.GitHubApp.PublishedCommit.PublishedCommit(string! LocalId, string! RemoteId) -> void
 SharedKernel.GitHubApp.PublishedCommit.RemoteId.get -> string!
 SharedKernel.GitHubApp.PublishedCommit.RemoteId.init -> void
+SharedKernel.GitHubApp.SigningSelection
+SharedKernel.GitHubApp.TokenFilePath
 SharedKernel.GitHubApp.TokenPermissions
 const SharedKernel.GitHubApp.CredentialFiles.KeyFileName = "github-app.pem" -> string!
 const SharedKernel.GitHubApp.CredentialFiles.SettingsFileName = "github-app.json" -> string!
@@ -156,6 +163,19 @@ override SharedKernel.GitHubApp.PlannedCommit.ToString() -> string!
 override SharedKernel.GitHubApp.PublishedCommit.Equals(object? obj) -> bool
 override SharedKernel.GitHubApp.PublishedCommit.GetHashCode() -> int
 override SharedKernel.GitHubApp.PublishedCommit.ToString() -> string!
+SharedKernel.GitHubApp.TokenSettings
+SharedKernel.GitHubApp.TokenSettings.<Clone>$() -> SharedKernel.GitHubApp.TokenSettings!
+SharedKernel.GitHubApp.TokenSettings.Deconstruct(out int Version, out System.Collections.Generic.IReadOnlyList<string!>! Repositories, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Permissions, out string! TokenFile) -> void
+SharedKernel.GitHubApp.TokenSettings.Equals(SharedKernel.GitHubApp.TokenSettings? other) -> bool
+SharedKernel.GitHubApp.TokenSettings.Permissions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.GitHubApp.TokenSettings.Permissions.init -> void
+SharedKernel.GitHubApp.TokenSettings.Repositories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.GitHubApp.TokenSettings.Repositories.init -> void
+SharedKernel.GitHubApp.TokenSettings.TokenFile.get -> string!
+SharedKernel.GitHubApp.TokenSettings.TokenFile.init -> void
+SharedKernel.GitHubApp.TokenSettings.TokenSettings(int Version, System.Collections.Generic.IReadOnlyList<string!>! Repositories, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! Permissions, string! TokenFile) -> void
+SharedKernel.GitHubApp.TokenSettings.Version.get -> int
+SharedKernel.GitHubApp.TokenSettings.Version.init -> void
 static SharedKernel.GitHubApp.AppCredentials.operator !=(SharedKernel.GitHubApp.AppCredentials? left, SharedKernel.GitHubApp.AppCredentials? right) -> bool
 static SharedKernel.GitHubApp.AppCredentials.operator ==(SharedKernel.GitHubApp.AppCredentials? left, SharedKernel.GitHubApp.AppCredentials? right) -> bool
 static SharedKernel.GitHubApp.BranchTarget.Create(string! repository, string! branch) -> SharedKernel.GitHubApp.BranchTarget!
@@ -163,11 +183,15 @@ static SharedKernel.GitHubApp.BranchTarget.operator !=(SharedKernel.GitHubApp.Br
 static SharedKernel.GitHubApp.BranchTarget.operator ==(SharedKernel.GitHubApp.BranchTarget? left, SharedKernel.GitHubApp.BranchTarget? right) -> bool
 static SharedKernel.GitHubApp.CommitFacts.operator !=(SharedKernel.GitHubApp.CommitFacts? left, SharedKernel.GitHubApp.CommitFacts? right) -> bool
 static SharedKernel.GitHubApp.CommitFacts.operator ==(SharedKernel.GitHubApp.CommitFacts? left, SharedKernel.GitHubApp.CommitFacts? right) -> bool
+static SharedKernel.GitHubApp.CredentialDirectory.Inspect(SharedKernel.GitHubApp.CredentialFiles! files, string! home) -> System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.CredentialFinding!>!
+static SharedKernel.GitHubApp.CredentialDirectory.Load(SharedKernel.GitHubApp.CredentialFiles! files, string! home) -> SharedKernel.GitHubApp.AppIdentity!
 static SharedKernel.GitHubApp.CredentialFiles.ReadKeyFile(string! path) -> string!
 static SharedKernel.GitHubApp.CredentialFinding.operator !=(SharedKernel.GitHubApp.CredentialFinding? left, SharedKernel.GitHubApp.CredentialFinding? right) -> bool
 static SharedKernel.GitHubApp.CredentialFinding.operator ==(SharedKernel.GitHubApp.CredentialFinding? left, SharedKernel.GitHubApp.CredentialFinding? right) -> bool
 static SharedKernel.GitHubApp.FileChange.operator !=(SharedKernel.GitHubApp.FileChange? left, SharedKernel.GitHubApp.FileChange? right) -> bool
 static SharedKernel.GitHubApp.FileChange.operator ==(SharedKernel.GitHubApp.FileChange? left, SharedKernel.GitHubApp.FileChange? right) -> bool
+static SharedKernel.GitHubApp.HomePath.Resolve(string! value, string! home, string! workingDirectory) -> string!
+static SharedKernel.GitHubApp.HomePath.Root(string! home) -> string!
 static SharedKernel.GitHubApp.InstallationToken.Mint(System.Net.Http.HttpClient! client, SharedKernel.GitHubApp.AppIdentity! identity, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! permissions, System.TimeProvider! time, System.Collections.Generic.IReadOnlyList<string!>? repositories, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.GitHubApp.LiveVerification.operator !=(SharedKernel.GitHubApp.LiveVerification? left, SharedKernel.GitHubApp.LiveVerification? right) -> bool
 static SharedKernel.GitHubApp.LiveVerification.operator ==(SharedKernel.GitHubApp.LiveVerification? left, SharedKernel.GitHubApp.LiveVerification? right) -> bool
@@ -176,6 +200,14 @@ static SharedKernel.GitHubApp.PlannedCommit.operator !=(SharedKernel.GitHubApp.P
 static SharedKernel.GitHubApp.PlannedCommit.operator ==(SharedKernel.GitHubApp.PlannedCommit? left, SharedKernel.GitHubApp.PlannedCommit? right) -> bool
 static SharedKernel.GitHubApp.PublishedCommit.operator !=(SharedKernel.GitHubApp.PublishedCommit? left, SharedKernel.GitHubApp.PublishedCommit? right) -> bool
 static SharedKernel.GitHubApp.PublishedCommit.operator ==(SharedKernel.GitHubApp.PublishedCommit? left, SharedKernel.GitHubApp.PublishedCommit? right) -> bool
+static SharedKernel.GitHubApp.SigningSelection.Refuse(System.Func<string!, string?>! readVariable) -> void
+static SharedKernel.GitHubApp.TokenFilePath.Inspect(string! path, string! home, System.TimeSpan? maxAge, System.DateTimeOffset now) -> System.Collections.Generic.IReadOnlyList<SharedKernel.GitHubApp.CredentialFinding!>!
+static SharedKernel.GitHubApp.TokenFilePath.LinkedComponent(string! path, string! home) -> string?
+static SharedKernel.GitHubApp.TokenFilePath.Octal(System.IO.UnixFileMode mode) -> string!
+static SharedKernel.GitHubApp.TokenFilePath.Prepare(string! path, string! home) -> void
+static SharedKernel.GitHubApp.TokenFilePath.RequireHolds(string! path, string! home, string! token) -> void
+static SharedKernel.GitHubApp.TokenFilePath.RequireNoLink(string! path, string! home) -> void
+static SharedKernel.GitHubApp.TokenFilePath.Resolve(string! tokenFile, string! home, System.Collections.Generic.IReadOnlyList<string!>! refused) -> string!
 static SharedKernel.GitHubApp.TokenPermissions.Parse(string! text) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 SharedKernel.GitHubApp.GitHubAppException.StatusCode.get -> System.Net.HttpStatusCode?
 SharedKernel.GitHubApp.GitHubAppException.StatusCode.init -> void
@@ -245,3 +277,6 @@ SharedKernel.GitHubApp.BranchMerger.RequireTips(string! from, string! branchTip,
 static SharedKernel.GitHubApp.LiveVerifier.CleanupTime.get -> System.TimeSpan
 SharedKernel.GitHubApp.AppInstallation
 static SharedKernel.GitHubApp.AppInstallation.Find(System.Net.Http.HttpClient! client, string! issuer, string! privateKeyPem, long? installationId, System.TimeProvider! time, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.AppCredentials!>!
+static SharedKernel.GitHubApp.TokenSettings.operator !=(SharedKernel.GitHubApp.TokenSettings? left, SharedKernel.GitHubApp.TokenSettings? right) -> bool
+static SharedKernel.GitHubApp.TokenSettings.operator ==(SharedKernel.GitHubApp.TokenSettings? left, SharedKernel.GitHubApp.TokenSettings? right) -> bool
+static SharedKernel.GitHubApp.TokenSettings.Read(string! path, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.GitHubApp.TokenSettings!>!

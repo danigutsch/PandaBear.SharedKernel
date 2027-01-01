@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class MergeCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var repository = new RepositoryOption("The GitHub repository that holds both branches.");
         repository.Aliases.Add("--repo");
@@ -24,17 +24,17 @@ internal static class MergeCommand
         };
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, machine, new MergeOptions(repository, branch, from, remote, new BearerOptions(directory, tokenFile), force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, MergeOptions options, TextWriter output, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, MergeOptions options, TextWriter output, CancellationToken ct)
     {
-        options.Bearer.RequireSource(parseResult, environment);
+        options.Bearer.RequireSource(parseResult, machine);
         var target = BranchTarget.Create(parseResult.GetRequiredValue(options.Repository), parseResult.GetRequiredValue(options.Branch));
         var from = BranchTarget.Create(target.Repository, parseResult.GetRequiredValue(options.From)).Branch;
         var remote = BranchTarget.Create(target.Repository, parseResult.GetRequiredValue(options.Remote)).Branch;
-        var reader = new GitCommitReader(environment.WorkingDirectory);
+        var reader = new GitCommitReader(machine.WorkingDirectory);
         var branchTip = await reader.Resolve($"refs/remotes/{remote}/{target.Branch}", ct).ConfigureAwait(false);
         var fromTip = await reader.Resolve($"refs/remotes/{remote}/{from}", ct).ConfigureAwait(false);
         if (await reader.IsAncestor(fromTip, branchTip, ct).ConfigureAwait(false))
@@ -48,7 +48,7 @@ internal static class MergeCommand
 
             return await options.Bearer.Run(
                 parseResult,
-                environment,
+                machine,
                 target.Repository,
                 async (client, token) =>
                 {
@@ -70,7 +70,7 @@ internal static class MergeCommand
 
         return await options.Bearer.Run(
             parseResult,
-            environment,
+            machine,
             target.Repository,
             async (client, token) => await Send(new BranchMerger(client, token, target), (from, branchTip, fromTip, tree), output, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);

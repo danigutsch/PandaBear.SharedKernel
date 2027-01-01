@@ -9,7 +9,7 @@ internal static class AddCommitCommand
     public const string AllowOutsideName = "--allow-outside-github";
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var branch = new Option<string>("--branch") { Description = "The branch to add to. It must exist on the remote.", HelpName = "name", Required = true };
         var commits = new Option<string[]>("--commit") { Description = "A local commit to add. Repeat the option for each commit, in the order to add them.", HelpName = "ref", Required = true, Arity = ArgumentArity.OneOrMore };
@@ -22,7 +22,7 @@ internal static class AddCommitCommand
         };
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new AddCommitOptions(branch, commits, remote, allowOutside, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, machine, new AddCommitOptions(branch, commits, remote, allowOutside, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
@@ -30,10 +30,10 @@ internal static class AddCommitCommand
     public static string CommandLine(string branch, IReadOnlyList<PlannedCommit> commits) =>
         $"dotnet github-app add-commit --branch {branch}{string.Concat(commits.Select(static commit => " --commit " + commit.Id))}";
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, AddCommitOptions options, TextWriter output, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, AddCommitOptions options, TextWriter output, CancellationToken ct)
     {
-        SigningSelection.Refuse(environment.ReadVariable);
-        var adder = new BranchCommitAdder(environment.WorkingDirectory);
+        SigningSelection.Refuse(machine.ReadVariable);
+        var adder = new BranchCommitAdder(machine.WorkingDirectory);
         var commits = await Read(adder, parseResult.GetRequiredValue(options.Commits), parseResult.GetValue(options.AllowOutside), ct).ConfigureAwait(false);
         foreach (var commit in commits)
         {

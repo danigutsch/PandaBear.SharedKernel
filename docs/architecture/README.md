@@ -217,6 +217,7 @@ flowchart TB
     SharedKernel_Forgejo[SharedKernel.Forgejo] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Galleries[SharedKernel.Galleries] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]
     SharedKernel_GitHub[SharedKernel.GitHub] --> SharedKernel_Processes[SharedKernel.Processes]
+    SharedKernel_GitHubApp[SharedKernel.GitHubApp] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_GitHubApp[SharedKernel.GitHubApp] --> SharedKernel_GitHub[SharedKernel.GitHub]
     SharedKernel_GitHubApp[SharedKernel.GitHubApp] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_GitHubApp[SharedKernel.GitHubApp] --> SharedKernel_Processes[SharedKernel.Processes]

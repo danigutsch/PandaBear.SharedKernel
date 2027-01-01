@@ -5,11 +5,37 @@ using SharedKernel.Processes;
 
 namespace SharedKernel.GitHubApp.Tool;
 
-/// <summary>Runs a command and turns its expected failures into the exit code of their kind and one escaped line on standard error, followed by a <c>hint:</c> line when a request failed.</summary>
+/// <summary>
+/// Runs a command and turns its expected failures into the exit code of their kind and one escaped line on standard error,
+/// followed by a <c>hint:</c> line when a request failed. The exit codes add the values of <c>sysexits.h</c> to
+/// <see cref="ToolExitCodes"/>, so that a scheduler can stop retrying a failure that the same inputs repeat.
+/// </summary>
 internal static class CommandRun
 {
+    /// <summary>A credential file, a private key or a token file is missing, unreadable or malformed (<c>EX_NOINPUT</c>).</summary>
+    public const int Credentials = 66;
+
+    /// <summary>GitHub was not reached, did not answer in time, or cannot serve the request now (<c>EX_TEMPFAIL</c>). A later run may pass.</summary>
+    public const int Unreachable = 75;
+
+    /// <summary>GitHub refused the request (<c>EX_NOPERM</c>).</summary>
+    public const int Refused = 77;
+
+    /// <summary>An option value, the settings file or the path of the token file is outside the rules (<c>EX_CONFIG</c>).</summary>
+    public const int InvalidInput = 78;
+
+    /// <summary>Returns the exit code of a failure of <paramref name="kind"/>.</summary>
+    public static int ExitCode(GitHubAppFailure kind) => kind switch
+    {
+        GitHubAppFailure.InvalidInput => InvalidInput,
+        GitHubAppFailure.Credentials => Credentials,
+        GitHubAppFailure.Refused => Refused,
+        GitHubAppFailure.Unreachable => Unreachable,
+        _ => ToolExitCodes.NoResult,
+    };
+
     /// <summary>
-    /// Runs <paramref name="action"/>. A <see cref="GitHubAppException"/> exits with <see cref="ExitCodes.For"/> of its
+    /// Runs <paramref name="action"/>. A <see cref="GitHubAppException"/> exits with <see cref="ExitCode"/> of its
     /// kind, and an input or output error with <see cref="ToolExitCodes.NoResult"/>. The failure is written even when
     /// the command was canceled, so that a failed cleanup is never silent.
     /// </summary>
@@ -28,7 +54,7 @@ internal static class CommandRun
                 await Line(error, "hint: " + hint, CancellationToken.None).ConfigureAwait(false);
             }
 
-            return exception is GitHubAppException failure ? ExitCodes.For(failure.Failure) : ToolExitCodes.NoResult;
+            return exception is GitHubAppException failure ? ExitCode(failure.Failure) : ToolExitCodes.NoResult;
         }
     }
 
@@ -46,7 +72,7 @@ internal static class CommandRun
         _ => null,
     };
 
-    /// <summary>Creates the failure of a value that is outside the rules, which exits with <see cref="ExitCodes.InvalidInput"/>.</summary>
+    /// <summary>Creates the failure of a value that is outside the rules, which exits with <see cref="InvalidInput"/>.</summary>
     public static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
 
     /// <summary>Writes a line with control characters escaped.</summary>
