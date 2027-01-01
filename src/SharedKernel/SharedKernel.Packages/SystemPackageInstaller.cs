@@ -91,7 +91,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="change"/> is <see langword="null"/>.</exception>
-    public async Task<Result> Apply(PackageManagerKind manager, PackageChange change, CancellationToken cancellationToken)
+    public async Task<Result> Apply(PackageManagerKind manager, PackageChange change, CancellationToken ct)
     {
         if (Classify(manager, change) == PackageChangePrivilege.Unsupported)
         {
@@ -102,22 +102,22 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         var version = change.Requirement.Version?.Value;
         return manager switch
         {
-            PackageManagerKind.Apt => await InstallApt(change.Requirement, cancellationToken).ConfigureAwait(false),
-            PackageManagerKind.Snap => await Elevated("/usr/bin/snap", ["install", name], cancellationToken).ConfigureAwait(false),
+            PackageManagerKind.Apt => await InstallApt(change.Requirement, ct).ConfigureAwait(false),
+            PackageManagerKind.Snap => await Elevated("/usr/bin/snap", ["install", name], ct).ConfigureAwait(false),
             PackageManagerKind.Flatpak => await Elevated(
-                "/usr/bin/flatpak", ["install", "--system", "--noninteractive", _policy.FlatpakRemote, name], cancellationToken).ConfigureAwait(false),
+                "/usr/bin/flatpak", ["install", "--system", "--noninteractive", _policy.FlatpakRemote, name], ct).ConfigureAwait(false),
             PackageManagerKind.Cargo => await Unprivileged(
-                "cargo-binstall", ["-y", "--disable-strategies", "compile", "--maximum-resolution-timeout", "60", $"{name}@{version}"], cancellationToken).ConfigureAwait(false),
+                "cargo-binstall", ["-y", "--disable-strategies", "compile", "--maximum-resolution-timeout", "60", $"{name}@{version}"], ct).ConfigureAwait(false),
             PackageManagerKind.Brew => await Unprivileged(
-                "brew", ["install", Casks.Contains(name, StringComparer.Ordinal) ? "--cask" : "--formula", name], cancellationToken).ConfigureAwait(false),
+                "brew", ["install", Casks.Contains(name, StringComparer.Ordinal) ? "--cask" : "--formula", name], ct).ConfigureAwait(false),
             PackageManagerKind.Winget => await Unprivileged(
                 "winget",
                 [
                     "install", "--id", name, "--exact", "--source", WingetPackageReader.Source, "--no-upgrade", "--silent", "--disable-interactivity",
                     "--accept-package-agreements", "--accept-source-agreements",
                 ],
-                cancellationToken).ConfigureAwait(false),
-            _ => await Unprivileged("npm", ["install", "--global", "--", $"{name}@{version}"], cancellationToken).ConfigureAwait(false),
+                ct).ConfigureAwait(false),
+            _ => await Unprivileged("npm", ["install", "--global", "--", $"{name}@{version}"], ct).ConfigureAwait(false),
         };
     }
 
@@ -139,22 +139,22 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
 
     private static bool Exact(string? version) => version is not null && ExactVersion().IsMatch(version);
 
-    private async Task<Result> InstallApt(PackageRequirement requirement, CancellationToken cancellationToken)
+    private async Task<Result> InstallApt(PackageRequirement requirement, CancellationToken ct)
     {
         if (_downloads?.Provides(requirement) == true)
         {
-            return await _downloads.Install(requirement, _runner, _privileged, cancellationToken).ConfigureAwait(false);
+            return await _downloads.Install(requirement, _runner, _privileged, ct).ConfigureAwait(false);
         }
 
         if (requirement.Version is not null)
         {
             var bootstrap = new AptBootstrap(_runner, _privileged);
-            return await bootstrap.Apply(PackageSet.Create([requirement]).Value, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return await bootstrap.Apply(PackageSet.Create([requirement]).Value, ct: ct).ConfigureAwait(false);
         }
 
         // WHY: apt-get reads an unknown name that holds '.' or '+' as a pattern, so the exact package must exist first.
         var name = requirement.Name.Value;
-        var shown = await AptBootstrap.Command(_runner, "apt-cache", ["--no-all-versions", "show", "--", name], cancellationToken).ConfigureAwait(false);
+        var shown = await AptBootstrap.Command(_runner, "apt-cache", ["--no-all-versions", "show", "--", name], ct).ConfigureAwait(false);
         if (shown.IsFailure)
         {
             return shown.ToResult();
@@ -168,19 +168,19 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
         string[] options = _policy.AptWithoutRecommends.Contains(requirement.Name)
             ? ["--no-remove", "--no-install-recommends"]
             : ["--no-remove"];
-        return await Elevated("/usr/bin/apt-get", [.. options, "-y", "install", "--", name], cancellationToken).ConfigureAwait(false);
+        return await Elevated("/usr/bin/apt-get", [.. options, "-y", "install", "--", name], ct).ConfigureAwait(false);
     }
 
-    private async Task<Result> Elevated(string executable, string[] arguments, CancellationToken cancellationToken) =>
-        await Start(_privileged, executable, arguments, cancellationToken).ConfigureAwait(false);
+    private async Task<Result> Elevated(string executable, string[] arguments, CancellationToken ct) =>
+        await Start(_privileged, executable, arguments, ct).ConfigureAwait(false);
 
-    private async Task<Result> Unprivileged(string command, string[] arguments, CancellationToken cancellationToken) =>
+    private async Task<Result> Unprivileged(string command, string[] arguments, CancellationToken ct) =>
         _executables.Find(command) is { } executable
-            ? await Start(_runner, executable, arguments, cancellationToken).ConfigureAwait(false)
+            ? await Start(_runner, executable, arguments, ct).ConfigureAwait(false)
             : Result.Unavailable($"{command} is required for installation.");
 
     // The streams stay attached to the caller, so progress shows and sudo can ask for a password.
-    private async Task<Result> Start(IProcessRunner runner, string executable, string[] arguments, CancellationToken cancellationToken)
+    private async Task<Result> Start(IProcessRunner runner, string executable, string[] arguments, CancellationToken ct)
     {
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = _workingDirectory };
         foreach (var argument in arguments)
@@ -190,7 +190,7 @@ public sealed partial class SystemPackageInstaller : IPackageChangeExecutor
 
         ProcessEnvironment.RemoveForgeTokens(start);
 
-        var output = await runner.Run(start, null, cancellationToken).ConfigureAwait(false);
+        var output = await runner.Run(start, null, ct).ConfigureAwait(false);
         return output.ExitCode == 0 ? Result.Ok() : Result.Error($"{executable} exited with {output.ExitCode}.");
     }
 

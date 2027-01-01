@@ -57,6 +57,6 @@ public sealed class ForgejoConnection : IDisposable
     internal Func<ForgeRequest, CancellationToken, Task<ForgeAnswer>> Sender(string operation, int maxResponseBytes)
     {
         var http = new ForgeHttp(operation, maxResponseBytes, _timeProvider);
-        return async (request, cancellationToken) => await http.Send(_client, request, cancellationToken).ConfigureAwait(false);
+        return async (request, ct) => await http.Send(_client, request, ct).ConfigureAwait(false);
     }
 }

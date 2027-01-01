@@ -12,11 +12,11 @@ internal static class GuardedFileReader
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>Reads at most <paramref name="maxBytes"/> bytes; returns the bytes, or a problem that says why they cannot be had.</summary>
-    public static async Task<(byte[] Bytes, string? Problem)> Read(string path, int maxBytes, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<(byte[] Bytes, string? Problem)> Read(string path, int maxBytes, TimeSpan timeout, CancellationToken ct)
     {
         try
         {
-            var bytes = await Task.Run(async () => await BoundedReader.ReadFile(path, maxBytes, cancellationToken).ConfigureAwait(false), cancellationToken).WaitAsync(timeout, cancellationToken).ConfigureAwait(false);
+            var bytes = await Task.Run(async () => await BoundedReader.ReadFile(path, maxBytes, ct).ConfigureAwait(false), ct).WaitAsync(timeout, ct).ConfigureAwait(false);
             return bytes is null ? ([], $"the file is larger than {maxBytes / (1024 * 1024)} MiB") : (bytes, null);
         }
         catch (TimeoutException)

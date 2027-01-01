@@ -16,12 +16,12 @@ public static partial class DependabotIgnoreVerifier
     /// check is line based and expects block-style YAML; an inline <c>ignore</c> value is reported because it cannot be checked. A root without the configuration is an error.
     /// </summary>
     /// <exception cref="InvalidOperationException">The root has no Dependabot configuration.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
         var relative = RelativePaths.FirstOrDefault(path => File.Exists(Path.Combine(root, path)))
             ?? throw new InvalidOperationException("The root has no .github/dependabot.yml or .github/dependabot.yaml file.");
-        var lines = await File.ReadAllLinesAsync(Path.Combine(root, relative), cancellationToken).ConfigureAwait(false);
+        var lines = await File.ReadAllLinesAsync(Path.Combine(root, relative), ct).ConfigureAwait(false);
         List<VerificationIssue> issues = [];
         var ignoreIndent = -1;
         var entryIndent = -1;

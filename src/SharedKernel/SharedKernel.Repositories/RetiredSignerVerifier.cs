@@ -20,20 +20,20 @@ public static class RetiredSignerVerifier
     /// <param name="lostBefore">The UTC cutoff of a lost key, or <see langword="null"/> for a compromised key.</param>
     /// <param name="output">Receives the success message.</param>
     /// <param name="error">Receives why the check failed.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>
     /// 0 when the file satisfies the rule; 1 when the key is still trusted or a lost key lacks its cutoff; 2 when an
     /// input cannot be verified. The check needs Linux and <c>/usr/bin/ssh-keygen</c>, and returns 2 without them.
     /// </returns>
     /// <exception cref="ArgumentNullException">A path or writer is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     public static async Task<int> Run(
         string allowedSignersPath,
         string publicKeyPath,
         DateOnly? lostBefore,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(allowedSignersPath);
         ArgumentNullException.ThrowIfNull(publicKeyPath);
@@ -43,7 +43,7 @@ public static class RetiredSignerVerifier
         try
         {
             var cutoff = lostBefore?.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-            var holds = await Verify(allowedSignersPath, publicKeyPath, cutoff, cancellationToken).ConfigureAwait(false);
+            var holds = await Verify(allowedSignersPath, publicKeyPath, cutoff, ct).ConfigureAwait(false);
             var (writer, message) = (holds, cutoff) switch
             {
                 (true, null) => (output, "The selected key has no listed grant."),
@@ -51,7 +51,7 @@ public static class RetiredSignerVerifier
                 (false, null) => (error, "The selected key still has a grant."),
                 (false, _) => (error, "The selected key needs a direct grant and the declared UTC cutoff on every matching entry. Review duplicates and CA grants."),
             };
-            await writer.WriteLineAsync(message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await writer.WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return holds ? 0 : 1;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
@@ -59,7 +59,7 @@ public static class RetiredSignerVerifier
             or PlatformNotSupportedException or System.ComponentModel.Win32Exception)
         {
             const string Message = "Cannot verify the input. Supply a regular public key and a valid OpenSSH allowed-signers file.";
-            await error.WriteLineAsync(Message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(Message.AsMemory(), ct).ConfigureAwait(false);
             return 2;
         }
     }

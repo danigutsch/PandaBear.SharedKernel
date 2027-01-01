@@ -19,15 +19,15 @@ public static class EncryptedFileReplacement
     /// <summary>Writes <paramref name="document"/> in place of <paramref name="destination"/> when it still holds <paramref name="expected"/>.</summary>
     /// <exception cref="InvalidOperationException">The file changed since it was read.</exception>
     /// <exception cref="IOException">The new version could not be written, swapped in, or flushed to disk.</exception>
-    public static async Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, CancellationToken cancellationToken) =>
-        await Replace(destination, expected, document, readTimeout, beforeSwap: null, cancellationToken).ConfigureAwait(false);
+    public static async Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, CancellationToken ct) =>
+        await Replace(destination, expected, document, readTimeout, beforeSwap: null, ct).ConfigureAwait(false);
 
     /// <summary>Replaces the file like the other overload, and calls <paramref name="beforeSwap"/> just before the new version takes its place.</summary>
     /// <exception cref="InvalidOperationException">The file changed since it was read.</exception>
     /// <exception cref="IOException">The new version could not be written, swapped in, or flushed to disk.</exception>
-    internal static async Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, Action? beforeSwap, CancellationToken cancellationToken)
+    internal static async Task Replace(string destination, byte[] expected, string document, TimeSpan readTimeout, Action? beforeSwap, CancellationToken ct)
     {
-        if (!await Holds(destination, expected, readTimeout, cancellationToken).ConfigureAwait(false))
+        if (!await Holds(destination, expected, readTimeout, ct).ConfigureAwait(false))
         {
             throw new InvalidOperationException(Changed);
         }
@@ -37,9 +37,9 @@ public static class EncryptedFileReplacement
         var keepTemporary = false;
         try
         {
-            await WriteDurably(temporary, document, OperatingSystem.IsWindows() ? default : File.GetUnixFileMode(destination), cancellationToken).ConfigureAwait(false);
+            await WriteDurably(temporary, document, OperatingSystem.IsWindows() ? default : File.GetUnixFileMode(destination), ct).ConfigureAwait(false);
             beforeSwap?.Invoke();
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             if (AtomicExchange.TryExchange(temporary, destination))
             {
                 // WHY: After exchange, finish verifying or restoring the displaced file even if the caller cancels.
@@ -53,12 +53,12 @@ public static class EncryptedFileReplacement
             }
             else
             {
-                if (!await Holds(destination, expected, readTimeout, cancellationToken).ConfigureAwait(false))
+                if (!await Holds(destination, expected, readTimeout, ct).ConfigureAwait(false))
                 {
                     throw new InvalidOperationException(Changed);
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
                 File.Move(temporary, destination, overwrite: true);
             }
 
@@ -73,13 +73,13 @@ public static class EncryptedFileReplacement
         }
     }
 
-    private static async Task<bool> Holds(string path, byte[] expected, TimeSpan readTimeout, CancellationToken cancellationToken)
+    private static async Task<bool> Holds(string path, byte[] expected, TimeSpan readTimeout, CancellationToken ct)
     {
-        var (current, problem) = await GuardedFileReader.Read(path, SopsFileLimits.MaxBytes, readTimeout, cancellationToken).ConfigureAwait(false);
+        var (current, problem) = await GuardedFileReader.Read(path, SopsFileLimits.MaxBytes, readTimeout, ct).ConfigureAwait(false);
         return problem is null && current.AsSpan().SequenceEqual(expected);
     }
 
-    private static async Task WriteDurably(string path, string document, UnixFileMode mode, CancellationToken cancellationToken)
+    private static async Task WriteDurably(string path, string document, UnixFileMode mode, CancellationToken ct)
     {
         FileStreamOptions options = new()
         {
@@ -95,8 +95,8 @@ public static class EncryptedFileReplacement
         var stream = new FileStream(path, options);
         await using (stream.ConfigureAwait(false))
         {
-            await stream.WriteAsync(Encoding.UTF8.GetBytes(document), cancellationToken).ConfigureAwait(false);
-            await Task.Run(() => stream.Flush(flushToDisk: true), cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(document), ct).ConfigureAwait(false);
+            await Task.Run(() => stream.Flush(flushToDisk: true), ct).ConfigureAwait(false);
         }
 
         // WHY: The creation mode passes through the umask, so the mode of the file being replaced is set explicitly.

@@ -30,12 +30,12 @@ public static partial class GitHubSigningKeyVerifier
     /// <param name="publicKeyPath">The path of the OpenSSH public key file, which holds one key on one line.</param>
     /// <param name="output">Receives the answer.</param>
     /// <param name="error">Receives why there is no answer.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>0 when the account lists the key, 1 when it does not, and 2 when an input is invalid or GitHub gave no complete answer.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     public static async Task<int> Run(
-        HttpClient client, string account, string publicKeyPath, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        HttpClient client, string account, string publicKeyPath, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(account);
@@ -49,24 +49,24 @@ public static partial class GitHubSigningKeyVerifier
                 throw new ArgumentException("The GitHub account must be a name of letters, digits and hyphens.");
             }
 
-            var bytes = await BoundedReader.ReadFile(publicKeyPath, MaxKeyBytes, cancellationToken).ConfigureAwait(false);
+            var bytes = await BoundedReader.ReadFile(publicKeyPath, MaxKeyBytes, ct).ConfigureAwait(false);
             var key = ParseFile(bytes ?? [])
                 ?? throw new InvalidDataException("The file is not one OpenSSH public key.");
-            var isListed = await IsListed(client, account, key, cancellationToken).ConfigureAwait(false);
+            var isListed = await IsListed(client, account, key, ct).ConfigureAwait(false);
             var answer = isListed
                 ? $"GitHub lists the signing key for {account}. A commit shows as verified only when its committer address is also a verified address of that account."
                 : $"GitHub does not list the signing key for {account}. Add the public key as a signing key in the settings of the account.";
-            await output.WriteLineAsync(answer.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync(answer.AsMemory(), ct).ConfigureAwait(false);
             return isListed ? ToolExitCodes.Success : ToolExitCodes.Failed;
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
 
-    private static async Task<bool> IsListed(HttpClient client, string account, (string Type, string Key) key, CancellationToken cancellationToken)
+    private static async Task<bool> IsListed(HttpClient client, string account, (string Type, string Key) key, CancellationToken ct)
     {
         for (var page = 1; page <= MaxPages; page++)
         {
             var uri = new Uri(string.Create(CultureInfo.InvariantCulture, $"https://api.github.com/users/{account}/ssh_signing_keys?per_page={PageSize}&page={page}"));
-            var keys = await ReadPage(client, uri, cancellationToken).ConfigureAwait(false);
+            var keys = await ReadPage(client, uri, ct).ConfigureAwait(false);
             if (keys.Contains(key))
             {
                 return true;
@@ -81,9 +81,9 @@ public static partial class GitHubSigningKeyVerifier
         throw new InvalidOperationException("The account has more signing keys than the check reads.");
     }
 
-    private static async Task<List<(string Type, string Key)>> ReadPage(HttpClient client, Uri uri, CancellationToken cancellationToken)
+    private static async Task<List<(string Type, string Key)>> ReadPage(HttpClient client, Uri uri, CancellationToken ct)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(GitHubRequestTimeout.Duration);
         try
         {
@@ -98,7 +98,7 @@ public static partial class GitHubSigningKeyVerifier
             using var document = JsonDocument.Parse(body, new JsonDocumentOptions { AllowDuplicateProperties = false });
             return ReadKeys(document.RootElement);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
             throw GitHubRequestTimeout.Create("signing key request");
         }

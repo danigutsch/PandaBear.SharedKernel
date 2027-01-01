@@ -56,7 +56,7 @@ public sealed class SystemToolRunner : IToolRunner
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The process cannot be started, writes more than the output limit, or leaves its output open after it exits.</exception>
     /// <exception cref="TimeoutException">The process runs longer than the time limit.</exception>
-    public async Task<ToolResult> Run(ToolRequest request, CancellationToken cancellationToken)
+    public async Task<ToolResult> Run(ToolRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ProcessStartInfo startInfo = new(request.Executable)
@@ -88,7 +88,7 @@ public sealed class SystemToolRunner : IToolRunner
 
         using CancellationTokenSource timeout = new(_timeout);
         using CancellationTokenSource overflow = new();
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, overflow.Token);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token, overflow.Token);
         using var process = ProcessTree.Start(startInfo);
 
         ToolOutputBuffer output = new(MaxOutputBytes);
@@ -129,7 +129,7 @@ public sealed class SystemToolRunner : IToolRunner
         }
         catch (OperationCanceledException)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (ct.IsCancellationRequested)
             {
                 throw;
             }
@@ -160,7 +160,7 @@ public sealed class SystemToolRunner : IToolRunner
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">The request has standard input.</exception>
     /// <exception cref="InvalidOperationException">The process cannot be started.</exception>
-    public async Task<int> RunAttached(ToolRequest request, CancellationToken cancellationToken)
+    public async Task<int> RunAttached(ToolRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!request.StandardInput.IsEmpty)
@@ -187,7 +187,7 @@ public sealed class SystemToolRunner : IToolRunner
 
         ProcessEnvironment.RemoveForgeTokens(startInfo);
 
-        using AttachedSignals signals = new(request.EndsGracefully, cancellationToken);
+        using AttachedSignals signals = new(request.EndsGracefully, ct);
         using var process = ProcessTree.Start(startInfo);
         if (request.HasEndedInput)
         {

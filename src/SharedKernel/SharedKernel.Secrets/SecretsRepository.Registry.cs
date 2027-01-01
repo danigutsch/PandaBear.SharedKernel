@@ -11,15 +11,15 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The clock and how far ahead a credential that falls due already needs action.</param>
     /// <param name="output">Receives one line per credential and a summary.</param>
     /// <param name="error">Receives a file that cannot be read, a refusal, or a failure.</param>
-    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <param name="ct">Cancels the reads.</param>
     /// <returns>0 when nothing needs action, 1 when something does, and 2 when the registry or a file cannot be read.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> RegistryStatus(RegistryStatusSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> RegistryStatus(RegistryStatusSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return await OperationGuard.Run(error, async () => await RegistryStatusOperation.Run(_root, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RegistryStatusOperation.Run(_root, settings, output, error, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -30,14 +30,14 @@ public sealed partial class SecretsRepository
     /// <param name="settings">The key, its file when several declare it, the identity, the input of the value and the clock.</param>
     /// <param name="output">Receives one line that tells whether the value changed. It never holds the value.</param>
     /// <param name="error">Receives a refusal or failure, which never holds the value.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
+    /// <param name="ct">Cancels the operation and ends sops.</param>
     /// <returns>0 when the value is stored or was already stored, and 2 when it was refused or failed.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> RegistrySet(RegistrySetSettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> RegistrySet(RegistrySetSettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        return await OperationGuard.Run(error, async () => await RegistrySetOperation.Run(_root, _programs, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => await RegistrySetOperation.Run(_root, _programs, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 }

@@ -13,14 +13,14 @@ public interface IPullRequestIssueSource
 
     /// <summary>Reads a pull request of <see cref="Repository"/> as the forge has it now.</summary>
     /// <param name="number">The pull request number.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <param name="ct">The token that cancels the request.</param>
     /// <returns>The pull request.</returns>
-    Task<PullRequestDescription> ReadPullRequest(long number, CancellationToken cancellationToken);
+    Task<PullRequestDescription> ReadPullRequest(long number, CancellationToken ct);
 
     /// <summary>Reads what an issue number of a repository stands for.</summary>
     /// <param name="repository">The repository, as <c>owner/name</c>, compared exactly with <see cref="Repository"/>.</param>
     /// <param name="number">The issue number.</param>
-    /// <param name="cancellationToken">The token that cancels the request.</param>
+    /// <param name="ct">The token that cancels the request.</param>
     /// <returns>The issue or pull request, or <see langword="null"/> when the forge shows none with that number: it is missing, deleted or private.</returns>
-    Task<ReferencedIssue?> ReadIssue(string repository, long number, CancellationToken cancellationToken);
+    Task<ReferencedIssue?> ReadIssue(string repository, long number, CancellationToken ct);
 }

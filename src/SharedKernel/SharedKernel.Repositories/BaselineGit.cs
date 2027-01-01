@@ -18,8 +18,8 @@ internal static class BaselineGit
     public static async Task<IReadOnlyList<BaselineGitEntry>> Plan(
         string root,
         IReadOnlyList<BaselineGitConfigurationEntry> settings,
-        CancellationToken cancellationToken) =>
-        await Plan(GitProcess.Default, root, settings, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Plan(GitProcess.Default, root, settings, ct).ConfigureAwait(false);
 
     /// <summary>Compares each setting with the repository's value, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException">The root is not the top level of a Git repository, or Git fails.</exception>
@@ -28,9 +28,9 @@ internal static class BaselineGit
         GitProcess git,
         string root,
         IReadOnlyList<BaselineGitConfigurationEntry> settings,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var (exitCode, prefix) = await Run(git, root, ["rev-parse", "--show-prefix"], cancellationToken).ConfigureAwait(false);
+        var (exitCode, prefix) = await Run(git, root, ["rev-parse", "--show-prefix"], ct).ConfigureAwait(false);
         if (exitCode != 0 || prefix.Trim().Length != 0)
         {
             throw new InvalidOperationException("The root is not the top level of a Git repository; git settings and hooks apply only to a repository root.");
@@ -39,7 +39,7 @@ internal static class BaselineGit
         List<BaselineGitEntry> entries = [];
         foreach (var setting in settings)
         {
-            var (code, output) = await Run(git, root, ["config", "--local", "--get-all", setting.Key], cancellationToken).ConfigureAwait(false);
+            var (code, output) = await Run(git, root, ["config", "--local", "--get-all", setting.Key], ct).ConfigureAwait(false);
             var status = code switch
             {
                 // WHY: Exit code 1 means the key is not set.
@@ -56,15 +56,15 @@ internal static class BaselineGit
     /// <summary>Sets the entry's key to its value, replacing every existing value.</summary>
     /// <exception cref="InvalidOperationException"><c>git config</c> could not set the entry.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds; it has been stopped.</exception>
-    public static async Task Set(string root, BaselineGitEntry entry, CancellationToken cancellationToken) =>
-        await Set(GitProcess.Default, root, entry, cancellationToken).ConfigureAwait(false);
+    public static async Task Set(string root, BaselineGitEntry entry, CancellationToken ct) =>
+        await Set(GitProcess.Default, root, entry, ct).ConfigureAwait(false);
 
     /// <summary>Sets the entry's key to its value, replacing every existing value, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException"><c>git config</c> could not set the entry.</exception>
     /// <exception cref="TimeoutException">Git does not finish within the time limit of <paramref name="git"/>; it has been stopped.</exception>
-    public static async Task Set(GitProcess git, string root, BaselineGitEntry entry, CancellationToken cancellationToken)
+    public static async Task Set(GitProcess git, string root, BaselineGitEntry entry, CancellationToken ct)
     {
-        var (exitCode, _) = await Run(git, root, ["config", "--local", "--replace-all", entry.Key, entry.Value], cancellationToken).ConfigureAwait(false);
+        var (exitCode, _) = await Run(git, root, ["config", "--local", "--replace-all", entry.Key, entry.Value], ct).ConfigureAwait(false);
         if (exitCode != 0)
         {
             throw new InvalidOperationException($"git config could not set {entry.Key}.");
@@ -74,27 +74,27 @@ internal static class BaselineGit
     /// <summary>Runs <c>git init</c> in <paramref name="root"/> with <paramref name="branch"/> as the initial branch.</summary>
     /// <exception cref="InvalidOperationException"><c>git init</c> failed.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds; it has been stopped.</exception>
-    public static async Task Init(string root, string branch, CancellationToken cancellationToken) =>
-        await Init(GitProcess.Default, root, branch, cancellationToken).ConfigureAwait(false);
+    public static async Task Init(string root, string branch, CancellationToken ct) =>
+        await Init(GitProcess.Default, root, branch, ct).ConfigureAwait(false);
 
     /// <summary>Runs <c>git init</c> in <paramref name="root"/> with <paramref name="branch"/> as the initial branch, through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException"><c>git init</c> failed.</exception>
     /// <exception cref="TimeoutException">Git does not finish within the time limit of <paramref name="git"/>; it has been stopped.</exception>
-    public static async Task Init(GitProcess git, string root, string branch, CancellationToken cancellationToken)
+    public static async Task Init(GitProcess git, string root, string branch, CancellationToken ct)
     {
-        var (exitCode, _) = await Run(git, root, ["init", "-b", branch], cancellationToken).ConfigureAwait(false);
+        var (exitCode, _) = await Run(git, root, ["init", "-b", branch], ct).ConfigureAwait(false);
         if (exitCode != 0)
         {
             throw new InvalidOperationException("git init failed.");
         }
     }
 
-    private static async Task<(int ExitCode, string Output)> Run(GitProcess git, string root, string[] arguments, CancellationToken cancellationToken)
+    private static async Task<(int ExitCode, string Output)> Run(GitProcess git, string root, string[] arguments, CancellationToken ct)
     {
         var startInfo = git.CreateStartInfo(root, arguments);
         try
         {
-            var result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+            var result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
             return (result.ExitCode, Encoding.UTF8.GetString(result.StandardOutput.Span));
         }
         catch (TimeoutException exception)

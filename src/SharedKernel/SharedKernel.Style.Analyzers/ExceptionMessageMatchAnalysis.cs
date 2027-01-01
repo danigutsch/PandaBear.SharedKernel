@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Style.Analyzers;
 
@@ -28,7 +29,7 @@ internal static class ExceptionMessageMatchAnalysis
             return;
         }
 
-        var testCode = new Lazy<bool>(() => DelayAnalysis.DeclaresTests(compilation));
+        var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(compilation));
         context.RegisterOperationAction(
             operationContext =>
             {

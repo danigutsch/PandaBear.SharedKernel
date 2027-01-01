@@ -41,6 +41,6 @@ internal sealed class GitHubRepositoryApi
     public ForgeRequest Request(HttpMethod method, string path, HttpStatusCode expected) => new(method, new Uri(_base + path), expected);
 
     /// <summary>Sends a request.</summary>
-    public async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken cancellationToken) =>
-        await _http.Send(_connection.Client, request, cancellationToken).ConfigureAwait(false);
+    public async Task<ForgeAnswer> Send(ForgeRequest request, CancellationToken ct) =>
+        await _http.Send(_connection.Client, request, ct).ConfigureAwait(false);
 }

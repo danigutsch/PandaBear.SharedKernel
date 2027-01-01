@@ -32,15 +32,15 @@ public sealed class AgeIdentityFiles
     /// <param name="settings">The identity file and the recipients to look for.</param>
     /// <param name="output">Receives each finding, or that the file is private, and what it holds.</param>
     /// <param name="error">Receives a refusal or failure.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns><c>0</c> when everything holds, <c>1</c> for a finding, also when there is no file, and <c>2</c> when the content cannot be judged.</returns>
     /// <remarks>Available on Linux and macOS; elsewhere the result is <c>2</c>, because the file has no Unix owner and mode.</remarks>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Check(CheckIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Check(CheckIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityCheckOperation.Run(_age, settings, output, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityCheckOperation.Run(_age, settings, output, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -52,17 +52,17 @@ public sealed class AgeIdentityFiles
     /// <param name="settings">The identity file to create and the source of its content.</param>
     /// <param name="output">Receives the preview or the public recipient.</param>
     /// <param name="error">Receives a refusal or failure, never key material.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends the program.</param>
+    /// <param name="ct">Cancels the operation and ends the program.</param>
     /// <returns>
     /// <c>0</c> when the file was written or previewed, <c>1</c> when the identity belongs to another recipient, <c>2</c> when
     /// the request or the input was refused, and <see cref="AlreadyExists"/> when the path is taken.
     /// </returns>
     /// <remarks>Available on Linux and macOS; elsewhere the result is <c>2</c>.</remarks>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<int> Restore(RestoreIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public async Task<int> Restore(RestoreIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(output);
-        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityRestoreOperation.Run(_age, settings, output, error, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        return await OperationGuard.Run(error, async () => OperatingSystem.IsWindows() ? throw IdentityLocation.Unsupported() : await IdentityRestoreOperation.Run(_age, settings, output, error, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
     }
 }

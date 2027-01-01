@@ -16,17 +16,17 @@ public static class SecretsConfigurationFile
 
     /// <summary>Reads the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The creation rules in the order they are tried.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, not valid version 1, or a rule is invalid.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<SopsCreationRuleSet> Read(string root, CancellationToken cancellationToken)
+    public static async Task<SopsCreationRuleSet> Read(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         var configuration = await JsonConfigurationFile
-            .Read(root, RelativePath, SecretsConfigurationJsonContext.Default.SecretsConfiguration, cancellationToken)
+            .Read(root, RelativePath, SecretsConfigurationJsonContext.Default.SecretsConfiguration, ct)
             .ConfigureAwait(false);
         return Validate(configuration);
     }
@@ -38,7 +38,7 @@ public static class SecretsConfigurationFile
     /// administrators and the system count as root, and the directories above <paramref name="root"/> are not checked.
     /// </summary>
     /// <param name="root">The absolute repository root. Except on Windows, its path must not lead through a symbolic link.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The creation rules in the order they are tried.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
@@ -47,15 +47,15 @@ public static class SecretsConfigurationFile
     /// </exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<SopsCreationRuleSet> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<SopsCreationRuleSet> ReadTrusted(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
-        return Parse(await RepositoryFile.ReadConfiguration(root, RelativePath, $"{RelativePath} decides who can read a secret", checksWindows: true, cancellationToken).ConfigureAwait(false));
+        return Parse(await RepositoryFile.ReadConfiguration(root, RelativePath, $"{RelativePath} decides who can read a secret", checksWindows: true, ct).ConfigureAwait(false));
     }
 
     /// <summary>Returns null for an age-only repository without a policy; a present policy must be valid.</summary>
     /// <exception cref="InvalidOperationException">The policy is linked, invalid or exceeds the size limit.</exception>
-    internal static async Task<SopsCreationRuleSet?> ReadOptional(string root, CancellationToken cancellationToken)
+    internal static async Task<SopsCreationRuleSet?> ReadOptional(string root, CancellationToken ct)
     {
         string absolute = RepositoryPath.Parse(RelativePath).ResolveUnder(root);
         try
@@ -72,7 +72,7 @@ public static class SecretsConfigurationFile
         string name = Path.GetFileName(RelativePath);
         parent.RequireSpelling(name);
         using var file = parent.OpenFile(name);
-        var bytes = await BoundedReader.ReadToEnd(file, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false)
+        var bytes = await BoundedReader.ReadToEnd(file, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false)
             ?? throw Invalid("The file is larger than 1 MiB.");
         return Parse(bytes);
     }

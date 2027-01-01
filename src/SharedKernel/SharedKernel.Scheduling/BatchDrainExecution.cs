@@ -10,8 +10,8 @@ internal sealed class BatchDrainExecution(string serviceName, SchedulingInstrume
     private long batchStartedAt;
 
     /// <summary>Registers the active-batch measurement for the owner's lifetime.</summary>
-    public void StartObserving(CancellationToken stoppingToken) =>
-        instruments.RegisterBatchDrain(this, serviceName, stoppingToken);
+    public void StartObserving(CancellationToken ct) =>
+        instruments.RegisterBatchDrain(this, serviceName, ct);
 
     /// <summary>Removes the owner's active-batch measurement.</summary>
     public void StopObserving() => instruments.UnregisterBatchDrain(this);

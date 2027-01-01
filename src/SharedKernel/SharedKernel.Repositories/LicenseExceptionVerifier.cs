@@ -19,16 +19,16 @@ public static class LicenseExceptionVerifier
     /// tracked lock files.
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">The token that cancels the check.</param>
+    /// <param name="ct">The token that cancels the check.</param>
     /// <returns>The findings and the approved packages as <c>pkg:nuget/&lt;id&gt;@&lt;version&gt;</c> URLs.</returns>
     /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no licenseExceptions section, or Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<LicenseExceptionVerification> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<LicenseExceptionVerification> Verify(string rootPath, CancellationToken ct)
     {
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var licenseExceptions = configuration.LicenseExceptions
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no licenseExceptions section.");
-        var issues = await Verify(rootPath, licenseExceptions, cancellationToken).ConfigureAwait(false);
+        var issues = await Verify(rootPath, licenseExceptions, ct).ConfigureAwait(false);
         return new LicenseExceptionVerification(
             issues,
             [.. licenseExceptions.Packages.Select(static package => $"pkg:nuget/{package.Key}@{package.Value}")]);
@@ -44,12 +44,12 @@ public static class LicenseExceptionVerifier
     internal static async Task<IReadOnlyList<VerificationIssue>> Verify(
         string rootPath,
         LicenseExceptionConfiguration licenseExceptions,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var root = Path.GetFullPath(rootPath);
         List<VerificationIssue> issues = [];
-        await VerifyApproval(root, licenseExceptions.Approval, issues, cancellationToken).ConfigureAwait(false);
-        await VerifyLockedVersions(root, licenseExceptions.Packages, issues, cancellationToken).ConfigureAwait(false);
+        await VerifyApproval(root, licenseExceptions.Approval, issues, ct).ConfigureAwait(false);
+        await VerifyLockedVersions(root, licenseExceptions.Packages, issues, ct).ConfigureAwait(false);
         return issues;
     }
 
@@ -57,12 +57,12 @@ public static class LicenseExceptionVerifier
         string root,
         LicenseApprovalConfiguration approval,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(RepositoryPath.Parse(approval.File).ResolveUnder(root), MaxApprovalBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(RepositoryPath.Parse(approval.File).ResolveUnder(root), MaxApprovalBytes, ct).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception)
         {
@@ -114,12 +114,12 @@ public static class LicenseExceptionVerifier
         string root,
         OrderedDictionary<string, string> packages,
         List<VerificationIssue> issues,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         // WHY: NuGet package IDs are case-insensitive.
         Dictionary<string, string> approved = new(packages, StringComparer.OrdinalIgnoreCase);
         HashSet<string> resolved = new(StringComparer.OrdinalIgnoreCase);
-        var lockFiles = await GitTrackedFiles.Read(root, ["packages.lock.json", "*/packages.lock.json"], cancellationToken).ConfigureAwait(false);
+        var lockFiles = await GitTrackedFiles.Read(root, ["packages.lock.json", "*/packages.lock.json"], ct).ConfigureAwait(false);
         if (lockFiles.Count == 0)
         {
             issues.Add(new VerificationIssue(".", "Git tracks no packages.lock.json file."));
@@ -127,7 +127,7 @@ public static class LicenseExceptionVerifier
 
         foreach (var lockFile in lockFiles)
         {
-            var (content, failure) = await JsonVerifier.ReadTrackedFile(root, lockFile, cancellationToken).ConfigureAwait(false);
+            var (content, failure) = await JsonVerifier.ReadTrackedFile(root, lockFile, ct).ConfigureAwait(false);
             if (failure is not null)
             {
                 issues.Add(new VerificationIssue(lockFile, failure));

@@ -10,17 +10,17 @@ internal sealed class ReviewedFile(string root, RepositoryPath path) : IDisposab
 
     /// <summary>Reads a regular file through the retained parent.</summary>
     /// <exception cref="InvalidOperationException">The document exceeds its bound or the path spelling differs.</exception>
-    public async Task<byte[]> Read(int limit, CancellationToken cancellationToken)
+    public async Task<byte[]> Read(int limit, CancellationToken ct)
     {
         directory.RequireSpelling(name);
         using var file = directory.OpenFile(name);
-        return await BoundedReader.ReadToEnd(file, limit, cancellationToken).ConfigureAwait(false)
+        return await BoundedReader.ReadToEnd(file, limit, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("The selected file exceeds its size limit.");
     }
 
     /// <summary>Revalidates the repository location, then publishes relative to the parent the editor reviewed.</summary>
     /// <exception cref="InvalidOperationException">The reviewed directory changed before publication.</exception>
-    public async Task Replace(byte[] original, string updated, CancellationToken cancellationToken)
+    public async Task Replace(byte[] original, string updated, CancellationToken ct)
     {
         using var current = MoveDirectory.Open(root, path.ToString());
         if (!directory.IsSameDirectory(current))
@@ -29,7 +29,7 @@ internal sealed class ReviewedFile(string root, RepositoryPath path) : IDisposab
         }
 
         current.RequireSpelling(name);
-        await directory.ReplaceReviewed(name, original, updated, cancellationToken).ConfigureAwait(false);
+        await directory.ReplaceReviewed(name, original, updated, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

@@ -19,16 +19,16 @@ public static class SyncthingRestore
     /// <param name="directory">A trusted, quiesced restore directory containing config.xml, cert.pem and key.pem.</param>
     /// <param name="expectedDeviceId">The independently known Syncthing device ID in its native form: eight dash-separated groups of seven characters.</param>
     /// <param name="expectedFolders">The expected folder IDs, labels or paths, matched with ordinal case sensitivity.</param>
-    /// <param name="cancellationToken">Cancels file reads and verification.</param>
+    /// <param name="ct">Cancels file reads and verification.</param>
     /// <returns>The number of restored native folder entries, or a diagnostic that omits paths and identities.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
-    public static async Task<Result<int>> Verify(string directory, string expectedDeviceId, IReadOnlyList<string> expectedFolders, CancellationToken cancellationToken)
+    public static async Task<Result<int>> Verify(string directory, string expectedDeviceId, IReadOnlyList<string> expectedFolders, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(directory);
         ArgumentNullException.ThrowIfNull(expectedDeviceId);
         ArgumentNullException.ThrowIfNull(expectedFolders);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         if (!SyncthingDeviceId.IsValid(expectedDeviceId))
         {
             return Result.Error<int>("The expected device ID is not a native Syncthing device ID: eight groups of seven upper-case base32 characters separated by dashes, with valid check digits.");
@@ -43,14 +43,14 @@ public static class SyncthingRestore
                 return Result.Conflict<int>(failure);
             }
 
-            var certificate = await Read(root, "cert.pem", PemLimit, cancellationToken).ConfigureAwait(false);
-            var key = await Read(root, "key.pem", PemLimit, cancellationToken).ConfigureAwait(false);
+            var certificate = await Read(root, "cert.pem", PemLimit, ct).ConfigureAwait(false);
+            var key = await Read(root, "key.pem", PemLimit, ct).ConfigureAwait(false);
             if (!MatchesPair(certificate, key, expectedDeviceId))
             {
                 return Result.Conflict<int>(failure);
             }
 
-            var config = await Read(root, "config.xml", ConfigLimit, cancellationToken).ConfigureAwait(false);
+            var config = await Read(root, "config.xml", ConfigLimit, ct).ConfigureAwait(false);
             var folders = RestoredSyncthingConfig.Count(config, expectedDeviceId, expectedFolders);
             return folders is { } count ? Result.Ok(count) : Result.Conflict<int>(failure);
         }
@@ -60,7 +60,7 @@ public static class SyncthingRestore
         }
     }
 
-    private static async Task<byte[]> Read(string root, string name, int maximum, CancellationToken cancellationToken)
+    private static async Task<byte[]> Read(string root, string name, int maximum, CancellationToken ct)
     {
         var path = RepositoryPath.Parse(name).ResolveUnder(root);
         var length = new FileInfo(path).Length;
@@ -69,7 +69,7 @@ public static class SyncthingRestore
             throw new InvalidDataException();
         }
 
-        return await BoundedReader.ReadFile(path, maximum, cancellationToken).ConfigureAwait(false) ?? throw new InvalidDataException();
+        return await BoundedReader.ReadFile(path, maximum, ct).ConfigureAwait(false) ?? throw new InvalidDataException();
     }
 
     private static bool MatchesPair(byte[] certificate, byte[] key, string device)

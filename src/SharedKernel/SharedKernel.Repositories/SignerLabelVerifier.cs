@@ -24,12 +24,12 @@ public static class SignerLabelVerifier
     /// </param>
     /// <param name="output">Receives the success message.</param>
     /// <param name="error">Receives one line per failing record, or why the file could not be checked.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>0 when every selected record follows the pattern; 1 for a failing record, no selected record or an invalid pattern; 2 when the file cannot be read.</returns>
     /// <exception cref="ArgumentNullException">An argument other than <paramref name="principalGlob"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
     public static async Task<int> Run(
-        string path, string pattern, string? principalGlob, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string path, string pattern, string? principalGlob, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(pattern);
@@ -38,17 +38,17 @@ public static class SignerLabelVerifier
 
         if (!SignerLabelPattern.TryParse(pattern, out var parsed))
         {
-            return await Report(error, ["The pattern must contain {name} exactly once."], 1, cancellationToken).ConfigureAwait(false);
+            return await Report(error, ["The pattern must contain {name} exactly once."], 1, ct).ConfigureAwait(false);
         }
 
         string text;
         try
         {
-            text = await Read(path, cancellationToken).ConfigureAwait(false);
+            text = await Read(path, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or DecoderFallbackException)
         {
-            return await Report(error, ["Cannot read the allowed signers file."], 2, cancellationToken).ConfigureAwait(false);
+            return await Report(error, ["Cannot read the allowed signers file."], 2, ct).ConfigureAwait(false);
         }
 
         var (selected, failures) = Check(text, parsed, principalGlob);
@@ -58,8 +58,8 @@ public static class SignerLabelVerifier
         }
 
         return failures.Count == 0
-            ? await Report(output, [$"Checked {selected.ToString(CultureInfo.InvariantCulture)} signer label(s)."], 0, cancellationToken).ConfigureAwait(false)
-            : await Report(error, failures, 1, cancellationToken).ConfigureAwait(false);
+            ? await Report(output, [$"Checked {selected.ToString(CultureInfo.InvariantCulture)} signer label(s)."], 0, ct).ConfigureAwait(false)
+            : await Report(error, failures, 1, ct).ConfigureAwait(false);
     }
 
     private static async Task<string> Read(string path, CancellationToken ct)

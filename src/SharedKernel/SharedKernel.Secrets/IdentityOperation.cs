@@ -10,7 +10,7 @@ internal static class IdentityOperation
 {
     /// <summary>Runs the operation and returns its exit code.</summary>
     /// <exception cref="InvalidOperationException">The path is invalid or taken, a tool is missing, or age-keygen failed.</exception>
-    public static async Task<int> Run(SecretsPrograms programs, CreateIdentitySettings settings, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> Run(SecretsPrograms programs, CreateIdentitySettings settings, TextWriter output, CancellationToken ct)
     {
         var full = settings.IdentityPath;
         var identity = AgeIdentityRef.Create(full, "output");
@@ -27,19 +27,19 @@ internal static class IdentityOperation
         var age = programs.Age();
         if (!settings.Force)
         {
-            await EscapedOutput.Line(output, $"Preview: would create the age identity file {full} with mode 0600.", cancellationToken).ConfigureAwait(false);
-            await EscapedOutput.Line(output, "Nothing was written. Run again with --force to create it.", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"Preview: would create the age identity file {full} with mode 0600.", ct).ConfigureAwait(false);
+            await EscapedOutput.Line(output, "Nothing was written. Run again with --force to create it.", ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
-        var recipient = await age.GenerateIdentity(identity.Value, cancellationToken).ConfigureAwait(false);
+        var recipient = await age.GenerateIdentity(identity.Value, ct).ConfigureAwait(false);
         if (recipient.IsFailure)
         {
             throw new InvalidOperationException(recipient.ErrorDetails?.Detail ?? "age-keygen failed.");
         }
 
-        await EscapedOutput.Line(output, $"Public recipient: {recipient.Value}", cancellationToken).ConfigureAwait(false);
-        await EscapedOutput.Line(output, $"Identity file written to {full} (mode 0600). Keep it private and back it up; add the public recipient to a creation rule.", cancellationToken).ConfigureAwait(false);
+        await EscapedOutput.Line(output, $"Public recipient: {recipient.Value}", ct).ConfigureAwait(false);
+        await EscapedOutput.Line(output, $"Identity file written to {full} (mode 0600). Keep it private and back it up; add the public recipient to a creation rule.", ct).ConfigureAwait(false);
         return ToolExitCodes.Success;
     }
 }

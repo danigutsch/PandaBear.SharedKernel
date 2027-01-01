@@ -63,11 +63,11 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="number"/> is less than 1.</exception>
     /// <exception cref="InvalidOperationException">Forgejo refuses the request, or returns an invalid answer or another pull request.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public async Task<PullRequestDescription> ReadPullRequest(long number, CancellationToken cancellationToken)
+    public async Task<PullRequestDescription> ReadPullRequest(long number, CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
         var request = Request(Repository, "pulls", number) with { FailureDetail = " for the pull request." };
-        var answer = await _authorized.Send(_client, request, cancellationToken).ConfigureAwait(false);
+        var answer = await _authorized.Send(_client, request, ct).ConfigureAwait(false);
         var pullRequest = Items.Description(answer.Content);
         return pullRequest.Number == number ? pullRequest : throw InvalidResponse();
     }
@@ -79,7 +79,7 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="number"/> is less than 1.</exception>
     /// <exception cref="InvalidOperationException">Forgejo answers with another status, or returns an invalid answer or another issue.</exception>
     /// <exception cref="TimeoutException">Forgejo does not answer within 30 seconds.</exception>
-    public async Task<ReferencedIssue?> ReadIssue(string repository, long number, CancellationToken cancellationToken)
+    public async Task<ReferencedIssue?> ReadIssue(string repository, long number, CancellationToken ct)
     {
         RepositoryName.Parse(repository, nameof(repository));
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1);
@@ -89,7 +89,7 @@ public sealed class ForgejoPullRequestIssueSource : IPullRequestIssueSource, IDi
             FailureDetail = string.Create(CultureInfo.InvariantCulture, $" for {repository}#{number}."),
         };
         var sender = string.Equals(repository, Repository, StringComparison.Ordinal) ? _authorized : _anonymous;
-        var answer = await sender.Send(_client, request, cancellationToken).ConfigureAwait(false);
+        var answer = await sender.Send(_client, request, ct).ConfigureAwait(false);
         if (answer.Status != HttpStatusCode.OK)
         {
             return null;

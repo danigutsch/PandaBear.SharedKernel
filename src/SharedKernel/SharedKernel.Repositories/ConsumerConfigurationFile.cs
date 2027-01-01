@@ -25,7 +25,7 @@ public static class ConsumerConfigurationFile
     /// <exception cref="InvalidOperationException">
     /// The file is missing, unreadable, larger than 1 MiB, or not a valid configuration of version 1.
     /// </exception>
-    internal static async Task<ConsumerConfiguration> Read(string root, CancellationToken cancellationToken)
+    internal static async Task<ConsumerConfiguration> Read(string root, CancellationToken ct)
     {
         string path;
         try
@@ -40,7 +40,7 @@ public static class ConsumerConfigurationFile
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(path, JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

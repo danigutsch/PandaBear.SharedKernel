@@ -13,19 +13,19 @@ internal sealed class SnapConnectionSetup(IReadOnlyList<SnapConnection> connecti
     private const string Header = "Interface Plug Slot Notes";
 
     /// <summary>Lists the plugs that are not connected. A plug of a snap that is not installed is not connected.</summary>
-    public async Task<SetupObservation> Observe(CancellationToken cancellationToken)
+    public async Task<SetupObservation> Observe(CancellationToken ct)
     {
         if (connections.Count == 0)
         {
             return SetupObservation.Nothing;
         }
 
-        if (!await SystemProgram.Exists(observer, Snap, cancellationToken).ConfigureAwait(false))
+        if (!await SystemProgram.Exists(observer, Snap, ct).ConfigureAwait(false))
         {
             return new SetupObservation([.. connections.Select(Connect)], []);
         }
 
-        var listed = await AptBootstrap.Command(observer, Snap, ["connections"], cancellationToken).ConfigureAwait(false);
+        var listed = await AptBootstrap.Command(observer, Snap, ["connections"], ct).ConfigureAwait(false);
         if (listed.IsFailure)
         {
             return SetupObservation.Unknown(listed.ErrorDetails!.Detail);
@@ -48,14 +48,14 @@ internal sealed class SnapConnectionSetup(IReadOnlyList<SnapConnection> connecti
         return new SetupStep(
             $"connect {string.Join(" to ", ends)}",
             PackageChangePrivilege.Elevated,
-            async token =>
+            async ct =>
             {
-                if (!await SystemProgram.Exists(observer, Snap, token).ConfigureAwait(false))
+                if (!await SystemProgram.Exists(observer, Snap, ct).ConfigureAwait(false))
                 {
                     return Result.Unavailable("/usr/bin/snap is not installed.");
                 }
 
-                var connected = await AptBootstrap.Command(privileged, Snap, ["connect", .. ends], token).ConfigureAwait(false);
+                var connected = await AptBootstrap.Command(privileged, Snap, ["connect", .. ends], ct).ConfigureAwait(false);
                 return connected.ToResult();
             });
     }

@@ -32,17 +32,17 @@ public static class GitHubWebFlowKey
     /// <param name="apply">Whether to import the file. Otherwise nothing is imported.</param>
     /// <param name="output">Receives the state of the key and the command that certifies it.</param>
     /// <param name="error">Receives why the run was refused.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>0 when the keyring has the key with a certification, 1 when the import or the certification is missing, and 2 when the run was refused.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
-    public static async Task<int> Import(string path, bool apply, TextWriter output, TextWriter error, CancellationToken cancellationToken) =>
-        await Import(path, SigningHost.Default, apply, output, error, cancellationToken).ConfigureAwait(false);
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled.</exception>
+    public static async Task<int> Import(string path, bool apply, TextWriter output, TextWriter error, CancellationToken ct) =>
+        await Import(path, SigningHost.Default, apply, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Checks or imports the key with the <c>gpg</c> of <paramref name="host"/>.</summary>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     internal static async Task<int> Import(
-        string path, SigningHost host, bool apply, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        string path, SigningHost host, bool apply, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(output);
@@ -50,18 +50,18 @@ public static class GitHubWebFlowKey
         return await SigningRefusal.Report(error, async () =>
         {
             host = host.RestrictAround(Environment.CurrentDirectory, path);
-            var file = await BoundedReader.ReadFile(path, MaxKeyBytes, cancellationToken).ConfigureAwait(false)
+            var file = await BoundedReader.ReadFile(path, MaxKeyBytes, ct).ConfigureAwait(false)
                 ?? throw new InvalidDataException("The key file is too large.");
-            var shown = await Gpg(host, ["--show-keys", "--with-colons"], file, cancellationToken).ConfigureAwait(false);
+            var shown = await Gpg(host, ["--show-keys", "--with-colons"], file, ct).ConfigureAwait(false);
             if (shown.ExitCode != 0 || !HoldsOnlyPinnedKeys(Text(shown)))
             {
                 throw new InvalidDataException($"The file must hold the public key {Fingerprint} and no other one than the older {OlderFingerprint}. Nothing was imported.");
             }
 
-            var (exitCode, message) = await Converge(host, file, apply, cancellationToken).ConfigureAwait(false);
-            await output.WriteLineAsync(ControlCharacters.Escape(message).AsMemory(), cancellationToken).ConfigureAwait(false);
+            var (exitCode, message) = await Converge(host, file, apply, ct).ConfigureAwait(false);
+            await output.WriteLineAsync(ControlCharacters.Escape(message).AsMemory(), ct).ConfigureAwait(false);
             return exitCode;
-        }, cancellationToken).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -82,9 +82,9 @@ public static class GitHubWebFlowKey
             && !Array.Exists(records, static record => record[0] is "sec" or "ssb");
     }
 
-    private static async Task<(int ExitCode, string Message)> Converge(SigningHost host, byte[] file, bool apply, CancellationToken cancellationToken)
+    private static async Task<(int ExitCode, string Message)> Converge(SigningHost host, byte[] file, bool apply, CancellationToken ct)
     {
-        var listed = await Gpg(host, ["--list-keys", "--with-colons", Fingerprint], ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+        var listed = await Gpg(host, ["--list-keys", "--with-colons", Fingerprint], ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         if (listed.ExitCode == 0)
         {
             var primary = Text(listed).Split(LineBreaks, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(static line => line.StartsWith("pub:", StringComparison.Ordinal));
@@ -101,16 +101,16 @@ public static class GitHubWebFlowKey
             return (ToolExitCodes.Failed, "preview: Import the GitHub web-flow key, which the keyring does not have.");
         }
 
-        var imported = await Gpg(host, ["--import"], file, cancellationToken).ConfigureAwait(false);
+        var imported = await Gpg(host, ["--import"], file, ct).ConfigureAwait(false);
         return imported.ExitCode == 0
             ? (ToolExitCodes.Failed, $"Imported the GitHub web-flow key. To certify it, run: {CertifyCommand}")
             : throw new InvalidOperationException("gpg could not import the GitHub web-flow key.");
     }
 
-    private static async Task<CapturedProcessOutput> Gpg(SigningHost host, string[] arguments, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private static async Task<CapturedProcessOutput> Gpg(SigningHost host, string[] arguments, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         var start = host.Describe("gpg", Path.GetTempPath(), ["--batch", "--no-tty", .. arguments]);
-        return await host.Run(start, input, interactive: false, cancellationToken).ConfigureAwait(false);
+        return await host.Run(start, input, interactive: false, ct).ConfigureAwait(false);
     }
 
     private static string Text(CapturedProcessOutput output) => Encoding.UTF8.GetString(output.StandardOutput.Span);

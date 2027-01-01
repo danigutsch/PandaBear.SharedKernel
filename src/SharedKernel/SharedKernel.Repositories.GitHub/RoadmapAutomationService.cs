@@ -53,16 +53,16 @@ public sealed class RoadmapAutomationService
     public async Task<RoadmapAutomationPlan> CreatePlan(
         long runId,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(runId, 1);
         ValidateExpectedRepository(expectedRepository);
-        var baseSha = await RequireCleanHead(cancellationToken).ConfigureAwait(false);
+        var baseSha = await RequireCleanHead(ct).ConfigureAwait(false);
         var inputSnapshot = RoadmapWriteInputSnapshot.Capture(_rootPath);
         var project = RoadmapProject.Load(_rootPath);
         var reconciliation = GitHubRoadmapReconciliation.Load(_rootPath);
         ValidateRepository(project, reconciliation, expectedRepository);
-        var snapshot = await ReadSnapshot(project, reconciliation, cancellationToken).ConfigureAwait(false);
+        var snapshot = await ReadSnapshot(project, reconciliation, ct).ConfigureAwait(false);
         var defaultBranchOid = RequireDefaultBranchOid(snapshot);
         if (!string.Equals(baseSha, defaultBranchOid, StringComparison.Ordinal))
         {
@@ -77,7 +77,7 @@ public sealed class RoadmapAutomationService
         var snapshotChanged = !string.Equals(snapshotDigest, reconciliation.SnapshotDigest, StringComparison.Ordinal)
             || !string.Equals(defaultBranchOid, reconciliation.RepositoryCommit, StringComparison.Ordinal);
         inputSnapshot.Verify();
-        var finalHead = await RequireCleanHead(cancellationToken).ConfigureAwait(false);
+        var finalHead = await RequireCleanHead(ct).ConfigureAwait(false);
         if (!string.Equals(baseSha, finalHead, StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Roadmap automation main base changed while planning.");
@@ -104,26 +104,26 @@ public sealed class RoadmapAutomationService
     public async Task ValidatePlan(
         string expectedPlanDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         _ = await CreateValidation(
             expectedPlanDigest,
             expectedRepository,
             requireCleanCheckout: true,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     /// <summary>Validates the stored plan, then adds its required closed transitions to the reconciliation manifest.</summary>
     public async Task ApplyPlan(
         string expectedPlanDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreateValidation(
             expectedPlanDigest,
             expectedRepository,
             requireCleanCheckout: true,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (validation.Plan.RequiredClosedTransitions.Count == 0)
         {
             return;
@@ -145,12 +145,12 @@ public sealed class RoadmapAutomationService
         string expectedPlanDigest,
         string expectedArtifactDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreatePostApplyValidation(
             expectedPlanDigest,
             expectedRepository,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var seal = RoadmapAutomationResultSeal.Create(
             validation.Plan,
             validation.BaseSha,
@@ -168,12 +168,12 @@ public sealed class RoadmapAutomationService
         string expectedArtifactDigest,
         string expectedResultDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreatePostApplyValidation(
             expectedPlanDigest,
             expectedRepository,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         _ = ValidateResultSeal(
             validation,
             expectedPlanDigest,
@@ -190,16 +190,16 @@ public sealed class RoadmapAutomationService
         string expectedArtifactDigest,
         string expectedResultDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreatePublicationValidation(
             expectedPlanDigest,
             expectedArtifactDigest,
             expectedResultDigest,
             expectedRepository,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return await RoadmapGitHubPublisher
-            .Preview(_rootPath, validation.Plan, validation.BaseSha, validation.Changes, cancellationToken)
+            .Preview(_rootPath, validation.Plan, validation.BaseSha, validation.Changes, ct)
             .ConfigureAwait(false);
     }
 
@@ -210,16 +210,16 @@ public sealed class RoadmapAutomationService
         string expectedArtifactDigest,
         string expectedResultDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreatePublicationValidation(
             expectedPlanDigest,
             expectedArtifactDigest,
             expectedResultDigest,
             expectedRepository,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return await new RoadmapGitHubPublisher(_rootPath, _connection.Client)
-            .Publish(validation.Plan, validation.BaseSha, validation.Changes, validation.PullRequestBody!, cancellationToken)
+            .Publish(validation.Plan, validation.BaseSha, validation.Changes, validation.PullRequestBody!, ct)
             .ConfigureAwait(false);
     }
 
@@ -228,12 +228,12 @@ public sealed class RoadmapAutomationService
         string expectedArtifactDigest,
         string expectedResultDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var validation = await CreatePostApplyValidation(
             expectedPlanDigest,
             expectedRepository,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var seal = ValidateResultSeal(
             validation,
             expectedPlanDigest,
@@ -253,18 +253,18 @@ public sealed class RoadmapAutomationService
         string expectedPlanDigest,
         string expectedRepository,
         bool requireCleanCheckout,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ValidateExpectedRepository(expectedRepository);
         var plan = RoadmapAutomationPlan.Load(GetPlanPath(_rootPath), expectedPlanDigest);
         var currentHead = requireCleanCheckout
-            ? await RequireCleanHead(cancellationToken).ConfigureAwait(false)
-            : await _gitRepository.ReadHead(_rootPath, cancellationToken).ConfigureAwait(false);
+            ? await RequireCleanHead(ct).ConfigureAwait(false)
+            : await _gitRepository.ReadHead(_rootPath, ct).ConfigureAwait(false);
         var inputSnapshot = RoadmapWriteInputSnapshot.Capture(_rootPath);
         var project = RoadmapProject.Load(_rootPath);
         var reconciliation = GitHubRoadmapReconciliation.Load(_rootPath);
         ValidateRepository(project, reconciliation, expectedRepository);
-        var snapshot = await ReadSnapshot(project, reconciliation, cancellationToken).ConfigureAwait(false);
+        var snapshot = await ReadSnapshot(project, reconciliation, ct).ConfigureAwait(false);
         var defaultBranchOid = RequireDefaultBranchOid(snapshot);
         var snapshotDigest = ComputeSnapshotDigest(project, reconciliation, snapshot);
         var requiredTransitions = GitHubRoadmapReconciler.GetRequiredClosedTransitions(
@@ -288,16 +288,16 @@ public sealed class RoadmapAutomationService
     private async Task<PostApplyValidation> CreatePostApplyValidation(
         string expectedPlanDigest,
         string expectedRepository,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ValidateExpectedRepository(expectedRepository);
         var plan = RoadmapAutomationPlan.Load(GetPlanPath(_rootPath), expectedPlanDigest);
-        var currentHead = await _gitRepository.ReadHead(_rootPath, cancellationToken).ConfigureAwait(false);
+        var currentHead = await _gitRepository.ReadHead(_rootPath, ct).ConfigureAwait(false);
         var inputSnapshot = RoadmapWriteInputSnapshot.Capture(_rootPath);
         var project = RoadmapProject.Load(_rootPath);
         var reconciliation = GitHubRoadmapReconciliation.Load(_rootPath);
         ValidateRepository(project, reconciliation, expectedRepository);
-        var snapshot = await ReadSnapshot(project, reconciliation, cancellationToken).ConfigureAwait(false);
+        var snapshot = await ReadSnapshot(project, reconciliation, ct).ConfigureAwait(false);
         var defaultBranchOid = RequireDefaultBranchOid(snapshot);
         var snapshotDigest = ComputeSnapshotDigest(project, reconciliation, snapshot);
         var requiredTransitions = GitHubRoadmapReconciler.GetRequiredClosedTransitions(
@@ -320,15 +320,15 @@ public sealed class RoadmapAutomationService
             throw new InvalidOperationException("Roadmap automation reconciliation manifest does not match the approved snapshot.");
         }
 
-        var status = await _gitRepository.ReadStatus(_rootPath, cancellationToken).ConfigureAwait(false);
+        var status = await _gitRepository.ReadStatus(_rootPath, ct).ConfigureAwait(false);
         var changes = RoadmapGitChangeGuard.Capture(_rootPath, status);
         return new PostApplyValidation(plan, currentHead, changes, project.AutomationPullRequestBody);
     }
 
-    private async Task<string> RequireCleanHead(CancellationToken cancellationToken)
+    private async Task<string> RequireCleanHead(CancellationToken ct)
     {
-        var head = await _gitRepository.ReadHead(_rootPath, cancellationToken).ConfigureAwait(false);
-        var status = await _gitRepository.ReadStatus(_rootPath, cancellationToken).ConfigureAwait(false);
+        var head = await _gitRepository.ReadHead(_rootPath, ct).ConfigureAwait(false);
+        var status = await _gitRepository.ReadStatus(_rootPath, ct).ConfigureAwait(false);
         var changes = RoadmapGitChangeGuard.Capture(_rootPath, status);
         if (changes.HasChanges)
         {
@@ -341,13 +341,13 @@ public sealed class RoadmapAutomationService
     private async Task<GitHubRoadmapReconcileSnapshot> ReadSnapshot(
         RoadmapProject project,
         GitHubRoadmapReconciliation reconciliation,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         return await new GitHubRoadmapReconcileClient(_connection.Client)
             .ReadSnapshot(
                 reconciliation.Repository,
                 reconciliation.GetRequiredIssueNumbers(project),
-                cancellationToken)
+                ct)
             .ConfigureAwait(false);
     }
 

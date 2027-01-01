@@ -40,13 +40,13 @@ public sealed class UpdatePlanner
     /// <param name="manager">The package manager that owns the packages.</param>
     /// <param name="installed">The installed packages.</param>
     /// <param name="access">Whether the call may contact the network.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <param name="ct">Cancels the call.</param>
     /// <returns>
     /// The updates and the packages that the registry does not know (<c>NotFound</c>), which are reported and not checked, or the
     /// first other source failure, which fails the whole call.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="installed"/> is <see langword="null"/>.</exception>
-    public async Task<Result<UpdateSearch>> FindUpdates(PackageManagerKind manager, IEnumerable<InstalledPackage> installed, NetworkAccess access, CancellationToken cancellationToken)
+    public async Task<Result<UpdateSearch>> FindUpdates(PackageManagerKind manager, IEnumerable<InstalledPackage> installed, NetworkAccess access, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(installed);
         if (access != NetworkAccess.Allowed)
@@ -58,7 +58,7 @@ public sealed class UpdatePlanner
         List<PackageName> notOnRegistry = [];
         foreach (var package in installed.OrderBy(static p => p.Name.Value, StringComparer.Ordinal))
         {
-            var latest = await _latest.GetLatest(manager, package.Name, access, cancellationToken).ConfigureAwait(false);
+            var latest = await _latest.GetLatest(manager, package.Name, access, ct).ConfigureAwait(false);
             if (latest.Status == ResultStatus.NotFound)
             {
                 notOnRegistry.Add(package.Name);
@@ -84,10 +84,10 @@ public sealed class UpdatePlanner
     /// <param name="updates">The updates to judge.</param>
     /// <param name="minimumAge">How long a release must have been public.</param>
     /// <param name="access">Whether the call may contact the network; <see cref="NetworkAccess.Denied"/> fails before any lookup.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <param name="ct">Cancels the call.</param>
     /// <returns>One decision per update, or the first source failure: no decision is returned when any lookup failed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="updates"/> or <paramref name="minimumAge"/> is <see langword="null"/>.</exception>
-    public async Task<Result<IReadOnlyList<UpdateDecision>>> Plan(PackageManagerKind manager, IEnumerable<PackageUpdate> updates, MinimumReleaseAge minimumAge, NetworkAccess access, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<UpdateDecision>>> Plan(PackageManagerKind manager, IEnumerable<PackageUpdate> updates, MinimumReleaseAge minimumAge, NetworkAccess access, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(minimumAge);
@@ -103,7 +103,7 @@ public sealed class UpdatePlanner
         }
 
         List<InstalledPackage> toCheck = [.. ordered.SelectMany(static u => new[] { new InstalledPackage(u.Package, u.InstalledVersion), new InstalledPackage(u.Package, u.CandidateVersion) })];
-        var advisories = await _advisories.Query(manager, toCheck, access, cancellationToken).ConfigureAwait(false);
+        var advisories = await _advisories.Query(manager, toCheck, access, ct).ConfigureAwait(false);
         if (advisories.IsFailure)
         {
             return Result<IReadOnlyList<UpdateDecision>>.FromError(advisories.ErrorDetails);
@@ -112,7 +112,7 @@ public sealed class UpdatePlanner
         List<UpdateCandidate> candidates = [];
         foreach (var update in ordered)
         {
-            var released = await _releaseDates.GetReleaseDate(manager, update.Package, update.CandidateVersion, access, cancellationToken).ConfigureAwait(false);
+            var released = await _releaseDates.GetReleaseDate(manager, update.Package, update.CandidateVersion, access, ct).ConfigureAwait(false);
             if (released.IsFailure)
             {
                 return Result<IReadOnlyList<UpdateDecision>>.FromError(Describe(update.Package, released.ErrorDetails));

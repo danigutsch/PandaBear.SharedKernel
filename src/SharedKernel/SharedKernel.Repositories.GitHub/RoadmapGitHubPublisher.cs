@@ -53,7 +53,7 @@ internal sealed class RoadmapGitHubPublisher
         RoadmapAutomationPlan plan,
         string baseSha,
         RoadmapGitChangeSet changes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
         ArgumentNullException.ThrowIfNull(plan);
@@ -62,7 +62,7 @@ internal sealed class RoadmapGitHubPublisher
         var files = await ReadVerifiedPublicationFiles(
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath)),
             changes,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return new RoadmapGitHubPublicationPreview(
             plan.Repository,
             baseSha,
@@ -73,14 +73,14 @@ internal sealed class RoadmapGitHubPublisher
     /// <summary>Creates a tree, commit, branch, and pull request from the verified change set, rechecking that the default branch has not moved, and returns the pull request URL and commit SHA.</summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="pullRequestBody"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="plan"/> or <paramref name="changes"/> is <see langword="null"/>.</exception>
-    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="ct"/> is canceled.</exception>
     /// <exception cref="TimeoutException">The publication does not complete in time.</exception>
     public async Task<RoadmapGitHubPublication> Publish(
         RoadmapAutomationPlan plan,
         string baseSha,
         RoadmapGitChangeSet changes,
         string pullRequestBody,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(changes);
@@ -89,7 +89,7 @@ internal sealed class RoadmapGitHubPublisher
 
         using var publicationTimeout = new CancellationTokenSource(PublicationTimeout, _timeProvider);
         using var publicationCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
+            ct,
             publicationTimeout.Token);
         try
         {
@@ -116,9 +116,9 @@ internal sealed class RoadmapGitHubPublisher
                 publicationCancellation.Token).ConfigureAwait(false);
             return new RoadmapGitHubPublication(new Uri(pullRequestUrl, UriKind.Absolute), commitSha);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (publicationTimeout.IsCancellationRequested)
         {
@@ -126,7 +126,7 @@ internal sealed class RoadmapGitHubPublisher
         }
     }
 
-    private async Task<string> ReadDefaultBranchOid(Uri endpoint, CancellationToken cancellationToken)
+    private async Task<string> ReadDefaultBranchOid(Uri endpoint, CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Get,
@@ -134,14 +134,14 @@ internal sealed class RoadmapGitHubPublisher
             writeBody: null,
             HttpStatusCode.OK,
             "Roadmap publication could not read the default branch.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return RequireSha(RequireObject(document.RootElement, "object"), "sha");
     }
 
     private async Task<string> ReadBaseTreeSha(
         Uri endpoint,
         string baseSha,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Get,
@@ -149,7 +149,7 @@ internal sealed class RoadmapGitHubPublisher
             writeBody: null,
             HttpStatusCode.OK,
             "Roadmap publication could not read the approved base commit.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var responseSha = RequireSha(document.RootElement, "sha");
         if (!string.Equals(responseSha, baseSha, StringComparison.Ordinal))
         {
@@ -180,10 +180,10 @@ internal sealed class RoadmapGitHubPublisher
     private static async Task<PublicationFileEntry[]> ReadVerifiedPublicationFiles(
         string rootPath,
         RoadmapGitChangeSet changes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         RoadmapGitChangeGuard.Verify(rootPath, changes);
-        var files = await ReadPublicationFiles(rootPath, changes.Entries, cancellationToken).ConfigureAwait(false);
+        var files = await ReadPublicationFiles(rootPath, changes.Entries, ct).ConfigureAwait(false);
         RoadmapGitChangeGuard.Verify(rootPath, changes);
         return files;
     }
@@ -191,7 +191,7 @@ internal sealed class RoadmapGitHubPublisher
     private static async Task<PublicationFileEntry[]> ReadPublicationFiles(
         string rootPath,
         IReadOnlyList<RoadmapGitStatusEntry> changes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         Dictionary<string, PublicationFileEntry> entries = new(StringComparer.Ordinal);
         long totalBytes = 0;
@@ -216,7 +216,7 @@ internal sealed class RoadmapGitHubPublisher
                 throw new InvalidOperationException("Roadmap publication accepts regular file modes only.");
             }
 
-            var content = await File.ReadAllBytesAsync(fullPath, cancellationToken).ConfigureAwait(false);
+            var content = await File.ReadAllBytesAsync(fullPath, ct).ConfigureAwait(false);
             totalBytes += content.Length;
             if (totalBytes > MaxPublicationBytes)
             {
@@ -232,21 +232,21 @@ internal sealed class RoadmapGitHubPublisher
     private async Task<PublicationTreeEntry[]> CreateTreeEntries(
         Uri endpoint,
         IReadOnlyList<PublicationFileEntry> files,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         List<PublicationTreeEntry> entries = [];
         foreach (var file in files)
         {
             var blobSha = file.Content is null
                 ? null
-                : await CreateBlob(endpoint, file.Content, cancellationToken).ConfigureAwait(false);
+                : await CreateBlob(endpoint, file.Content, ct).ConfigureAwait(false);
             entries.Add(new PublicationTreeEntry(file.Path, file.Mode, blobSha));
         }
 
         return entries.ToArray();
     }
 
-    private async Task<string> CreateBlob(Uri endpoint, byte[] content, CancellationToken cancellationToken)
+    private async Task<string> CreateBlob(Uri endpoint, byte[] content, CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Post,
@@ -258,7 +258,7 @@ internal sealed class RoadmapGitHubPublisher
             },
             HttpStatusCode.Created,
             "Roadmap publication could not create a Git blob.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return RequireSha(document.RootElement, "sha");
     }
 
@@ -266,7 +266,7 @@ internal sealed class RoadmapGitHubPublisher
         Uri endpoint,
         string baseTreeSha,
         IReadOnlyList<PublicationTreeEntry> entries,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Post,
@@ -298,7 +298,7 @@ internal sealed class RoadmapGitHubPublisher
             },
             HttpStatusCode.Created,
             "Roadmap publication could not create a Git tree.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (document.RootElement.TryGetProperty("truncated", out var truncated)
             && truncated.ValueKind == JsonValueKind.True)
         {
@@ -312,7 +312,7 @@ internal sealed class RoadmapGitHubPublisher
         Uri endpoint,
         string baseSha,
         string treeSha,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Post,
@@ -328,7 +328,7 @@ internal sealed class RoadmapGitHubPublisher
             },
             HttpStatusCode.Created,
             "Roadmap publication could not create the App commit.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var verification = RequireObject(document.RootElement, "verification");
         if (!RequireBoolean(verification, "verified")
             || !string.Equals(RequireString(verification, "reason"), "valid", StringComparison.Ordinal))
@@ -356,7 +356,7 @@ internal sealed class RoadmapGitHubPublisher
         Uri endpoint,
         string branchName,
         string commitSha,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Post,
@@ -368,7 +368,7 @@ internal sealed class RoadmapGitHubPublisher
             },
             HttpStatusCode.Created,
             "Roadmap publication could not create a new branch.",
-            cancellationToken,
+            ct,
             branchCollisionMessage: "Roadmap publication could not create a new branch; the ref already exists or was rejected.").ConfigureAwait(false);
         var createdRef = RequireString(document.RootElement, "ref");
         var createdSha = RequireSha(RequireObject(document.RootElement, "object"), "sha");
@@ -385,7 +385,7 @@ internal sealed class RoadmapGitHubPublisher
         string expectedBaseSha,
         string commitSha,
         string pullRequestBody,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var document = await Send(
             HttpMethod.Post,
@@ -401,7 +401,7 @@ internal sealed class RoadmapGitHubPublisher
             },
             HttpStatusCode.Created,
             "Roadmap publication could not create the draft pull request.",
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var headSha = RequireSha(RequireObject(document.RootElement, "head"), "sha");
         var baseSha = RequireSha(RequireObject(document.RootElement, "base"), "sha");
         if (!RequireBoolean(document.RootElement, "draft")
@@ -426,7 +426,7 @@ internal sealed class RoadmapGitHubPublisher
         Action<Utf8JsonWriter>? writeBody,
         HttpStatusCode expectedStatus,
         string failureMessage,
-        CancellationToken cancellationToken,
+        CancellationToken ct,
         string? branchCollisionMessage = null)
     {
         using var request = new HttpRequestMessage(method, endpoint);
@@ -437,7 +437,7 @@ internal sealed class RoadmapGitHubPublisher
         }
 
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration, _timeProvider);
-        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         HttpResponseMessage response;
         try
         {
@@ -446,9 +446,9 @@ internal sealed class RoadmapGitHubPublisher
                 HttpCompletionOption.ResponseHeadersRead,
                 requestCancellation.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {

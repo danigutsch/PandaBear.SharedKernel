@@ -12,11 +12,11 @@ public static class SopsDocumentReplacement
     /// <param name="root">The absolute repository root.</param>
     /// <param name="programs">The programs, of which only sops is used.</param>
     /// <param name="settings">The file, the content, and where the receipt is.</param>
-    /// <param name="cancellationToken">Cancels the operation and ends sops.</param>
+    /// <param name="ct">Cancels the operation and ends sops.</param>
     /// <returns>The outcome, or an error that never holds content.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="root"/> is not an absolute path.</exception>
-    public static async Task<Result<ReplaceOutcome>> Replace(string root, SecretsPrograms programs, ReplaceSettings settings, CancellationToken cancellationToken)
+    public static async Task<Result<ReplaceOutcome>> Replace(string root, SecretsPrograms programs, ReplaceSettings settings, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(programs);
@@ -26,6 +26,6 @@ public static class SopsDocumentReplacement
             throw new ArgumentException("The root must be an absolute path.", nameof(root));
         }
 
-        return await ReplaceOperation.Run(root, programs, settings, cancellationToken).ConfigureAwait(false);
+        return await ReplaceOperation.Run(root, programs, settings, ct).ConfigureAwait(false);
     }
 }

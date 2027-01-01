@@ -10,7 +10,7 @@ internal static class ZipMember
     /// <exception cref="InvalidDataException">
     /// The archive is malformed, does not have exactly one such entry, or the entry is larger than <paramref name="maxBytes"/>.
     /// </exception>
-    public static async Task<byte[]> Read(byte[] archive, string member, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<byte[]> Read(byte[] archive, string member, int maxBytes, CancellationToken ct)
     {
         using var content = new MemoryStream(archive, writable: false);
         using var zip = new ZipArchive(content, ZipArchiveMode.Read);
@@ -24,10 +24,10 @@ internal static class ZipMember
             throw TooLarge(member, maxBytes);
         }
 
-        var stream = await file.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var stream = await file.OpenAsync(ct).ConfigureAwait(false);
         await using (stream.ConfigureAwait(false))
         {
-            return await BoundedReader.ReadToEnd(stream, maxBytes, cancellationToken).ConfigureAwait(false)
+            return await BoundedReader.ReadToEnd(stream, maxBytes, ct).ConfigureAwait(false)
                 ?? throw TooLarge(member, maxBytes);
         }
     }

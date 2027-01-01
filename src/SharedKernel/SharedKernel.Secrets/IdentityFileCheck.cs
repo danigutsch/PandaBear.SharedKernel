@@ -14,7 +14,7 @@ internal static class IdentityFileCheck
     private const string Bech32Characters = "QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L";
 
     /// <summary>Returns <see langword="null"/> when the file is usable, or the reason it is not. The reason never repeats the file's content.</summary>
-    public static async Task<string?> Validate(string path, TimeSpan timeout, CancellationToken cancellationToken)
+    public static async Task<string?> Validate(string path, TimeSpan timeout, CancellationToken ct)
     {
         if (Directory.Exists(path))
         {
@@ -26,7 +26,7 @@ internal static class IdentityFileCheck
             return $"{path}: does not exist";
         }
 
-        var (bytes, problem) = await GuardedFileReader.Read(path, MaxBytes, timeout, cancellationToken).ConfigureAwait(false);
+        var (bytes, problem) = await GuardedFileReader.Read(path, MaxBytes, timeout, ct).ConfigureAwait(false);
         if (problem is not null)
         {
             return $"{path}: {problem}";

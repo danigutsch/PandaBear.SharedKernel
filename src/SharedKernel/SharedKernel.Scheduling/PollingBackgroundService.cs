@@ -175,19 +175,19 @@ public abstract partial class PollingBackgroundService : BackgroundService
     /// Overrides can observe the cycle's start and outcome by awaiting this implementation once.
     /// The polling loop handles exceptions from the override and applies the configured delay when polling continues.
     /// </remarks>
-    /// <param name="stoppingToken">The token signaled when the host is shutting down.</param>
-    protected virtual async ValueTask ExecuteDrainCycle(CancellationToken stoppingToken) => await drain.Run(batch, stoppingToken).ConfigureAwait(false);
+    /// <param name="ct">The token signaled when the host is shutting down.</param>
+    protected virtual async ValueTask ExecuteDrainCycle(CancellationToken ct) => await drain.Run(batch, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Processes one batch of currently available work.
     /// </summary>
-    /// <param name="stoppingToken">The token signaled when the host is shutting down.</param>
+    /// <param name="ct">The token signaled when the host is shutting down.</param>
     /// <returns>The number of work items processed by the batch.</returns>
-    protected abstract ValueTask<int> ExecuteBatch(CancellationToken stoppingToken);
+    protected abstract ValueTask<int> ExecuteBatch(CancellationToken ct);
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    private async Task WaitForTickOrWake(TaskCompletionSource signal, CancellationToken stoppingToken)
+    private async Task WaitForTickOrWake(TaskCompletionSource signal, CancellationToken ct)
     {
         if (signal.Task.IsCompleted)
         {
@@ -201,7 +201,7 @@ public abstract partial class PollingBackgroundService : BackgroundService
             Timeout.InfiniteTimeSpan);
         await using (timer.ConfigureAwait(false))
         {
-            await signal.Task.WaitAsync(stoppingToken).ConfigureAwait(false);
+            await signal.Task.WaitAsync(ct).ConfigureAwait(false);
         }
     }
 

@@ -14,11 +14,11 @@ public static class NuGetRestoreGraphComparison
     /// <param name="options">The checkouts, output path, and optional CI receipts.</param>
     /// <param name="output">The human-readable report summary.</param>
     /// <param name="error">Diagnostics when the evidence is incomplete or the command cannot run.</param>
-    /// <param name="cancellationToken">Cancels evaluation and graph reading.</param>
+    /// <param name="ct">Cancels evaluation and graph reading.</param>
     /// <returns>Zero for a complete report, or one if evidence is unavailable or the comparison failed.</returns>
     /// <exception cref="ArgumentNullException">The options or an output writer is null.</exception>
     public static async Task<int> Run(
-        NuGetRestoreGraphComparisonOptions options, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+        NuGetRestoreGraphComparisonOptions options, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(output);
@@ -29,14 +29,14 @@ public static class NuGetRestoreGraphComparison
             var root = Path.GetFullPath(options.BaselineRoot);
             var destination = Path.GetFullPath(options.OutputPath, root);
             RollbackFileWriteBatch.ValidateWritePath(root, destination);
-            var baseline = await Read(root, options.BaselineVerification, cancellationToken).ConfigureAwait(false);
+            var baseline = await Read(root, options.BaselineVerification, ct).ConfigureAwait(false);
             var candidateRoot = Path.GetFullPath(options.CandidateRoot, root);
-            var candidate = await Read(candidateRoot, options.CandidateVerification, cancellationToken).ConfigureAwait(false);
-            await ReadFileAppGraphs(root, baseline, cancellationToken).ConfigureAwait(false);
-            await ReadFileAppGraphs(candidateRoot, candidate, cancellationToken).ConfigureAwait(false);
+            var candidate = await Read(candidateRoot, options.CandidateVerification, ct).ConfigureAwait(false);
+            await ReadFileAppGraphs(root, baseline, ct).ConfigureAwait(false);
+            await ReadFileAppGraphs(candidateRoot, candidate, ct).ConfigureAwait(false);
             var report = Compare(baseline, candidate);
             var json = JsonSerializer.Serialize(report, NuGetRestoreGraphJsonContext.Default.NuGetRestoreGraphReport);
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             RollbackFileWriteBatch.Apply(root, [new AtomicFileWrite(destination, json + "\n", null)]);
 
@@ -44,13 +44,13 @@ public static class NuGetRestoreGraphComparison
             var changed = report.Projects.Sum(project => project.Changes.Count);
             await output.WriteLineAsync(
                 $"Compared {baseline.Revision} (SDK {baseline.SdkVersion}) with {candidate.Revision} (SDK {candidate.SdkVersion})."
-                    .AsMemory(), cancellationToken).ConfigureAwait(false);
+                    .AsMemory(), ct).ConfigureAwait(false);
             await output.WriteLineAsync(FormattableString.Invariant(
-                $"{changed} package changes across {report.Projects.Count} projects.").AsMemory(), cancellationToken).ConfigureAwait(false);
+                $"{changed} package changes across {report.Projects.Count} projects.").AsMemory(), ct).ConfigureAwait(false);
             if (unavailable != 0)
             {
                 await error.WriteLineAsync(FormattableString.Invariant(
-                    $"Restore evidence is unavailable for {unavailable} projects. See the comparison report.").AsMemory(), cancellationToken).ConfigureAwait(false);
+                    $"Restore evidence is unavailable for {unavailable} projects. See the comparison report.").AsMemory(), ct).ConfigureAwait(false);
             }
 
             return unavailable == 0 ? 0 : 1;
@@ -59,7 +59,7 @@ public static class NuGetRestoreGraphComparison
             or IOException or UnauthorizedAccessException or JsonException or TimeoutException)
         {
             await error.WriteLineAsync(
-                "Could not evaluate the restored solutions or write the comparison report.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                "Could not evaluate the restored solutions or write the comparison report.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
     }
@@ -75,15 +75,15 @@ public static class NuGetRestoreGraphComparison
     /// <summary>Reads evaluated projects, restore evidence and provenance for the checkout.</summary>
     /// <exception cref="InvalidOperationException">The repository SDK or solution graph is unavailable.</exception>
     internal static async Task<NuGetRestoreGraphSource> Read(
-        string root, string? receipt, CancellationToken cancellationToken, string[]? evaluationOptions = null)
+        string root, string? receipt, CancellationToken ct, string[]? evaluationOptions = null)
     {
         var git = new RoadmapGitRepository();
-        var revision = await git.ReadHead(root, cancellationToken).ConfigureAwait(false);
-        var status = await git.ReadStatus(root, cancellationToken).ConfigureAwait(false);
+        var revision = await git.ReadHead(root, ct).ConfigureAwait(false);
+        var status = await git.ReadStatus(root, ct).ConfigureAwait(false);
         var dirty = status.Length != 0;
-        var solution = await FindSolution(root, revision, cancellationToken).ConfigureAwait(false);
+        var solution = await FindSolution(root, revision, ct).ConfigureAwait(false);
         var runner = new BoundedProcessRunner();
-        var version = await RunDotnet(root, runner, ["--version"], cancellationToken).ConfigureAwait(false);
+        var version = await RunDotnet(root, runner, ["--version"], ct).ConfigureAwait(false);
         var sdk = version.StandardOutput.Trim();
         if (version.ExitCode != 0 || sdk.Length == 0 || !sdk.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '-'))
         {
@@ -97,19 +97,19 @@ public static class NuGetRestoreGraphComparison
             var evaluation = await RunDotnet(root, runner,
                 ["msbuild", Path.GetFullPath(solution, root), "-nologo", "-nodeReuse:false", "-t:GenerateRestoreGraphFile",
                     "-p:RestoreGraphOutputPath=" + spec, "-p:RestoreLockedMode=true", .. evaluationOptions ?? []],
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (evaluation.ExitCode != 0)
             {
                 throw new InvalidOperationException("MSBuild could not evaluate the repository restore graph.");
             }
 
-            var projects = await NuGetRestoreGraphReader.Read(root, spec, cancellationToken).ConfigureAwait(false);
+            var projects = await NuGetRestoreGraphReader.Read(root, spec, ct).ConfigureAwait(false);
             if (projects.Count == 0)
             {
                 throw new InvalidOperationException("The evaluated solution contains no restore projects.");
             }
 
-            var verification = await NuGetRestoreVerificationReader.Read(root, receipt, revision, dirty, cancellationToken).ConfigureAwait(false);
+            var verification = await NuGetRestoreVerificationReader.Read(root, receipt, revision, dirty, ct).ConfigureAwait(false);
             return new(revision, dirty, sdk, solution, projects, verification);
         }
         finally
@@ -121,7 +121,7 @@ public static class NuGetRestoreGraphComparison
     /// <summary>Runs the selected .NET SDK without forge credentials.</summary>
     /// <exception cref="InvalidOperationException">The .NET SDK executable cannot be found.</exception>
     internal static async Task<ProcessOutput> RunDotnet(
-        string root, IProcessRunner runner, string[] arguments, CancellationToken cancellationToken,
+        string root, IProcessRunner runner, string[] arguments, CancellationToken ct,
         IReadOnlyDictionary<string, string>? environment = null)
     {
         var dotnet = PathExecutableResolver.Default.Find("dotnet")
@@ -147,7 +147,7 @@ public static class NuGetRestoreGraphComparison
             }
         }
 
-        return await runner.Run(start, forward: null, cancellationToken).ConfigureAwait(false);
+        return await runner.Run(start, forward: null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Gets the single repository solution at the selected revision.</summary>

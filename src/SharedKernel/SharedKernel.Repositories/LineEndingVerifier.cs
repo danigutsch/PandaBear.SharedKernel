@@ -15,9 +15,9 @@ public static class LineEndingVerifier
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
-        var records = await GitTrackedFiles.ReadLineEndings(Path.GetFullPath(rootPath), cancellationToken).ConfigureAwait(false);
+        var records = await GitTrackedFiles.ReadLineEndings(Path.GetFullPath(rootPath), ct).ConfigureAwait(false);
         List<VerificationIssue> issues = [];
         HashSet<string> reported = new(StringComparer.Ordinal);
         foreach (var record in records)

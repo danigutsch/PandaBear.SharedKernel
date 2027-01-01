@@ -14,13 +14,13 @@ public static class SandboxConfigurationFile
 
     /// <summary>Reads the configuration under <paramref name="root"/> without following symbolic links.</summary>
     /// <param name="root">The repository root that holds <see cref="RelativePath"/>.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The configuration, or <see langword="null"/> when the file does not exist: the file is optional.</returns>
     /// <exception cref="InvalidOperationException">The file is larger than 1 MiB or not a valid configuration of version 1.</exception>
-    public static async Task<SandboxConfiguration?> Read(string root, CancellationToken cancellationToken)
+    public static async Task<SandboxConfiguration?> Read(string root, CancellationToken ct)
     {
         var configuration = await JsonConfigurationFile.ReadOptional(
-            root, RelativePath, SandboxConfigurationJsonContext.Default.SandboxConfiguration, cancellationToken).ConfigureAwait(false);
+            root, RelativePath, SandboxConfigurationJsonContext.Default.SandboxConfiguration, ct).ConfigureAwait(false);
         return configuration is null ? null : Validate(configuration);
     }
 

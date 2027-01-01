@@ -39,18 +39,18 @@ public static class MsBuildOverrideVerifier
     /// least <see cref="MinimumReasonLength"/> characters, with or without the marker.
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <param name="ct">Cancels the check.</param>
     /// <returns>The findings, or none when every file follows the rules.</returns>
     /// <exception cref="ArgumentException"><paramref name="rootPath"/> is <see langword="null"/> or empty.</exception>
     /// <exception cref="InvalidOperationException">Git cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not list the index in time.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(rootPath);
         var root = Path.GetFullPath(rootPath);
-        var tracked = await GitTrackedFiles.Read(root, ["."], cancellationToken).ConfigureAwait(false);
+        var tracked = await GitTrackedFiles.Read(root, ["."], ct).ConfigureAwait(false);
         var paths = tracked.Where(IsMsBuildFile).Order(StringComparer.Ordinal).ToArray();
-        var files = await MsBuildFileSet.Read(root, paths, cancellationToken).ConfigureAwait(false);
+        var files = await MsBuildFileSet.Read(root, paths, ct).ConfigureAwait(false);
         List<VerificationIssue> issues = [];
         foreach (var path in paths)
         {

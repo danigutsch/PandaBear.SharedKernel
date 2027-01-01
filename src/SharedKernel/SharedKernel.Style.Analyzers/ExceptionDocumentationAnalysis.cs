@@ -2,6 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Style.Analyzers;
 
@@ -16,15 +17,18 @@ internal static class ExceptionDocumentationAnalysis
         category: "Style",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A non-private method, constructor, or operator that has an XML documentation comment must list every exception it throws directly, including exceptions thrown by static Exception.ThrowIf helpers such as ArgumentNullException.ThrowIfNull. An exception tag naming the thrown type or a base type satisfies the rule. Throws handled by an enclosing catch, rethrows, throws inside lambdas and local functions, overrides, explicit interface implementations, members documented with inheritdoc, and generated code are not checked. Members without any documentation comment are covered by CS1591 and SKSTYLE017.",
+        description: "A non-private method, constructor, or operator that has an XML documentation comment must list every exception it throws directly, including exceptions thrown by static Exception.ThrowIf helpers such as ArgumentNullException.ThrowIfNull. An exception tag naming the thrown type or a base type satisfies the rule. Throws handled by an enclosing catch, rethrows, throws inside lambdas and local functions, overrides, explicit interface implementations, members documented with inheritdoc, benchmarks, helpers that only their own test or benchmark project can call, and generated code are not checked. Members without any documentation comment are covered by CS1591 and SKSTYLE017.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle018");
 
     /// <summary>Registers the analysis for the compilation.</summary>
     /// <param name="context">The compilation start context.</param>
-    internal static void Initialize(CompilationStartAnalysisContext context) =>
-        context.RegisterOperationBlockAction(Analyze);
+    internal static void Initialize(CompilationStartAnalysisContext context)
+    {
+        var withoutCallers = new Lazy<bool>(() => TestCode.DeclaresTests(context.Compilation) || BenchmarkCode.DeclaresBenchmarks(context.Compilation));
+        context.RegisterOperationBlockAction(blockContext => Analyze(blockContext, withoutCallers));
+    }
 
-    private static void Analyze(OperationBlockAnalysisContext context)
+    private static void Analyze(OperationBlockAnalysisContext context, Lazy<bool> withoutCallers)
     {
         if (context.OwningSymbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion, IsOverride: false, ExplicitInterfaceImplementations.Length: 0 } method
             || !StyleAnalyzer.IsNonPrivate(method)
@@ -49,7 +53,10 @@ internal static class ExceptionDocumentationAnalysis
             ThrownExceptions.Collect(block, thrown);
         }
 
-        if (thrown.Count == 0)
+        // WHY: a helper that only its own test or benchmark project can call fails the run, and no caller handles that.
+        if (thrown.Count == 0
+            || (!StyleAnalyzer.IsVisibleOutsideAssembly(method) && withoutCallers.Value)
+            || BenchmarkCode.Contains(method))
         {
             return;
         }

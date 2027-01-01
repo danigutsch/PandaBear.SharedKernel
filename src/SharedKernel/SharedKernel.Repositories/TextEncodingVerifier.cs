@@ -22,18 +22,18 @@ public static class TextEncodingVerifier
     /// gets 30 seconds for each blob.
     /// </summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
-    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken cancellationToken) =>
-        await Verify(GitProcess.Default, rootPath, cancellationToken).ConfigureAwait(false);
+    public static async Task<IReadOnlyList<VerificationIssue>> Verify(string rootPath, CancellationToken ct) =>
+        await Verify(GitProcess.Default, rootPath, ct).ConfigureAwait(false);
 
     /// <summary>Returns the encoding issues found in the repository at <paramref name="rootPath"/>, running git through <paramref name="git"/>.</summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
-    internal static async Task<IReadOnlyList<VerificationIssue>> Verify(GitProcess git, string rootPath, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<VerificationIssue>> Verify(GitProcess git, string rootPath, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
         var canonicalRoot = Path.GetFullPath(rootPath);
 
         var discovery = GitInvocation.CreateDiscovery(canonicalRoot, git);
-        var discoveryResult = await DiscoverRepository(discovery, cancellationToken).ConfigureAwait(false);
+        var discoveryResult = await DiscoverRepository(discovery, ct).ConfigureAwait(false);
         var sourceRepository = discoveryResult.Repository;
         if (sourceRepository is null)
         {
@@ -52,13 +52,13 @@ public static class TextEncodingVerifier
                 discovery,
                 sourceRepository,
                 isolationRoot,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             if (isolated is null)
             {
                 return [new VerificationIssue(".", "Git attribute isolation failed.")];
             }
 
-            return await VerifyIsolatedRepository(isolated, cancellationToken).ConfigureAwait(false);
+            return await VerifyIsolatedRepository(isolated, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -79,14 +79,14 @@ public static class TextEncodingVerifier
 
     private static async Task<IReadOnlyList<VerificationIssue>> VerifyIsolatedRepository(
         GitInvocation isolated,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var indexResult = await RunGitCapture(
             isolated,
             ["ls-files", "--stage", "-z"],
             standardInput: null,
             MaxGitOutputBytes,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (indexResult is null || !TryParseIndex(indexResult, out var regularEntries))
         {
             return [new VerificationIssue(".", "Git index inspection failed.")];
@@ -103,7 +103,7 @@ public static class TextEncodingVerifier
             ["check-attr", "--cached", "-z", "--stdin", "binary"],
             attributeInput,
             MaxGitOutputBytes,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (attributeResult is null
             || !TrySelectTextEntries(regularEntries, attributeResult, out var textEntries))
         {
@@ -112,28 +112,28 @@ public static class TextEncodingVerifier
 
         return textEntries.Count == 0
             ? []
-            : await VerifyBlobs(isolated, textEntries, cancellationToken).ConfigureAwait(false);
+            : await VerifyBlobs(isolated, textEntries, ct).ConfigureAwait(false);
     }
 
     private static async Task<(SourceRepository? Repository, bool IndexFailure)> DiscoverRepository(
         GitInvocation discovery,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var indexPath = await ReadGitValue(
             discovery,
             ["rev-parse", "--path-format=absolute", "--git-path", "index"],
             allowEmpty: false,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var objectDirectory = await ReadGitValue(
             discovery,
             ["rev-parse", "--path-format=absolute", "--git-path", "objects"],
             allowEmpty: false,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var objectFormat = await ReadGitValue(
             discovery,
             ["rev-parse", "--show-object-format=storage"],
             allowEmpty: false,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         if (indexPath is null
             || objectDirectory is null
@@ -149,7 +149,7 @@ public static class TextEncodingVerifier
             discovery,
             ["rev-parse", "--path-format=absolute", "--shared-index-path"],
             allowEmpty: true,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (sharedIndexPath is null
             || (sharedIndexPath.Length > 0 && !Path.IsPathFullyQualified(sharedIndexPath)))
         {
@@ -168,7 +168,7 @@ public static class TextEncodingVerifier
         GitInvocation discovery,
         SourceRepository sourceRepository,
         string isolationRoot,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var gitDirectory = Path.Combine(isolationRoot, "repository.git");
         var initResult = await RunGitCapture(
@@ -176,7 +176,7 @@ public static class TextEncodingVerifier
             ["init", "--bare", "--quiet", $"--object-format={sourceRepository.ObjectFormat}", gitDirectory],
             standardInput: null,
             maximumOutputBytes: 4_096,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (initResult is null)
         {
             return null;
@@ -186,7 +186,7 @@ public static class TextEncodingVerifier
         var indexCopied = await CopyFileIfPresent(
             sourceRepository.IndexPath,
             indexPath,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (!indexCopied && sourceRepository.SharedIndexPath is not null)
         {
             return null;
@@ -199,7 +199,7 @@ public static class TextEncodingVerifier
                 || !await CopyFileIfPresent(
                     sourceRepository.SharedIndexPath,
                     Path.Combine(gitDirectory, sharedIndexName),
-                    cancellationToken).ConfigureAwait(false))
+                    ct).ConfigureAwait(false))
             {
                 return null;
             }
@@ -208,9 +208,9 @@ public static class TextEncodingVerifier
         var globalConfigPath = Path.Combine(isolationRoot, "global.gitconfig");
         var globalAttributesPath = Path.Combine(isolationRoot, "global.attributes");
         var infoAttributesPath = Path.Combine(gitDirectory, "info", "attributes");
-        await WriteEmptyPrivateFile(globalConfigPath, cancellationToken).ConfigureAwait(false);
-        await WriteEmptyPrivateFile(globalAttributesPath, cancellationToken).ConfigureAwait(false);
-        await WriteEmptyPrivateFile(infoAttributesPath, cancellationToken).ConfigureAwait(false);
+        await WriteEmptyPrivateFile(globalConfigPath, ct).ConfigureAwait(false);
+        await WriteEmptyPrivateFile(globalAttributesPath, ct).ConfigureAwait(false);
+        await WriteEmptyPrivateFile(infoAttributesPath, ct).ConfigureAwait(false);
 
         return new GitInvocation(
             discovery.Git,
@@ -226,14 +226,14 @@ public static class TextEncodingVerifier
         GitInvocation invocation,
         IReadOnlyList<string> arguments,
         bool allowEmpty,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var result = await RunGitCapture(
             invocation,
             arguments,
             standardInput: null,
             maximumOutputBytes: 4_096,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (result is null)
         {
             return null;
@@ -273,7 +273,7 @@ public static class TextEncodingVerifier
     private static async Task<bool> CopyFileIfPresent(
         string sourcePath,
         string destinationPath,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         try
         {
@@ -291,7 +291,7 @@ public static class TextEncodingVerifier
                 FileShare.None,
                 BufferSize,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await source.CopyToAsync(destination, BufferSize, cancellationToken).ConfigureAwait(false);
+            await source.CopyToAsync(destination, BufferSize, ct).ConfigureAwait(false);
             SetPrivateFileMode(destinationPath);
             return true;
         }
@@ -305,9 +305,9 @@ public static class TextEncodingVerifier
         }
     }
 
-    private static async Task WriteEmptyPrivateFile(string path, CancellationToken cancellationToken)
+    private static async Task WriteEmptyPrivateFile(string path, CancellationToken ct)
     {
-        await File.WriteAllBytesAsync(path, [], cancellationToken).ConfigureAwait(false);
+        await File.WriteAllBytesAsync(path, [], ct).ConfigureAwait(false);
         SetPrivateFileMode(path);
     }
 
@@ -494,7 +494,7 @@ public static class TextEncodingVerifier
     private static async Task<IReadOnlyList<VerificationIssue>> VerifyBlobs(
         GitInvocation isolated,
         IReadOnlyList<IndexEntry> entries,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         Process process;
         try
@@ -513,7 +513,7 @@ public static class TextEncodingVerifier
         Task errorDrain = Task.CompletedTask;
         Task processExit = Task.CompletedTask;
         using var timeout = new CancellationTokenSource();
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             errorDrain = process.StandardError.BaseStream.CopyToAsync(Stream.Null, execution.Token);
@@ -558,7 +558,7 @@ public static class TextEncodingVerifier
                 ? issues
                 : [new VerificationIssue(".", "Git blob inspection failed.")];
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
         }
@@ -592,16 +592,16 @@ public static class TextEncodingVerifier
         IndexEntry entry,
         byte[] byteBuffer,
         char[] charBuffer,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         await WriteBlobRequest(
             process.StandardInput.BaseStream,
             entry.ObjectId,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         var header = await ReadLine(
             process.StandardOutput.BaseStream,
             MaxHeaderBytes,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         if (header is null || !TryParseBlobHeader(header, entry.ObjectId, out var blobSize))
         {
             return (false, false, null);
@@ -617,7 +617,7 @@ public static class TextEncodingVerifier
             blobSize,
             byteBuffer,
             charBuffer,
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return contentResult switch
         {
             BlobContentResult.Valid => (true, true, null),
@@ -630,11 +630,11 @@ public static class TextEncodingVerifier
     private static async Task WriteBlobRequest(
         Stream standardInput,
         string objectId,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var request = Encoding.ASCII.GetBytes(objectId + "\n");
-        await standardInput.WriteAsync(request, cancellationToken).ConfigureAwait(false);
-        await standardInput.FlushAsync(cancellationToken).ConfigureAwait(false);
+        await standardInput.WriteAsync(request, ct).ConfigureAwait(false);
+        await standardInput.FlushAsync(ct).ConfigureAwait(false);
     }
 
     private static async Task CloseStandardInput(Process process)
@@ -658,7 +658,7 @@ public static class TextEncodingVerifier
         long blobSize,
         byte[] byteBuffer,
         char[] charBuffer,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var decoder = StrictUtf8.GetDecoder();
         var containsNul = false;
@@ -667,7 +667,7 @@ public static class TextEncodingVerifier
         while (remaining > 0)
         {
             var requested = (int)Math.Min(byteBuffer.Length, remaining);
-            var read = await output.ReadAsync(byteBuffer.AsMemory(0, requested), cancellationToken).ConfigureAwait(false);
+            var read = await output.ReadAsync(byteBuffer.AsMemory(0, requested), ct).ConfigureAwait(false);
             if (read == 0)
             {
                 return BlobContentResult.Malformed;
@@ -711,7 +711,7 @@ public static class TextEncodingVerifier
         }
 
         var delimiter = new byte[1];
-        if (await output.ReadAsync(delimiter, cancellationToken).ConfigureAwait(false) != 1 || delimiter[0] != (byte)'\n')
+        if (await output.ReadAsync(delimiter, ct).ConfigureAwait(false) != 1 || delimiter[0] != (byte)'\n')
         {
             return BlobContentResult.Malformed;
         }
@@ -739,13 +739,13 @@ public static class TextEncodingVerifier
             && blobSize >= 0;
     }
 
-    private static async Task<byte[]?> ReadLine(Stream stream, int maximumBytes, CancellationToken cancellationToken)
+    private static async Task<byte[]?> ReadLine(Stream stream, int maximumBytes, CancellationToken ct)
     {
         using MemoryStream line = new();
         var singleByte = new byte[1];
         while (line.Length <= maximumBytes)
         {
-            var read = await stream.ReadAsync(singleByte, cancellationToken).ConfigureAwait(false);
+            var read = await stream.ReadAsync(singleByte, ct).ConfigureAwait(false);
             if (read == 0)
             {
                 return null;
@@ -767,7 +767,7 @@ public static class TextEncodingVerifier
         IReadOnlyList<string> arguments,
         byte[]? standardInput,
         int maximumOutputBytes,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         try
         {
@@ -775,7 +775,7 @@ public static class TextEncodingVerifier
                 CreateGitStartInfo(invocation, arguments),
                 maximumOutputBytes,
                 standardInput,
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             return result.ExitCode == 0
                 ? result.StandardOutput.ToArray()
                 : null;
@@ -817,11 +817,11 @@ public static class TextEncodingVerifier
         return startInfo;
     }
 
-    private static async Task<bool> WaitForCompletion(Task completion, CancellationToken cancellationToken)
+    private static async Task<bool> WaitForCompletion(Task completion, CancellationToken ct)
     {
         try
         {
-            await completion.WaitAsync(ProcessExitTimeout, cancellationToken).ConfigureAwait(false);
+            await completion.WaitAsync(ProcessExitTimeout, ct).ConfigureAwait(false);
             return true;
         }
         catch (TimeoutException)

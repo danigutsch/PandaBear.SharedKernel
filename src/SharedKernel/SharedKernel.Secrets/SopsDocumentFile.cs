@@ -11,7 +11,7 @@ internal static class SopsDocumentFile
 
     /// <summary>Reads the file under the rule about who can change it. The rules match a path by its text, so another spelling of the name is refused first.</summary>
     /// <exception cref="InvalidOperationException">Another account can change the file or a directory above it, or a link is on the path.</exception>
-    public static async Task<(byte[] Ciphertext, string? Problem)> ReadTrusted(string root, string file, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<(byte[] Ciphertext, string? Problem)> ReadTrusted(string root, string file, int maxBytes, CancellationToken ct)
     {
         if (SpellingProblem(root, file) is { } problem)
         {
@@ -21,7 +21,7 @@ internal static class SopsDocumentFile
         try
         {
             var ciphertext = await RepositoryFile.Read(
-                root, RepositoryPath.Parse(file), $"{file} decides what is delivered", checksWindows: true, maxBytes, cancellationToken).ConfigureAwait(false);
+                root, RepositoryPath.Parse(file), $"{file} decides what is delivered", checksWindows: true, maxBytes, ct).ConfigureAwait(false);
             return ciphertext switch
             {
                 null => ([], TooLarge(maxBytes)),
@@ -56,7 +56,7 @@ internal static class SopsDocumentFile
     private static string TooLarge(int maxBytes) => $"The file is larger than {maxBytes} bytes.";
 
     /// <summary>Reads the file through directories that are held open, so that no link is followed even when a name changes during the read.</summary>
-    public static async Task<(byte[] Ciphertext, string? Problem)> Read(string root, string file, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<(byte[] Ciphertext, string? Problem)> Read(string root, string file, int maxBytes, CancellationToken ct)
     {
         try
         {
@@ -64,7 +64,7 @@ internal static class SopsDocumentFile
             var name = Path.GetFileName(file);
             parent.RequireSpelling(name);
             using var stream = parent.OpenFile(name);
-            var ciphertext = await BoundedReader.ReadToEnd(stream, maxBytes, cancellationToken).ConfigureAwait(false);
+            var ciphertext = await BoundedReader.ReadToEnd(stream, maxBytes, ct).ConfigureAwait(false);
             return ciphertext is null ? ([], TooLarge(maxBytes)) : (ciphertext, null);
         }
         catch (InvalidOperationException)

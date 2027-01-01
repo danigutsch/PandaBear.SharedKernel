@@ -82,9 +82,9 @@ internal sealed class SchedulingInstruments
     /// <summary>Begins observing a drain for the duration of its owner's lifetime.</summary>
     /// <param name="drain">The drain.</param>
     /// <param name="serviceName">The drain's stable service name.</param>
-    /// <param name="stoppingToken">Signalled when the drain's owner stops; a stopping drain is no longer reported.</param>
-    public void RegisterBatchDrain(BatchDrainExecution drain, string serviceName, CancellationToken stoppingToken) =>
-        batchDrains.TryAdd(drain, (serviceName, stoppingToken));
+    /// <param name="ct">Signalled when the drain's owner stops; a stopping drain is no longer reported.</param>
+    public void RegisterBatchDrain(BatchDrainExecution drain, string serviceName, CancellationToken ct) =>
+        batchDrains.TryAdd(drain, (serviceName, ct));
 
     /// <summary>Stops observing a drain whose owner has stopped.</summary>
     /// <param name="drain">The drain.</param>

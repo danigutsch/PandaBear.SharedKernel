@@ -1,7 +1,7 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
+using SharedKernel.Analyzers;
 
 namespace SharedKernel.Style.Analyzers;
 
@@ -19,15 +19,6 @@ internal static class DelayAnalysis
         description: "A Task.Delay or Thread.Sleep that takes no TimeProvider waits on the system clock, so a test can only wait as long as the code does. Pass the injected TimeProvider to Task.Delay, and await it instead of blocking in Thread.Sleep. Calls and method groups are reported in compilations that reference no test framework; test code is covered by SKTEST026. Infinite waits that end through cancellation and the Task.Delay overloads that take a TimeProvider are allowed.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Style.Analyzers/README.md#skstyle028");
 
-    // A compilation that declares tests is test code; SKTEST026 judges its delays by test class.
-    private static readonly ImmutableArray<string> TestAttributes =
-    [
-        "Xunit.FactAttribute",
-        "NUnit.Framework.TestAttribute",
-        "Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute",
-        "TUnit.Core.TestAttribute",
-    ];
-
     /// <summary>Registers the analysis for the compilation; it reports nothing in one that declares or references a test attribute.</summary>
     /// <param name="context">The compilation start context.</param>
     internal static void Initialize(CompilationStartAnalysisContext context)
@@ -38,8 +29,8 @@ internal static class DelayAnalysis
         var timeout = compilation.GetTypeByMetadataName("System.Threading.Timeout");
         var timeProvider = compilation.GetTypeByMetadataName("System.TimeProvider");
 
-        // Finding a test attribute searches every referenced assembly, so the search waits for the first delay to report.
-        var testCode = new Lazy<bool>(() => DeclaresTests(compilation));
+        // SKTEST026 judges the delays of test code by test class. Finding a test attribute searches every referenced assembly, so the search waits for the first delay to report.
+        var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(compilation));
         context.RegisterOperationAction(
             operationContext => AnalyzeInvocation(operationContext, task, thread, timeout, timeProvider, testCode),
             OperationKind.Invocation);
@@ -47,11 +38,6 @@ internal static class DelayAnalysis
             operationContext => AnalyzeMethodReference(operationContext, task, thread, timeProvider, testCode),
             OperationKind.MethodReference);
     }
-
-    /// <summary>Returns whether the compilation declares or references a test attribute, which makes it test code.</summary>
-    /// <param name="compilation">The compilation to search, with every assembly it references.</param>
-    internal static bool DeclaresTests(Compilation compilation) =>
-        TestAttributes.Any(name => !compilation.GetTypesByMetadataName(name).IsEmpty);
 
     private static void AnalyzeInvocation(
         OperationAnalysisContext context,

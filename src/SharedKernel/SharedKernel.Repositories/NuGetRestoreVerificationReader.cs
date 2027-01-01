@@ -9,7 +9,7 @@ internal static class NuGetRestoreVerificationReader
     /// <summary>Reads verification for an exact clean revision.</summary>
     /// <exception cref="InvalidDataException">The evidence belongs to another revision, or is missing or too large.</exception>
     public static async Task<NuGetRestoreVerification?> Read(
-        string root, string? receipt, string revision, bool dirty, CancellationToken cancellationToken)
+        string root, string? receipt, string revision, bool dirty, CancellationToken ct)
     {
         if (receipt is null)
         {
@@ -18,7 +18,7 @@ internal static class NuGetRestoreVerificationReader
 
         var path = Path.GetFullPath(receipt, root);
         RollbackFileWriteBatch.ValidateWritePath(root, path);
-        var bytes = await BoundedReader.ReadFile(path, 4 * 1024 * 1024, cancellationToken).ConfigureAwait(false)
+        var bytes = await BoundedReader.ReadFile(path, 4 * 1024 * 1024, ct).ConfigureAwait(false)
             ?? throw new InvalidDataException("The verification receipt is missing or exceeds the size limit.");
         using var document = JsonDocument.Parse(RepositoryFile.WithoutUtf8ByteOrderMark(bytes));
         var manifest = document.RootElement;

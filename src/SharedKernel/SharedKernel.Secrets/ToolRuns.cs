@@ -17,11 +17,11 @@ public static class ToolRuns
     /// <param name="runner">The runner.</param>
     /// <param name="tool">The program name for messages, such as <c>sops</c>.</param>
     /// <param name="request">The run.</param>
-    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <param name="ct">Cancels the run.</param>
     /// <returns>The successful run, which the caller disposes, or the error.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="tool"/> is empty or white space.</exception>
-    public static async Task<Result<ToolResult>> RunToSuccess(this IToolRunner runner, string tool, ToolRequest request, CancellationToken cancellationToken)
+    public static async Task<Result<ToolResult>> RunToSuccess(this IToolRunner runner, string tool, ToolRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentException.ThrowIfNullOrWhiteSpace(tool);
@@ -29,7 +29,7 @@ public static class ToolRuns
         ToolResult run;
         try
         {
-            run = await runner.Run(request, cancellationToken).ConfigureAwait(false);
+            run = await runner.Run(request, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)
         {

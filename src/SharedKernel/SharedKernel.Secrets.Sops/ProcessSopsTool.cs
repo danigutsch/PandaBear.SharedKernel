@@ -52,12 +52,12 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="recipients"/> is <see langword="null"/>.</exception>
-    public async Task<Result<string>> Encrypt(SopsFormat format, AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken cancellationToken)
+    public async Task<Result<string>> Encrypt(SopsFormat format, AgeRecipientSet recipients, ReadOnlyMemory<byte> plaintext, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(recipients);
         var type = FormatName(format);
         string[] arguments = ["encrypt", "--age", AgeList(recipients.Recipients), "--input-type", type, "--output-type", type, "/dev/stdin"];
-        var completed = await RunSops(arguments, null, plaintext, cancellationToken).ConfigureAwait(false);
+        var completed = await RunSops(arguments, null, plaintext, ct).ConfigureAwait(false);
         if (completed.IsFailure)
         {
             return Result.Error<string>(completed.ErrorDetails?.Detail ?? "The program failed.");
@@ -73,16 +73,16 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<SecretBytes>> Decrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<Result<SecretBytes>> Decrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(absoluteFile);
         ArgumentNullException.ThrowIfNull(identity);
-        return await RunForOutput(["decrypt", absoluteFile], absoluteFile, identity, cancellationToken).ConfigureAwait(false);
+        return await RunForOutput(["decrypt", absoluteFile], absoluteFile, identity, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<Result<SecretBytes>> DecryptValue(string root, SecretRef reference, AgeIdentityRef identity, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(reference);
@@ -90,21 +90,21 @@ public sealed class ProcessSopsTool : ISopsTool
         var file = reference.File.ResolveUnder(root);
         return file.IsFailure
             ? Result.Invalid<SecretBytes>("The file of the reference cannot be resolved under the root.", "file", "The file of the reference cannot be resolved under the root.")
-            : await RunForOutput(["decrypt", "--extract", reference.SopsExtractPath, file.Value], file.Value, identity, cancellationToken).ConfigureAwait(false);
+            : await RunForOutput(["decrypt", "--extract", reference.SopsExtractPath, file.Value], file.Value, identity, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<SopsTrial> TrialDecrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    public async Task<SopsTrial> TrialDecrypt(string absoluteFile, AgeIdentityRef identity, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(absoluteFile);
         ArgumentNullException.ThrowIfNull(identity);
-        return await new SopsTrialRun(_runner, this).Run(absoluteFile, identity, cancellationToken).ConfigureAwait(false);
+        return await new SopsTrialRun(_runner, this).Run(absoluteFile, identity, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<string>> UpdateKeys(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, AgeRecipientSet recipients, CancellationToken cancellationToken)
+    public async Task<Result<string>> UpdateKeys(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, AgeRecipientSet recipients, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(recipients);
@@ -114,18 +114,18 @@ public sealed class ProcessSopsTool : ISopsTool
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {
-            var copy = await WritePrivateCopy(Directory.CreateDirectory(Path.Combine(directory.FullName, "data")).FullName, document, format, cancellationToken).ConfigureAwait(false);
+            var copy = await WritePrivateCopy(Directory.CreateDirectory(Path.Combine(directory.FullName, "data")).FullName, document, format, ct).ConfigureAwait(false);
             var configuration = Path.Combine(directory.FullName, ".sops.yaml");
-            await File.WriteAllTextAsync(configuration, $"creation_rules:\n  - age: \"{AgeList(recipients.Recipients)}\"\n", cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(configuration, $"creation_rules:\n  - age: \"{AgeList(recipients.Recipients)}\"\n", ct).ConfigureAwait(false);
             var request = Request(["updatekeys", "--yes", "--input-type", FormatName(format), copy], identity, default, directory.FullName, configuration);
-            var run = await _runner.RunToSuccess("sops", request, cancellationToken).ConfigureAwait(false);
+            var run = await _runner.RunToSuccess("sops", request, ct).ConfigureAwait(false);
             if (run.IsFailure)
             {
                 return Result.Error<string>(run.ErrorDetails?.Detail ?? "sops failed.");
             }
 
             run.Value.Dispose();
-            return Result.Ok(await File.ReadAllTextAsync(copy, cancellationToken).ConfigureAwait(false));
+            return Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false));
         }
         finally
         {
@@ -135,16 +135,16 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<string>> SetValue(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken cancellationToken)
+    public async Task<Result<string>> SetValue(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SecretRef reference, ReadOnlyMemory<byte> value, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(reference);
-        return await new SopsValueSetter(_runner, this).Set(document, format, identity, reference, value, cancellationToken).ConfigureAwait(false);
+        return await new SopsValueSetter(_runner, this).Set(document, format, identity, reference, value, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<string>> Edit(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SopsEditSession session, CancellationToken cancellationToken)
+    public async Task<Result<string>> Edit(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, SopsEditSession session, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(session);
@@ -156,7 +156,7 @@ public sealed class ProcessSopsTool : ISopsTool
         var data = Path.Combine(session.PrivateDirectory, "data");
         try
         {
-            var copy = await WritePrivateCopy(Directory.CreateDirectory(data).FullName, document, format, cancellationToken).ConfigureAwait(false);
+            var copy = await WritePrivateCopy(Directory.CreateDirectory(data).FullName, document, format, ct).ConfigureAwait(false);
             Dictionary<string, string> environment = new(session.TerminalEnvironment, StringComparer.Ordinal)
             {
                 ["HOME"] = session.PrivateDirectory,
@@ -169,7 +169,7 @@ public sealed class ProcessSopsTool : ISopsTool
             int exitCode;
             try
             {
-                exitCode = await _runner.RunAttached(request, cancellationToken).ConfigureAwait(false);
+                exitCode = await _runner.RunAttached(request, ct).ConfigureAwait(false);
             }
             catch (InvalidOperationException exception)
             {
@@ -177,7 +177,7 @@ public sealed class ProcessSopsTool : ISopsTool
             }
 
             return exitCode is 0 or FileHasNotBeenModified
-                ? Result.Ok(await File.ReadAllTextAsync(copy, cancellationToken).ConfigureAwait(false))
+                ? Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false))
                 : Result.Error<string>($"sops edit exited with code {exitCode}.");
         }
         finally
@@ -191,7 +191,7 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<string>> Rotate(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, AgeRecipientSet recipients, CancellationToken cancellationToken)
+    public async Task<Result<string>> Rotate(ReadOnlyMemory<byte> document, SopsFormat format, AgeIdentityRef identity, AgeRecipientSet recipients, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(recipients);
@@ -219,8 +219,8 @@ public sealed class ProcessSopsTool : ISopsTool
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {
-            arguments.Add(await WritePrivateCopy(directory.FullName, document, format, cancellationToken).ConfigureAwait(false));
-            var run = await _runner.RunToSuccess("sops", Request(arguments, identity, default, directory.FullName), cancellationToken).ConfigureAwait(false);
+            arguments.Add(await WritePrivateCopy(directory.FullName, document, format, ct).ConfigureAwait(false));
+            var run = await _runner.RunToSuccess("sops", Request(arguments, identity, default, directory.FullName), ct).ConfigureAwait(false);
             if (run.IsFailure)
             {
                 return Result.Error<string>(run.ErrorDetails?.Detail ?? "sops failed.");
@@ -239,15 +239,15 @@ public sealed class ProcessSopsTool : ISopsTool
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException"><paramref name="absoluteFile"/> is <see langword="null"/>.</exception>
-    public async Task<Result<SopsFileRecipients>> ListRecipients(string absoluteFile, CancellationToken cancellationToken) =>
-        await SopsFileReader.ReadRecipients(absoluteFile, cancellationToken).ConfigureAwait(false);
+    public async Task<Result<SopsFileRecipients>> ListRecipients(string absoluteFile, CancellationToken ct) =>
+        await SopsFileReader.ReadRecipients(absoluteFile, ct).ConfigureAwait(false);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public async Task<Result<RecipientVerification>> VerifyRecipients(string absoluteFile, SopsCreationRule rule, CancellationToken cancellationToken)
+    public async Task<Result<RecipientVerification>> VerifyRecipients(string absoluteFile, SopsCreationRule rule, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rule);
-        var actual = await ListRecipients(absoluteFile, cancellationToken).ConfigureAwait(false);
+        var actual = await ListRecipients(absoluteFile, ct).ConfigureAwait(false);
         return actual.IsFailure ? Result.Error<RecipientVerification>(actual.ErrorDetails?.Detail ?? "The recipients cannot be read.") : Result.Ok(RecipientVerification.Compare(actual.Value, rule));
     }
 
@@ -262,9 +262,9 @@ public sealed class ProcessSopsTool : ISopsTool
     /// <param name="directory">The private working directory.</param>
     /// <param name="document">The encrypted document.</param>
     /// <param name="format">The document format.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <param name="ct">Cancels the write.</param>
     /// <returns>The copy's path.</returns>
-    internal static async Task<string> WritePrivateCopy(string directory, ReadOnlyMemory<byte> document, SopsFormat format, CancellationToken cancellationToken)
+    internal static async Task<string> WritePrivateCopy(string directory, ReadOnlyMemory<byte> document, SopsFormat format, CancellationToken ct)
     {
         var copy = Path.Combine(directory, "document.sops." + FormatName(format));
         FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
@@ -276,7 +276,7 @@ public sealed class ProcessSopsTool : ISopsTool
         var stream = new FileStream(copy, options);
         await using (stream.ConfigureAwait(false))
         {
-            await stream.WriteAsync(document, cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(document, ct).ConfigureAwait(false);
         }
 
         return copy;
@@ -288,12 +288,12 @@ public sealed class ProcessSopsTool : ISopsTool
     /// Runs sops with <c>--config /dev/null</c> and in a new empty directory, so a <c>.sops.yaml</c> in the caller's working directory (a creation rule with
     /// <c>unencrypted_regex</c>, say) can neither change how data is encrypted nor leave plaintext in the result.
     /// </summary>
-    private async Task<Result<ToolResult>> RunSops(IReadOnlyList<string> arguments, AgeIdentityRef? identity, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
+    private async Task<Result<ToolResult>> RunSops(IReadOnlyList<string> arguments, AgeIdentityRef? identity, ReadOnlyMemory<byte> standardInput, CancellationToken ct)
     {
         var directory = Directory.CreateTempSubdirectory("sops-");
         try
         {
-            return await _runner.RunToSuccess("sops", Request(arguments, identity, standardInput, directory.FullName), cancellationToken).ConfigureAwait(false);
+            return await _runner.RunToSuccess("sops", Request(arguments, identity, standardInput, directory.FullName), ct).ConfigureAwait(false);
         }
         finally
         {
@@ -325,7 +325,7 @@ public sealed class ProcessSopsTool : ISopsTool
         return new ToolRequest(_sops, ["--config", configuration, .. arguments], environment, standardInput, directory);
     }
 
-    private async Task<Result<SecretBytes>> RunForOutput(IReadOnlyList<string> arguments, string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    private async Task<Result<SecretBytes>> RunForOutput(IReadOnlyList<string> arguments, string absoluteFile, AgeIdentityRef identity, CancellationToken ct)
     {
         var invalid = ToolRuns.CheckFileArgument(absoluteFile);
         if (invalid is not null)
@@ -333,7 +333,7 @@ public sealed class ProcessSopsTool : ISopsTool
             return Result.Invalid<SecretBytes>(invalid, "file", invalid);
         }
 
-        var completed = await RunSops(arguments, identity, default, cancellationToken).ConfigureAwait(false);
+        var completed = await RunSops(arguments, identity, default, ct).ConfigureAwait(false);
 
         // WHY: The output moves out of the result; the caller now owns and disposes the bytes.
         return completed.IsFailure ? Result.Error<SecretBytes>(completed.ErrorDetails?.Detail ?? "The program failed.") : Result.Ok(completed.Value.StandardOutput);

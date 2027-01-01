@@ -25,22 +25,22 @@ public sealed class GitHistorySnapshot : IDisposable
     /// <summary>Checks the full local checkout and selects HEAD plus all fetched branches, remote-tracking branches and tags.</summary>
     /// <param name="repository">The complete source repository. Its objects must remain available until disposal.</param>
     /// <param name="gitExecutable">The absolute path of a trusted Git executable.</param>
-    /// <param name="cancellationToken">Cancels preparation and discards the temporary repository.</param>
+    /// <param name="ct">Cancels preparation and discards the temporary repository.</param>
     /// <returns>A snapshot the caller disposes after use.</returns>
-    public static async Task<GitHistorySnapshot> OpenAll(string repository, string gitExecutable, CancellationToken cancellationToken) =>
-        await Open(repository, gitExecutable, null, null, false, cancellationToken).ConfigureAwait(false);
+    public static async Task<GitHistorySnapshot> OpenAll(string repository, string gitExecutable, CancellationToken ct) =>
+        await Open(repository, gitExecutable, null, null, false, ct).ConfigureAwait(false);
 
     /// <summary>Checks that HEAD equals <paramref name="head"/> and selects commits in <paramref name="basis"/>..<paramref name="head"/>.</summary>
     /// <param name="repository">The complete source repository. Its objects must remain available until disposal.</param>
     /// <param name="gitExecutable">The absolute path of a trusted Git executable.</param>
     /// <param name="basis">The complete, lowercase SHA-1 ID of the base commit.</param>
     /// <param name="head">The complete, lowercase SHA-1 ID of the checkout commit.</param>
-    /// <param name="cancellationToken">Cancels preparation and discards the temporary repository.</param>
+    /// <param name="ct">Cancels preparation and discards the temporary repository.</param>
     /// <returns>A snapshot the caller disposes after use.</returns>
-    public static async Task<GitHistorySnapshot> OpenRange(string repository, string gitExecutable, string basis, string head, CancellationToken cancellationToken)
+    public static async Task<GitHistorySnapshot> OpenRange(string repository, string gitExecutable, string basis, string head, CancellationToken ct)
     {
         ValidateEvent(basis, head, push: false);
-        return await Open(repository, gitExecutable, basis, head, false, cancellationToken).ConfigureAwait(false);
+        return await Open(repository, gitExecutable, basis, head, false, ct).ConfigureAwait(false);
     }
 
     /// <summary>Selects the push range, the new head's ancestry for a zero previous ID, or all fetched history when a previous commit is missing.</summary>
@@ -48,12 +48,12 @@ public sealed class GitHistorySnapshot : IDisposable
     /// <param name="gitExecutable">The absolute path of a trusted Git executable.</param>
     /// <param name="before">A complete, lowercase SHA-1 ID or forty zeros for a new ref.</param>
     /// <param name="after">The complete, lowercase SHA-1 ID of the checkout commit.</param>
-    /// <param name="cancellationToken">Cancels preparation and discards the temporary repository.</param>
+    /// <param name="ct">Cancels preparation and discards the temporary repository.</param>
     /// <returns>A snapshot the caller disposes after use.</returns>
-    public static async Task<GitHistorySnapshot> OpenPush(string repository, string gitExecutable, string before, string after, CancellationToken cancellationToken)
+    public static async Task<GitHistorySnapshot> OpenPush(string repository, string gitExecutable, string before, string after, CancellationToken ct)
     {
         ValidateEvent(before, after, push: true);
-        return await Open(repository, gitExecutable, before, after, true, cancellationToken).ConfigureAwait(false);
+        return await Open(repository, gitExecutable, before, after, true, ct).ConfigureAwait(false);
     }
 
     /// <summary>Deletes the temporary repository. The source checkout retains its original refs, config, working tree and objects.</summary>

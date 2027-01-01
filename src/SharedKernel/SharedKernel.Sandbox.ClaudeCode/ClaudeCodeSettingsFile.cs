@@ -37,17 +37,17 @@ public sealed class ClaudeCodeSettingsFile
 
     /// <summary>Reads the file and plans the edits that bring <paramref name="desired"/> into it. Writes nothing.</summary>
     /// <param name="desired">The entries the file should contain.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The edits, the warnings, the new content, and the content the file must still have when the plan is written.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="desired"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// The file is larger than 1 MiB, is not valid UTF-8 or JSON, or a managed key has the wrong type. The message names the
     /// file and the JSON path.
     /// </exception>
-    public async Task<SettingsPlan> Plan(DesiredSettings desired, CancellationToken cancellationToken)
+    public async Task<SettingsPlan> Plan(DesiredSettings desired, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(desired);
-        var existing = await SettingsFileStore.Read(_path, Target, cancellationToken).ConfigureAwait(false);
+        var existing = await SettingsFileStore.Read(_path, Target, ct).ConfigureAwait(false);
         return SettingsMerger.Plan(desired, ClaudeCodeSettingsDocument.Parse(existing, Target));
     }
 

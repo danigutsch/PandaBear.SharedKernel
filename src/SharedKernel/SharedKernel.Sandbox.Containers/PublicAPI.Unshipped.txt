@@ -1,12 +1,12 @@
 #nullable enable
 SharedKernel.Sandbox.Containers.ICommandSandbox
-SharedKernel.Sandbox.Containers.ICommandSandbox.Prepare(string! image, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Sandbox.Containers.ICommandSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
+SharedKernel.Sandbox.Containers.ICommandSandbox.Prepare(string! image, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Sandbox.Containers.ICommandSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
 SharedKernel.Sandbox.Containers.PodmanSandbox
 SharedKernel.Sandbox.Containers.PodmanSandbox.PodmanSandbox() -> void
 SharedKernel.Sandbox.Containers.PodmanSandbox.PodmanSandbox(SharedKernel.Processes.IExecutableResolver! executables) -> void
-SharedKernel.Sandbox.Containers.PodmanSandbox.Prepare(string! image, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Sandbox.Containers.PodmanSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
+SharedKernel.Sandbox.Containers.PodmanSandbox.Prepare(string! image, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Sandbox.Containers.PodmanSandbox.Run(SharedKernel.Sandbox.Containers.SandboxCommand! command, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Sandbox.Containers.SandboxResult!>!
 SharedKernel.Sandbox.Containers.SandboxAccess
 SharedKernel.Sandbox.Containers.SandboxAccess.Isolated = 0 -> SharedKernel.Sandbox.Containers.SandboxAccess
 SharedKernel.Sandbox.Containers.SandboxAccess.Setup = 1 -> SharedKernel.Sandbox.Containers.SandboxAccess

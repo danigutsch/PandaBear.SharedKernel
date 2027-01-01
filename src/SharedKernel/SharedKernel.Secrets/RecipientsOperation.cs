@@ -8,22 +8,22 @@ internal static class RecipientsOperation
 {
     /// <summary>Prints the key holders of <paramref name="file"/>, one per line.</summary>
     /// <exception cref="InvalidOperationException">The path is invalid or the file's recipients cannot be read.</exception>
-    public static async Task<int> List(string root, string file, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> List(string root, string file, TextWriter output, CancellationToken ct)
     {
-        var (_, holders) = await Read(root, file, cancellationToken).ConfigureAwait(false);
+        var (_, holders) = await Read(root, file, ct).ConfigureAwait(false);
         foreach (var recipient in holders.Age)
         {
-            await EscapedOutput.Line(output, $"age: {recipient}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"age: {recipient}", ct).ConfigureAwait(false);
         }
 
         foreach (var other in holders.OtherKeyTypes)
         {
-            await EscapedOutput.Line(output, $"other key holder: {other}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"other key holder: {other}", ct).ConfigureAwait(false);
         }
 
         foreach (var concern in holders.Concerns)
         {
-            await EscapedOutput.Line(output, $"concern: {concern}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"concern: {concern}", ct).ConfigureAwait(false);
         }
 
         return ToolExitCodes.Success;
@@ -36,9 +36,9 @@ internal static class RecipientsOperation
         SecretsPrograms programs,
         CheckRecipientsSettings settings,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var rules = await SecretsConfigurationFile.Read(root, cancellationToken).ConfigureAwait(false);
+        var rules = await SecretsConfigurationFile.Read(root, ct).ConfigureAwait(false);
         var with = Identities(settings.ProveWithIdentities);
         var absent = Identities(settings.ProveAbsentIdentities);
         if (absent.Count > 0 && with.Count == 0)
@@ -49,7 +49,7 @@ internal static class RecipientsOperation
         var timeout = programs.FileReadTimeout;
         foreach (var identity in with.Concat(absent))
         {
-            var unusable = await IdentityFileCheck.Validate(identity.Path, timeout, cancellationToken).ConfigureAwait(false);
+            var unusable = await IdentityFileCheck.Validate(identity.Path, timeout, ct).ConfigureAwait(false);
             if (unusable is not null)
             {
                 throw new InvalidOperationException(unusable);
@@ -57,11 +57,11 @@ internal static class RecipientsOperation
         }
 
         var sops = with.Count + absent.Count > 0 ? programs.Sops() : null;
-        var (path, holders) = await Read(root, settings.File, cancellationToken).ConfigureAwait(false);
+        var (path, holders) = await Read(root, settings.File, ct).ConfigureAwait(false);
         var rule = rules.FirstMatch(path) ?? throw new InvalidOperationException("No creation rule matches this file.");
         var verification = RecipientVerification.Compare(holders, rule);
-        await Report(output, path.Value, verification, cancellationToken).ConfigureAwait(false);
-        await EscapedOutput.Line(output, VerifyOperation.ProofNote, cancellationToken).ConfigureAwait(false);
+        await Report(output, path.Value, verification, ct).ConfigureAwait(false);
+        await EscapedOutput.Line(output, VerifyOperation.ProofNote, ct).ConfigureAwait(false);
         var exit = verification.IsExact ? ToolExitCodes.Success : ToolExitCodes.Failed;
         if (sops is null)
         {
@@ -73,25 +73,25 @@ internal static class RecipientsOperation
         var holderDecrypted = false;
         foreach (var identity in with)
         {
-            var trial = await Trial(sops, absoluteFile, identity, cancellationToken).ConfigureAwait(false);
+            var trial = await Trial(sops, absoluteFile, identity, ct).ConfigureAwait(false);
             var can = trial.Outcome == SopsTrialOutcome.Decrypted;
             holderDecrypted |= can;
             exit = can ? exit : ToolExitCodes.Failed;
-            await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "can decrypt" : "cannot decrypt")}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "can decrypt" : "cannot decrypt")}", ct).ConfigureAwait(false);
         }
 
         foreach (var identity in absent)
         {
             if (!holderDecrypted)
             {
-                await EscapedOutput.Line(output, $"{identity.Path}: not tried, because no --prove-with-identity decrypted the file", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(output, $"{identity.Path}: not tried, because no --prove-with-identity decrypted the file", ct).ConfigureAwait(false);
                 continue;
             }
 
-            var trial = await Trial(sops, absoluteFile, identity, cancellationToken).ConfigureAwait(false);
+            var trial = await Trial(sops, absoluteFile, identity, ct).ConfigureAwait(false);
             var can = trial.Outcome == SopsTrialOutcome.Decrypted;
             exit = can ? ToolExitCodes.Failed : exit;
-            await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "CAN decrypt but must not" : "cannot decrypt, as required")}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{identity.Path}: {(can ? "CAN decrypt but must not" : "cannot decrypt, as required")}", ct).ConfigureAwait(false);
         }
 
         return exit;
@@ -113,32 +113,32 @@ internal static class RecipientsOperation
     /// A trial decryption; the plaintext is discarded unread. Only "this identity matches no recipient" and success are verdicts about the identity.
     /// Any other failure (a bad MAC, a parse error, a missing file, an unreadable identity, a timeout) says nothing about it and stops the run with exit 2.
     /// </summary>
-    private static async Task<SopsTrial> Trial(ISopsTool sops, string absoluteFile, AgeIdentityRef identity, CancellationToken cancellationToken)
+    private static async Task<SopsTrial> Trial(ISopsTool sops, string absoluteFile, AgeIdentityRef identity, CancellationToken ct)
     {
-        var trial = await sops.TrialDecrypt(absoluteFile, identity, cancellationToken).ConfigureAwait(false);
+        var trial = await sops.TrialDecrypt(absoluteFile, identity, ct).ConfigureAwait(false);
         return trial.Outcome == SopsTrialOutcome.Failed
             ? throw new InvalidOperationException($"{identity.Path}: the file could not be decrypted (not an identity verdict): {trial.Detail}")
             : trial;
     }
 
     /// <summary>Writes the lines that say how a file differs from its rule, or a line that says its labels are consistent.</summary>
-    public static async Task Report(TextWriter output, string path, RecipientVerification verification, CancellationToken cancellationToken)
+    public static async Task Report(TextWriter output, string path, RecipientVerification verification, CancellationToken ct)
     {
         if (verification.IsExact)
         {
-            await EscapedOutput.Line(output, $"{path}: labels consistent", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{path}: labels consistent", ct).ConfigureAwait(false);
             return;
         }
 
         foreach (var difference in verification.Differences())
         {
-            await EscapedOutput.Line(output, $"{path}: {difference}", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"{path}: {difference}", ct).ConfigureAwait(false);
         }
     }
 
     /// <summary>Resolves a SOPS path inside the repository and reads its recipient labels with the normal limits.</summary>
     /// <exception cref="InvalidOperationException">The path or its metadata is invalid or unreadable.</exception>
-    public static async Task<(EncryptedFilePath Path, SopsFileRecipients Holders)> Read(string root, string file, CancellationToken cancellationToken)
+    public static async Task<(EncryptedFilePath Path, SopsFileRecipients Holders)> Read(string root, string file, CancellationToken ct)
     {
         var path = EncryptedFilePath.Create(file);
         if (path.IsFailure)
@@ -152,7 +152,7 @@ internal static class RecipientsOperation
             throw new InvalidOperationException(resolved.ErrorDetails?.Detail ?? "The file path cannot be resolved under the root.");
         }
 
-        Result<SopsFileRecipients> holders = await SopsFileReader.ReadRecipients(resolved.Value, cancellationToken).ConfigureAwait(false);
+        Result<SopsFileRecipients> holders = await SopsFileReader.ReadRecipients(resolved.Value, ct).ConfigureAwait(false);
         return holders.IsFailure
             ? throw new InvalidOperationException($"{path.Value}: {holders.ErrorDetails?.Detail}")
             : (path.Value, holders.Value);

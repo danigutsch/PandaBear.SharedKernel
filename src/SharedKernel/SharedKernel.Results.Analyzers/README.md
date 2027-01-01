@@ -62,7 +62,8 @@ await repository.Save(order);    // SKRES002
 ```
 
 Not reported: `_ = Save(order);` and `_ = await Save(order);` (the explicit discard is the opt-out), results that are
-assigned, returned, used in a condition or passed as an argument, and expression-bodied members that return the value.
+assigned, returned, used in a condition or passed as an argument, expression-bodied members that return the value, and, in test
+code, an expression lambda whose result an assertion drops, such as `ShouldThrow(() => Save(order))`.
 
 Limitations: only direct expression statements are inspected; a result dropped through a conditional access
 (`a?.Save();`) or a discarded `Task<Result>` stored and never awaited is not reported.

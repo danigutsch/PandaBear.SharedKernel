@@ -9,17 +9,17 @@ internal static class SopsFileFinder
     private const string GitDirectory = ".git";
 
     /// <summary>Returns the entries ordered by their relative path.</summary>
-    public static IReadOnlyList<ScanEntry> Find(string root, CancellationToken cancellationToken)
+    public static IReadOnlyList<ScanEntry> Find(string root, CancellationToken ct)
     {
         List<ScanEntry> found = [];
-        Walk(new DirectoryInfo(root), string.Empty, found, cancellationToken);
+        Walk(new DirectoryInfo(root), string.Empty, found, ct);
         found.Sort(static (left, right) => StringComparer.Ordinal.Compare(left.RelativePath, right.RelativePath));
         return found;
     }
 
-    private static void Walk(DirectoryInfo directory, string prefix, List<ScanEntry> found, CancellationToken cancellationToken)
+    private static void Walk(DirectoryInfo directory, string prefix, List<ScanEntry> found, CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         List<FileSystemInfo> children;
         try
         {
@@ -33,7 +33,7 @@ internal static class SopsFileFinder
 
         foreach (var entry in children)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var relative = prefix + entry.Name;
             if (entry.LinkTarget is not null)
             {
@@ -43,7 +43,7 @@ internal static class SopsFileFinder
             {
                 if (entry.Name != GitDirectory)
                 {
-                    Walk(child, relative + "/", found, cancellationToken);
+                    Walk(child, relative + "/", found, ct);
                 }
             }
             else if (entry.Name != GitDirectory)

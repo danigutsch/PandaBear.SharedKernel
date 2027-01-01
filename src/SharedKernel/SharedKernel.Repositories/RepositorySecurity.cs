@@ -9,7 +9,7 @@ public static class RepositorySecurity
 {
     /// <summary>Verifies the baseline, then scans for secrets when a report destination is given, and returns the process exit code (0 clean, 1 findings or baseline issues, 2 invalid input, 3 scanner failure).</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
-    public static async Task<int> Run(string root, string? destination, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(string root, string? destination, TextWriter output, TextWriter error, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
@@ -17,7 +17,7 @@ public static class RepositorySecurity
         try
         {
             root = Path.GetFullPath(root);
-            var issues = VerifyBaseline(root, cancellationToken);
+            var issues = VerifyBaseline(root, ct);
             foreach (var issue in issues)
             {
                 await error.WriteLineAsync($"security: {ControlCharacters.Escape(issue.Path)}: {issue.Message}".AsMemory(), CancellationToken.None).ConfigureAwait(false);
@@ -33,7 +33,7 @@ public static class RepositorySecurity
                 return issues.Count == 0 ? 0 : 1;
             }
 
-            var scanResult = await SecurityScanner.Run(root, Path.GetFullPath(destination, root), output, error, cancellationToken).ConfigureAwait(false);
+            var scanResult = await SecurityScanner.Run(root, Path.GetFullPath(destination, root), output, error, ct).ConfigureAwait(false);
             return scanResult == 0 && issues.Count > 0 ? 1 : scanResult;
         }
         catch (Exception exception) when (exception is ArgumentException or JsonException or InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException)
@@ -43,7 +43,7 @@ public static class RepositorySecurity
         }
     }
 
-    private static List<VerificationIssue> VerifyBaseline(string root, CancellationToken cancellationToken)
+    private static List<VerificationIssue> VerifyBaseline(string root, CancellationToken ct)
     {
         var policyPath = RepositoryPath.Parse(".config/security-baseline.json").ResolveUnder(root);
         using var policy = JsonDocument.Parse(ReadBounded(policyPath, 1_048_576));
@@ -57,7 +57,7 @@ public static class RepositorySecurity
         List<VerificationIssue> issues = [];
         foreach (var document in documents.EnumerateArray())
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             if (!document.TryGetProperty("path", out var pathElement) || pathElement.ValueKind != JsonValueKind.String
                 || !document.TryGetProperty("requiredText", out var required) || required.ValueKind != JsonValueKind.Array)
             {

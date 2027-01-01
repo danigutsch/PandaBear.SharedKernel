@@ -10,9 +10,9 @@ internal static class RestoreTunnel
     private static readonly byte[] HeadEnd = "\r\n\r\n"u8.ToArray();
 
     /// <summary>Returns the first line of the request and the bytes that came after its head, or no line when the head is too long, too slow or cut off.</summary>
-    public static async Task<(string? Line, ReadOnlyMemory<byte> Early)> ReadHead(NetworkStream stream, CancellationToken stop)
+    public static async Task<(string? Line, ReadOnlyMemory<byte> Early)> ReadHead(NetworkStream stream, CancellationToken ct)
     {
-        using var time = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        using var time = CancellationTokenSource.CreateLinkedTokenSource(ct);
         time.CancelAfter(HeadTime);
         var head = new byte[RestoreProxy.MostHead];
         var length = 0;
@@ -38,9 +38,9 @@ internal static class RestoreTunnel
     }
 
     /// <summary>Copies both directions until one side ends. A client of HTTPS does not close its side before it has the whole answer.</summary>
-    public static async Task Relay(Stream client, Stream upstream, CancellationToken stop)
+    public static async Task Relay(Stream client, Stream upstream, CancellationToken ct)
     {
-        using var end = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        using var end = CancellationTokenSource.CreateLinkedTokenSource(ct);
         Task[] copies = [client.CopyToAsync(upstream, end.Token), upstream.CopyToAsync(client, end.Token)];
         await Task.WhenAny(copies).ConfigureAwait(false);
         await end.CancelAsync().ConfigureAwait(false);

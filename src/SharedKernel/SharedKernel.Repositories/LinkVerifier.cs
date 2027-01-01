@@ -19,18 +19,18 @@ public static class LinkVerifier
     /// </summary>
     /// <param name="rootPath">The repository root.</param>
     /// <param name="paths">Markdown or text files, or directories of Markdown files, relative to the root; empty to use the configured include patterns.</param>
-    /// <param name="cancellationToken">The token that cancels the scan.</param>
+    /// <param name="ct">The token that cancels the scan.</param>
     /// <returns>How many files were scanned and the findings in path order.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="paths"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The consumer configuration is invalid or has no links section.</exception>
-    public static async Task<LinkVerification> Verify(string rootPath, IReadOnlyList<string> paths, CancellationToken cancellationToken)
+    public static async Task<LinkVerification> Verify(string rootPath, IReadOnlyList<string> paths, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(paths);
 
-        var configuration = await ConsumerConfigurationFile.Read(rootPath, cancellationToken).ConfigureAwait(false);
+        var configuration = await ConsumerConfigurationFile.Read(rootPath, ct).ConfigureAwait(false);
         var links = configuration.Links
             ?? throw new InvalidOperationException($"{ConsumerConfigurationFile.RelativePath} has no links section.");
-        var (fileCount, issues) = await Verify(rootPath, links, paths, cancellationToken).ConfigureAwait(false);
+        var (fileCount, issues) = await Verify(rootPath, links, paths, ct).ConfigureAwait(false);
         return new LinkVerification(fileCount, issues);
     }
 
@@ -45,20 +45,20 @@ public static class LinkVerifier
         string rootPath,
         LinkConfiguration configuration,
         IReadOnlyList<string> paths,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var root = RealPath.Resolve(Path.GetFullPath(rootPath));
         var (files, issues) = DocumentationFiles.Select(root, configuration, paths);
         foreach (var (relative, path) in files)
         {
-            var (text, failure) = await ReadText(path, cancellationToken).ConfigureAwait(false);
+            var (text, failure) = await ReadText(path, ct).ConfigureAwait(false);
             if (text is null)
             {
                 issues.Add(new VerificationIssue(relative, failure!));
                 continue;
             }
 
-            foreach (var (line, message) in await Validate(root, path, relative, text, cancellationToken).ConfigureAwait(false))
+            foreach (var (line, message) in await Validate(root, path, relative, text, ct).ConfigureAwait(false))
             {
                 issues.Add(new VerificationIssue(string.Create(CultureInfo.InvariantCulture, $"{relative}:{line}"), message));
             }
@@ -67,7 +67,7 @@ public static class LinkVerifier
         return (files.Count, issues);
     }
 
-    private static async Task<List<(int Line, string Message)>> Validate(string root, string path, string relative, string text, CancellationToken cancellationToken)
+    private static async Task<List<(int Line, string Message)>> Validate(string root, string path, string relative, string text, CancellationToken ct)
     {
         var lines = MarkdownLinkRules.SplitLines(text);
         var anchors = MarkdownLinkRules.Anchors(text);
@@ -86,7 +86,7 @@ public static class LinkVerifier
                     findings.Add((number, MarkdownLinkRules.GitHubIssueOrPullRequestUrl));
                 }
 
-                if (await ValidateTarget(root, path, relative, anchors, target, cancellationToken).ConfigureAwait(false) is { } message)
+                if (await ValidateTarget(root, path, relative, anchors, target, ct).ConfigureAwait(false) is { } message)
                 {
                     findings.Add((number, message));
                 }
@@ -96,7 +96,7 @@ public static class LinkVerifier
         return findings;
     }
 
-    private static async Task<string?> ValidateTarget(string root, string path, string relative, HashSet<string> anchors, string target, CancellationToken cancellationToken)
+    private static async Task<string?> ValidateTarget(string root, string path, string relative, HashSet<string> anchors, string target, CancellationToken ct)
     {
         if (target.Length == 0)
         {
@@ -134,7 +134,7 @@ public static class LinkVerifier
         var targetAnchors = anchors;
         if (!string.Equals(resolved, path, PathComparison))
         {
-            var linked = await ReadText(resolved, cancellationToken).ConfigureAwait(false);
+            var linked = await ReadText(resolved, ct).ConfigureAwait(false);
             targetAnchors = MarkdownLinkRules.Anchors(linked.Text ?? string.Empty);
         }
 
@@ -143,12 +143,12 @@ public static class LinkVerifier
             : $"missing Markdown anchor '{fragment}' in {(targetPath.Length == 0 ? relative : targetPath)}";
     }
 
-    private static async Task<(string? Text, string? Failure)> ReadText(string path, CancellationToken cancellationToken)
+    private static async Task<(string? Text, string? Failure)> ReadText(string path, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(path, MaxFileBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(path, MaxFileBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

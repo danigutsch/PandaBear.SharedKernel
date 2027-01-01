@@ -16,26 +16,26 @@ public sealed record SarifReport(int Runs, IReadOnlyList<SarifResult> Results)
     /// <summary>Reads a report from a stream.</summary>
     /// <param name="stream">The report as UTF-8.</param>
     /// <param name="maxBytes">The largest report to take.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <param name="ct">The token that cancels the operation.</param>
     /// <returns>The report.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is not above 0.</exception>
     /// <exception cref="InvalidDataException">The report is larger than <paramref name="maxBytes"/>, or <see cref="Parse(ReadOnlySpan{byte})"/> refuses it.</exception>
-    public static async Task<SarifReport> Read(Stream stream, int maxBytes, CancellationToken cancellationToken)
+    public static async Task<SarifReport> Read(Stream stream, int maxBytes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
         int read;
-        while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        while ((read = await stream.ReadAsync(chunk, ct).ConfigureAwait(false)) > 0)
         {
             if (buffer.Length + read > maxBytes)
             {
                 throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"The scanner report is larger than {maxBytes} bytes."));
             }
 
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct).ConfigureAwait(false);
         }
 
         return Parse(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));

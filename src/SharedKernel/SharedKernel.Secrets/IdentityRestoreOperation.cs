@@ -15,7 +15,7 @@ internal static class IdentityRestoreOperation
     /// <summary>Runs the operation and returns its exit code.</summary>
     /// <exception cref="InvalidOperationException">The destination or the input is refused, or a tool is missing or failed.</exception>
     /// <exception cref="IOException">The destination cannot be examined or written.</exception>
-    public static async Task<int> Run(Func<IAgeTool> findAge, RestoreIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    public static async Task<int> Run(Func<IAgeTool> findAge, RestoreIdentitySettings settings, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var path = IdentityLocation.Require(settings.IdentityPath);
         var expected = settings.Recipient is null ? null : IdentityLocation.RequireRecipient(settings.Recipient);
@@ -23,21 +23,21 @@ internal static class IdentityRestoreOperation
         RequirePrivate(directory);
         if (IdentityLocation.Status(path) is not null)
         {
-            return await Exists(path, error, cancellationToken).ConfigureAwait(false);
+            return await Exists(path, error, ct).ConfigureAwait(false);
         }
 
         if (!settings.Force)
         {
-            await EscapedOutput.Line(output, $"Preview: would write the identity from standard input to {path} with mode 0600.", cancellationToken).ConfigureAwait(false);
-            await EscapedOutput.Line(output, "Standard input was not read and nothing was written. Run again with --force to restore it.", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"Preview: would write the identity from standard input to {path} with mode 0600.", ct).ConfigureAwait(false);
+            await EscapedOutput.Line(output, "Standard input was not read and nothing was written. Run again with --force to restore it.", ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
 
         var age = findAge();
-        var identity = await ReadIdentity(settings.OpenIdentity, cancellationToken).ConfigureAwait(false);
+        var identity = await ReadIdentity(settings.OpenIdentity, ct).ConfigureAwait(false);
         try
         {
-            var recipient = await age.ReadRecipient(identity, cancellationToken).ConfigureAwait(false);
+            var recipient = await age.ReadRecipient(identity, ct).ConfigureAwait(false);
             if (recipient.IsFailure)
             {
                 throw new InvalidOperationException(recipient.ErrorDetails.Detail);
@@ -45,19 +45,19 @@ internal static class IdentityRestoreOperation
 
             if (expected is not null && !expected.Equals(recipient.Value))
             {
-                await EscapedOutput.Line(error, $"The input is not the identity of {expected}; nothing was written.", cancellationToken).ConfigureAwait(false);
+                await EscapedOutput.Line(error, $"The input is not the identity of {expected}; nothing was written.", ct).ConfigureAwait(false);
                 return ToolExitCodes.Failed;
             }
 
             Directory.CreateDirectory(directory, PrivateDirectory);
             RequirePrivate(directory);
-            if (!SecureFile.TryCreate(path, identity, cancellationToken))
+            if (!SecureFile.TryCreate(path, identity, ct))
             {
-                return await Exists(path, error, cancellationToken).ConfigureAwait(false);
+                return await Exists(path, error, ct).ConfigureAwait(false);
             }
 
-            await EscapedOutput.Line(output, $"Public recipient: {recipient.Value}", cancellationToken).ConfigureAwait(false);
-            await EscapedOutput.Line(output, $"Identity file written to {path} (mode 0600).", cancellationToken).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"Public recipient: {recipient.Value}", ct).ConfigureAwait(false);
+            await EscapedOutput.Line(output, $"Identity file written to {path} (mode 0600).", ct).ConfigureAwait(false);
             return ToolExitCodes.Success;
         }
         finally
@@ -74,12 +74,12 @@ internal static class IdentityRestoreOperation
         }
     }
 
-    private static async Task<byte[]> ReadIdentity(Func<Stream> open, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadIdentity(Func<Stream> open, CancellationToken ct)
     {
         var input = open();
         await using (input.ConfigureAwait(false))
         {
-            var identity = await PlaintextInput.Read(input, IdentityLocation.MaxBytes, "Standard input must hold between 1 byte and 16 KiB of age identity text.", cancellationToken).ConfigureAwait(false);
+            var identity = await PlaintextInput.Read(input, IdentityLocation.MaxBytes, "Standard input must hold between 1 byte and 16 KiB of age identity text.", ct).ConfigureAwait(false);
             if (Utf8.IsValid(identity))
             {
                 return identity;
@@ -90,9 +90,9 @@ internal static class IdentityRestoreOperation
         }
     }
 
-    private static async Task<int> Exists(string path, TextWriter error, CancellationToken cancellationToken)
+    private static async Task<int> Exists(string path, TextWriter error, CancellationToken ct)
     {
-        await EscapedOutput.Line(error, $"{path}: already exists; it is never overwritten. Check it with 'identity check'.", cancellationToken).ConfigureAwait(false);
+        await EscapedOutput.Line(error, $"{path}: already exists; it is never overwritten. Check it with 'identity check'.", ct).ConfigureAwait(false);
         return AgeIdentityFiles.AlreadyExists;
     }
 }

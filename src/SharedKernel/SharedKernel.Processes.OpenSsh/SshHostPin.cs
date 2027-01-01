@@ -13,7 +13,7 @@ internal static class SshHostPin
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     /// <summary>Stages a dedicated known_hosts file in a temporary directory owned by the caller.</summary>
-    public static async Task<Result<DirectoryInfo>> Stage(SshTarget target, CancellationToken cancellationToken)
+    public static async Task<Result<DirectoryInfo>> Stage(SshTarget target, CancellationToken ct)
     {
         if (!ValidEndpoint(target))
         {
@@ -34,7 +34,7 @@ internal static class SshHostPin
                 return Invalid("The dedicated SSH host pin file must be nonempty and at most 16 KiB.");
             }
 
-            var bytes = await BoundedReader.ReadFile(target.KnownHostsFile, limit, cancellationToken).ConfigureAwait(false);
+            var bytes = await BoundedReader.ReadFile(target.KnownHostsFile, limit, ct).ConfigureAwait(false);
             var entry = bytes is null ? null : HostEntry(target, StrictUtf8.GetString(bytes));
             if (entry is null)
             {
@@ -42,7 +42,7 @@ internal static class SshHostPin
             }
 
             temporary = Directory.CreateTempSubdirectory("inventory-ssh-");
-            await File.WriteAllTextAsync(Path.Combine(temporary.FullName, "known_hosts"), entry + "\n", StrictUtf8, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(temporary.FullName, "known_hosts"), entry + "\n", StrictUtf8, ct).ConfigureAwait(false);
             var scope = temporary;
             temporary = null;
             return Result.Ok(scope);

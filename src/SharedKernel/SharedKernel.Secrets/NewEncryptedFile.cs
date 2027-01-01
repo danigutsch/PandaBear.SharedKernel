@@ -15,16 +15,16 @@ internal static class NewEncryptedFile
     /// <exception cref="InvalidOperationException">A directory of the file is a symbolic link.</exception>
     /// <exception cref="IOException">The file cannot be created.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static bool TryCreate(string root, EncryptedFilePath file, ReadOnlySpan<byte> content, CancellationToken cancellationToken)
+    public static bool TryCreate(string root, EncryptedFilePath file, ReadOnlySpan<byte> content, CancellationToken ct)
     {
         string[] segments = file.Value.Split('/');
         return OperatingSystem.IsLinux()
-            ? TryCreateHeld(root, segments, content, cancellationToken)
-            : TryCreateByPath(root, segments, content, cancellationToken);
+            ? TryCreateHeld(root, segments, content, ct)
+            : TryCreateByPath(root, segments, content, ct);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    private static bool TryCreateHeld(string root, string[] segments, ReadOnlySpan<byte> content, CancellationToken cancellationToken)
+    private static bool TryCreateHeld(string root, string[] segments, ReadOnlySpan<byte> content, CancellationToken ct)
     {
         const UnixFileMode everyone = (UnixFileMode)0b111_111_111;
         var directory = LinuxHeldDirectory.Open(Path.TrimEndingDirectorySeparator(FilePaths.ResolveLinks(root)));
@@ -38,7 +38,7 @@ internal static class NewEncryptedFile
                 directory = next;
             }
 
-            var isCreated = SecureFile.TryCreate(directory.PathOf(segments[^1]), content, cancellationToken);
+            var isCreated = SecureFile.TryCreate(directory.PathOf(segments[^1]), content, ct);
             directory.Flush();
             return isCreated;
         }
@@ -48,7 +48,7 @@ internal static class NewEncryptedFile
         }
     }
 
-    private static bool TryCreateByPath(string root, string[] segments, ReadOnlySpan<byte> content, CancellationToken cancellationToken)
+    private static bool TryCreateByPath(string root, string[] segments, ReadOnlySpan<byte> content, CancellationToken ct)
     {
         var directory = root;
         foreach (var segment in segments[..^1])
@@ -61,6 +61,6 @@ internal static class NewEncryptedFile
             }
         }
 
-        return SecureFile.TryCreate(Path.Join(directory, segments[^1]), content, cancellationToken);
+        return SecureFile.TryCreate(Path.Join(directory, segments[^1]), content, ct);
     }
 }

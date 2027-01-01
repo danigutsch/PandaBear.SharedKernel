@@ -29,31 +29,31 @@ public sealed class SandboxDoctor
     /// <summary>Runs the probes, writes one line per probe and a summary to <paramref name="output"/>, and returns the exit code.</summary>
     /// <param name="configuration">The configuration whose denied read paths are checked, or <see langword="null"/> when there is none.</param>
     /// <param name="output">Receives the report; control characters in configured paths are escaped.</param>
-    /// <param name="cancellationToken">Cancels writing the report.</param>
+    /// <param name="ct">Cancels writing the report.</param>
     /// <returns>0 when no required probe has a bad outcome, and 1 otherwise.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is <see langword="null"/>.</exception>
-    public async Task<int> Run(SandboxConfiguration? configuration, TextWriter output, CancellationToken cancellationToken)
+    public async Task<int> Run(SandboxConfiguration? configuration, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         var results = Probe(configuration);
         foreach (var result in results)
         {
-            await output.WriteLineAsync($"{result.Word} {ControlCharacters.Escape(result.Id)}: {result.Detail}".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"{result.Word} {ControlCharacters.Escape(result.Id)}: {result.Detail}".AsMemory(), ct).ConfigureAwait(false);
             if (!result.IsGood && !result.IsSkipped && result.Advice is not null)
             {
-                await output.WriteLineAsync($"  -> {result.Advice}".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await output.WriteLineAsync($"  -> {result.Advice}".AsMemory(), ct).ConfigureAwait(false);
             }
         }
 
         if (configuration is null)
         {
-            await output.WriteLineAsync($"skipped denied reads: {SandboxConfigurationFile.RelativePath} does not exist, so no path is checked.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync($"skipped denied reads: {SandboxConfigurationFile.RelativePath} does not exist, so no path is checked.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         var failed = results.Count(static r => r.Fails);
         await output.WriteLineAsync(
             string.Create(CultureInfo.InvariantCulture, $"{results.Count} probes: {results.Count(static r => r.IsGood)} good, {results.Count(static r => !r.IsGood && !r.IsSkipped)} not good, {results.Count(static r => r.IsSkipped)} skipped.").AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return failed == 0 ? 0 : 1;
     }
 

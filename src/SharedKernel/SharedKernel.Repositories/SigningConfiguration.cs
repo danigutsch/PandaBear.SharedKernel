@@ -28,9 +28,9 @@ internal static class SigningConfiguration
     /// configuration, which runs no program.
     /// </summary>
     /// <exception cref="InvalidOperationException">The repository has such a setting, file or program, or the configuration cannot be read.</exception>
-    public static async Task RequireOperatorSettings(SigningGit git, CancellationToken cancellationToken)
+    public static async Task RequireOperatorSettings(SigningGit git, CancellationToken ct)
     {
-        var entries = Parse(await git.Read(["config", "--list", "--show-scope", "--show-origin", "-z"], cancellationToken).ConfigureAwait(false));
+        var entries = Parse(await git.Read(["config", "--list", "--show-scope", "--show-origin", "-z"], ct).ConfigureAwait(false));
         RequireRepositorySettings(entries);
         var own = entries.Where(static entry => !entry.IsOfRepository).ToArray();
         if (own.Select(static entry => entry.Origin).Distinct(StringComparer.Ordinal)
@@ -46,8 +46,8 @@ internal static class SigningConfiguration
 
     /// <summary>Refuses only the settings of the repository, for the time in which its directories are not known.</summary>
     /// <exception cref="InvalidOperationException">The repository has a setting that belongs to the person, or the configuration cannot be read.</exception>
-    public static async Task RequireRepositorySettings(SigningGit git, CancellationToken cancellationToken) =>
-        RequireRepositorySettings(Parse(await git.Read(["config", "--list", "--show-scope", "--show-origin", "-z"], cancellationToken).ConfigureAwait(false)));
+    public static async Task RequireRepositorySettings(SigningGit git, CancellationToken ct) =>
+        RequireRepositorySettings(Parse(await git.Read(["config", "--list", "--show-scope", "--show-origin", "-z"], ct).ConfigureAwait(false)));
 
     private static bool IsInside(SigningGit git, string origin) =>
         origin.StartsWith(FileOrigin, StringComparison.Ordinal) && !git.Directories.IsOutside(Path.GetFullPath(origin[FileOrigin.Length..], git.Directory));

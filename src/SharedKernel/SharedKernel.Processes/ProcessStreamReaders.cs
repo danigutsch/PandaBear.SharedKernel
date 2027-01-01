@@ -24,19 +24,19 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
     /// Starts reading both streams, forwarding each line to <paramref name="forward"/> when it is set. Going over the limit
     /// cancels <paramref name="overflow"/>, which ends the run.
     /// </summary>
-    public static ProcessStreamReaders Start(StreamReader output, StreamReader error, TextWriter? forward, CancellationTokenSource overflow, CancellationToken cancellationToken)
+    public static ProcessStreamReaders Start(StreamReader output, StreamReader error, TextWriter? forward, CancellationTokenSource overflow, CancellationToken ct)
     {
         // WHY: The two streams are read concurrently, and a TextWriter is not thread-safe, so their lines share one lock.
         var writer = forward is null ? null : TextWriter.Synchronized(forward);
-        return new(Read(output, writer, overflow, cancellationToken), Read(error, writer, overflow, cancellationToken), overflow);
+        return new(Read(output, writer, overflow, ct), Read(error, writer, overflow, ct), overflow);
     }
 
     /// <summary>Waits until both streams have ended, or until <paramref name="drainTimeout"/> after the call.</summary>
     /// <exception cref="TimeoutException">A stream stayed open longer than <paramref name="drainTimeout"/>.</exception>
     /// <exception cref="InvalidOperationException">A stream went over the limit, however late: its text is then incomplete.</exception>
-    public async Task<(string Output, string Error)> Completed(TimeSpan drainTimeout, CancellationToken cancellationToken)
+    public async Task<(string Output, string Error)> Completed(TimeSpan drainTimeout, CancellationToken ct)
     {
-        await Task.WhenAll(_output, _error).WaitAsync(drainTimeout, cancellationToken).ConfigureAwait(false);
+        await Task.WhenAll(_output, _error).WaitAsync(drainTimeout, ct).ConfigureAwait(false);
 
         // WHY: Reads that already finished ignore the cancelled token above, and a read over the limit ends with an empty text.
         return _overflow.IsCancellationRequested
@@ -67,12 +67,12 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
         }
     }
 
-    private static async Task<string> Read(StreamReader reader, TextWriter? forward, CancellationTokenSource overflow, CancellationToken cancellationToken)
+    private static async Task<string> Read(StreamReader reader, TextWriter? forward, CancellationTokenSource overflow, CancellationToken ct)
     {
         if (forward is not null)
         {
             var forwarded = 0L;
-            while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
+            while (await reader.ReadLineAsync(ct).ConfigureAwait(false) is { } line)
             {
                 forwarded += line.Length;
                 if (forwarded > MaxCharacters)
@@ -90,7 +90,7 @@ internal sealed class ProcessStreamReaders : IAsyncDisposable
         var buffer = new char[8192];
         StringBuilder text = new();
         int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
+        while ((read = await reader.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false)) > 0)
         {
             text.Append(buffer, 0, read);
             if (text.Length > MaxCharacters)

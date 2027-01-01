@@ -17,21 +17,21 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
     /// <param name="repository">Repository the reference names.</param>
     /// <param name="number">Issue number the reference names.</param>
     /// <param name="nodeId">Previously recorded node ID, if any.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="ct">Cancellation token.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="number"/> is not positive.</exception>
-    /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
+    /// <exception cref="OperationCanceledException">Thrown when <paramref name="ct"/> is canceled.</exception>
     /// <exception cref="TimeoutException">The lookup does not complete within 120 seconds.</exception>
     public async Task<GitHubIssueReferenceResolution> Resolve(
         string repository,
         int number,
         string? nodeId,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         ValidateRepository(repository);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120), timeProvider ?? TimeProvider.System);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, ct);
         try
         {
             if (!string.IsNullOrWhiteSpace(nodeId))
@@ -45,9 +45,9 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
 
             return await ResolveLocation(repository, number, nodeId, linked.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
@@ -56,7 +56,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
     }
 
     private async Task<GitHubIssueReferenceResolution?> ResolveNode(
-        string repository, int number, string nodeId, CancellationToken cancellationToken)
+        string repository, int number, string nodeId, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         using (var writer = new Utf8JsonWriter(buffer))
@@ -75,7 +75,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
             Content = new StringContent(Encoding.UTF8.GetString(buffer.ToArray()), Encoding.UTF8, "application/json")
         };
         request.Headers.Add("X-Github-Next-Global-ID", "1");
-        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.Gone)
         {
             RejectRateLimit(response);
@@ -83,7 +83,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
         }
 
         RequireSuccess(response);
-        using var document = await Read(response, cancellationToken).ConfigureAwait(false);
+        using var document = await Read(response, ct).ConfigureAwait(false);
         var root = document.RootElement;
         if (root.TryGetProperty("errors", out var errors) && errors.GetArrayLength() != 0)
         {
@@ -118,7 +118,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
     }
 
     private async Task<GitHubIssueReferenceResolution> ResolveLocation(
-        string repository, int number, string? nodeId, CancellationToken cancellationToken)
+        string repository, int number, string? nodeId, CancellationToken ct)
     {
         var location = new Uri($"https://api.github.com/repos/{repository}/issues/{number.ToString(CultureInfo.InvariantCulture)}");
         HashSet<string> visited = new(StringComparer.Ordinal);
@@ -130,7 +130,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, location);
-            using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Redirect
                 or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect)
             {
@@ -150,7 +150,7 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
             }
 
             RequireSuccess(response);
-            using var document = await Read(response, cancellationToken).ConfigureAwait(false);
+            using var document = await Read(response, ct).ConfigureAwait(false);
             var root = document.RootElement;
             if (root.TryGetProperty("pull_request", out _))
             {
@@ -234,10 +234,10 @@ internal sealed class GitHubIssueReferenceResolver(HttpClient httpClient, TimePr
         }
     }
 
-    private static async Task<JsonDocument> Read(HttpResponseMessage response, CancellationToken cancellationToken)
+    private static async Task<JsonDocument> Read(HttpResponseMessage response, CancellationToken ct)
     {
         var bytes = await BoundedHttpContentReader.Read(response.Content, MaximumResponseBytes,
-            "GitHub issue reference response exceeded the allowed size.", cancellationToken).ConfigureAwait(false);
+            "GitHub issue reference response exceeded the allowed size.", ct).ConfigureAwait(false);
         return JsonDocument.Parse(bytes);
     }
 

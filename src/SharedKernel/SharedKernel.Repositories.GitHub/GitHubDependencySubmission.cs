@@ -31,8 +31,8 @@ public static class GitHubDependencySubmission
         DependencySubmitOptions options,
         GitHubConnection connection,
         TextWriter output,
-        CancellationToken cancellationToken) =>
-        await Run(options, connection, TimeProvider.System, output, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(options, connection, TimeProvider.System, output, ct).ConfigureAwait(false);
 
     /// <summary>Submits a dependency snapshot to the GitHub dependency submission API and returns the exit code.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/>, <paramref name="timeProvider"/>, or <paramref name="output"/> is <see langword="null"/>.</exception>
@@ -42,7 +42,7 @@ public static class GitHubDependencySubmission
         GitHubConnection connection,
         TimeProvider timeProvider,
         TextWriter output,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(connection);
@@ -54,7 +54,7 @@ public static class GitHubDependencySubmission
             throw new InvalidOperationException("--repository must name a GitHub repository as owner/name.");
         }
 
-        var snapshot = await ReadSnapshot(options.RootPath, options.SnapshotPath, cancellationToken).ConfigureAwait(false);
+        var snapshot = await ReadSnapshot(options.RootPath, options.SnapshotPath, ct).ConfigureAwait(false);
         var parts = options.Repository.Split('/');
         var endpoint = new Uri(
             $"https://api.github.com/repos/{Uri.EscapeDataString(parts[0])}/{Uri.EscapeDataString(parts[1])}/dependency-graph/snapshots",
@@ -65,25 +65,25 @@ public static class GitHubDependencySubmission
                 string.Create(
                     CultureInfo.InvariantCulture,
                     $"preview: dependency submission would send {ControlCharacters.Escape(options.SnapshotPath)} ({snapshot.Length} bytes) to {endpoint.AbsoluteUri}.").AsMemory(),
-                cancellationToken).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             return;
         }
 
-        var result = await Submit(connection.Client, endpoint, snapshot, timeProvider, cancellationToken).ConfigureAwait(false);
+        var result = await Submit(connection.Client, endpoint, snapshot, timeProvider, ct).ConfigureAwait(false);
         await output.WriteLineAsync(
             (result is "SUCCESS" or "ACCEPTED"
                 ? $"Dependency snapshot submitted to {options.Repository}: {result}."
                 : $"Dependency snapshot submitted to {options.Repository}.").AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return;
     }
 
-    private static async Task<byte[]> ReadSnapshot(string root, string snapshotPath, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadSnapshot(string root, string snapshotPath, CancellationToken ct)
     {
         byte[]? content;
         try
         {
-            content = await BoundedReader.ReadFile(Path.GetFullPath(snapshotPath, root), MaxSnapshotBytes, cancellationToken).ConfigureAwait(false);
+            content = await BoundedReader.ReadFile(Path.GetFullPath(snapshotPath, root), MaxSnapshotBytes, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -121,14 +121,14 @@ public static class GitHubDependencySubmission
         Uri endpoint,
         byte[] snapshot,
         TimeProvider timeProvider,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
         request.Headers.Add("X-GitHub-Api-Version", GitHubApiClient.ApiVersion);
         request.Content = new ByteArrayContent(snapshot);
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
         using var timeout = new CancellationTokenSource(GitHubRequestTimeout.Duration, timeProvider);
-        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
         try
         {
             using var response = await httpClient.SendAsync(
@@ -153,9 +153,9 @@ public static class GitHubDependencySubmission
                 ? throw new InvalidOperationException("GitHub reported the dependency snapshot as invalid.")
                 : result;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            throw new OperationCanceledException(ct);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {

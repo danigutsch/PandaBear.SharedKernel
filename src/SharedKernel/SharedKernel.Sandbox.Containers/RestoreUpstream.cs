@@ -10,13 +10,13 @@ internal sealed record RestoreUpstream(Func<string, CancellationToken, Task<IPAd
 {
     /// <summary>Gets the network of this machine.</summary>
     public static RestoreUpstream Network { get; } = new(
-        static async (host, cancellationToken) => await Dns.GetHostAddressesAsync(host, cancellationToken).ConfigureAwait(false),
-        static async (address, cancellationToken) =>
+        static async (host, ct) => await Dns.GetHostAddressesAsync(host, ct).ConfigureAwait(false),
+        static async (address, ct) =>
         {
             var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try
             {
-                await socket.ConnectAsync(address, cancellationToken).ConfigureAwait(false);
+                await socket.ConnectAsync(address, ct).ConfigureAwait(false);
                 return new NetworkStream(socket, ownsSocket: true);
             }
             catch

@@ -59,22 +59,22 @@ internal sealed class ReplaceReceipt
     /// <summary>Reports whether the encrypted bytes were recorded for the content with the key of the directory.</summary>
     /// <exception cref="InvalidOperationException">The key is not usable.</exception>
     /// <exception cref="IOException">The receipt or its key cannot be read.</exception>
-    public async Task<bool> IsRecorded(ReadOnlyMemory<byte> ciphertext, CancellationToken cancellationToken)
+    public async Task<bool> IsRecorded(ReadOnlyMemory<byte> ciphertext, CancellationToken ct)
     {
-        if (!File.Exists(_path) || await ReadKey(cancellationToken).ConfigureAwait(false) is not { } key)
+        if (!File.Exists(_path) || await ReadKey(ct).ConfigureAwait(false) is not { } key)
         {
             return false;
         }
 
         var receipt = Text(key, ciphertext.Span);
-        return await BoundedReader.ReadFile(_path, receipt.Length, cancellationToken).ConfigureAwait(false) is { } recorded
+        return await BoundedReader.ReadFile(_path, receipt.Length, ct).ConfigureAwait(false) is { } recorded
             && CryptographicOperations.FixedTimeEquals(recorded, receipt);
     }
 
     /// <summary>Records the encrypted bytes for the content. The first receipt of the directory creates its key.</summary>
     /// <exception cref="InvalidOperationException">The directory is not private, or the key is not usable.</exception>
     /// <exception cref="IOException">The receipt or its key cannot be written.</exception>
-    public async Task Record(ReadOnlyMemory<byte> ciphertext, CancellationToken cancellationToken)
+    public async Task Record(ReadOnlyMemory<byte> ciphertext, CancellationToken ct)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -86,8 +86,8 @@ internal sealed class ReplaceReceipt
         }
 
         RequirePrivate(_directory);
-        var key = await ReadKey(cancellationToken).ConfigureAwait(false) ?? await CreateKey(cancellationToken).ConfigureAwait(false);
-        SecureFile.WriteAllBytes(_path, Text(key, ciphertext.Span), overwrite: true, cancellationToken);
+        var key = await ReadKey(ct).ConfigureAwait(false) ?? await CreateKey(ct).ConfigureAwait(false);
+        SecureFile.WriteAllBytes(_path, Text(key, ciphertext.Span), overwrite: true, ct);
     }
 
     private static void RequirePrivate(string directory)
@@ -113,15 +113,15 @@ internal sealed class ReplaceReceipt
         }
     }
 
-    private async Task<byte[]> CreateKey(CancellationToken cancellationToken)
+    private async Task<byte[]> CreateKey(CancellationToken ct)
     {
         var key = RandomNumberGenerator.GetBytes(KeyBytes);
-        return SecureFile.TryCreate(KeyPath(), key, cancellationToken)
+        return SecureFile.TryCreate(KeyPath(), key, ct)
             ? key
-            : await ReadKey(cancellationToken).ConfigureAwait(false) ?? throw new IOException("The key of the receipts disappeared while the operation ran.");
+            : await ReadKey(ct).ConfigureAwait(false) ?? throw new IOException("The key of the receipts disappeared while the operation ran.");
     }
 
-    private async Task<byte[]?> ReadKey(CancellationToken cancellationToken)
+    private async Task<byte[]?> ReadKey(CancellationToken ct)
     {
         var path = KeyPath();
         if (!OperatingSystem.IsWindows())
@@ -134,7 +134,7 @@ internal sealed class ReplaceReceipt
             return null;
         }
 
-        return await BoundedReader.ReadFile(path, KeyBytes, cancellationToken).ConfigureAwait(false) is { Length: KeyBytes } key
+        return await BoundedReader.ReadFile(path, KeyBytes, ct).ConfigureAwait(false) is { Length: KeyBytes } key
             ? key
             : throw new InvalidOperationException($"{path}: is not a key of {KeyBytes} bytes. Delete it to encrypt every file once more with a new key.");
     }

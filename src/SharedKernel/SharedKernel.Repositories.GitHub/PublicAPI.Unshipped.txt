@@ -64,16 +64,16 @@ SharedKernel.Repositories.GitHub.GitHubDependencySnapshot
 SharedKernel.Repositories.GitHub.GitHubDependencySubmission
 SharedKernel.Repositories.GitHub.GitHubIssueSnapshotDigest
 SharedKernel.Repositories.GitHub.GitHubLabelStore
-SharedKernel.Repositories.GitHub.GitHubLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.Create(SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubLabelStore.GitHubLabelStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubLabelStore.List(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.List(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryLabel!>!>!
 SharedKernel.Repositories.GitHub.GitHubLabelStore.Repository.get -> string!
-SharedKernel.Repositories.GitHub.GitHubLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubLabelStore.Update(string! currentName, SharedKernel.Repositories.RepositoryLabel! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubProjectTaxonomyVerifier
 SharedKernel.Repositories.GitHub.GitHubRoadmapIntake
-SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.Apply(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.Apply(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.GitHubRoadmapIntake(SharedKernel.Repositories.RoadmapProject! project, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.Preview(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapIntake.Preview(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.<Clone>$() -> SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.BlockedBy.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation!>!
@@ -100,9 +100,9 @@ SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.SubIssues.init -> v
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.Title.get -> string!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.Title.init -> void
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler
-SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler.Apply(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler.Apply(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler.GitHubRoadmapReconciler(SharedKernel.Repositories.RoadmapProject! project, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler.Preview(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapReconciler.Preview(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.<Clone>$() -> SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.Deconstruct(out int Number, out string! Repository, out string! State) -> void
@@ -115,9 +115,9 @@ SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.Repository.init 
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.State.get -> string!
 SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.State.init -> void
 SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer
-SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.Apply(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.GitHubSyncResult!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.Apply(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.GitHubSyncResult!>!
 SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.GitHubRoadmapSyncer(SharedKernel.Repositories.RoadmapProject! project, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.Preview(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.GitHubSyncResult!>!
+SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.Preview(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.GitHubSyncResult!>!
 SharedKernel.Repositories.GitHub.GitHubSubissueLinker
 SharedKernel.Repositories.GitHub.GitHubSyncResult
 SharedKernel.Repositories.GitHub.GitHubSyncResult.<Clone>$() -> SharedKernel.Repositories.GitHub.GitHubSyncResult!
@@ -152,14 +152,14 @@ SharedKernel.Repositories.GitHub.RoadmapAutomationResultSeal.ResultDigest.get ->
 SharedKernel.Repositories.GitHub.RoadmapAutomationResultSeal.SealDigest.get -> string!
 SharedKernel.Repositories.GitHub.RoadmapAutomationResultSeal.SnapshotDigest.get -> string!
 SharedKernel.Repositories.GitHub.RoadmapAutomationService
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.ApplyPlan(string! expectedPlanDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.CreatePlan(long runId, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapAutomationPlan!>!
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.PreviewResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview!>!
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.PublishResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapGitHubPublication!>!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.ApplyPlan(string! expectedPlanDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.CreatePlan(long runId, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapAutomationPlan!>!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.PreviewResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview!>!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.PublishResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapGitHubPublication!>!
 SharedKernel.Repositories.GitHub.RoadmapAutomationService.RoadmapAutomationService(string! rootPath, SharedKernel.Repositories.GitHub.GitHubConnection! connection, SharedKernel.Repositories.RoadmapGitRepository? gitRepository = null) -> void
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.SealResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapAutomationResultSeal!>!
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.ValidatePlan(string! expectedPlanDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.RoadmapAutomationService.VerifyResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.SealResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.GitHub.RoadmapAutomationResultSeal!>!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.ValidatePlan(string! expectedPlanDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.RoadmapAutomationService.VerifyResult(string! expectedPlanDigest, string! expectedArtifactDigest, string! expectedResultDigest, string! expectedRepository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition
 SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition.<Clone>$() -> SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition!
 SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition.CloseReason.get -> string!
@@ -198,8 +198,8 @@ static SharedKernel.Repositories.GitHub.DependencySnapshotOptions.operator !=(Sh
 static SharedKernel.Repositories.GitHub.DependencySnapshotOptions.operator ==(SharedKernel.Repositories.GitHub.DependencySnapshotOptions? left, SharedKernel.Repositories.GitHub.DependencySnapshotOptions? right) -> bool
 static SharedKernel.Repositories.GitHub.DependencySubmitOptions.operator !=(SharedKernel.Repositories.GitHub.DependencySubmitOptions? left, SharedKernel.Repositories.GitHub.DependencySubmitOptions? right) -> bool
 static SharedKernel.Repositories.GitHub.DependencySubmitOptions.operator ==(SharedKernel.Repositories.GitHub.DependencySubmitOptions? left, SharedKernel.Repositories.GitHub.DependencySubmitOptions? right) -> bool
-static SharedKernel.Repositories.GitHub.GitHubDependencySnapshot.TryWrite(SharedKernel.Repositories.GitHub.DependencySnapshotOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-static SharedKernel.Repositories.GitHub.GitHubDependencySubmission.Run(SharedKernel.Repositories.GitHub.DependencySubmitOptions! options, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Repositories.GitHub.GitHubDependencySnapshot.TryWrite(SharedKernel.Repositories.GitHub.DependencySnapshotOptions! options, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.Repositories.GitHub.GitHubDependencySubmission.Run(SharedKernel.Repositories.GitHub.DependencySubmitOptions! options, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.GitHub.GitHubEnvironmentProtectionVerifier.Verify(System.Net.Http.HttpClient! client, string! repository, string! environment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.GitHub.GitHubIssueSnapshotDigest.Compute(System.Collections.Generic.IEnumerable<SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue!>! issues) -> string!
 static SharedKernel.Repositories.GitHub.GitHubIssueSnapshotDigest.ComputeForOpenAndRequiredIssues(System.Collections.Generic.IEnumerable<SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue!>! issues, System.Collections.Generic.IEnumerable<int>! requiredIssueNumbers, string! repository) -> string!
@@ -207,8 +207,8 @@ static SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.operator !=(
 static SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue.operator ==(SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue? left, SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileIssue? right) -> bool
 static SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.operator !=(SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation? left, SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation? right) -> bool
 static SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation.operator ==(SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation? left, SharedKernel.Repositories.GitHub.GitHubRoadmapReconcileRelation? right) -> bool
-static SharedKernel.Repositories.GitHub.GitHubProjectTaxonomyVerifier.Verify(string! rootPath, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
-static SharedKernel.Repositories.GitHub.GitHubSubissueLinker.Run(string! repository, int parent, int child, bool force, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.IO.TextWriter! output, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static SharedKernel.Repositories.GitHub.GitHubProjectTaxonomyVerifier.Verify(string! rootPath, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.VerificationIssue!>!>!
+static SharedKernel.Repositories.GitHub.GitHubSubissueLinker.Run(string! repository, int parent, int child, bool force, SharedKernel.Repositories.GitHub.GitHubConnection! connection, System.IO.TextWriter! output, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 static SharedKernel.Repositories.GitHub.GitHubSyncResult.operator !=(SharedKernel.Repositories.GitHub.GitHubSyncResult? left, SharedKernel.Repositories.GitHub.GitHubSyncResult? right) -> bool
 static SharedKernel.Repositories.GitHub.GitHubSyncResult.operator ==(SharedKernel.Repositories.GitHub.GitHubSyncResult? left, SharedKernel.Repositories.GitHub.GitHubSyncResult? right) -> bool
 static SharedKernel.Repositories.GitHub.RoadmapAutomationPlan.Create(string! repository, long runId, string! baseSha, string! defaultBranchOid, string! snapshotDigest, string! repositoryInputDigest, string! reconciliationManifest, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition!>! baselineClosedTransitions, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition!>! requiredClosedTransitions, bool snapshotChanged) -> SharedKernel.Repositories.GitHub.RoadmapAutomationPlan!
@@ -225,23 +225,23 @@ static SharedKernel.Repositories.GitHub.RoadmapGitHubPublication.operator ==(Sha
 static SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview.operator !=(SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? left, SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? right) -> bool
 static SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview.operator ==(SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? left, SharedKernel.Repositories.GitHub.RoadmapGitHubPublicationPreview? right) -> bool
 SharedKernel.Repositories.GitHub.GitHubIssueStore
-SharedKernel.Repositories.GitHub.GitHubIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.GitHubIssueStore.Comment(long number, string! body, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.GitHubIssueStore.Find(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.AddLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Comment(long number, string! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.Find(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryIssue?>!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.GitHubIssueStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
-SharedKernel.Repositories.GitHub.GitHubIssueStore.ListOpen(string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
-SharedKernel.Repositories.GitHub.GitHubIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.ListOpen(string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.RepositoryIssue!>!>!
+SharedKernel.Repositories.GitHub.GitHubIssueStore.RemoveLabel(long number, string! label, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Repositories.GitHub.GitHubIssueStore.Repository.get -> string!
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore
-SharedKernel.Repositories.GitHub.GitHubPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
-SharedKernel.Repositories.GitHub.GitHubPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.CreateDraft(SharedKernel.Repositories.RepositoryPullRequestDraft! draft, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest!>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.FindOpen(string! head, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.RepositoryPullRequest?>!
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore.GitHubPullRequestStore(string! repository, SharedKernel.Repositories.GitHub.GitHubConnection! connection) -> void
 SharedKernel.Repositories.GitHub.GitHubPullRequestStore.Repository.get -> string!
 SharedKernel.Repositories.GitHub.GitHubSigningKeyVerifier
-static SharedKernel.Repositories.GitHub.GitHubSigningKeyVerifier.Run(System.Net.Http.HttpClient! client, string! account, string! publicKeyPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.Repositories.GitHub.GitHubSigningKeyVerifier.Run(System.Net.Http.HttpClient! client, string! account, string! publicKeyPath, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Repositories.GitHub.GitHubWebFlowKey
 const SharedKernel.Repositories.GitHub.GitHubWebFlowKey.Fingerprint = "968479A1AFF927E37D1A566BB5690EEEBB952194" -> string!
-static SharedKernel.Repositories.GitHub.GitHubWebFlowKey.Import(string! path, bool apply, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Repositories.GitHub.GitHubPullRequestStore.MarkReady(long number, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-SharedKernel.Repositories.GitHub.GitHubPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
-SharedKernel.Repositories.GitHub.GitHubPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!
+static SharedKernel.Repositories.GitHub.GitHubWebFlowKey.Import(string! path, bool apply, System.IO.TextWriter! output, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.MarkReady(long number, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.Merge(long number, string! head, SharedKernel.Repositories.PullRequestMergeMethod method, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.PullRequestMerge!>!
+SharedKernel.Repositories.GitHub.GitHubPullRequestStore.ReadChecks(string! commit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Repositories.CommitChecks!>!

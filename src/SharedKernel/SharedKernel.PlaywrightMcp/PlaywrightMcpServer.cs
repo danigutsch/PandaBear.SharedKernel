@@ -57,7 +57,7 @@ public sealed class PlaywrightMcpServer
         return await Run(
             settings,
             error,
-            async (options, token) => await RunToExit(PlaywrightMcpContainerArguments.CreatePullStartInfo(options), error, token).ConfigureAwait(false),
+            async (options, ct) => await RunToExit(PlaywrightMcpContainerArguments.CreatePullStartInfo(options), error, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
     }
 
@@ -73,7 +73,7 @@ public sealed class PlaywrightMcpServer
         return await Run(
             settings,
             error,
-            async (options, token) => await RunToExit(PlaywrightMcpContainerArguments.CreateImageRemoveStartInfo(options), error, token).ConfigureAwait(false),
+            async (options, ct) => await RunToExit(PlaywrightMcpContainerArguments.CreateImageRemoveStartInfo(options), error, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
     }
 

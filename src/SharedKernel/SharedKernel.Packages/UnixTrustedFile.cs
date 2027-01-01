@@ -16,11 +16,11 @@ internal static class UnixTrustedFile
     /// <param name="file">The file below the root.</param>
     /// <param name="use">What happens with the file, for the message.</param>
     /// <param name="limit">The largest size in bytes.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <returns>The content, or <see langword="null"/> when the file is larger.</returns>
     /// <exception cref="InvalidOperationException">Another account can change the file or a directory, or a link is in the path.</exception>
     /// <exception cref="IOException">The file or a directory does not exist or cannot be read.</exception>
-    public static async Task<byte[]?> Read(string root, RepositoryPath file, string use, int limit, CancellationToken cancellationToken)
+    public static async Task<byte[]?> Read(string root, RepositoryPath file, string use, int limit, CancellationToken ct)
     {
         const string rootName = "the root of the repository";
         var status = UnixFileStatus.ReadPath(root);
@@ -44,7 +44,7 @@ internal static class UnixTrustedFile
         var stream = Open(path, expected, file.Value, use);
         await using (stream.ConfigureAwait(false))
         {
-            return await BoundedReader.ReadToEnd(stream, limit, cancellationToken).ConfigureAwait(false);
+            return await BoundedReader.ReadToEnd(stream, limit, ct).ConfigureAwait(false);
         }
     }
 

@@ -40,25 +40,25 @@ internal sealed class SetupPhases(PackagesConfiguration configuration, PackageSe
         new([.. configuration.Setup.Commands.Where(command => command.Phase == phase)], programs, host);
 
     /// <summary>Makes <c>sudo</c> forget its cached credentials when a step, a package, or Homebrew used them since the last time.</summary>
-    public async Task<Result> EndElevation(CancellationToken cancellationToken)
+    public async Task<Result> EndElevation(CancellationToken ct)
     {
-        var ended = await PackageElevation.End(_privileged, host.Observer, cancellationToken).ConfigureAwait(false);
-        return ended.IsSuccess && host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : ended;
+        var ended = await PackageElevation.End(_privileged, host.Observer, ct).ConfigureAwait(false);
+        return ended.IsSuccess && host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(ct).ConfigureAwait(false) : ended;
     }
 
     /// <summary>Makes <c>sudo</c> forget the credentials that it still has after setup commands. Each command already ends its own, so this one repeats a failed end.</summary>
-    public async Task<Result> EndCommands(CancellationToken cancellationToken) =>
-        host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : Result.Ok();
+    public async Task<Result> EndCommands(CancellationToken ct) =>
+        host.HomebrewSudo.MayHaveCredentials ? await host.HomebrewSudo.End(ct).ConfigureAwait(false) : Result.Ok();
 
     /// <summary>Makes <c>sudo</c> forget its cached credentials after work of a Homebrew that may start it. Another one cannot leave any.</summary>
-    public async Task<Result> EndHomebrew(CancellationToken cancellationToken) =>
-        configuration.Setup.Homebrew?.AllowSudo == true ? await host.HomebrewSudo.End(cancellationToken).ConfigureAwait(false) : Result.Ok();
+    public async Task<Result> EndHomebrew(CancellationToken ct) =>
+        configuration.Setup.Homebrew?.AllowSudo == true ? await host.HomebrewSudo.End(ct).ConfigureAwait(false) : Result.Ok();
 
     /// <summary>Gets the programs of the phases up to <see cref="PackageSetupPhase.Elevation"/>.</summary>
     public PackagePrograms SystemPrograms { get; } = PackagePrograms.System(host);
 
     /// <summary>Selects the unprivileged programs.</summary>
-    public async Task<PackagePrograms> SelectPrograms(CancellationToken cancellationToken) => await PackagePrograms.Select(configuration, host, cancellationToken).ConfigureAwait(false);
+    public async Task<PackagePrograms> SelectPrograms(CancellationToken ct) => await PackagePrograms.Select(configuration, host, ct).ConfigureAwait(false);
 
     /// <summary>Creates the inventory of the declared packages. It accepts the agreement of a package source only for an apply run.</summary>
     public PackageInventory Inventory(PackagePrograms programs, bool acceptAgreements = false) => new(programs.Wrap(host.Observer), programs)

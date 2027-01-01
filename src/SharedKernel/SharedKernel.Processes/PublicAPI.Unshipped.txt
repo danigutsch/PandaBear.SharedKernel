@@ -1,13 +1,13 @@
 #nullable enable
 SharedKernel.Processes.BoundedProcessRunner
 SharedKernel.Processes.BoundedProcessRunner.BoundedProcessRunner() -> void
-SharedKernel.Processes.BoundedProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
-SharedKernel.Processes.BoundedProcessRunner.RunToStreams(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.Stream! output, long maxOutputBytes, System.IO.Stream! error, long maxErrorBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-SharedKernel.Processes.BoundedProcessRunner.RunToStreams(System.Diagnostics.ProcessStartInfo! startInfo, System.ReadOnlyMemory<byte> standardInput, System.IO.Stream! output, long maxOutputBytes, System.IO.Stream! error, long maxErrorBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Processes.BoundedProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.BoundedProcessRunner.RunToStreams(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.Stream! output, long maxOutputBytes, System.IO.Stream! error, long maxErrorBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
+SharedKernel.Processes.BoundedProcessRunner.RunToStreams(System.Diagnostics.ProcessStartInfo! startInfo, System.ReadOnlyMemory<byte> standardInput, System.IO.Stream! output, long maxOutputBytes, System.IO.Stream! error, long maxErrorBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.Processes.IExecutableResolver
 SharedKernel.Processes.IExecutableResolver.Find(string! command) -> string?
 SharedKernel.Processes.IProcessRunner
-SharedKernel.Processes.IProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.IProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Processes.PathExecutableResolver
 SharedKernel.Processes.PathExecutableResolver.Find(string! command) -> string?
 SharedKernel.Processes.PathExecutableResolver.PathExecutableResolver(string? path, bool isWindows) -> void
@@ -18,7 +18,7 @@ SharedKernel.Processes.ProcessOutput.ProcessOutput(int exitCode, string! standar
 SharedKernel.Processes.ProcessOutput.StandardError.get -> string!
 SharedKernel.Processes.ProcessOutput.StandardOutput.get -> string!
 SharedKernel.Processes.SystemProcessRunner
-SharedKernel.Processes.SystemProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.SystemProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Processes.SystemProcessRunner.SystemProcessRunner() -> void
 static SharedKernel.Processes.PathExecutableResolver.Default.get -> SharedKernel.Processes.PathExecutableResolver!
 SharedKernel.Processes.ProcessEnvironment
@@ -31,7 +31,7 @@ static SharedKernel.Processes.ProcessEnvironment.ForgeTokenVariableNames.get -> 
 static SharedKernel.Processes.ProcessEnvironment.IsForgeTokenVariable(string! name) -> bool
 static SharedKernel.Processes.ProcessEnvironment.RemoveForgeTokens(System.Diagnostics.ProcessStartInfo! startInfo) -> void
 SharedKernel.Processes.BoundedProcessRunner.BoundedProcessRunner(System.TimeSpan timeout) -> void
-SharedKernel.Processes.BoundedProcessRunner.Capture(System.Diagnostics.ProcessStartInfo! startInfo, System.ReadOnlyMemory<byte> standardInput, int maxOutputBytes, int maxErrorBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!
+SharedKernel.Processes.BoundedProcessRunner.Capture(System.Diagnostics.ProcessStartInfo! startInfo, System.ReadOnlyMemory<byte> standardInput, int maxOutputBytes, int maxErrorBytes, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!
 SharedKernel.Processes.CapturedProcessOutput
 SharedKernel.Processes.CapturedProcessOutput.CapturedProcessOutput(int exitCode, System.ReadOnlyMemory<byte> standardOutput, string! standardError) -> void
 SharedKernel.Processes.CapturedProcessOutput.ExitCode.get -> int
@@ -50,11 +50,11 @@ const SharedKernel.Processes.ToolExitCodes.NoResult = 2 -> int
 const SharedKernel.Processes.ToolExitCodes.Success = 0 -> int
 SharedKernel.Processes.ProcessReplacement
 SharedKernel.Processes.SudoProcessRunner
-SharedKernel.Processes.SudoProcessRunner.Forget(SharedKernel.Processes.IProcessRunner! observer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+SharedKernel.Processes.SudoProcessRunner.Forget(SharedKernel.Processes.IProcessRunner! observer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
 SharedKernel.Processes.SudoProcessRunner.MayHaveCredentials.get -> bool
 SharedKernel.Processes.SudoProcessRunner.NonInteractive.get -> bool
 SharedKernel.Processes.SudoProcessRunner.NonInteractive.init -> void
-SharedKernel.Processes.SudoProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.SudoProcessRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner) -> void
 SharedKernel.Processes.SudoProcessRunner.SudoProcessRunner(SharedKernel.Processes.IProcessRunner! inner, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! environment) -> void
 static SharedKernel.Processes.ProcessReplacement.ForwardArguments(string! program, int argumentCount, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! environment, bool ownerOnlyFiles = false) -> void

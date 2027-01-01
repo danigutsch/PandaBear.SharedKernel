@@ -18,17 +18,17 @@ internal static class GitTrackedFiles
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds.</exception>
-    public static async Task<IReadOnlyList<string>> Read(string rootPath, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken) =>
-        await Read(GitProcess.Default, rootPath, pathspecs, cancellationToken).ConfigureAwait(false);
+    public static async Task<IReadOnlyList<string>> Read(string rootPath, IReadOnlyList<string> pathspecs, CancellationToken ct) =>
+        await Read(GitProcess.Default, rootPath, pathspecs, ct).ConfigureAwait(false);
 
     /// <summary>Returns the tracked regular files that match one of the pathspecs, as <see cref="Read(string, IReadOnlyList{string}, CancellationToken)"/> does, running Git through <paramref name="git"/>.</summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not finish within the time limit of <paramref name="git"/>.</exception>
-    public static async Task<IReadOnlyList<string>> Read(GitProcess git, string rootPath, IReadOnlyList<string> pathspecs, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<string>> Read(GitProcess git, string rootPath, IReadOnlyList<string> pathspecs, CancellationToken ct)
     {
         List<string> paths = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
-        foreach (var record in await ReadRecords(git, rootPath, ["ls-files", "-z", "--stage", "--", .. pathspecs], cancellationToken).ConfigureAwait(false))
+        foreach (var record in await ReadRecords(git, rootPath, ["ls-files", "-z", "--stage", "--", .. pathspecs], ct).ConfigureAwait(false))
         {
             // WHY: Each record is "<mode> <object> <stage>\t<path>"; an unmerged path has a record for each stage.
             var separator = record.IndexOf('\t', StringComparison.Ordinal);
@@ -60,16 +60,16 @@ internal static class GitTrackedFiles
     /// </summary>
     /// <exception cref="InvalidOperationException">Git cannot be found or started, or it cannot list the index.</exception>
     /// <exception cref="TimeoutException">Git does not finish within 30 seconds.</exception>
-    public static async Task<string[]> ReadLineEndings(string rootPath, CancellationToken cancellationToken) =>
-        await ReadRecords(GitProcess.Default, rootPath, ["ls-files", "-z", "--eol"], cancellationToken).ConfigureAwait(false);
+    public static async Task<string[]> ReadLineEndings(string rootPath, CancellationToken ct) =>
+        await ReadRecords(GitProcess.Default, rootPath, ["ls-files", "-z", "--eol"], ct).ConfigureAwait(false);
 
-    private static async Task<string[]> ReadRecords(GitProcess git, string rootPath, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    private static async Task<string[]> ReadRecords(GitProcess git, string rootPath, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         var startInfo = git.CreateStartInfo(rootPath, arguments);
         CapturedProcessOutput result;
         try
         {
-            result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, cancellationToken).ConfigureAwait(false);
+            result = await git.Run(startInfo, MaxOutputBytes, ReadOnlyMemory<byte>.Empty, ct).ConfigureAwait(false);
         }
         catch (TimeoutException exception)
         {

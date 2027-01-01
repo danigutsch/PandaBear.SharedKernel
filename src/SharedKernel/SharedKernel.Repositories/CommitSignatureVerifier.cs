@@ -19,18 +19,18 @@ public static class CommitSignatureVerifier
     /// <param name="baseRef">The protected base ref supplied by the caller.</param>
     /// <param name="headRef">The submitted change head supplied by the caller.</param>
     /// <param name="output">The writer for the successful verification count.</param>
-    /// <param name="cancellationToken">Cancels Git verification and cleans up the temporary signer file.</param>
+    /// <param name="ct">Cancels Git verification and cleans up the temporary signer file.</param>
     /// <returns>Zero after verifying a nonempty commit range.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="output"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The range or signer file is invalid, a prerequisite is unavailable, or a signature fails verification.</exception>
     /// <exception cref="IOException">The temporary signer file cannot be written or removed.</exception>
     /// <exception cref="TimeoutException">A Git command runs beyond its time limit.</exception>
     public static async Task<int> Run(
-        string directory, string baseRef, string headRef, TextWriter output, CancellationToken cancellationToken)
+        string directory, string baseRef, string headRef, TextWriter output, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(output);
         var keygen = PathExecutableResolver.Default.Find("ssh-keygen") ?? throw Failure("ssh-keygen is required.");
-        var shallow = await RunGit(directory, ["rev-parse", "--is-shallow-repository"], cancellationToken).ConfigureAwait(false);
+        var shallow = await RunGit(directory, ["rev-parse", "--is-shallow-repository"], ct).ConfigureAwait(false);
         if (shallow.ExitCode != 0)
         {
             throw Failure("signature checks require a Git repository.");
@@ -41,9 +41,9 @@ public static class CommitSignatureVerifier
             throw Failure("a complete Git history is required.");
         }
 
-        var baseline = await ResolveCommit(directory, baseRef, "base", cancellationToken).ConfigureAwait(false);
-        var head = await ResolveCommit(directory, headRef, "head", cancellationToken).ConfigureAwait(false);
-        var history = await RunGit(directory, ["rev-list", "--reverse", $"{baseline}..{head}"], cancellationToken).ConfigureAwait(false);
+        var baseline = await ResolveCommit(directory, baseRef, "base", ct).ConfigureAwait(false);
+        var head = await ResolveCommit(directory, headRef, "head", ct).ConfigureAwait(false);
+        var history = await RunGit(directory, ["rev-list", "--reverse", $"{baseline}..{head}"], ct).ConfigureAwait(false);
         if (history.ExitCode != 0)
         {
             throw Failure("could not read the commit range.");
@@ -55,7 +55,7 @@ public static class CommitSignatureVerifier
             throw Failure("no commits to verify.");
         }
 
-        var signers = await RunGit(directory, ["cat-file", "blob", $"{baseline}:{SignerPath}"], cancellationToken).ConfigureAwait(false);
+        var signers = await RunGit(directory, ["cat-file", "blob", $"{baseline}:{SignerPath}"], ct).ConfigureAwait(false);
         if (signers.ExitCode != 0 || signers.StandardOutput.IsEmpty)
         {
             throw Failure($"base commit must contain a non-empty {SignerPath}.");
@@ -65,7 +65,7 @@ public static class CommitSignatureVerifier
         try
         {
             var allowedSignersPath = Path.Combine(temporary.FullName, "allowed_signers");
-            await File.WriteAllBytesAsync(allowedSignersPath, signers.StandardOutput, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(allowedSignersPath, signers.StandardOutput, ct).ConfigureAwait(false);
             var unsupportedFormatProgram = Path.Combine(temporary.FullName, "unsupported-signature-format");
             string[] settings = [
                 "-c", $"gpg.ssh.allowedSignersFile={allowedSignersPath}",
@@ -81,7 +81,7 @@ public static class CommitSignatureVerifier
                     throw Failure("Git returned an invalid commit identity.");
                 }
 
-                var verification = await RunGit(directory, [.. settings, "verify-commit", commit], cancellationToken).ConfigureAwait(false);
+                var verification = await RunGit(directory, [.. settings, "verify-commit", commit], ct).ConfigureAwait(false);
                 if (verification.ExitCode != 0)
                 {
                     throw Failure($"commit {commit} does not have an allowed SSH signature.");
@@ -94,7 +94,7 @@ public static class CommitSignatureVerifier
         }
 
         await output.WriteLineAsync(
-            $"Verified {commits.Length.ToString(CultureInfo.InvariantCulture)} commit(s).".AsMemory(), cancellationToken).ConfigureAwait(false);
+            $"Verified {commits.Length.ToString(CultureInfo.InvariantCulture)} commit(s).".AsMemory(), ct).ConfigureAwait(false);
         return 0;
     }
 

@@ -25,7 +25,7 @@ internal static class BlockingWaitAnalysis
     {
         var compilation = context.Compilation;
         var types = new TaskTypes(compilation);
-        var testCode = new Lazy<bool>(() => DelayAnalysis.DeclaresTests(compilation));
+        var testCode = new Lazy<bool>(() => TestCode.DeclaresTests(compilation));
         context.RegisterOperationAction(operationContext => AnalyzeInvocation(operationContext, types, testCode), OperationKind.Invocation);
         context.RegisterOperationAction(operationContext => AnalyzeResult(operationContext, types, testCode), OperationKind.PropertyReference);
     }

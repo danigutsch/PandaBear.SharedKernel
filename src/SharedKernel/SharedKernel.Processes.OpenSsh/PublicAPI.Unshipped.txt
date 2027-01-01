@@ -1,7 +1,7 @@
 #nullable enable
 SharedKernel.Processes.OpenSsh.PinnedSshRunner
 SharedKernel.Processes.OpenSsh.PinnedSshRunner.Dispose() -> void
-SharedKernel.Processes.OpenSsh.PinnedSshRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.OpenSsh.PinnedSshRunner.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.IO.TextWriter? forward, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Processes.OpenSsh.SshTarget
 SharedKernel.Processes.OpenSsh.SshTarget.Address.get -> System.Net.IPAddress!
 SharedKernel.Processes.OpenSsh.SshTarget.Address.init -> void
@@ -15,7 +15,7 @@ SharedKernel.Processes.OpenSsh.SshTarget.SshTarget(System.Net.IPAddress! Address
 SharedKernel.Processes.OpenSsh.SshTarget.User.get -> string!
 SharedKernel.Processes.OpenSsh.SshTarget.User.init -> void
 override SharedKernel.Processes.OpenSsh.SshTarget.ToString() -> string!
-static SharedKernel.Processes.OpenSsh.PinnedSshRunner.Open(SharedKernel.Processes.OpenSsh.SshTarget! target, SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! controller, bool useSudo, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Processes.OpenSsh.PinnedSshRunner!>>!
+static SharedKernel.Processes.OpenSsh.PinnedSshRunner.Open(SharedKernel.Processes.OpenSsh.SshTarget! target, SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! controller, bool useSudo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Processes.OpenSsh.PinnedSshRunner!>>!
 SharedKernel.Processes.OpenSsh.SshTarget.<Clone>$() -> SharedKernel.Processes.OpenSsh.SshTarget!
 SharedKernel.Processes.OpenSsh.SshTarget.Deconstruct(out System.Net.IPAddress! Address, out int Port, out string! User, out string! KnownHostsFile, out string! IdentityFile) -> void
 SharedKernel.Processes.OpenSsh.SshTarget.Equals(SharedKernel.Processes.OpenSsh.SshTarget? other) -> bool
@@ -23,6 +23,6 @@ override SharedKernel.Processes.OpenSsh.SshTarget.Equals(object? obj) -> bool
 override SharedKernel.Processes.OpenSsh.SshTarget.GetHashCode() -> int
 static SharedKernel.Processes.OpenSsh.SshTarget.operator !=(SharedKernel.Processes.OpenSsh.SshTarget? left, SharedKernel.Processes.OpenSsh.SshTarget? right) -> bool
 static SharedKernel.Processes.OpenSsh.SshTarget.operator ==(SharedKernel.Processes.OpenSsh.SshTarget? left, SharedKernel.Processes.OpenSsh.SshTarget? right) -> bool
-SharedKernel.Processes.OpenSsh.PinnedSshRunner.Upload(string! localFile, string! guestFile, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
+SharedKernel.Processes.OpenSsh.PinnedSshRunner.Upload(string! localFile, string! guestFile, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.ProcessOutput!>!
 SharedKernel.Processes.OpenSsh.PinnedSshRunner.CreateCommand(System.Diagnostics.ProcessStartInfo! startInfo) -> System.Diagnostics.ProcessStartInfo!
-static SharedKernel.Processes.OpenSsh.PinnedSshRunner.Open(SharedKernel.Processes.OpenSsh.SshTarget! target, SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! controller, bool useSudo, System.Collections.Generic.IReadOnlyList<string!>! proxyCommand, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Processes.OpenSsh.PinnedSshRunner!>>!
+static SharedKernel.Processes.OpenSsh.PinnedSshRunner.Open(SharedKernel.Processes.OpenSsh.SshTarget! target, SharedKernel.Processes.IExecutableResolver! executables, SharedKernel.Processes.IProcessRunner! controller, bool useSudo, System.Collections.Generic.IReadOnlyList<string!>! proxyCommand, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<SharedKernel.Processes.OpenSsh.PinnedSshRunner!>>!

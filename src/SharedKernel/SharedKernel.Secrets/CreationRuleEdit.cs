@@ -12,21 +12,21 @@ internal static class CreationRuleEdit
 
     /// <summary>Reads the current policy and saves a validated replacement confirmed by the caller.</summary>
     /// <exception cref="ArgumentNullException">The review callback is null.</exception>
-    public static async Task<Result> Run(string root, Func<string, string?> review, CancellationToken cancellationToken)
+    public static async Task<Result> Run(string root, Func<string, string?> review, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(review);
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         var path = RepositoryPath.Parse(SecretsConfigurationFile.RelativePath);
         try
         {
             using var selected = new ReviewedFile(root, path);
-            var original = await selected.Read(JsonConfigurationFile.MaxBytes, cancellationToken).ConfigureAwait(false);
+            var original = await selected.Read(JsonConfigurationFile.MaxBytes, ct).ConfigureAwait(false);
             _ = SecretsConfigurationFile.Parse(original);
             int prefix = original.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0;
             string current = PolicyEncoding.GetString(original.AsSpan(prefix));
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var edit = review(current);
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             if (edit is null || string.Equals(edit, current, StringComparison.Ordinal))
             {
                 return Result.Ok();
@@ -39,7 +39,7 @@ internal static class CreationRuleEdit
             }
 
             _ = SecretsConfigurationFile.Parse(PolicyEncoding.GetBytes(updated));
-            await selected.Replace(original, updated, cancellationToken).ConfigureAwait(false);
+            await selected.Replace(original, updated, ct).ConfigureAwait(false);
             return Result.Ok();
         }
         catch (InvalidOperationException exception)

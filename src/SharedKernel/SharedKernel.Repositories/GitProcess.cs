@@ -53,6 +53,6 @@ internal sealed class GitProcess(IExecutableResolver resolver, TimeSpan timeout)
         ProcessStartInfo startInfo,
         int maxOutputBytes,
         ReadOnlyMemory<byte> standardInput,
-        CancellationToken cancellationToken) =>
-        await _runner.Capture(startInfo, standardInput, maxOutputBytes, MaxErrorBytes, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await _runner.Capture(startInfo, standardInput, maxOutputBytes, MaxErrorBytes, ct).ConfigureAwait(false);
 }

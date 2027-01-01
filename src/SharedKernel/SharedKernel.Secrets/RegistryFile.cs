@@ -28,16 +28,16 @@ internal static class RegistryFile
     /// <exception cref="InvalidOperationException">The file is missing, larger than 1 MiB, not valid version 1, or an entry is invalid.</exception>
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The path names a directory, or access is denied.</exception>
-    public static async Task<IReadOnlyList<RegistryCredential>> Read(string root, CancellationToken cancellationToken)
+    public static async Task<IReadOnlyList<RegistryCredential>> Read(string root, CancellationToken ct)
     {
-        var (_, credentials) = await ReadValidated(root, cancellationToken).ConfigureAwait(false);
+        var (_, credentials) = await ReadValidated(root, ct).ConfigureAwait(false);
         return credentials;
     }
 
-    private static async Task<(RegistryConfiguration Configuration, List<RegistryCredential> Credentials)> ReadValidated(string root, CancellationToken cancellationToken)
+    private static async Task<(RegistryConfiguration Configuration, List<RegistryCredential> Credentials)> ReadValidated(string root, CancellationToken ct)
     {
         var configuration = await JsonConfigurationFile
-            .Read(root, RelativePath, RegistryJsonContext.Default.RegistryConfiguration, cancellationToken)
+            .Read(root, RelativePath, RegistryJsonContext.Default.RegistryConfiguration, ct)
             .ConfigureAwait(false);
         if (configuration.Version != 1)
         {
@@ -68,9 +68,9 @@ internal static class RegistryFile
     /// <exception cref="InvalidOperationException">The file is missing, no longer valid, or no longer declares the key for the file.</exception>
     /// <exception cref="IOException">The file cannot be read or written.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task RecordChange(string root, string file, string key, string date, CancellationToken cancellationToken)
+    public static async Task RecordChange(string root, string file, string key, string date, CancellationToken ct)
     {
-        var (configuration, validated) = await ReadValidated(root, cancellationToken).ConfigureAwait(false);
+        var (configuration, validated) = await ReadValidated(root, ct).ConfigureAwait(false);
         var index = validated.FindIndex(credential => string.Equals(credential.File.Value, file, StringComparison.Ordinal) && string.Equals(credential.Key, key, StringComparison.Ordinal));
         if (index < 0)
         {
@@ -84,17 +84,17 @@ internal static class RegistryFile
         UnixFileMode? mode = OperatingSystem.IsWindows() ? null : File.GetUnixFileMode(path);
         await AtomicFile.Replace(
             path,
-            async (stream, token) =>
+            async (stream, ct) =>
             {
                 if (mode is { } kept && stream is FileStream temporary && !OperatingSystem.IsWindows())
                 {
                     File.SetUnixFileMode(temporary.SafeFileHandle, kept);
                 }
 
-                await JsonSerializer.SerializeAsync(stream, updated, Written.RegistryConfiguration, token).ConfigureAwait(false);
+                await JsonSerializer.SerializeAsync(stream, updated, Written.RegistryConfiguration, ct).ConfigureAwait(false);
                 stream.WriteByte((byte)'\n');
             },
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
     }
 
     private static RegistryCredential ParseCredential(int index, RegistryCredentialConfiguration? entry)

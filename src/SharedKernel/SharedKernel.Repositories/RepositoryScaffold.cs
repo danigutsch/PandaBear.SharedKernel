@@ -26,8 +26,8 @@ public static class RepositoryScaffold
         bool force,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) =>
-        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, null, force, output, error, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, null, force, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Previews or creates a repository, including any explicitly supplied write-once policy files.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="featureIds"/>, <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
@@ -43,8 +43,8 @@ public static class RepositoryScaffold
         bool force,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken) =>
-        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, policySources, null, force, output, error, cancellationToken).ConfigureAwait(false);
+        CancellationToken ct) =>
+        await Run(rootPath, name, defaultBranch, language, sdkVersion, featureIds, policySources, null, force, output, error, ct).ConfigureAwait(false);
 
     /// <summary>Previews or creates a repository, including optional policy files and a digest-pinned Dev Container.</summary>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="featureIds"/>, <paramref name="output"/> or <paramref name="error"/> is <see langword="null"/>.</exception>
@@ -61,7 +61,7 @@ public static class RepositoryScaffold
         bool force,
         TextWriter output,
         TextWriter error,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(featureIds);
         ArgumentNullException.ThrowIfNull(output);
@@ -70,7 +70,7 @@ public static class RepositoryScaffold
         var root = Path.GetFullPath(rootPath);
         if (!RepositoryLanguage.TryParse(language, out var repoLanguage))
         {
-            await error.WriteLineAsync($"unknown language '{ControlCharacters.Escape(language)}'; the languages are: {string.Join(", ", RepositoryLanguage.All.Select(static l => l.Id))}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"unknown language '{ControlCharacters.Escape(language)}'; the languages are: {string.Join(", ", RepositoryLanguage.All.Select(static l => l.Id))}.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -79,13 +79,13 @@ public static class RepositoryScaffold
         {
             if (!RepositoryFeature.TryParse(id, out var feature))
             {
-                await error.WriteLineAsync($"unknown feature '{ControlCharacters.Escape(id)}'; the features are: {string.Join(", ", RepositoryFeature.All.Select(static f => f.Id))}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync($"unknown feature '{ControlCharacters.Escape(id)}'; the features are: {string.Join(", ", RepositoryFeature.All.Select(static f => f.Id))}.".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
             if (feature.RequiredLanguage is { } required && required != repoLanguage)
             {
-                await error.WriteLineAsync($"feature '{feature.Id}' needs --language {required.Id}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync($"feature '{feature.Id}' needs --language {required.Id}.".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
@@ -103,13 +103,13 @@ public static class RepositoryScaffold
         SdkVersion? sdk = null;
         if (sdkVersion is not null && !SdkVersion.TryParse(sdkVersion, out sdk))
         {
-            await error.WriteLineAsync($"invalid --sdk-version '{ControlCharacters.Escape(sdkVersion)}'; use major.minor.patch, such as 10.0.100, with a major version of 6 or higher.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"invalid --sdk-version '{ControlCharacters.Escape(sdkVersion)}'; use major.minor.patch, such as 10.0.100, with a major version of 6 or higher.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
         if (features.FirstOrDefault(static f => f.NeedsSdkVersion) is { } needsSdk && sdk is null)
         {
-            await error.WriteLineAsync($"feature '{needsSdk.Id}' needs --sdk-version, such as --sdk-version 10.0.100.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"feature '{needsSdk.Id}' needs --sdk-version, such as --sdk-version 10.0.100.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -117,7 +117,7 @@ public static class RepositoryScaffold
             && !File.Exists(Path.Combine(root, "global.json")))
         {
             await error.WriteLineAsync("feature 'sdk-bootstrap' requires global.json. Select 'global-json' with --sdk-version or supply an existing SDK pin."
-                .AsMemory(), cancellationToken).ConfigureAwait(false);
+                .AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -128,7 +128,7 @@ public static class RepositoryScaffold
             var reason = devcontainerSelected
                 ? "feature 'devcontainer' needs --devcontainer-image."
                 : "--devcontainer-image needs the devcontainer feature.";
-            await error.WriteLineAsync(reason.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(reason.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -136,7 +136,7 @@ public static class RepositoryScaffold
         if (devcontainerSelected && !DevcontainerImageConfiguration.TryCreate(repositoryName, devcontainerImage, out devcontainerConfiguration))
         {
             await error.WriteLineAsync("invalid --devcontainer-image; provide a digest-pinned image with @sha256: and 64 lowercase hexadecimal digits."
-                .AsMemory(), cancellationToken).ConfigureAwait(false);
+                .AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
@@ -153,24 +153,24 @@ public static class RepositoryScaffold
             var message = problem
                 .Replace("$.baseline.repositoryName", "--name (the repository name)", StringComparison.Ordinal)
                 .Replace("$.baseline.defaultBranch", "--branch", StringComparison.Ordinal);
-            await error.WriteLineAsync(message.AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync(message.AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
         var configurationPath = Path.Combine(root, ConsumerConfigurationFile.RelativePath);
         if (File.Exists(configurationPath))
         {
-            await error.WriteLineAsync($"{ConsumerConfigurationFile.RelativePath} already exists; use baseline apply for an existing repository.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"{ConsumerConfigurationFile.RelativePath} already exists; use baseline apply for an existing repository.".AsMemory(), ct).ConfigureAwait(false);
             return 1;
         }
 
-        var entries = await PlanEntries(root, baseline, cancellationToken).ConfigureAwait(false);
+        var entries = await PlanEntries(root, baseline, ct).ConfigureAwait(false);
         var gitPath = Path.Combine(root, ".git");
         var hasRepository = Directory.Exists(gitPath) || File.Exists(gitPath);
         var settings = baseline.GitSettings.Count == 0
             ? []
             : hasRepository
-                ? await BaselineGit.Plan(root, baseline.GitSettings, cancellationToken).ConfigureAwait(false)
+                ? await BaselineGit.Plan(root, baseline.GitSettings, ct).ConfigureAwait(false)
                 : [.. baseline.GitSettings.Select(static s => new BaselineGitEntry(s.Key, s.Value, BaselineStatus.Missing, s.OverwriteExisting))];
 
         var conflicts = entries.Where(static e => e.IsConflict).ToArray();
@@ -178,12 +178,12 @@ public static class RepositoryScaffold
         foreach (var conflict in conflicts)
         {
             var reason = conflict.Status == BaselineStatus.Modified ? "was edited after the baseline wrote it" : "exists without the baseline marker";
-            await error.WriteLineAsync($"conflict: {ControlCharacters.Escape(conflict.Path)} {reason}.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"conflict: {ControlCharacters.Escape(conflict.Path)} {reason}.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var conflict in settingConflicts)
         {
-            await error.WriteLineAsync($"conflict: git config {conflict.Key} is set to a different value.".AsMemory(), cancellationToken).ConfigureAwait(false);
+            await error.WriteLineAsync($"conflict: git config {conflict.Key} is set to a different value.".AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (conflicts.Length + settingConflicts.Length > 0)
@@ -191,8 +191,8 @@ public static class RepositoryScaffold
             return 1;
         }
 
-        var policyFiles = await NewRepositoryPolicyFiles.Render(policySources, baseline, cancellationToken).ConfigureAwait(false);
-        var seedFiles = await RenderSeeds(repositoryName, features, sdk, policySources, policyFiles, cancellationToken).ConfigureAwait(false);
+        var policyFiles = await NewRepositoryPolicyFiles.Render(policySources, baseline, ct).ConfigureAwait(false);
+        var seedFiles = await RenderSeeds(repositoryName, features, sdk, policySources, policyFiles, ct).ConfigureAwait(false);
         if (devcontainerConfiguration is not null)
         {
             seedFiles = seedFiles.Append((".devcontainer/devcontainer.json", devcontainerConfiguration));
@@ -203,13 +203,13 @@ public static class RepositoryScaffold
             var fullPath = RepositoryPath.Parse(seedPath).ResolveUnder(root);
             if (File.Exists(fullPath) || Directory.Exists(fullPath))
             {
-                await error.WriteLineAsync($"conflict: {seedPath} exists; new writes it only when it is missing.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync($"conflict: {seedPath} exists; new writes it only when it is missing.".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
             if (File.Exists(Path.GetDirectoryName(fullPath)))
             {
-                await error.WriteLineAsync($"conflict: {seedPath} needs a parent directory, but a file exists there.".AsMemory(), cancellationToken).ConfigureAwait(false);
+                await error.WriteLineAsync($"conflict: {seedPath} needs a parent directory, but a file exists there.".AsMemory(), ct).ConfigureAwait(false);
                 return 1;
             }
 
@@ -227,49 +227,49 @@ public static class RepositoryScaffold
             RepositoryBaseline.Write(root, changes);
             if (!hasRepository)
             {
-                await BaselineGit.Init(root, defaultBranch, cancellationToken).ConfigureAwait(false);
+                await BaselineGit.Init(root, defaultBranch, ct).ConfigureAwait(false);
             }
 
             foreach (var change in settingChanges)
             {
-                await BaselineGit.Set(root, change, cancellationToken).ConfigureAwait(false);
+                await BaselineGit.Set(root, change, ct).ConfigureAwait(false);
             }
         }
 
         foreach (var change in changes)
         {
-            await output.WriteLineAsync((force ? $"Created {ControlCharacters.Escape(change.Path)}." : $"preview: would create {ControlCharacters.Escape(change.Path)}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync((force ? $"Created {ControlCharacters.Escape(change.Path)}." : $"preview: would create {ControlCharacters.Escape(change.Path)}.").AsMemory(), ct).ConfigureAwait(false);
         }
 
         if (!hasRepository)
         {
-            await output.WriteLineAsync((force ? $"Ran git init -b {defaultBranch}." : $"preview: would run git init -b {defaultBranch}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync((force ? $"Ran git init -b {defaultBranch}." : $"preview: would run git init -b {defaultBranch}.").AsMemory(), ct).ConfigureAwait(false);
         }
 
         foreach (var change in settingChanges)
         {
-            await output.WriteLineAsync((force ? $"Set git config {change.Key}." : $"preview: would set git config {change.Key}.").AsMemory(), cancellationToken).ConfigureAwait(false);
+            await output.WriteLineAsync((force ? $"Set git config {change.Key}." : $"preview: would set git config {change.Key}.").AsMemory(), ct).ConfigureAwait(false);
         }
 
         await output.WriteLineAsync(
             (force
                 ? string.Create(CultureInfo.InvariantCulture, $"{repositoryName}: {changes.Length} files created and {settingChanges.Length} git settings set.")
                 : string.Create(CultureInfo.InvariantCulture, $"preview: {changes.Length} files and {settingChanges.Length} git settings would be created; --force writes them.")).AsMemory(),
-            cancellationToken).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return 0;
     }
 
-    private static async Task<List<BaselineEntry>> PlanEntries(string root, BaselineConfiguration baseline, CancellationToken cancellationToken)
+    private static async Task<List<BaselineEntry>> PlanEntries(string root, BaselineConfiguration baseline, CancellationToken ct)
     {
-        var planned = await BaselinePlanner.Plan(root, baseline, cancellationToken).ConfigureAwait(false);
+        var planned = await BaselinePlanner.Plan(root, baseline, ct).ConfigureAwait(false);
         return planned.ToList();
     }
 
     private static async Task<IEnumerable<(string Path, string Content)>> RenderSeeds(
         string repositoryName, IReadOnlyCollection<RepositoryFeature> features, SdkVersion? sdk, RepositoryPolicySources? sources,
-        IEnumerable<(string Path, string Content)> policyFiles, CancellationToken cancellationToken)
+        IEnumerable<(string Path, string Content)> policyFiles, CancellationToken ct)
     {
-        var rendered = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, cancellationToken).ConfigureAwait(false);
+        var rendered = await NewRepositorySeeds.RenderWithSources(repositoryName, features, sdk, sources, ct).ConfigureAwait(false);
         return rendered.Concat(policyFiles);
     }
 }

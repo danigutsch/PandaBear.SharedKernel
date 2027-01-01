@@ -6,9 +6,9 @@ namespace SharedKernel.Packages;
 internal static class SystemProgram
 {
     /// <summary>Reports whether <c>/usr/bin/</c><paramref name="name"/> exists.</summary>
-    public static async Task<bool> Exists(IProcessRunner observer, string name, CancellationToken cancellationToken)
+    public static async Task<bool> Exists(IProcessRunner observer, string name, CancellationToken ct)
     {
-        var status = await AptBootstrap.Command(observer, "stat", ["--format=%f", "--", "/usr/bin/" + name], cancellationToken).ConfigureAwait(false);
+        var status = await AptBootstrap.Command(observer, "stat", ["--format=%f", "--", "/usr/bin/" + name], ct).ConfigureAwait(false);
         return status.IsSuccess;
     }
 }

@@ -26,36 +26,36 @@ public sealed class GitHubRoadmapReconciler
     }
 
     /// <summary>Returns the messages describing the changes reconciliation would make, without applying them.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<IReadOnlyList<string>> Preview(CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<string>> Preview(CancellationToken ct)
     {
-        var plan = await CreatePlan(cancellationToken).ConfigureAwait(false);
+        var plan = await CreatePlan(ct).ConfigureAwait(false);
         return plan.Messages(preview: true);
     }
 
     /// <summary>Applies the reconciliation and returns the messages describing the changes.</summary>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<IReadOnlyList<string>> Apply(CancellationToken cancellationToken)
+    /// <param name="ct">Cancellation token.</param>
+    public async Task<IReadOnlyList<string>> Apply(CancellationToken ct)
     {
-        var plan = await CreatePlan(cancellationToken).ConfigureAwait(false);
+        var plan = await CreatePlan(ct).ConfigureAwait(false);
         plan.Apply();
         return plan.Messages(preview: false);
     }
 
-    private async Task<ReconcilePlan> CreatePlan(CancellationToken cancellationToken)
+    private async Task<ReconcilePlan> CreatePlan(CancellationToken ct)
     {
         var inputSnapshot = RoadmapWriteInputSnapshot.Capture(_project.RootPath);
         _project = RoadmapProject.Load(_project.RootPath);
         inputSnapshot.Verify();
         var repository = GetGitHubRepository();
-        var seed = await LoadSeed(cancellationToken).ConfigureAwait(false);
+        var seed = await LoadSeed(ct).ConfigureAwait(false);
         if (!string.Equals(seed.Reconciliation.Repository, repository, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("GitHub reconciliation manifest repository does not match roadmap/config.json.");
         }
 
         var client = new GitHubRoadmapReconcileClient(_connection.Client);
-        var snapshot = await client.ReadSnapshot(repository, seed.Reconciliation.GetRequiredIssueNumbers(_project), cancellationToken, _project, resolveExternalReferences: true).ConfigureAwait(false);
+        var snapshot = await client.ReadSnapshot(repository, seed.Reconciliation.GetRequiredIssueNumbers(_project), ct, _project, resolveExternalReferences: true).ConfigureAwait(false);
         var references = GitHubRoadmapReferencePlan.Create(_project, snapshot);
         _project = references.Project;
         var currentContent = seed.SourceContent;
@@ -81,7 +81,7 @@ public sealed class GitHubRoadmapReconciler
             : _project.GitHubRepository;
     }
 
-    private async Task<ReconcileSeed> LoadSeed(CancellationToken cancellationToken)
+    private async Task<ReconcileSeed> LoadSeed(CancellationToken ct)
     {
         var reconciliationPath = Path.Combine(_project.RootPath, RoadmapPaths.Reconciliation);
         var manifests = Directory.Exists(reconciliationPath)
@@ -93,7 +93,7 @@ public sealed class GitHubRoadmapReconciler
         }
 
         var manifestPath = manifests[0];
-        var manifestContent = await File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false);
+        var manifestContent = await File.ReadAllTextAsync(manifestPath, ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(manifestContent);
         var root = document.RootElement;
         if (!root.TryGetProperty("closedItemTransitions", out var closedItemTransitions)

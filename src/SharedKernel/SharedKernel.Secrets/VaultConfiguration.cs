@@ -26,7 +26,7 @@ public sealed record VaultConfiguration(int Version, string Program, string? Dis
     /// gets to know every secret that is read. The rules are those of <see cref="SecretsConfigurationFile.ReadTrusted"/>.
     /// </summary>
     /// <param name="root">The absolute repository root. Except on Windows, its path must not lead through a symbolic link.</param>
-    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <param name="ct">Cancels the read.</param>
     /// <exception cref="ArgumentNullException"><paramref name="root"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">
     /// Another account can change the file or a directory above it, a symbolic link is on the path, or the file is missing, larger than 1 MiB, or
@@ -34,11 +34,11 @@ public sealed record VaultConfiguration(int Version, string Program, string? Dis
     /// </exception>
     /// <exception cref="IOException">The file or a directory cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">Access is denied.</exception>
-    public static async Task<VaultConfiguration> ReadTrusted(string root, CancellationToken cancellationToken)
+    public static async Task<VaultConfiguration> ReadTrusted(string root, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(root);
         var content = await RepositoryFile.ReadConfiguration(
-            root, RelativePath, $"{RelativePath} names the program that reads the vault", checksWindows: true, cancellationToken).ConfigureAwait(false);
+            root, RelativePath, $"{RelativePath} names the program that reads the vault", checksWindows: true, ct).ConfigureAwait(false);
         var configuration = JsonConfigurationFile.Parse(content, RelativePath, VaultConfigurationJsonContext.Default.VaultConfiguration);
         return configuration.Problem is { } problem
             ? throw new InvalidOperationException($"{RelativePath}: $.{problem}")

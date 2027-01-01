@@ -23,14 +23,14 @@ internal static class StoppingRefusalMiddleware
     /// <summary>Creates the middleware in front of the rest of the pipeline.</summary>
     /// <param name="next">The rest of the pipeline.</param>
     /// <param name="refusal">What to refuse; never <see cref="StoppingRefusal.None"/>.</param>
-    /// <param name="stopping">The token the host cancels when the application starts to stop.</param>
+    /// <param name="ct">The token the host cancels when the application starts to stop.</param>
     /// <returns>The middleware.</returns>
-    public static RequestDelegate Create(RequestDelegate next, StoppingRefusal refusal, CancellationToken stopping)
+    public static RequestDelegate Create(RequestDelegate next, StoppingRefusal refusal, CancellationToken ct)
     {
         var everyRequest = refusal == StoppingRefusal.AllRequests;
         return async context =>
         {
-            if (stopping.IsCancellationRequested && (everyRequest || StartsConnection(context.Request)))
+            if (ct.IsCancellationRequested && (everyRequest || StartsConnection(context.Request)))
             {
                 Refuse(context);
                 return;
