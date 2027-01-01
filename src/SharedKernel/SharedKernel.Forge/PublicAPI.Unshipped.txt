@@ -272,3 +272,9 @@ static SharedKernel.Forge.RepositoryName.Parse(string! repository, string! param
 static SharedKernel.Forge.RepositoryName.TryParse(string! repository, out string! owner, out string! name) -> bool
 static SharedKernel.Forge.RepositoryName.Parse(string! repository, SharedKernel.Forge.ForgeKind forge, string! paramName) -> (string! Owner, string! Name)
 override SharedKernel.Forge.ForgeAddress.Equals(object? obj) -> bool
+SharedKernel.Forge.GitCredential
+static SharedKernel.Forge.GitCredential.Find(System.Func<System.Diagnostics.ProcessStartInfo!, System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!>! askGit, string! root, System.Uri! forgejo, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string?>!
+static SharedKernel.Forge.GitQuery.Run(System.Diagnostics.ProcessStartInfo! startInfo, System.ReadOnlyMemory<byte> input, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!
+SharedKernel.Forge.GitQuery
+SharedKernel.Forge.GitRemoteAddress
+static SharedKernel.Forge.GitRemoteAddress.Read(System.Func<System.Diagnostics.ProcessStartInfo!, System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Processes.CapturedProcessOutput!>!>! askGit, string! root, string! remote, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<(System.Uri! Forgejo, string! Repository)>!

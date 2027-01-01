@@ -1,5 +1,6 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
+using SharedKernel.Forge.Forgejo;
 using SharedKernel.Forgejo;
 
 namespace SharedKernel.Forge.Tool;
@@ -46,7 +47,7 @@ internal sealed class ForgeTarget
     /// The remote does not name a repository of a Forgejo instance, the credential of git is not usable, or <c>--force</c> is given and
     /// there is no token.
     /// </exception>
-    public async Task<ForgeDestination> Resolve(ParseResult parseResult, ForgeToolServices services, string root, TrainPolicy policy, CancellationToken ct)
+    public async Task<ForgejoDestination> Resolve(ParseResult parseResult, ForgeCommandLine services, string root, TrainPolicy policy, CancellationToken ct)
     {
         var forgejo = parseResult.GetValue(Forge)?.Server;
         var repository = parseResult.GetValue(Repository);
@@ -57,7 +58,7 @@ internal sealed class ForgeTarget
         var source = "token from FORGEJO_TOKEN";
         if (forgejo is null || repository is null)
         {
-            var read = await RemoteAddress.Read(services, root, policy.Remote, ct).ConfigureAwait(false);
+            var read = await GitRemoteAddress.Read(services.AskGit, root, policy.Remote, ct).ConfigureAwait(false);
             if (forgejo is null && ForgeAddress.FromServer(read.Forgejo) is not { Kind: ForgeKind.Forgejo })
             {
                 throw new InvalidDataException($"The Git remote '{policy.Remote}' is not on a Forgejo instance, and this command works only on Forgejo.");
@@ -69,12 +70,12 @@ internal sealed class ForgeTarget
 
         if (token is null)
         {
-            token = await GitCredential.Find(services, root, forgejo, ct).ConfigureAwait(false);
+            token = await GitCredential.Find(services.AskGit, root, forgejo, ct).ConfigureAwait(false);
             source = token is null ? "no token" : "token from the git credential of the forge";
         }
 
         return token is null && parseResult.GetValue(Force)
             ? throw new InvalidDataException($"No token was found: git has no credential for {forgejo}, and FORGEJO_TOKEN is used only with --forge, which names the instance that it is for. A command with --force changes the forge and needs a token with write access to the repository.")
-            : new ForgeDestination(forgejo, repository, token, source);
+            : new ForgejoDestination(forgejo, repository, token, source);
     }
 }

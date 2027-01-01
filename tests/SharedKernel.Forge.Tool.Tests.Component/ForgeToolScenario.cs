@@ -112,19 +112,21 @@ internal sealed class ForgeToolScenario : IDisposable
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         using var input = Input is null ? null : new StringReader(Input);
-        var services = new ForgeToolServices(
-            () => Forgejo,
-            name => name == "FORGEJO_TOKEN" ? Token : null,
-            new FakeTimeProvider(),
-            (detached, _) =>
+        var commandLine = new ForgeCommandLine
+        {
+            CreateHandler = () => Forgejo,
+            GetEnvironmentVariable = name => name == "FORGEJO_TOKEN" ? Token : null,
+            Time = new FakeTimeProvider(),
+            StartDetached = (detached, _) =>
             {
                 Detached.Add(detached);
                 return 4242;
             },
-            AskGit,
-            input);
-        var exitCode = await ForgeCommandLine
-            .Create(Root, services)
+            AskGit = AskGit,
+            Input = input,
+        };
+        var exitCode = await commandLine
+            .Create(Root)
             .Parse(arguments)
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
@@ -142,7 +144,7 @@ internal sealed class ForgeToolScenario : IDisposable
     {
         if (_realCredential || !start.ArgumentList.Contains("credential"))
         {
-            return await ForgeToolServices.CreateDefault().AskGit(start, input, ct);
+            return await GitQuery.Run(start, input, ct);
         }
 
         CredentialQueries.Add((start, Encoding.UTF8.GetString(input.Span)));

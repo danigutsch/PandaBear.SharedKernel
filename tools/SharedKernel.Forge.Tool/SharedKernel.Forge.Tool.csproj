@@ -17,12 +17,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Repositories\ForgeApi\ForgeAnswer.cs" Link="ForgeApi\ForgeAnswer.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Repositories\ForgeApi\ForgeHttp.cs" Link="ForgeApi\ForgeHttp.cs" />
-        <Compile Include="..\..\src\SharedKernel\SharedKernel.Repositories\ForgeApi\ForgeRequest.cs" Link="ForgeApi\ForgeRequest.cs" />
-    </ItemGroup>
-
-    <ItemGroup>
         <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 

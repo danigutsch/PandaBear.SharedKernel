@@ -60,6 +60,9 @@ var landed = await stack.Land(top: 44, new TrainOptions(TimeSpan.FromHours(1), T
 - A draft is left alone and holds what is stacked on it. A pull request whose head is in another repository is left
   alone, and so is one that was pushed without a branch unless the policy accepts them: neither needs write access to
   the repository. A pull request without a branch is updated under the topic that the forge names for it.
+- `GitRemoteAddress.Read` reads the forge and the `owner/name` of a clone from the URL of a remote, and
+  `GitCredential.Find` asks `git credential fill` for the token of a forge without a prompt. Both take the function that
+  runs `git`; `GitQuery.Run` is the real one.
 - `git` runs through `SharedKernel.Processes.GitStartInfo`, without the forge token, without a prompt, and with the
   hooks and the file system monitor of the clone turned off. Rebased and merged commits are signed by the
   configuration of the account, and commits that are not signed are never pushed.
