@@ -134,6 +134,9 @@ SharedKernel.GitHubApp.PublishedCommit.LocalId.init -> void
 SharedKernel.GitHubApp.PublishedCommit.PublishedCommit(string! LocalId, string! RemoteId) -> void
 SharedKernel.GitHubApp.PublishedCommit.RemoteId.get -> string!
 SharedKernel.GitHubApp.PublishedCommit.RemoteId.init -> void
+SharedKernel.GitHubApp.RequestedTokenHandler
+SharedKernel.GitHubApp.RequestedTokenHandler.Problem.get -> string?
+SharedKernel.GitHubApp.RequestedTokenHandler.RequestedTokenHandler(System.Net.Http.HttpMessageHandler! inner, System.Collections.Generic.IReadOnlyList<string!>! repositories, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! permissions) -> void
 SharedKernel.GitHubApp.SigningSelection
 SharedKernel.GitHubApp.TokenFilePath
 SharedKernel.GitHubApp.TokenPermissions

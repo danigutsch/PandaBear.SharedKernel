@@ -13,7 +13,7 @@ internal static class RunCommand
     public const string Name = "run";
 
     /// <summary>Creates the command.</summary>
-    public static Command Create(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
+    public static Command Create(RootOption rootOption, FileOption identityOption, SecretsCommandLine environment)
     {
         Option<string> secret = new("--secret")
         {
@@ -54,7 +54,7 @@ internal static class RunCommand
                 return ProgramSeparator.Refuse(parseResult);
             }
 
-            if (await SecretsCommandLine.OpenRepository(parseResult, rootOption, environment, ct).ConfigureAwait(false) is not { } repository)
+            if (await CommandExecution.OpenRepository(parseResult, rootOption, environment, ct).ConfigureAwait(false) is not { } repository)
             {
                 return RunExitCodes.NotStarted;
             }
@@ -66,7 +66,7 @@ internal static class RunCommand
                 return RunExitCodes.NotStarted;
             }
 
-            var identity = fromInput ? null : await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
+            var identity = fromInput ? null : await CommandExecution.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             if (identity is null && !fromInput)
             {
                 return RunExitCodes.NotStarted;
@@ -145,7 +145,7 @@ internal static class RunCommand
         }
     }
 
-    private static Dictionary<string, string> Held(SecretsEnvironment environment, IEnumerable<string> names)
+    private static Dictionary<string, string> Held(SecretsCommandLine environment, IEnumerable<string> names)
     {
         Dictionary<string, string> held = new(StringComparer.Ordinal);
         foreach (var name in names.Where(static name => name.Length > 0))

@@ -13,9 +13,9 @@ internal static class HomeFilesCommand
     {
         DirectoryOption assets = new("--assets", workingDirectory) { Description = "Directory that the sources are below. Defaults to the repository root." };
         Command command = new("home-files", "Make the declared files and links of the home directory match the repository. Removes nothing.");
-        return StepCommand.Create(command, workingDirectory, [assets], async (request, ct) =>
+        return StepCommand.Create(command, workingDirectory, [assets], async (configuration, request, ct) =>
         {
-            var step = request.Steps(host).HomeFiles(request.ParseResult.GetValue(assets));
+            var step = request.Steps(configuration, host).HomeFiles(request.ParseResult.GetValue(assets));
             var exitCode = await StepCommand.Run(step, request, mayElevate: false, ct).ConfigureAwait(false);
             await StepCommand.WriteNotes(step.Name, step.Notes, request).ConfigureAwait(false);
             return exitCode;

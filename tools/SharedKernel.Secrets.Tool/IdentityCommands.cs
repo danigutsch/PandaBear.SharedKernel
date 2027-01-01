@@ -9,17 +9,17 @@ namespace SharedKernel.Secrets.Tool;
 internal static class IdentityCommands
 {
     /// <summary>Creates the <c>identity</c> command group.</summary>
-    public static Command Create(FileOption identityOption, Option<bool> forceOption, SecretsEnvironment environment) =>
+    public static Command Create(FileOption identityOption, Option<bool> forceOption, SecretsCommandLine environment) =>
         new("identity", "Check or restore the age identity file. Never prints key material.")
         {
             Check(identityOption, environment),
             Restore(identityOption, forceOption, environment),
         };
 
-    private static AgeIdentityFiles Files(SecretsEnvironment environment) =>
+    private static AgeIdentityFiles Files(SecretsCommandLine environment) =>
         new(() => ProcessAgeTool.Find(environment.Runner, environment.ExecutableResolver));
 
-    private static Command Check(FileOption identityOption, SecretsEnvironment environment)
+    private static Command Check(FileOption identityOption, SecretsCommandLine environment)
     {
         var recipients = new Option<string[]>("--recipient")
         {
@@ -39,7 +39,7 @@ internal static class IdentityCommands
         };
         check.SetAction(async (parseResult, ct) =>
         {
-            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
+            var identity = await CommandExecution.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await Files(environment).Check(
@@ -56,7 +56,7 @@ internal static class IdentityCommands
         return check;
     }
 
-    private static Command Restore(FileOption identityOption, Option<bool> forceOption, SecretsEnvironment environment)
+    private static Command Restore(FileOption identityOption, Option<bool> forceOption, SecretsCommandLine environment)
     {
         var recipient = new Option<string>("--recipient")
         {
@@ -71,7 +71,7 @@ internal static class IdentityCommands
         };
         restore.SetAction(async (parseResult, ct) =>
         {
-            var identity = await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
+            var identity = await CommandExecution.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false);
             return identity is null
                 ? ToolExitCodes.NoResult
                 : await Files(environment).Restore(

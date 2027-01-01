@@ -138,6 +138,7 @@
     {"path":"src/SharedKernel/SharedKernel.Offerings/SharedKernel.Offerings.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["System","Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -163,6 +164,7 @@
     {"path":"src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.SecretScanning/SharedKernel.SecretScanning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -203,6 +205,7 @@
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Android.Tool/SharedKernel.Android.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Tool/SharedKernel.Backups.Tool.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"tools/SharedKernel.Backups.Worker/SharedKernel.Backups.Worker.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -1116,8 +1119,10 @@
     {
       "path": "tests/SharedKernel.Packages.Tool.Tests.Component/SharedKernel.Packages.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The review command opens the review window, so its tests drive both through one command line.",
       "seams": [
-        {"sut":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","PlanCommand"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","PlanCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj","type":"Component","dependency":"in-process","capabilities":["PackageReviewSession","PackageReviewWindow"],"lane":"library"}
       ]
     },
     {
@@ -1324,8 +1329,10 @@
     {
       "path": "tests/SharedKernel.Secrets.Tool.Tests.Component/SharedKernel.Secrets.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The browse command drives the review windows, so its tests use one terminal harness and one repository scenario for both.",
       "seams": [
-        {"sut":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BaseRevision","Configuration"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BaseRevision","Configuration"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj","type":"Component","dependency":"in-process","capabilities":["BrowserEdit","SecretsBrowserWindow"],"lane":"library"}
       ]
     },
     {
@@ -1482,8 +1489,10 @@
     {
       "path": "tests/SharedKernel.Workstation.Tool.Tests.Component/SharedKernel.Workstation.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The commands decrypt the declared documents, so their tests drive both through one command line.",
       "seams": [
-        {"sut":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","WorkstationCommands","GuestVm","Remote"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Workstation.Tool/SharedKernel.Workstation.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","WorkstationCommands","GuestVm","Remote"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj","type":"Component","dependency":"in-process","capabilities":["ConvergeDocumentCommand","ConvergeVaultCommand"],"lane":"library"}
       ]
     }
   ],

@@ -8,7 +8,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class RecipientsCommands
 {
     /// <summary>Creates the <c>recipients</c> command group.</summary>
-    public static Command Create(RootOption rootOption, FileOption identityOption, Option<bool> forceOption, SecretsEnvironment environment) =>
+    public static Command Create(RootOption rootOption, FileOption identityOption, Option<bool> forceOption, SecretsCommandLine environment) =>
         new("recipients", "Inspect, check, and update the recipients of encrypted files.")
         {
             List(rootOption, environment),
@@ -16,7 +16,7 @@ internal static class RecipientsCommands
             Update(rootOption, identityOption, forceOption, environment),
         };
 
-    private static Command List(RootOption rootOption, SecretsEnvironment environment)
+    private static Command List(RootOption rootOption, SecretsCommandLine environment)
     {
         var listFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var list = new Command("list", "Print the recipients that a file is encrypted to. Reads the file's metadata; decrypts nothing.")
@@ -24,7 +24,7 @@ internal static class RecipientsCommands
             listFile,
             rootOption,
         };
-        SecretsCommandLine.SetRootAction(list, rootOption, environment, async (parseResult, repository, ct) => await repository.ListRecipients(
+        CommandExecution.SetRootAction(list, rootOption, environment, async (parseResult, repository, ct) => await repository.ListRecipients(
             parseResult.GetValue(listFile)!,
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
@@ -32,7 +32,7 @@ internal static class RecipientsCommands
         return list;
     }
 
-    private static Command Check(RootOption rootOption, SecretsEnvironment environment)
+    private static Command Check(RootOption rootOption, SecretsCommandLine environment)
     {
         var checkFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var proveWith = new FilesOption("--prove-with-identity", environment.WorkingDirectory)
@@ -50,7 +50,7 @@ internal static class RecipientsCommands
             proveWith,
             proveAbsent,
         };
-        SecretsCommandLine.SetRootAction(check, rootOption, environment, async (parseResult, repository, ct) => await repository.CheckRecipients(
+        CommandExecution.SetRootAction(check, rootOption, environment, async (parseResult, repository, ct) => await repository.CheckRecipients(
             new CheckRecipientsSettings
             {
                 File = parseResult.GetValue(checkFile)!,
@@ -63,7 +63,7 @@ internal static class RecipientsCommands
         return check;
     }
 
-    private static Command Update(RootOption rootOption, FileOption identityOption, Option<bool> forceOption, SecretsEnvironment environment)
+    private static Command Update(RootOption rootOption, FileOption identityOption, Option<bool> forceOption, SecretsCommandLine environment)
     {
         var updateFile = new Argument<string>("file") { Description = "The encrypted YAML or JSON file, relative to the root." };
         var update = new Command("update", "Make a file's recipients exactly those of its creation rule, keeping the data key (sops updatekeys). Change who can read a file by changing its rule, then run this. Previews unless --force is given.")
@@ -73,10 +73,10 @@ internal static class RecipientsCommands
             identityOption,
             forceOption,
         };
-        SecretsCommandLine.SetRootAction(update, rootOption, environment, async (parseResult, repository, ct) =>
+        CommandExecution.SetRootAction(update, rootOption, environment, async (parseResult, repository, ct) =>
         {
             var force = parseResult.GetValue(forceOption);
-            var identity = force ? await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) : SecretsCommandLine.OptionalIdentity(parseResult, identityOption, environment);
+            var identity = force ? await CommandExecution.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) : CommandExecution.OptionalIdentity(parseResult, identityOption, environment);
             return force && identity is null
                 ? ToolExitCodes.NoResult
                 : await repository.UpdateRecipients(

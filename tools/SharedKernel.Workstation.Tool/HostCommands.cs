@@ -8,7 +8,7 @@ internal static class HostCommands
     /// <summary>Creates the commands.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="toolHost">The host.</param>
-    public static Command[] Create(string workingDirectory, ToolHost toolHost) =>
+    public static Command[] Create(string workingDirectory, WorkstationCommandLine toolHost) =>
         [.. Steps(workingDirectory, toolHost.Workstation), GuestVmCommand.Create(workingDirectory, toolHost), RemoteCommand.Create(workingDirectory, toolHost.Workstation)];
 
     private static Command[] Steps(string workingDirectory, WorkstationHost host) =>
@@ -48,9 +48,9 @@ internal static class HostCommands
         new Command("dconf", "Set the declared dconf keys of your account."),
         workingDirectory,
         [],
-        async (request, ct) =>
+        async (configuration, request, ct) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.IsLinux, "Linux");
-            return await StepCommand.Run(request.Steps(host).Dconf(), request, mayElevate: false, ct).ConfigureAwait(false);
+            CommandExecution.RequirePlatform(host.IsLinux, "Linux");
+            return await StepCommand.Run(request.Steps(configuration, host).Dconf(), request, mayElevate: false, ct).ConfigureAwait(false);
         });
 }

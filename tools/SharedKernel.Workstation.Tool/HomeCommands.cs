@@ -8,7 +8,7 @@ internal static class HomeCommands
     /// <summary>Creates the commands.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command[] Create(string workingDirectory, ToolHost host) =>
+    public static Command[] Create(string workingDirectory, WorkstationCommandLine host) =>
     [
         HomeFilesCommand.Create(workingDirectory, host.Workstation),
         PrivateFilesCommand.Create(workingDirectory, host),

@@ -17,7 +17,7 @@ internal static class GuestTokenCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that the root is resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, ToolHost host)
+    public static Command Create(string workingDirectory, WorkstationCommandLine host)
     {
         RootOption root = new(workingDirectory);
         DirectoryOption credentials = new("--credentials", workingDirectory)
@@ -25,11 +25,11 @@ internal static class GuestTokenCommand
             Description = "Directory that holds github-app.pem and github-app.json. Defaults to the directory of guestVm.access.",
         };
         Command command = new("token", "Create a short-lived GitHub token for the declared repositories and deliver it into the guest. Needs no sudo.") { root, credentials };
-        command.SetAction(async (parseResult, ct) => await WorkstationCommandLine.Execute(parseResult, async (output, error) =>
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(parseResult, async (output, error) =>
         {
-            WorkstationCommandLine.RequirePlatform(host.Workstation.IsLinux, "Linux");
+            CommandExecution.RequirePlatform(host.Workstation.IsLinux, "Linux");
             var directory = FilePaths.ResolveLinks(root.GetExistingDirectory(parseResult));
-            var configuration = await WorkstationCommandLine.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
+            var configuration = await CommandExecution.Configuration(directory, skipsAccessCheck: false, ct).ConfigureAwait(false);
             var delivery = GuestTokenDelivery.Create(configuration, host.Workstation, [.. host.Self, GuestVmCommand.Name, GuestConnectCommand.Name]);
             try
             {
@@ -39,17 +39,17 @@ internal static class GuestTokenCommand
             }
             catch (Exception exception) when (exception is TimeoutException or GitHubAppException { Failure: GitHubAppFailure.Unreachable })
             {
-                await WorkstationCommandLine.WriteLines(error, exception.Message).ConfigureAwait(false);
+                await CommandExecution.WriteLines(error, exception.Message).ConfigureAwait(false);
                 return NoAnswer;
             }
 
-            await WorkstationCommandLine.WriteLines(output, $"{GuestVmCommand.Name}: delivered a token for {string.Join(", ", delivery.Repositories)}").ConfigureAwait(false);
+            await CommandExecution.WriteLines(output, $"{GuestVmCommand.Name}: delivered a token for {string.Join(", ", delivery.Repositories)}").ConfigureAwait(false);
             return ToolExitCodes.Success;
         }).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<string> Mint(GuestTokenDelivery delivery, string credentials, ToolHost host, CancellationToken ct)
+    private static async Task<string> Mint(GuestTokenDelivery delivery, string credentials, WorkstationCommandLine host, CancellationToken ct)
     {
         CredentialFiles files = new(credentials);
         RequirePrivate(files.KeyPath);
@@ -58,7 +58,7 @@ internal static class GuestTokenCommand
 
         // WHY: A redirect could take the signed request to another host.
         using var transport = host.GitHubHandler ?? new SocketsHttpHandler { AllowAutoRedirect = false };
-        using GuestTokenAnswer answer = new(transport, delivery.Repositories, delivery.Permissions);
+        using RequestedTokenHandler answer = new(transport, delivery.Repositories, delivery.Permissions);
         using var client = GitHubApiClient.Create(answer, new ProductInfoHeaderValue("sharedkernel-workstation", "1.0"), token: null);
         string token;
         try

@@ -1,3 +1,5 @@
+using SharedKernel.Secrets.Review;
+
 namespace SharedKernel.Secrets.Tool.Tests.Component;
 
 /// <summary>Exercises the process entry before the command parser or private buffer editor takes control.</summary>
@@ -32,10 +34,10 @@ public sealed class ProgramTests
     public void Only_a_run_gets_time_to_end_its_program(string command, int seconds)
     {
         // Arrange
-        SecretsEnvironment environment = new(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
+        SecretsCommandLine environment = new(Path.GetTempPath(), new ExecutableMap(SecretsToolHarness.ResolveNone), ScriptedToolRunner.Unused(), () => Stream.Null, () => Stream.Null, static _ => null, static () => false, static () => false);
 
         // Act
-        var configuration = Program.Configuration(SecretsCommandLine.Create(environment).Parse([command]));
+        var configuration = Program.Configuration(environment.Create().Parse([command]));
 
         // Assert
         configuration.ProcessTerminationTimeout.ShouldBe(TimeSpan.FromSeconds(seconds));

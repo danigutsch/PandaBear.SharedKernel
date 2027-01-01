@@ -10,7 +10,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_tool_command()
     {
         // Arrange
-        var root = WorkstationCommandLine.Create(Path.GetTempPath(), ToolHost.Current());
+        var root = WorkstationCommandLine.Current().Create(Path.GetTempPath());
         var commandLines = ToolReadme.CommandLines();
 
         // Act

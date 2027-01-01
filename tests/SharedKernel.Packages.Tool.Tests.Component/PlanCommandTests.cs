@@ -229,7 +229,7 @@ public sealed class PlanCommandTests
         var (exitCode, _, error) = await RunWithArguments(repository.Path, runner, ResolveAll, "plan", "--root", "missing");
 
         // Assert
-        exitCode.ShouldBe(PlanCommand.FailureExitCode);
+        exitCode.ShouldBe(PackageExitCodes.Failure);
         error.ShouldBe("--root is not an existing directory: " + Path.Combine(repository.Path, "missing") + "\n");
         runner.Runs.ShouldBeEmpty();
     }

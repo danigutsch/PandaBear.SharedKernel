@@ -243,12 +243,12 @@ internal sealed class WorkstationHarness : IDisposable
     }
 
     /// <summary>Creates the commands of the tool for this host.</summary>
-    public Command CommandLine() => WorkstationCommandLine.Create(_root.Path, Host());
+    public Command CommandLine() => Host().Create(_root.Path);
 
     /// <inheritdoc />
     public void Dispose() => _root.Dispose();
 
-    private ToolHost Host() => new()
+    private WorkstationCommandLine Host() => new()
     {
         Workstation = new WorkstationHost
         {

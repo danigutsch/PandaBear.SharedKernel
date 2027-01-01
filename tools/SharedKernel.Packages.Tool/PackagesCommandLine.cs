@@ -1,7 +1,8 @@
 using System.CommandLine;
 using SharedKernel.CommandLine;
-using SharedKernel.InputNormalization;
 using SharedKernel.IO;
+using SharedKernel.InputNormalization;
+using SharedKernel.Packages.Review;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Packages.Tool;
@@ -42,26 +43,11 @@ internal static class PackagesCommandLine
     /// <param name="reviewTerminal">The terminal for <c>review</c>.</param>
     public static RootCommand Create(string workingDirectory, PackageHost host, Func<UpdateSources> updateSources, PackageReviewTerminal reviewTerminal)
     {
-        var rootOption = new RootOption(workingDirectory);
-        var plan = new Command("plan", "Report the pending setup steps and the declared packages that are not installed or are at another version. Changes nothing.")
-        {
-            rootOption,
-        };
-        plan.SetAction(async (parseResult, ct) => await Execute(
-            parseResult,
-            async (output, error) => await PlanCommand.Run(
-                Root(rootOption, parseResult),
-                manager: null,
-                host,
-                output,
-                error,
-                ct).ConfigureAwait(false)).ConfigureAwait(false));
-
         var root = new RootCommand("Compares the packages that .config/sharedkernel-packages.json declares per package manager with the installed packages, prepares their sources and package managers, and refuses a package with more than one owner. Installs the pinned release assets that .config/sharedkernel-externals.json declares.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(plan);
+        root.Subcommands.Add(PlanCommand.Create(workingDirectory, host));
         root.Subcommands.Add(ApplyCommand.Create(workingDirectory, host));
         root.Subcommands.Add(ExternalsCommand.Create(workingDirectory, host));
         root.Subcommands.Add(UpdatesCommand.Create(workingDirectory, host, updateSources));
@@ -93,24 +79,7 @@ internal static class PackagesCommandLine
                 await error.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
     }
-
-    /// <summary>Prints why each program cannot be used.</summary>
-    public static async Task WriteMissing(TextWriter error, IReadOnlyList<MissingTool> missing, CancellationToken ct)
-    {
-        foreach (var tool in missing)
-        {
-            var id = PackageManagers.Id(tool.Manager);
-            var line = tool.Detail is { } detail
-                ? $"{id}: {ControlCharacters.Escape(detail)} The declared packages await it."
-                : $"{tool.Executable} was not found on PATH; the declared {id} packages await it.";
-            await error.WriteLineAsync(line.AsMemory(), ct).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Prints <paramref name="detail"/> for <paramref name="manager"/> with its control characters escaped.</summary>
-    public static async Task WriteError(TextWriter error, PackageManagerKind manager, string detail, CancellationToken ct) =>
-        await error.WriteLineAsync($"{PackageManagers.Id(manager)}: {ControlCharacters.Escape(detail)}".AsMemory(), ct).ConfigureAwait(false);
 }

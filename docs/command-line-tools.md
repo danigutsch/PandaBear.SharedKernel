@@ -391,10 +391,11 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.VaultManager.Tool`: `SharedKernel.Vault` and its `SharedKernel.Vault.Bitwarden` and
   `SharedKernel.Vault.Keeper` providers.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
-  providers, which run the local `age`, `age-keygen`, and `sops` programs.
+  providers, which run the local `age`, `age-keygen`, and `sops` programs. `SharedKernel.Secrets.Review` holds the
+  terminal windows of `browse`.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
-  `SharedKernel.Packages`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.
+  `SharedKernel.Packages`, `SharedKernel.Workstation.Documents`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.
 - `SharedKernel.Android.Tool`: the `SharedKernel.Android` engine. The tool adds the encrypted documents of `SharedKernel.Secrets`.
 - `SharedKernel.Backups.Tool`: the `SharedKernel.Backups.Restic` engine. `SharedKernel.Backups.Worker` is the program of its Windows task: it is
   published with NativeAOT for one machine, so it is neither a package nor a .NET tool.

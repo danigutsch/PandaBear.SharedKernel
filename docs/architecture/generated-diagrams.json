@@ -165,6 +165,7 @@
           "cluster": "Machines",
           "projects": [
             "SharedKernel.Workstation",
+            "SharedKernel.Workstation.Documents",
             "SharedKernel.Workstation.Tool"
           ]
         }
@@ -205,6 +206,12 @@
           "reason": "The guest token command creates a GitHub App installation token until the Workstation split decides which repository holds that command.",
           "source": "SharedKernel.Workstation.Tool",
           "target": "SharedKernel.GitHubApp"
+        },
+        {
+          "name": "workstation-documents-secrets",
+          "reason": "The documents library checks and decrypts the declared SOPS files of a run through the secrets engine until the Workstation split decides whether Machines may depend on Secrets.",
+          "source": "SharedKernel.Workstation.Documents",
+          "target": "SharedKernel.Secrets"
         },
         {
           "name": "workstation-tool-secrets",

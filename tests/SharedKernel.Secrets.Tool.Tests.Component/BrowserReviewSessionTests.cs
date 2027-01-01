@@ -1,8 +1,9 @@
 using System.CommandLine;
 using SharedKernel.Processes;
 using SharedKernel.Secrets.Age;
-using Terminal.Gui.Editor;
+using SharedKernel.Secrets.Review;
 using SharedKernel.Terminal.Gui.Testing;
+using Terminal.Gui.Editor;
 using Terminal.Gui.Editor.Document;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
@@ -128,8 +129,8 @@ public sealed class BrowserReviewSessionTests
         ciphertext.ExitCode.ShouldBe(0);
         await File.WriteAllBytesAsync(Path.Join(root.Root, original), ciphertext.StandardOutput.AsSpan().ToArray(), token);
         string previousRules = await root.Read(SecretsConfigurationFile.RelativePath);
-        var environment = new SecretsEnvironment(root.Root, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true, () => true);
-        var command = SecretsCommandLine.Create(environment).Parse(["browse", "--root", root.Root, "--identity", key.Path]);
+        var environment = new SecretsCommandLine(root.Root, PathExecutableResolver.Default, runner, () => Stream.Null, () => Stream.Null, _ => null, () => true, () => true);
+        var command = environment.Create().Parse(["browse", "--root", root.Root, "--identity", key.Path]);
 
         using var errors = new InvariantStringWriter();
         int step = 0;

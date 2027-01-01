@@ -236,3 +236,9 @@ Every type loads on every platform. `WindowsAcPowerStore`, `HyperVFirewallStep`,
 `WindowsAcPowerStore` writes its marker below the registry key that the declaration names, and nothing else there.
 
 The library uses source-generated JSON and platform calls, so it supports trimming and NativeAOT.
+
+## Git credential helper
+
+`GitCredentialExchange` reads the description of a credential that Git writes to a helper and writes the answer. `GitCredentialRequest`
+keeps the password as bytes and overwrites them when it is disposed. `SecretToolKeyring` finds, stores and clears credentials in the
+Secret Service keyring of the desktop session through `secret-tool`, and touches only the items that it stored itself.

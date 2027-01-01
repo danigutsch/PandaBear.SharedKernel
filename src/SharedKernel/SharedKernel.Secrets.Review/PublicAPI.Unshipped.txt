@@ -1,0 +1,11 @@
+#nullable enable
+const SharedKernel.Secrets.Review.BufferEditor.Switch = "--edit-sops-buffer" -> string!
+SharedKernel.Secrets.Review.BrowserEdit
+SharedKernel.Secrets.Review.BufferEditor
+SharedKernel.Secrets.Review.SecretsBrowser
+static SharedKernel.Secrets.Review.BrowserEdit.Open(SharedKernel.Secrets.SecretsRepository! repository, string! file, string? identity, System.Func<string!, string?>! getEnvironmentVariable, string! toolAssembly, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.Secrets.Review.BrowserEdit.ReviewText(string! title, System.Func<string!>! reveal) -> string?
+static SharedKernel.Secrets.Review.BrowserEdit.Rules(SharedKernel.Secrets.SecretsRepository! repository, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+static SharedKernel.Secrets.Review.BrowserEdit.Settings(System.Func<string!, string?>! getEnvironmentVariable, string! file, string! identity, string! editor) -> SharedKernel.Secrets.EditSettings!
+static SharedKernel.Secrets.Review.BufferEditor.Run(string! file, string? root, string? home, bool isTerminal, System.Func<string!, System.Func<string!>!, string?>! review) -> int
+static SharedKernel.Secrets.Review.SecretsBrowser.Run(SharedKernel.Secrets.SecretsRepository! repository, bool isTerminal, System.IO.TextWriter! output, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<string!>!>! edit, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!

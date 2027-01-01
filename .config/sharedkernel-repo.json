@@ -132,6 +132,7 @@
     "src/SharedKernel/SharedKernel.Observability/SharedKernel.Observability.csproj",
     "src/SharedKernel/SharedKernel.Offerings/SharedKernel.Offerings.csproj",
     "src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj",
+    "src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj",
     "src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj",
     "src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj",
     "src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj",
@@ -155,6 +156,7 @@
     "src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj",
     "src/SharedKernel/SharedKernel.SecretScanning/SharedKernel.SecretScanning.csproj",
     "src/SharedKernel/SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj",
+    "src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj",
     "src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj",
     "src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj",
     "src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj",
@@ -194,6 +196,7 @@
     "src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj",
     "src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj",
     "src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj",
+    "src/SharedKernel/SharedKernel.Workstation.Documents/SharedKernel.Workstation.Documents.csproj",
     "src/SharedKernel/SharedKernel.Workstation/SharedKernel.Workstation.csproj"
   ],
   "links": {
