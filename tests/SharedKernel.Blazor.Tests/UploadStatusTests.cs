@@ -377,15 +377,12 @@ public sealed class UploadStatusTests : BunitContext
     [Fact]
     public void Missing_state_is_rejected()
     {
-        // Act
-        var render = () =>
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() =>
         {
             Render<UploadStatus>(parameters => parameters
                 .Add(component => component.State, null!)
                 .Add(component => component.Label, RegionLabel));
-        };
-
-        // Assert
-        render.ShouldThrow<ArgumentNullException>();
+        });
     }
 }

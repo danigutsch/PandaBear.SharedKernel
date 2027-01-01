@@ -4,6 +4,7 @@ using SharedKernel.Testing;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Verifies the UTF-8 output budget and cancellation of bounded HTML.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class BoundedHtmlDocumentRendererTests
 {

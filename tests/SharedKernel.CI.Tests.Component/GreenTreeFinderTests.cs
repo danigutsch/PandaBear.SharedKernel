@@ -55,7 +55,9 @@ public sealed class GreenTreeFinderTests
         using var source = new CancellationTokenSource();
         var machine = ScriptedGitMachine.InOrder(
             new ProcessOutput(0, "merge first\n"), new ProcessOutput(0, "tree\n"), new ProcessOutput(0, "tree\n"));
-        Func<Task> find = async () => await GreenTreeFinder.Find(
+
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await GreenTreeFinder.Find(
             Request,
             machine,
             async (_, ct) =>
@@ -64,9 +66,6 @@ public sealed class GreenTreeFinderTests
                 ct.ThrowIfCancellationRequested();
                 return [];
             },
-            source.Token);
-
-        // Act, Assert
-        await find.ShouldThrow<OperationCanceledException>();
+            source.Token));
     }
 }

@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards how the CI tool finds the <c>git</c> executable.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ExecutableResolutionTests
 {
     [UnixTheory]

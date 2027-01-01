@@ -13,16 +13,14 @@ public sealed class CompensationTests
         var compensated = false;
 
         // Act
-        var action = async () => await Compensation.CompleteOrCompensate(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Compensation.CompleteOrCompensate(
             ct => throw new InvalidOperationException("operation failed"),
             ct =>
             {
                 compensated = true;
                 return ValueTask.CompletedTask;
             },
-            TestContext.Current.CancellationToken).AsTask();
-
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken).AsTask());
 
         // Assert
         exception.Message.ShouldBe("operation failed");
@@ -56,12 +54,10 @@ public sealed class CompensationTests
         var operationException = new InvalidOperationException("operation failed");
 
         // Act
-        var action = async () => await Compensation.CompleteOrCompensate(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Compensation.CompleteOrCompensate(
             ct => throw operationException,
             ct => throw new TimeoutException("compensation failed"),
-            TestContext.Current.CancellationToken).AsTask();
-
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken).AsTask());
 
         // Assert
         exception.ShouldBeSameAs(operationException);
@@ -75,16 +71,14 @@ public sealed class CompensationTests
         var operationException = new InvalidOperationException("operation failed");
 
         // Act
-        var action = async () => await Compensation.CompleteOrCompensate(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Compensation.CompleteOrCompensate(
             async ct =>
             {
                 await cancellation.CancelAsync().ConfigureAwait(false);
                 throw operationException;
             },
             ct => throw new OperationCanceledException(ct),
-            cancellation.Token).AsTask();
-
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+            cancellation.Token).AsTask());
 
         // Assert
         exception.ShouldBeSameAs(operationException);
@@ -99,16 +93,14 @@ public sealed class CompensationTests
         var compensated = false;
 
         // Act
-        var action = async () => await Compensation.CompleteOrCompensate(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await Compensation.CompleteOrCompensate(
             ct => throw new OperationCanceledException(ct),
             ct =>
             {
                 compensated = true;
                 return ValueTask.CompletedTask;
             },
-            cancellation.Token).AsTask();
-
-        var exception = await action.ShouldThrow<OperationCanceledException>();
+            cancellation.Token).AsTask());
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);

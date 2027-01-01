@@ -37,10 +37,9 @@ public sealed class DevcontainerGitTests
         // Arrange
         using var directory = LinkedWorktreeGit.CreateWorktree();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
-        Func<Task> find = async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromSeconds(10));
 
         // Act
-        var exception = await find.ShouldThrow<ProcessLimitException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromSeconds(10)));
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
@@ -54,10 +53,9 @@ public sealed class DevcontainerGitTests
         // Arrange
         using var directory = LinkedWorktreeGit.CreateWorktree();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
-        Func<Task> find = async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromMilliseconds(500));
 
         // Act
-        var exception = await find.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await LinkedWorktreeGit.Find(directory.Path, TimeSpan.FromMilliseconds(500)));
 
         // Assert
         exception.Message.ShouldBe("The process did not finish within 0.5 seconds.");

@@ -3,6 +3,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests <c>install-candidate-tools</c>, which installs the tools of a manifest from a pinned candidate.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateToolTests
 {
     private const string Tool = CandidateToolScenario.Tool;
@@ -164,10 +165,9 @@ public sealed class CandidateToolTests
         await using var output = new PackageReplacingWriter(Path.Combine(consumer.Scope.Output, $"PandaBear.SharedKernel.CI.Tool.{Version}.nupkg"));
 
         // Act
-        Func<Task> install = async () => await consumer.Install(output, TestContext.Current.CancellationToken);
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await consumer.Install(output, TestContext.Current.CancellationToken));
 
         // Assert
-        var failure = await install.ShouldThrow<InvalidDataException>();
         failure.Message.ShouldContain("does not match its pinned SHA-256 hash", StringComparison.Ordinal);
         consumer.Changes.ShouldBeEmpty();
     }

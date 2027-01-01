@@ -4,6 +4,7 @@ using System.Xml.Linq;
 namespace SharedKernel.CI.Tool.Tests.Conventions;
 
 /// <summary>Guards the package metadata, analyzer layout, source generator, and non-packable project conventions of the repository.</summary>
+[TestScope(TestScope.Architecture)]
 public static class PackagingConventionTests
 {
     [Fact]

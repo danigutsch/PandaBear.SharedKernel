@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies the opt-in repository coverage denominator and its ownership and Release symbol evidence.</summary>
+[TestScope(TestScope.Component)]
 public sealed class WholeRepositoryCoverageTests
 {
     [Fact]

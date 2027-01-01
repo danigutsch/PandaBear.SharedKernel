@@ -6,6 +6,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// Tests <c>pack-image-inputs</c> and <c>fetch-image-inputs</c>, which move the inputs of a job image between a directory
 /// and one archive at a pinned address.
 /// </summary>
+[TestScope(TestScope.Component)]
 public sealed class ImageInputsCommandTests
 {
     [Fact]

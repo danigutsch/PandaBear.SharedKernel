@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests stage-candidate against real Git repositories.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingGitTests
 {
     [Fact]

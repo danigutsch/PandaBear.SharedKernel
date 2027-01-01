@@ -3,6 +3,7 @@ using System.Net;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards that <c>find-green-tree</c> skips a job only for a tree that a parent proved green, and runs it for every doubt.</summary>
+[TestScope(TestScope.Component)]
 public sealed class GreenTreeTests
 {
     [Fact]

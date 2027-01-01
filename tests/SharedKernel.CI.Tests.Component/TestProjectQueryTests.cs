@@ -188,10 +188,9 @@ public sealed class TestProjectQueryTests : IDisposable
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> read = async () => await TestProjectQuery.Read(repository.Root, Solution, [Library], (_, _, _, _) => Task.FromResult(answer), ct);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await TestProjectQuery.Read(repository.Root, Solution, [Library], (_, _, _, _) => Task.FromResult(answer), ct));
 
         // Assert
         exception.Message.ShouldBe("MSBuild gave no readable answer to which projects are test projects.");
@@ -206,9 +205,9 @@ public sealed class TestProjectQueryTests : IDisposable
         var answer = TestProjectAnswers.Answer((Path.Combine(repository.Root, "src", "Library", "Library.csproj"), "true"));
 
         // Act
-        var tests = await TestProjectQuery.Read(repository.Root, Solution, [Library], (fileName, arguments, directory, token) =>
+        var tests = await TestProjectQuery.Read(repository.Root, Solution, [Library], (fileName, arguments, directory, ct) =>
         {
-            calls.Add(new ProcessCall(fileName, arguments, directory, token));
+            calls.Add(new ProcessCall(fileName, arguments, directory, ct));
             return Task.FromResult(answer);
         }, cancellation.Token);
 

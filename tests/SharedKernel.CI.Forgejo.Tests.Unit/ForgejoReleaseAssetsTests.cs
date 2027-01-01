@@ -61,10 +61,9 @@ public sealed class ForgejoReleaseAssetsTests
         using var handler = new TestHttpMessageHandler();
 
         // Act
-        Action create = () => new ForgejoReleaseAssets(handler, new Uri("https://forge.example"), "owner/name/extra", UserAgent).Dispose();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new ForgejoReleaseAssets(handler, new Uri("https://forge.example"), "owner/name/extra", UserAgent).Dispose());
 
         // Assert
-        var exception = create.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("repository");
         exception.Message.ShouldBe("The repository must be owner/name, each part of ASCII letters, digits, '-', '.', and '_', and neither part '.' nor '..'. (Parameter 'repository')");
     }

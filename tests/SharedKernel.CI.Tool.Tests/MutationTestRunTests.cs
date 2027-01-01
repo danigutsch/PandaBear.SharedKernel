@@ -3,6 +3,7 @@ using System.Runtime.Versioning;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>run-mutation-tests</c> command, which installs the pinned Stryker version and runs each configured Stryker file.</summary>
+[TestScope(TestScope.Component)]
 public sealed class MutationTestRunTests : IDisposable
 {
     private const string DomainConfig = "tests/Core.Tests/stryker-domain.json";

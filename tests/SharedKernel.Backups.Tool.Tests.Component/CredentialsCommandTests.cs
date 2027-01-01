@@ -92,10 +92,9 @@ public sealed class CredentialsCommandTests
         using BackupsHarness harness = new();
         harness.WriteConfiguration(Configuration);
         var configuration = await BackupsConfiguration.Read(harness.Root, TestContext.Current.CancellationToken);
-        Func<Task> run = async () => await BackupsHost.Current().RunCredentials(configuration.WindowsTask!, false, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await BackupsHost.Current().RunCredentials(configuration.WindowsTask!, false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("This command needs Windows.");

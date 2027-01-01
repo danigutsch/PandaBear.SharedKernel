@@ -76,8 +76,8 @@ public sealed class Blake2bTests
 
         // Assert
         again.ShouldThrow<InvalidOperationException>();
-        Action more = () => done.Update([1]);
-        more.ShouldThrow<InvalidOperationException>();
+
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => done.Update([1]));
     }
 
     [Fact]

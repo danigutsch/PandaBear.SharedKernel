@@ -6,6 +6,7 @@ namespace SharedKernel.DocumentRendering.Tests;
 /// <summary>
 /// Tests the HTML output of HtmlDocumentRenderer, including escaping, branding and unsafe-value handling.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class HtmlDocumentRendererTests
 {

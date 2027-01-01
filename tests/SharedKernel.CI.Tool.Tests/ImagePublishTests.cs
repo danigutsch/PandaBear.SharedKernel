@@ -3,6 +3,7 @@ using System.Text;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards <c>ci publish-image</c>, which builds, rehearses and pushes a job image from a committed recipe.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ImagePublishTests
 {
     [Fact]

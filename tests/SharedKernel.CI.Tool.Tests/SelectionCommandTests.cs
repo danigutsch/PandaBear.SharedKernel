@@ -3,6 +3,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>select</c> command: its Git comparison, its plan files, and its GitHub Actions outputs.</summary>
+[TestScope(TestScope.Component)]
 public static class SelectionCommandTests
 {
     private const string BaseRevision = "0123456789abcdef0123456789abcdef01234567";
@@ -450,11 +451,11 @@ public static class SelectionCommandTests
         var ct = TestContext.Current.CancellationToken;
         using var repository = new RepositoryTestScope();
         var time = new ImmediateTimeProvider(TimeSpan.FromSeconds(30));
-        var processes = new ProcessLog(async (_, arguments, token) =>
+        var processes = new ProcessLog(async (_, arguments, ct) =>
         {
             if (arguments[0] == "diff")
             {
-                await Task.Delay(Timeout.Infinite, token);
+                await Task.Delay(Timeout.Infinite, ct);
             }
 
             return arguments[0] == "rev-parse" ? "fixture" : string.Empty;

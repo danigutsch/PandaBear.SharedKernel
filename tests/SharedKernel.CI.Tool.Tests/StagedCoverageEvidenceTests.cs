@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies the source and bytes of reports collected for strict staged measurement.</summary>
+[TestScope(TestScope.Component)]
 public sealed class StagedCoverageEvidenceTests
 {
     [Fact]

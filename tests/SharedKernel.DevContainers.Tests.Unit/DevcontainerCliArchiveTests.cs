@@ -10,10 +10,8 @@ public sealed class DevcontainerCliArchiveTests
         using var run = new DevcontainerCliBootstrapRun();
         var node = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry($"node-v{DevcontainerCliArchive.NodeVersion}-linux-x64/bin/node", LinkTarget: "/bin/sh"));
 
-        Func<Task> action = async () => await run.Bootstrap(node, DevcontainerCliArchive.CliArchive());
-
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Bootstrap(node, DevcontainerCliArchive.CliArchive()));
 
         // Assert
         exception.Message.ShouldContain("regular file", StringComparison.Ordinal);
@@ -27,10 +25,8 @@ public sealed class DevcontainerCliArchiveTests
         using var run = new DevcontainerCliBootstrapRun();
         var node = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry($"node-v{DevcontainerCliArchive.NodeVersion}-linux-x64/README.md", "readme"));
 
-        Func<Task> action = async () => await run.Bootstrap(node, DevcontainerCliArchive.CliArchive());
-
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Bootstrap(node, DevcontainerCliArchive.CliArchive()));
 
         // Assert
         exception.Message.ShouldContain("bin/node", StringComparison.Ordinal);
@@ -50,10 +46,8 @@ public sealed class DevcontainerCliArchiveTests
             new DevcontainerCliArchiveEntry("package/devcontainer.js", "require('./dist');"),
             new DevcontainerCliArchiveEntry(name, "escaped"));
 
-        Func<Task> action = async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
-
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli));
 
         // Assert
         exception.Message.ShouldContain("unsafe path", StringComparison.Ordinal);
@@ -69,10 +63,8 @@ public sealed class DevcontainerCliArchiveTests
             new DevcontainerCliArchiveEntry("package/devcontainer.js", "require('./dist');"),
             new DevcontainerCliArchiveEntry("package/link.js", LinkTarget: "/etc/passwd"));
 
-        Func<Task> action = async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
-
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli));
 
         // Assert
         exception.Message.ShouldContain("regular file", StringComparison.Ordinal);
@@ -86,10 +78,8 @@ public sealed class DevcontainerCliArchiveTests
         using var run = new DevcontainerCliBootstrapRun();
         var cli = DevcontainerCliArchive.Create(new DevcontainerCliArchiveEntry("package/package.json", "{}"));
 
-        Func<Task> action = async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli);
-
         // Act
-        var exception = await action.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await run.Bootstrap(DevcontainerCliArchive.NodeArchive("#!/bin/sh\n"), cli));
 
         // Assert
         exception.Message.ShouldContain("package/devcontainer.js", StringComparison.Ordinal);

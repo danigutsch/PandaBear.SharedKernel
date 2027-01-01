@@ -43,10 +43,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         }
 
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
-        Func<Task> wait = async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await wait.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe(
@@ -61,10 +60,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var proc = new TemporaryDirectory();
         FakeProcTree.AddProcess(proc.Path, 7, "evil\u001b[2J", [EngineEntry], ["evil"]);
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Root]);
-        Func<Task> wait = async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await wait.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await quiescence.WaitForOwnedExit(TimeSpan.Zero, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldNotContain("\u001b", StringComparison.Ordinal);
@@ -96,10 +94,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var removed = new TemporaryDirectory();
         FakeProcTree.AddProcess(proc.Path, 11, "podman", ["HOME=/home/user"], ["podman", "--root", Path.Combine(removed.Path, "engine", "graph")]);
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [Path.Combine(removed.Path, "engine")]);
-        Func<Task> verify = async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await verify.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("Owned processes run after the private engine was removed: 11 (podman).");
@@ -112,10 +109,9 @@ public sealed class IsolatedPodmanQuiescenceTests
         using var proc = new TemporaryDirectory();
         using var recreated = new TemporaryDirectory();
         var quiescence = new IsolatedPodmanQuiescence(proc.Path, [EngineEntry], [recreated.Path]);
-        Func<Task> verify = async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await verify.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await quiescence.VerifyRemoved(TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldBe("The private engine paths were recreated after removal.");

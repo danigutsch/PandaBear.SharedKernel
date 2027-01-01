@@ -64,11 +64,11 @@ internal sealed class WindowsJobScenario
     public async Task<CommandRun> Run() => await Run("run", "--settings", SettingsPath, "--sha256", SettingsDigest);
 
     /// <summary>Lets the runner stand in for the backup too, and writes its texts to the streams.</summary>
-    private async Task<int> Stream(ProcessStartInfo startInfo, Stream output, Stream error, CancellationToken cancellationToken)
+    private async Task<int> Stream(ProcessStartInfo startInfo, Stream output, Stream error, CancellationToken ct)
     {
-        var result = await Runner.Run(startInfo, null, cancellationToken);
-        await output.WriteAsync(Encoding.UTF8.GetBytes(result.StandardOutput), cancellationToken);
-        await error.WriteAsync(Encoding.UTF8.GetBytes(result.StandardError), cancellationToken);
+        var result = await Runner.Run(startInfo, null, ct);
+        await output.WriteAsync(Encoding.UTF8.GetBytes(result.StandardOutput), ct);
+        await error.WriteAsync(Encoding.UTF8.GetBytes(result.StandardError), ct);
         return result.ExitCode;
     }
 

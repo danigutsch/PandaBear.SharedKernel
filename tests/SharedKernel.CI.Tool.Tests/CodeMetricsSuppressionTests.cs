@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Specifies how the metrics command counts the constants that suppressions and exemptions name.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsSuppressionTests
 {
     private static readonly string Framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");

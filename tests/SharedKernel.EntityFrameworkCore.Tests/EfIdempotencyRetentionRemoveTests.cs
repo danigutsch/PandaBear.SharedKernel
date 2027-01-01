@@ -3,6 +3,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests that the EF Core retention store removes the entry of one operation.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class EfIdempotencyRetentionRemoveTests
@@ -79,9 +80,8 @@ public sealed class EfIdempotencyRetentionRemoveTests
         await using var scenario = InMemoryIdempotencyScenario.Empty();
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> remove = async () => await scenario.Retention.Remove(IdempotencyOperationTestFactory.Create(), cancellation.Token);
 
         // Act, Assert
-        await remove.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await scenario.Retention.Remove(IdempotencyOperationTestFactory.Create(), cancellation.Token));
     }
 }

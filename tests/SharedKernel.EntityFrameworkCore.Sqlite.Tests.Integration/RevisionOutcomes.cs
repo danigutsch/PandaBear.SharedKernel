@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Helpers for the revision tests.</summary>
-public static class RevisionOutcomes
+internal static class RevisionOutcomes
 {
     /// <summary>Creates a context with no provider, for argument checks that never reach the database.</summary>
     /// <returns>A new context.</returns>

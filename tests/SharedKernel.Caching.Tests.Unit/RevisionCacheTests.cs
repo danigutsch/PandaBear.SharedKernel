@@ -97,8 +97,7 @@ public sealed class RevisionCacheTests
         // Arrange
         var scenario = RevisionCacheScenario.Empty(1);
         scenario.Source.LoadFailure = new InvalidOperationException("database down");
-        Func<Task> failing = async () => await scenario.Cache.Get("pt", TestContext.Current.CancellationToken);
-        await failing.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Cache.Get("pt", TestContext.Current.CancellationToken));
 
         // Act
         var value = await scenario.Cache.Get("pt", TestContext.Current.CancellationToken);
@@ -184,10 +183,9 @@ public sealed class RevisionCacheTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> act = async () => await scenario.Cache.Get("pt", cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await scenario.Cache.Get("pt", cancellation.Token));
 
         // Assert
-        await act.ShouldThrow<OperationCanceledException>();
         scenario.Source.Loads.ShouldBeEmpty();
     }
 

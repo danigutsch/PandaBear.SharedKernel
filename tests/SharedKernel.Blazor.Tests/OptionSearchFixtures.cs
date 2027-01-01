@@ -6,9 +6,9 @@ internal static class OptionSearchFixtures
     /// <summary>Finds no options.</summary>
     /// <param name="query">The query.</param>
     /// <param name="take">The largest number of options to return.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="ct">The cancellation token.</param>
     /// <returns>An empty slice.</returns>
-    public static Task<ListSlice<string>> NoOptions(string query, int take, CancellationToken cancellationToken) =>
+    public static Task<ListSlice<string>> NoOptions(string query, int take, CancellationToken ct) =>
         Task.FromResult(new ListSlice<string>([], 0));
 
     /// <summary>Creates a search state without debounce that has started, so every search runs at once.</summary>

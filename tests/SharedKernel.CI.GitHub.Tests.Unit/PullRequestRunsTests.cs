@@ -101,10 +101,9 @@ public sealed class PullRequestRunsTests
     {
         // Arrange
         using var scenario = new PullRequestRunsScenario { RerunStatus = HttpStatusCode.Forbidden };
-        Func<Task> rerun = async () => await scenario.Rerun("PR Metadata");
 
         // Act
-        var exception = await rerun.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await scenario.Rerun("PR Metadata"));
 
         // Assert
         exception.Message.ShouldBe("POST https://api.github.com/repos/owner/name/actions/runs/100/rerun returned 403 Forbidden.");

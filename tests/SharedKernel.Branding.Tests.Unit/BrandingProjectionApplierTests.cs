@@ -85,8 +85,7 @@ public sealed class BrandingProjectionApplierTests
         var foreign = BrandingEventFactory.Event(1, epoch: Guid.CreateVersion7());
 
         // Act
-        Func<Task> act = async () => await sut.Apply(foreign, TestContext.Current.CancellationToken);
-        var thrown = await act.ShouldThrow<BrandingProjectionRecoveringException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<BrandingProjectionRecoveringException>(async () => await sut.Apply(foreign, TestContext.Current.CancellationToken));
 
         // Assert
         thrown.Message.ShouldContain("epoch-mismatch", StringComparison.Ordinal);
@@ -103,8 +102,7 @@ public sealed class BrandingProjectionApplierTests
         await store.Save(TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> act = async () => await sut.Apply(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken);
-        var thrown = await act.ShouldThrow<BrandingProjectionRecoveringException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<BrandingProjectionRecoveringException>(async () => await sut.Apply(BrandingEventFactory.Event(2), TestContext.Current.CancellationToken));
 
         // Assert
         thrown.ShouldNotBeNull();

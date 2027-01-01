@@ -42,10 +42,9 @@ public sealed class CiMachineGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, body);
-        Func<Task> run = async () => await FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromSeconds(10)), entry, directory.Path);
 
         // Act
-        var exception = await run.ShouldThrow<ProcessLimitException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromSeconds(10)), entry, directory.Path));
 
         // Assert
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
@@ -61,10 +60,9 @@ public sealed class CiMachineGitTests
         // Arrange
         using var directory = new TemporaryDirectory();
         var git = new RecordingFakeExecutable(directory.Path, "git", 0, "exec sleep 600");
-        Func<Task> run = async () => await FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromMilliseconds(500)), entry, directory.Path);
 
         // Act
-        var exception = await run.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await FakeGitMachine.Run(FakeGitMachine.Create(directory.Path, TimeSpan.FromMilliseconds(500)), entry, directory.Path));
 
         // Assert
         exception.Message.ShouldBe("git status did not exit within 0.5 seconds.");

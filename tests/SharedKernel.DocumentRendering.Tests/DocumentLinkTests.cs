@@ -3,6 +3,7 @@ using SharedKernel.Testing;
 namespace SharedKernel.DocumentRendering.Tests;
 
 /// <summary>Tests structured links in rendered document sections.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class DocumentLinkTests
 {

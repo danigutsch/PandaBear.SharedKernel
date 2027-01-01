@@ -4,7 +4,7 @@ using SharedKernel.BuildingBlocks;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Helpers for the conflict-translating save tests.</summary>
-public static class ConflictOutcomes
+internal static class ConflictOutcomes
 {
     /// <summary>Inserts an account in its own context and returns its key.</summary>
     /// <param name="database">The database.</param>

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Looks at what a configuration did to a context.</summary>
-public static class SqliteConfigurationProbe
+internal static class SqliteConfigurationProbe
 {
     /// <summary>Gets the interceptors the options add.</summary>
     /// <param name="options">The options builder.</param>

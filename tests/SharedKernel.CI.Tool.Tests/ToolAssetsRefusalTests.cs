@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests the arguments and downloads that <c>pack-tool-assets</c> and <c>verify-tool-assets</c> refuse, and the outcomes that differ by input.</summary>
+[TestScope(TestScope.Component)]
 public sealed class ToolAssetsRefusalTests
 {
     private const string Revision = "0123456789abcdef0123456789abcdef01234567";

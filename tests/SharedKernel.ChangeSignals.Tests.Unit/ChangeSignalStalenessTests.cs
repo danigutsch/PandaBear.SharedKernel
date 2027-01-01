@@ -230,11 +230,8 @@ public sealed class ChangeSignalStalenessTests
     [Fact]
     public void A_hub_that_could_remember_nothing_is_refused()
     {
-        // Arrange
-        Func<object?> create = static () => new ChangeSignalHub(["runs"], new RecordingLogger<ChangeSignalHub>(), 1, 0);
-
         // Act
-        var exception = create.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(static () => new ChangeSignalHub(["runs"], new RecordingLogger<ChangeSignalHub>(), 1, 0));
 
         // Assert
         exception.ParamName.ShouldBe("signalHistoryCapacity");

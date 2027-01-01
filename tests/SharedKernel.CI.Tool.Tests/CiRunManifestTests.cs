@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>write-run-manifest</c> and <c>resolve-base</c> commands that replace the shell snippets of a CI workflow.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CiRunManifestTests
 {
     private const string Commit = "bdaf5366db2f94d124b955354b428d63a71bc7d3";

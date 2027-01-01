@@ -81,11 +81,8 @@ public sealed class CredentialMapTests
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
 
-        // Act
-        Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
-
-        // Assert
-        await read.ShouldThrow<FormatException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -96,11 +93,8 @@ public sealed class CredentialMapTests
         var path = Path.Join(directory.Path, "credentials.yml");
         await File.WriteAllTextAsync(path, "version: 1\n" + new string('#', 70_000), TestContext.Current.CancellationToken);
 
-        // Act
-        Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
-
-        // Assert
-        await read.ShouldThrow<FormatException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Gets each invalid document with the start of the message that it is refused with.</summary>
@@ -130,10 +124,9 @@ public sealed class CredentialMapTests
         await File.WriteAllTextAsync(path, document, TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
+        var messageException = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken));
 
         // Assert
-        var messageException = await read.ShouldThrow<FormatException>();
         messageException.Message.ShouldStartWith(message, StringComparison.Ordinal);
     }
 
@@ -183,10 +176,9 @@ public sealed class CredentialMapTests
         await File.WriteAllBytesAsync(path, [.. "version: 1\n# "u8.ToArray(), 0xC3, 0x28, 0x0A], TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> read = async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken);
+        var encodingException = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await CredentialMap.Read(path, TestContext.Current.CancellationToken));
 
         // Assert
-        var encodingException = await read.ShouldThrow<FormatException>();
         encodingException.Message.ShouldBe("The credentials document is not valid UTF-8.");
     }
 

@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL tests proving that two messaging contexts in one host keep their tables, transactions and publishers independent.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -69,10 +70,9 @@ public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture f
         await Scenario.EnqueueSecondOutboxEvent(ct);
 
         // Act
-        Func<Task> publish = async () => _ = await Scenario.PublishSecondOutbox(ct);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await Scenario.PublishSecondOutbox(ct));
 
         // Assert
-        var exception = await publish.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(Messaging.IEventEnvelopePublisher), StringComparison.Ordinal);
         var state = await Scenario.GetSecondOutboxState(ct);
         state.ShouldBeUntouched();
@@ -103,10 +103,9 @@ public sealed class ContextQualifiedMessagingPostgreSqlTests(PostgreSqlFixture f
         await Scenario.SeedSecondTransportMessage(eventId, ct);
 
         // Act
-        Func<Task> consume = async () => _ = await Scenario.ConsumeSecondTransport(ct);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await Scenario.ConsumeSecondTransport(ct));
 
         // Assert
-        var exception = await consume.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(Messaging.IEventEnvelopePublisher), StringComparison.Ordinal);
         var state = await Scenario.GetSecondTransportState(eventId, ct);
         state.ShouldBeUntouched();

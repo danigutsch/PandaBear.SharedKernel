@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that real SQLite concurrency conflicts and unique violations are translated.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "ConcurrencyConflicts")]
 public sealed class SaveConflictTranslationTests
 {

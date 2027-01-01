@@ -25,10 +25,9 @@ public sealed class ParameterGuardTests
     public void An_empty_element_ID_or_one_with_white_space_is_refused(string id)
     {
         // Act
-        var require = () => ElementId.Require(id, "HeadingId");
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => ElementId.Require(id, "HeadingId"));
 
         // Assert
-        var exception = require.ShouldThrow<ArgumentException>();
         exception.ParamName.ShouldBe("HeadingId");
         exception.Message.ShouldStartWith("A heading id must not be empty or contain white space.", StringComparison.Ordinal);
     }

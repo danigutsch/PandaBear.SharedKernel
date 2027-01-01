@@ -91,11 +91,8 @@ public sealed class UiFailureReporterTests
         // Arrange
         using var failures = ReportingScenario.NothingReported();
 
-        // Act
-        var report = () => failures.Reporter.Report(null!, "operation");
-
-        // Assert
-        report.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => failures.Reporter.Report(null!, "operation"));
     }
 
     [Fact]

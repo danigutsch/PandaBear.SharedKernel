@@ -59,10 +59,9 @@ public sealed class ForgejoCommitStatusesTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, json);
         using var statuses = TestCommitStatuses.Anonymous(handler);
-        Func<Task> read = async () => await statuses.Read(Commit, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await statuses.Read(Commit, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("GET " + Url + "1 returned a combined status that is not valid: ", StringComparison.Ordinal);

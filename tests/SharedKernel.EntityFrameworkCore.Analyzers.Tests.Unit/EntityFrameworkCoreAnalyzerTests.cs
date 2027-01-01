@@ -177,4 +177,41 @@ public sealed class EntityFrameworkCoreAnalyzerTests
         // Assert
         diagnostics.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task An_index_without_a_rule_is_accepted_in_test_code()
+    {
+        // Arrange
+        var source = UniqueIndexSources.InOnModelCreating("builder.HasIndex(x => x.Email).IsUnique();");
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetTestCodeDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Microsoft.EntityFrameworkCore.Infrastructure.ModelSnapshot", false)]
+    [InlineData("SnapshotBase", true)]
+    public async Task Only_a_model_snapshot_of_the_framework_may_leave_out_the_rule(string baseType, bool reported)
+    {
+        // Arrange
+        var source = $$"""
+            public class Customer { public int Id { get; set; } public string Email { get; set; } = string.Empty; }
+
+            public abstract class SnapshotBase { protected abstract void BuildModel(ModelBuilder modelBuilder); }
+
+            public class DbSnapshot : {{baseType}}
+            {
+                protected override void BuildModel(ModelBuilder modelBuilder) => modelBuilder.Entity<Customer>().HasIndex(x => x.Email).IsUnique();
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Length.ShouldBe(reported ? 1 : 0);
+    }
 }

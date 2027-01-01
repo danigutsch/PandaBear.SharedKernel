@@ -11,13 +11,13 @@ internal static class ServiceHostReadiness
     /// </summary>
     public static async Task<(IReadOnlyList<(string Variable, string Value)> Values, InvalidOperationException? StopFailure)> WaitThenStop(
         ServiceHost host,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         IReadOnlyList<(string Variable, string Value)> values;
         InvalidOperationException? stopFailure = null;
         try
         {
-            values = await host.WaitUntilReady(TimeProvider.System, cancellationToken);
+            values = await host.WaitUntilReady(TimeProvider.System, ct);
         }
         finally
         {

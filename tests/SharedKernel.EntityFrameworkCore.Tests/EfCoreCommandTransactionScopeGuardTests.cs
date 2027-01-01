@@ -5,6 +5,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests the argument and provider guards of EfCoreCommandTransactionScope.Execute.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class EfCoreCommandTransactionScopeGuardTests
 {
     [Fact]
@@ -32,11 +33,9 @@ public sealed class EfCoreCommandTransactionScopeGuardTests
         // Arrange
         TestDbContext? dbContext = null;
 
-        Func<Task> execute = async () =>
-            await EfCoreCommandTransactionScope.Execute(dbContext!, () => ValueTask.FromResult(1), TestContext.Current.CancellationToken);
-
         // Act
-        var exception = await execute.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await EfCoreCommandTransactionScope.Execute(dbContext!, () => ValueTask.FromResult(1), TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("dbContext");
@@ -52,11 +51,9 @@ public sealed class EfCoreCommandTransactionScopeGuardTests
         await using var dbContext = new TestDbContext(options);
         Func<ValueTask<int>>? next = null;
 
-        Func<Task> execute = async () =>
-            await EfCoreCommandTransactionScope.Execute(dbContext, next!, TestContext.Current.CancellationToken);
-
         // Act
-        var exception = await execute.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await EfCoreCommandTransactionScope.Execute(dbContext, next!, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("next");

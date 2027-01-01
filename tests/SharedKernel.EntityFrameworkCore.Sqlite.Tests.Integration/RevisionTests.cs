@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that a content revision grows by one in the same SQLite transaction as every content change.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "ContentRevision")]
 public sealed class RevisionTests
 {

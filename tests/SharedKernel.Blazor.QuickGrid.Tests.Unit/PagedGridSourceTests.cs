@@ -283,10 +283,9 @@ public sealed class PagedGridSourceTests : BunitContext
         await cancellation.CancelAsync();
 
         // Act
-        var prefetch = async () => await source.Prefetch(cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await source.Prefetch(cancellation.Token));
 
         // Assert
-        await prefetch.ShouldThrowAssignableTo<OperationCanceledException>();
         source.Total.ShouldBeNull();
     }
 
@@ -332,10 +331,9 @@ public sealed class PagedGridSourceTests : BunitContext
         await cancellation.CancelAsync();
 
         // Act
-        var prefetch = async () => await source.Prefetch(cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await source.Prefetch(cancellation.Token));
 
         // Assert
-        await prefetch.ShouldThrowAssignableTo<OperationCanceledException>();
         _api.Reported.ShouldBeEmpty();
     }
 

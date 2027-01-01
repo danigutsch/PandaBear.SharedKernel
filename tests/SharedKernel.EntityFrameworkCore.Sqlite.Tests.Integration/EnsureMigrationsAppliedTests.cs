@@ -8,7 +8,6 @@ namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 /// Tests the start-up check of a host that only reads a database another host migrates: it fails while a migration is pending and never
 /// writes, so it works on a read-only connection.
 /// </summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "Migrations")]
 public sealed class EnsureMigrationsAppliedTests
 {
@@ -23,10 +22,9 @@ public sealed class EnsureMigrationsAppliedTests
             .BuildServiceProvider();
 
         // Act
-        Func<Task> act = async () => await provider.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await provider.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(nameof(LedgerDbContext), StringComparison.Ordinal);
         exception.Message.ShouldContain("1 migration(s)", StringComparison.Ordinal);
         exception.Message.ShouldContain(CreateLedger.MigrationId, StringComparison.Ordinal);
@@ -60,20 +58,16 @@ public sealed class EnsureMigrationsAppliedTests
         await using var reader = file.Services(SqliteOpenMode.ReadOnly);
 
         // Act
-        Func<Task> act = async () => await reader.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await reader.EnsureMigrationsApplied<LedgerDbContext>(TestContext.Current.CancellationToken));
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
         File.Exists(file.Path).ShouldBeFalse();
     }
 
     [Fact]
     public async Task A_null_service_provider_is_rejected()
     {
-        // Act
-        Func<Task> act = async () => await DatabaseMigrationExtensions.EnsureMigrationsApplied<LedgerDbContext>(null!);
-
-        // Assert
-        await act.ShouldThrow<ArgumentNullException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await DatabaseMigrationExtensions.EnsureMigrationsApplied<LedgerDbContext>(null!));
     }
 }

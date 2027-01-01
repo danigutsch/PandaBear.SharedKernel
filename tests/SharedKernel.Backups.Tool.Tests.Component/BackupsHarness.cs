@@ -139,7 +139,7 @@ internal sealed class BackupsHarness : IDisposable
     public async Task<CommandRun> Run(params string[] arguments) => await Run(TestContext.Current.CancellationToken, arguments);
 
     /// <summary>Runs a command line that can be canceled.</summary>
-    public async Task<CommandRun> Run(CancellationToken cancellationToken, params string[] arguments)
+    public async Task<CommandRun> Run(CancellationToken ct, params string[] arguments)
     {
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
@@ -172,7 +172,7 @@ internal sealed class BackupsHarness : IDisposable
                     : throw TaskFailure;
             },
         };
-        var exitCode = await BackupsCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, cancellationToken);
+        var exitCode = await BackupsCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, ct);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 

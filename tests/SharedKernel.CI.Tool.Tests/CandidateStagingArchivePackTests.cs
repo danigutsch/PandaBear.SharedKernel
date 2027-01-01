@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests <c>pack-candidate-archive</c>, which writes the one archive of a candidate's packages that a release publishes.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingArchivePackTests
 {
     [Fact]

@@ -69,11 +69,10 @@ public sealed class CompositeDomainEventDispatcherTests
             new ThrowingDomainEventDispatchHandler(),
             new CapturingDomainEventDispatchHandler("after", calls),
         ]);
-        Func<Task> dispatch = async () =>
-            await dispatcher.Dispatch(new TestDomainEvent("document-finalized"), TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await dispatch.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () =>
+            await dispatcher.Dispatch(new TestDomainEvent("document-finalized"), TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("The test handler rejected the domain event.");
@@ -98,11 +97,10 @@ public sealed class CompositeDomainEventDispatcherTests
     {
         // Arrange
         var dispatcher = new CompositeDomainEventDispatcher([]);
-        Func<Task> dispatch = async () =>
-            await dispatcher.Dispatch((IDomainEvent)null!, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await dispatch.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await dispatcher.Dispatch((IDomainEvent)null!, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("domainEvent");
@@ -113,11 +111,10 @@ public sealed class CompositeDomainEventDispatcherTests
     {
         // Arrange
         var dispatcher = new CompositeDomainEventDispatcher([]);
-        Func<Task> dispatch = async () =>
-            await dispatcher.Dispatch<TestDomainEvent>(null!, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await dispatch.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () =>
+            await dispatcher.Dispatch<TestDomainEvent>(null!, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("domainEvent");

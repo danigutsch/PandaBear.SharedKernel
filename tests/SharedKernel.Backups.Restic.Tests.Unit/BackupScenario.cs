@@ -44,9 +44,9 @@ internal sealed class BackupScenario : IDisposable
         Home = Directory.CreateDirectory(Path.Join(root, "home")).FullName;
         Root = Directory.CreateDirectory(Path.Join(root, "repository")).FullName;
         Temporary = Directory.CreateDirectory(Path.Join(root, "temporary")).FullName;
-        Runner = new ScriptedProcessRunner((_, _, token) =>
+        Runner = new ScriptedProcessRunner((_, _, ct) =>
         {
-            RunToken = token;
+            RunToken = ct;
             return Task.FromResult(Answer(Runner!.Runs[^1]));
         });
         Sops = new FakeSopsTool(_ => DecryptionFails ? Result.Invalid<SecretBytes>("no identity fits", "identity", "no identity fits") : Result.Ok(SecretBytes.CopyOf(Encoding.UTF8.GetBytes(InventoryJson))));

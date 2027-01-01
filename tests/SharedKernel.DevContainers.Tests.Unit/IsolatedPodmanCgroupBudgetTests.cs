@@ -23,10 +23,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         var fixture = new IsolatedPodmanCgroupFixture();
         var slice = excessiveLength ? new string('a', 256) + name : name;
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = async () => await fixture.Resolve(ct, slice);
 
         // Act
-        var failure = await run.ShouldThrow<ArgumentException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await fixture.Resolve(ct, slice));
 
         // Assert
         failure.ParamName.ShouldBe("slice");
@@ -42,10 +41,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         // Arrange
         var fixture = new IsolatedPodmanCgroupFixture { SystemctlExecutable = executable };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.Resolve(ct));
 
         // Assert
         failure.Message.ShouldContain(BoundaryFailure, StringComparison.Ordinal);
@@ -68,10 +66,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             ManagerResult = new(exitCode, oversized ? new string('a', 4097) : output, string.Empty),
         };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.Resolve(ct));
 
         // Assert
         failure.Message.ShouldContain(BoundaryFailure, StringComparison.Ordinal);
@@ -89,10 +86,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         Exception readFailure = permissionDenied ? new UnauthorizedAccessException("membership denied") : new IOException("membership unavailable");
         var fixture = new IsolatedPodmanCgroupFixture { LauncherReadFailure = readFailure };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.Resolve(ct));
 
         // Assert
         failure.Message.ShouldContain(BoundaryFailure, StringComparison.Ordinal);
@@ -115,10 +111,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             MaximumSwap = swap,
         };
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> run = async () => await fixture.Resolve(ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.Resolve(ct));
 
         // Assert
         failure.Message.ShouldContain("finite memory and swap limits could not be verified", StringComparison.Ordinal);
@@ -160,10 +155,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain(expectedDiagnostic, StringComparison.Ordinal);
@@ -184,10 +178,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain("finite memory and swap limits could not be verified", StringComparison.Ordinal);
@@ -205,10 +198,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain("No complete live private Podman payload and conmon pair was observed", StringComparison.Ordinal);
@@ -251,10 +243,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain("requires local rootless Podman with the systemd cgroup manager", StringComparison.Ordinal);
@@ -297,10 +288,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain(BoundaryFailure, StringComparison.Ordinal);
@@ -320,10 +310,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldBe(ObservationFailure);
@@ -348,10 +337,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain(diagnostic, StringComparison.Ordinal);
@@ -375,10 +363,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldBe(ObservationFailure);
@@ -401,10 +388,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain(diagnostic, StringComparison.Ordinal);
@@ -423,10 +409,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
         };
         var ct = TestContext.Current.CancellationToken;
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, ct);
 
         // Act
-        var failure = await run.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await fixture.RunUnder(budget, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain("No complete live private Podman payload and conmon pair was observed", StringComparison.Ordinal);
@@ -453,10 +438,9 @@ public sealed class IsolatedPodmanCgroupBudgetTests
             },
         };
         var budget = await fixture.Resolve(ct);
-        Func<Task> run = async () => await fixture.RunUnder(budget, TextWriter.Null, caller.Token);
 
         // Act
-        await run.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await fixture.RunUnder(budget, TextWriter.Null, caller.Token));
 
         // Assert
         fixture.ChildToken.IsCancellationRequested.ShouldBeTrue();

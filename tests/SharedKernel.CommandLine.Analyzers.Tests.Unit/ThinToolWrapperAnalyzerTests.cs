@@ -27,7 +27,7 @@ public sealed class ThinToolWrapperAnalyzerTests
         foreach (var descriptor in descriptors)
         {
             descriptor.DefaultSeverity.ShouldBe(DiagnosticSeverity.Warning);
-            descriptor.IsEnabledByDefault.ShouldBeTrue("referencing the package is the opt-in, so no rule waits for a second switch");
+            descriptor.IsEnabledByDefault.ShouldBeTrue("no rule waits for a second switch");
             descriptor.Category.ShouldBe("Design");
         }
     }
@@ -237,15 +237,39 @@ public sealed class ThinToolWrapperAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("true")]
+    [InlineData("True")]
+    public async Task An_executable_that_the_build_packs_as_a_tool_is_checked(string packAsTool)
+    {
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(ToolSources.ThickExecutable, packAsTool);
+
+        // Assert
+        diagnostics.Select(static diagnostic => diagnostic.Id).Order(StringComparer.Ordinal).ToArray()
+            .ShouldBe([CommandLineDiagnosticIds.ToolHttpRequest, CommandLineDiagnosticIds.ToolImplementationType]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("false")]
+    public async Task An_executable_that_the_build_does_not_pack_as_a_tool_is_not_checked(string packAsTool)
+    {
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetExecutableDiagnostics(ToolSources.ThickExecutable, packAsTool);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
     [Fact]
     public void Initialize_requires_a_context()
     {
         // Arrange
         var analyzer = new ThinToolWrapperAnalyzer();
-        var act = () => analyzer.Initialize(null!);
 
         // Act
-        var exception = act.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => analyzer.Initialize(null!));
 
         // Assert
         exception.ParamName.ShouldBe("context");

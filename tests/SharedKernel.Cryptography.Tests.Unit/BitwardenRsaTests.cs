@@ -22,12 +22,11 @@ public sealed class BitwardenRsaTests
             rsa.ImportPkcs8PrivateKey(privateKey, out _);
             rsa.KeySize.ShouldBe(2048);
             rsa.Decrypt(Convert.FromBase64String(wrapped[2..]), RSAEncryptionPadding.OaepSHA1).ShouldBe(payload);
-            Func<Task> sha256 = () =>
+            await ShouldAssertionExtensions.ShouldThrowAssignableTo<CryptographicException>(() =>
             {
                 rsa.Decrypt(Convert.FromBase64String(wrapped[2..]), RSAEncryptionPadding.OaepSHA256);
                 return Task.CompletedTask;
-            };
-            await sha256.ShouldThrowAssignableTo<CryptographicException>();
+            });
         }
     }
 

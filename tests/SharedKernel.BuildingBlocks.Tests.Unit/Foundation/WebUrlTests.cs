@@ -210,10 +210,7 @@ public sealed class WebUrlTests
     [InlineData("  ")]
     public void Restore_rejects_a_blank_value(string? value)
     {
-        // Act
-        var restore = () => { WebUrl.Restore(value!); };
-
-        // Assert
-        restore.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => { WebUrl.Restore(value!); });
     }
 }

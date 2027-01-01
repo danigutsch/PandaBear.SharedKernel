@@ -5,7 +5,6 @@ using SharedKernel.Results;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that a save reports real SQLite concurrency conflicts and tagged unique violations as results.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "ConcurrencyConflicts")]
 public sealed class SaveAsResultTests
 {

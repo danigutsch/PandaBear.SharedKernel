@@ -136,10 +136,9 @@ public sealed class ServerFormSubmissionTests : IDisposable
     public async Task A_throwing_save_propagates_and_leaves_the_form_usable()
     {
         // Act
-        Func<Task> act = async () => await _submission.Submit((Func<Task<Result>>)(() => throw new InvalidOperationException("boom")));
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _submission.Submit((Func<Task<Result>>)(() => throw new InvalidOperationException("boom"))));
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
         _submission.IsSaving.ShouldBeFalse();
     }
 
@@ -178,10 +177,9 @@ public sealed class ServerFormSubmissionTests : IDisposable
         await _submission.Submit(() => Task.FromResult(Result.Invalid("bad", "Email", "Email is required.")));
 
         // Act
-        Func<Task> act = async () => await _submission.Submit((Func<Task<Result>>)(() => throw new InvalidOperationException("boom")));
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _submission.Submit((Func<Task<Result>>)(() => throw new InvalidOperationException("boom"))));
 
         // Assert
-        await act.ShouldThrow<InvalidOperationException>();
         _submission.Summary.Count.ShouldBe(0);
         _submission.Error.ShouldBeNull();
         _submission.IsSaving.ShouldBeFalse();

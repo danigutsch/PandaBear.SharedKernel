@@ -9,6 +9,7 @@ using SharedKernel.EntityFrameworkCore.Npgsql;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests the PostgreSQL DDL that the document workflow model generates, without a database server.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentWorkflowCapability)]
 public sealed class DocumentWorkflowSchemaDdlTests

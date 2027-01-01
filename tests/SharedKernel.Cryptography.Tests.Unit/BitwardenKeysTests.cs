@@ -130,12 +130,10 @@ public sealed class BitwardenKeysTests
     public void A_key_is_exactly_sixty_four_bytes_and_disposing_wipes_it()
     {
         // Act
-        Action tooShort = () => new BitwardenKey(new byte[63]).Dispose();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new BitwardenKey(new byte[63]).Dispose());
 
         // Assert
-        tooShort.ShouldThrow<ArgumentException>();
-        Action tooLong = () => new BitwardenKey(new byte[65]).Dispose();
-        tooLong.ShouldThrow<ArgumentException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => new BitwardenKey(new byte[65]).Dispose());
         var key = new BitwardenKey(CryptographyVectors.Repeat(9, 64));
         key.ToString().ShouldNotContain("9", StringComparison.Ordinal);
         key.Bytes.ToArray().All(static b => b == 9).ShouldBeTrue();

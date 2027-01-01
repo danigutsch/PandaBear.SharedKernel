@@ -107,10 +107,9 @@ public sealed class ChangeSignalMatchingTests
         // Arrange
         await using var scenario = HubScenario.Started();
         ChangeTopic[] topics = [HubScenario.AllRuns, new ChangeTopic("orders")];
-        Func<object?> act = () => scenario.Hub.Subscribe(topics, static (_, _) => ValueTask.CompletedTask);
 
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => scenario.Hub.Subscribe(topics, static (_, _) => ValueTask.CompletedTask));
 
         // Assert
         exception.ParamName.ShouldBe("topics");
@@ -122,10 +121,9 @@ public sealed class ChangeSignalMatchingTests
     {
         // Arrange
         await using var scenario = HubScenario.Started();
-        Func<object?> act = () => scenario.Hub.Subscribe([], static (_, _) => ValueTask.CompletedTask);
 
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => scenario.Hub.Subscribe([], static (_, _) => ValueTask.CompletedTask));
 
         // Assert
         exception.ParamName.ShouldBe("topics");
@@ -136,10 +134,9 @@ public sealed class ChangeSignalMatchingTests
     {
         // Arrange
         await using var scenario = HubScenario.Started();
-        Action act = () => scenario.Hub.Publish(new ChangeTopic("orders"));
 
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => scenario.Hub.Publish(new ChangeTopic("orders")));
 
         // Assert
         exception.ParamName.ShouldBe("topic");
@@ -181,11 +178,8 @@ public sealed class ChangeSignalMatchingTests
     [Fact]
     public void A_hub_without_channels_is_refused()
     {
-        // Arrange
-        Func<object?> act = static () => new ChangeSignalHub([], new RecordingLogger<ChangeSignalHub>());
-
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(static () => new ChangeSignalHub([], new RecordingLogger<ChangeSignalHub>()));
 
         // Assert
         exception.ParamName.ShouldBe("channels");
@@ -194,11 +188,8 @@ public sealed class ChangeSignalMatchingTests
     [Fact]
     public void A_hub_with_a_blank_channel_is_refused()
     {
-        // Arrange
-        Func<object?> act = static () => new ChangeSignalHub(["runs", " "], new RecordingLogger<ChangeSignalHub>());
-
         // Act
-        var exception = act.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(static () => new ChangeSignalHub(["runs", " "], new RecordingLogger<ChangeSignalHub>()));
 
         // Assert
         exception.ParamName.ShouldBe("channels");
@@ -207,11 +198,8 @@ public sealed class ChangeSignalMatchingTests
     [Fact]
     public void A_hub_whose_subscribers_could_queue_nothing_is_refused()
     {
-        // Arrange
-        Func<object?> act = static () => new ChangeSignalHub(["runs"], new RecordingLogger<ChangeSignalHub>(), 0);
-
         // Act
-        var exception = act.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(static () => new ChangeSignalHub(["runs"], new RecordingLogger<ChangeSignalHub>(), 0));
 
         // Assert
         exception.ParamName.ShouldBe("subscriberQueueCapacity");

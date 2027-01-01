@@ -26,6 +26,18 @@ internal static class AnalyzerTestHarness
         return await AnalyzerRun.GetDiagnostics(compilation, analyzer).ConfigureAwait(false);
     }
 
+    /// <summary>Returns the diagnostics of a source whose build shows the compiler this value of <c>SharedKernelDomainProject</c>.</summary>
+    public static async Task<ImmutableArray<Diagnostic>> GetProjectDiagnostics(string source, string domainProject)
+    {
+        var options = ImmutableDictionary<string, string>.Empty.Add("build_property.SharedKernelDomainProject", domainProject);
+        return await AnalyzerRun.GetDiagnostics(
+                CreateCompilation(source, "TestSource.cs"),
+                new DomainAnalyzer(),
+                options,
+                TestContext.Current.CancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>Returns the full source line on which the diagnostic starts, throwing when the diagnostic has no source location.</summary>
     public static string GetReportedLine(Diagnostic diagnostic)
     {

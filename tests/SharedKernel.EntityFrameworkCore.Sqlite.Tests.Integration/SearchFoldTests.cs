@@ -3,7 +3,7 @@ using SharedKernel.InputNormalization;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests the contains-pattern built from user input.</summary>
-[Trait("Scope", "Unit")]
+[Trait("Scope", "unit")]
 [Trait("Capability", "SearchFold")]
 public sealed class SearchFoldTests
 {

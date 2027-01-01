@@ -200,10 +200,9 @@ public sealed class GitHubWorkflowRunsTests
     {
         // Arrange
         using var scenario = new CancelledRunScenario { RerunStatus = HttpStatusCode.Forbidden };
-        Func<Task> rerun = async () => await scenario.Rerun();
 
         // Act
-        var exception = await rerun.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await scenario.Rerun());
 
         // Assert
         exception.Message.ShouldBe("POST https://api.github.com/repos/owner/name/actions/runs/200/rerun returned 403 Forbidden.");
@@ -219,10 +218,9 @@ public sealed class GitHubWorkflowRunsTests
         using var handler = new TestHttpMessageHandler();
         handler.EnqueueJson(HttpStatusCode.OK, json);
         using var runs = CancelledRunScenario.CreateClient(handler);
-        Func<Task> rerun = async () => await runs.RerunCancelledDuplicate(5, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await rerun.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await runs.RerunCancelledDuplicate(5, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("GET https://api.github.com/repos/owner/name/actions/runs/5 returned ", StringComparison.Ordinal);
@@ -234,10 +232,9 @@ public sealed class GitHubWorkflowRunsTests
         // Arrange
         using var handler = TestHttpMessageHandler.FromException(new OperationCanceledException());
         using var runs = CancelledRunScenario.CreateClient(handler);
-        Func<Task> rerun = async () => await runs.RerunCancelledDuplicate(5, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await rerun.ShouldThrow<TimeoutException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await runs.RerunCancelledDuplicate(5, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GET https://api.github.com/repos/owner/name/actions/runs/5 did not finish within 60 seconds.");
@@ -249,10 +246,9 @@ public sealed class GitHubWorkflowRunsTests
         // Arrange
         using var handler = new TestHttpMessageHandler();
         using var runs = CancelledRunScenario.CreateClient(handler);
-        Func<Task> rerun = async () => await runs.RerunCancelledDuplicate(0, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await rerun.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await runs.RerunCancelledDuplicate(0, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("runId");

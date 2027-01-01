@@ -9,6 +9,7 @@ namespace SharedKernel.CI.Tool.Tests;
 /// stopped, its ready file removed, and its failures reported whatever else fails. The service is a fake shell script that hands
 /// over two values.
 /// </summary>
+[TestScope(TestScope.Component)]
 [UnsupportedOSPlatform("windows")]
 public sealed class SliceServiceTests
 {
@@ -384,13 +385,13 @@ public sealed class SliceServiceTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var run = new ServiceRunScope(ServiceRunScope.Ready + "exit 5\n");
-        run.Respond = async (fileName, arguments, token) =>
+        run.Respond = async (fileName, arguments, ct) =>
         {
             if (arguments is ["test", ..])
             {
                 while (run.Host.IsRunning(Database))
                 {
-                    await Task.Delay(20, token);
+                    await Task.Delay(20, ct);
                 }
             }
 

@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Verifies the coverage verifier's shorter entry points, which compare against <c>HEAD</c> and report no details.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CoverageVerifierTests
 {
     private const string GateEvidence = CoverageVerifier.DefaultGateEvidencePath;
@@ -31,11 +32,10 @@ public sealed class CoverageVerifierTests
         using var scope = new CoverageTestScope(3);
         var verifier = new CoverageVerifier(scope.Processes.Machine());
         await verifier.RecordSymbols(scope.Root, SymbolEvidence, TextWriter.Null, TestContext.Current.CancellationToken);
-        Func<Task> verify = async () => await verifier.Verify(
-            scope.Root, ["coverage.xml"], CoverageTestScope.BaseRevision, SymbolEvidence, GateEvidence, TextWriter.Null, TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await verify.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await verifier.Verify(
+            scope.Root, ["coverage.xml"], CoverageTestScope.BaseRevision, SymbolEvidence, GateEvidence, TextWriter.Null, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldContain("Changed-code coverage 3/5 is below the required 80%.", StringComparison.Ordinal);

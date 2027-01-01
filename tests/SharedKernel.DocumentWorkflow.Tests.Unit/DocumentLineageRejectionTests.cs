@@ -82,10 +82,9 @@ public sealed class DocumentLineageRejectionTests
 
         // Act
         var regenerated = await Generator(consumer).Regenerate(lineage, lineage.Revisions[0].Id, Context(minutes: 1), ct);
-        Func<Task> withoutSource = async () => await Generator(consumer).ReadCurrentOrigin(Guid.Empty, ct).AsTask();
 
         // Assert
-        await withoutSource.ShouldThrow<ArgumentException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await Generator(consumer).ReadCurrentOrigin(Guid.Empty, ct).AsTask());
         regenerated.ShouldBeFailure(ResultStatus.Unavailable, ResultErrorCodes.Unavailable);
         lineage.Revisions.ShouldHaveSingleItem();
         lineage.HighestRevision.ShouldBe(1);
@@ -251,10 +250,9 @@ public sealed class DocumentLineageRejectionTests
         var lineage = await Generate(new ReleaseNoteConsumer(), TestContext.Current.CancellationToken);
 
         // Act
-        Action mark = () => lineage.RequireRegeneration(Guid.Empty, Context(minutes: 1));
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => lineage.RequireRegeneration(Guid.Empty, Context(minutes: 1)));
 
         // Assert
-        mark.ShouldThrow<ArgumentException>();
         lineage.RequiresRegeneration.ShouldBeFalse();
     }
 }

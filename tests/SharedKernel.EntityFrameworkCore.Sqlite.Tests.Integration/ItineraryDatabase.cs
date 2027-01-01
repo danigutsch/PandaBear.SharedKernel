@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>A private in-memory database of itineraries.</summary>
-public sealed class ItineraryDatabase : IDisposable
+internal sealed class ItineraryDatabase : IDisposable
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 

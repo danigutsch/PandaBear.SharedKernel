@@ -98,10 +98,9 @@ public sealed class WslVaultTests
         {
             _scenario.Answers[command] = answer;
         }
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, message);
@@ -116,10 +115,9 @@ public sealed class WslVaultTests
         // Arrange
         _scenario.Answers["/home/person/bin/vault get --field password -- laptop account"] = new string('a', 8192);
         _scenario.Answers["/home/person/bin/vault get --field key -- laptop repository"] = new string('b', length);
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, message);
@@ -131,10 +129,9 @@ public sealed class WslVaultTests
     {
         // Arrange
         _scenario.Runner = ScriptedProcessRunner.Throwing(new TimeoutException("too slow"));
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, "did not answer in time");

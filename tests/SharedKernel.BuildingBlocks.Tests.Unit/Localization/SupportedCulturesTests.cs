@@ -185,9 +185,9 @@ public sealed class SupportedCulturesTests
     public void Null_arguments_are_caller_errors()
     {
         // Act
-        var nullDefault = () => { SupportedCultures.Create(null!, [Pt]); };
-        var nullList = () => { SupportedCultures.Create(Pt, null!); };
-        var nullMember = () => { SupportedCultures.Create(Pt, [Pt, null!]); };
+        var nullDefault = () => { _ = SupportedCultures.Create(null!, [Pt]); };
+        var nullList = () => { _ = SupportedCultures.Create(Pt, null!); };
+        var nullMember = () => { _ = SupportedCultures.Create(Pt, [Pt, null!]); };
 
         // Assert
         nullDefault.ShouldThrow<ArgumentNullException>();

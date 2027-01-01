@@ -4,6 +4,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards that the CI tool command lines in workflows and the tool README parse against the real command tree.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RepositoryToolCallerTests
 {
     [Fact]

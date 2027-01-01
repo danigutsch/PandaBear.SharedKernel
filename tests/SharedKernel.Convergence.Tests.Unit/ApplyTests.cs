@@ -13,7 +13,7 @@ public sealed class ApplyTests
         var step = ConvergenceSamples.StepWithChanges("files", log, "write a", "write b");
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         log.ShouldBe(["write a", "write b"]);
@@ -34,7 +34,7 @@ public sealed class ApplyTests
         var second = ConvergenceSamples.StepWithChanges("config", log, "write config");
 
         // Act
-        var report = await new ConvergenceRun([first, second]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([first, second]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         log.ShouldBe(["install tool", "write config"]);
@@ -55,7 +55,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         second.Applications.ShouldBe(0);
@@ -78,7 +78,7 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("write b", ChangePrivilege.Unprivileged, second.Apply));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         second.Applications.ShouldBe(0);
@@ -96,7 +96,7 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unsupported, change.Apply));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         change.Applications.ShouldBe(0);
@@ -125,7 +125,7 @@ public sealed class ApplyTests
                 asked.Add($"{stepName}: {planned.Description}");
                 return true;
             },
-            cancellationToken: TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         // Assert
         asked.ShouldBe(["packages: install tool"]);
@@ -144,8 +144,8 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("install tool", ChangePrivilege.Elevated, change.Apply));
 
         // Act
-        var withoutAuthorizer = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
-        var refusing = await new ConvergenceRun([step]).Run(apply: true, authorizeElevation: static (_, _) => false, cancellationToken: TestContext.Current.CancellationToken);
+        var withoutAuthorizer = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
+        var refusing = await new ConvergenceRun([step]).Run(apply: true, authorizeElevation: static (_, _) => false, ct: TestContext.Current.CancellationToken);
 
         // Assert
         change.Applications.ShouldBe(0);
@@ -163,7 +163,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([satisfied, blocked, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([satisfied, blocked, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         later.Observations.ShouldBe(0);
@@ -183,7 +183,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         change.Applications.ShouldBe(1);
@@ -211,7 +211,7 @@ public sealed class ApplyTests
 
         // Act
         var thrown = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () =>
-            await run.Run(apply: true, cancellationToken: source.Token)));
+            await run.Run(apply: true, ct: source.Token)));
 
         // Assert
         thrown.CancellationToken.ShouldBe(source.Token);
@@ -227,7 +227,7 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => Result.Invalid("The path is invalid.", "path", "must be absolute")));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         var detail = report.Steps[0].Executions.ShouldHaveSingleItem().Detail!;
@@ -245,7 +245,7 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => default));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         var execution = report.Steps[0].Executions.ShouldHaveSingleItem();
@@ -267,7 +267,7 @@ public sealed class ApplyTests
             }));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: source.Token);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: source.Token);
 
         // Assert
         report.Steps[0].ShouldHaveFailedOnceWith("IOException: the child process was killed");
@@ -289,7 +289,7 @@ public sealed class ApplyTests
 
         // Act
         var thrown = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>((Func<Task>)(async () =>
-            await run.Run(apply: true, cancellationToken: source.Token)));
+            await run.Run(apply: true, ct: source.Token)));
 
         // Assert
         thrown.CancellationToken.ShouldBe(source.Token);
@@ -304,7 +304,7 @@ public sealed class ApplyTests
             ConvergenceSamples.Planned("write a", ChangePrivilege.Unprivileged, () => throw new OperationCanceledException("the inner timeout elapsed")));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps[0].ShouldHaveFailedOnceWith("OperationCanceledException: the inner timeout elapsed");
@@ -318,7 +318,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         later.Observations.ShouldBe(0);
@@ -337,7 +337,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         second.Applications.ShouldBe(0);
@@ -356,7 +356,7 @@ public sealed class ApplyTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([step, later]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step, later]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         later.Observations.ShouldBe(0);
@@ -379,7 +379,7 @@ public sealed class ApplyTests
                 asked++;
                 return true;
             },
-            cancellationToken: TestContext.Current.CancellationToken);
+            ct: TestContext.Current.CancellationToken);
 
         // Assert
         asked.ShouldBe(0);
@@ -406,7 +406,7 @@ public sealed class ApplyTests
         });
 
         // Act
-        await new ConvergenceRun([withChanges, alreadyDone]).Run(apply: true, cancellationToken: TestContext.Current.CancellationToken);
+        await new ConvergenceRun([withChanges, alreadyDone]).Run(apply: true, ct: TestContext.Current.CancellationToken);
 
         // Assert
         changed.ShouldBe(2);

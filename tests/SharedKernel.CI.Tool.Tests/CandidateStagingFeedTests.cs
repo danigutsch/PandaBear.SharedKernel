@@ -4,6 +4,7 @@ using SharedKernel.Processes;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests staging pinned candidate packages from a local feed directory into the output directory.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CandidateStagingFeedTests
 {
     [Fact]
@@ -197,8 +198,8 @@ public sealed class CandidateStagingFeedTests
         // Arrange
         using var scope = new CandidateStagingScope();
         var git = new CandidateGit();
-        var runner = new ScriptedProcessRunner(async (startInfo, _, token) =>
-            new ProcessOutput(0, await git.Run([.. startInfo.ArgumentList], startInfo.WorkingDirectory, token)));
+        var runner = new ScriptedProcessRunner(async (startInfo, _, ct) =>
+            new ProcessOutput(0, await git.Run([.. startInfo.ArgumentList], startInfo.WorkingDirectory, ct)));
         var machine = new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System);
         var stager = new CandidateStager(machine, static () => new FakeReleaseServer(), CiToolServices.UserAgent);
         var request = new CandidateStagingRequest(scope.Root, scope.PinPath, scope.LibraryRoot, scope.Output, scope.Feed);

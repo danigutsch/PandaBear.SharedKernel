@@ -8,6 +8,7 @@ using static SharedKernel.EntityFrameworkCore.Tests.ReleaseDocumentFinalizationS
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests that the EF artifact store keeps sealed bytes with their revision and that the reader verifies them.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentWorkflowCapability)]
 public sealed class DocumentArtifactStoreTests
@@ -137,7 +138,7 @@ public sealed class DocumentArtifactStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var draft = await StoredDocumentDraft.Created(ct);
         _ = Seal(draft.Lineage, draft.Revision, "release ready"u8.ToArray());
-        await draft.Run(async provider =>
+        _ = await draft.Run(async provider =>
         {
             var store = provider.GetRequiredService<DocumentArtifactStore<DocumentWorkflowStorageTestContext>>();
             var written = await store.Write(draft.Revision.Id, "release ready"u8.ToArray(), ct);

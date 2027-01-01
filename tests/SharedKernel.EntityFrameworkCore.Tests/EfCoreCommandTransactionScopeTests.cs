@@ -15,6 +15,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
     RuleCategories.Usage,
     RuleIds.CA2213,
     Justification = SuppressionReasons.DisposeUsesCleanupHelper)]
+[Trait(TestTraitNames.ScopeName, "integration")]
 public sealed class EfCoreCommandTransactionScopeTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private PostgreSqlTestDatabaseLease? database;
@@ -85,7 +86,8 @@ public sealed class EfCoreCommandTransactionScopeTests(PostgreSqlFixture fixture
         await using var dbContext = new TestDbContext(options);
         await dbContext.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
-        Func<Task> execute = async () =>
+        // Act
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () =>
             await EfCoreCommandTransactionScope.Execute<int>(
                 dbContext,
                 async () =>
@@ -94,10 +96,7 @@ public sealed class EfCoreCommandTransactionScopeTests(PostgreSqlFixture fixture
                     await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
                     throw new InvalidOperationException("boom");
                 },
-                TestContext.Current.CancellationToken);
-
-        // Act
-        await execute.ShouldThrow<InvalidOperationException>();
+                TestContext.Current.CancellationToken));
 
         // Assert
         var persisted = await dbContext.Entities.AnyAsync(

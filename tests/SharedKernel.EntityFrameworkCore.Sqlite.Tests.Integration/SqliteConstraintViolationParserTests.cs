@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests how SQLite error text becomes a <see cref="ConstraintViolation"/>.</summary>
-[Trait("Scope", "Unit")]
+[Trait("Scope", "unit")]
 [Trait("Capability", "UniqueViolations")]
 public sealed class SqliteConstraintViolationParserTests
 {

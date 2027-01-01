@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Sqlite.Tests.Integration;
 
 /// <summary>Tests that real SQLite violations are reported by application rule.</summary>
-[Trait("Scope", "Integration")]
 [Trait("Capability", "UniqueViolations")]
 public sealed class SaveTranslationTests
 {

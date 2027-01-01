@@ -109,8 +109,9 @@ public sealed class DateRangeTests
         var range2 = DateRange.Create(startDate, endDate).Value;
 
         // Act
-        // Assert
         range2.ShouldBe(range1);
+
+        // Assert
         range1.Equals(range2).ShouldBeTrue();
     }
 
@@ -122,8 +123,9 @@ public sealed class DateRangeTests
         var range2 = DateRange.Create(DateRangeTestsHelpers.UtcDate(2025, 7, 1), DateRangeTestsHelpers.UtcDate(2025, 7, 10)).Value;
 
         // Act
-        // Assert
         range2.ShouldNotBe(range1);
+
+        // Assert
         range1.Equals(range2).ShouldBeFalse();
     }
 

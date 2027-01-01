@@ -105,7 +105,7 @@ public sealed class ImagePickerRaceTests : BunitContext
     public async Task Disposing_the_picker_cancels_a_lookup_it_waits_for()
     {
         // Arrange
-        _library.LookupGate = async cancellationToken => await Task.Delay(Timeout.Infinite, cancellationToken);
+        _library.LookupGate = async ct => await Task.Delay(Timeout.Infinite, ct);
         this.RenderPicker(_library, parameters => parameters.Add(picker => picker.Catalog, PickerLibrary.Catalog()).Add(picker => picker.Value, 7));
         var waiting = _library.LookupToken.IsCancellationRequested;
 
@@ -121,7 +121,7 @@ public sealed class ImagePickerRaceTests : BunitContext
     public async Task Disposing_the_picker_cancels_a_search_it_waits_for()
     {
         // Arrange
-        _library.SearchGate = async (_, cancellationToken) => await Task.Delay(Timeout.Infinite, cancellationToken);
+        _library.SearchGate = async (_, ct) => await Task.Delay(Timeout.Infinite, ct);
         var cut = this.RenderPickerWithNothingChosen(_library);
         _ = cut.ToggleSearch();
         var waiting = _library.SearchToken.IsCancellationRequested;

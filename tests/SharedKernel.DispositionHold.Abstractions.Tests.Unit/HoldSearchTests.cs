@@ -149,10 +149,9 @@ public sealed class HoldSearchTests
     {
         // Arrange
         var search = HoldSearches.Unfiltered(Now);
-        Func<object> apply = () => search.Apply(null!);
 
         // Act
-        var exception = apply.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => search.Apply(null!));
 
         // Assert
         exception.ParamName.ShouldBe("holds");

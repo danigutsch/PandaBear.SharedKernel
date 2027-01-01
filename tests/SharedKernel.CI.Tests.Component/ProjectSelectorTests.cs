@@ -614,10 +614,9 @@ public sealed class ProjectSelectorTests : IDisposable
         scope.Configure("""[{ "name": "library", "projects": [] }]""", testPaths: testPaths);
 
         // Act
-        Func<Task> select = async () => await scope.Select(["config/settings.json"]);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scope.Select(["config/settings.json"]));
 
         // Assert
-        var exception = await select.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe(".config/sharedkernel-ci.json: " + error);
     }
 
@@ -695,8 +694,7 @@ public sealed class ProjectSelectorTests : IDisposable
         scope.Configure("""[{ "name": "library", "projects": ["tests/Core.Tests/Core.Tests.csproj"] }]""", defaultSlice: null);
 
         // Act
-        Func<Task> select = async () => await scope.Select(["src/Core/Changed.cs"]);
-        var exception = await select.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scope.Select(["src/Core/Changed.cs"]));
 
         // Assert
         exception.Message.ShouldBe(

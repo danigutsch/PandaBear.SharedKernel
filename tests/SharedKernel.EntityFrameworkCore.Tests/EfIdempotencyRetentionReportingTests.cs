@@ -3,6 +3,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests that the reporting purges of the EF Core retention store validate their input before touching the database.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class EfIdempotencyRetentionReportingTests
@@ -14,10 +15,9 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var scenario = InMemoryIdempotencyScenario.Empty();
-        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
-        var exception = await purge.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], 10, null!, CancellationToken.None));
 
         // Assert
         exception.ParamName.ShouldBe("report");
@@ -28,10 +28,9 @@ public sealed class EfIdempotencyRetentionReportingTests
     {
         // Arrange
         await using var scenario = InMemoryIdempotencyScenario.Empty();
-        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, null!, CancellationToken.None);
 
         // Act
-        var exception = await purge.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, null!, CancellationToken.None));
 
         // Assert
         exception.ParamName.ShouldBe("report");
@@ -45,10 +44,9 @@ public sealed class EfIdempotencyRetentionReportingTests
         // Arrange
         await using var scenario = InMemoryIdempotencyScenario.Empty();
         var report = new RecordingPurgeReport();
-        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], batchSize, report.Record, CancellationToken.None);
 
         // Act
-        var exception = await purge.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await scenario.Retention.PurgeExpiredReporting(Cutoff, null, [], batchSize, report.Record, CancellationToken.None));
 
         // Assert
         exception.ParamName.ShouldBe(nameof(batchSize));
@@ -61,10 +59,9 @@ public sealed class EfIdempotencyRetentionReportingTests
         // Arrange
         await using var scenario = InMemoryIdempotencyScenario.Empty();
         var report = new RecordingPurgeReport();
-        Func<Task> purge = async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, report.Record, CancellationToken.None);
 
         // Act
-        var exception = await purge.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Retention.PurgeExpiredThroughReporting(Cutoff, null, [], 10, report.Record, CancellationToken.None));
 
         // Assert
         exception.Message.ShouldContain("Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal);

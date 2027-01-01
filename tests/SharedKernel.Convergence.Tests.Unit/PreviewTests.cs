@@ -17,7 +17,7 @@ public sealed class PreviewTests
         ])));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         applied.ShouldBe(0);
@@ -37,7 +37,7 @@ public sealed class PreviewTests
         var second = ConvergenceStep.From("second", async _ => await ConvergenceSamples.Observed(order, "second", StepObservation.Changes([ConvergenceSamples.Change("change", () => { })])));
 
         // Act
-        var report = await new ConvergenceRun([first, second]).Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([first, second]).Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         order.ShouldBe(["first", "second"]);
@@ -55,7 +55,7 @@ public sealed class PreviewTests
         var later = new CountedStep("later");
 
         // Act
-        var report = await new ConvergenceRun([blocked, later]).Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([blocked, later]).Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         later.Observations.ShouldBe(0);
@@ -72,7 +72,7 @@ public sealed class PreviewTests
         var step = ConvergenceStep.From("files", _ => Task.FromResult(StepObservation.Satisfied()));
 
         // Act
-        var report = await new ConvergenceRun([step]).Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await new ConvergenceRun([step]).Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.PlannedCount.ShouldBe(0);
@@ -87,7 +87,7 @@ public sealed class PreviewTests
         var run = new ConvergenceRun([]);
 
         // Act
-        var report = await run.Run(cancellationToken: TestContext.Current.CancellationToken);
+        var report = await run.Run(ct: TestContext.Current.CancellationToken);
 
         // Assert
         report.Steps.Count.ShouldBe(0);

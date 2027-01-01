@@ -9,4 +9,6 @@ internal static class TestTraits
     public const string DomainEncapsulationCapability = "DomainEncapsulation";
     /// <summary>Capability trait value for the domain naming rules.</summary>
     public const string DomainNamingCapability = "DomainNaming";
+    /// <summary>Capability trait value for deciding which types belong to the domain model.</summary>
+    public const string DomainScopeCapability = "DomainScope";
 }

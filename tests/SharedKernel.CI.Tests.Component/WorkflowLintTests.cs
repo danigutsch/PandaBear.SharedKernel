@@ -19,7 +19,7 @@ public sealed class WorkflowLintTests
         var root = fixture.RootPath;
         var runner = new SystemProcessRunner();
         var lintInvocations = new List<string[]>();
-        var machine = new CiMachine(new ScriptedProcessRunner(async (start, output, token) =>
+        var machine = new CiMachine(new ScriptedProcessRunner(async (start, output, ct) =>
         {
             if (start.FileName == "actionlint")
             {
@@ -27,7 +27,7 @@ public sealed class WorkflowLintTests
                 return new ProcessOutput(17, "synthetic lint finding");
             }
 
-            return await runner.Run(start, output, token);
+            return await runner.Run(start, output, ct);
         }), new ExecutableMap(static executable => executable == "git" ? PathExecutableResolver.Default.Find(executable)! : executable), TimeProvider.System);
         await fixture.Initialize(ct);
         await fixture.Commit(RemovedWorkflow, "removed", "Initial workflow", ct);
@@ -45,8 +45,7 @@ public sealed class WorkflowLintTests
         var linter = new WorkflowLint(machine);
 
         // Act
-        Func<Task> lint = async () => await linter.Run(root, baseRevision, headRevision, "actionlint", ReportPath, TextWriter.Null, ct);
-        var failure = await lint.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await linter.Run(root, baseRevision, headRevision, "actionlint", ReportPath, TextWriter.Null, ct));
 
         // Assert
         failure.Message.ShouldContain("Command failed (17)", StringComparison.Ordinal);

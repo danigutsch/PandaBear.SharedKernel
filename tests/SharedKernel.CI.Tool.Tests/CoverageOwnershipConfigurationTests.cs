@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards that the repository's <c>coverage.ownership</c> entries name projects that exist.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class CoverageOwnershipConfigurationTests
 {
     [Fact]

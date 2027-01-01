@@ -76,10 +76,9 @@ public sealed class ProtectedFilesTests
         // Arrange
         _files.Publish(File, Content);
         _system.Files[File.Path] = (Content, Open);
-        Func<Task> hold = async () => await _files.Hold(File, TestContext.Current.CancellationToken);
 
         // Act
-        await hold.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _files.Hold(File, TestContext.Current.CancellationToken));
 
         // Assert
         _system.Opened!.CanRead.ShouldBeFalse();
@@ -162,10 +161,9 @@ public sealed class ProtectedFilesTests
     {
         // Arrange
         _system.CreatedAccess = FakeWindowsFileSystem.Protected with { IsLink = true };
-        Action publish = () => _files.Publish(File, Content);
 
         // Act
-        publish.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => _files.Publish(File, Content));
 
         // Assert
         _system.Files.ShouldBeEmpty();
@@ -176,10 +174,9 @@ public sealed class ProtectedFilesTests
     {
         // Arrange
         _system.Directories.Remove(@"C:\Program Files");
-        Action publish = () => _files.Publish(File, Content);
 
         // Act
-        var exception = publish.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => _files.Publish(File, Content));
 
         // Assert
         exception.Message.ShouldContain("does not exist", StringComparison.Ordinal);
@@ -201,10 +198,8 @@ public sealed class ProtectedFilesTests
             _system.Files.Clear();
         }
 
-        Action check = () => _files.RequireProtected(state == "relative" ? "worker.exe" : File.Path);
-
         // Act
-        var exception = check.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => _files.RequireProtected(state == "relative" ? "worker.exe" : File.Path));
 
         // Assert
         exception.Message.ShouldNotBeEmpty();
@@ -231,10 +226,9 @@ public sealed class ProtectedFilesTests
         _files.Publish(File, Content);
         _files.PreparePrivateDirectory(path);
         _system.Directories[path] = Open;
-        Action prepare = () => _files.PreparePrivateDirectory(path);
 
         // Act
-        prepare.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => _files.PreparePrivateDirectory(path));
 
         // Assert
         _system.Directories[path].ShouldBe(Open);
@@ -262,10 +256,9 @@ public sealed class ProtectedFilesTests
         const string path = FakeWindowsFileSystem.Directory + @"\temp";
         _files.Publish(File, Content);
         _system.Directories[path] = FakeWindowsFileSystem.Readable;
-        Action prepare = () => _files.PreparePrivateDirectory(path);
 
         // Act
-        var exception = prepare.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => _files.PreparePrivateDirectory(path));
 
         // Assert
         exception.Message.ShouldContain("no other account may have access", StringComparison.Ordinal);

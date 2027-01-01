@@ -141,19 +141,19 @@ internal sealed class ResticRestoreScenario : IDisposable
         File.WriteAllText(file, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
-    private async Task<int> Stream(ProcessStartInfo startInfo, Stream output, Stream error, CancellationToken cancellationToken)
+    private async Task<int> Stream(ProcessStartInfo startInfo, Stream output, Stream error, CancellationToken ct)
     {
         startInfo.ArgumentList.Remove("--use-fs-snapshot").ShouldBeTrue();
-        var run = await Run(startInfo, cancellationToken);
-        await output.WriteAsync(Encoding.UTF8.GetBytes(run.StandardOutput), cancellationToken);
-        await error.WriteAsync(Encoding.UTF8.GetBytes(run.StandardError), cancellationToken);
+        var run = await Run(startInfo, ct);
+        await output.WriteAsync(Encoding.UTF8.GetBytes(run.StandardOutput), ct);
+        await error.WriteAsync(Encoding.UTF8.GetBytes(run.StandardError), ct);
         return run.ExitCode;
     }
 
-    private async Task<ProcessOutput> Run(ProcessStartInfo startInfo, CancellationToken cancellationToken)
+    private async Task<ProcessOutput> Run(ProcessStartInfo startInfo, CancellationToken ct)
     {
         startInfo.Environment["RESTIC_REPOSITORY"] = Path.Join(_directory.Path, "repository");
-        return await _runner.Run(startInfo, null, cancellationToken);
+        return await _runner.Run(startInfo, null, ct);
     }
 
     /// <summary>Runs the short commands of the job against the local repository.</summary>

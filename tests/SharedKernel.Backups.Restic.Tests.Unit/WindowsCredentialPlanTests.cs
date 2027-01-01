@@ -118,10 +118,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Write(path, "foreign", WindowsCredentialScenario.Shared);
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, path + " is in the way");
@@ -135,10 +134,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Write(path, WindowsCredentialScenario.Content, FakeWindowsFileSystem.Private with { IsLink = true });
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, path + " is a link");
@@ -154,10 +152,9 @@ public sealed class WindowsCredentialPlanTests
         // Arrange
         ArgumentNullException.ThrowIfNull(directory);
         _scenario.System.Directories[directory] = FakeWindowsFileSystem.Private with { IsLink = true };
-        Func<Task> run = async () => await _scenario.Run(apply: false);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: false));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, directory + " is a link");
@@ -168,10 +165,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.System.Directories[WindowsCredentialScenario.CredentialFile] = FakeWindowsFileSystem.Private;
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, "is a directory, not a file");
@@ -182,10 +178,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Path = @"Z:\restic.env";
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, "must be on a fixed local drive");
@@ -214,10 +209,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Path = WindowsCredentialScenario.Directory + @"\missing\restic\restic.env";
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, @"\missing does not exist. Create it first.");
@@ -228,10 +222,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Files.OnLock = static () => throw new IOException("in use");
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, "Another run can be writing the credentials");
@@ -257,10 +250,9 @@ public sealed class WindowsCredentialPlanTests
         // Arrange
         _scenario.Write(WindowsCredentialScenario.CredentialFile, "RESTIC_PASSWORD=old");
         _scenario.Files.OnReplace = static () => throw new UnauthorizedAccessException("in use");
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        await run.ShouldThrow<UnauthorizedAccessException>();
+        await ShouldAssertionExtensions.ShouldThrow<UnauthorizedAccessException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.Read(WindowsCredentialScenario.CredentialFile).ShouldBe("RESTIC_PASSWORD=old");
@@ -273,10 +265,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Files.OnReplace = () => _scenario.Write(WindowsCredentialScenario.Pending, WindowsCredentialScenario.Content, WindowsCredentialScenario.Shared);
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         exception.Message.ShouldBe($"{WindowsCredentialScenario.CredentialFile} was written, but another account owns it or has access to it.");
@@ -287,10 +278,9 @@ public sealed class WindowsCredentialPlanTests
     {
         // Arrange
         _scenario.Vault = null;
-        Func<Task> run = async () => await _scenario.Run(apply: true);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await _scenario.Run(apply: true));
 
         // Assert
         _scenario.ShouldHaveRefused(exception, "has no windowsTask.vault section");

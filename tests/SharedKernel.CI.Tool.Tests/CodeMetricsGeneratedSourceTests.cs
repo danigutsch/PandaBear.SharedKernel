@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Specifies how the metrics command treats the output of source generators.</summary>
+[TestScope(TestScope.Component)]
 public sealed class CodeMetricsGeneratedSourceTests
 {
     private static readonly string Framework = FormattableString.Invariant($"net{Environment.Version.Major}.0");

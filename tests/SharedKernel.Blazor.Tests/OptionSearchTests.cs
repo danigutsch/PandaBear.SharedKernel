@@ -224,11 +224,11 @@ public sealed class OptionSearchTests
         // Arrange
         var older = new TaskCompletionSource<ListSlice<string>>();
         CancellationToken olderToken = default;
-        using var search = await OptionSearchFixtures.Started((query, _, token) =>
+        using var search = await OptionSearchFixtures.Started((query, _, ct) =>
         {
             if (query == "a")
             {
-                olderToken = token;
+                olderToken = ct;
                 return older.Task;
             }
 
@@ -281,11 +281,11 @@ public sealed class OptionSearchTests
     public async Task A_superseded_search_that_observes_its_cancellation_completes_quietly()
     {
         // Arrange
-        using var search = await OptionSearchFixtures.Started(async (query, _, token) =>
+        using var search = await OptionSearchFixtures.Started(async (query, _, ct) =>
         {
             if (query == "a")
             {
-                await Task.Delay(Timeout.Infinite, token);
+                await Task.Delay(Timeout.Infinite, ct);
             }
 
             return new ListSlice<string>(["ab"], 1);
@@ -308,10 +308,9 @@ public sealed class OptionSearchTests
         using var search = await OptionSearchFixtures.Started((query, _, _) => query == "b"
             ? Task.FromException<ListSlice<string>>(new InvalidOperationException("database down"))
             : Task.FromResult(new ListSlice<string>(["a"], 1)), 5);
-        var act = async () => await search.Search("b", Token);
 
         // Act
-        var failure = await act.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await search.Search("b", Token));
 
         // Assert
         failure.Message.ShouldBe("database down");
@@ -336,8 +335,7 @@ public sealed class OptionSearchTests
         older.SetException(new InvalidOperationException("database down"));
 
         // Assert
-        var observe = async () => await first;
-        await observe.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await first);
         search.Results.ShouldBe(["ab"]);
         search.HasResults.ShouldBeTrue();
     }
@@ -347,11 +345,11 @@ public sealed class OptionSearchTests
     {
         // Arrange
         using var caller = new CancellationTokenSource();
-        using var search = await OptionSearchFixtures.Started(async (query, _, token) =>
+        using var search = await OptionSearchFixtures.Started(async (query, _, ct) =>
         {
             if (query.Length > 0)
             {
-                await Task.Delay(Timeout.Infinite, token);
+                await Task.Delay(Timeout.Infinite, ct);
             }
 
             return new ListSlice<string>([], 0);
@@ -362,8 +360,7 @@ public sealed class OptionSearchTests
         await caller.CancelAsync();
 
         // Assert
-        var observe = async () => await running;
-        await observe.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await running);
         search.IsSearching.ShouldBeFalse();
         search.HasResults.ShouldBeFalse();
     }
@@ -373,10 +370,9 @@ public sealed class OptionSearchTests
     {
         // Arrange
         using var search = new OptionSearch<string>((_, _, _) => Task.FromResult<ListSlice<string>>(null!), 5) { Debounce = TimeSpan.Zero };
-        var act = async () => await search.Start(Token);
 
         // Act, Assert
-        await act.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await search.Start(Token));
         search.IsSearching.ShouldBeFalse();
     }
 
@@ -427,14 +423,14 @@ public sealed class OptionSearchTests
         // Arrange
         var gate = new TaskCompletionSource<ListSlice<string>>();
         CancellationToken token = default;
-        using var search = await OptionSearchFixtures.Started((query, _, cancellation) =>
+        using var search = await OptionSearchFixtures.Started((query, _, ct) =>
         {
             if (query.Length == 0)
             {
                 return Task.FromResult(new ListSlice<string>([], 0));
             }
 
-            token = cancellation;
+            token = ct;
             return gate.Task;
         }, 5);
         var running = search.Search("a", Token);
@@ -448,8 +444,7 @@ public sealed class OptionSearchTests
         token.IsCancellationRequested.ShouldBeTrue();
         search.Results.ShouldBeEmpty();
         search.IsSearching.ShouldBeFalse();
-        var searchAgain = async () => await search.Search("b", Token);
-        await searchAgain.ShouldThrow<ObjectDisposedException>();
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await search.Search("b", Token));
     }
 
     [Fact]

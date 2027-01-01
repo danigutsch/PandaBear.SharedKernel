@@ -100,10 +100,9 @@ public sealed class TaskSchedulerStoreTests
         // Arrange
         ArgumentNullException.ThrowIfNull(output);
         var store = TaskStores.Create(ScriptedProcessRunner.Returning(new ProcessOutput(exitCode, output, output)));
-        Func<Task> read = async () => await store.Read(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Read(TestContext.Current.CancellationToken));
 
         // Assert
         exception.ToString().ShouldNotContain("secret-text", StringComparison.Ordinal);
@@ -114,10 +113,9 @@ public sealed class TaskSchedulerStoreTests
     {
         // Arrange
         var store = TaskStores.Create(ScriptedProcessRunner.Throwing(new TimeoutException()));
-        Func<Task> read = async () => await store.Read(TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await store.Read(TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("did not end in time", StringComparison.Ordinal);

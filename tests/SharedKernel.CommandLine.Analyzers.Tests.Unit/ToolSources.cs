@@ -11,6 +11,13 @@ internal static class ToolSources
         }
         """;
 
+    /// <summary>An executable that sends an HTTP request itself and declares an implementation type.</summary>
+    public const string ThickExecutable = """
+        using var http = new HttpClient();
+        Console.WriteLine(await http.GetStringAsync("https://example.invalid/items"));
+
+        """ + ImplementationType;
+
     private const string TopLevelEntryPoint = """
         Console.WriteLine(args.Length);
         """;

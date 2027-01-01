@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the cleanup of <see cref="RepositoryTestScope"/>.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RepositoryTestScopeTests
 {
     [Fact]

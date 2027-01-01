@@ -5,6 +5,7 @@ namespace SharedKernel.DocumentRendering.Tests;
 /// <summary>
 /// Tests the ordered and unordered lists of a document section.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DocumentRenderingCapability)]
 public sealed class DocumentListTests
 {

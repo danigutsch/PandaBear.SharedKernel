@@ -24,9 +24,9 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
 
     /// <summary>Waits until the given number of timers wait to fire.</summary>
     /// <param name="count">The number of pending timers.</param>
-    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <param name="ct">Stops waiting.</param>
     /// <returns>A task that completes when the timers exist.</returns>
-    public Task WaitForPendingTimers(int count, CancellationToken cancellationToken)
+    public Task WaitForPendingTimers(int count, CancellationToken ct)
     {
         lock (_gate)
         {
@@ -38,7 +38,7 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
             // WHY: Only a new timer raises the count, so CreateTimer completes the wait.
             var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _counted.Add((count, reached));
-            return reached.Task.WaitAsync(cancellationToken);
+            return reached.Task.WaitAsync(ct);
         }
     }
 
@@ -48,9 +48,9 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
     /// older searches by when it fires, so the test moves the time only once this timer exists.
     /// </summary>
     /// <param name="due">When the timer fires: the time it was created plus its due time.</param>
-    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <param name="ct">Stops waiting.</param>
     /// <returns>A task that completes when the timer exists.</returns>
-    public Task WaitForTimer(DateTimeOffset due, CancellationToken cancellationToken)
+    public Task WaitForTimer(DateTimeOffset due, CancellationToken ct)
     {
         lock (_gate)
         {
@@ -61,7 +61,7 @@ internal sealed class ManualTimeProvider() : FakeTimeProvider(new DateTimeOffset
 
             var created = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _awaited.Add((due, created));
-            return created.Task.WaitAsync(cancellationToken);
+            return created.Task.WaitAsync(ct);
         }
     }
 

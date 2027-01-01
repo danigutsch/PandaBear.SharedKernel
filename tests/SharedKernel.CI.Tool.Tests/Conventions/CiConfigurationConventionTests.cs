@@ -6,6 +6,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// Guards this repository's <c>.config/sharedkernel-ci.json</c> against selections that miss a package or a service, and against tests that
 /// borrow a shared service outside the slice whose service supplies it or that start a second instance of one in CI.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public sealed class CiConfigurationConventionTests
 {
     private const string StyleAnalyzerTests = "tests/SharedKernel.Style.Analyzers.Tests.Unit/SharedKernel.Style.Analyzers.Tests.Unit.csproj";

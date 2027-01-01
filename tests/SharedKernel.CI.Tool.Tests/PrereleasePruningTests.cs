@@ -4,6 +4,7 @@ using System.Net;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Tests <c>prune-prereleases</c> against an in-memory GitHub releases API, so no test reaches the network.</summary>
+[TestScope(TestScope.Component)]
 public sealed class PrereleasePruningTests
 {
     private static readonly DateTimeOffset Start = FakeGitHubReleasesApi.Start;

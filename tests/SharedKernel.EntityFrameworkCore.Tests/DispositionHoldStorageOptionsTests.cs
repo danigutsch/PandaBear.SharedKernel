@@ -3,6 +3,7 @@ using SharedKernel.DispositionHold.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests the validation of the disposition hold storage options, whose names are written into SQL text.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.ProviderGuardCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DispositionHoldCapability)]
 public sealed class DispositionHoldStorageOptionsTests

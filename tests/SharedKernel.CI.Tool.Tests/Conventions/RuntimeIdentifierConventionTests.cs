@@ -5,6 +5,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// database function names, model annotations and named HTTP clients: they use <c>SharedKernel</c>, as telemetry names and namespaces
 /// do, never <c>PandaBear</c>, which names only package IDs.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public sealed class RuntimeIdentifierConventionTests
 {
     [Fact]

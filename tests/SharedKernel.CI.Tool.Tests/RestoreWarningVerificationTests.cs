@@ -1,6 +1,7 @@
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the <c>verify-restore-warnings</c> command, which fails on NuGet vulnerability warnings of every severity and on audits that could not run, and reports the rest.</summary>
+[TestScope(TestScope.Component)]
 public sealed class RestoreWarningVerificationTests
 {
     private const string High = "/r/src/A/A.csproj : warning NU1903: Package 'System.Foo' 1.0.0 has a known high severity vulnerability, https://github.com/advisories/GHSA-aaaa-bbbb-cccc [/r/App.slnx]";

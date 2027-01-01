@@ -7,6 +7,7 @@ namespace SharedKernel.CI.Tool.Tests.Conventions;
 /// <c>SharedKernel.*</c>, so no file under <c>src/</c> declares or names a <c>PandaBear</c> namespace. Package IDs keep the
 /// <c>PandaBear.SharedKernel.*</c> prefix.
 /// </summary>
+[TestScope(TestScope.Architecture)]
 public sealed partial class NamespaceConventionTests
 {
     private static readonly HashSet<string> ScannedExtensions = new(StringComparer.OrdinalIgnoreCase)

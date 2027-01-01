@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests registration and application of IDbContextConfiguration instances and the development diagnostics option.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class DbContextConfigurationTests
 {
     [Fact]
@@ -127,10 +128,9 @@ public sealed class DbContextConfigurationTests
         // Arrange
         IServiceCollection? services = null;
         var options = new DbContextOptionsBuilder<TestDbContext>();
-        Action applyConfigurations = () => services!.ApplyDbContextOptionConfigurations<TestDbContext>(options, enableDevelopmentDiagnostics: false);
 
         // Act
-        var exception = applyConfigurations.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => services!.ApplyDbContextOptionConfigurations<TestDbContext>(options, enableDevelopmentDiagnostics: false));
 
         // Assert
         exception.ParamName.ShouldBe("services");
@@ -142,10 +142,9 @@ public sealed class DbContextConfigurationTests
         // Arrange
         var services = DbContextConfigurationTestServices.Create();
         DbContextOptionsBuilder? options = null;
-        Action applyConfigurations = () => services.ApplyDbContextOptionConfigurations<TestDbContext>(options!, enableDevelopmentDiagnostics: false);
 
         // Act
-        var exception = applyConfigurations.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => services.ApplyDbContextOptionConfigurations<TestDbContext>(options!, enableDevelopmentDiagnostics: false));
 
         // Assert
         exception.ParamName.ShouldBe("options");

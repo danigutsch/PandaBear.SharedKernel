@@ -3,6 +3,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the selection job's tool artifact and SDK, and the sparse tool restore cache.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class CiToolArtifactWorkflowTests
 {
     [Fact]

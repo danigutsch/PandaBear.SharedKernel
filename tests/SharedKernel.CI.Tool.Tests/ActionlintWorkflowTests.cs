@@ -3,6 +3,7 @@ using SharedKernel.CI.Tool.Tests.Conventions;
 namespace SharedKernel.CI.Tool.Tests;
 
 /// <summary>Guards the Actionlint adapter and the full-validation events.</summary>
+[TestScope(TestScope.Architecture)]
 public sealed class ActionlintWorkflowTests
 {
     [Fact]
