@@ -3,7 +3,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Operations;
 
 namespace SharedKernel.Aspire.Analyzers;
 
@@ -76,7 +75,9 @@ public sealed class AspireAnalyzer : DiagnosticAnalyzer
         }
 
         var chain = InvocationChain.Links(InvocationChain.Outermost(invocation)).ToArray();
-        var hasImageTag = chain.Any(candidate => SetsTag(context, candidate));
+        var hasImageTag = chain.Any(candidate =>
+            string.Equals(InvocationChain.MethodName(candidate), WithImageTagMethodName, StringComparison.Ordinal)
+            || ImageTagArgument.IsPassedBy(candidate, context.SemanticModel, context.CancellationToken));
         var hasImageSha256 = chain.Any(static candidate =>
             string.Equals(InvocationChain.MethodName(candidate), WithImageSha256MethodName, StringComparison.Ordinal));
 
@@ -90,16 +91,6 @@ public sealed class AspireAnalyzer : DiagnosticAnalyzer
                 ImageTagAndDigestRule,
                 invocation.GetLocation(),
                 methodName));
-    }
-
-    // WithImage and AddContainer take the tag as an argument, so a chain can pin it without WithImageTag.
-    private static bool SetsTag(SyntaxNodeAnalysisContext context, InvocationExpressionSyntax invocation)
-    {
-        return string.Equals(InvocationChain.MethodName(invocation), WithImageTagMethodName, StringComparison.Ordinal)
-            || context.SemanticModel.GetOperation(invocation, context.CancellationToken) is IInvocationOperation operation
-                && operation.Arguments.Any(static argument =>
-                    argument is { ArgumentKind: ArgumentKind.Explicit, Parameter: { Name: "tag", Type.SpecialType: SpecialType.System_String } }
-                    && argument.Value.ConstantValue is not { HasValue: true, Value: null });
     }
 
     private static bool IsImagePinMethod(string? methodName)

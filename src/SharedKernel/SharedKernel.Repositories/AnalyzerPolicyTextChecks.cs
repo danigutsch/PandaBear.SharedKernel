@@ -47,6 +47,11 @@ internal static partial class AnalyzerPolicyTextChecks
             }
         }
 
+        ReportUnused(exceptions, used, issues);
+    }
+
+    private static void ReportUnused(IReadOnlyList<AnalyzerRuleException> exceptions, bool[] used, List<VerificationIssue> issues)
+    {
         for (var index = 0; index < used.Length; index++)
         {
             if (!used[index])

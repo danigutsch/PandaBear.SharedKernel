@@ -54,7 +54,9 @@
 	<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(IsRoslynComponent)' != 'true'">
 		<RepositoryAnalyzer Include="Aspire.Analyzers;AspNetCore.Analyzers;Blazor.Analyzers;CommandLine.Analyzers;Domain.Analyzers" />
 		<RepositoryAnalyzer Include="EntityFrameworkCore.Analyzers;IO.Analyzers;Mediator.Analyzers;Results.Analyzers" />
-		<RepositoryAnalyzer Include="Style.Analyzers;Style.CodeFixes;Testing.Analyzers;Testing.CodeFixes" />
+		<RepositoryAnalyzer Include="Style.Analyzers;Style.CodeFixes;Testing.Analyzers" />
+		<!-- This test project references the code fixes under an alias, and dotnet format loses the alias when there are two references. -->
+		<RepositoryAnalyzer Include="Testing.CodeFixes" Condition="'$(MSBuildProjectName)' != 'SharedKernel.Testing.Analyzers.Tests.Unit'" />
 		<RepositoryAnalyzerProject Include="@(RepositoryAnalyzer->'$(MSBuildThisFileDirectory)src/SharedKernel/SharedKernel.%(Identity)/SharedKernel.%(Identity).csproj')" />
 		<ProjectReference Include="@(RepositoryAnalyzerProject->Exists())"
 			OutputItemType="Analyzer"

@@ -795,15 +795,7 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         if (method.Name is "ReadToEnd" or "ReadToEndAsync"
             && !SymbolEqualityComparer.Default.Equals(method.ContainingType, stringReaderType))
         {
-            for (IMethodSymbol? candidate = method; candidate is not null; candidate = candidate.OverriddenMethod)
-            {
-                if (textReaderType is { DeclaringSyntaxReferences.IsEmpty: true }
-                    && SymbolEqualityComparer.Default.Equals(candidate.ContainingType, textReaderType))
-                {
-                    wholeRead = true;
-                    break;
-                }
-            }
+            wholeRead = OverridesTextReader(method, textReaderType);
         }
 
         // WHY: a test reads files and streams that it wrote itself, so their size is known.
@@ -811,6 +803,24 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
         {
             context.ReportWrittenCode(Diagnostic.Create(UnboundedWholeReadRule, invocation.GetLocation(), method.Name));
         }
+    }
+
+    private static bool OverridesTextReader(IMethodSymbol method, INamedTypeSymbol? textReaderType)
+    {
+        if (textReaderType is not { DeclaringSyntaxReferences.IsEmpty: true })
+        {
+            return false;
+        }
+
+        for (IMethodSymbol? candidate = method; candidate is not null; candidate = candidate.OverriddenMethod)
+        {
+            if (SymbolEqualityComparer.Default.Equals(candidate.ContainingType, textReaderType))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void AnalyzeLoggerInvocation(SyntaxNodeAnalysisContext context, Lazy<bool> testCode)
