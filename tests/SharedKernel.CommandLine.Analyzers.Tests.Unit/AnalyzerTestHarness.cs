@@ -10,6 +10,9 @@ internal static class AnalyzerTestHarness
 {
     private const string DefaultUsings = """
         using System;
+        using System.Collections.Generic;
+        using System.CommandLine;
+        using System.CommandLine.Invocation;
         using System.IO;
         using System.Net.Http;
         using System.Net.Http.Json;

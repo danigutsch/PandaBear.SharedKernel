@@ -353,7 +353,7 @@ its engine with a `ProjectReference`; its package carries the engine assembly.
 A consuming repository enforces the same split in its own tools with the
 [command-line analyzers](../src/SharedKernel/SharedKernel.CommandLine.Analyzers/README.md): a tool project that references
 `PandaBear.SharedKernel.CommandLine.Analyzers` gets `SKCLI001` for an HTTP request it sends itself and `SKCLI002` for a
-type besides its entry point type.
+type that is neither its entry point nor part of its command line.
 
 Engines take their side effects as constructor-injected abstractions from `SharedKernel.Processes`: `IProcessRunner`
 (with `SystemProcessRunner` for long-running children and `BoundedProcessRunner` for quick, limited queries) and

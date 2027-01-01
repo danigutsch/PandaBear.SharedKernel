@@ -7,7 +7,7 @@ namespace SharedKernel.CommandLine.Analyzers;
 
 /// <summary>
 /// Reports implementation that a command-line tool executable holds itself instead of delegating it to a library: direct HTTP
-/// requests and types besides the type of its entry point.
+/// requests and types that are neither its entry point nor part of its command line.
 /// </summary>
 /// <remarks>
 /// Referencing the package from a project is the opt-in. A build that references it from every project makes the
@@ -33,12 +33,12 @@ public sealed class ThinToolWrapperAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor ToolImplementationTypeRule = new(
         CommandLineDiagnosticIds.ToolImplementationType,
-        title: "Tool executables declare only their entry point",
+        title: "Tool executables declare only their command line",
         messageFormat: "Move type '{0}' out of the tool executable into a library",
         category: "Design",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A tool executable owns its command entry point. Every other type is implementation that belongs in a library.",
+        description: "A tool executable owns its entry point and the types that define or handle its commands and options. Every other type is implementation that belongs in a library.",
         helpLinkUri: HelpLinkBase + "#skcli002");
 
     /// <inheritdoc />
@@ -90,12 +90,53 @@ public sealed class ThinToolWrapperAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeType(SymbolAnalysisContext context, INamedTypeSymbol entryPointType)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (SymbolEqualityComparer.Default.Equals(type, entryPointType))
+        if (SymbolEqualityComparer.Default.Equals(type, entryPointType) || IsCommandLineType(type))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(ToolImplementationTypeRule, type.Locations[0], type.Name));
+    }
+
+    // A type is part of the command line when its declaration names a System.CommandLine type. A use inside a method body does not
+    // count, so implementation does not become part of the command line by reading one parsed value.
+    private static bool IsCommandLineType(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (IsFromCommandLine(current))
+            {
+                return true;
+            }
+        }
+
+        return type.AllInterfaces.Any(IsFromCommandLine) || type.GetMembers().Any(static member => member switch
+        {
+            IFieldSymbol field => IsFromCommandLine(field.Type),
+            IPropertySymbol property => IsFromCommandLine(property.Type),
+            IMethodSymbol method => IsFromCommandLine(method.ReturnType) || method.Parameters.Any(static parameter => IsFromCommandLine(parameter.Type)),
+            _ => false,
+        });
+    }
+
+    private static bool IsFromCommandLine(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => IsFromCommandLine(array.ElementType),
+        INamedTypeSymbol named => IsCommandLineNamespace(named.ContainingNamespace) || named.TypeArguments.Any(IsFromCommandLine),
+        _ => false,
+    };
+
+    private static bool IsCommandLineNamespace(INamespaceSymbol? symbol)
+    {
+        for (var current = symbol; current is { IsGlobalNamespace: false }; current = current.ContainingNamespace)
+        {
+            if (current.Name == "CommandLine" && current.ContainingNamespace is { Name: "System", ContainingNamespace.IsGlobalNamespace: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void AnalyzeInvocation(
