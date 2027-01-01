@@ -15,7 +15,7 @@ internal sealed class ForgeClone : IDisposable
     public TemporaryGitRepository Clone { get; } = new();
 
     /// <summary>Gets the clone as the engine runs <c>git</c> in it.</summary>
-    public GitClone Git => new(Clone.RootPath, PathExecutableResolver.Default);
+    public GitClone Git => new(Clone.RootPath, PathExecutableResolver.Default, static _ => null);
 
     /// <summary>Creates the two repositories with <c>base.txt</c> on <c>main</c>.</summary>
     public static async Task<ForgeClone> Create(CancellationToken ct)

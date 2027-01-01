@@ -5,11 +5,13 @@ namespace SharedKernel.Forge;
 
 /// <summary>
 /// Runs <c>git</c> in a clone and its worktrees as <see cref="GitStartInfo"/> describes it: from an absolute <c>PATH</c>
-/// directory, without a prompt, and with the configuration of the account, so commits are signed as the account signs them.
+/// directory, without a prompt, and with the configuration of the account, so commits are signed as the account signs them,
+/// or with the key that the session of the caller selects (<see cref="SessionSigning"/>).
 /// </summary>
 /// <param name="root">A directory of the clone.</param>
 /// <param name="resolver">Finds the <c>git</c> executable.</param>
-internal sealed class GitClone(string root, IExecutableResolver resolver)
+/// <param name="readVariable">Reads an environment variable of the caller.</param>
+internal sealed class GitClone(string root, IExecutableResolver resolver, Func<string, string?> readVariable)
 {
     /// <summary>The time limit of a call that stays on the machine.</summary>
     public static readonly TimeSpan Local = TimeSpan.FromMinutes(2);
@@ -30,8 +32,9 @@ internal sealed class GitClone(string root, IExecutableResolver resolver)
     {
         try
         {
-            var output = await new BoundedProcessRunner(timeout)
-                .Run(GitStartInfo.Create(directory, [.. Hardening, .. arguments], resolver), forward: null, ct).ConfigureAwait(false);
+            var start = GitStartInfo.Create(directory, [.. Hardening, .. arguments], resolver);
+            SessionSigning.Apply(start, readVariable);
+            var output = await new BoundedProcessRunner(timeout).Run(start, forward: null, ct).ConfigureAwait(false);
             return new GitOutput(output.ExitCode, output.StandardOutput.Trim(), output.StandardError.Trim());
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException)

@@ -25,7 +25,7 @@ public sealed class MergeTrain
         ArgumentNullException.ThrowIfNull(forge);
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
         ArgumentNullException.ThrowIfNull(policy);
-        _clone = new GitClone(root, PathExecutableResolver.Default);
+        _clone = new GitClone(root, PathExecutableResolver.Default, Environment.GetEnvironmentVariable);
         _parts = new TrainParts(
             forge,
             new TrainGit(_clone, policy),

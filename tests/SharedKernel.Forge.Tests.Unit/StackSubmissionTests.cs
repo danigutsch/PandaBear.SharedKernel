@@ -59,7 +59,7 @@ public sealed class StackSubmissionTests
     {
         // Arrange
         var scenario = new TrainScenario();
-        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default), Rows.Policy));
+        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default, static _ => null), Rows.Policy));
 
         // Act
         var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(
@@ -95,7 +95,7 @@ public sealed class StackSubmissionTests
         var scenario = new TrainScenario();
         scenario.Forge.Add(1);
         scenario.Forge.Add(2, @base: "feat/1");
-        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default), Rows.Policy));
+        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default, static _ => null), Rows.Policy));
 
         // Act
         var previewed = await stack.Restack(2, oldBase: null, force: false, scenario.Lines.Add, TestContext.Current.CancellationToken);
@@ -111,7 +111,7 @@ public sealed class StackSubmissionTests
         // Arrange
         var scenario = new TrainScenario { Policy = Rows.Policy with { AcceptBranchless = true } };
         scenario.Forge.Add(3, head: "refs/pull/3/head", topic: "change");
-        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default), scenario.Policy));
+        var stack = scenario.Stack(new StackGit(new GitClone(Path.GetTempPath(), PathExecutableResolver.Default, static _ => null), scenario.Policy));
 
         // Act
         var restacked = await stack.Restack(3, oldBase: null, force: true, scenario.Lines.Add, TestContext.Current.CancellationToken);

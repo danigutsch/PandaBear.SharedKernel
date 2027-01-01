@@ -65,5 +65,6 @@ var landed = await stack.Land(top: 44, new TrainOptions(TimeSpan.FromHours(1), T
   runs `git`; `GitQuery.Run` is the real one.
 - `git` runs through `SharedKernel.Processes.GitStartInfo`, without the forge token, without a prompt, and with the
   hooks and the file system monitor of the clone turned off. Rebased and merged commits are signed by the
-  configuration of the account, and commits that are not signed are never pushed.
+  configuration of the account, or with the key that the session selects through `GIT_CONFIG_COUNT`: `gpg.format` and
+  `user.signingkey` are taken from it and nothing else. Commits that are not signed are never pushed.
 - A provider reports a refused or unanswered request as `ForgeException` with the HTTP status and never the answer.

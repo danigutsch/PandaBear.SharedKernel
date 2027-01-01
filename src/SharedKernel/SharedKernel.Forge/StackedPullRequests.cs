@@ -31,7 +31,7 @@ public sealed class StackedPullRequests
         ArgumentNullException.ThrowIfNull(policy);
         _forge = forge;
         _policy = policy;
-        _clone = new GitClone(root, PathExecutableResolver.Default);
+        _clone = new GitClone(root, PathExecutableResolver.Default, Environment.GetEnvironmentVariable);
         _git = new TrainGit(_clone, policy);
         _stackGit = new StackGit(_clone, policy);
         _time = TimeProvider.System;
