@@ -30,8 +30,8 @@ public sealed class TaskCommandTests
         run.Output.ShouldStartWith(label + "  Example backup  The result.", StringComparison.Ordinal);
         var request = harness.TaskRequests.ShouldHaveSingleItem();
         request.IsApply.ShouldBe(command == "apply");
-        request.Worker.ShouldBe(Path.Join(harness.Root, "worker.exe"));
-        request.Restic.ShouldBeNull();
+        request.Files.Worker.ShouldBe(Path.Join(harness.Root, "worker.exe"));
+        request.Files.Restic.ShouldBeNull();
     }
 
     [Theory]
@@ -61,10 +61,10 @@ public sealed class TaskCommandTests
         var worker = Path.Join(directory.Path, "worker", "SharedKernel.Backups.Worker.exe");
 
         // Act
-        var missing = BackupsHost.FindWorker(directory.Path);
+        var missing = BackupsCommandLine.FindWorker(directory.Path);
         Directory.CreateDirectory(Path.GetDirectoryName(worker)!);
         File.WriteAllText(worker, "worker");
-        var found = BackupsHost.FindWorker(directory.Path);
+        var found = BackupsCommandLine.FindWorker(directory.Path);
 
         // Assert
         missing.ShouldBeNull();
@@ -109,10 +109,9 @@ public sealed class TaskCommandTests
         using BackupsHarness harness = new();
         harness.WriteConfiguration(Configuration);
         var configuration = await BackupsConfiguration.Read(harness.Root, TestContext.Current.CancellationToken);
-        TaskRequest request = new(configuration.WindowsTask!, null, null, false);
 
         // Act
-        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await BackupsHost.Current().RunTask(request, TestContext.Current.CancellationToken));
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await new BackupsCommandLine().RunTask(configuration.WindowsTask!, new WindowsTaskFiles(null, null, null), false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("This command needs Windows.");

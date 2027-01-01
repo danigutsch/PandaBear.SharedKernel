@@ -10,7 +10,7 @@ internal static partial class RepositoryCommandLine
         private const string UserName = "--registry-user";
         private const string VariableName = "--registry-password-variable";
 
-        public static Command Create(string workingDirectory, CiToolServices services)
+        public static Command Create(string workingDirectory, CiServices services)
         {
             var commitOption = JobImageCommands.Checked("--commit", "object-id", "Full commit that is checked out; the recipe comes from it.", "the full commit ID of HEAD in lowercase hexadecimal digits", ImagePublisher.IsCommit);
             var recipeOption = PathOption("--recipe", "Recipe directory relative to the root. It holds Containerfile and SHA256SUMS.", "directory");
@@ -92,7 +92,7 @@ internal static partial class RepositoryCommandLine
         }
 
         // WHY: The messages name the variable and never its value. The variable leaves this process before git, podman or the rehearsal starts.
-        private static ImageRegistryLogin? ReadLogin(string? user, string? variable, CiToolServices services)
+        private static ImageRegistryLogin? ReadLogin(string? user, string? variable, CiServices services)
         {
             if (user is null || variable is null)
             {

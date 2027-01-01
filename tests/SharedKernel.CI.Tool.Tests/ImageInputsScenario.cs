@@ -102,7 +102,7 @@ internal sealed class ImageInputsScenario : IDisposable
     /// <summary>Runs the tool in <see cref="Base"/> with <see cref="Server"/> as the only network.</summary>
     public async Task<CommandRun> Run(string[] arguments)
     {
-        var services = new CiToolServices(
+        var services = new CiServices(
             new CiMachine(new SystemProcessRunner(), PathExecutableResolver.Default, TimeProvider.System),
             () => Server,
             CandidateDownloadLimits.Default,

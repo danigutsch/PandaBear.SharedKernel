@@ -12,7 +12,7 @@ internal static partial class RepositoryCommandLine
     {
         private const string NameForm = "letters, digits, '.', '-', '+' and '_', and more than dots";
 
-        public static Command Create(string workingDirectory, CiToolServices services)
+        public static Command Create(string workingDirectory, CiServices services)
         {
             var forgeOption = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that receives the file. Its token comes from FORGEJO_TOKEN, never from an argument.", ForgeKind.Forgejo)
             {
@@ -43,12 +43,12 @@ internal static partial class RepositoryCommandLine
                     var owner = parseResult.GetRequiredValue(ownerOption);
                     var token = ForgejoToken.Find(services.GetEnvironmentVariable)
                         ?? throw new InvalidOperationException($"Set FORGEJO_TOKEN to a token that may write the packages of {owner}; no request was sent.");
-                    var download = new AnonymousDownload(services.CreateDownloadHandler, CiToolServices.UserAgent)
+                    var download = new AnonymousDownload(services.CreateDownloadHandler, services.UserAgent)
                     {
                         Limits = services.DownloadLimits,
                         TimeProvider = services.DownloadTimeProvider,
                     };
-                    await new ForgejoGenericPackages(services.CreateApiHandler, download, CiToolServices.UserAgent) { TimeProvider = services.DownloadTimeProvider }.Upload(
+                    await new ForgejoGenericPackages(services.CreateApiHandler, download, services.UserAgent) { TimeProvider = services.DownloadTimeProvider }.Upload(
                         new ForgejoPackageFile(
                             parseResult.GetRequiredValue(forgeOption).Server,
                             owner,

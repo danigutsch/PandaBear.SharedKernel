@@ -30,7 +30,7 @@ internal static class RepositoryToolInvocation
             ?? await (git is not null && startInfo.FileName == "git"
                 ? git([.. startInfo.ArgumentList], startInfo.WorkingDirectory, ct)
                 : run(startInfo.FileName, [.. startInfo.ArgumentList], startInfo.WorkingDirectory, ct))));
-        var services = new CiToolServices(
+        var services = new CiServices(
             new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System),
             staging.CreateHttpHandler,
             staging.Limits,
@@ -67,14 +67,14 @@ internal static class RepositoryToolInvocation
     }
 
     /// <summary>Invokes <paramref name="args"/> with exactly <paramref name="services"/>.</summary>
-    public static async Task<CommandRun> Run(string workingDirectory, IReadOnlyList<string> args, CiToolServices services, CancellationToken ct) =>
+    public static async Task<CommandRun> Run(string workingDirectory, IReadOnlyList<string> args, CiServices services, CancellationToken ct) =>
         await Invoke(RepositoryCommandLine.Create(workingDirectory, services), args, ct);
 
     /// <summary>Creates the command tree with processes that answer nothing, for tests that only parse.</summary>
     public static RootCommand CreateCommand(string workingDirectory) =>
         RepositoryCommandLine.Create(workingDirectory, Services(new ProcessLog(static (_, _, _) => Task.FromResult(string.Empty)).Machine()));
 
-    private static CiToolServices Services(CiMachine machine) => new(
+    private static CiServices Services(CiMachine machine) => new(
         machine,
         static () => new FakeReleaseServer(),
         CandidateDownloadLimits.Default,

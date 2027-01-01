@@ -8,14 +8,14 @@ namespace SharedKernel.Android.Tool;
 /// <summary>Stores a capture in the encrypted document of a repository.</summary>
 internal sealed class EncryptedCapture
 {
-    private readonly PhoneHost _host;
+    private readonly PhoneCommandLine _host;
     private readonly Option<string> _secretsRoot;
     private readonly Option<string> _rulesRoot;
     private readonly Option<bool> _rulesFromSecretsRoot = new("--rules-from-secrets-root") { Description = "Take the creation rules from --secrets-root. Whoever can change that repository can then add a recipient of the next capture." };
     private readonly Option<string> _state;
 
     /// <summary>Adds the options to a command.</summary>
-    public EncryptedCapture(Command command, bool isApply, string workingDirectory, PhoneHost host)
+    public EncryptedCapture(Command command, bool isApply, string workingDirectory, PhoneCommandLine host)
     {
         _secretsRoot = PhoneOptions.SecretsRoot(workingDirectory, isRequired: true);
         _rulesRoot = PhoneOptions.RulesRoot(workingDirectory);
@@ -54,7 +54,7 @@ internal sealed class EncryptedCapture
             ReplaceOutcome.Replaced => ("was encrypted again.", ToolExitCodes.Success),
             _ => ("is missing or not current.", ToolExitCodes.Failed),
         };
-        await PhoneCommandLine.WriteLines(output, $"{capture.File} {message}").ConfigureAwait(false);
+        await CommandExecution.WriteLines(output, $"{capture.File} {message}").ConfigureAwait(false);
         return exitCode;
     }
 

@@ -12,7 +12,7 @@ internal static class CandidateToolCommand
     private const int PendingExitCode = 1;
 
     /// <summary>Creates <c>install-candidate-tools</c>.</summary>
-    public static Command Create(string workingDirectory, CiToolServices services)
+    public static Command Create(string workingDirectory, CiServices services)
     {
         var pinOption = RepositoryCommandLine.PathOption(
             "--pin", $"Candidate manifest that pins the packages. Relative to the root. Without it, {CandidateCommands.DefaultPin}.", "file");
@@ -64,7 +64,7 @@ internal static class CandidateToolCommand
                     var repository = feed is null
                         ? parseResult.GetValue(repositoryOption) ?? await CandidateCommands.PinnedRepository(pin, ct).ConfigureAwait(false)
                         : null;
-                    var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, CiToolServices.UserAgent)
+                    var stager = new CandidateStager(services.Machine, services.CreateDownloadHandler, services.UserAgent)
                     {
                         Limits = services.DownloadLimits,
                         DownloadTimeProvider = services.DownloadTimeProvider,

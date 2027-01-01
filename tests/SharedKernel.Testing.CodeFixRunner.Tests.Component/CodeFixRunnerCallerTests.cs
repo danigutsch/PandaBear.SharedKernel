@@ -22,7 +22,7 @@ public sealed class CodeFixRunnerCallerTests
         // Arrange
         var rootCommand = CodeFixRunnerCommandLine.Create(
             RepositoryRoot.Locate("SharedKernel.slnx"),
-            static (_, _, _) => Task.FromResult<int?>(0));
+            static (_, _, _, _) => Task.FromResult<int?>(0));
 
         // Act
         var commandLines = RepositoryFiles.FindToolArguments(ReadmePath, "dotnet codefix ");
@@ -59,7 +59,7 @@ public sealed class CodeFixRunnerCallerTests
         // Arrange
         var rootCommand = CodeFixRunnerCommandLine.Create(
             RepositoryRoot.Locate("SharedKernel.slnx"),
-            static (_, _, _) => Task.FromResult<int?>(0));
+            static (_, _, _, _) => Task.FromResult<int?>(0));
 
         // Act
         var commandLines = RepositoryFiles.FindToolArguments(TestingAnalyzerReadmePath, ProjectRun);

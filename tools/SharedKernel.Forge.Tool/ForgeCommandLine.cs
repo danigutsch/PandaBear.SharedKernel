@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.Diagnostics;
 using System.Net.Http.Headers;
-using System.Reflection;
+using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 
 namespace SharedKernel.Forge.Tool;
@@ -10,9 +10,7 @@ namespace SharedKernel.Forge.Tool;
 internal sealed class ForgeCommandLine
 {
     /// <summary>Gets the user agent of every request: <c>sharedkernel-forge/&lt;version&gt;</c>.</summary>
-    public static ProductInfoHeaderValue UserAgent { get; } = new(
-        "sharedkernel-forge",
-        typeof(ForgeCommandLine).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0");
+    public static ProductInfoHeaderValue UserAgent { get; } = ToolUserAgent.Create("sharedkernel-forge", typeof(ForgeCommandLine).Assembly);
 
     /// <summary>Gets what creates the HTTP handler of one command, which disposes it. The default uses no cookies and no automatic redirects, so the token never reaches another address.</summary>
     public Func<HttpMessageHandler> CreateHandler { get; init; } = static () => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };

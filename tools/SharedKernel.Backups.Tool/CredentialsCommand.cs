@@ -10,24 +10,24 @@ internal static class CredentialsCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host) =>
+    public static Command Create(string workingDirectory, BackupsCommandLine host) =>
         new("credentials", "The credential file of the scheduled backup of this Windows machine.")
         {
             Create("plan", "Show whether the credential file differs from the passwords of the vault. Changes nothing.", isApply: false, workingDirectory, host),
             Create("apply", "Write the credential file with the passwords of the vault, if it differs.", isApply: true, workingDirectory, host),
         };
 
-    private static Command Create(string name, string description, bool isApply, string workingDirectory, BackupsHost host)
+    private static Command Create(string name, string description, bool isApply, string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Command command = new(name, description) { root };
-        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(
             parseResult,
             async output =>
             {
                 var configuration = await BackupsConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
                 var declaration = configuration.ResolveWindowsTask(host.Checks.Home);
-                return await BackupsCommandLine.Report(output, await host.RunCredentials(declaration, isApply, ct).ConfigureAwait(false)).ConfigureAwait(false);
+                return await CommandExecution.Report(output, await host.RunCredentials(declaration, isApply, ct).ConfigureAwait(false)).ConfigureAwait(false);
             }).ConfigureAwait(false));
         return command;
     }

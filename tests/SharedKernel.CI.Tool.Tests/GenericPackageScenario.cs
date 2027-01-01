@@ -66,7 +66,7 @@ internal sealed class GenericPackageScenario : IDisposable
 
     private async Task<CommandRun> Run(string[] arguments)
     {
-        var services = new CiToolServices(
+        var services = new CiServices(
             new CiMachine(new SystemProcessRunner(), PathExecutableResolver.Default, TimeProvider.System),
             () => Registry,
             CandidateDownloadLimits.Default,

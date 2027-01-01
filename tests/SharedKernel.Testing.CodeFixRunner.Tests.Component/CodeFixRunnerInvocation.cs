@@ -6,14 +6,14 @@ namespace SharedKernel.Testing.CodeFixRunner.Tests.Component;
 /// <summary>Parses and invokes the real code-fix runner command tree with captured output.</summary>
 internal static class CodeFixRunnerInvocation
 {
-    /// <summary>Invokes the command line with the real <c>CodeFixRunEngine.Run</c> as the run callback.</summary>
+    /// <summary>Invokes the command line with the real runner of the tool as the run callback.</summary>
     /// <param name="workingDirectory">The directory against which relative targets are resolved.</param>
     /// <param name="args">The command-line arguments to parse and run.</param>
     /// <param name="ct">The token that cancels the invocation.</param>
     /// <returns>The exit code with the captured standard output and standard error.</returns>
     public static async Task<CodeFixRunnerInvocationResult> Invoke(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct)
     {
-        return await Invoke(workingDirectory, args, CodeFixRunEngine.Run, ct);
+        return await Invoke(workingDirectory, args, CodeFixRunnerCommandLine.Runner.Run, ct);
     }
 
     /// <summary>Invokes the command line with unwrapped help text and a caller-supplied run callback, capturing both output streams.</summary>
@@ -25,7 +25,7 @@ internal static class CodeFixRunnerInvocation
     public static async Task<CodeFixRunnerInvocationResult> Invoke(
         string workingDirectory,
         IReadOnlyList<string> args,
-        Func<CodeFixRunnerOptions, TextWriter, CancellationToken, Task<int?>> run,
+        Func<string, string, TextWriter, CancellationToken, Task<int?>> run,
         CancellationToken ct)
     {
         var command = CodeFixRunnerCommandLine.Create(workingDirectory, run);

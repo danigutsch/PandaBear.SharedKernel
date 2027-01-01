@@ -26,7 +26,7 @@ internal static partial class RepositoryCommandLine
     /// <summary>Creates the command tree.</summary>
     /// <param name="workingDirectory">Directory that relative <c>--root</c>, <c>--event</c>, and <c>--file</c> paths resolve from.</param>
     /// <param name="services">What the commands use to reach processes, the network, the environment, and the clock.</param>
-    public static RootCommand Create(string workingDirectory, CiToolServices services)
+    public static RootCommand Create(string workingDirectory, CiServices services)
     {
         var machine = services.Machine;
         var root = new RootCommand(
@@ -694,7 +694,7 @@ internal static partial class RepositoryCommandLine
         return option;
     }
 
-    private static Command CreatePrunePrereleases(CiToolServices services)
+    private static Command CreatePrunePrereleases(CiServices services)
     {
         var repositoryOption = new RepositoryOption("GitHub repository whose prereleases are pruned.") { Required = true };
         var keepOption = new Option<int>("--keep")
@@ -769,14 +769,14 @@ internal static partial class RepositoryCommandLine
     }
 
     // A preview of a public repository works without a token; --force sends no request without one.
-    private static IReleaseStore CreateReleaseStore(string repository, ForgeAddress forge, bool force, CiToolServices services)
+    private static IReleaseStore CreateReleaseStore(string repository, ForgeAddress forge, bool force, CiServices services)
     {
         if (forge.Kind == ForgeKind.Forgejo)
         {
             var forgejoToken = ForgejoToken.Find(services.GetEnvironmentVariable);
             return force && forgejoToken is null
                 ? throw new InvalidOperationException($"Set FORGEJO_TOKEN to a token that may delete the releases of {repository}; --force sent no request.")
-                : new ForgejoReleaseStore(services.CreateApiHandler(), forge.Server, repository, CiToolServices.UserAgent, forgejoToken);
+                : new ForgejoReleaseStore(services.CreateApiHandler(), forge.Server, repository, services.UserAgent, forgejoToken);
         }
 
         // WHY: gh reads GH_TOKEN before GITHUB_TOKEN.
@@ -784,7 +784,7 @@ internal static partial class RepositoryCommandLine
         return force && token is null
             ? throw new InvalidOperationException(
                 $"Set GH_TOKEN or GITHUB_TOKEN to a token that may delete the releases of {repository} (contents: write); --force sent no request.")
-            : new GitHubReleaseStore(services.CreateApiHandler(), repository, CiToolServices.UserAgent, token);
+            : new GitHubReleaseStore(services.CreateApiHandler(), repository, services.UserAgent, token);
     }
 
     private static Command CreateVerifyCommitMessage(string workingDirectory)

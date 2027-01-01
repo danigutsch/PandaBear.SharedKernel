@@ -10,7 +10,7 @@ public sealed class DocumentedCommandLinesTests
     public void Every_readme_command_line_parses_to_a_tool_command()
     {
         // Arrange
-        var root = PhoneCommandLine.Create(Path.GetTempPath(), PhoneHost.Current());
+        var root = new PhoneCommandLine().Create(Path.GetTempPath());
         var commandLines = ToolReadme.CommandLines();
 
         // Act

@@ -384,7 +384,7 @@ public sealed class PhoneCommandTests : IDisposable
     public void The_client_for_release_metadata_follows_no_redirect_and_keeps_no_cookie()
     {
         // Act
-        using var handler = PhoneHost.CreateHandler();
+        using var handler = PhoneCommandLine.CreateHandler();
 
         // Assert
         handler.AllowAutoRedirect.ShouldBeFalse();

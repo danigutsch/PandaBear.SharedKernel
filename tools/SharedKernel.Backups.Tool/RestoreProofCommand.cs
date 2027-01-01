@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.Backups.Restic;
 using SharedKernel.CommandLine;
 
 namespace SharedKernel.Backups.Tool;
@@ -9,7 +10,7 @@ internal static class RestoreProofCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host)
+    public static Command Create(string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Argument<string> name = new("name") { Description = "The declared source, or with --fleet the machine of the inventory." };
@@ -25,18 +26,21 @@ internal static class RestoreProofCommand
             name, root, fleet, snapshot, target, keep,
         };
         CheckOptions options = new(command, fleet);
-        command.SetAction(async (parseResult, ct) => await CheckCommandRun.Run(
+        CheckCommandRun check = new(root, host, options);
+        command.SetAction(async (parseResult, ct) => await check.Run(
             parseResult,
-            root,
-            host,
-            new CheckRequest(
-                parseResult.GetValue(fleet),
-                parseResult.GetRequiredValue(name),
-                parseResult.GetValue(snapshot),
-                parseResult.GetValue(target),
-                parseResult.GetValue(keep),
-                options.Read(parseResult)),
-            ct).ConfigureAwait(false));
+            parseResult.GetValue(fleet),
+            ct,
+            parseResult.GetRequiredValue(name),
+            parseResult.GetValue(snapshot),
+            new RestoreOutput
+            {
+                Target = parseResult.GetValue(target),
+                KeepsTemporaryFiles = parseResult.GetValue(keep),
+                OnKept = async directory => await CommandExecution.WriteLines(
+                    parseResult.InvocationConfiguration.Output,
+                    $"{"kept",-7}  {directory}  The directory holds restored files, also secrets. Delete it when you are done.").ConfigureAwait(false),
+            }).ConfigureAwait(false));
         return command;
     }
 }

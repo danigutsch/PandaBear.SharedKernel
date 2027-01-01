@@ -140,7 +140,7 @@ internal sealed class ImagePublishScenario : IDisposable
     public async Task<CommandRun> Run(params string[] arguments)
     {
         var runner = new ScriptedProcessRunner(async (startInfo, _, ct) => new ProcessOutput(0, await Respond(startInfo, ct)));
-        var services = new CiToolServices(
+        var services = new CiServices(
             new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System),
             static () => throw new InvalidOperationException("publish-image downloads nothing."),
             CandidateDownloadLimits.Default,

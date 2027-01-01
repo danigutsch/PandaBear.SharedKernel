@@ -71,7 +71,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             ["[diagram]", .. args],
-            (_, _, _) =>
+            (_, _, _, _) =>
             {
                 runs++;
                 return Task.FromResult<int?>(0);
@@ -125,7 +125,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         await File.WriteAllTextAsync(targetPath, string.Empty, TestContext.Current.CancellationToken);
 
         // Act
-        var parseResult = CodeFixRunnerCommandLine.Create(projectDirectory.Path, CodeFixRunEngine.Run).Parse([targetPath]);
+        var parseResult = CodeFixRunnerCommandLine.Create(projectDirectory.Path, CodeFixRunnerCommandLine.Runner.Run).Parse([targetPath]);
 
         // Assert
         parseResult.Errors.ShouldBeEmpty();
@@ -144,9 +144,9 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [Path.Combine("src", "Sample.Tests.csproj")],
-            (options, _, _) =>
+            (targetPath, _, _, _) =>
             {
-                targetPaths.Add(options.TargetPath);
+                targetPaths.Add(targetPath);
                 return Task.FromResult<int?>(0);
             },
             TestContext.Current.CancellationToken);
@@ -168,9 +168,9 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [targetPath],
-            (options, _, _) =>
+            (targetPath, _, _, _) =>
             {
-                targetPaths.Add(options.TargetPath);
+                targetPaths.Add(targetPath);
                 return Task.FromResult<int?>(0);
             },
             TestContext.Current.CancellationToken);
@@ -193,9 +193,9 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             ["@" + responseFilePath],
-            (options, _, _) =>
+            (targetPath, _, _, _) =>
             {
-                targetPaths.Add(options.TargetPath);
+                targetPaths.Add(targetPath);
                 return Task.FromResult<int?>(0);
             },
             TestContext.Current.CancellationToken);
@@ -236,7 +236,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         await File.WriteAllTextAsync(targetPath, string.Empty, TestContext.Current.CancellationToken);
 
         // Act
-        var parseResult = CodeFixRunnerCommandLine.Create(projectDirectory.Path, CodeFixRunEngine.Run).Parse(["--diagnostic", "SKTEST017", targetPath]);
+        var parseResult = CodeFixRunnerCommandLine.Create(projectDirectory.Path, CodeFixRunnerCommandLine.Runner.Run).Parse(["--diagnostic", "SKTEST017", targetPath]);
 
         // Assert
         parseResult.Errors.ShouldBeEmpty();
@@ -491,7 +491,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [targetPath],
-            async (_, _, _) =>
+            async (_, _, _, _) =>
             {
                 // WHY: a signal also stops the MSBuild build host, so loading fails with a connection error instead of a cancellation.
                 await cancellation.CancelAsync();
@@ -517,9 +517,9 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [projectPath],
-            async (options, error, ct) => await CodeFixRunEngine.Runner.Run(
-                options.TargetPath,
-                options.DiagnosticId,
+            async (target, diagnosticId, error, ct) => await CodeFixRunnerCommandLine.Runner.Run(
+                target,
+                diagnosticId,
                 error,
                 async (workspace, targetPath, _) =>
                 {
@@ -549,7 +549,7 @@ public sealed class CodeFixRunnerCommandLineTests : IDisposable
         var result = await CodeFixRunnerInvocation.Invoke(
             projectDirectory.Path,
             [targetPath],
-            static (_, _, _) => Task.FromException<int?>(new IOException("Connection reset by peer")),
+            static (_, _, _, _) => Task.FromException<int?>(new IOException("Connection reset by peer")),
             TestContext.Current.CancellationToken);
 
         // Assert

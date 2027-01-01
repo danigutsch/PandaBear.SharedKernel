@@ -31,6 +31,8 @@ var plan = await new TestSelector(machine).Select(
   process, and the `TimeProvider`. Tests pass fakes and start nothing. Every Git run gets the environment of
   `GitStartInfo.ApplyEnvironment` (no prompt, askpass program, forge token, or inherited `GIT_*` variable) and 30
   seconds; when the runner is `SystemProcessRunner`, which has no output limit, Git runs through `BoundedProcessRunner`.
+- `CiServices` adds what the commands use beside processes: HTTP handlers, download limits, environment variables and the
+  user agent. `CreateDefault` uses this machine, and its handlers follow no redirect by themselves.
 - The operations are `TestSelector`, `SliceRunner`, `LocalCheckRunner`, `OpenApiGenerator`, `PlaywrightInstaller`,
   `CoverageVerifier`, `MutationTestRunner`, `CandidateStager`, `CandidateAdopter`, `CandidateToolInstaller`, `CandidateArchive`, `ImageInputsArchive`, `AnonymousDownload`, `PrereleasePruner`,
   `CommitMessageVerifier`, `WarningReports`, and `TestDurations`. Each takes the repository root and a settings record where it needs

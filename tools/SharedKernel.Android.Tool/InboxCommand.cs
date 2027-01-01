@@ -9,9 +9,9 @@ namespace SharedKernel.Android.Tool;
 internal static class InboxCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(string workingDirectory, PhoneHost host) => new("inbox", "Exports of other apps that arrive in a directory of this machine.")
+    public static Command Create(string workingDirectory, PhoneCommandLine host) => new("inbox", "Exports of other apps that arrive in a directory of this machine.")
     {
-        PhoneCommandLine.Pair(
+        CommandExecution.Pair(
             "capture",
             "Keep the newest export of an app in an encrypted document, without the members that the configuration omits.",
             "Report whether the document is current.",
@@ -19,7 +19,7 @@ internal static class InboxCommand
             (command, isApply) => Fill(command, isApply, workingDirectory, host)),
     };
 
-    private static void Fill(Command command, bool isApply, string workingDirectory, PhoneHost host)
+    private static void Fill(Command command, bool isApply, string workingDirectory, PhoneCommandLine host)
     {
         RootOption root = new(workingDirectory);
         EncryptedCapture capture = new(command, isApply, workingDirectory, host);
@@ -36,14 +36,14 @@ internal static class InboxCommand
             command.Options.Add(deleteCaptured);
         }
 
-        PhoneCommandLine.SetAction(command, async (parseResult, output, ct) =>
+        CommandExecution.SetAction(command, async (parseResult, output, ct) =>
         {
             var configuration = await PhoneConfiguration.Read(root.GetExistingDirectory(parseResult), ct).ConfigureAwait(false);
             var settings = configuration.GetCapture(parseResult.GetRequiredValue(name));
             using var export = await AppExport.ReadLatest(parseResult.GetValue(home) ?? host.Home, settings, ct).ConfigureAwait(false);
             if (export is null)
             {
-                await PhoneCommandLine.WriteLines(output, "No export has arrived.").ConfigureAwait(false);
+                await CommandExecution.WriteLines(output, "No export has arrived.").ConfigureAwait(false);
                 return ToolExitCodes.Success;
             }
 
@@ -61,7 +61,7 @@ internal static class InboxCommand
             if (isApply && exitCode == ToolExitCodes.Success && parseResult.GetValue(deleteCaptured))
             {
                 export.DeleteFile();
-                await PhoneCommandLine.WriteLines(output, "Deleted the captured file.").ConfigureAwait(false);
+                await CommandExecution.WriteLines(output, "Deleted the captured file.").ConfigureAwait(false);
             }
 
             return exitCode;

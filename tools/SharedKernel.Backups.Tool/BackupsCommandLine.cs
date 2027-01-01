@@ -1,95 +1,72 @@
 using System.CommandLine;
 using SharedKernel.Backups.Restic;
-using SharedKernel.InputNormalization;
+using SharedKernel.IO;
 using SharedKernel.Processes;
+using SharedKernel.Secrets;
+using SharedKernel.Secrets.Sops;
 
 namespace SharedKernel.Backups.Tool;
 
-/// <summary>Builds the <c>backups</c> command tree.</summary>
-internal static class BackupsCommandLine
+/// <summary>Builds the <c>backups</c> command tree over what the commands take from the machine, so that tests can replace it.</summary>
+internal sealed class BackupsCommandLine
 {
+    /// <summary>Gets what the checks use.</summary>
+    public BackupHost Checks { get; init; } = new()
+    {
+        Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        Runner = new BoundedProcessRunner(TimeSpan.FromMinutes(30)),
+        Sops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
+    };
+
+    /// <summary>Gets what opens standard input, or returns <see langword="null"/> when it is a terminal.</summary>
+    public Func<Stream?> OpenInput { get; init; } = ProtectedInput.OpenRedirected;
+
+    /// <summary>Gets what compares the scheduled task with its declaration and the approved files, or changes it when the flag is set.</summary>
+    public Func<WindowsTaskDeclaration, WindowsTaskFiles, bool, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunTask { get; init; } = RunWindowsTask;
+
+    /// <summary>Gets the longest time that standard input may take to end.</summary>
+    public TimeSpan InputLimit { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Gets what sends a notification, or <see langword="null"/> for the network. Only a test sets it.</summary>
+    public HttpMessageHandler? NotificationHandler { get; init; }
+
+    /// <summary>Gets what compares the credential file of the scheduled task with the vault, or writes it when the flag is set.</summary>
+    public Func<WindowsTaskDeclaration, bool, CancellationToken, Task<IReadOnlyList<BackupFinding>>> RunCredentials { get; init; } = RunWindowsCredentials;
+
+    /// <summary>Returns the backup worker that comes with this tool, or <see langword="null"/> when the build has none.</summary>
+    /// <param name="directory">The directory of the tool.</param>
+    public static string? FindWorker(string directory)
+    {
+        var worker = Path.Join(directory, "worker", "SharedKernel.Backups.Worker.exe");
+        return File.Exists(worker) ? worker : null;
+    }
+
     /// <summary>Creates the root command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
-    /// <param name="host">The host.</param>
-    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static RootCommand Create(string workingDirectory, BackupsHost host)
+    /// <exception cref="ArgumentNullException"><paramref name="workingDirectory"/> is <see langword="null"/>.</exception>
+    public RootCommand Create(string workingDirectory)
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
-        ArgumentNullException.ThrowIfNull(host);
         RootCommand root = new("Checks the restic backups that .config/sharedkernel-backups.json declares. Only task apply and credentials apply change this machine.");
 
         // WHY: Consumer caller tests parse command lines with [diagram] without running them.
         root.Directives.Add(new DiagramDirective());
-        root.Subcommands.Add(StatusCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(CatalogCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(TaskCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(ReportCommand.Create(workingDirectory, host));
-        root.Subcommands.Add(CredentialsCommand.Create(workingDirectory, host));
+        root.Subcommands.Add(StatusCommand.Create(workingDirectory, this));
+        root.Subcommands.Add(RestoreProofCommand.Create(workingDirectory, this));
+        root.Subcommands.Add(CatalogCommand.Create(workingDirectory, this));
+        root.Subcommands.Add(TaskCommand.Create(workingDirectory, this));
+        root.Subcommands.Add(ReportCommand.Create(workingDirectory, this));
+        root.Subcommands.Add(CredentialsCommand.Create(workingDirectory, this));
         return root;
     }
 
-    /// <summary>Runs a command and prints the message of a refusal or a host failure instead of failing.</summary>
-    /// <param name="parseResult">The parsed command line.</param>
-    /// <param name="action">The command, which gets the writer of its output.</param>
-    public static async Task<int> Execute(ParseResult parseResult, Func<TextWriter, Task<int>> action)
-    {
-        try
-        {
-            return await action(parseResult.InvocationConfiguration.Output).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            await WriteLines(parseResult.InvocationConfiguration.Error, "The command was canceled.").ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        {
-            await WriteLines(parseResult.InvocationConfiguration.Error, exception.Message).ConfigureAwait(false);
-        }
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsTask(WindowsTaskDeclaration declaration, WindowsTaskFiles files, bool apply, CancellationToken ct) =>
+        OperatingSystem.IsWindows()
+            ? await WindowsBackupTask.Run(declaration, files, apply, new BoundedProcessRunner(), TimeProvider.System, ct).ConfigureAwait(false)
+            : throw new InvalidOperationException("This command needs Windows.");
 
-        return ToolExitCodes.NoResult;
-    }
-
-    /// <summary>Writes a line for each finding and each of its details, and returns the exit code of the worst one.</summary>
-    public static async Task<int> Report(TextWriter output, IReadOnlyList<BackupFinding> findings)
-    {
-        foreach (var finding in findings)
-        {
-            await WriteLines(output, $"{Label(finding.Verdict),-7}  {finding.Name}  {finding.Message}").ConfigureAwait(false);
-            foreach (var detail in finding.Details ?? [])
-            {
-                // WHY: A detail can hold text from the server. Its line breaks are escaped too, so it cannot look like another finding.
-                await WriteLines(output, $"{"detail",-7}  {finding.Name}  {ControlCharacters.Escape(detail)}").ConfigureAwait(false);
-            }
-        }
-
-        return ExitCode(findings);
-    }
-
-    /// <summary>Writes a message with its control characters escaped, also after a cancellation.</summary>
-    public static async Task WriteLines(TextWriter writer, string message)
-    {
-        foreach (var line in ControlCharacters.EscapeLines(message))
-        {
-            // WHY: The reason of a canceled run must still appear, and its canceled token would drop it.
-            await writer.WriteLineAsync(line.AsMemory(), CancellationToken.None).ConfigureAwait(false);
-        }
-    }
-
-    private static string Label(BackupVerdict verdict) => verdict switch
-    {
-        BackupVerdict.Passed => "passed",
-        BackupVerdict.Dormant => "dormant",
-        BackupVerdict.Pending => "pending",
-        BackupVerdict.Failed => "failed",
-        _ => "refused",
-    };
-
-    /// <summary>Returns the exit code of the worst finding.</summary>
-    private static int ExitCode(IReadOnlyList<BackupFinding> findings) => findings.Max(static finding => finding.Verdict) switch
-    {
-        BackupVerdict.Passed or BackupVerdict.Dormant => ToolExitCodes.Success,
-        BackupVerdict.Pending or BackupVerdict.Failed => ToolExitCodes.Failed,
-        _ => ToolExitCodes.NoResult,
-    };
+    private static async Task<IReadOnlyList<BackupFinding>> RunWindowsCredentials(WindowsTaskDeclaration declaration, bool apply, CancellationToken ct) =>
+        OperatingSystem.IsWindows()
+            ? await WindowsBackupCredentials.Run(declaration, apply, new BoundedProcessRunner(TimeSpan.FromMinutes(1)), ct).ConfigureAwait(false)
+            : throw new InvalidOperationException("This command needs Windows.");
 }

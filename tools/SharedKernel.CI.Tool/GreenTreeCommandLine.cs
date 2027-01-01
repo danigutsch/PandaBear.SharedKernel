@@ -10,7 +10,7 @@ namespace SharedKernel.CI.Tool;
 internal static partial class GreenTreeCommandLine
 {
     /// <summary>Creates the <c>find-green-tree</c> command.</summary>
-    public static Command Create(string workingDirectory, CiToolServices services)
+    public static Command Create(string workingDirectory, CiServices services)
     {
         var forgeOption = new ForgeOption("Address of the Forgejo instance, such as https://codeberg.org, that hosts --repository. Its token comes from FORGEJO_TOKEN; without one the statuses are read anonymously.", ForgeKind.Forgejo) { Required = true };
         var repositoryOption = new RepositoryOption("Forgejo repository that holds the commit statuses.") { Required = true };
@@ -57,7 +57,7 @@ internal static partial class GreenTreeCommandLine
                     services.CreateApiHandler(),
                     parseResult.GetRequiredValue(forgeOption).Server,
                     parseResult.GetRequiredValue(repositoryOption),
-                    CiToolServices.UserAgent,
+                    services.UserAgent,
                     ForgejoToken.Find(services.GetEnvironmentVariable));
                 var decision = await GreenTreeFinder.Find(
                     new GreenTreeRequest(

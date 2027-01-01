@@ -13,7 +13,7 @@ internal static class ReportCommand
     /// <summary>Creates the command.</summary>
     /// <param name="workingDirectory">The absolute directory that a relative <c>--root</c> and the default root are resolved from.</param>
     /// <param name="host">The host.</param>
-    public static Command Create(string workingDirectory, BackupsHost host)
+    public static Command Create(string workingDirectory, BackupsCommandLine host)
     {
         RootOption root = new(workingDirectory);
         Option<bool> notify = new("--notify")
@@ -21,7 +21,7 @@ internal static class ReportCommand
             Description = "Send the problem to the address and with the secret of the JSON document on standard input, which is read also when there is no problem.",
         };
         Command command = new("report", "Check that the declared backup report is recent and of a complete backup. Changes nothing.") { root, notify };
-        command.SetAction(async (parseResult, ct) => await BackupsCommandLine.Execute(
+        command.SetAction(async (parseResult, ct) => await CommandExecution.Execute(
             parseResult,
             async output =>
             {
@@ -40,7 +40,7 @@ internal static class ReportCommand
                     : null;
                 var problem = await BackupReportCheck.Run(declared.Path, declared.MaxAgeDays ?? configuration.MaxAgeDays, host.Checks.Time, ct)
                     .ConfigureAwait(false);
-                await BackupsCommandLine.WriteLines(output, $"backup-report: {problem ?? "no problem"}").ConfigureAwait(false);
+                await CommandExecution.WriteLines(output, $"backup-report: {problem ?? "no problem"}").ConfigureAwait(false);
                 if (problem is null)
                 {
                     return ToolExitCodes.Success;
@@ -55,7 +55,7 @@ internal static class ReportCommand
                     catch (InvalidOperationException exception)
                     {
                         // WHY: The problem itself is known and decides the exit code.
-                        await BackupsCommandLine.WriteLines(parseResult.InvocationConfiguration.Error, exception.Message).ConfigureAwait(false);
+                        await CommandExecution.WriteLines(parseResult.InvocationConfiguration.Error, exception.Message).ConfigureAwait(false);
                     }
                 }
 

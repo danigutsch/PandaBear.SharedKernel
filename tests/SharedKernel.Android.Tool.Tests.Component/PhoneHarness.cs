@@ -100,7 +100,7 @@ internal sealed class PhoneHarness : IDisposable
         using InvariantStringWriter output = new();
         using InvariantStringWriter error = new();
         InvocationConfiguration configuration = new() { Output = output, Error = error, EnableDefaultExceptionHandler = false };
-        PhoneHost host = new()
+        PhoneCommandLine host = new()
         {
             Home = Root,
             Adb = _ => Phone.Client,
@@ -115,7 +115,7 @@ internal sealed class PhoneHarness : IDisposable
             CreateHttpClient = () => new HttpClient(Server ?? new ReleaseServer(HttpStatusCode.BadGateway, string.Empty), disposeHandler: false),
             Time = new QuickPollTimeProvider(),
         };
-        var exitCode = await PhoneCommandLine.Create(Root, host).Parse(arguments).InvokeAsync(configuration, ct);
+        var exitCode = await host.Create(Root).Parse(arguments).InvokeAsync(configuration, ct);
         return new CommandRun(exitCode, output.ToString(), error.ToString());
     }
 

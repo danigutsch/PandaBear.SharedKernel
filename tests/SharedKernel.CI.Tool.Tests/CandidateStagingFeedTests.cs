@@ -201,7 +201,7 @@ public sealed class CandidateStagingFeedTests
         var runner = new ScriptedProcessRunner(async (startInfo, _, ct) =>
             new ProcessOutput(0, await git.Run([.. startInfo.ArgumentList], startInfo.WorkingDirectory, ct)));
         var machine = new CiMachine(runner, new ExecutableMap(static command => command), TimeProvider.System);
-        var stager = new CandidateStager(machine, static () => new FakeReleaseServer(), CiToolServices.UserAgent);
+        var stager = new CandidateStager(machine, static () => new FakeReleaseServer(), new("sharedkernel-ci", "0"));
         var request = new CandidateStagingRequest(scope.Root, scope.PinPath, scope.LibraryRoot, scope.Output, scope.Feed);
         using var output = new InvariantStringWriter();
 
