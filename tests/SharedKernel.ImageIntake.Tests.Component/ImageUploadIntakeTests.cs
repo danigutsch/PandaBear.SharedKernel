@@ -270,11 +270,8 @@ public sealed class ImageUploadIntakeTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        // Act
-        Func<Task> process = async () => await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(), IntakeOptions.Create(), cancelled.Token);
-
-        // Assert
-        await process.ShouldThrowAssignableTo<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await ImageUploadIntake.Process(upload, "image/png", new ScriptedScanner(), IntakeOptions.Create(), cancelled.Token));
     }
 
     [Fact]

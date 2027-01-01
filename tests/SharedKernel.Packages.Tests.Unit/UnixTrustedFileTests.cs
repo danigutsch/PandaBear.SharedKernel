@@ -34,10 +34,9 @@ public sealed class UnixTrustedFileTests
         // Arrange
         using UnixTrustedFileScenario scenario = new();
         scenario.Allow(path, mode);
-        Func<Task> read = async () => _ = await scenario.Read();
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await scenario.Read());
 
         // Assert
         exception.Message.ShouldBe($"{Use}, so {name} must belong to the running account or root, and neither its group nor others may write to it.");
@@ -49,11 +48,10 @@ public sealed class UnixTrustedFileTests
         // Arrange
         using UnixTrustedFileScenario scenario = new();
         scenario.Allow(string.Empty, UnixFileMode.OtherWrite);
-        Func<Task> read = async () =>
-            _ = await UnixTrustedFile.Read(scenario.PathOf("one"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () =>
+            _ = await UnixTrustedFile.Read(scenario.PathOf("one"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith($"{Use}, so {scenario.Root} above the root must be a directory", StringComparison.Ordinal);
@@ -70,10 +68,9 @@ public sealed class UnixTrustedFileTests
         var link = scenario.PathOf(path);
         Directory.Move(link, link + ".target");
         File.CreateSymbolicLink(link, link + ".target");
-        Func<Task> read = async () => _ = await scenario.Read();
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await scenario.Read());
 
         // Assert
         exception.Message.ShouldBe($"{path} must be a {kind}, not a link.");
@@ -85,11 +82,10 @@ public sealed class UnixTrustedFileTests
         // Arrange
         using UnixTrustedFileScenario scenario = new();
         Directory.CreateSymbolicLink(scenario.PathOf("link"), scenario.PathOf("one"));
-        Func<Task> read = async () =>
-            _ = await UnixTrustedFile.Read(scenario.PathOf("link"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () =>
+            _ = await UnixTrustedFile.Read(scenario.PathOf("link"), RepositoryPath.Parse("two/file"), Use, 7, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("the root of the repository must be a directory, not a link.");
@@ -103,10 +99,9 @@ public sealed class UnixTrustedFileTests
         var expected = UnixFileStatus.ReadPath(scenario.FilePath);
         File.Move(scenario.FilePath, scenario.FilePath + ".old");
         File.WriteAllText(scenario.FilePath, "content");
-        Action open = () => UnixTrustedFile.Open(scenario.FilePath, expected, Name, Use).Dispose();
 
         // Act
-        var exception = open.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => UnixTrustedFile.Open(scenario.FilePath, expected, Name, Use).Dispose());
 
         // Assert
         exception.Message.ShouldBe($"{Name} changed while it was read.");
@@ -119,10 +114,9 @@ public sealed class UnixTrustedFileTests
         using UnixTrustedFileScenario scenario = new();
         var expected = UnixFileStatus.ReadPath(scenario.FilePath);
         scenario.Allow(Name, UnixFileMode.OtherWrite);
-        Action open = () => UnixTrustedFile.Open(scenario.FilePath, expected, Name, Use).Dispose();
 
         // Act
-        var exception = open.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => UnixTrustedFile.Open(scenario.FilePath, expected, Name, Use).Dispose());
 
         // Assert
         exception.Message.ShouldContain("neither its group nor others may write to it", StringComparison.Ordinal);

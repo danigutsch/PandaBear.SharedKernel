@@ -154,8 +154,7 @@ public sealed class PostgreSqlJobSchedulerControlTests(PostgreSqlTestServerFixtu
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> acquire = async () => await scheduler.Acquire(LeaseDuration, cancellation.Token);
-        await acquire.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await scheduler.Acquire(LeaseDuration, cancellation.Token));
         var succeedingWorker = await scheduler.Acquire(LeaseDuration, ct);
 
         // Assert

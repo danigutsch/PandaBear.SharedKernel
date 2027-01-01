@@ -9,6 +9,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Tests the PostgreSQL constraint-violation parser without a database: it reads the SQLSTATEs of unique and foreign-key violations with the
 /// constraint and table, wherever the <see cref="PostgresException"/> sits in the inner-exception chain, and ignores every other failure.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 public sealed class NpgsqlConstraintViolationParserTests
 {

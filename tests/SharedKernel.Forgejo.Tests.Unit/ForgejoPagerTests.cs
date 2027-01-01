@@ -87,10 +87,9 @@ public sealed class ForgejoPagerTests
         var pages = new ScriptedPages([ScriptedPages.Page(30), ScriptedPages.Page(30)]);
 
         // Act
-        Func<Task> read = async () => await ForgejoPager.ReadAll(pages.Read, 2, "the list", TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ForgejoPager.ReadAll(pages.Read, 2, "the list", TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<InvalidDataException>();
         pages.Requested.ShouldBe([1, 2]);
     }
 
@@ -115,10 +114,9 @@ public sealed class ForgejoPagerTests
         var pages = new ScriptedPages([ScriptedPages.Page(50, total: 1000), ScriptedPages.Page(50, total: 1000), ScriptedPages.Page(50, total: 1000)]);
 
         // Act
-        Func<Task> read = async () => await ForgejoPager.ReadAll(pages.Read, 2, "The releases of owner/name", TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await ForgejoPager.ReadAll(pages.Read, 2, "The releases of owner/name", TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await read.ShouldThrow<InvalidDataException>();
         exception.Message.ShouldBe("The releases of owner/name span more than 2 pages of 50 items; nothing was read from a partial list.");
         pages.Requested.ShouldBe([1, 2]);
     }

@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// shares the purge transaction.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -248,17 +249,16 @@ public sealed class PostgreSqlIdempotencyRetentionReportTests(PostgreSqlFixture 
         var expired = await Scenario.Seed(UntrackedScope, "document-8", Old, ct);
         var report = new RecordingPurgeReport();
         var failure = new InvalidOperationException("history write failed");
-        Func<Task> purge = async () => await Scenario.PurgeReporting(
-            async (retention, store) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, async (entries, token) =>
+
+        // Act
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await Scenario.PurgeReporting(
+            async (retention, store) => await retention.PurgeExpiredReporting(Cutoff, null, [], 100, async (entries, ct) =>
             {
-                await report.RecordingHistoryIn(store)(entries, token);
+                await report.RecordingHistoryIn(store)(entries, ct);
                 throw failure;
             }, ct),
             PurgeTransaction.OwnedByStore,
-            ct);
-
-        // Act
-        var thrown = await purge.ShouldThrow<InvalidOperationException>();
+            ct));
 
         // Assert
         thrown.ShouldBeSameAs(failure);

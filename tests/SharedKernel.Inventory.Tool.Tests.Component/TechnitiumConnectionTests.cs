@@ -50,10 +50,9 @@ public sealed class TechnitiumConnectionTests
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
         // Act
-        Func<Task> change = async () => await new TechnitiumConnection(http).ChangePassword("session-1", "current", "replacement", TestContext.Current.CancellationToken);
+        var changeError = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new TechnitiumConnection(http).ChangePassword("session-1", "current", "replacement", TestContext.Current.CancellationToken));
 
         // Assert
-        var changeError = await change.ShouldThrow<InvalidDataException>();
         changeError.Message.ShouldBe("The server refused the password change.");
     }
 
@@ -67,10 +66,9 @@ public sealed class TechnitiumConnectionTests
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
         // Act
-        Func<Task> login = async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
+        var loginError = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken));
 
         // Assert
-        var loginError = await login.ShouldThrow<InvalidDataException>();
         loginError.Message.ShouldBe("The DNS administration API returned an invalid response.");
     }
 
@@ -87,10 +85,9 @@ public sealed class TechnitiumConnectionTests
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
         // Act
-        Func<Task> login = async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
+        var loginError = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken));
 
         // Assert
-        var loginError = await login.ShouldThrow<InvalidDataException>();
         loginError.Message.ShouldBe("The DNS administration API returned an invalid response.");
     }
 
@@ -136,11 +133,8 @@ public sealed class TechnitiumConnectionTests
         using var handler = new RespondingHandler(_ => (HttpStatusCode.OK, $$"""{"status":"ok","token":"session-1","padding":"{{new string('x', 1_048_576)}}"}"""));
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
-        // Act
-        Func<Task> login = async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken);
-
-        // Assert
-        await login.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new TechnitiumConnection(http).Login("admin", "candidate", false, TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -65,10 +65,9 @@ public sealed class ScopedSenderInitializerTests
             });
 
         // Act
-        Func<Task> act = async () => await sender.Send(new MarkerRequest());
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await sender.Send(new MarkerRequest()));
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldBe("no identity");
         log.Entries.ToArray().ShouldBe(["marker created", "marker disposed"]);
     }

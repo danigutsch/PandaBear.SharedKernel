@@ -109,15 +109,14 @@ public sealed class IdempotentSubmissionTests
         var keys = new List<string>();
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
-        Func<Task> send = async () => await submission.Submit("save", (key, token) =>
-        {
-            keys.Add(key);
-            return token.IsCancellationRequested ? Task.FromCanceled<HttpOutcome<string>>(token)
-                : Task.FromResult(new HttpOutcome<string> { Kind = HttpOutcomeKind.Succeeded });
-        }, canceled.Token);
 
         // Act
-        await send.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await submission.Submit("save", (key, ct) =>
+        {
+            keys.Add(key);
+            return ct.IsCancellationRequested ? Task.FromCanceled<HttpOutcome<string>>(ct)
+                : Task.FromResult(new HttpOutcome<string> { Kind = HttpOutcomeKind.Succeeded });
+        }, canceled.Token));
         var pending = submission.HasPending;
         var busy = submission.IsBusy;
         await submission.Retry(TestContext.Current.CancellationToken);

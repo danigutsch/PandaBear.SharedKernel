@@ -32,10 +32,7 @@ public sealed class ApplianceCertificateTrustTests
         var path = Path.Join(root.Path, "empty.pem");
         await File.WriteAllTextAsync(path, "unrelated", TestContext.Current.CancellationToken);
 
-        // Act
-        Action open = () => ApplianceCertificateTrust.Open(path).Dispose();
-
-        // Assert
-        open.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(() => ApplianceCertificateTrust.Open(path).Dispose());
     }
 }

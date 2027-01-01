@@ -116,12 +116,12 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
         // WHY: A resolver that never sees the caller token is cancelled by this backstop, which fails the test
         // instead of leaving it, and the pool disposal behind it, waiting forever.
         using var backstop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        await using var pool = new PostgreSqlTestDatabasePool(async token =>
+        await using var pool = new PostgreSqlTestDatabasePool(async ct =>
         {
             resolutions++;
             if (resolutions == 1)
             {
-                using var observed = CancellationTokenSource.CreateLinkedTokenSource(token, backstop.Token);
+                using var observed = CancellationTokenSource.CreateLinkedTokenSource(ct, backstop.Token);
                 await Task.Delay(Timeout.Infinite, observed.Token);
             }
 
@@ -187,11 +187,8 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
     [Fact]
     public void A_resolver_is_required()
     {
-        // Arrange
-        Func<object> construct = () => new PostgreSqlTestDatabasePool((Func<CancellationToken, Task<string>>)null!);
-
         // Act
-        var failure = construct.ShouldThrow<ArgumentNullException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => new PostgreSqlTestDatabasePool((Func<CancellationToken, Task<string>>)null!));
 
         // Assert
         failure.ParamName.ShouldBe("resolveServerConnectionString", "the argument name is part of the constructor contract");
@@ -200,11 +197,8 @@ public sealed class PostgreSqlTestDatabasePoolLazyServerTests(PostgreSqlTestServ
     [Fact]
     public void A_null_literal_still_binds_to_the_connection_string_constructor()
     {
-        // Arrange
-        Func<object> construct = () => new PostgreSqlTestDatabasePool(null!);
-
         // Act
-        var failure = construct.ShouldThrow<ArgumentNullException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => new PostgreSqlTestDatabasePool(null!));
 
         // Assert
         failure.ParamName.ShouldBe("serverConnectionString", "a call that compiled before the resolver overload existed must keep its meaning");

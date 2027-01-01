@@ -68,10 +68,9 @@ public sealed class CreateRequestsTests
         // Arrange
         using var scenario = HttpOutcomeScenario.Responding(() => new HttpResponseMessage(HttpStatusCode.Created));
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> send = async () => await CreateRequests.Send(scenario.Client, new HttpRequestMessage(), Id, Json.ContractValidationProblemDto, ct);
 
         // Act
-        var exception = await send.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await CreateRequests.Send(scenario.Client, new HttpRequestMessage(), Id, Json.ContractValidationProblemDto, ct));
 
         // Assert
         exception.ParamName.ShouldBe("request");
@@ -115,10 +114,9 @@ public sealed class CreateRequestsTests
         using var client = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/tours?x=1");
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> send = async () => await CreateRequests.Send(client, request, Id, Json.ContractValidationProblemDto, ct);
 
         // Act
-        var exception = await send.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await CreateRequests.Send(client, request, Id, Json.ContractValidationProblemDto, ct));
 
         // Assert
         exception.ParamName.ShouldBe("request");

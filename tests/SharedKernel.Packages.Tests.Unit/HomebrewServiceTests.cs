@@ -154,10 +154,9 @@ public sealed class HomebrewServiceTests
         using var scenario = DesktopScenario.ServiceOwned(Service, Declaration);
         var programs = await PackagePrograms.Select(await scenario.Configuration(), scenario.CreateHost(), TestContext.Current.CancellationToken);
         var runner = programs.Wrap(scenario.Host);
-        Func<Task> run = async () => await runner.Run(new ProcessStartInfo(Brew, ["uninstall", "example-tool"]), null, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await run.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await runner.Run(new ProcessStartInfo(Brew, ["uninstall", "example-tool"]), null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("brew does not run with these arguments as the service account.");
@@ -281,10 +280,9 @@ public sealed class HomebrewServiceTests
         using var scenario = DesktopScenario.ServiceOwned("""
             "brew":{"serviceOwner":"example-service","casks":["example-tool"]}
             """, Declaration);
-        Func<Task> read = async () => await scenario.Configuration();
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Configuration());
 
         // Assert
         exception.Message.ShouldContain("$.brew.casks must be empty with $.brew.serviceOwner", StringComparison.Ordinal);

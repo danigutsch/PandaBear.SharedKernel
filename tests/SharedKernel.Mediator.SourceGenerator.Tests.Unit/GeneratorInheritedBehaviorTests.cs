@@ -67,10 +67,9 @@ public sealed class GeneratorInheritedBehaviorTests
         var mediator = InheritedBehaviorMediator.Create(runtime);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> send = async () => await mediator.Send(request, cancellation.Token);
 
         // Act
-        await send.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await mediator.Send(request, cancellation.Token));
 
         // Assert
         runtime.ReadTraceEntries().ShouldBeEmpty("the guard runs first, so neither the trace behavior nor the handler starts");

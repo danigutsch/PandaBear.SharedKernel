@@ -160,10 +160,9 @@ public sealed class RealStoreTests
         await File.WriteAllTextAsync(Path.Join(directory.Path, "bad.yml"), "schemaVersion: 7\n", TestContext.Current.CancellationToken);
 
         // Act
-        Func<Task> load = async () => await SitePolicy.Load(Path.Join(directory.Path, "bad.yml"), TestContext.Current.CancellationToken);
+        var loadRefusal = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await SitePolicy.Load(Path.Join(directory.Path, "bad.yml"), TestContext.Current.CancellationToken));
 
         // Assert
-        var loadRefusal = await load.ShouldThrow<CustodyRefusalException>();
         loadRefusal.Message.ShouldBe("The site declaration named by the credentials document cannot be read or is invalid.");
     }
 
@@ -180,10 +179,9 @@ public sealed class RealStoreTests
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, SiteStoreTools.System) { Policy = policy };
 
         // Act
-        Func<Task> read = async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken);
+        var readRefusal = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Read(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, null, TestContext.Current.CancellationToken));
 
         // Assert
-        var readRefusal = await read.ShouldThrow<CustodyRefusalException>();
         readRefusal.Message.ShouldBe("The recipient metadata of an encrypted file cannot be read.");
     }
 
@@ -202,10 +200,9 @@ public sealed class RealStoreTests
         custody.Sops.SetResult = site.Read("secrets/other.sops.yaml");
         var policy = await SitePolicy.Load(Path.Join(site.Root, "site.yml"), TestContext.Current.CancellationToken);
         var store = new SiteStore(site.Root, AgeIdentityRef.Create(site.Identity).Value, new SiteStoreTools(() => custody.Sops, () => null, custody.Git)) { Policy = policy };
-        Func<Task> keep = async () => await store.Store(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "fixture-new", TestContext.Current.CancellationToken);
 
         // Act
-        var refusal = await keep.ShouldThrow<CustodyRefusalException>();
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.Store(SecretRef.Create("secrets/app.sops.yaml#service.token").Value, "fixture-new", TestContext.Current.CancellationToken));
 
         // Assert
         refusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
@@ -227,10 +224,9 @@ public sealed class RealStoreTests
         var reference = SecretRef.Create("secrets/app.sops.yaml#service.token").Value;
 
         // Act
-        Func<Task> keep = async () => await store.StoreMany([(reference, [1, 2, 3])], TestContext.Current.CancellationToken);
+        var keepRefusal = await ShouldAssertionExtensions.ShouldThrow<CustodyRefusalException>(async () => await store.StoreMany([(reference, [1, 2, 3])], TestContext.Current.CancellationToken));
 
         // Assert
-        var keepRefusal = await keep.ShouldThrow<CustodyRefusalException>();
         keepRefusal.Message.ShouldBe("An encrypted file does not match the site's declared recipient policy.");
         custody.Sops.Set.ShouldBeEmpty();
     }

@@ -1,6 +1,7 @@
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Verifies messaging health aggregates against context-specific PostgreSQL mappings.</summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class PostgreSqlMessagingHealthTests(PostgreSqlFixture fixture)

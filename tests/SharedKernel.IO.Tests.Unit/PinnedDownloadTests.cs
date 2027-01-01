@@ -35,10 +35,9 @@ public sealed class PinnedDownloadTests : IDisposable
     {
         // Arrange
         _downloads.Serve([1, 2, 3, 5]);
-        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData([1, 2, 3, 4]), 4, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData([1, 2, 3, 4]), 4, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("pinned digest", StringComparison.Ordinal);
@@ -50,10 +49,9 @@ public sealed class PinnedDownloadTests : IDisposable
         // Arrange
         byte[] body = [1, 2, 3, 4];
         _downloads.Serve(body);
-        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData(body), 3, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, SHA256.HashData(body), 3, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("larger than 3 bytes", StringComparison.Ordinal);
@@ -64,10 +62,9 @@ public sealed class PinnedDownloadTests : IDisposable
     {
         // Arrange
         _downloads.Fail(HttpStatusCode.NotFound);
-        Func<Task> read = async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], 4, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await _downloads.Read(Asset, HashAlgorithmName.SHA256, new byte[32], 4, TestContext.Current.CancellationToken));
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.NotFound);

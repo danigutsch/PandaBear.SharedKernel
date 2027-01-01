@@ -134,6 +134,7 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     /// <summary>Creates a named data source owned by the caller.</summary>
     /// <param name="name">The diagnostic data-source name.</param>
     /// <returns>The caller-owned data source.</returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is null, empty or whitespace.</exception>
     public NpgsqlDataSource CreateDataSource(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -145,6 +146,8 @@ public sealed class PostgreSqlTestDatabaseLease : IAsyncDisposable
     /// <param name="username">The database role.</param>
     /// <param name="password">The role password.</param>
     /// <returns>The caller-owned data source.</returns>
+    /// <exception cref="ArgumentException"><paramref name="name"/> or <paramref name="username"/> is null, empty or whitespace.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="password"/> is <see langword="null"/>.</exception>
     public NpgsqlDataSource CreateDataSource(string name, string username, string password)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

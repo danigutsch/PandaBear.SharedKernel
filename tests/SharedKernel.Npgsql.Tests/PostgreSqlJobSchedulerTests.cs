@@ -32,10 +32,9 @@ public sealed class PostgreSqlJobSchedulerTests(PostgreSqlTestServerFixture fixt
         await replaceIndex.ExecuteNonQueryAsync(ct);
         await using var readHistoryIndex = DataSource.CreateCommand(
             """SELECT pg_catalog.to_regclass('"Job Scheduling".scheduler_executions_history') IS NULL""");
-        Func<Task> initialize = async () => await scheduler.InitializeSchema(ct);
 
         // Act
-        var failure = await initialize.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scheduler.InitializeSchema(ct));
         var historyIndexStillMissing = await readHistoryIndex.ExecuteScalarAsync(ct) is true;
 
         // Assert

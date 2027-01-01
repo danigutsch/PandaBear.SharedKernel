@@ -208,8 +208,7 @@ public sealed class HttpOutcomeProblemCodeTests
             timeout: TimeSpan.FromMinutes(1));
 
         // Act
-        Func<Task> send = async () => await scenario.PostWithoutValue("/tours", HttpStatusCode.Created, cts.Token);
-        var thrown = await send.ShouldThrowAssignableTo<OperationCanceledException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.PostWithoutValue("/tours", HttpStatusCode.Created, cts.Token));
 
         // Assert
         thrown.CancellationToken.ShouldBe(cts.Token);

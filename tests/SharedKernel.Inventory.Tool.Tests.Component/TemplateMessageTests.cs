@@ -42,10 +42,9 @@ public sealed class TemplateMessageTests
         // Arrange
         using var store = new CustodyStore();
         store.Write("rows.yaml", Rows);
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, declaration);
 
         // Act
-        var refusal = await expand.ShouldThrow<FormatException>();
+        var refusal = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await TemplateRun.Expand(store, People, declaration));
 
         // Assert
         refusal.Message.ShouldStartWith(message, StringComparison.Ordinal);
@@ -60,10 +59,9 @@ public sealed class TemplateMessageTests
         store.Write("rows.yaml", "rows:\n" + string.Concat(Enumerable.Range(0, 2500).Select(static i => $"  - {{id: r{i}, big: {new string('x', 300)}}}\n")));
 
         // Act
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {a: \"{big}\", b: \"{big}\"}\n");
+        var exception = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: {a: \"{big}\", b: \"{big}\"}\n"));
 
         // Assert
-        var exception = await expand.ShouldThrow<FormatException>();
         exception.Message.ShouldBe("The expanded declaration is too large.");
     }
 
@@ -214,10 +212,9 @@ public sealed class TemplateMessageTests
         store.Write("rows.yaml", "rows:\n  - {id: r}\n  - plain\n");
 
         // Act
-        Func<Task> expand = async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{id}\"\n");
+        var exception = await ShouldAssertionExtensions.ShouldThrow<FormatException>(async () => await TemplateRun.Expand(store, People, "names:\n  each:\n    from: {file: rows.yaml#rows}\n    as: \"{id}\"\n"));
 
         // Assert
-        var exception = await expand.ShouldThrow<FormatException>();
         exception.Message.ShouldStartWith("A source must name a list of at most 10000 mappings.", StringComparison.Ordinal);
     }
 }

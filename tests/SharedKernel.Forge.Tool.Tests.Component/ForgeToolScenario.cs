@@ -65,10 +65,10 @@ internal sealed class ForgeToolScenario : IDisposable
     public string Root => _repository.RootPath;
 
     /// <summary>Creates a root that is a Git repository with the configuration file.</summary>
-    public static async Task<ForgeToolScenario> Configured(CancellationToken cancellationToken)
+    public static async Task<ForgeToolScenario> Configured(CancellationToken ct)
     {
         var scenario = new ForgeToolScenario();
-        await scenario._repository.Initialize(cancellationToken);
+        await scenario._repository.Initialize(ct);
         scenario._repository.WriteText(".config/sharedkernel-forge.json", Policy);
         return scenario;
     }
@@ -138,11 +138,11 @@ internal sealed class ForgeToolScenario : IDisposable
     }
 
     // Only the credential query is replaced; every other git call, such as reading the remote, is the real one.
-    private async Task<CapturedProcessOutput> AskGit(ProcessStartInfo start, ReadOnlyMemory<byte> input, CancellationToken cancellationToken)
+    private async Task<CapturedProcessOutput> AskGit(ProcessStartInfo start, ReadOnlyMemory<byte> input, CancellationToken ct)
     {
         if (_realCredential || !start.ArgumentList.Contains("credential"))
         {
-            return await ForgeToolServices.CreateDefault().AskGit(start, input, cancellationToken);
+            return await ForgeToolServices.CreateDefault().AskGit(start, input, ct);
         }
 
         CredentialQueries.Add((start, Encoding.UTF8.GetString(input.Span)));

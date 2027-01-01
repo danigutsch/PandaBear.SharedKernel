@@ -59,10 +59,9 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         await using var scenario = ConsumerScenario.WithConsumer();
         var json = ProtobufEnvelopes.OtherJson();
-        Func<Task> act = async () => await scenario.Publisher.Publish(json, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NotSupportedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(async () => await scenario.Publisher.Publish(json, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldMention("other.created", "AddGeneratedIntegrationEvents");
@@ -91,10 +90,9 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         await using var scenario = ConsumerScenario.WithGeneratedCoverage();
         var envelope = ProtobufEnvelopes.ForProtobuf(TourCreated.Create(Guid.NewGuid(), Occurred, "Alps"));
-        Func<Task> act = async () => await scenario.Publisher.Publish(envelope, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NotSupportedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(async () => await scenario.Publisher.Publish(envelope, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldMention("after AddGeneratedIntegrationEvents");
@@ -121,10 +119,9 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         await using var scenario = ConsumerScenario.WithConsumer();
         var unknown = ProtobufEnvelopes.UnknownProtobuf();
-        Func<Task> act = async () => await scenario.Publisher.Publish(unknown, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await act.ShouldThrow<NotSupportedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(async () => await scenario.Publisher.Publish(unknown, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ShouldMention("unknown.created", "AddProtobufIntegrationEventConsumer");
@@ -136,10 +133,9 @@ public sealed class ProtobufIntegrationEventConsumerTests
         // Arrange
         await using var scenario = ConsumerScenario.WithConsumer();
         var corrupt = ProtobufEnvelopes.CorruptTourCreated();
-        Func<Task> act = async () => await scenario.Publisher.Publish(corrupt, TestContext.Current.CancellationToken);
 
         // Act, Assert
-        await act.ShouldThrow<InvalidProtocolBufferException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidProtocolBufferException>(async () => await scenario.Publisher.Publish(corrupt, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -147,10 +143,9 @@ public sealed class ProtobufIntegrationEventConsumerTests
     {
         // Arrange
         var services = new ServiceCollection().AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
-        Func<object?> act = () => services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>();
 
         // Act
-        var exception = act.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => services.AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>());
 
         // Assert
         exception.ShouldMention("test.tour.created");
@@ -159,11 +154,8 @@ public sealed class ProtobufIntegrationEventConsumerTests
     [Fact]
     public void AddProtobufIntegrationEventConsumer_withnullservices_throwsargumentnullexception()
     {
-        // Arrange
-        Func<object?> act = () => ProtobufIntegrationEventConsumerServiceCollectionExtensions
-            .AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>(null!);
-
         // Act, Assert
-        act.ShouldThrow<ArgumentNullException>();
+        ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => ProtobufIntegrationEventConsumerServiceCollectionExtensions
+            .AddProtobufIntegrationEventConsumer<TourCreated, CapturingHandler<TourCreated>>(null!));
     }
 }

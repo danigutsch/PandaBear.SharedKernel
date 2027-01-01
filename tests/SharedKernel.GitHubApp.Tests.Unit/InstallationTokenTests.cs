@@ -59,8 +59,7 @@ public sealed class InstallationTokenTests
         using var identity = TestIdentities.Identity();
 
         // Act
-        Func<Task> exceptionAct = async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var exception = await exceptionAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("HTTP 403", StringComparison.Ordinal);
@@ -81,8 +80,7 @@ public sealed class InstallationTokenTests
         using var identity = TestIdentities.Identity();
 
         // Act
-        Func<Task> exceptionAct = async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var exception = await exceptionAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(client, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldNotContain(body, StringComparison.Ordinal);
@@ -99,10 +97,8 @@ public sealed class InstallationTokenTests
         using var identity = TestIdentities.Identity();
 
         // Act
-        Func<Task> largeAct = async () => await InstallationToken.Mint(largeClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var tooLarge = await largeAct.ShouldThrow<GitHubAppException>();
-        Func<Task> refusedAct = async () => await InstallationToken.Mint(refusingClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var refused = await refusedAct.ShouldThrow<GitHubAppException>();
+        var tooLarge = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(largeClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
+        var refused = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(refusingClient, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         tooLarge.Message.ShouldBe("GitHub token minting response exceeded the allowed size.");
@@ -120,10 +116,8 @@ public sealed class InstallationTokenTests
         using var timing = new HttpClient(new DelegateHttpMessageHandler(_ => throw new TaskCanceledException("secret detail")));
 
         // Act
-        Func<Task> failureAct = async () => await InstallationToken.Mint(failing, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var failure = await failureAct.ShouldThrow<GitHubAppException>();
-        Func<Task> timeoutAct = async () => await InstallationToken.Mint(timing, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken);
-        var timeout = await timeoutAct.ShouldThrow<GitHubAppException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(failing, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await InstallationToken.Mint(timing, identity, Permissions, TimeProvider.System, null, TestContext.Current.CancellationToken));
 
         // Assert
         failure.Message.ShouldContain("failed", StringComparison.Ordinal);
@@ -139,11 +133,8 @@ public sealed class InstallationTokenTests
         using var client = new FakeGitHub().CreateClient();
         using var identity = TestIdentities.Identity();
 
-        // Act
-        Func<Task> act = async () => await InstallationToken.Mint(client, identity, new Dictionary<string, string>(), TimeProvider.System, null, TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await InstallationToken.Mint(client, identity, new Dictionary<string, string>(), TimeProvider.System, null, TestContext.Current.CancellationToken));
     }
 
 }

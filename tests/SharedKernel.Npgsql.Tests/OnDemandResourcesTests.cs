@@ -97,10 +97,9 @@ public sealed class OnDemandResourcesTests
     {
         // Arrange
         await using var resources = new OnDemandResources<string>((key, _) => Task.FromResult(key));
-        Func<Task> blank = async () => await resources.Get(" ", TestContext.Current.CancellationToken);
 
         // Act
-        var refused = await blank.ShouldThrow<ArgumentException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await resources.Get(" ", TestContext.Current.CancellationToken));
 
         // Assert
         refused.ParamName.ShouldBe("key");

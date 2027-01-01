@@ -114,12 +114,12 @@ internal sealed class ImmichFixture : IDisposable
         => await RunWith(Declaration, [group, verb, "--site", "{site}", .. arguments], CancellationToken.None);
 
     /// <summary>Runs one command against the given declaration text.</summary>
-    public async Task<ScreenedRun> RunWith(string declaration, string[] arguments, CancellationToken cancel, bool bom = false)
+    public async Task<ScreenedRun> RunWith(string declaration, string[] arguments, CancellationToken ct, bool bom = false)
     {
         var path = Path.Join(directory.Path, "private-immich.yml");
         await File.WriteAllBytesAsync(path, [.. (bom ? Encoding.UTF8.Preamble.ToArray() : []), .. Encoding.UTF8.GetBytes(declaration)], TestContext.Current.CancellationToken);
         var root = new RootCommand { ImmichCommandLine.Create(new ImmichAdminOperator(Open, Secret), new ImmichWindowOperator(Open, Secret), new ImmichImportOperator(Open, Secret)) };
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, TestContext.Current.CancellationToken);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, TestContext.Current.CancellationToken);
         var run = await InventoryCommandHarness.Capture(root.Parse(["immich", .. arguments.Select(argument => argument == "{site}" ? path : argument)]), linked.Token);
         var transcript = run.Output + run.Error;
         var screening = new Screening([transcript], [FakeImmich.Password, FakeImmich.ClientSecret, FakeImmich.ApiKey, "wrong-password", "private-immich", "literal", .. Server.IssuedTokens]);

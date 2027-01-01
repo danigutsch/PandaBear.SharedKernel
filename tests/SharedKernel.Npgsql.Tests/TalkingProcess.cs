@@ -35,9 +35,9 @@ internal static class TalkingProcess
     {
         var failed = Add(builder, "modeled-failure", "not-started", healthy: false).WithExplicitStart().Resource;
         var unrelated = Add(builder, "unrelated-resource", "not-started", healthy: true).WithExplicitStart().Resource;
-        builder.Eventing.Subscribe<AfterResourcesCreatedEvent>(async (created, cancellationToken) =>
+        builder.Eventing.Subscribe<AfterResourcesCreatedEvent>(async (created, ct) =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             var lifetime = created.Services.GetRequiredService<IHostApplicationLifetime>();
             _ = lifetime.ApplicationStopped.Register(() => stopped.TrySetResult());
             var logs = created.Services.GetRequiredService<ResourceLoggerService>();

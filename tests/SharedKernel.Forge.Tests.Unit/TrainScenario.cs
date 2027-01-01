@@ -43,17 +43,17 @@ internal sealed class TrainScenario
     public MergeTrain Train() => new(Forge, Git, Policy, _time, Pause, Journal);
 
     /// <summary>Runs the train until the queue is clear or the time is up.</summary>
-    public async Task<TrainResult> RunTrain(CancellationToken cancellationToken) =>
-        await Train().Run(TenRounds, Lines.Add, cancellationToken);
+    public async Task<TrainResult> RunTrain(CancellationToken ct) =>
+        await Train().Run(TenRounds, Lines.Add, ct);
 
     /// <summary>Runs the train until the queue is clear or ten minutes of its clock have passed, and keeps watching an empty queue.</summary>
-    public async Task<TrainResult> WatchTrain(CancellationToken cancellationToken) =>
-        await Train().Run(TenRounds with { Watch = true }, Lines.Add, cancellationToken);
+    public async Task<TrainResult> WatchTrain(CancellationToken ct) =>
+        await Train().Run(TenRounds with { Watch = true }, Lines.Add, ct);
 
     /// <summary>Creates the stack commands.</summary>
     public StackedPullRequests Stack(StackGit? stackGit = null) => new(Forge, Git, stackGit, Policy, _time, Pause, Journal);
 
-    private Task Pause(TimeSpan time, CancellationToken cancellationToken)
+    private Task Pause(TimeSpan time, CancellationToken ct)
     {
         _time.Advance(time);
         return Task.CompletedTask;

@@ -8,6 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Proves transaction, audit and durable replay for a neutral release document.</summary>
 /// <param name="fixture">The shared PostgreSQL fixture.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture fixture)
 {
@@ -174,8 +175,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         var request = release.Request;
 
         // Act
-        Func<Task> finalize = async () => await release.Workflow.FinalizeWithoutTransaction(request, ct);
-        await finalize.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await release.Workflow.FinalizeWithoutTransaction(request, ct));
         var unchanged = await release.Workflow.Read(async reader => await reader.LoadByRevision(request.RevisionId, ct));
 
         // Assert
@@ -210,9 +210,9 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         await using var release = await ApprovedReleaseDocumentScenario.Create(fixture, ct);
         var request = release.Request;
         release.Approved.Lineage.RequestChanges(request.RevisionId, request.Reviewed, "withdrawn", Context(2)).ShouldBeSuccess();
-        release.Artifacts.DuringWrite = async token =>
+        release.Artifacts.DuringWrite = async ct =>
         {
-            var withdrawn = await release.Workflow.Run(async store => await store.Save(release.Approved.Lineage, release.Approved.Version, token));
+            var withdrawn = await release.Workflow.Run(async store => await store.Save(release.Approved.Lineage, release.Approved.Version, ct));
             withdrawn.ShouldBeSuccess();
         };
 
@@ -243,8 +243,7 @@ public sealed class PostgreSqlDocumentFinalizationCommandTests(PostgreSqlFixture
         scenario.FailNextAudit();
 
         // Act
-        Func<Task> send = async () => await scenario.Finalize(command, ct).AsTask();
-        var failure = await send.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Finalize(command, ct).AsTask());
         var restored = await scenario.Read(async reader => await reader.LoadByRevision(command.RevisionId, ct));
         var rolledBackAudit = await scenario.ReadAudit(ct);
         var retry = await scenario.Finalize(command, ct);

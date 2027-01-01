@@ -33,8 +33,7 @@ public sealed class MetricsTokenProbePrivilegeTests
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
         // Act
-        Func<Task> probe = async () => await new MetricsTokenProbe(http).ReachesPrivileged("fixture-token", TestContext.Current.CancellationToken);
-        var exception = await probe.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new MetricsTokenProbe(http).ReachesPrivileged("fixture-token", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("An unrecognised answer was returned for a privileged probe.");

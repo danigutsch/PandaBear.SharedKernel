@@ -31,14 +31,13 @@ public sealed class EventuallyTests
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var attempts = 0;
-        Func<Task> waiting = async () => await Eventually.Succeeds(_ =>
+
+        // Act
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await Eventually.Succeeds(_ =>
         {
             attempts++;
             throw new InvalidOperationException($"attempt {attempts}");
-        }, TimeSpan.FromMilliseconds(200), Interval, ct);
-
-        // Act
-        var timeout = await waiting.ShouldThrow<TimeoutException>();
+        }, TimeSpan.FromMilliseconds(200), Interval, ct));
 
         // Assert
         timeout.InnerException.ShouldBeOfType<InvalidOperationException>().Message.ShouldBe($"attempt {attempts}", "the last failure explains the timeout");
@@ -49,10 +48,9 @@ public sealed class EventuallyTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> waiting = async () => await Eventually.Succeeds(async token => await Task.Delay(Timeout.InfiniteTimeSpan, token), TimeSpan.FromMilliseconds(100), Interval, ct);
 
         // Act
-        var timeout = await waiting.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await Eventually.Succeeds(async ct => await Task.Delay(Timeout.InfiniteTimeSpan, ct), TimeSpan.FromMilliseconds(100), Interval, ct));
 
         // Assert
         timeout.InnerException.ShouldBeNull("a hanging attempt produced no failure of its own");
@@ -64,10 +62,9 @@ public sealed class EventuallyTests
         // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await caller.CancelAsync();
-        Func<Task> waiting = async () => await Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(30), caller.Token);
 
         // Act
-        var cancelled = await waiting.ShouldThrowAssignableTo<OperationCanceledException>();
+        var cancelled = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await Eventually.Succeeds(_ => Task.CompletedTask, TimeSpan.FromSeconds(30), caller.Token));
 
         // Assert
         cancelled.CancellationToken.ShouldBe(caller.Token);

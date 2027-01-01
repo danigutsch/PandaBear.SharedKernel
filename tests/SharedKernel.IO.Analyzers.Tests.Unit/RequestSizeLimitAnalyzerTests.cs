@@ -15,8 +15,6 @@ public sealed class RequestSizeLimitAnalyzerTests
 
         """;
 
-    private static readonly string[] Enabled = [IODiagnosticIds.MissingRequestSizeLimit];
-
     [Theory]
     [InlineData("[HttpPost] public IActionResult Post(IFormFile file) => Ok();")]
     [InlineData("[HttpPost] public IActionResult Post(IFormFileCollection files) => Ok();")]
@@ -37,7 +35,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldReport(IODiagnosticIds.MissingRequestSizeLimit);
@@ -65,7 +63,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
@@ -87,7 +85,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
@@ -119,7 +117,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldReport(IODiagnosticIds.MissingRequestSizeLimit);
@@ -153,14 +151,14 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
     }
 
     [Fact]
-    public async Task Rule_is_disabled_by_default()
+    public async Task An_endpoint_in_test_code_does_not_report_skio003()
     {
         // Arrange
         var source = Usings + """
@@ -174,7 +172,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, testCode: true);
 
         // Assert
         diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);
@@ -194,7 +192,7 @@ public sealed class RequestSizeLimitAnalyzerTests
             """;
 
         // Act
-        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source, enabledDiagnostics: Enabled);
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
 
         // Assert
         diagnostics.ShouldNotReport(IODiagnosticIds.MissingRequestSizeLimit);

@@ -94,10 +94,10 @@ internal sealed class GatedApplication(string folder, string name, int buildExit
             : builder.AddResource(build).WithArgs(
                 "-c",
                 $"echo start-{Name} >> '{_journal}'; while [ ! -f '{_release}' ]; do sleep 0.1; done; echo end-{Name} >> '{_journal}'; exit {_buildExitCode}");
-        builder.Eventing.Subscribe<BeforeStartEvent>((beforeStart, startToken) =>
+        builder.Eventing.Subscribe<BeforeStartEvent>((beforeStart, ct) =>
         {
             _ = beforeStart.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopped.Register(() => _stopped.TrySetResult());
-            startToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             _started.TrySetResult(whenStarting());
             return Task.CompletedTask;
         });

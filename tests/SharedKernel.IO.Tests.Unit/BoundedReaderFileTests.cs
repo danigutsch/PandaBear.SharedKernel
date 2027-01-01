@@ -39,11 +39,8 @@ public sealed class BoundedReaderFileTests
         // Arrange
         using var directory = new TemporaryDirectory();
 
-        // Act
-        Func<Task> read = async () => await BoundedReader.ReadFile(Path.Combine(directory.Path, "missing.json"), 10, TestContext.Current.CancellationToken);
-
-        // Assert
-        await read.ShouldThrow<FileNotFoundException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<FileNotFoundException>(async () => await BoundedReader.ReadFile(Path.Combine(directory.Path, "missing.json"), 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -84,11 +84,8 @@ public sealed class BoundedIdentifierTests
     [InlineData(-1)]
     public void IsValid_rejects_a_limit_that_is_not_positive(int maxLength)
     {
-        // Arrange
-        Func<object?> check = () => BoundedIdentifier.IsValid("a", maxLength);
-
         // Act
-        var exception = check.ShouldThrow<ArgumentOutOfRangeException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => BoundedIdentifier.IsValid("a", maxLength));
 
         // Assert
         exception.ParamName.ShouldBe("maxLength");
@@ -123,11 +120,8 @@ public sealed class BoundedIdentifierTests
     [Fact]
     public void Require_names_the_parameter_and_never_repeats_the_value()
     {
-        // Arrange
-        Action require = () => BoundedIdentifier.Require("secret\u202E", 64, "actorId");
-
         // Act
-        var exception = require.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => BoundedIdentifier.Require("secret\u202E", 64, "actorId"));
 
         // Assert
         exception.ParamName.ShouldBe("actorId");

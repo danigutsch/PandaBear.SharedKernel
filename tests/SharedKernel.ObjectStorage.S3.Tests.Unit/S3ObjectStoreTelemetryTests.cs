@@ -50,10 +50,9 @@ public sealed class S3ObjectStoreTelemetryTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = async () => await store.ListKeys("private/", TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<AmazonS3Exception>(async () => await store.ListKeys("private/", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<AmazonS3Exception>();
         var span = spans.Single;
         span.OperationName.ShouldBe("object_storage.list");
         span.Status.ShouldBe(ActivityStatusCode.Error);
@@ -71,10 +70,9 @@ public sealed class S3ObjectStoreTelemetryTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = async () => await store.OpenRead("media/a.jpg", TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<FileNotFoundException>(async () => await store.OpenRead("media/a.jpg", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<FileNotFoundException>();
         spans.Single.Status.ShouldBe(ActivityStatusCode.Error);
         spans.Single.GetTagItem("error.type").ShouldBe("System.IO.FileNotFoundException");
     }
@@ -107,10 +105,9 @@ public sealed class S3ObjectStoreTelemetryTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = async () => await store.Exists("media/a.jpg", cancellation.Token).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await store.Exists("media/a.jpg", cancellation.Token).AsTask());
 
         // Assert
-        await act.ShouldThrow<OperationCanceledException>();
         spans.Single.Status.ShouldBe(ActivityStatusCode.Unset);
         spans.Single.GetTagItem("error.type").ShouldBeNull();
     }
@@ -124,10 +121,9 @@ public sealed class S3ObjectStoreTelemetryTests
         var store = S3ObjectStoreTestFactory.CreateStore(client, autoProvisionBucket: false);
 
         // Act
-        Func<Task> act = async () => await store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask();
+        await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await store.Exists("media/a.jpg", TestContext.Current.CancellationToken).AsTask());
 
         // Assert
-        await act.ShouldThrow<TaskCanceledException>();
         spans.Single.Status.ShouldBe(ActivityStatusCode.Error);
         spans.Single.GetTagItem("error.type").ShouldBe("System.Threading.Tasks.TaskCanceledException");
     }

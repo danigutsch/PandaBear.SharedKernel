@@ -121,7 +121,7 @@ public sealed class SendStreamTests
     public async Task A_canceled_caller_is_rethrown()
     {
         // Arrange
-        using var scenario = HttpOutcomeScenario.Handling((_, token) => Task.FromCanceled<HttpResponseMessage>(token), BaseAddress);
+        using var scenario = HttpOutcomeScenario.Handling((_, ct) => Task.FromCanceled<HttpResponseMessage>(ct), BaseAddress);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 

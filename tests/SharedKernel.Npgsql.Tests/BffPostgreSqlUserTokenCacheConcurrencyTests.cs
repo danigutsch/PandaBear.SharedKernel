@@ -138,8 +138,7 @@ public sealed class BffPostgreSqlUserTokenCacheConcurrencyTests(PostgreSqlTestSe
         var concurrency = new PostgreSqlUserTokenCacheConcurrency(DataSource, "bff", "tickets; DROP TABLE bff.tickets");
 
         // Act
-        Func<Task> remove = async () => await concurrency.TryRemove(Key, Original, ct);
-        var failure = await remove.ShouldThrow<PostgresException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await concurrency.TryRemove(Key, Original, ct));
         await using var count = DataSource.CreateCommand("SELECT count(*) FROM information_schema.tables WHERE table_name = 'tickets'");
         var tables = (long)(await count.ExecuteScalarAsync(ct))!;
 

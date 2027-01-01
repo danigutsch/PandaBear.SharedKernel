@@ -29,8 +29,7 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.NotFound);
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<HttpRequestException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -50,8 +49,7 @@ public sealed class ContractHttpValidationTests
                 """);
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -68,8 +66,7 @@ public sealed class ContractHttpValidationTests
         using var response = ContractValidationProblem.Response("{ not json");
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -89,8 +86,7 @@ public sealed class ContractHttpValidationTests
         };
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -111,8 +107,7 @@ public sealed class ContractHttpValidationTests
                 """);
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.ShouldHaveNoErrors("Validation problem response body did not contain errors.");
@@ -130,8 +125,7 @@ public sealed class ContractHttpValidationTests
         using var response = ContractValidationProblem.Response(content);
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.ShouldHaveNoErrors("Validation problem response body was malformed.");
@@ -149,8 +143,7 @@ public sealed class ContractHttpValidationTests
         using var response = new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = content };
 
         // Act
-        Func<Task> validate = async () => await ContractValidationProblem.Validate(response);
-        var exception = await validate.ShouldThrow<ContractValidationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ContractValidationException>(async () => await ContractValidationProblem.Validate(response));
 
         // Assert
         exception.Message.ShouldBe("Validation problem response body was malformed.");

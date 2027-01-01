@@ -44,10 +44,9 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var serializer = RegisteredEventSerializer.CreateBuilder().Build();
-        Func<object?> serialize = () => serializer.Serialize(new NameChanged("Maria"));
 
         // Act
-        var exception = serialize.ShouldThrow<NotSupportedException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => serializer.Serialize(new NameChanged("Maria")));
 
         // Assert
         exception.Message.ShouldContain(typeof(NameChanged).FullName!, StringComparison.Ordinal);
@@ -75,10 +74,10 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var serializer = RegisteredEventSerializer.CreateBuilder().Build();
-        Func<object?> getType = () => serializer.GetEventType(new TourPublished("tour-1"));
+
 
         // Act, Assert
-        getType.ShouldThrow<NotSupportedException>();
+        ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => serializer.GetEventType(new TourPublished("tour-1")));
     }
 
     [Fact]
@@ -86,10 +85,9 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var serializer = EventSourcingTestFactory.CreateSerializer();
-        Func<object?> deserialize = () => serializer.Deserialize("orders.unknown.v1", "{}");
 
         // Act
-        var exception = deserialize.ShouldThrow<NotSupportedException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => serializer.Deserialize("orders.unknown.v1", "{}"));
 
         // Assert
         exception.Message.ShouldContain("orders.unknown.v1", StringComparison.Ordinal);
@@ -119,10 +117,9 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var serializer = EventSourcingTestFactory.CreateSerializer();
-        Func<object?> deserialize = () => serializer.Deserialize(NameChangedType, "null");
 
         // Act
-        var exception = deserialize.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => serializer.Deserialize(NameChangedType, "null"));
 
         // Assert
         exception.Message.ShouldContain(NameChangedType, StringComparison.Ordinal);
@@ -133,10 +130,10 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var serializer = EventSourcingTestFactory.CreateSerializer();
-        Func<object?> deserialize = () => serializer.Deserialize(NameChangedType, "{");
+
 
         // Act, Assert
-        deserialize.ShouldThrow<JsonException>();
+        ShouldAssertionExtensions.ShouldThrow<JsonException>(() => serializer.Deserialize(NameChangedType, "{"));
     }
 
     [Fact]
@@ -165,10 +162,9 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var builder = RegisteredEventSerializer.CreateBuilder().Add(NameChangedType, TestEventJsonContext.Default.NameChanged);
-        Func<object?> addAgain = () => builder.Add("orders.name-changed.v2", TestEventJsonContext.Default.NameChanged);
 
         // Act
-        var exception = addAgain.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => builder.Add("orders.name-changed.v2", TestEventJsonContext.Default.NameChanged));
 
         // Assert
         exception.ParamName.ShouldBe("eventType");
@@ -180,10 +176,9 @@ public sealed class RegisteredEventSerializerTests
     {
         // Arrange
         var builder = RegisteredEventSerializer.CreateBuilder().Add(NameChangedType, TestEventJsonContext.Default.NameChanged);
-        Func<object?> addAgain = () => builder.Add(NameChangedType, TestEventJsonContext.Default.TourPublished);
 
         // Act
-        var exception = addAgain.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => builder.Add(NameChangedType, TestEventJsonContext.Default.TourPublished));
 
         // Assert
         exception.ParamName.ShouldBe("eventType");

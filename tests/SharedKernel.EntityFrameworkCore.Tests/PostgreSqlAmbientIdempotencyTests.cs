@@ -10,6 +10,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// loses the race gets the stored entry and its transaction stays usable.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -210,8 +211,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         caller.StageRemovalOfMissingRecord(Guid.CreateVersion7());
 
         // Act
-        Func<Task> start = async () => await caller.Store.TryStart(operation, StartedAt, LockDuration, ct);
-        var thrown = await start.ShouldThrow<DbUpdateConcurrencyException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<DbUpdateConcurrencyException>(async () => await caller.Store.TryStart(operation, StartedAt, LockDuration, ct));
 
         // Assert
         thrown.Entries.ShouldHaveSingleItem().Entity.ShouldBeOfType<FirstMessagingBusinessRecord>();
@@ -237,8 +237,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var restart = caller.Store.TryStart(operation, StartedAt, LockDuration, ct).AsTask();
         await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, purge.ProcessId, ct);
         await purge.Commit(ct);
-        Func<Task> lost = async () => await restart;
-        var thrown = await lost.ShouldThrow<InvalidOperationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await restart);
 
         // Assert
         thrown.Message.ShouldContain("no longer exists", StringComparison.Ordinal);
@@ -258,8 +257,7 @@ public sealed class PostgreSqlAmbientIdempotencyTests(PostgreSqlFixture fixture)
         var losing = loser.Store.TryStart(operation, StartedAt.AddSeconds(1), LockDuration, ct).AsTask();
         await PostgreSqlBlockedSessions.WaitForBlockedBy(DataSource, winner.ProcessId, ct);
         await winner.Commit(ct);
-        Func<Task> lost = async () => await losing;
-        var thrown = await lost.ShouldThrow<DbUpdateException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<DbUpdateException>(async () => await losing);
         await loser.Commit(ct);
 
         // Assert

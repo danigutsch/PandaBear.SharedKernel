@@ -48,10 +48,9 @@ public sealed class UploadSourceStreamTests
         using var stream = new UploadSourceStream(new FailingUploadSource(failure));
 
         // Act
-        Func<object?> read = () => stream.Read(new byte[2], 0, 2);
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => stream.Read(new byte[2], 0, 2));
 
         // Assert
-        var exception = read.ShouldThrow<NotSupportedException>();
         UploadSourceStream.TryGetReadFailure(exception, out var found).ShouldBeTrue();
         found.ShouldBeSameAs(failure);
     }
@@ -64,10 +63,9 @@ public sealed class UploadSourceStreamTests
         using var stream = new UploadSourceStream(new FailingUploadSource(failure));
 
         // Act
-        Func<object?> read = () => stream.Read(new byte[2].AsSpan());
+        var exception = ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(() => stream.Read(new byte[2].AsSpan()));
 
         // Assert
-        var exception = read.ShouldThrow<NotSupportedException>();
         UploadSourceStream.TryGetReadFailure(exception, out var found).ShouldBeTrue();
         found.ShouldBeSameAs(failure);
     }

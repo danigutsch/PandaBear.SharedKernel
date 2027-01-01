@@ -14,10 +14,7 @@ public sealed class ApplianceCertificateTrustDisposalTests
         trust.Dispose();
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://127.0.0.1:1/");
 
-        // Act
-        Func<Task> send = async () => await invoker.SendAsync(request, TestContext.Current.CancellationToken);
-
-        // Assert
-        await send.ShouldThrow<ObjectDisposedException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ObjectDisposedException>(async () => await invoker.SendAsync(request, TestContext.Current.CancellationToken));
     }
 }

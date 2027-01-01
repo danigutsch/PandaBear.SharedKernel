@@ -9,6 +9,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Tests that the inbox decorator runs a handler once per event and records skipped duplicates.</summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.IdempotencyCapability)]
 public sealed class IdempotentIntegrationHandlerTests
@@ -52,10 +53,9 @@ public sealed class IdempotentIntegrationHandlerTests
         await using var scenario = IdempotentHandlerScenario.ForUndeliveredEvent(EventId);
         scenario.Inner.FailWith = new InvalidOperationException("boom");
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> failing = async () => await scenario.Handler.Handle(scenario.Event, ct);
 
         // Act
-        await failing.ShouldThrow<InvalidOperationException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.Handler.Handle(scenario.Event, ct));
         scenario.Inner.FailWith = null;
         await scenario.Handler.Handle(scenario.Event, ct);
 
@@ -116,10 +116,9 @@ public sealed class IdempotentIntegrationHandlerTests
             new IdempotentIntegrationEventOptions(IdempotentIntegrationHandlerTestFactory.ScopePrefix, telemetry.Telemetry));
         var integrationEvent = new ConsumerTestIntegrationEvent(EventId, DateTimeOffset.UnixEpoch, Guid.NewGuid(), "c", "n");
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> concurrent = async () => await handler.Handle(integrationEvent, ct);
 
         // Act
-        var failure = await concurrent.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await handler.Handle(integrationEvent, ct));
 
         // Assert
         failure.Message.ShouldContain(EventId.ToString(), StringComparison.Ordinal);

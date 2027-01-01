@@ -10,12 +10,12 @@ internal static class SyntheticSsh
     public const string PublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
 
     /// <summary>Creates synthetic IPv6 trust and identity references.</summary>
-    public static async Task<SshTarget> Target(TemporaryDirectory root, CancellationToken token)
+    public static async Task<SshTarget> Target(TemporaryDirectory root, CancellationToken ct)
     {
         var pin = Path.Combine(root.Path, "dedicated-host");
         var identity = Path.Combine(root.Path, "identity");
-        await File.WriteAllTextAsync(pin, "::1 " + PublicKey, token);
-        await File.WriteAllTextAsync(identity, "synthetic path only", token);
+        await File.WriteAllTextAsync(pin, "::1 " + PublicKey, ct);
+        await File.WriteAllTextAsync(identity, "synthetic path only", ct);
         return new SshTarget(IPAddress.IPv6Loopback, 22, "tester", pin, identity);
     }
 }

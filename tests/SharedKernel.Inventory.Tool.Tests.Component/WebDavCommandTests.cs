@@ -168,11 +168,9 @@ public sealed class WebDavCommandTests
         var client = new WebDavClient(http, TimeSpan.FromSeconds(5), new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", "Zml4dHVyZQ=="));
 
         // Act
-        Func<Task> read = async () => await WebDavReadback.Verify(client, new Uri("https://store.example/dav/"), caller.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await WebDavReadback.Verify(client, new Uri("https://store.example/dav/"), caller.Token));
 
         // Assert
-        await read.ShouldThrowAssignableTo<OperationCanceledException>();
-
         store.Remaining.ShouldBeEmpty();
         store.Requests.Count(r => r.Method == "DELETE").ShouldBe(2);
     }

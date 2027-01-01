@@ -22,10 +22,8 @@ public sealed class PostgreSqlNamesTests
         // Arrange
         var options = new PostgreSqlEventSourcingOptions { Schema = new string('a', 64) };
 
-        Func<object?> resolve = () => PostgreSqlNames.SchemaName(options);
-
         // Act
-        var exception = resolve.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => PostgreSqlNames.SchemaName(options));
 
         // Assert
         exception.ParamName.ShouldBe("options");
@@ -41,10 +39,8 @@ public sealed class PostgreSqlNamesTests
         // Arrange
         var options = new PostgreSqlEventSourcingOptions { Schema = schema };
 
-        Func<object?> resolve = () => PostgreSqlNames.SchemaName(options);
-
         // Act
-        var exception = resolve.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => PostgreSqlNames.SchemaName(options));
 
         // Assert
         exception.ParamName.ShouldBe("options");

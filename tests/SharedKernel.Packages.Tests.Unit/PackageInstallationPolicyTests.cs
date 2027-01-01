@@ -46,10 +46,9 @@ public sealed class PackageInstallationPolicyTests
         using var repository = ConfigurationRepository.Create($$"""{"version":1,"packages":{},"installation":{{installation}}}""");
 
         // Act
-        Func<Task> act = async () => await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PackagesConfiguration.Read(repository.Path, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<InvalidOperationException>();
         exception.Message.ShouldContain(path, StringComparison.Ordinal);
     }
 }

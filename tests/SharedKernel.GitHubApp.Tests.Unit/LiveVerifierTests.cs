@@ -70,8 +70,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<PublishFailedException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<PublishFailedException>(async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Published.ShouldHaveSingleItem();
@@ -87,8 +86,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("without a conflict", StringComparison.Ordinal);
@@ -105,8 +103,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("nothing to merge", StringComparison.Ordinal);
@@ -135,8 +132,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, cancellation.Token);
-        await run.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await verifier.Run(Now, keep: false, cancellation.Token));
 
         // Assert
         github.Calls(HttpMethod.Delete, "/repos/o/r/git/refs/heads/proof/").Count.ShouldBe(deletions);
@@ -180,8 +176,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("no default branch", StringComparison.Ordinal);
@@ -196,8 +191,7 @@ public sealed class LiveVerifierTests
         var verifier = new LiveVerifier(client, FakeGitHub.Secret, "o/r");
 
         // Act
-        Func<Task> run = async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await verifier.Run(Now, keep: false, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldBe("GitHub rejected the verification query with NOT_FOUND.");

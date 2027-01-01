@@ -23,8 +23,7 @@ public sealed class GitHubAppKeyTests
         foreach (var text in texts)
         {
             // Act
-            Action exceptionAct = () => GitHubAppKey.Parse(text).Dispose();
-            var exception = exceptionAct.ShouldThrow<GitHubAppException>();
+            var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => GitHubAppKey.Parse(text).Dispose());
 
             // Assert
             exception.Message.ShouldNotContain("BEGIN", StringComparison.Ordinal);

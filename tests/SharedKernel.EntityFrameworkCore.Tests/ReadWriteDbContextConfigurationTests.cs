@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests the read and write DbContext configuration baselines and how they compose.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 public sealed class ReadWriteDbContextConfigurationTests
 {
     [Fact]

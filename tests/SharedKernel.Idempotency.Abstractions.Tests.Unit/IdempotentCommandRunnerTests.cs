@@ -163,8 +163,7 @@ public sealed class IdempotentCommandRunnerTests
         var runner = new IdempotentCommandRunner(store, clock);
 
         // Act
-        Func<Task> execute = async () => await runner.Execute(Operation, fingerprint, Owner, command.Run, TestContext.Current.CancellationToken);
-        var exception = await execute.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await runner.Execute(Operation, fingerprint, Owner, command.Run, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("requestFingerprint");
@@ -178,8 +177,7 @@ public sealed class IdempotentCommandRunnerTests
         var runner = new IdempotentCommandRunner(store, clock);
 
         // Act
-        Func<Task> execute = async () => await runner.Execute(Operation, "A1:B2", Owner, command.Run, TestContext.Current.CancellationToken);
-        var exception = await execute.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await runner.Execute(Operation, "A1:B2", Owner, command.Run, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("requestFingerprint");
@@ -195,8 +193,7 @@ public sealed class IdempotentCommandRunnerTests
         var operation = Operation with { Key = default };
 
         // Act
-        Func<Task> execute = async () => await runner.Execute(operation, Fingerprint, Owner, command.Run, TestContext.Current.CancellationToken);
-        var exception = await execute.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await runner.Execute(operation, Fingerprint, Owner, command.Run, TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("operation");

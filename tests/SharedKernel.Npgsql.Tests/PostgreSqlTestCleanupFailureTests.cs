@@ -14,11 +14,10 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("second", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await PostgreSqlTestCleanup.Run(
             operationFailure,
             failing.Invoke,
-            succeeding.Invoke);
-        var exception = await cleanup.ShouldThrow<AggregateException>();
+            succeeding.Invoke));
 
         // Assert
         cleanupOrder.ShouldBe(["first", "second"], "an action after a failing one still runs, in the given order");
@@ -37,11 +36,10 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("succeeding", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await PostgreSqlTestCleanup.Run(
             operationFailure: null,
             failing.Invoke,
-            succeeding.Invoke);
-        var exception = await cleanup.ShouldThrow<IOException>();
+            succeeding.Invoke));
 
         // Assert
         exception.ShouldBeSameAs(cleanupFailure, "a lone failure is not wrapped, so callers can still match its type");
@@ -57,8 +55,7 @@ public sealed class PostgreSqlTestCleanupFailureTests
         var succeeding = new TrackingCleanupAction("succeeding", cleanupOrder);
 
         // Act
-        Func<Task> cleanup = async () => await PostgreSqlTestCleanup.Run(operationFailure, succeeding.Invoke);
-        var exception = await cleanup.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PostgreSqlTestCleanup.Run(operationFailure, succeeding.Invoke));
 
         // Assert
         exception.ShouldBeSameAs(operationFailure, "the operation failure is not wrapped when cleanup succeeds");

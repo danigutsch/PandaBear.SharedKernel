@@ -17,10 +17,9 @@ public sealed class BffPostgreSqlArgumentTests : IDisposable
     {
         // Arrange
         var sessionLock = new PostgreSqlUserSessionLock(source, Purpose);
-        Func<Task> acquire = async () => await sessionLock.Acquire(" ", TestContext.Current.CancellationToken);
 
         // Act
-        var failure = await acquire.ShouldThrow<ArgumentException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await sessionLock.Acquire(" ", TestContext.Current.CancellationToken));
 
         // Assert
         failure.ParamName.ShouldBe("sessionId");

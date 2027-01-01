@@ -16,7 +16,7 @@ public sealed class PackageConvergenceTests
         var desired = Declared((PackageManagerKind.Cargo, ["ripgrep"]), (PackageManagerKind.Apt, ["git"]));
 
         // Act
-        var report = await fixture.Engine.Run(desired, ports: fixture.Ports(), cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, ports: fixture.Ports(), ct: Cancel);
 
         // Assert
         report.ApplyRequested.ShouldBeFalse();
@@ -40,8 +40,8 @@ public sealed class PackageConvergenceTests
             manager == PackageManagerKind.Apt && change.Requirement == Require("git", "2.0.0"));
 
         // Act
-        var applied = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
-        var secondPlan = await fixture.Engine.Run(desired, cancellationToken: Cancel);
+        var applied = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
+        var secondPlan = await fixture.Engine.Run(desired, ct: Cancel);
 
         // Assert
         applied.ApplyRequested.ShouldBeTrue();
@@ -72,8 +72,8 @@ public sealed class PackageConvergenceTests
         var ports = fixture.Ports();
 
         // Act
-        var first = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
-        var retry = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
+        var first = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
+        var retry = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
 
         // Assert
         first.IsComplete.ShouldBeFalse();
@@ -99,8 +99,8 @@ public sealed class PackageConvergenceTests
         var ports = fixture.Ports();
 
         // Act
-        var first = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
-        var retry = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
+        var first = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
+        var retry = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
 
         // Assert
         first.IsComplete.ShouldBeFalse();
@@ -122,7 +122,7 @@ public sealed class PackageConvergenceTests
         var desired = Declared((PackageManagerKind.Cargo, ["alpha=2.0.0"]));
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), ct: Cancel);
 
         // Assert
         report.IsComplete.ShouldBeFalse();
@@ -138,7 +138,7 @@ public sealed class PackageConvergenceTests
         var desired = Declared((PackageManagerKind.Cargo, ["alpha"]), (PackageManagerKind.Apt, ["git"]));
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), ct: Cancel);
 
         // Assert
         report.ApplyRequested.ShouldBeTrue();
@@ -164,7 +164,7 @@ public sealed class PackageConvergenceTests
         });
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
 
         // Assert
         report.IsComplete.ShouldBeFalse();
@@ -184,7 +184,7 @@ public sealed class PackageConvergenceTests
 
         // Act
         var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(withElevation: withElevation),
-            cancellationToken: Cancel);
+            ct: Cancel);
 
         // Assert
         report.IsComplete.ShouldBeFalse();
@@ -204,7 +204,7 @@ public sealed class PackageConvergenceTests
             manager == PackageManagerKind.Apt && change.Requirement.Name == Name("git"));
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
 
         // Assert
         report.Changes.Select(static result => result.Outcome).ShouldBe([PackageChangeOutcome.Applied, PackageChangeOutcome.ElevationDenied]);
@@ -224,7 +224,7 @@ public sealed class PackageConvergenceTests
         var ports = fixture.Ports(policy: static (_, _) => (PackageChangePrivilege)99);
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: ports, ct: Cancel);
 
         // Assert
         report.IsComplete.ShouldBeFalse();
@@ -241,10 +241,8 @@ public sealed class PackageConvergenceTests
         var fixture = new PackageConvergenceFixture();
         var desired = Declared((PackageManagerKind.Cargo, ["alpha"]));
 
-        Func<Task> apply = async () => await fixture.Engine.Run(desired, apply: true, cancellationToken: Cancel);
-
         // Act
-        var exception = await apply.ShouldThrow<ArgumentNullException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await fixture.Engine.Run(desired, apply: true, ct: Cancel));
 
         // Assert
         exception.ParamName.ShouldBe("ports");
@@ -265,10 +263,9 @@ public sealed class PackageConvergenceTests
         });
 
         // Act
-        Func<Task> apply = async () => await fixture.Engine.Run(desired, apply: true, ports: ports, cancellationToken: cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await fixture.Engine.Run(desired, apply: true, ports: ports, ct: cancellation.Token));
 
         // Assert
-        await apply.ShouldThrowAssignableTo<OperationCanceledException>();
         fixture.Events.ShouldBe(["read:apt", "classify:apt:git", "approve:apt:git"]);
     }
 
@@ -284,7 +281,7 @@ public sealed class PackageConvergenceTests
         }).Value;
 
         // Act
-        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), cancellationToken: Cancel);
+        var report = await fixture.Engine.Run(desired, apply: true, ports: fixture.Ports(), ct: Cancel);
 
         // Assert
         report.IsComplete.ShouldBeTrue();

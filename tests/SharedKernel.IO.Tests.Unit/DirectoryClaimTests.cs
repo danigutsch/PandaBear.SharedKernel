@@ -26,10 +26,9 @@ public sealed class DirectoryClaimTests : IDisposable
     {
         // Arrange
         using var first = DirectoryClaim.Acquire(directory.Path);
-        Action second = () => DirectoryClaim.Acquire(directory.Path).Dispose();
 
         // Act
-        var exception = second.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => DirectoryClaim.Acquire(directory.Path).Dispose());
 
         // Assert
         exception.Message.ShouldContain(directory.Path, StringComparison.Ordinal);
@@ -70,10 +69,9 @@ public sealed class DirectoryClaimTests : IDisposable
     {
         // Arrange
         var missing = Path.Join(directory.Path, "missing");
-        Action acquire = () => DirectoryClaim.Acquire(missing).Dispose();
 
         // Act
-        var exception = acquire.ShouldThrow<DirectoryNotFoundException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<DirectoryNotFoundException>(() => DirectoryClaim.Acquire(missing).Dispose());
 
         // Assert
         exception.Message.ShouldContain(missing, StringComparison.Ordinal);
@@ -98,10 +96,9 @@ public sealed class DirectoryClaimTests : IDisposable
     {
         // Arrange
         var other = Path.Join(directory.Path, "other");
-        Action acquire = () => DirectoryClaim.Acquire(directory.Path, _ => new FileStream(other, FileMode.Create)).Dispose();
 
         // Act
-        var exception = acquire.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => DirectoryClaim.Acquire(directory.Path, _ => new FileStream(other, FileMode.Create)).Dispose());
         using var claim = DirectoryClaim.Acquire(directory.Path);
 
         // Assert
@@ -115,10 +112,9 @@ public sealed class DirectoryClaimTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         using var holder = await LockHolder.Start(Path.Join(directory.Path, DirectoryClaim.MarkerName), ct);
-        Action acquire = () => DirectoryClaim.Acquire(directory.Path).Dispose();
 
         // Act
-        var exception = acquire.ShouldThrow<IOException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<IOException>(() => DirectoryClaim.Acquire(directory.Path).Dispose());
         await holder.Kill(ct);
         using var claim = DirectoryClaim.Acquire(directory.Path);
 

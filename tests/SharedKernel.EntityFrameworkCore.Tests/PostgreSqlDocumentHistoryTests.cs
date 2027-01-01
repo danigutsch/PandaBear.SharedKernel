@@ -8,6 +8,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Proves that a writer with the current version cannot rewrite stored document history.</summary>
 /// <param name="fixture">The shared PostgreSQL fixture.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 public sealed class PostgreSqlDocumentHistoryTests(PostgreSqlFixture fixture)
 {

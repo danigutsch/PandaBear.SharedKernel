@@ -94,10 +94,9 @@ public sealed class BranchCommitAdderTests
         using var repository = await PublishedBranchRepository.Create();
         var commit = await repository.Commit("src.txt", "s\n");
         var adder = new BranchCommitAdder(repository.RootPath);
-        Func<Task> refusedAct = async () => await adder.Read([commit], false, ct);
 
         // Act
-        var refused = await refusedAct.ShouldThrow<GitHubAppException>();
+        var refused = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await adder.Read([commit], false, ct));
         var allowed = await adder.Read([commit], true, ct);
 
         // Assert
@@ -113,10 +112,9 @@ public sealed class BranchCommitAdderTests
         var ct = TestContext.Current.CancellationToken;
         var (repository, root) = await GitHistory.WithBase(ct);
         using var disposable = repository;
-        Func<Task> readAct = async () => await new BranchCommitAdder(repository.RootPath).Read([root], true, ct);
 
         // Act
-        var exception = await readAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new BranchCommitAdder(repository.RootPath).Read([root], true, ct));
 
         // Assert
         exception.Message.ShouldBe($"Commit {root} is a merge, a root commit or a commit without file changes, which cannot be added.");
@@ -175,10 +173,9 @@ public sealed class BranchCommitAdderTests
         await repository.PublishConflictingWorkflow();
         var commit = await repository.CommitWorkflow();
         var oldTip = await repository.RemoteTip();
-        Func<Task> addAct = async () => await repository.Add(commit);
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await repository.Add(commit));
 
         // Assert
         exception.Message.ShouldBe($"Commit {commit} conflicts with origin/feature/a in '.github/workflows/ci.yml'. Nothing was pushed.");
@@ -194,10 +191,9 @@ public sealed class BranchCommitAdderTests
         var commit = await repository.CommitWorkflow();
         await repository.PublishTheChangesOf(commit);
         var oldTip = await repository.RemoteTip();
-        Func<Task> addAct = async () => await repository.Add(commit);
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await repository.Add(commit));
 
         // Assert
         exception.Message.ShouldBe($"The branch already has the changes of commit {commit}. Nothing was pushed.");
@@ -211,10 +207,9 @@ public sealed class BranchCommitAdderTests
         // Arrange
         using var repository = await PublishedBranchRepository.Create();
         var oldTip = await repository.RemoteTip();
-        Func<Task> addAct = async () => await repository.Add(new string('a', 40));
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await repository.Add(new string('a', 40)));
 
         // Assert
         exception.Message.ShouldStartWith("git merge-tree failed with exit code ", StringComparison.Ordinal);
@@ -230,10 +225,9 @@ public sealed class BranchCommitAdderTests
         var commit = await repository.CommitWorkflow();
         await repository.FailToSignCommits();
         var oldTip = await repository.RemoteTip();
-        Func<Task> addAct = async () => await repository.Add(commit);
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await repository.Add(commit));
 
         // Assert
         exception.Message.ShouldStartWith("git commit-tree failed with exit code ", StringComparison.Ordinal);
@@ -248,10 +242,9 @@ public sealed class BranchCommitAdderTests
         using var repository = await PublishedBranchRepository.Create();
         var commit = await repository.CommitWorkflow();
         await repository.MoveTheBranchAfterTheFetch();
-        Func<Task> addAct = async () => await repository.Add(commit);
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await repository.Add(commit));
 
         // Assert
         exception.Message.ShouldStartWith("git push failed with exit code ", StringComparison.Ordinal);
@@ -268,10 +261,9 @@ public sealed class BranchCommitAdderTests
         var ct = TestContext.Current.CancellationToken;
         using var repository = await PublishedBranchRepository.Create();
         var commit = await repository.CommitWorkflow();
-        Func<Task> addAct = async () => await new BranchCommitAdder(repository.RootPath).Add(remote, branch, [new LocalCommit(commit, "x", ["x"])], ct);
 
         // Act
-        var exception = await addAct.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new BranchCommitAdder(repository.RootPath).Add(remote, branch, [new LocalCommit(commit, "x", ["x"])], ct));
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);

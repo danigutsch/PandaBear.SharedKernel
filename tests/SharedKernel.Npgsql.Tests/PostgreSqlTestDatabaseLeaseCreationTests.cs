@@ -58,8 +58,7 @@ public sealed class PostgreSqlTestDatabaseLeaseCreationTests(PostgreSqlTestServe
         var unreachableServer = $"Host=127.0.0.1;Port={closedPort};Username=nobody;Timeout=5";
 
         // Act
-        Func<Task> create = async () => await PostgreSqlTestDatabaseLease.Create(unreachableServer, databaseName, droppedNames.Enqueue, ct);
-        var exception = await create.ShouldThrow<AggregateException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<AggregateException>(async () => await PostgreSqlTestDatabaseLease.Create(unreachableServer, databaseName, droppedNames.Enqueue, ct));
 
         // Assert
         exception.InnerExceptions.Count.ShouldBe(2, "the creation failure and the cleanup failure are both reported");
@@ -78,12 +77,11 @@ public sealed class PostgreSqlTestDatabaseLeaseCreationTests(PostgreSqlTestServe
         var droppedNames = new ConcurrentQueue<string>();
 
         // Act
-        Func<Task> create = async () => await PostgreSqlTestDatabaseLease.Create(
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await PostgreSqlTestDatabaseLease.Create(
             invalidConnectionString,
             databaseName,
             droppedNames.Enqueue,
-            TestContext.Current.CancellationToken);
-        var exception = await create.ShouldThrow<ArgumentException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.ParamName.ShouldBe("databaseName", "the name guard must run before the connection string is parsed or any server is contacted");

@@ -12,10 +12,10 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
         var preparations = 0;
-        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, token) =>
+        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, ct) =>
         {
             _ = Interlocked.Increment(ref preparations);
-            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", token);
+            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", ct);
         });
 
         // Act
@@ -41,10 +41,10 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
         string? prepared = null;
-        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, token) =>
+        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, ct) =>
         {
             prepared = connectionString;
-            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", token);
+            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", ct);
         });
 
         // Act
@@ -67,7 +67,7 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
         await using var leaked = new PooledSessionLeak();
-        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, token) => await leaked.Migrate(connectionString, "migrated", token));
+        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, ct) => await leaked.Migrate(connectionString, "migrated", ct));
 
         // Act
         await using var lease = await pool.Create(template, ct);
@@ -85,18 +85,17 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
         string? prepared = null;
-        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, token) =>
+        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, ct) =>
         {
             prepared = connectionString;
-            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", token);
+            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", ct);
         });
         await using var lease = await pool.Create(template, ct);
 
         // Act
-        Func<Task> connect = async () => await PostgreSqlTemplateTestMigrations.Migrate(prepared!, "again", ct);
+        var refused = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await PostgreSqlTemplateTestMigrations.Migrate(prepared!, "again", ct));
 
         // Assert
-        var refused = await connect.ShouldThrow<PostgresException>();
         refused.SqlState.ShouldBe(PostgresErrorCodes.ObjectNotInPrerequisiteState);
     }
 
@@ -109,7 +108,7 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
         var preparations = 0;
         string? failedTemplateDatabase = null;
-        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, token) =>
+        var template = new PostgreSqlTestDatabaseTemplate(async (connectionString, ct) =>
         {
             if (Interlocked.Increment(ref preparations) == 1)
             {
@@ -117,12 +116,11 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
                 throw new InvalidOperationException("The migration failed.");
             }
 
-            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", token);
+            await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", ct);
         });
 
         // Act
-        Func<Task> create = async () => await pool.Create(template, ct);
-        var failure = await create.ShouldThrow<InvalidOperationException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await pool.Create(template, ct));
         var ownedAfterFailure = pool.OwnedDatabaseNames;
         var failedTemplateExists = await fixture.DatabaseExists(failedTemplateDatabase!, ct);
         await using var lease = await pool.Create(template, ct);
@@ -143,8 +141,8 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         var ct = TestContext.Current.CancellationToken;
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
-        var orders = new PostgreSqlTestDatabaseTemplate(static async (connectionString, token) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "orders", token));
-        var billing = new PostgreSqlTestDatabaseTemplate(static async (connectionString, token) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "billing", token));
+        var orders = new PostgreSqlTestDatabaseTemplate(static async (connectionString, ct) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "orders", ct));
+        var billing = new PostgreSqlTestDatabaseTemplate(static async (connectionString, ct) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "billing", ct));
 
         // Act
         await using var ordersLease = await pool.Create(orders, ct);
@@ -168,7 +166,7 @@ public sealed class PostgreSqlTestDatabasePoolTemplateTests(PostgreSqlTestServer
         var ct = TestContext.Current.CancellationToken;
         await using var bootstrap = await fixture.CreateDatabase(ct);
         await using var pool = new PostgreSqlTestDatabasePool(bootstrap.ConnectionString);
-        var template = new PostgreSqlTestDatabaseTemplate(static async (connectionString, token) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", token));
+        var template = new PostgreSqlTestDatabaseTemplate(static async (connectionString, ct) => await PostgreSqlTemplateTestMigrations.Migrate(connectionString, "migrated", ct));
         await using var lease = await pool.Create(template, ct);
         var owned = pool.OwnedDatabaseNames;
 

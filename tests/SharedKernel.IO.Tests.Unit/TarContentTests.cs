@@ -31,25 +31,19 @@ public sealed class TarContentTests : IDisposable
         var expected = new TarEntrySpec("tool", "binary");
         var extra = new TarEntrySpec("readme", "unrequested");
 
-        // Act
-        Func<Task> read = async () =>
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
         {
             using var archive = TarFixture.Create(extraFirst ? [extra, expected] : [expected, extra]);
             await TarContent.ReadSingleFile(archive, "tool", 6, TestContext.Current.CancellationToken);
-        };
-
-        // Assert
-        await read.ShouldThrow<InvalidDataException>();
+        });
     }
 
     [Fact]
     public async Task Member_over_the_limit_is_rejected_before_anything_is_written()
     {
-        // Arrange
-        Func<Task> copy = async () => await TarFixture.CopyFile("tool", 5, TestContext.Current.CancellationToken, new TarEntrySpec("tool", "binary"));
-
         // Act
-        var exception = await copy.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.CopyFile("tool", 5, TestContext.Current.CancellationToken, new TarEntrySpec("tool", "binary")));
         var written = await TarFixture.WrittenBeforeRejection("tool", 5, TestContext.Current.CancellationToken, new TarEntrySpec("tool", "binary"));
 
         // Assert
@@ -60,11 +54,8 @@ public sealed class TarContentTests : IDisposable
     [Fact]
     public async Task Missing_member_is_rejected()
     {
-        // Arrange
-        Func<Task> copy = async () => await TarFixture.CopyFile("bin/tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("other", "content"));
-
         // Act
-        var exception = await copy.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.CopyFile("bin/tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("other", "content")));
 
         // Assert
         exception.Message.ShouldContain("no entry bin/tool", StringComparison.Ordinal);
@@ -73,12 +64,9 @@ public sealed class TarContentTests : IDisposable
     [Fact]
     public async Task Member_that_is_a_link_is_rejected()
     {
-        // Arrange
-        Func<Task> copy = async () => await TarFixture.CopyFile(
-            "tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("tool", Type: TarEntryType.SymbolicLink, LinkName: "/bin/sh"));
-
         // Act
-        var exception = await copy.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.CopyFile(
+            "tool", 16, TestContext.Current.CancellationToken, new TarEntrySpec("tool", Type: TarEntryType.SymbolicLink, LinkName: "/bin/sh")));
 
         // Assert
         exception.Message.ShouldContain("single regular file", StringComparison.Ordinal);
@@ -87,11 +75,8 @@ public sealed class TarContentTests : IDisposable
     [Fact]
     public async Task Member_that_appears_twice_is_rejected()
     {
-        // Arrange
-        Func<Task> copy = async () => await TarFixture.CopyFile("tool", 16, TestContext.Current.CancellationToken, new("tool", "first"), new("tool", "second"));
-
         // Act
-        var exception = await copy.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.CopyFile("tool", 16, TestContext.Current.CancellationToken, new("tool", "first"), new("tool", "second")));
 
         // Assert
         exception.Message.ShouldContain("single regular file", StringComparison.Ordinal);
@@ -102,14 +87,13 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> copy = async () =>
+
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
         {
             using var archive = new MemoryStream([.. Enumerable.Repeat((byte)0x5A, 2048)]);
             await TarContent.CopyFile(archive, "tool", Stream.Null, 16, ct);
-        };
-
-        // Act, Assert
-        await copy.ShouldThrow<InvalidDataException>();
+        });
     }
 
     [Fact]
@@ -180,11 +164,10 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
-            target, new TarExtraction(1024, 8) { Root = "tree" }, TestContext.Current.CancellationToken, new TarEntrySpec(name, "content"));
 
         // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
+            target, new TarExtraction(1024, 8) { Root = "tree" }, TestContext.Current.CancellationToken, new TarEntrySpec(name, "content")));
 
         // Assert
         exception.Message.ShouldContain("unsafe path", StringComparison.Ordinal);
@@ -196,11 +179,10 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
-            target, new TarExtraction(10, 8), TestContext.Current.CancellationToken, new("a", "12345"), new("b", "678901"));
 
         // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
+            target, new TarExtraction(10, 8), TestContext.Current.CancellationToken, new("a", "12345"), new("b", "678901")));
 
         // Assert
         exception.Message.ShouldContain("more than 10 bytes", StringComparison.Ordinal);
@@ -212,11 +194,10 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
-            target, new TarExtraction(10, 2), TestContext.Current.CancellationToken, new("a", ""), new("b", ""), new("c", ""));
 
         // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
+            target, new TarExtraction(10, 2), TestContext.Current.CancellationToken, new("a", ""), new("b", ""), new("c", "")));
 
         // Assert
         exception.Message.ShouldContain("more than 2 entries", StringComparison.Ordinal);
@@ -233,15 +214,14 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = symbolicLinks },
             TestContext.Current.CancellationToken,
             new("file", "content"),
-            new("entry", Type: type, LinkName: type is TarEntryType.Fifo ? null : "file"));
-
-        // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+            new("entry", Type: type, LinkName: type is TarEntryType.Fifo ? null : "file")));
 
         // Assert
         exception.Message.ShouldContain("not a regular file or a directory", StringComparison.Ordinal);
@@ -278,15 +258,14 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
             new("file", "content"),
-            new("link", Type: TarEntryType.SymbolicLink, LinkName: linkName));
-
-        // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+            new("link", Type: TarEntryType.SymbolicLink, LinkName: linkName)));
 
         // Assert
         exception.Message.ShouldContain(reason, StringComparison.Ordinal);
@@ -298,16 +277,15 @@ public sealed class TarContentTests : IDisposable
     {
         // Arrange
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
             new("real/", Type: TarEntryType.Directory),
             new("alias", Type: TarEntryType.SymbolicLink, LinkName: "real"),
-            new("alias/file", "content"));
-
-        // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+            new("alias/file", "content")));
 
         // Assert
         exception.Message.ShouldContain("below a link", StringComparison.Ordinal);
@@ -323,16 +301,15 @@ public sealed class TarContentTests : IDisposable
         var target = Path.Combine(_directory.Path, "tree");
         TarEntrySpec toRoot = new("sub/up", Type: TarEntryType.SymbolicLink, LinkName: "..");
         TarEntrySpec throughIt = new("escape", Type: TarEntryType.SymbolicLink, LinkName: "sub/up/..");
-        Func<Task> extract = async () => await TarFixture.Extract(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(
             target,
             new TarExtraction(1024, 8) { SymbolicLinks = true },
             TestContext.Current.CancellationToken,
             new("sub/", Type: TarEntryType.Directory),
             crossedLinkComesFirst ? toRoot : throughIt,
-            crossedLinkComesFirst ? throughIt : toRoot);
-
-        // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+            crossedLinkComesFirst ? throughIt : toRoot));
 
         // Assert
         exception.Message.ShouldContain("passes through another link", StringComparison.Ordinal);
@@ -344,10 +321,9 @@ public sealed class TarContentTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Combine(_directory.Path, "tree");
-        Func<Task> extract = async () => await TarFixture.Extract(target, new TarExtraction(1024, 8), ct, new("file", "first"), new("file", "second"));
 
         // Act
-        var exception = await extract.ShouldThrow<InvalidDataException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await TarFixture.Extract(target, new TarExtraction(1024, 8), ct, new("file", "first"), new("file", "second")));
         var kept = await File.ReadAllTextAsync(Path.Combine(target, "file"), ct);
 
         // Assert
@@ -361,10 +337,9 @@ public sealed class TarContentTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await File.WriteAllTextAsync(Path.Combine(_directory.Path, "existing"), "kept", ct);
-        Func<Task> extract = async () => await TarFixture.Extract(_directory.Path, new TarExtraction(1024, 8), ct, new TarEntrySpec("file", "content"));
 
         // Act
-        var exception = await extract.ShouldThrow<IOException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await TarFixture.Extract(_directory.Path, new TarExtraction(1024, 8), ct, new TarEntrySpec("file", "content")));
 
         // Assert
         exception.Message.ShouldContain("not empty", StringComparison.Ordinal);

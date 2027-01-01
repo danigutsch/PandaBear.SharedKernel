@@ -166,11 +166,8 @@ public sealed class AptPackageReaderTests
         // Arrange
         var reader = new AptPackageReader(ScriptedProcessRunner.Throwing(new OperationCanceledException()), DpkgQuery);
 
-        // Act
-        Func<Task> act = async () => await reader.ListInstalled(TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<OperationCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await reader.ListInstalled(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -186,11 +183,8 @@ public sealed class AptPackageReaderTests
     [Fact]
     public async Task The_bounded_runner_rejects_a_relative_executable()
     {
-        // Act
-        Func<Task> act = async () => await PackageToolProcess.Run("dpkg-query", [], TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<ArgumentException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await PackageToolProcess.Run("dpkg-query", [], TestContext.Current.CancellationToken));
     }
 
     [Fact(SkipType = typeof(DpkgProbe), SkipUnless = nameof(DpkgProbe.IsInstalled), Skip = DpkgProbe.NotInstalledReason)]

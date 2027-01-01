@@ -13,6 +13,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// <summary>
 /// Tests the integration event outbox message, relay options validation, relay publishing and claiming, PostgreSQL claim SQL and transport storage.
 /// </summary>
+[Trait(TestTraitNames.ScopeName, "unit")]
 [Trait(TestTraitNames.CategoryName, TestTraits.CoreBehaviorCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class IntegrationEventOutboxMessageTests
@@ -70,17 +71,14 @@ public sealed class IntegrationEventOutboxMessageTests
     [Fact]
     public void Rejects_empty_message_ID()
     {
-        // Arrange
-        Action create = () =>
+        // Act
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() =>
         {
             _ = new IntegrationEventOutboxMessage(
                 Guid.Empty,
                 ConsumerMessagingTestServices.CreateEnvelope(Guid.CreateVersion7().ToString("D")),
                 TimeProvider.System.GetUtcNow());
-        };
-
-        // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        });
 
         // Assert
         exception.ParamName.ShouldBe("id");
@@ -484,16 +482,15 @@ public sealed class IntegrationEventOutboxMessageTests
         // Arrange
         await using var scope = ConsumerMessagingTestServices.CreateOutboxScope();
         var strategy = new PostgreSqlIntegrationEventOutboxClaimStrategy<ConsumerOutboxDbContext>();
-        Func<Task> claim = async () => await strategy.ClaimPending(
+
+        // Act
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await strategy.ClaimPending(
             scope.DbContext,
             1,
             new DateTimeOffset(2026, 6, 22, 12, 0, 0, TimeSpan.Zero),
             "test-relay",
             new DateTimeOffset(2026, 6, 22, 12, 5, 0, TimeSpan.Zero),
-            TestContext.Current.CancellationToken);
-
-        // Act
-        var exception = await claim.ShouldThrow<InvalidOperationException>();
+            TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("Npgsql.EntityFrameworkCore.PostgreSQL", StringComparison.Ordinal);

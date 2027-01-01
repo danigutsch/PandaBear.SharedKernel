@@ -21,6 +21,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
     RuleCategories.Usage,
     RuleIds.CA2213,
     Justification = SuppressionReasons.DisposeUsesCleanupHelper)]
+[Trait(TestTraitNames.ScopeName, "integration")]
 public sealed class ResultTransactionBehaviorTests(PostgreSqlFixture fixture) : IAsyncLifetime
 {
     private static readonly ResultTransactionTestCommand NoLocks = new([]);

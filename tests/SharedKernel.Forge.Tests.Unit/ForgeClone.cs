@@ -18,15 +18,15 @@ internal sealed class ForgeClone : IDisposable
     public GitClone Git => new(Clone.RootPath, PathExecutableResolver.Default);
 
     /// <summary>Creates the two repositories with <c>base.txt</c> on <c>main</c>.</summary>
-    public static async Task<ForgeClone> Create(CancellationToken cancellationToken)
+    public static async Task<ForgeClone> Create(CancellationToken ct)
     {
         var scenario = new ForgeClone();
-        await scenario.Clone.RunGit(["init", "--quiet", "--bare", scenario._remote.Path], cancellationToken);
-        await scenario.Clone.Initialize(cancellationToken);
-        await scenario.Clone.RunGit(["symbolic-ref", "HEAD", "refs/heads/main"], cancellationToken);
-        await scenario.Clone.Commit("base.txt", "base\n", "chore: base", cancellationToken);
-        await scenario.Clone.RunGit(["remote", "add", "origin", scenario._remote.Path], cancellationToken);
-        await scenario.Clone.RunGit(["push", "--quiet", "origin", "main"], cancellationToken);
+        await scenario.Clone.RunGit(["init", "--quiet", "--bare", scenario._remote.Path], ct);
+        await scenario.Clone.Initialize(ct);
+        await scenario.Clone.RunGit(["symbolic-ref", "HEAD", "refs/heads/main"], ct);
+        await scenario.Clone.Commit("base.txt", "base\n", "chore: base", ct);
+        await scenario.Clone.RunGit(["remote", "add", "origin", scenario._remote.Path], ct);
+        await scenario.Clone.RunGit(["push", "--quiet", "origin", "main"], ct);
         return scenario;
     }
 
@@ -34,40 +34,40 @@ internal sealed class ForgeClone : IDisposable
     /// Creates the branch <paramref name="name"/> from <paramref name="from"/> with one commit that writes <paramref name="file"/>,
     /// pushes it, and returns it as pull request <paramref name="number"/> onto <paramref name="from"/>. The clone stays on <c>main</c>.
     /// </summary>
-    public async Task<QueuedPullRequest> Branch(long number, string name, string from, string file, string content, CancellationToken cancellationToken)
+    public async Task<QueuedPullRequest> Branch(long number, string name, string from, string file, string content, CancellationToken ct)
     {
-        await Clone.RunGit(["checkout", "--quiet", "-B", name, from], cancellationToken);
-        await Clone.Commit(file, content, $"feat: {name}", cancellationToken);
-        await Clone.RunGit(["push", "--quiet", "origin", name], cancellationToken);
-        await Clone.RunGit(["checkout", "--quiet", "main"], cancellationToken);
-        return Rows.Row(number, head: name, @base: from) with { Sha = await Local(name, cancellationToken) };
+        await Clone.RunGit(["checkout", "--quiet", "-B", name, from], ct);
+        await Clone.Commit(file, content, $"feat: {name}", ct);
+        await Clone.RunGit(["push", "--quiet", "origin", name], ct);
+        await Clone.RunGit(["checkout", "--quiet", "main"], ct);
+        return Rows.Row(number, head: name, @base: from) with { Sha = await Local(name, ct) };
     }
 
     /// <summary>Commits <paramref name="file"/> on <c>main</c> and pushes it, so every branch is behind.</summary>
-    public async Task AdvanceTrunk(string file, string content, CancellationToken cancellationToken)
+    public async Task AdvanceTrunk(string file, string content, CancellationToken ct)
     {
-        await Clone.Commit(file, content, "feat: trunk moves", cancellationToken);
-        await Clone.RunGit(["push", "--quiet", "origin", "main"], cancellationToken);
+        await Clone.Commit(file, content, "feat: trunk moves", ct);
+        await Clone.RunGit(["push", "--quiet", "origin", "main"], ct);
     }
 
     /// <summary>Returns the commit that <paramref name="revision"/> names in the clone.</summary>
-    public async Task<string> Local(string revision, CancellationToken cancellationToken)
+    public async Task<string> Local(string revision, CancellationToken ct)
     {
-        var output = await Clone.RunGit(["rev-parse", revision], cancellationToken);
+        var output = await Clone.RunGit(["rev-parse", revision], ct);
         return output.Trim();
     }
 
     /// <summary>Returns the commit of a branch on the remote.</summary>
-    public async Task<string> Remote(string branch, CancellationToken cancellationToken)
+    public async Task<string> Remote(string branch, CancellationToken ct)
     {
-        var output = await Clone.RunGit(["--git-dir", _remote.Path, "rev-parse", $"refs/heads/{branch}"], cancellationToken);
+        var output = await Clone.RunGit(["--git-dir", _remote.Path, "rev-parse", $"refs/heads/{branch}"], ct);
         return output.Trim();
     }
 
     /// <summary>Returns the subjects of the commits of <paramref name="range"/> on the remote, newest first.</summary>
-    public async Task<string[]> RemoteSubjects(string range, CancellationToken cancellationToken, bool firstParent = false)
+    public async Task<string[]> RemoteSubjects(string range, CancellationToken ct, bool firstParent = false)
     {
-        var output = await Clone.RunGit(["--git-dir", _remote.Path, "log", "--format=%s", .. firstParent ? (string[])["--first-parent"] : [], range], cancellationToken);
+        var output = await Clone.RunGit(["--git-dir", _remote.Path, "log", "--format=%s", .. firstParent ? (string[])["--first-parent"] : [], range], ct);
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 

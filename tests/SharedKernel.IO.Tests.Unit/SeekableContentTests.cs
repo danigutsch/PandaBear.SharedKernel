@@ -41,13 +41,12 @@ public sealed class SeekableContentTests
     {
         // Arrange
         using var source = new NonSeekableStream(new byte[9]);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 8, threshold, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 8, threshold, TestContext.Current.CancellationToken);
+        });
 
         // Assert
         source.CanRead.ShouldBeTrue();
@@ -82,13 +81,12 @@ public sealed class SeekableContentTests
         using var source = new MemoryStream([1, 2]);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 2, 1, cancellation.Token);
-        };
 
         // Act
-        await action.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 2, 1, cancellation.Token);
+        });
 
         // Assert
         source.Position.ShouldBe(0);
@@ -116,13 +114,12 @@ public sealed class SeekableContentTests
         // Arrange
         using var source = new MemoryStream(new byte[100]);
         source.Position = 10;
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 5, 0, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 5, 0, TestContext.Current.CancellationToken);
+        });
         var positionAfterFailure = source.Position;
         source.Position = 98;
         await using var remaining = await SeekableContent.Create(source, 2, 2, TestContext.Current.CancellationToken);
@@ -139,13 +136,12 @@ public sealed class SeekableContentTests
     {
         // Arrange
         using var source = new MemoryStream([1]);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, maximum, threshold, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<ArgumentOutOfRangeException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, maximum, threshold, TestContext.Current.CancellationToken);
+        });
 
         // Assert
         source.Position.ShouldBe(0);
@@ -288,13 +284,12 @@ public sealed class SeekableContentTests
     {
         // Arrange
         using var source = new MemoryStream(new byte[9]);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 8, 0, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 8, 0, TestContext.Current.CancellationToken);
+        });
 
         // Assert
         source.CanRead.ShouldBeTrue();
@@ -306,13 +301,12 @@ public sealed class SeekableContentTests
     {
         // Arrange
         using var source = new MemoryStream([1]);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, -1, 0, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<ArgumentOutOfRangeException>();
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, -1, 0, TestContext.Current.CancellationToken);
+        });
 
         // Assert
         source.Position.ShouldBe(0);
@@ -324,13 +318,12 @@ public sealed class SeekableContentTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         using var source = new FailingReadStream(cancellation);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 200000, 0, cancellation.Token);
-        };
 
         // Act
-        await action.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 200000, 0, cancellation.Token);
+        });
 
         // Assert
         source.CanRead.ShouldBeTrue();
@@ -374,13 +367,12 @@ public sealed class SeekableContentTests
     {
         // Arrange
         using var source = new MisreportedLengthStream([1, 2, 3], 10);
-        Func<Task> action = async () =>
-        {
-            await using var lease = await SeekableContent.Create(source, 100, 0, TestContext.Current.CancellationToken);
-        };
 
         // Act
-        await action.ShouldThrow<InvalidDataException>();
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () =>
+        {
+            await using var lease = await SeekableContent.Create(source, 100, 0, TestContext.Current.CancellationToken);
+        });
 
         // Assert
         source.CanRead.ShouldBeTrue();

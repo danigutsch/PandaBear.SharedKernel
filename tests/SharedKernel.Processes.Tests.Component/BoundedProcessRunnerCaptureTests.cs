@@ -61,10 +61,9 @@ public sealed class BoundedProcessRunnerCaptureTests
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; {command}");
 
         // Act
-        Func<Task> run = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 4096, 4096, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 4096, 4096, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await run.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldBe("The process wrote more output than the limit allows.");
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(processIdPath), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();
@@ -79,10 +78,9 @@ public sealed class BoundedProcessRunnerCaptureTests
         var startInfo = ShellStartInfo.Create($"printf '%s' \"$$\" > {FakeExecutable.Quote(processIdPath)}; exec sleep 600");
 
         // Act
-        Func<Task> run = async () => await new BoundedProcessRunner(TimeSpan.FromMilliseconds(500)).Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await new BoundedProcessRunner(TimeSpan.FromMilliseconds(500)).Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await run.ShouldThrow<TimeoutException>();
         exception.Message.ShouldBe("The process did not finish within 0.5 seconds.");
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(processIdPath), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();
@@ -98,10 +96,9 @@ public sealed class BoundedProcessRunnerCaptureTests
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
 
         // Act
-        Func<Task> run = async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, cancellation.Token);
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await new BoundedProcessRunner().Capture(startInfo, ReadOnlyMemory<byte>.Empty, 1024, 1024, cancellation.Token));
 
         // Assert
-        var exception = await run.ShouldThrowAssignableTo<OperationCanceledException>();
         exception.CancellationToken.ShouldBe(cancellation.Token);
         var stopped = await LinuxProcessState.WaitUntilStopped(ProcessIdFile.Read(processIdPath), StopLimit, TestContext.Current.CancellationToken);
         stopped.ShouldBeTrue();
@@ -122,7 +119,7 @@ public sealed class BoundedProcessRunnerCaptureTests
         await noOutput.ShouldThrow<ArgumentOutOfRangeException>();
         await noError.ShouldThrow<ArgumentOutOfRangeException>();
         await relative.ShouldThrow<ArgumentException>();
-        Func<object?> noTime = () => new BoundedProcessRunner(TimeSpan.Zero);
-        noTime.ShouldThrow<ArgumentOutOfRangeException>();
+
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => new BoundedProcessRunner(TimeSpan.Zero));
     }
 }

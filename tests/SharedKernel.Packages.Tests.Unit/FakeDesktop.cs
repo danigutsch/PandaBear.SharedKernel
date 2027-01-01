@@ -117,10 +117,10 @@ internal sealed class FakeDesktop : IProcessRunner
     }
 
     /// <summary>Runs a program that reads <paramref name="standardInput"/>.</summary>
-    public async Task<ProcessOutput> RunWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken cancellationToken)
+    public async Task<ProcessOutput> RunWithInput(ProcessStartInfo startInfo, ReadOnlyMemory<byte> standardInput, CancellationToken ct)
     {
         Inputs.Add(Encoding.UTF8.GetString(standardInput.Span));
-        return await Run(startInfo, null, cancellationToken);
+        return await Run(startInfo, null, ct);
     }
 
     private static ProcessOutput Lines(IEnumerable<string> lines) => new(0, string.Concat(lines.Select(static line => line + "\n")));

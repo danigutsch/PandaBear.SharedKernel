@@ -39,10 +39,9 @@ public sealed class PostgreSqlEventSourcingSchemaTests(PostgreSqlTestServerFixtu
     {
         // Arrange
         var options = new PostgreSqlEventSourcingOptions { Schema = "events;drop" };
-        Func<object?> create = () => PostgreSqlEventSourcingSchema.CreateSchemaSql(options);
 
         // Act
-        var exception = create.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => PostgreSqlEventSourcingSchema.CreateSchemaSql(options));
 
         // Assert
         exception.ParamName.ShouldBe("options");
@@ -113,10 +112,9 @@ public sealed class PostgreSqlEventSourcingSchemaTests(PostgreSqlTestServerFixtu
     {
         // Arrange
         var options = new PostgreSqlEventSourcingOptions { Schema = "events;drop" };
-        Func<object?> drop = () => PostgreSqlEventSourcingSchema.DropSchemaSql(options);
 
         // Act
-        var exception = drop.ShouldThrow<ArgumentException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => PostgreSqlEventSourcingSchema.DropSchemaSql(options));
 
         // Assert
         exception.ParamName.ShouldBe("options");

@@ -49,8 +49,7 @@ public sealed class PackageConfigurationEditTests
         }
 
         // Act
-        Func<Task> save = async () => await edit.Save(proposed, ct);
-        var error = await save.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await edit.Save(proposed, ct));
         var contents = File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
 
         // Assert
@@ -71,10 +70,9 @@ public sealed class PackageConfigurationEditTests
         var proposed = edit.Prepare(PackageManagerKind.Cargo, ["ripgrep"]).ShouldNotBeNull();
         var path = Path.Combine(repository.Path, place);
         File.SetUnixFileMode(path, File.GetUnixFileMode(path) | UnixFileMode.OtherWrite);
-        Func<Task> save = async () => await edit.Save(proposed, ct);
 
         // Act
-        var error = await save.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await edit.Save(proposed, ct));
         var contents = await File.ReadAllTextAsync(Path.Combine(repository.Path, PackagesConfiguration.RelativePath), ct);
 
         // Assert
@@ -146,8 +144,7 @@ public sealed class PackageConfigurationEditTests
         }
 
         // Act
-        Func<Task> open = async () => await PackageConfigurationEdit.Open(repository.Path, ct);
-        var error = await open.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await PackageConfigurationEdit.Open(repository.Path, ct));
 
         // Assert
         error.Message.ShouldBe($"{PackagesConfiguration.RelativePath} {expected}");
@@ -168,8 +165,7 @@ public sealed class PackageConfigurationEditTests
         File.CreateSymbolicLink(path, otherPath);
 
         // Act
-        Func<Task> save = async () => await edit.Save(replacement, ct);
-        var error = await save.ShouldThrow<InvalidOperationException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await edit.Save(replacement, ct));
         var contents = await File.ReadAllTextAsync(otherPath, ct);
         var link = new FileInfo(path).LinkTarget;
 
@@ -192,8 +188,7 @@ public sealed class PackageConfigurationEditTests
         await cancelled.CancelAsync();
 
         // Act
-        Func<Task> save = async () => await edit.Save(replacement, cancelled.Token);
-        await save.ShouldThrow<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await edit.Save(replacement, cancelled.Token));
         var contents = await File.ReadAllTextAsync(path, ct);
 
         // Assert

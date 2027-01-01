@@ -55,11 +55,10 @@ public sealed class HttpResponseBodyTests
         using var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = content };
 
         // Act
-        Func<Task> read = async () => await HttpResponseBody.ReadOrNotFound(response,
-            (_, stream, _) => stream, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<HttpRequestException>(async () => await HttpResponseBody.ReadOrNotFound(response,
+            (_, stream, _) => stream, TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<HttpRequestException>();
         content.IsDisposed.ShouldBeTrue();
     }
 
@@ -71,11 +70,10 @@ public sealed class HttpResponseBodyTests
         using var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
 
         // Act
-        Func<Task> read = async () => await HttpResponseBody.ReadOrNotFound(response,
-            (_, stream, _) => stream, TestContext.Current.CancellationToken);
+        await ShouldAssertionExtensions.ShouldThrow<NotSupportedException>(async () => await HttpResponseBody.ReadOrNotFound(response,
+            (_, stream, _) => stream, TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<NotSupportedException>();
         content.WasRead.ShouldBeTrue();
         content.IsDisposed.ShouldBeTrue();
     }
@@ -88,12 +86,11 @@ public sealed class HttpResponseBodyTests
         using var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
 
         // Act
-        Func<Task> read = async () => await HttpResponseBody.ReadOrNotFound<Stream>(response,
+        await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await HttpResponseBody.ReadOrNotFound<Stream>(response,
             (_, _, _) => throw new InvalidOperationException("Synthetic owner failure."),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         // Assert
-        await read.ShouldThrow<InvalidOperationException>();
         content.IsDisposed.ShouldBeTrue();
     }
 }

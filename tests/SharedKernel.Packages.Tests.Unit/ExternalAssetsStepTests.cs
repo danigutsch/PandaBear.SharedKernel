@@ -203,10 +203,9 @@ public sealed class ExternalAssetsStepTests : IDisposable
         var trusted = await ExternalsConfiguration.ReadTrusted(repository.Path, TestContext.Current.CancellationToken);
         var changed = Path.Combine(repository.Path, path);
         File.SetUnixFileMode(changed, File.GetUnixFileMode(changed) | UnixFileMode.OtherWrite);
-        Func<Task> read = async () => _ = await ExternalsConfiguration.ReadTrusted(repository.Path, TestContext.Current.CancellationToken);
 
         // Act
-        var exception = await read.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await ExternalsConfiguration.ReadTrusted(repository.Path, TestContext.Current.CancellationToken));
 
         // Assert
         trusted.Entries.ShouldBeEmpty();

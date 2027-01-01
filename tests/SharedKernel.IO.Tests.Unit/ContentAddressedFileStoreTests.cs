@@ -242,10 +242,9 @@ public sealed class ContentAddressedFileStoreTests : IDisposable
         File.WriteAllBytes(outside, Abc);
 
         // Act
-        Action delete = () => store.Delete("../outside.webp");
+        ShouldAssertionExtensions.ShouldThrow<ArgumentException>(() => store.Delete("../outside.webp"));
 
         // Assert
-        delete.ShouldThrow<ArgumentException>();
         File.Exists(outside).ShouldBeTrue();
     }
 

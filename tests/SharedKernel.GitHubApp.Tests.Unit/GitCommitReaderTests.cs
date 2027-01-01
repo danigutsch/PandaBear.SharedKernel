@@ -111,8 +111,7 @@ public sealed class GitCommitReaderTests
         var merge = await GitHistory.Head(repository, ct);
 
         // Act
-        Func<Task> read = async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct);
-        var exception = await read.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct));
 
         // Assert
         exception.Message.ShouldContain(merge, StringComparison.Ordinal);
@@ -130,8 +129,7 @@ public sealed class GitCommitReaderTests
         await repository.Commit("o.txt", "o\n", "feat: orphan", ct);
 
         // Act
-        Func<Task> read = async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct);
-        var exception = await read.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct));
 
         // Assert
         exception.Message.ShouldContain("root commit", StringComparison.Ordinal);
@@ -149,8 +147,7 @@ public sealed class GitCommitReaderTests
         var commit = await GitHistory.Head(repository, ct);
 
         // Act
-        Func<Task> read = async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct);
-        var exception = await read.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct));
 
         // Assert
         exception.Message.ShouldContain(commit, StringComparison.Ordinal);
@@ -169,8 +166,7 @@ public sealed class GitCommitReaderTests
         await repository.RunGit(["commit", "--quiet", "--message", "feat: submodule"], ct);
 
         // Act
-        Func<Task> read = async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct);
-        var exception = await read.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct));
 
         // Assert
         exception.Message.ShouldContain("'sub'", StringComparison.Ordinal);
@@ -238,8 +234,7 @@ public sealed class GitCommitReaderTests
         await GitHistory.CommitAll(repository, "chore: empty", ct);
 
         // Act
-        Func<Task> read = async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct);
-        var exception = await read.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await new GitCommitReader(repository.RootPath).Read(baseId, "HEAD", ct));
 
         // Assert
         exception.Message.ShouldContain("no file changes", StringComparison.Ordinal);
@@ -273,8 +268,7 @@ public sealed class GitCommitReaderTests
         var reader = new GitCommitReader(Path.Combine(directory.Path, "missing"));
 
         // Act
-        Func<Task> resolve = async () => await reader.Resolve("HEAD", TestContext.Current.CancellationToken);
-        var exception = await resolve.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await reader.Resolve("HEAD", TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldStartWith("git rev-parse could not run: ", StringComparison.Ordinal);

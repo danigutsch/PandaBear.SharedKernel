@@ -45,11 +45,8 @@ public sealed class VerifiedArtifactTests : IDisposable
         var path = Path.Combine(_directory.Path, "inventory.json");
         await File.WriteAllTextAsync(path, json, ct);
 
-        // Act
-        Func<Task> read = async () => await ArtifactManifest.Read(path, 1024, ArtifactManifestJsonContext.Default.ArtifactInventory, ct);
-
-        // Assert
-        await read.ShouldThrow<JsonException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<JsonException>(async () => await ArtifactManifest.Read(path, 1024, ArtifactManifestJsonContext.Default.ArtifactInventory, ct));
     }
 
     [Fact]

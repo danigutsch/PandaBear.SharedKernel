@@ -17,7 +17,7 @@ public sealed class FileTreePublicationTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Join(_directory.Path, "seed");
         var check = Path.Join(target, "private", "receipt");
-        var created = await FileTree.CreateIfAbsent(target, async (stage, token) =>
+        var created = await FileTree.CreateIfAbsent(target, async (stage, ct) =>
         {
             Directory.Exists(target).ShouldBeFalse();
             if (!OperatingSystem.IsWindows())
@@ -26,7 +26,7 @@ public sealed class FileTreePublicationTests : IDisposable
             }
 
             Directory.CreateDirectory(Path.Join(stage, "private"));
-            await File.WriteAllTextAsync(Path.Join(stage, "private", "receipt"), "first", token);
+            await File.WriteAllTextAsync(Path.Join(stage, "private", "receipt"), "first", ct);
         }, ct);
 
         var before = await File.ReadAllTextAsync(check, ct);
@@ -50,9 +50,9 @@ public sealed class FileTreePublicationTests : IDisposable
         var target = Path.Join(_directory.Path, "deployment");
 
         // Act
-        var published = await FileTree.CreateIfAbsent(target, async (stage, token) =>
+        var published = await FileTree.CreateIfAbsent(target, async (stage, ct) =>
         {
-            await File.WriteAllTextAsync(Path.Join(stage, "record"), "candidate", token);
+            await File.WriteAllTextAsync(Path.Join(stage, "record"), "candidate", ct);
             Directory.CreateDirectory(target);
         }, ct);
 
@@ -73,20 +73,18 @@ public sealed class FileTreePublicationTests : IDisposable
         string? pending = null;
 
         // Act
-        Func<Task> cancelled = async () => await FileTree.CreateIfAbsent(target, async (stage, token) =>
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await FileTree.CreateIfAbsent(target, async (stage, ct) =>
         {
             pending = stage;
-            await File.WriteAllTextAsync(Path.Join(stage, "partial"), "cancelled", token);
+            await File.WriteAllTextAsync(Path.Join(stage, "partial"), "cancelled", ct);
             await cancel.CancelAsync();
-        }, cancel.Token);
+        }, cancel.Token));
 
         // Assert
-        await cancelled.ShouldThrow<OperationCanceledException>();
         Directory.Exists(pending).ShouldBeFalse();
         Directory.Exists(target).ShouldBeFalse();
-        Func<Task> failed = async () => await FileTree.CreateIfAbsent(target, (_, _) => throw new InvalidDataException(), ct);
-        await failed.ShouldThrow<InvalidDataException>();
-        var retried = await FileTree.CreateIfAbsent(target, async (stage, token) => await File.WriteAllTextAsync(Path.Join(stage, "new"), "verified", token), ct);
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await FileTree.CreateIfAbsent(target, (_, _) => throw new InvalidDataException(), ct));
+        var retried = await FileTree.CreateIfAbsent(target, async (stage, ct) => await File.WriteAllTextAsync(Path.Join(stage, "new"), "verified", ct), ct);
         var receipt = await File.ReadAllTextAsync(Path.Join(target, "new"), ct);
         retried.ShouldBeTrue();
         receipt.ShouldBe("verified");
@@ -103,14 +101,13 @@ public sealed class FileTreePublicationTests : IDisposable
         string? pending = null;
 
         // Act
-        Func<Task> failed = async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
         {
             pending = stage;
             throw new IOException();
-        }, ct);
+        }, ct));
 
         // Assert
-        await failed.ShouldThrow<IOException>();
         var interrupted = pending.ShouldNotBeNull();
         Directory.CreateDirectory(interrupted);
         await File.WriteAllTextAsync(Path.Join(interrupted, "unfinished"), "retained", ct);
@@ -133,13 +130,12 @@ public sealed class FileTreePublicationTests : IDisposable
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         var target = Path.Join(_directory.Path, "artifacts");
-        var published = await FileTree.CreateIfAbsent(target, async (stage, token) =>
+        var published = await FileTree.CreateIfAbsent(target, async (stage, ct) =>
         {
             var receipt = Path.Join(stage, "owned");
-            await File.WriteAllTextAsync(receipt, "retained", token);
-            Func<Task> competitor = async () => await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, token);
-            await competitor.ShouldThrow<IOException>();
-            var kept = await File.ReadAllTextAsync(receipt, token);
+            await File.WriteAllTextAsync(receipt, "retained", ct);
+            await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct));
+            var kept = await File.ReadAllTextAsync(receipt, ct);
             kept.ShouldBe("retained");
         }, ct);
 
@@ -167,10 +163,10 @@ public sealed class FileTreePublicationTests : IDisposable
             var published = false;
             var error = await Record.ExceptionAsync(async () =>
             {
-                published = await FileTree.CreateIfAbsent(target, async (stage, token) =>
+                published = await FileTree.CreateIfAbsent(target, async (stage, ct) =>
                 {
-                    await File.WriteAllTextAsync(Path.Join(stage, "identity"), candidate, token);
-                    await File.WriteAllTextAsync(Path.Join(stage, "receipt"), candidate, token);
+                    await File.WriteAllTextAsync(Path.Join(stage, "identity"), candidate, ct);
+                    await File.WriteAllTextAsync(Path.Join(stage, "receipt"), candidate, ct);
                 }, ct);
             });
             return (Candidate: candidate, Published: published, Error: error);
@@ -203,18 +199,16 @@ public sealed class FileTreePublicationTests : IDisposable
         string? pending = null;
 
         // Act
-        Func<Task> replaced = async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
         {
             pending = stage;
             Directory.Delete(stage);
             Directory.CreateSymbolicLink(stage, foreign);
             return Task.CompletedTask;
-        }, ct);
+        }, ct));
 
         // Assert
-        await replaced.ShouldThrow<IOException>();
-        Func<Task> retry = async () => await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct);
-        await retry.ShouldThrow<IOException>();
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct));
         var contents = await File.ReadAllTextAsync(file, ct);
         contents.ShouldBe("retained");
         new DirectoryInfo(pending.ShouldNotBeNull()).LinkTarget.ShouldBe(foreign);
@@ -230,14 +224,13 @@ public sealed class FileTreePublicationTests : IDisposable
         string? working = null;
 
         // Act
-        Func<Task> failed = async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
         {
             working = stage;
             throw new IOException();
-        }, ct);
+        }, ct));
 
         // Assert
-        await failed.ShouldThrow<IOException>();
         var stage = working.ShouldNotBeNull();
         Directory.CreateDirectory(stage);
         var witness = Path.Join(stage, "previous");
@@ -266,15 +259,14 @@ public sealed class FileTreePublicationTests : IDisposable
         string? pending = null;
 
         // Act
-        Func<Task> fail = async () => await FileTree.CreateIfAbsent(target, async (stage, token) =>
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, async (stage, ct) =>
         {
             pending = stage;
             Directory.Delete(stage);
-            await File.WriteAllTextAsync(stage, "operator", token);
-        }, ct);
+            await File.WriteAllTextAsync(stage, "operator", ct);
+        }, ct));
 
         // Assert
-        await fail.ShouldThrow<IOException>();
         var occupied = pending.ShouldNotBeNull();
         Func<Task> retry = async () => await FileTree.CreateIfAbsent(target, (_, _) => Task.CompletedTask, ct);
         await retry.ShouldThrow<IOException>();
@@ -293,14 +285,13 @@ public sealed class FileTreePublicationTests : IDisposable
         var target = Path.Join(_directory.Path, "product");
 
         // Act
-        Func<Task> fail = async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (stage, _) =>
         {
             Directory.Delete(stage);
             return Task.CompletedTask;
-        }, TestContext.Current.CancellationToken);
+        }, TestContext.Current.CancellationToken));
 
         // Assert
-        await fail.ShouldThrow<IOException>();
         Directory.Exists(target).ShouldBeFalse();
     }
 
@@ -381,10 +372,9 @@ public sealed class FileTreePublicationTests : IDisposable
         await File.WriteAllTextAsync(evidence, "operator", ct);
 
         // Act
-        Func<Task> publish = async () => await FileTree.CreateIfAbsent(target, (_, _) => throw new InvalidOperationException(), ct);
+        await ShouldAssertionExtensions.ShouldThrow<IOException>(async () => await FileTree.CreateIfAbsent(target, (_, _) => throw new InvalidOperationException(), ct));
 
         // Assert
-        await publish.ShouldThrow<IOException>();
         var retained = await File.ReadAllTextAsync(evidence, ct);
         retained.ShouldBe("operator");
         Directory.Exists(target).ShouldBeFalse();

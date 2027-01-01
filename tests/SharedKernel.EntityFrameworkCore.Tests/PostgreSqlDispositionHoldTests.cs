@@ -10,6 +10,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// PostgreSQL tests of the disposition hold store and guard: fail-closed behavior, decisions and lock ordering.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.DispositionHoldCapability)]
 public sealed class PostgreSqlDispositionHoldTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -105,8 +106,7 @@ public sealed class PostgreSqlDispositionHoldTests(PostgreSqlFixture fixture) : 
         await repeat.Store.Add(DispositionHoldTestData.Place(scope, purposeCode: "repeated", id: id), ct);
 
         // Act
-        Func<Task> save = async () => await repeat.SaveTranslatingConflicts(ct);
-        var thrown = await save.ShouldThrow<UniqueConstraintViolationException>();
+        var thrown = await ShouldAssertionExtensions.ShouldThrow<UniqueConstraintViolationException>(async () => await repeat.SaveTranslatingConflicts(ct));
         await repeat.Rollback(ct);
 
         // Assert

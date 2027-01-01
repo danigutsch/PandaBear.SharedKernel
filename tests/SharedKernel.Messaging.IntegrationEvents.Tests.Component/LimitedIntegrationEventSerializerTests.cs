@@ -68,10 +68,9 @@ public sealed class LimitedIntegrationEventSerializerTests
         services.LimitIntegrationEventPayloads(new IntegrationEventPayloadLimits(5));
         using var provider = services.BuildServiceProvider();
         var resolved = provider.GetRequiredService<IIntegrationEventSerializer>();
-        Func<object?> serialize = () => resolved.Serialize(Created);
 
         // Act
-        serialize.ShouldThrow<InvalidOperationException>();
+        ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => resolved.Serialize(Created));
 
         // Assert
         resolved.ShouldBeOfType<LimitedIntegrationEventSerializer>();

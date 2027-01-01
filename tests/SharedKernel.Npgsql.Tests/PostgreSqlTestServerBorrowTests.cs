@@ -72,10 +72,9 @@ public sealed class PostgreSqlTestServerBorrowTests
     {
         // Arrange
         var environment = FakeEnvironment.WithServer(value);
-        Func<object?> borrow = () => PostgreSqlTestServer.Borrowed(environment);
 
         // Act
-        var failure = borrow.ShouldThrow<InvalidOperationException>();
+        var failure = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(() => PostgreSqlTestServer.Borrowed(environment));
 
         // Assert
         failure.Message.ShouldContain(PostgreSqlTestServer.ConnectionStringVariable, "the message must tell the reader which variable to fix");

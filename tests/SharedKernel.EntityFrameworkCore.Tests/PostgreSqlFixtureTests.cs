@@ -6,6 +6,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 /// Tests that the PostgreSQL fixture hands out isolated, cancellable and force-cleaned databases.
 /// </summary>
 /// <param name="fixture">Shared PostgreSQL fixture under test.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.PostgreSqlFixtureCapability)]
 public sealed class PostgreSqlFixtureTests(PostgreSqlFixture fixture)
@@ -61,8 +62,7 @@ public sealed class PostgreSqlFixtureTests(PostgreSqlFixture fixture)
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> createDatabase = async () => await pool.Create(cancellation.Token);
-        var exception = await createDatabase.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await pool.Create(cancellation.Token));
         var ownedNames = pool.OwnedDatabaseNames;
         var existingDatabaseExists = await fixture.DatabaseExists(existingDatabase.DatabaseName, ct);
         await using var nextDatabase = await pool.Create(ct);
@@ -96,13 +96,10 @@ public sealed class PostgreSqlFixtureTests(PostgreSqlFixture fixture)
     [Fact]
     public async Task Cleanup_rejects_a_database_name_not_issued_by_the_fixture()
     {
-        // Arrange
-        Func<Task> dropDatabase = async () => await PostgreSqlTestDatabaseLease.DropDatabase(
-            "Host=localhost;Database=postgres;Username=test;Password=test",
-            "postgres");
-
         // Act
-        var exception = await dropDatabase.ShouldThrow<ArgumentException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ArgumentException>(async () => await PostgreSqlTestDatabaseLease.DropDatabase(
+            "Host=localhost;Database=postgres;Username=test;Password=test",
+            "postgres"));
 
         // Assert
         exception.ParamName.ShouldBe("databaseName");

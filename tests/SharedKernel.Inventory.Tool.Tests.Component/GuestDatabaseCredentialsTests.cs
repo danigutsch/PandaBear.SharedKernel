@@ -72,14 +72,14 @@ public sealed class GuestDatabaseCredentialsTests
             return Task.FromResult(seen.Count == 1 ? Result.Error("control refused") : Result.Ok());
         });
         var passwordBytes = new List<string>();
-        var spy = new ServiceGuest(guest.Observer, async (command, input, token) =>
+        var spy = new ServiceGuest(guest.Observer, async (command, input, ct) =>
         {
             if (seen.Count == 1)
             {
                 passwordBytes.Add(System.Text.Encoding.ASCII.GetString(input));
             }
 
-            return await guest.Send(command, input, token);
+            return await guest.Send(command, input, ct);
         });
 
         // Act, Assert

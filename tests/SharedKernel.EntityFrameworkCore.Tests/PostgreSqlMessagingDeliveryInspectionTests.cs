@@ -4,6 +4,7 @@ using SharedKernel.Messaging.IntegrationEvents.EntityFrameworkCore;
 namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>Verifies bounded, metadata-only delivery inspection over real relational mappings.</summary>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraitValues.IntegrationEventTransport)]
 public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture fixture)
@@ -308,10 +309,9 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         var row = await scenario.SeedOutbox(Cutoff, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> canceledRead = async () => await scenario.InspectRetainedOutbox(row.EventId, cancellation.Token);
 
         // Act
-        var error = await canceledRead.ShouldThrowAssignableTo<OperationCanceledException>();
+        var error = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.InspectRetainedOutbox(row.EventId, cancellation.Token));
         var retained = await scenario.InspectRetainedOutbox(row.EventId, ct);
 
         // Assert
@@ -329,10 +329,9 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
-        Func<Task> read = async () => await scenario.InspectRetainedOutbox(eventId!, ct);
 
         // Act
-        var error = await read.ShouldThrowAssignableTo<ArgumentException>();
+        var error = await ShouldAssertionExtensions.ShouldThrowAssignableTo<ArgumentException>(async () => await scenario.InspectRetainedOutbox(eventId!, ct));
 
         // Assert
         error.ParamName.ShouldBe("eventId");
@@ -377,10 +376,9 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         // Arrange
         var ct = TestContext.Current.CancellationToken;
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
-        Func<Task> read = async () => await scenario.InspectOutbox(default, limit, null, ct);
 
         // Act
-        var error = await read.ShouldThrow<ArgumentOutOfRangeException>();
+        var error = await ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(async () => await scenario.InspectOutbox(default, limit, null, ct));
 
         // Assert
         error.ParamName.ShouldBe("limit");
@@ -395,10 +393,9 @@ public sealed class PostgreSqlMessagingDeliveryInspectionTests(PostgreSqlFixture
         await using var scenario = await PostgreSqlMessagingHealthScenario.Create(fixture, ct);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> read = async () => await scenario.InspectTransport(Consumer, default, 1, null, cancellation.Token);
 
         // Act
-        var error = await read.ShouldThrowAssignableTo<OperationCanceledException>();
+        var error = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await scenario.InspectTransport(Consumer, default, 1, null, cancellation.Token));
         var next = await scenario.InspectTransport(Consumer, default, 1, null, ct);
 
         // Assert

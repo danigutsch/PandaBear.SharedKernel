@@ -71,7 +71,7 @@ public sealed class RegistryReleaseSourceTests
         using var client = new HttpClient(handler, disposeHandler: false);
 
         // Act
-        await RegistryFake.Source(client).GetLatest(PackageManagerKind.Npm, Name("@types/node"), NetworkAccess.Allowed, Cancel);
+        _ = await RegistryFake.Source(client).GetLatest(PackageManagerKind.Npm, Name("@types/node"), NetworkAccess.Allowed, Cancel);
 
         // Assert
         handler.Requests.ShouldHaveSingleItem().Message.RequestUri!.AbsoluteUri.ShouldBe("https://registry.npmjs.org/%40types%2Fnode");
@@ -213,9 +213,9 @@ public sealed class RegistryReleaseSourceTests
     public async Task A_registry_that_does_not_answer_in_time_is_a_failure()
     {
         // Arrange
-        using var handler = new DelegateHttpMessageHandler(static async (_, cancellationToken) =>
+        using var handler = new DelegateHttpMessageHandler(static async (_, ct) =>
         {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return new HttpResponseMessage();
         });
         using var client = new HttpClient(handler, disposeHandler: false);
@@ -244,7 +244,7 @@ public sealed class RegistryReleaseSourceTests
         var cached = await source.GetLatest(PackageManagerKind.Cargo, Name("a"), NetworkAccess.Allowed, Cancel);
         var countBeforeExpiry = handler.Requests.Count;
         time.Advance(TimeSpan.FromMinutes(10));
-        await source.GetLatest(PackageManagerKind.Cargo, Name("a"), NetworkAccess.Allowed, Cancel);
+        _ = await source.GetLatest(PackageManagerKind.Cargo, Name("a"), NetworkAccess.Allowed, Cancel);
 
         // Assert
         failed.IsFailure.ShouldBeTrue();
@@ -263,9 +263,9 @@ public sealed class RegistryReleaseSourceTests
         var source = RegistryFake.Source(client);
 
         // Act
-        await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.0"), NetworkAccess.Allowed, Cancel);
-        await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.0"), NetworkAccess.Allowed, Cancel);
-        await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.1"), NetworkAccess.Allowed, Cancel);
+        _ = await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.0"), NetworkAccess.Allowed, Cancel);
+        _ = await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.0"), NetworkAccess.Allowed, Cancel);
+        _ = await source.GetReleaseDate(PackageManagerKind.Cargo, Name("a"), Version("1.0.1"), NetworkAccess.Allowed, Cancel);
 
         // Assert
         handler.Requests.Count.ShouldBe(2);

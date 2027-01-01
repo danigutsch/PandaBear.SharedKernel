@@ -109,10 +109,9 @@ public sealed class NixDaemonSetupTests
         using var scenario = new NixScenario();
         using var cancellation = new CancellationTokenSource();
         scenario.Host.DuringInstall = cancellation.Cancel;
-        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
 
         // Act
-        var exception = await apply.ShouldThrow<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await scenario.ApplyUntil(cancellation.Token));
 
         // Assert
         exception.CancellationToken.ShouldBe(cancellation.Token);
@@ -133,10 +132,9 @@ public sealed class NixDaemonSetupTests
             cancellation.Cancel();
         };
         scenario.Host.Failing = "sudo -k";
-        Func<Task> apply = async () => await scenario.ApplyUntil(cancellation.Token);
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await scenario.ApplyUntil(cancellation.Token));
 
         // Assert
         exception.Message.ShouldContain("sudo failed with exit code 1", StringComparison.Ordinal);
@@ -223,10 +221,9 @@ public sealed class NixDaemonSetupTests
         // Arrange
         using var scenario = new NixScenario(""" "archiveDirectory":"linked" """);
         scenario.LinkArchiveDirectory("linked");
-        Func<Task> apply = async () => _ = await scenario.Apply();
 
         // Act
-        var exception = await apply.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => _ = await scenario.Apply());
 
         // Assert
         exception.Message.ShouldContain("Symbolic links are not followed", StringComparison.Ordinal);

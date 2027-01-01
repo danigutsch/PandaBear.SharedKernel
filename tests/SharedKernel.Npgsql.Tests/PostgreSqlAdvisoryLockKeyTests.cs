@@ -23,11 +23,8 @@ public sealed class PostgreSqlAdvisoryLockKeyTests
     [Fact]
     public void Rejects_a_null_identity()
     {
-        // Arrange
-        Func<object?> action = () => PostgreSqlAdvisoryLockKey.FromUtf8Sha256BigEndian(null!);
-
         // Act
-        var exception = action.ShouldThrow<ArgumentNullException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(() => PostgreSqlAdvisoryLockKey.FromUtf8Sha256BigEndian(null!));
 
         // Assert
         exception.ParamName.ShouldBe("identity");

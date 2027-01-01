@@ -9,9 +9,9 @@ internal sealed class SyntheticBatchSource(DeliveryBatch? available)
     public IReadOnlyList<string?> Cursors => _cursors;
 
     /// <summary>Supplies the same synthetic snapshot whenever the source is consulted.</summary>
-    public Task<DeliveryBatch?> Read(string? cursor, CancellationToken token)
+    public Task<DeliveryBatch?> Read(string? cursor, CancellationToken ct)
     {
-        token.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         _cursors.Add(cursor);
         return Task.FromResult(available);
     }

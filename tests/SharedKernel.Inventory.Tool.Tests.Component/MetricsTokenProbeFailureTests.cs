@@ -24,11 +24,8 @@ public sealed class MetricsTokenProbeFailureTests
         using var handler = new ThrowingHandler(new InvalidDataException("unexpected"));
         using var http = new HttpClient(handler, disposeHandler: false) { BaseAddress = new Uri("http://dns-admin.example.test:5380/") };
 
-        // Act
-        Func<Task> read = async () => await new MetricsTokenProbe(http).ReadsMetrics("fixture-token", TestContext.Current.CancellationToken);
-
-        // Assert
-        await read.ShouldThrow<InvalidDataException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<InvalidDataException>(async () => await new MetricsTokenProbe(http).ReadsMetrics("fixture-token", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -40,10 +37,7 @@ public sealed class MetricsTokenProbeFailureTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        // Act
-        Func<Task> read = async () => await new MetricsTokenProbe(http).ReadsMetrics("fixture-token", cancelled.Token);
-
-        // Assert
-        await read.ShouldThrow<TaskCanceledException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<TaskCanceledException>(async () => await new MetricsTokenProbe(http).ReadsMetrics("fixture-token", cancelled.Token));
     }
 }

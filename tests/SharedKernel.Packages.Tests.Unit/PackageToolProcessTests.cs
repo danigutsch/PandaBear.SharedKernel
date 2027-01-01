@@ -25,10 +25,9 @@ public sealed class PackageToolProcessTests
         var stopwatch = Stopwatch.StartNew();
 
         // Act
-        Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Yes, [], TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await PackageToolProcess.Run(UnixTools.Yes, [], TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
         stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(60), "The limit must end the process well before the two-minute timeout.");
     }
@@ -40,21 +39,17 @@ public sealed class PackageToolProcessTests
         const string script = "yes | head -c 8388700";
 
         // Act
-        Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", script], TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", script], TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("more output than the limit", StringComparison.Ordinal);
     }
 
     [UnixToolsFact]
     public async Task Endless_error_output_is_limited_too()
     {
-        // Act
-        Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "yes >&2"], TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<ProcessLimitException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "yes >&2"], TestContext.Current.CancellationToken));
     }
 
     [UnixToolsFact]
@@ -66,21 +61,17 @@ public sealed class PackageToolProcessTests
         source.CancelAfter(TimeSpan.FromMilliseconds(300));
 
         // Act
-        Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "sleep 60"], source.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "sleep 60"], source.Token));
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
         stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
     }
 
     [Fact]
     public async Task A_program_that_does_not_exist_is_a_start_failure()
     {
-        // Act
-        Func<Task> act = async () => await PackageToolProcess.Run("/nonexistent/definitely-not-a-tool", [], TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<ProcessStartException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<ProcessStartException>(async () => await PackageToolProcess.Run("/nonexistent/definitely-not-a-tool", [], TestContext.Current.CancellationToken));
     }
 
     [UnixToolsFact]
@@ -136,10 +127,9 @@ public sealed class PackageToolProcessTests
 
         // Act
         await source.CancelAsync();
-        Func<Task> act = async () => await run;
 
         // Assert
-        await act.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await run);
         RunningProcessFile.IsRunning(processId).ShouldBeFalse("The killed process must be gone, not left to sleep.");
     }
 
@@ -147,10 +137,9 @@ public sealed class PackageToolProcessTests
     public async Task A_background_process_that_keeps_the_output_open_after_the_tool_exits_is_an_error_not_a_hang()
     {
         // Act
-        Func<Task> act = async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "sleep 9 & exit 0"], TestContext.Current.CancellationToken);
+        var exception = await ShouldAssertionExtensions.ShouldThrow<ProcessLimitException>(async () => await PackageToolProcess.Run(UnixTools.Shell, ["-c", "sleep 9 & exit 0"], TestContext.Current.CancellationToken));
 
         // Assert
-        var exception = await act.ShouldThrow<ProcessLimitException>();
         exception.Message.ShouldContain("output open", StringComparison.Ordinal);
     }
 }

@@ -8,7 +8,7 @@ internal sealed class ScriptedPages(IReadOnlyList<ForgejoPage<int>> pages)
     public List<int> Requested { get; } = [];
 
     /// <summary>Returns the next scripted page.</summary>
-    public Task<ForgejoPage<int>> Read(int page, CancellationToken cancellationToken)
+    public Task<ForgejoPage<int>> Read(int page, CancellationToken ct)
     {
         Requested.Add(page);
         return Task.FromResult(pages[Requested.Count - 1]);

@@ -52,10 +52,7 @@ public sealed class PackageManagersTests
     [Fact]
     public void An_undefined_manager_has_no_ID()
     {
-        // Act
-        Func<object?> act = () => PackageManagers.Id((PackageManagerKind)99);
-
-        // Assert
-        act.ShouldThrow<ArgumentOutOfRangeException>();
+        // Act, Assert
+        ShouldAssertionExtensions.ShouldThrow<ArgumentOutOfRangeException>(() => PackageManagers.Id((PackageManagerKind)99));
     }
 }

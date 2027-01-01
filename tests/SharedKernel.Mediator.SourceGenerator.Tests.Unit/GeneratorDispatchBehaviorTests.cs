@@ -1177,8 +1177,7 @@ public sealed class GeneratorDispatchBehaviorTests
         await failureReady.WaitAsync(TestContext.Current.CancellationToken);
         var completedBeforeOtherHandler = publishTask.IsCompleted;
         _ = releaseCompletion.Invoke(null, null);
-        Func<Task> publish = async () => await publishTask;
-        var exception = await publish.ShouldThrow<InvalidOperationException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(async () => await publishTask);
 
         // Assert
         var completedCount = gateType.GetProperty("CompletedCount").ShouldNotBeNull()

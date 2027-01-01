@@ -175,11 +175,8 @@ public sealed class SetupCommandTrustTests
     [UnprivilegedUnixFact]
     public void A_program_or_link_of_root_is_trusted_outside_the_homebrew_prefix_only()
     {
-        // Arrange
-        Action inPrefix = static () => UnixTrustedProgram.Require("/usr/bin/env", "/usr/bin");
-
         // Act
-        var exception = inPrefix.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => UnixTrustedProgram.Require("/usr/bin/env", "/usr/bin"));
 
         // Assert
         exception.Message.ShouldContain("must belong to the running account", StringComparison.Ordinal);
@@ -191,10 +188,9 @@ public sealed class SetupCommandTrustTests
     {
         // Arrange
         const string directory = "/bin";
-        Action inPrefix = static () => UnixTrustedProgram.Require("/bin/env", directory);
 
         // Act
-        var exception = inPrefix.ShouldThrow<InvalidOperationException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<InvalidOperationException>(static () => UnixTrustedProgram.Require("/bin/env", directory));
 
         // Assert
         exception.Message.ShouldBe("/bin must belong to the running account.");

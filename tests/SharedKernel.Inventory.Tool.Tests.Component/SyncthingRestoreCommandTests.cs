@@ -271,10 +271,9 @@ public sealed class SyncthingRestoreCommandTests
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> canceled = async () => await SyncthingRestore.Verify(root.Path, device, [], cancellation.Token);
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await SyncthingRestore.Verify(root.Path, device, [], cancellation.Token));
 
         // Assert
-        await canceled.ShouldThrowAssignableTo<OperationCanceledException>();
         var invalid = await SyncthingRestore.Verify(root.Path, device, [], TestContext.Current.CancellationToken);
         invalid.TryGetError(out _).ShouldBeTrue();
         var refused = await SyncthingRestoreFixture.Invoke(root.Path, device, " ");

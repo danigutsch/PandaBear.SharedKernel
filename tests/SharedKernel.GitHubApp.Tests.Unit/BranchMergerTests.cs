@@ -67,8 +67,7 @@ public sealed class BranchMergerTests
         var scenario = new MergeScenario();
 
         // Act
-        Func<Task> run = async () => await scenario.Merge(branchTip: branchTip, fromTip: fromTip);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge(branchTip: branchTip, fromTip: fromTip));
 
         // Assert
         exception.Message.ShouldContain(expected, StringComparison.Ordinal);
@@ -86,8 +85,7 @@ public sealed class BranchMergerTests
 
         // Act
         await merger.RequireTips("lower", UpperTip, LowerTip, TestContext.Current.CancellationToken);
-        Func<Task> stale = async () => await merger.RequireTips("lower", UpperTip, UpperTip, TestContext.Current.CancellationToken);
-        var exception = await stale.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await merger.RequireTips("lower", UpperTip, UpperTip, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("The remote branch lower is not at", StringComparison.Ordinal);
@@ -103,8 +101,7 @@ public sealed class BranchMergerTests
         scenario.GitHub.Heads.Remove("lower");
 
         // Act
-        Func<Task> run = async () => await scenario.Merge();
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge());
 
         // Assert
         exception.Message.ShouldBe("The remote branch lower does not exist.");
@@ -119,8 +116,7 @@ public sealed class BranchMergerTests
         scenario.GitHub.MovedTip = "a999999999999999999999999999999999999999";
 
         // Act
-        Func<Task> run = async () => await scenario.Merge();
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge());
 
         // Assert
         exception.Message.ShouldContain(FakeGitHub.MergeOid, StringComparison.Ordinal);
@@ -135,8 +131,7 @@ public sealed class BranchMergerTests
         scenario.GitHub.MergeStatus = HttpStatusCode.Conflict;
 
         // Act
-        Func<Task> run = async () => await scenario.Merge();
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge());
 
         // Assert
         exception.Message.ShouldBe("GitHub cannot merge lower into upper without a conflict, and this command resolves none.");
@@ -152,8 +147,7 @@ public sealed class BranchMergerTests
         scenario.GitHub.Refusal = HttpStatusCode.Forbidden;
 
         // Act
-        Func<Task> run = async () => await scenario.Merge();
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge());
 
         // Assert
         exception.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -170,8 +164,7 @@ public sealed class BranchMergerTests
         var scenario = new MergeScenario();
 
         // Act
-        Func<Task> run = async () => await scenario.Merge(from: from);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await scenario.Merge(from: from));
 
         // Assert
         exception.Failure.ShouldBe(GitHubAppFailure.InvalidInput);
@@ -198,8 +191,7 @@ public sealed class BranchMergerTests
         var merger = new BranchMerger(client, FakeGitHub.Secret, BranchTarget.Create("o/r", "upper"));
 
         // Act
-        Func<Task> run = async () => await merger.Merge("lower", UpperTip, LowerTip, TestContext.Current.CancellationToken);
-        var exception = await run.ShouldThrow<GitHubAppException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(async () => await merger.Merge("lower", UpperTip, LowerTip, TestContext.Current.CancellationToken));
 
         // Assert
         merger.Branch.ShouldBe("upper");

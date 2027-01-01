@@ -82,10 +82,9 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
         // Arrange
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> waitForCount = async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, cancellation.Token);
 
         // Act, Assert
-        await waitForCount.ShouldThrowAssignableTo<OperationCanceledException>();
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await PostgreSqlBlockedSessions.WaitForCount(DataSource, 1, cancellation.Token));
     }
 
     [Fact]
@@ -114,10 +113,9 @@ public sealed class PostgreSqlTableInsertLockTests(PostgreSqlTestServerFixture f
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        Func<Task> take = async () => await TableInsertLock.Take(DataSource, ["public.no_such_table"], ct);
 
         // Act
-        var failure = await take.ShouldThrow<PostgresException>();
+        var failure = await ShouldAssertionExtensions.ShouldThrow<PostgresException>(async () => await TableInsertLock.Take(DataSource, ["public.no_such_table"], ct));
 
         // Assert
         failure.SqlState.ShouldBe(PostgresErrorCodes.UndefinedTable);

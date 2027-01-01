@@ -50,10 +50,9 @@ public sealed class AspireTestApplicationReplicaTests
         var builder = AspireTestApplication.CreateBuilder();
         ReplicatedProcess.Add(builder, "replicated-never-healthy", "line-before-the-timeout", replicas: 2, healthy: false);
         var starting = AspireTestApplication.Start(builder, ["replicated-never-healthy"], TimeSpan.FromSeconds(20), ct);
-        Func<Task> start = async () => await starting.WaitAsync(TimeSpan.FromSeconds(20) + TeardownBudget, ct);
 
         // Act
-        var timeout = await start.ShouldThrow<TimeoutException>();
+        var timeout = await ShouldAssertionExtensions.ShouldThrow<TimeoutException>(async () => await starting.WaitAsync(TimeSpan.FromSeconds(20) + TeardownBudget, ct));
 
         // Assert
         timeout.InnerException.ShouldBeAssignableTo<OperationCanceledException>(

@@ -7,6 +7,7 @@ namespace SharedKernel.EntityFrameworkCore.Tests;
 
 /// <summary>PostgreSQL tests of the revisioned Branding source store, its logos and its projection store.</summary>
 /// <param name="fixture">Shared PostgreSQL fixture that supplies the isolated database.</param>
+[Trait(TestTraitNames.ScopeName, "integration")]
 [Trait(TestTraitNames.CategoryName, IntegrationTestTraitValues.DatabaseIntegrationCategory)]
 [Trait(TestTraitNames.CapabilityName, TestTraits.BrandingCapability)]
 public sealed class PostgreSqlBrandingStoreTests(PostgreSqlFixture fixture) : IAsyncLifetime
@@ -80,11 +81,8 @@ public sealed class PostgreSqlBrandingStoreTests(PostgreSqlFixture fixture) : IA
         var staleRead = await secondStore.GetCurrent(TestContext.Current.CancellationToken);
         await firstStore.SaveIfMatch(PostgreSqlBrandingScenario.Settings("Winner"), static _ => true, TestContext.Current.CancellationToken);
 
-        // Act
-        Func<Task> act = async () => await secondStore.SaveIfMatch(PostgreSqlBrandingScenario.Settings("Loser"), _ => staleRead?.SourceRevision == 1, TestContext.Current.CancellationToken);
-
-        // Assert
-        await act.ShouldThrow<BrandingRevisionConflictException>();
+        // Act, Assert
+        await ShouldAssertionExtensions.ShouldThrow<BrandingRevisionConflictException>(async () => await secondStore.SaveIfMatch(PostgreSqlBrandingScenario.Settings("Loser"), _ => staleRead?.SourceRevision == 1, TestContext.Current.CancellationToken));
     }
 
     [Fact]

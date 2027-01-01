@@ -71,9 +71,9 @@ internal static class LeasedJobTestHost
     public static async Task<PostgreSqlScheduleRun> Completed(PostgreSqlJobScheduler scheduler, CancellationToken ct, string job = JobName)
     {
         PostgreSqlScheduleRun finished = default;
-        await Eventually.Succeeds(async token =>
+        await Eventually.Succeeds(async ct =>
         {
-            var page = await scheduler.ReadHistory(job, after: null, pageSize: 10, token);
+            var page = await scheduler.ReadHistory(job, after: null, pageSize: 10, ct);
             finished = page.Runs.FirstOrDefault(static run => run.FinishedAt is not null);
             finished.RunId.ShouldNotBe(Guid.Empty);
         }, Timeout, Poll, ct);

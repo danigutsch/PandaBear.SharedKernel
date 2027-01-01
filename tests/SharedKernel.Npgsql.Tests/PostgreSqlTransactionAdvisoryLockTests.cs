@@ -16,11 +16,10 @@ public sealed class PostgreSqlTransactionAdvisoryLockTests(PostgreSqlTestServerF
         await cancellation.CancelAsync();
 
         // Act
-        Func<Task> waitForLock = async () => await PostgreSqlTransactionAdvisoryLockTestsHelpers.WaitForWaitingLock(
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await PostgreSqlTransactionAdvisoryLockTestsHelpers.WaitForWaitingLock(
             DataSource,
             processId: 0,
-            cancellation.Token);
-        var exception = await waitForLock.ShouldThrowAssignableTo<OperationCanceledException>();
+            cancellation.Token));
 
         // Assert
         exception.ShouldNotBeNull();
@@ -134,8 +133,7 @@ public sealed class PostgreSqlTransactionAdvisoryLockTests(PostgreSqlTestServerF
             waitingConnection.ProcessID,
             TestContext.Current.CancellationToken);
         await cancellation.CancelAsync();
-        Func<Task> awaitWaitingAcquisition = async () => await waitingAcquisition;
-        var exception = await awaitWaitingAcquisition.ShouldThrowAssignableTo<OperationCanceledException>();
+        var exception = await ShouldAssertionExtensions.ShouldThrowAssignableTo<OperationCanceledException>(async () => await waitingAcquisition);
         var acquiredWhileHolderRemains = await PostgreSqlTransactionAdvisoryLockTestsHelpers.TryAcquire(
             DataSource,
             LockKey,

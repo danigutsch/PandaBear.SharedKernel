@@ -348,7 +348,7 @@ public sealed class MediatorAnalyzerTests
 
         // Assert
         diagnostics.ShouldNotReport(MediatorDiagnosticIds.MissingEnumeratorCancellation);
-        diagnostics.ShouldReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
+        diagnostics.ShouldNotReport(MediatorDiagnosticIds.NonIteratorStreamHandlerHasCancellationToken);
     }
 
     [Fact]
@@ -646,7 +646,9 @@ public sealed class MediatorAnalyzerTests
                     StreamTours request,
                     StreamHandlerContinuation<string> next,
                     CancellationToken ct)
-                    => next(); // non-iterator: ct has no effect
+                    => Filter(next()); // non-iterator: ct has no effect
+
+                private static IAsyncEnumerable<string> Filter(IAsyncEnumerable<string> items) => items;
             }
             """;
 

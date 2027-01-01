@@ -93,8 +93,7 @@ public sealed class CredentialInspectionTests
 
         // Act
         var problem = files.Inspect().Where(finding => finding.IsProblem).ToArray().ShouldHaveSingleItem();
-        Action load = () => files.Load().Dispose();
-        var exception = load.ShouldThrow<GitHubAppException>();
+        var exception = ShouldAssertionExtensions.ShouldThrow<GitHubAppException>(() => files.Load().Dispose());
 
         // Assert
         problem.Message.ShouldContain("settings", StringComparison.Ordinal);
