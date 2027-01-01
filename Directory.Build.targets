@@ -8,11 +8,19 @@
     </PropertyGroup>
 
     <!-- SKSTYLE020 reads the complexity target and the allowances of the code metrics gate, so both share one limit and one list. -->
-    <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <PropertyGroup>
+        <CodeMetricsTargets>$(MSBuildThisFileDirectory).config/code-metrics/targets.json</CodeMetricsTargets>
+        <!-- WHY: a source build of a tool checks out only src and tools, without the limits. A full checkout of the same revision checks the rule. -->
+        <SharedKernelCodeMetricsAbsent Condition="!Exists('$(CodeMetricsTargets)')">true</SharedKernelCodeMetricsAbsent>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and Exists('$(CodeMetricsTargets)')">
         <CodeMetricsAllowances Include="$(MSBuildThisFileDirectory).config/code-metrics/allowances/$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectFullPath)'))/$(TargetFramework).json" />
-        <AdditionalFiles Include="$(MSBuildThisFileDirectory).config/code-metrics/targets.json" SharedKernelCodeMetrics="targets" />
+        <AdditionalFiles Include="$(CodeMetricsTargets)" SharedKernelCodeMetrics="targets" />
         <AdditionalFiles Include="@(CodeMetricsAllowances->Exists())" SharedKernelCodeMetrics="allowances" />
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SharedKernelCodeMetrics" />
+    </ItemGroup>
+    <ItemGroup>
+        <CompilerVisibleProperty Include="SharedKernelCodeMetricsAbsent" />
     </ItemGroup>
 
     <!-- Export actual compiler inputs for the repository-wide governed-constant test; the target ships in SharedKernel.GovernedLiterals.Build. -->

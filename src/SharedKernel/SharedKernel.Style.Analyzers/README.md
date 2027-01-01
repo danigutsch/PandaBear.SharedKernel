@@ -493,6 +493,8 @@ A project that also runs the code-metrics .NET tool can share its limit and its 
 
 The rule reads `cognitiveComplexity.max` from the targets and the `cognitiveComplexity` rows of the allowances. A routine with an allowance is reported only above its recorded score. A threshold in `.editorconfig` takes precedence over the target. The rule does not read `excludeFilePrefixes`; set the threshold or the severity for those paths in `.editorconfig`. An invalid file is reported under the same ID.
 
+A partial checkout can lack these files. Set the property `SharedKernelCodeMetricsAbsent` to `true` there and make it visible with `CompilerVisibleProperty`. The rule then reports nothing, because it knows neither the limit nor the recorded exceptions. Build a full checkout of the same revision to check the rule.
+
 The tool uses the same calculation. Each if, loop, switch statement or expression, catch and ternary costs one plus its nesting depth. Else-if continues at the previous if's depth. A final else costs one. Switch arms, patterns, boolean operators and recursion add no points under this convention. The calculation excludes nested local functions and lambdas.
 
 ## SKSTYLE021

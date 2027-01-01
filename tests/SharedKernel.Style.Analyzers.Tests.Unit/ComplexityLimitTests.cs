@@ -90,6 +90,23 @@ public sealed class ComplexityLimitTests
         message.ShouldContain(reason, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("true", 0)]
+    [InlineData("false", 1)]
+    [InlineData("", 1)]
+    public async Task A_checkout_without_the_limits_is_not_judged(string absent, int expected)
+    {
+        // Arrange
+        var decisions = string.Concat(Enumerable.Repeat("if (count > 0) { } ", 16));
+        var source = $"class Reader {{ void Run(int count) {{ {decisions}}} }}";
+
+        // Act
+        var diagnostics = await ComplexityLimitScenario.AnalyzeWithoutFiles(source, absent);
+
+        // Assert
+        diagnostics.Length.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task A_repeated_allowance_is_reported()
     {

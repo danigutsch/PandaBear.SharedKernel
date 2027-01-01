@@ -12,6 +12,7 @@ namespace SharedKernel.Style.Analyzers;
 internal sealed class ComplexityLimits
 {
     private const string FileKindOption = "build_metadata.AdditionalFiles.SharedKernelCodeMetrics";
+    private const string AbsentOption = "build_property.SharedKernelCodeMetricsAbsent";
     private const string TargetsKind = "targets";
     private const string AllowancesKind = "allowances";
     private const string Metric = "cognitiveComplexity";
@@ -20,6 +21,12 @@ internal sealed class ComplexityLimits
 
     /// <summary>Gets the largest accepted score of a routine without an allowance, or null when no target file sets it.</summary>
     public decimal? Target { get; private set; }
+
+    /// <summary>Returns whether the build states that this checkout lacks the files with the limits, so no score can be judged.</summary>
+    /// <param name="options">The options of the compilation.</param>
+    public static bool AreAbsent(AnalyzerOptions options) =>
+        options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(AbsentOption, out var absent)
+        && string.Equals(absent, "true", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Reads the additional files that the build marks as metric targets or allowances.</summary>
     /// <param name="options">The options and additional files of the compilation.</param>

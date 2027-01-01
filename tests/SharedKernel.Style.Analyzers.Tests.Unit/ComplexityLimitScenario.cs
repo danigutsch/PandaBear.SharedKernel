@@ -38,6 +38,17 @@ internal sealed class ComplexityLimitScenario(string targets, string allowances 
             TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Returns the diagnostics of a project that gives the compiler no file with limits.</summary>
+    /// <param name="source">The C# source.</param>
+    /// <param name="absent">The value of the property that states that the checkout lacks the files.</param>
+    public static async Task<ImmutableArray<Diagnostic>> AnalyzeWithoutFiles(string source, string absent) =>
+        await AnalyzerRun.GetDiagnostics(
+            AnalyzerTestHarness.CreateCompilation(source),
+            new CognitiveComplexityAnalyzer(),
+            [],
+            new AnalyzerConfigTextOptionsProvider($"is_global = true\nbuild_property.SharedKernelCodeMetricsAbsent = {absent}"),
+            TestContext.Current.CancellationToken);
+
     /// <summary>Returns one allowance row.</summary>
     /// <param name="symbol">The signature of the routine.</param>
     /// <param name="actual">The recorded score.</param>

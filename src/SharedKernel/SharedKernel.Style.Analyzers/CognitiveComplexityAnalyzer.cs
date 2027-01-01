@@ -40,6 +40,11 @@ public sealed class CognitiveComplexityAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
+        if (ComplexityLimits.AreAbsent(context.Options))
+        {
+            return;
+        }
+
         ComplexityLimits limits;
         try
         {
