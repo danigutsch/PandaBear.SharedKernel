@@ -2,6 +2,7 @@ using System.CommandLine;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InputNormalization;
 using SharedKernel.Processes;
+using SharedKernel.Vault.Workflows;
 
 namespace SharedKernel.VaultManager.Tool.Cli;
 
@@ -21,19 +22,11 @@ internal static class CommandAction
     /// <param name="command">Command.</param>
     /// <param name="environment">Password prompts, terminal state, and clock.</param>
     /// <param name="work">Work that returns the exit code.</param>
-    public static void Set(Command command, VaultCommandEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work) =>
+    public static void Set(Command command, VaultEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work) =>
         command.SetAction(async (parseResult, ct) => await Run(parseResult, environment, work, ct).ConfigureAwait(false));
 
     /// <summary>
-    /// Whether an exception reports an input or output problem: a file that cannot be read or written, or content that is
-    /// unsupported, malformed, or account-restricted, or whose password is wrong. Their messages name no vault values.
-    /// </summary>
-    /// <param name="exception">Exception.</param>
-    /// <returns><see langword="true"/> for <see cref="IOException"/>, <see cref="InvalidDataException"/>, and <see cref="UnauthorizedAccessException"/>.</returns>
-    public static bool IsFileProblem(Exception exception) => exception is IOException or InvalidDataException or UnauthorizedAccessException;
-
-    /// <summary>
-    /// Runs work and maps its failures to exit codes. An input or output problem (<see cref="IsFileProblem"/>) and a
+    /// Runs work and maps its failures to exit codes. An input or output problem (<see cref="InputChecks.IsFileProblem"/>) and a
     /// failed password prompt of <paramref name="prompts"/> print their message on one line and give
     /// <see cref="ToolExitCodes.NoResult"/>. Any other exception prints its type and stack trace without its message,
     /// which can quote a vault value, and gives <see cref="ToolExitCodes.Failed"/>. The cancellation of
@@ -52,7 +45,7 @@ internal static class CommandAction
         {
             return work();
         }
-        catch (Exception exception) when (IsFileProblem(exception) || prompts.Failed(exception))
+        catch (Exception exception) when (InputChecks.IsFileProblem(exception) || prompts.Failed(exception))
         {
             error.WriteLine(PrintableText.OneLine(exception.Message));
             return failed(ToolExitCodes.NoResult);
@@ -67,7 +60,7 @@ internal static class CommandAction
         }
     }
 
-    private static async Task<int> Run(ParseResult parseResult, VaultCommandEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, VaultEnvironment environment, Func<ParseResult, PasswordPrompts, CancellationToken, int> work, CancellationToken ct)
     {
         // WHY: the pipeline is synchronous and a password prompt blocks on the terminal, so the work runs on the thread pool.
         // A canceled command exits 1, as System.CommandLine does for a canceled action.

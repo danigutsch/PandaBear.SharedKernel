@@ -12,6 +12,7 @@
         <Using Include="SharedKernel.Vault.Tests.Unit.Brief" />
         <Using Include="SharedKernel.Vault.Tests.Unit.Pipeline" />
         <Using Include="SharedKernel.Vault.Tests.Unit.Secrets" />
+        <Using Include="SharedKernel.Vault.Workflows" />
         <Using Include="Xunit" />
     </ItemGroup>
 
@@ -27,6 +28,8 @@
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Assertions\SharedKernel.Testing.Assertions.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing\SharedKernel.Testing.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Testing.Xunit\SharedKernel.Testing.Xunit.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Review\SharedKernel.Vault.Review.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Workflows\SharedKernel.Vault.Workflows.csproj" />
         <ProjectReference Include="..\SharedKernel.Terminal.Gui.Testing\SharedKernel.Terminal.Gui.Testing.csproj" />
         <ProjectReference Include="..\..\tools\SharedKernel.VaultManager.Tool\SharedKernel.VaultManager.Tool.csproj" />
     </ItemGroup>

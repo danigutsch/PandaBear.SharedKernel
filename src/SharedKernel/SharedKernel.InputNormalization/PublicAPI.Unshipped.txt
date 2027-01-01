@@ -1,5 +1,12 @@
 #nullable enable
+override SharedKernel.InputNormalization.PrintableTextWriter.Encoding.get -> System.Text.Encoding!
+override SharedKernel.InputNormalization.PrintableTextWriter.Flush() -> void
+override SharedKernel.InputNormalization.PrintableTextWriter.Write(char value) -> void
+override SharedKernel.InputNormalization.PrintableTextWriter.Write(char[]! buffer, int index, int count) -> void
+override SharedKernel.InputNormalization.PrintableTextWriter.Write(string? value) -> void
 SharedKernel.InputNormalization.ControlCharacters
+SharedKernel.InputNormalization.PrintableTextWriter
+SharedKernel.InputNormalization.PrintableTextWriter.PrintableTextWriter(System.IO.TextWriter! inner) -> void
 static SharedKernel.InputNormalization.ControlCharacters.Escape(string! value) -> string!
 static SharedKernel.InputNormalization.ControlCharacters.EscapeLines(string! value) -> string![]!
 SharedKernel.InputNormalization.DisplayText

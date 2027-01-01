@@ -5,6 +5,7 @@ using SharedKernel.Processes;
 using SharedKernel.Vault.Analysis;
 using SharedKernel.Vault.Pipeline;
 using SharedKernel.Vault.Import;
+using SharedKernel.Vault.Workflows;
 
 namespace SharedKernel.VaultManager.Tool.Cli;
 
@@ -17,7 +18,7 @@ internal static class ScanCommand
     /// <summary>Creates the command.</summary>
     /// <param name="environment">Password prompts, terminal state, and clock.</param>
     /// <returns>The command.</returns>
-    public static Command Create(VaultCommandEnvironment environment)
+    public static Command Create(VaultEnvironment environment)
     {
         Argument<string[]> inputs = CommandSymbols.Inputs();
         Option<string> report = CommandSymbols.Report();

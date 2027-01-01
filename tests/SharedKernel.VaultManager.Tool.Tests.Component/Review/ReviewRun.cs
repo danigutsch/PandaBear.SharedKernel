@@ -9,7 +9,7 @@ namespace SharedKernel.VaultManager.Tool.Tests.Component.Review;
 internal static class ReviewRun
 {
     /// <summary>Runs <c>review</c> with <paramref name="args"/> against <paramref name="terminal"/> and returns the exit code, output, and error text.</summary>
-    public static async Task<CommandRun> Invoke(VaultCommandEnvironment environment, FakeTerminal terminal, IReadOnlyList<string> args, CancellationToken ct)
+    public static async Task<CommandRun> Invoke(VaultEnvironment environment, FakeTerminal terminal, IReadOnlyList<string> args, CancellationToken ct)
     {
         var command = new RootCommand("Review command test.") { ReviewCommand.Create(environment, terminal.Terminal()) };
         var help = (HelpAction)command.Options.OfType<HelpOption>().First().Action!;

@@ -560,6 +560,8 @@
           "src/SharedKernel/SharedKernel.Secrets/VerifySettings.cs"
         ] },
         { "tests": "SharedKernel.VaultManager.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.Vault.Review/*",
+          "src/SharedKernel/SharedKernel.Vault.Workflows/*",
           "src/SharedKernel/SharedKernel.Vault/Analysis/PasswordHealthReport.cs",
           "src/SharedKernel/SharedKernel.Vault/Attachments/AttachmentClassifier.cs",
           "src/SharedKernel/SharedKernel.Vault/Attachments/SafeArchive.cs",

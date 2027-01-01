@@ -1,0 +1,61 @@
+#nullable enable
+override SharedKernel.Vault.Review.ReviewArguments.Equals(object? obj) -> bool
+override SharedKernel.Vault.Review.ReviewArguments.GetHashCode() -> int
+override SharedKernel.Vault.Review.ReviewArguments.ToString() -> string!
+override SharedKernel.Vault.Review.ReviewFiles.Equals(object? obj) -> bool
+override SharedKernel.Vault.Review.ReviewFiles.GetHashCode() -> int
+override SharedKernel.Vault.Review.ReviewFiles.ToString() -> string!
+override SharedKernel.Vault.Review.ReviewTerminal.Equals(object? obj) -> bool
+override SharedKernel.Vault.Review.ReviewTerminal.GetHashCode() -> int
+override SharedKernel.Vault.Review.ReviewTerminal.ToString() -> string!
+SharedKernel.Vault.Review.ReviewArguments
+SharedKernel.Vault.Review.ReviewArguments.<Clone>$() -> SharedKernel.Vault.Review.ReviewArguments!
+SharedKernel.Vault.Review.ReviewArguments.Decisions.get -> string?
+SharedKernel.Vault.Review.ReviewArguments.Decisions.init -> void
+SharedKernel.Vault.Review.ReviewArguments.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Inputs, out string? Decisions, out string? Output, out bool Plaintext, out bool Force) -> void
+SharedKernel.Vault.Review.ReviewArguments.Equals(SharedKernel.Vault.Review.ReviewArguments? other) -> bool
+SharedKernel.Vault.Review.ReviewArguments.Force.get -> bool
+SharedKernel.Vault.Review.ReviewArguments.Force.init -> void
+SharedKernel.Vault.Review.ReviewArguments.Inputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Vault.Review.ReviewArguments.Inputs.init -> void
+SharedKernel.Vault.Review.ReviewArguments.Output.get -> string?
+SharedKernel.Vault.Review.ReviewArguments.Output.init -> void
+SharedKernel.Vault.Review.ReviewArguments.Plaintext.get -> bool
+SharedKernel.Vault.Review.ReviewArguments.Plaintext.init -> void
+SharedKernel.Vault.Review.ReviewArguments.ReviewArguments(System.Collections.Generic.IReadOnlyList<string!>! Inputs, string? Decisions, string? Output, bool Plaintext, bool Force) -> void
+SharedKernel.Vault.Review.ReviewFiles
+SharedKernel.Vault.Review.ReviewFiles.<Clone>$() -> SharedKernel.Vault.Review.ReviewFiles!
+SharedKernel.Vault.Review.ReviewFiles.DecisionsPath.get -> string?
+SharedKernel.Vault.Review.ReviewFiles.DecisionsPath.init -> void
+SharedKernel.Vault.Review.ReviewFiles.Deconstruct(out string? DecisionsPath, out SharedKernel.Vault.Pipeline.PipelineOutput? Output) -> void
+SharedKernel.Vault.Review.ReviewFiles.Equals(SharedKernel.Vault.Review.ReviewFiles? other) -> bool
+SharedKernel.Vault.Review.ReviewFiles.Output.get -> SharedKernel.Vault.Pipeline.PipelineOutput?
+SharedKernel.Vault.Review.ReviewFiles.Output.init -> void
+SharedKernel.Vault.Review.ReviewFiles.ReviewFiles(string? DecisionsPath, SharedKernel.Vault.Pipeline.PipelineOutput? Output) -> void
+SharedKernel.Vault.Review.ReviewTerminal
+SharedKernel.Vault.Review.ReviewTerminal.<Clone>$() -> SharedKernel.Vault.Review.ReviewTerminal!
+SharedKernel.Vault.Review.ReviewTerminal.Deconstruct(out System.Func<bool>! OutputIsTerminal, out System.Func<SharedKernel.Vault.Review.ReviewWorkspace!, System.Threading.CancellationToken, int>! Run) -> void
+SharedKernel.Vault.Review.ReviewTerminal.Equals(SharedKernel.Vault.Review.ReviewTerminal? other) -> bool
+SharedKernel.Vault.Review.ReviewTerminal.OutputIsTerminal.get -> System.Func<bool>!
+SharedKernel.Vault.Review.ReviewTerminal.OutputIsTerminal.init -> void
+SharedKernel.Vault.Review.ReviewTerminal.ReviewTerminal(System.Func<bool>! OutputIsTerminal, System.Func<SharedKernel.Vault.Review.ReviewWorkspace!, System.Threading.CancellationToken, int>! Run) -> void
+SharedKernel.Vault.Review.ReviewTerminal.Run.get -> System.Func<SharedKernel.Vault.Review.ReviewWorkspace!, System.Threading.CancellationToken, int>!
+SharedKernel.Vault.Review.ReviewTerminal.Run.init -> void
+SharedKernel.Vault.Review.ReviewWorkspace
+SharedKernel.Vault.Review.ReviewWorkspace.Files.get -> SharedKernel.Vault.Review.ReviewFiles!
+SharedKernel.Vault.Review.ReviewWorkspace.ReviewWorkspace(SharedKernel.Vault.Workflows.VaultEnvironment! environment, SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Merge.MergeDecisions! decisions, SharedKernel.Vault.Review.ReviewFiles! files) -> void
+SharedKernel.Vault.Review.ReviewWorkspace.Save() -> void
+SharedKernel.Vault.Review.ReviewWorkspace.Session.get -> SharedKernel.Vault.Review.ReviewSession!
+SharedKernel.Vault.Review.ReviewWorkspace.Write(string? exportPassword) -> void
+SharedKernel.Vault.Review.ReviewWorkspace.WriteBlocker.get -> string?
+SharedKernel.Vault.Review.VaultReview
+static SharedKernel.Vault.Review.ReviewArguments.operator !=(SharedKernel.Vault.Review.ReviewArguments? left, SharedKernel.Vault.Review.ReviewArguments? right) -> bool
+static SharedKernel.Vault.Review.ReviewArguments.operator ==(SharedKernel.Vault.Review.ReviewArguments? left, SharedKernel.Vault.Review.ReviewArguments? right) -> bool
+static SharedKernel.Vault.Review.ReviewFiles.None.get -> SharedKernel.Vault.Review.ReviewFiles!
+static SharedKernel.Vault.Review.ReviewFiles.operator !=(SharedKernel.Vault.Review.ReviewFiles? left, SharedKernel.Vault.Review.ReviewFiles? right) -> bool
+static SharedKernel.Vault.Review.ReviewFiles.operator ==(SharedKernel.Vault.Review.ReviewFiles? left, SharedKernel.Vault.Review.ReviewFiles? right) -> bool
+static SharedKernel.Vault.Review.ReviewTerminal.Console.get -> SharedKernel.Vault.Review.ReviewTerminal!
+static SharedKernel.Vault.Review.ReviewTerminal.operator !=(SharedKernel.Vault.Review.ReviewTerminal? left, SharedKernel.Vault.Review.ReviewTerminal? right) -> bool
+static SharedKernel.Vault.Review.ReviewTerminal.operator ==(SharedKernel.Vault.Review.ReviewTerminal? left, SharedKernel.Vault.Review.ReviewTerminal? right) -> bool
+static SharedKernel.Vault.Review.VaultReview.Prepare(SharedKernel.Vault.Review.ReviewArguments! arguments, SharedKernel.Vault.Workflows.PasswordPrompts! prompts, System.IO.TextWriter! error, System.Threading.CancellationToken ct) -> (int ExitCode, SharedKernel.Vault.Review.ReviewWorkspace? Workspace)
+static SharedKernel.Vault.Review.VaultReview.Summarize(System.IO.TextWriter! output, System.IO.TextWriter! error, SharedKernel.Vault.Review.ReviewWorkspace! workspace) -> void

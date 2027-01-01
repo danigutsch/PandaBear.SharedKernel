@@ -201,6 +201,8 @@
     {"path":"src/SharedKernel/SharedKernel.Vault.Bitwarden/SharedKernel.Vault.Bitwarden.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Vault.Import/SharedKernel.Vault.Import.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Vault.Keeper/SharedKernel.Vault.Keeper.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Vault.Review/SharedKernel.Vault.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
+    {"path":"src/SharedKernel/SharedKernel.Vault.Workflows/SharedKernel.Vault.Workflows.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Vault/SharedKernel.Vault.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Versioning/SharedKernel.Versioning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.VictoriaMetrics/SharedKernel.VictoriaMetrics.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -1468,8 +1470,11 @@
     {
       "path": "tests/SharedKernel.VaultManager.Tool.Tests.Component/SharedKernel.VaultManager.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The commands drive the workflows and the review windows, so their tests use one set of vault inputs and password prompts.",
       "seams": [
-        {"sut":"tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BriefBuilder","ApplyPreviewCommand"],"lane":"library"}
+        {"sut":"tools/SharedKernel.VaultManager.Tool/SharedKernel.VaultManager.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BriefBuilder","ApplyPreviewCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Vault.Review/SharedKernel.Vault.Review.csproj","type":"Component","dependency":"in-process","capabilities":["ReviewWindow","VaultReview"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Vault.Workflows/SharedKernel.Vault.Workflows.csproj","type":"Component","dependency":"in-process","capabilities":["VaultMerge","VaultApply"],"lane":"library"}
       ]
     },
     {

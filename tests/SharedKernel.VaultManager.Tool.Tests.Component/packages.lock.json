@@ -345,17 +345,39 @@
           "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )"
         }
       },
+      "PandaBear.SharedKernel.Vault.Review": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Terminal.Gui": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Import": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Workflows": "[0.1.0-alpha.0, )",
+          "Terminal.Gui": "[2.6.0, 2.6.0]"
+        }
+      },
+      "PandaBear.SharedKernel.Vault.Workflows": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Bitwarden": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Import": "[0.1.0-alpha.0, )"
+        }
+      },
       "PandaBear.SharedKernel.VaultManager.Tool": {
         "type": "Project",
         "dependencies": {
           "PandaBear.SharedKernel.BuildingBlocks": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Terminal.Gui": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Vault": "[0.1.0-alpha.0, )",
-          "PandaBear.SharedKernel.Vault.Bitwarden": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.Vault.Import": "[0.1.0-alpha.0, )",
-          "System.CommandLine": "[3.0.1, )",
-          "Terminal.Gui": "[2.6.0, 2.6.0]"
+          "PandaBear.SharedKernel.Vault.Review": "[0.1.0-alpha.0, )",
+          "PandaBear.SharedKernel.Vault.Workflows": "[0.1.0-alpha.0, )",
+          "System.CommandLine": "[3.0.1, )"
         }
       },
       "sharedkernel.terminal.gui.testing": {

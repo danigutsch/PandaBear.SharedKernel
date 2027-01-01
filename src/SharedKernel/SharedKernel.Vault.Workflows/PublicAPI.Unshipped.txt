@@ -1,0 +1,96 @@
+#nullable enable
+const SharedKernel.Vault.Workflows.VaultMerge.DecisionsNeeded = 3 -> int
+override SharedKernel.Vault.Workflows.ApplyArguments.Equals(object? obj) -> bool
+override SharedKernel.Vault.Workflows.ApplyArguments.GetHashCode() -> int
+override SharedKernel.Vault.Workflows.ApplyArguments.ToString() -> string!
+override SharedKernel.Vault.Workflows.MergeArguments.Equals(object? obj) -> bool
+override SharedKernel.Vault.Workflows.MergeArguments.GetHashCode() -> int
+override SharedKernel.Vault.Workflows.MergeArguments.ToString() -> string!
+override SharedKernel.Vault.Workflows.VaultEnvironment.Equals(object? obj) -> bool
+override SharedKernel.Vault.Workflows.VaultEnvironment.GetHashCode() -> int
+override SharedKernel.Vault.Workflows.VaultEnvironment.ToString() -> string!
+SharedKernel.Vault.Workflows.ApplyArguments
+SharedKernel.Vault.Workflows.ApplyArguments.<Clone>$() -> SharedKernel.Vault.Workflows.ApplyArguments!
+SharedKernel.Vault.Workflows.ApplyArguments.AllowRemovals.get -> bool
+SharedKernel.Vault.Workflows.ApplyArguments.AllowRemovals.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.ApplyArguments(string! Input, string! Catalog, string? Output, string? Decisions, bool Plaintext, bool Force, bool DryRun, bool AllowRemovals) -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Catalog.get -> string!
+SharedKernel.Vault.Workflows.ApplyArguments.Catalog.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Decisions.get -> string?
+SharedKernel.Vault.Workflows.ApplyArguments.Decisions.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Deconstruct(out string! Input, out string! Catalog, out string? Output, out string? Decisions, out bool Plaintext, out bool Force, out bool DryRun, out bool AllowRemovals) -> void
+SharedKernel.Vault.Workflows.ApplyArguments.DryRun.get -> bool
+SharedKernel.Vault.Workflows.ApplyArguments.DryRun.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Equals(SharedKernel.Vault.Workflows.ApplyArguments? other) -> bool
+SharedKernel.Vault.Workflows.ApplyArguments.Force.get -> bool
+SharedKernel.Vault.Workflows.ApplyArguments.Force.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Input.get -> string!
+SharedKernel.Vault.Workflows.ApplyArguments.Input.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Output.get -> string?
+SharedKernel.Vault.Workflows.ApplyArguments.Output.init -> void
+SharedKernel.Vault.Workflows.ApplyArguments.Plaintext.get -> bool
+SharedKernel.Vault.Workflows.ApplyArguments.Plaintext.init -> void
+SharedKernel.Vault.Workflows.CommandText
+SharedKernel.Vault.Workflows.InputChecks
+SharedKernel.Vault.Workflows.MergeArguments
+SharedKernel.Vault.Workflows.MergeArguments.<Clone>$() -> SharedKernel.Vault.Workflows.MergeArguments!
+SharedKernel.Vault.Workflows.MergeArguments.AgentDecisions.get -> string?
+SharedKernel.Vault.Workflows.MergeArguments.AgentDecisions.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Brief.get -> string?
+SharedKernel.Vault.Workflows.MergeArguments.Brief.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Decisions.get -> string?
+SharedKernel.Vault.Workflows.MergeArguments.Decisions.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Inputs, out string! Output, out string? Decisions, out SharedKernel.Vault.Merge.MergePolicy! Policy, out bool Plaintext, out string? Report, out bool Force, out string? Brief, out string? AgentDecisions) -> void
+SharedKernel.Vault.Workflows.MergeArguments.Equals(SharedKernel.Vault.Workflows.MergeArguments? other) -> bool
+SharedKernel.Vault.Workflows.MergeArguments.Force.get -> bool
+SharedKernel.Vault.Workflows.MergeArguments.Force.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Inputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+SharedKernel.Vault.Workflows.MergeArguments.Inputs.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.MergeArguments(System.Collections.Generic.IReadOnlyList<string!>! Inputs, string! Output, string? Decisions, SharedKernel.Vault.Merge.MergePolicy! Policy, bool Plaintext, string? Report, bool Force, string? Brief, string? AgentDecisions = null) -> void
+SharedKernel.Vault.Workflows.MergeArguments.Output.get -> string!
+SharedKernel.Vault.Workflows.MergeArguments.Output.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Plaintext.get -> bool
+SharedKernel.Vault.Workflows.MergeArguments.Plaintext.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Policy.get -> SharedKernel.Vault.Merge.MergePolicy!
+SharedKernel.Vault.Workflows.MergeArguments.Policy.init -> void
+SharedKernel.Vault.Workflows.MergeArguments.Report.get -> string?
+SharedKernel.Vault.Workflows.MergeArguments.Report.init -> void
+SharedKernel.Vault.Workflows.OutputFiles
+SharedKernel.Vault.Workflows.PasswordPrompts
+SharedKernel.Vault.Workflows.PasswordPrompts.Environment.get -> SharedKernel.Vault.Workflows.VaultEnvironment!
+SharedKernel.Vault.Workflows.PasswordPrompts.Failed(System.Exception! exception) -> bool
+SharedKernel.Vault.Workflows.PasswordPrompts.IsAsking.get -> bool
+SharedKernel.Vault.Workflows.PasswordPrompts.IsInteractive.get -> bool
+SharedKernel.Vault.Workflows.PasswordPrompts.PasswordPrompts(SharedKernel.Vault.Workflows.VaultEnvironment! environment, System.Threading.CancellationToken ct) -> void
+SharedKernel.Vault.Workflows.VaultApply
+SharedKernel.Vault.Workflows.VaultEnvironment
+SharedKernel.Vault.Workflows.VaultEnvironment.<Clone>$() -> SharedKernel.Vault.Workflows.VaultEnvironment!
+SharedKernel.Vault.Workflows.VaultEnvironment.CreatePipeline() -> SharedKernel.Vault.Pipeline.VaultPipeline!
+SharedKernel.Vault.Workflows.VaultEnvironment.Deconstruct(out System.Func<string!, string!>! ReadPassword, out System.Func<string!, string!>! ReadNewPassword, out bool IsInteractive, out System.TimeProvider! Time) -> void
+SharedKernel.Vault.Workflows.VaultEnvironment.Equals(SharedKernel.Vault.Workflows.VaultEnvironment? other) -> bool
+SharedKernel.Vault.Workflows.VaultEnvironment.IsInteractive.get -> bool
+SharedKernel.Vault.Workflows.VaultEnvironment.IsInteractive.init -> void
+SharedKernel.Vault.Workflows.VaultEnvironment.ReadNewPassword.get -> System.Func<string!, string!>!
+SharedKernel.Vault.Workflows.VaultEnvironment.ReadNewPassword.init -> void
+SharedKernel.Vault.Workflows.VaultEnvironment.ReadPassword.get -> System.Func<string!, string!>!
+SharedKernel.Vault.Workflows.VaultEnvironment.ReadPassword.init -> void
+SharedKernel.Vault.Workflows.VaultEnvironment.Time.get -> System.TimeProvider!
+SharedKernel.Vault.Workflows.VaultEnvironment.Time.init -> void
+SharedKernel.Vault.Workflows.VaultEnvironment.VaultEnvironment(System.Func<string!, string!>! ReadPassword, System.Func<string!, string!>! ReadNewPassword, bool IsInteractive, System.TimeProvider! Time) -> void
+SharedKernel.Vault.Workflows.VaultMerge
+static SharedKernel.Vault.Workflows.ApplyArguments.operator !=(SharedKernel.Vault.Workflows.ApplyArguments? left, SharedKernel.Vault.Workflows.ApplyArguments? right) -> bool
+static SharedKernel.Vault.Workflows.ApplyArguments.operator ==(SharedKernel.Vault.Workflows.ApplyArguments? left, SharedKernel.Vault.Workflows.ApplyArguments? right) -> bool
+static SharedKernel.Vault.Workflows.CommandText.Count(System.IO.TextWriter! writer, string! label, int count) -> void
+static SharedKernel.Vault.Workflows.InputChecks.Detect(System.Collections.Generic.IReadOnlyList<string!>! inputs, System.IO.TextWriter! error) -> SharedKernel.Vault.Import.VaultFileFormat?[]!
+static SharedKernel.Vault.Workflows.InputChecks.IsFileProblem(System.Exception! exception) -> bool
+static SharedKernel.Vault.Workflows.InputChecks.PasswordsCanBeAsked(System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<SharedKernel.Vault.Import.VaultFileFormat?>! formats, bool isInteractive, System.IO.TextWriter! error) -> bool
+static SharedKernel.Vault.Workflows.MergeArguments.operator !=(SharedKernel.Vault.Workflows.MergeArguments? left, SharedKernel.Vault.Workflows.MergeArguments? right) -> bool
+static SharedKernel.Vault.Workflows.MergeArguments.operator ==(SharedKernel.Vault.Workflows.MergeArguments? left, SharedKernel.Vault.Workflows.MergeArguments? right) -> bool
+static SharedKernel.Vault.Workflows.OutputFiles.CanWrite(string! path, string! name, System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<(string! Path, string! Name)>! others, bool replaceExisting, System.IO.TextWriter! error) -> bool
+static SharedKernel.Vault.Workflows.OutputFiles.CanWriteBrief(string! path, System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<(string! Path, string! Name)>! others, System.IO.TextWriter! error) -> bool
+static SharedKernel.Vault.Workflows.OutputFiles.CanWriteReport(string! path, System.Collections.Generic.IReadOnlyList<string!>! inputs, System.Collections.Generic.IReadOnlyList<(string! Path, string! Name)>! others, System.IO.TextWriter! error) -> bool
+static SharedKernel.Vault.Workflows.VaultApply.Run(SharedKernel.Vault.Workflows.ApplyArguments! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, SharedKernel.Vault.Workflows.PasswordPrompts! prompts, System.Threading.CancellationToken ct) -> int
+static SharedKernel.Vault.Workflows.VaultEnvironment.FromConsole() -> SharedKernel.Vault.Workflows.VaultEnvironment!
+static SharedKernel.Vault.Workflows.VaultEnvironment.operator !=(SharedKernel.Vault.Workflows.VaultEnvironment? left, SharedKernel.Vault.Workflows.VaultEnvironment? right) -> bool
+static SharedKernel.Vault.Workflows.VaultEnvironment.operator ==(SharedKernel.Vault.Workflows.VaultEnvironment? left, SharedKernel.Vault.Workflows.VaultEnvironment? right) -> bool
+static SharedKernel.Vault.Workflows.VaultMerge.Run(SharedKernel.Vault.Workflows.MergeArguments! arguments, System.IO.TextWriter! output, System.IO.TextWriter! error, SharedKernel.Vault.Workflows.PasswordPrompts! prompts, System.Threading.CancellationToken ct) -> int

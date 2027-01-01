@@ -2,7 +2,7 @@ using SharedKernel.Terminal.Gui.Testing;
 using SharedKernel.Testing;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Pipeline;
-using SharedKernel.VaultManager.Tool.Review;
+using SharedKernel.Vault.Review;
 using static SharedKernel.VaultManager.Tool.Tests.Component.Review.ReviewVaults;
 
 namespace SharedKernel.VaultManager.Tool.Tests.Component.Review;

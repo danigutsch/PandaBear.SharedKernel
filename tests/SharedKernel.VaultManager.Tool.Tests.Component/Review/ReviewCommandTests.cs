@@ -5,7 +5,6 @@ using SharedKernel.Testing;
 using SharedKernel.Vault.Merge;
 using SharedKernel.Vault.Import;
 using SharedKernel.Vault.Review;
-using SharedKernel.VaultManager.Tool.Review;
 using SharedKernel.VaultManager.Tool.Tests.Component.Cli;
 using SharedKernel.VaultManager.Tool.Tests.Component.Pipeline;
 

@@ -4,6 +4,7 @@ using SharedKernel.Processes;
 using SharedKernel.Vault.Formats;
 using SharedKernel.Vault.Model;
 using SharedKernel.Vault.Import;
+using SharedKernel.Vault.Workflows;
 
 namespace SharedKernel.VaultManager.Tool.Cli;
 
@@ -16,7 +17,7 @@ internal static class InspectCommand
     /// <summary>Creates the command.</summary>
     /// <param name="environment">Password prompts, terminal state, and clock.</param>
     /// <returns>The command.</returns>
-    public static Command Create(VaultCommandEnvironment environment)
+    public static Command Create(VaultEnvironment environment)
     {
         Argument<string[]> inputs = CommandSymbols.Inputs();
         var command = new Command("inspect", "Show each input's format, item counts by type, folders, modification times, attachments, and read warnings, without vault values.")
@@ -53,7 +54,7 @@ internal static class InspectCommand
             {
                 read = VaultFileReader.Instance.Read(inputs[index], fileName => prompts.Environment.ReadPassword("Password for " + fileName));
             }
-            catch (Exception exception) when (CommandAction.IsFileProblem(exception))
+            catch (Exception exception) when (InputChecks.IsFileProblem(exception))
             {
                 error.WriteLine(PrintableText.OneLine($"{name}: {exception.Message}"));
                 failed = true;

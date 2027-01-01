@@ -19,16 +19,15 @@
 
     <ItemGroup>
         <PackageReference Include="System.CommandLine" />
-        <PackageReference Include="Terminal.Gui" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.BuildingBlocks\SharedKernel.BuildingBlocks.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Processes\SharedKernel.Processes.csproj" />
-        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Terminal.Gui\SharedKernel.Terminal.Gui.csproj" />
-        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Bitwarden\SharedKernel.Vault.Bitwarden.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Import\SharedKernel.Vault.Import.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Review\SharedKernel.Vault.Review.csproj" />
+        <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault.Workflows\SharedKernel.Vault.Workflows.csproj" />
         <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.Vault\SharedKernel.Vault.csproj" />
     </ItemGroup>
 
