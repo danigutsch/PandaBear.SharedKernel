@@ -24,7 +24,7 @@ public sealed class PagedGridSourceTests : BunitContext
     {
         // Arrange
         _api.Asynchronous = true;
-        await using var services = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime, UnusedJsRuntime>().AddSingleton<NavigationManager, FixedNavigationManager>().BuildServiceProvider();
+        await using var services = TestServices.ForStaticRendering();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
 
         // Act

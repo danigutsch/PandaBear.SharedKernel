@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace SharedKernel.AspNetCore.Tests.Component;
 
@@ -21,7 +20,7 @@ public sealed class TelemetryFailSafeTests
             fault == "logger" ? new ThrowingLogger<UnhandledExceptionReporter>() : new RecordingLogger<UnhandledExceptionReporter>(),
             fault == "factory" ? throwingFactory : meters);
         var handler = new UnhandledExceptionHandler(reporter);
-        var services = new ServiceCollection().AddOptions().AddProblemDetails().BuildServiceProvider();
+        var services = TestServices.WithProblemDetails();
         var httpContext = new DefaultHttpContext { RequestServices = services };
         httpContext.Response.Body = new MemoryStream();
 

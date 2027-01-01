@@ -46,7 +46,7 @@ public sealed class AgentMergePreview
         MergeRequest request,
         BriefDocument brief,
         MergeDecisions agent,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(pipeline);
         ArgumentNullException.ThrowIfNull(scanned);

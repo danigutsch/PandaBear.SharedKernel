@@ -23,7 +23,7 @@ SKTEST018 | Testing | Warning | xUnit test methods should declare exactly one va
 SKTEST020 | Testing | Warning | Wait for a page address with ExpectPath, not WaitForURLAsync
 SKTEST021 | Testing | Warning | Configured test method name segments must be new letter-and-digit words
 SKTEST022 | Testing | Warning | Capture test output with InvariantStringWriter or an explicit NewLine, not the platform line ending
-SKTEST023 | Testing | Warning | Move direct test-body dependency injection operations to a typed fixture
+SKTEST023 | Testing | Warning | Build service containers and open scopes in a fixture or a named helper, not in a test body
 SKTEST024 | Testing | Warning | Wait for observable browser conditions instead of fixed Playwright page and frame delays
 SKTEST025 | Testing | Warning | Skip a test or data row only under a SkipUnless or SkipWhen condition
 SKTEST026 | Testing | Warning | Wait for a condition instead of a fixed Thread.Sleep or Task.Delay in test code

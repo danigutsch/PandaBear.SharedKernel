@@ -143,7 +143,7 @@ public static class FileTree
     /// <exception cref="IOException">The writer lease is occupied or invalid, or the tree could not be published.</exception>
     /// <exception cref="UnauthorizedAccessException">The caller cannot access the destination or its workspace.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was canceled before publication.</exception>
-    public static async Task<bool> CreateIfAbsent(string target, Func<string, CancellationToken, Task> populate, CancellationToken ct = default)
+    public static async Task<bool> CreateIfAbsent(string target, Func<string, CancellationToken, Task> populate, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(target);
         ArgumentNullException.ThrowIfNull(populate);

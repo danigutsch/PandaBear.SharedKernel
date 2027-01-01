@@ -55,7 +55,7 @@ public static class BriefFile
     /// <exception cref="IOException">The file cannot be written.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="path"/> is empty.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="brief"/> is <see langword="null"/>.</exception>
-    public static void Write(string path, BriefDocument brief, CancellationToken ct = default)
+    public static void Write(string path, BriefDocument brief, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(brief);

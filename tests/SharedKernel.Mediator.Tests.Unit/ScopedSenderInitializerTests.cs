@@ -78,7 +78,7 @@ public sealed class ScopedSenderInitializerTests
         // Arrange
         var log = new ScopeLog();
         await using var provider = ScopeMarkerProviders.Create(log);
-        await using var callerScope = provider.CreateAsyncScope();
+        await using var callerScope = ScopeMarkerProviders.OpenCallerScope(provider);
         callerScope.ServiceProvider.GetRequiredService<ScopeMarker>().Value = "caller";
         var recorder = new InitializerRecorder();
         var sender = new ScopedSender(
@@ -103,7 +103,7 @@ public sealed class ScopedSenderInitializerTests
         // Arrange
         var log = new ScopeLog();
         await using var provider = ScopeMarkerProviders.Create(log);
-        await using var callerScope = provider.CreateAsyncScope();
+        await using var callerScope = ScopeMarkerProviders.OpenCallerScope(provider);
         var recorder = new InitializerRecorder();
         var sender = new ScopedSender(
             provider.GetRequiredService<IServiceScopeFactory>(),
@@ -128,7 +128,7 @@ public sealed class ScopedSenderInitializerTests
         // Arrange
         var log = new ScopeLog();
         await using var provider = ScopeMarkerProviders.Create(log);
-        await using var circuitScope = provider.CreateAsyncScope();
+        await using var circuitScope = ScopeMarkerProviders.OpenCallerScope(provider);
         circuitScope.ServiceProvider.GetRequiredService<ScopeMarker>().Value = "alice";
         var sender = new ScopedSender(
             provider.GetRequiredService<IServiceScopeFactory>(),

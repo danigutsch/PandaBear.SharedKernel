@@ -13,7 +13,7 @@ internal sealed class CommandRunner(ICommandSandbox sandbox, SandboxCommand shel
 
     /// <summary>Runs a command in the shell.</summary>
     /// <exception cref="AgentToolException">The command is empty.</exception>
-    public async Task<string> Run([Description("The command, as you would type it in a shell. It starts in the root of the workspace.")] string command, CancellationToken ct = default) =>
+    public async Task<string> Run([Description("The command, as you would type it in a shell. It starts in the root of the workspace.")] string command, CancellationToken ct) =>
         string.IsNullOrWhiteSpace(command)
             ? throw new AgentToolException("The command is empty.")
             : await Run(sandbox, shell with { Arguments = [.. shell.Arguments, command] }, ct).ConfigureAwait(false);

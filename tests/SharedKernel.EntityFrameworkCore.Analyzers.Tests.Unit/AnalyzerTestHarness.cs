@@ -26,12 +26,12 @@ internal static class AnalyzerTestHarness
     public static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source, bool withSharedKernel)
     {
         var compilation = CreateCompilation(source, withSharedKernel);
-        return await AnalyzerRun.GetDiagnostics(compilation, new EntityFrameworkCoreAnalyzer()).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, new EntityFrameworkCoreAnalyzer(), TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Compiles the source with a reference to xUnit, which makes it test code, and returns the analyzer diagnostics.</summary>
     public static async Task<ImmutableArray<Diagnostic>> GetTestCodeDiagnostics(string source) =>
-        await AnalyzerRun.GetDiagnostics(CreateCompilation(source, withSharedKernel: true, testCode: true), new EntityFrameworkCoreAnalyzer()).ConfigureAwait(false);
+        await AnalyzerRun.GetDiagnostics(CreateCompilation(source, withSharedKernel: true, testCode: true), new EntityFrameworkCoreAnalyzer(), TestContext.Current.CancellationToken).ConfigureAwait(false);
 
     /// <summary>Returns the full source line on which the diagnostic starts, throwing when the diagnostic has no source location.</summary>
     public static string GetReportedLine(Diagnostic diagnostic)

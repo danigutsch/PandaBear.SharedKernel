@@ -6,16 +6,14 @@ namespace SharedKernel.Testing.Analyzers;
 
 public sealed partial class TestingAnalyzer
 {
-    private const string DependencyInjectionNamespace = "Microsoft.Extensions.DependencyInjection.";
-
     private static readonly DiagnosticDescriptor DirectDependencyInjectionRule = new(
         TestingDiagnosticIds.DirectDependencyInjection,
-        title: "Use a typed test fixture for dependency injection",
-        messageFormat: "Use a typed fixture instead of direct dependency injection operation '{0}'",
+        title: "Build the service container of a test in a fixture",
+        messageFormat: "Move '{0}' to a fixture or a named helper, so that the test shows only what it checks",
         category: TestingCategory,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Keep service collection, provider, scope, and service resolution operations in fixture setup. Enable this rule for suites that use typed fixtures, and scope exceptions to tests that exercise dependency injection itself.",
+        description: "Creating a service collection, building a provider and opening a scope are setup. Keep them in a fixture or a named helper. Reading a service is allowed, and so is a test whose subject is a library method on the container or its builder.",
         helpLinkUri: "https://github.com/danigutsch/PandaBear.SharedKernel/blob/main/src/SharedKernel/SharedKernel.Testing.Analyzers/README.md#sktest023");
 
     private static void RegisterDirectDependencyInjectionAnalysis(CompilationStartAnalysisContext context)
@@ -27,65 +25,35 @@ public sealed partial class TestingAnalyzer
             return;
         }
 
-        context.RegisterOperationBlockStartAction(static blockContext =>
+        context.RegisterOperationBlockAction(static blockContext =>
         {
             if (blockContext.OwningSymbol is IMethodSymbol { MethodKind: MethodKind.Ordinary } method && IsXunitTestMethod(method))
             {
-                blockContext.RegisterOperationAction(AnalyzeDirectDependencyInjection, OperationKind.ObjectCreation, OperationKind.Invocation);
+                AnalyzeDirectDependencyInjection(blockContext);
             }
         });
     }
 
-    private static void AnalyzeDirectDependencyInjection(OperationAnalysisContext context)
+    private static void AnalyzeDirectDependencyInjection(OperationBlockAnalysisContext context)
     {
-        if (context.Operation.IsImplicit)
+        var found = new List<(IOperation Operation, string Name)>();
+        foreach (var operation in context.OperationBlocks.SelectMany(static block => block.DescendantsAndSelf()).Where(static operation => !operation.IsImplicit))
         {
-            return;
+            // WHY: a test that calls a library method on the container or its builder checks that method, so the container is its subject.
+            if (operation is IInvocationOperation call && ContainerSetup.IsLibraryMethodUnderTest(call.TargetMethod, context.Compilation))
+            {
+                return;
+            }
+
+            if (ContainerSetup.ReportedName(operation, context.Compilation) is { } name)
+            {
+                found.Add((operation, name));
+            }
         }
 
-        var operationName = context.Operation switch
+        foreach (var (operation, name) in found)
         {
-            IObjectCreationOperation creation when IsMetadataType(creation.Type, context.Compilation, DependencyInjectionNamespace + "ServiceCollection") => "ServiceCollection",
-            IInvocationOperation invocation when IsDirectDependencyInjectionInvocation(invocation.TargetMethod, context.Compilation) => invocation.TargetMethod.Name,
-            _ => null
-        };
-        if (operationName is not null)
-        {
-            context.ReportDiagnostic(Diagnostic.Create(DirectDependencyInjectionRule, context.Operation.Syntax.GetLocation(), operationName));
+            context.ReportDiagnostic(Diagnostic.Create(DirectDependencyInjectionRule, operation.Syntax.GetLocation(), name));
         }
-    }
-
-    private static bool IsDirectDependencyInjectionInvocation(IMethodSymbol target, Compilation compilation)
-    {
-        var method = target.ReducedFrom ?? target;
-        var owner = method.ContainingType;
-        return method.Name switch
-        {
-            "BuildServiceProvider" => IsMetadataType(owner, compilation, DependencyInjectionNamespace + "ServiceCollectionContainerBuilderExtensions"),
-            "CreateScope" or "CreateAsyncScope" => IsMetadataType(owner, compilation, DependencyInjectionNamespace + "ServiceProviderServiceExtensions")
-                || ImplementsInterfaceMember(method, compilation, DependencyInjectionNamespace + "IServiceScopeFactory"),
-            "GetService" or "GetRequiredService" or "GetServices" => IsMetadataType(owner, compilation, DependencyInjectionNamespace + "ServiceProviderServiceExtensions")
-                || ImplementsInterfaceMember(method, compilation, "System.IServiceProvider")
-                || ImplementsInterfaceMember(method, compilation, DependencyInjectionNamespace + "ISupportRequiredService"),
-            "GetKeyedService" or "GetRequiredKeyedService" or "GetKeyedServices" => IsMetadataType(owner, compilation, DependencyInjectionNamespace + "ServiceProviderKeyedServiceExtensions")
-                || ImplementsInterfaceMember(method, compilation, DependencyInjectionNamespace + "IKeyedServiceProvider"),
-            _ => false
-        };
-    }
-
-    private static bool IsMetadataType(ITypeSymbol? type, Compilation compilation, string metadataName) =>
-        compilation.GetTypeByMetadataName(metadataName) is { } known && SymbolEqualityComparer.Default.Equals(type, known);
-
-    private static bool ImplementsInterfaceMember(IMethodSymbol method, Compilation compilation, string metadataName)
-    {
-        if (compilation.GetTypeByMetadataName(metadataName) is not { } contract)
-        {
-            return false;
-        }
-
-        var owner = method.ContainingType;
-        return SymbolEqualityComparer.Default.Equals(owner, contract)
-            || contract.GetMembers(method.Name).OfType<IMethodSymbol>().Any(member => SymbolEqualityComparer.Default.Equals(
-                owner.FindImplementationForInterfaceMember(member)?.OriginalDefinition, method.OriginalDefinition));
     }
 }

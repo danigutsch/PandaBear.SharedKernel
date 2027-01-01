@@ -31,7 +31,7 @@ public sealed class HttpFileAssertionTests
         using var response = SuccessResponses.File("text/csv", "attachment", 9);
 
         // Act
-        var bytes = await response.ShouldBeFile("text/csv", ct: SuccessResponses.Token);
+        var bytes = await response.ShouldBeFile("text/csv", null, SuccessResponses.Token);
 
         // Assert
         bytes.ShouldBe([9]);
@@ -112,8 +112,8 @@ public sealed class HttpFileAssertionTests
         // Arrange
         using var missing = SuccessResponses.File("application/pdf", null, 1);
         using var inline = SuccessResponses.File("application/pdf", "inline; filename=report.pdf", 1);
-        Func<Task> missingAssertion = async () => await missing.ShouldBeFile("application/pdf", ct: SuccessResponses.Token);
-        Func<Task> inlineAssertion = async () => await inline.ShouldBeFile("application/pdf", ct: SuccessResponses.Token);
+        Func<Task> missingAssertion = async () => await missing.ShouldBeFile("application/pdf", null, SuccessResponses.Token);
+        Func<Task> inlineAssertion = async () => await inline.ShouldBeFile("application/pdf", null, SuccessResponses.Token);
 
         // Act
         var missingFailure = await missingAssertion.ShouldThrow<XunitException>();
@@ -131,7 +131,7 @@ public sealed class HttpFileAssertionTests
         using var response = SuccessResponses.Text(HttpStatusCode.OK, "oops", "text/plain");
 
         // Act
-        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeFile("application/pdf", ct: SuccessResponses.Token));
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeFile("application/pdf", null, SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("Expected content type 'application/pdf' but was 'text/plain'. Body: oops");
@@ -144,7 +144,7 @@ public sealed class HttpFileAssertionTests
         using var response = SuccessResponses.Text(HttpStatusCode.NotFound, """{"detail":"missing"}""");
 
         // Act
-        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeFile("application/pdf", ct: SuccessResponses.Token));
+        var failure = await ShouldAssertionExtensions.ShouldThrow<XunitException>(async () => await response.ShouldBeFile("application/pdf", null, SuccessResponses.Token));
 
         // Assert
         failure.Message.ShouldBe("""Expected HTTP status 200 (OK) but was 404 (NotFound). Body: {"detail":"missing"}""");
@@ -158,9 +158,9 @@ public sealed class HttpFileAssertionTests
         using var response = SuccessResponses.File("application/pdf", "attachment", 1);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        Func<Task> nullResponse = async () => await missing.ShouldBeFile("application/pdf", ct: SuccessResponses.Token);
-        Func<Task> nullContentType = async () => await response.ShouldBeFile(null!, ct: SuccessResponses.Token);
-        Func<Task> canceled = async () => await response.ShouldBeFile("application/pdf", ct: cancellation.Token);
+        Func<Task> nullResponse = async () => await missing.ShouldBeFile("application/pdf", null, SuccessResponses.Token);
+        Func<Task> nullContentType = async () => await response.ShouldBeFile(null!, null, SuccessResponses.Token);
+        Func<Task> canceled = async () => await response.ShouldBeFile("application/pdf", null, cancellation.Token);
 
         // Act
         await nullResponse.ShouldThrow<ArgumentNullException>();

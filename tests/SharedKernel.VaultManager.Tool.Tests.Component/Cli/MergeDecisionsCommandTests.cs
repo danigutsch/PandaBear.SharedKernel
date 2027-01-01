@@ -124,7 +124,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         string input = CliInputs.CodesAndPasswordInNotes(DirectoryPath, codes);
         string output = Path.Combine(DirectoryPath, "merged.json");
         string decisionsPath = Path.Combine(DirectoryPath, "decisions.json");
-        var findings = TestPrompts.UnattendedPipeline().Run(new PipelineRequest([input])).Findings.ShouldHaveSingleItem();
+        var findings = TestPrompts.UnattendedPipeline().Run(new PipelineRequest([input]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem();
         string codesId = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes).Id;
         string passwordId = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.Password).Id;
         var split = new OriginKeyPair(CliInputs.GitHubKey, "keeper|keeper.json|rec-github/" + codesId);
@@ -151,7 +151,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         string[] inputs = CliInputs.CodesInKeeperNotes(DirectoryPath, codes);
         string output = Path.Combine(DirectoryPath, "merged.json");
         string decisionsPath = Path.Combine(DirectoryPath, "decisions.json");
-        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs));
+        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs), TestContext.Current.CancellationToken);
         var group = planned.Match.Groups.ShouldHaveSingleItem(candidate => candidate.Members.Count == 2);
         string codesId = planned.Findings.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Id;
         var decisions = new MergeDecisions(
@@ -199,7 +199,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         string[] codes = PipelineSecrets.GitHubRecoveryCodes(1030);
         string[] inputs = CliInputs.CodesInKeeperNotes(DirectoryPath, codes);
         string output = Path.Combine(DirectoryPath, "merged.json");
-        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs));
+        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs), TestContext.Current.CancellationToken);
         string codesId = planned.Findings.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Id;
         string json = $$"""{"version":2,"groups":[],"links":[],"splits":[],"finding":[{"originKey":"{{CliInputs.GitHubKey}}","choices":[{"findingId":"{{codesId}}","decision":"Rejected"}]}]}""";
         string decisionsPath = PipelineInputs.Write(DirectoryPath, "decisions.json", json);
@@ -225,7 +225,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         string[] codes = PipelineSecrets.GitHubRecoveryCodes(1040);
         string[] inputs = CliInputs.CodesInKeeperNotes(DirectoryPath, codes);
         string output = Path.Combine(DirectoryPath, "merged.json");
-        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs));
+        var planned = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs), TestContext.Current.CancellationToken);
         string codesId = planned.Findings
             .ShouldHaveSingleItem(item => string.Equals(item.OriginKey, CliInputs.GitHubKey, StringComparison.Ordinal)).Findings
             .ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes).Id;
@@ -265,7 +265,7 @@ public sealed class MergeDecisionsCommandTests : IDisposable
         string output = Path.Combine(DirectoryPath, "merged.json");
         string decisionsPath = Path.Combine(DirectoryPath, "decisions.json");
         string[] args = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--plaintext"];
-        var conflict = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs)).Unresolved.ShouldHaveSingleItem();
+        var conflict = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs), TestContext.Current.CancellationToken).Unresolved.ShouldHaveSingleItem();
         DecisionsFile.Write(decisionsPath, new MergeDecisions([new GroupDecision(conflict.GroupKey, [FieldChoice.Member(conflict.FieldPath, "keeper|keeper.json|rec-gone")])], MatchOverrides.None));
 
         // Act

@@ -41,7 +41,7 @@ public sealed class VaultReportTests : IDisposable
         string bitwarden = Write(DirectoryPath, "bitwarden.json", BitwardenJson(BitwardenLogin("bw-github", "GitHub", "alice", NewPassword, "https://github.com")));
         string output = Path.Combine(DirectoryPath, "merged.json");
         var pipeline = TestPrompts.UnattendedPipeline();
-        var proposed = pipeline.Run(new PipelineRequest([zip, bitwarden]));
+        var proposed = pipeline.Run(new PipelineRequest([zip, bitwarden]), TestContext.Current.CancellationToken);
         var github = proposed.Findings.ShouldHaveSingleItem(item => string.Equals(item.ItemName, "GitHub", StringComparison.Ordinal));
         var group = proposed.Match.Groups.ShouldHaveSingleItem(candidate => candidate.Members.Count == 2);
         var decisions = PipelineDecisions.Findings(github.OriginKey, [.. github.Findings.Select(finding => new FindingChoice(finding.Id, FindingDecision.Accepted))]) with
@@ -51,7 +51,7 @@ public sealed class VaultReportTests : IDisposable
         };
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip, bitwarden]) { Decisions = decisions, Output = new PipelineOutput(output) });
+        var result = pipeline.Run(new PipelineRequest([zip, bitwarden]) { Decisions = decisions, Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
         string decisionsFile = DecisionsFile.Serialize(decisions);
         string printed = result.ToString();
@@ -90,7 +90,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip, csv]) { Output = new PipelineOutput(Path.Combine(DirectoryPath, "merged.json")) });
+        var result = pipeline.Run(new PipelineRequest([zip, csv]) { Output = new PipelineOutput(Path.Combine(DirectoryPath, "merged.json")) }, TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -127,7 +127,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest(inputs) { Output = new PipelineOutput(Path.Combine(DirectoryPath, "merged.json")) });
+        var result = pipeline.Run(new PipelineRequest(inputs) { Output = new PipelineOutput(Path.Combine(DirectoryPath, "merged.json")) }, TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -142,7 +142,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -176,7 +176,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -197,7 +197,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -217,7 +217,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]));
+        var result = pipeline.Run(new PipelineRequest([input]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -234,7 +234,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]));
+        var result = pipeline.Run(new PipelineRequest([input]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert
@@ -257,7 +257,7 @@ public sealed class VaultReportTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]));
+        var result = pipeline.Run(new PipelineRequest([input]), TestContext.Current.CancellationToken);
         string report = VaultReport.ToMarkdown(result);
 
         // Assert

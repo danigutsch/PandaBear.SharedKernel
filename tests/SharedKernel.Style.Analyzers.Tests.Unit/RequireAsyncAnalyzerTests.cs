@@ -186,7 +186,7 @@ public sealed class RequireAsyncAnalyzerTests
         var compilation = AnalyzerTestHarness.CreateCompilation(source);
 
         // Act
-        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), ct: TestContext.Current.CancellationToken);
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -229,7 +229,7 @@ public sealed class RequireAsyncAnalyzerTests
             "_inner.WriteAsync(buffer, offset, count, cancellationToken)"));
 
         // Act
-        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), ct: TestContext.Current.CancellationToken);
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -244,7 +244,7 @@ public sealed class RequireAsyncAnalyzerTests
             "_inner.FlushAsync(cancellationToken)"));
 
         // Act
-        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), ct: TestContext.Current.CancellationToken);
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new RequireAsyncAnalyzer(), TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.Length.ShouldBe(2, "only a call to the same array overload keeps the overload the caller chose");

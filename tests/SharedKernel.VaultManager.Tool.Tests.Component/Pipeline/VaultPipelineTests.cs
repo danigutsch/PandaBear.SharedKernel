@@ -35,7 +35,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Merged.Folders.ShouldBe(["Team/Empty", "Archive"]);
@@ -53,7 +53,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = prompts.Environment().CreatePipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]) { Output = new PipelineOutput(output) });
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -80,7 +80,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]));
+        var result = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken);
 
         // Assert
         var findings = result.Findings.ShouldHaveSingleItem();
@@ -109,12 +109,12 @@ public sealed class VaultPipelineTests : IDisposable
         string keeper = Write(DirectoryPath, "keeper.json", KeeperJson(
             KeeperLogin("rec-github", "GitHub", "alice", url: "https://github.com", notes: PipelineSecrets.RecoveryNotes(codes, NotesPassword))));
         var pipeline = TestPrompts.UnattendedPipeline();
-        var findings = pipeline.Run(new PipelineRequest([keeper])).Findings.ShouldHaveSingleItem();
+        var findings = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem();
         var passwordFinding = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.Password);
         var decisions = PipelineDecisions.Findings(findings.OriginKey, new FindingChoice(passwordFinding.Id, FindingDecision.Accepted));
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions }, TestContext.Current.CancellationToken);
 
         // Assert
         var item = result.Merged.Items.ShouldHaveSingleItem();
@@ -135,7 +135,7 @@ public sealed class VaultPipelineTests : IDisposable
         string keeper = Write(DirectoryPath, "keeper.json", KeeperJson(
             KeeperLogin("rec-github", "GitHub", "alice", url: "https://github.com", notes: PipelineSecrets.RecoveryNotes(codes, NotesPassword))));
         var pipeline = TestPrompts.UnattendedPipeline();
-        var findings = pipeline.Run(new PipelineRequest([keeper])).Findings.ShouldHaveSingleItem();
+        var findings = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem();
         var codesFinding = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.RecoveryCodes);
         var passwordFinding = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.Password);
         var decisions = PipelineDecisions.Findings(
@@ -144,7 +144,7 @@ public sealed class VaultPipelineTests : IDisposable
             new FindingChoice(passwordFinding.Id, FindingDecision.Accepted));
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions }, TestContext.Current.CancellationToken);
 
         // Assert
         result.Findings.ShouldHaveSingleItem().AcceptedFindingIds.ShouldBe([passwordFinding.Id]);
@@ -167,7 +167,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Merged.Items.Select(item => item.Name).ShouldBe(["Keeper only", "Bitwarden only"]);
@@ -187,7 +187,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -208,11 +208,11 @@ public sealed class VaultPipelineTests : IDisposable
         string keeper = Write(DirectoryPath, "keeper.json", KeeperJson(KeeperSshKey("rec-ssh", "Deploy key", privateKey, string.Empty)));
         string output = Path.Combine(DirectoryPath, "merged.json");
         var pipeline = TestPrompts.UnattendedPipeline();
-        var proposed = pipeline.Run(new PipelineRequest([keeper])).PendingFindings.ShouldHaveSingleItem();
+        var proposed = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken).PendingFindings.ShouldHaveSingleItem();
         var rejected = PipelineDecisions.Findings(proposed.OriginKey, [.. proposed.Choices.Select(choice => choice with { Decision = FindingDecision.Rejected })]);
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = rejected, Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = rejected, Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -234,7 +234,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -257,7 +257,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -277,7 +277,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
 
         // Assert
         var findings = result.Findings.ShouldHaveSingleItem();
@@ -301,7 +301,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]));
+        var result = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Findings.ShouldBeEmpty();
@@ -316,7 +316,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]));
+        var result = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken);
 
         // Assert
         result.ManualAttachments.ShouldBe(
@@ -337,7 +337,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
 
         // Assert
         result.ManualAttachments.ShouldBe(
@@ -361,7 +361,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Match.Groups.ShouldHaveSingleItem().Members.Count.ShouldBe(2);
@@ -386,7 +386,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Match.Groups.ShouldHaveSingleItem().Members.Count.ShouldBe(2);
@@ -411,7 +411,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Match.Groups.ShouldHaveSingleItem().Members.Count.ShouldBe(2);
@@ -428,7 +428,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]));
+        var result = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken);
 
         // Assert
         result.Match.Groups.ShouldHaveSingleItem().Members.Count.ShouldBe(2);
@@ -446,12 +446,12 @@ public sealed class VaultPipelineTests : IDisposable
         string notes = "deploy key\n" + PemFixtures.Ed25519OpenSsh();
         string keeper = Write(DirectoryPath, "keeper.json", KeeperJson(KeeperNote("rec-server", "Server", notes)));
         var pipeline = TestPrompts.UnattendedPipeline();
-        string findingId = pipeline.Run(new PipelineRequest([keeper])).Findings.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Id;
+        string findingId = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem().Findings.ShouldHaveSingleItem().Id;
         string createdId = "rec-server/" + findingId;
         Write(DirectoryPath, "keeper.json", KeeperJson(KeeperNote("rec-server", "Server", notes), KeeperNote(createdId, "Other", "plain note")));
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]));
+        var result = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken);
 
         // Assert
         string[] keys = [.. result.Match.Groups.SelectMany(group => group.MemberKeys)];
@@ -538,7 +538,7 @@ public sealed class VaultPipelineTests : IDisposable
 
         // Act
         var loaded = pipeline.Load([zip], TestContext.Current.CancellationToken);
-        var result = pipeline.Run(new PipelineRequest([zip]));
+        var result = pipeline.Run(new PipelineRequest([zip]), TestContext.Current.CancellationToken);
 
         // Assert
         IReadOnlyList<UnassignedAttachmentFolder>[] lists = [loaded.UnassignedAttachmentFolders, result.UnassignedAttachmentFolders];
@@ -612,8 +612,8 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var first = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
-        var second = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var first = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
+        var second = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
 
         // Assert
         first.Findings.Count.ShouldBe(2);
@@ -643,7 +643,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Policy = policy, Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Policy = policy, Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeFalse();
@@ -666,7 +666,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]));
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]), TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeFalse();
@@ -692,7 +692,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Policy = policy, Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Policy = policy, Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeFalse();
@@ -715,7 +715,7 @@ public sealed class VaultPipelineTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeFalse();
@@ -736,12 +736,12 @@ public sealed class VaultPipelineTests : IDisposable
             "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n"
             + ",,login,Example,Username: alice,,0,https://example.com,,fixture-csv-password,\n");
         var pipeline = TestPrompts.UnattendedPipeline();
-        var findings = pipeline.Run(new PipelineRequest([csv])).Findings.ShouldHaveSingleItem();
+        var findings = pipeline.Run(new PipelineRequest([csv]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem();
         var username = findings.Findings.ShouldHaveSingleItem(finding => finding.Kind == SecretKind.Username);
         var decisions = PipelineDecisions.Findings(findings.OriginKey, new FindingChoice(username.Id, FindingDecision.Accepted));
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([csv]) { Decisions = decisions });
+        var result = pipeline.Run(new PipelineRequest([csv]) { Decisions = decisions }, TestContext.Current.CancellationToken);
 
         // Assert
         result.Merged.Items.ShouldHaveSingleItem().Login.ShouldNotBeNull().Username.ShouldBe("alice");

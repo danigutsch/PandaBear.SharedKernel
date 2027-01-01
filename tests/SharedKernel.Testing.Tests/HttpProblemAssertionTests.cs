@@ -38,7 +38,7 @@ public sealed class HttpProblemAssertionTests
         using var response = new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent(json, Encoding.UTF8, mediaType) };
 
         // Act, Assert
-        await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(async () => await response.ShouldBeValidationProblem(ct: TestContext.Current.CancellationToken));
+        await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(async () => await response.ShouldBeValidationProblem(null, null, TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public sealed class HttpProblemAssertionTests
         };
 
         // Act, Assert
-        await ShouldAssertionExtensions.ShouldThrowAssignableTo<Xunit.Sdk.XunitException>(async () => await response.ShouldBeValidationProblem(ct: TestContext.Current.CancellationToken));
+        await ShouldAssertionExtensions.ShouldThrowAssignableTo<Xunit.Sdk.XunitException>(async () => await response.ShouldBeValidationProblem(null, null, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class HttpProblemAssertionTests
         };
 
         // Act
-        await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(async () => await response.ShouldBeProblem(HttpStatusCode.NotFound, expectedCode: "wrong", ct: TestContext.Current.CancellationToken));
+        await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.EqualException>(async () => await response.ShouldBeProblem(HttpStatusCode.NotFound, null, "wrong", TestContext.Current.CancellationToken));
         var problem = await response.ShouldBeProblem(HttpStatusCode.NotFound, "missing", "not_found", TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
@@ -86,10 +86,10 @@ public sealed class HttpProblemAssertionTests
         };
 
         // Act
-        var failure = await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.TrueException>(async () => await response.ShouldBeValidationProblem(expectedCode: "invalid", ct: TestContext.Current.CancellationToken));
+        var failure = await ShouldAssertionExtensions.ShouldThrow<Xunit.Sdk.TrueException>(async () => await response.ShouldBeValidationProblem(null, "invalid", TestContext.Current.CancellationToken));
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
-        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await response.ShouldBeValidationProblem(ct: cancellation.Token));
+        await ShouldAssertionExtensions.ShouldThrow<OperationCanceledException>(async () => await response.ShouldBeValidationProblem(null, null, cancellation.Token));
 
         // Assert
         failure.Message.ShouldContain("code", StringComparison.Ordinal);

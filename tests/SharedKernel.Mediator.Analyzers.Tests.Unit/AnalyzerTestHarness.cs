@@ -34,7 +34,7 @@ internal static class AnalyzerTestHarness
     {
         var compilation = CreateCompilation(source);
         var analyzer = new MediatorAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
 }

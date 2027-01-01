@@ -24,6 +24,7 @@ public sealed partial class StyleAnalyzer
         var documentPublicMembers = StyleAnalyzerConfigOptions.Parse(context.Options.AnalyzerConfigOptionsProvider, sourceTree).DocumentPublicMembers;
         if (symbol.IsImplicitlyDeclared
             || symbol.IsOverride
+            || symbol is INamedTypeSymbol { Name.Length: 0 } // An extension block has no name; its members are documented.
             || !(documentPublicMembers ? IsNonPrivate(symbol) : IsInternalSurface(symbol))
             || IsTestMethod(symbol)
             || symbol is IMethodSymbol { MethodKind: not (MethodKind.Ordinary or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion) }

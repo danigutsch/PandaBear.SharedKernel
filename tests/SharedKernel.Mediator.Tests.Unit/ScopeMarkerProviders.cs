@@ -14,4 +14,9 @@ internal static class ScopeMarkerProviders
             .AddScoped<ScopeMarker>()
             .AddScoped<ISender, MarkerSender>()
             .BuildServiceProvider();
+
+    /// <summary>Opens the scope that the code which sends a request lives in, such as a circuit.</summary>
+    /// <param name="provider">The application's services.</param>
+    /// <returns>The scope, which the caller disposes.</returns>
+    public static AsyncServiceScope OpenCallerScope(ServiceProvider provider) => provider.CreateAsyncScope();
 }

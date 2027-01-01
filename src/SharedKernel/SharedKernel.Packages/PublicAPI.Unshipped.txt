@@ -254,7 +254,7 @@ SharedKernel.Packages.AptArchive.Pin.init -> void
 SharedKernel.Packages.AptBootstrap
 SharedKernel.Packages.AptBootstrap.Apply(SharedKernel.Packages.PackageSet! desired, SharedKernel.Packages.AptBundle? bundle = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result>!
 SharedKernel.Packages.AptBootstrap.AptBootstrap(SharedKernel.Processes.IProcessRunner! observer, SharedKernel.Processes.IProcessRunner! privileged) -> void
-SharedKernel.Packages.AptBootstrap.Plan(SharedKernel.Packages.PackageSet! desired, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChange!>!>>!
+SharedKernel.Packages.AptBootstrap.Plan(SharedKernel.Packages.PackageSet! desired, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<SharedKernel.Results.Result<System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.PackageChange!>!>>!
 SharedKernel.Packages.AptBundle
 SharedKernel.Packages.AptBundle.AptBundle(string! directory, System.Collections.Generic.IEnumerable<SharedKernel.Packages.AptArchive!>! archives) -> void
 SharedKernel.Packages.AptBundle.Archives.get -> System.Collections.Generic.IReadOnlyList<SharedKernel.Packages.AptArchive!>!

@@ -143,7 +143,7 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled while this was the latest search.</exception>
-    public async Task Start(CancellationToken ct = default)
+    public async Task Start(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -167,7 +167,7 @@ public sealed class OptionSearch<TOption> : IDisposable
     /// <exception cref="ObjectDisposedException">The state was disposed.</exception>
     /// <exception cref="InvalidOperationException">The search returned no slice.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> was cancelled while this was the latest search.</exception>
-    public async Task Search(string? query, CancellationToken ct = default)
+    public async Task Search(string? query, CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 

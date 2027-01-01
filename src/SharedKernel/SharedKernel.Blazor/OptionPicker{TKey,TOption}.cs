@@ -326,7 +326,7 @@ public sealed class OptionPicker<TKey, TOption> : InputBase<TKey?>
     {
         _errorMessage = null;
         _typed = args.Value as string ?? string.Empty;
-        await _search!.Search(_typed).ConfigureAwait(true);
+        await _search!.Search(_typed, _lifetime.Token).ConfigureAwait(true);
     }
 
     private async Task SelectionChanged(ChangeEventArgs args)

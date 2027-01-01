@@ -33,4 +33,37 @@ internal static class DirectDependencyInjectionTestSource
                 compilation.Options.SpecificDiagnosticOptions.SetItem(DiagnosticId, level)))
             : compilation;
     }
+
+    /// <summary>Compiles test members against a separate library that extends the container and its builder.</summary>
+    public static CSharpCompilation CompileWithTourLibrary(string members)
+    {
+        var library = AnalyzerTestHarness.CreateCompilation("""
+            using Microsoft.Extensions.DependencyInjection;
+
+            public interface ITourBuilder
+            {
+                IServiceCollection Services { get; }
+            }
+
+            public static class TourExtensions
+            {
+                public static IServiceCollection AddTours(this IServiceCollection services) => services;
+                public static ITourBuilder WithPrices(this ITourBuilder builder) => builder;
+                public static IServiceProvider StartTours(this IServiceProvider provider) => provider;
+                public static string Describe(this string name, IServiceCollection services) => name + services.Count;
+            }
+            """, path: "TourExtensions.cs").WithAssemblyName("TourLibrary");
+        var tests = Compile(members);
+        var own = CSharpSyntaxTree.ParseText("""
+            using Microsoft.Extensions.DependencyInjection;
+
+            internal static class OwnTours
+            {
+                public static IServiceCollection AddOwnTours(this IServiceCollection services) => services;
+            }
+            """, (CSharpParseOptions)tests.SyntaxTrees[0].Options, "OwnTours.cs", cancellationToken: TestContext.Current.CancellationToken);
+        var compilation = tests.AddReferences(library.ToMetadataReference()).AddSyntaxTrees(own);
+        compilation.GetDiagnostics(TestContext.Current.CancellationToken).ShouldNotContain(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        return compilation;
+    }
 }

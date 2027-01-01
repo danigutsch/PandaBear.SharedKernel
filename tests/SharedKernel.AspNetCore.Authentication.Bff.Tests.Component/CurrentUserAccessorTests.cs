@@ -42,7 +42,7 @@ public sealed class CurrentUserAccessorTests
     {
         // Arrange
         using var provider = CurrentUserTestServices.Build(blazor: true);
-        using var circuitScope = provider.CreateScope();
+        using var circuitScope = CurrentUserTestServices.OpenCircuit(provider);
         var circuitUser = CurrentUserTestServices.Principal("circuit-user");
         ((FixedAuthenticationStateProvider)circuitScope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>()).User = circuitUser;
         provider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = CurrentUserTestServices.Principal("request-user") };
@@ -51,7 +51,7 @@ public sealed class CurrentUserAccessorTests
         var activity = handler.CreateInboundActivityHandler(async _ =>
         {
             // WHY: A handler created by IHttpClientFactory lives in another scope; it still sees the circuit's services.
-            using var handlerScope = provider.CreateScope();
+            using var handlerScope = CurrentUserTestServices.OpenHandlerScope(provider);
             seenInside = await handlerScope.ServiceProvider.GetRequiredService<ICurrentUserAccessor>().GetCurrentUser(CancellationToken.None);
         });
 

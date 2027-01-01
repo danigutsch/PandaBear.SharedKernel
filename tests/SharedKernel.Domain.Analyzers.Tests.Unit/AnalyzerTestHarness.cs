@@ -23,7 +23,7 @@ internal static class AnalyzerTestHarness
     {
         var compilation = CreateCompilation(source, path);
         var analyzer = new DomainAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the diagnostics of a source whose build shows the compiler this value of <c>SharedKernelDomainProject</c>.</summary>

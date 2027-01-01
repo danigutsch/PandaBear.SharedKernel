@@ -65,11 +65,8 @@ public sealed class BffSessionDeclarationTests
     [Fact]
     public void An_application_without_token_management_declares_nothing()
     {
-        // Arrange
-        var services = new ServiceCollection();
-
         // Act
-        using var provider = services.BuildServiceProvider();
+        using var provider = TestServices.WithoutRegistrations();
 
         // Assert
         provider.GetServices<ProcessingDeclaration>().ShouldBeEmpty();

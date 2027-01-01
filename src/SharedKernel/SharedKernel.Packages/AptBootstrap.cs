@@ -26,7 +26,7 @@ public sealed class AptBootstrap
     /// <param name="desired">Required native Debian package names and optional exact versions.</param>
     /// <param name="ct">Cancels observation.</param>
     /// <exception cref="ArgumentNullException">The declaration is null.</exception>
-    public async Task<Result<IReadOnlyList<PackageChange>>> Plan(PackageSet desired, CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<PackageChange>>> Plan(PackageSet desired, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(desired);
         if (desired.Requirements.Any(static r => !AptNativeNames.ValidDeclaration(r.Name.Value) || r.Version is not null && !ValidVersion(r.Version.Value)))

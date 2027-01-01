@@ -32,11 +32,8 @@ public sealed class CultureChoiceDeclarationTests
     [Fact]
     public void A_site_without_the_language_switch_declares_nothing()
     {
-        // Arrange
-        var services = new ServiceCollection();
-
         // Act
-        using var provider = services.BuildServiceProvider();
+        using var provider = TestServices.WithoutRegistrations();
 
         // Assert
         provider.GetServices<ProcessingDeclaration>().ShouldBeEmpty();

@@ -22,7 +22,8 @@ public sealed class AnalyzerRunAdditionalFilesTests
             compilation,
             new StyleAnalyzer(),
             additionalFiles,
-            ct: TestContext.Current.CancellationToken);
+            optionsProvider: null,
+            TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldReportOnce("SKSTYLE012");
@@ -60,7 +61,8 @@ public sealed class AnalyzerRunAdditionalFilesTests
             compilation,
             new StyleAnalyzer(),
             additionalFiles: default,
-            ct: TestContext.Current.CancellationToken);
+            optionsProvider: null,
+            TestContext.Current.CancellationToken);
 
         // Assert
         diagnostics.ShouldNotReport("SKSTYLE012");
@@ -71,8 +73,8 @@ public sealed class AnalyzerRunAdditionalFilesTests
     {
         // Arrange
         var compilation = AnalyzerTestHarness.CreateCompilation(Source);
-        Func<Task> withoutCompilation = async () => await AnalyzerRun.GetDiagnostics(null!, new StyleAnalyzer(), additionalFiles: []);
-        Func<Task> withoutAnalyzer = async () => await AnalyzerRun.GetDiagnostics(compilation, null!, additionalFiles: []);
+        Func<Task> withoutCompilation = async () => await AnalyzerRun.GetDiagnostics(null!, new StyleAnalyzer(), additionalFiles: [], optionsProvider: null, TestContext.Current.CancellationToken);
+        Func<Task> withoutAnalyzer = async () => await AnalyzerRun.GetDiagnostics(compilation, null!, additionalFiles: [], optionsProvider: null, TestContext.Current.CancellationToken);
 
         // Act
         var missingCompilation = await withoutCompilation.ShouldThrow<ArgumentNullException>();

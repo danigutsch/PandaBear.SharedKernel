@@ -21,7 +21,7 @@ public static class DatabaseMigrationExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
     [RequiresDynamicCode("EF Core migrations use runtime code generation and are not Native AOT compatible.")]
     [RequiresUnreferencedCode("EF Core migrations use reflection over the migrations assembly and are not trimming compatible.")]
-    public static async Task<bool> ApplyMigrations<TContext>(this IServiceProvider services, CancellationToken ct = default)
+    public static async Task<bool> ApplyMigrations<TContext>(this IServiceProvider services, CancellationToken ct)
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -54,7 +54,7 @@ public static class DatabaseMigrationExtensions
     /// <exception cref="InvalidOperationException">Thrown when a migration is pending; the message names the context, the count and the first one.</exception>
     [RequiresDynamicCode("EF Core migrations use runtime code generation and are not Native AOT compatible.")]
     [RequiresUnreferencedCode("EF Core migrations use reflection over the migrations assembly and are not trimming compatible.")]
-    public static async Task EnsureMigrationsApplied<TContext>(this IServiceProvider services, CancellationToken ct = default)
+    public static async Task EnsureMigrationsApplied<TContext>(this IServiceProvider services, CancellationToken ct)
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(services);

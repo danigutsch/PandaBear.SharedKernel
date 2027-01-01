@@ -19,21 +19,10 @@ public sealed class DirectDependencyInjectionAnalyzerTests
     [InlineData("[Fact] public void Uses_services() => scopeFactory.CreateAsyncScope();", "scopeFactory.CreateAsyncScope()", "CreateAsyncScope")]
     [InlineData("[Fact] public void Uses_services() => provider.CreateScope();", "provider.CreateScope()", "CreateScope")]
     [InlineData("[Fact] public void Uses_services() => provider.CreateAsyncScope();", "provider.CreateAsyncScope()", "CreateAsyncScope")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetService(typeof(string));", "provider.GetService(typeof(string))", "GetService")]
-    [InlineData("[Fact] public void Uses_services() => concreteProvider.GetService(typeof(string));", "concreteProvider.GetService(typeof(string))", "GetService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetService<string>();", "provider.GetService<string>()", "GetService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetRequiredService<string>();", "provider.GetRequiredService<string>()", "GetRequiredService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetServices<string>();", "provider.GetServices<string>()", "GetServices")]
-    [InlineData("[Fact] public void Uses_services() => keyedProvider.GetKeyedService(typeof(string), null);",
-        "keyedProvider.GetKeyedService(typeof(string), null)", "GetKeyedService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetKeyedService<string>(null);", "provider.GetKeyedService<string>(null)", "GetKeyedService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetRequiredKeyedService<string>(null);",
-        "provider.GetRequiredKeyedService<string>(null)", "GetRequiredKeyedService")]
-    [InlineData("[Fact] public void Uses_services() => provider.GetKeyedServices<string>(null);", "provider.GetKeyedServices<string>(null)", "GetKeyedServices")]
-    [InlineData("[Fact] public void Uses_services() => Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<string>());",
-        "provider.GetRequiredService<string>()", "GetRequiredService")]
-    [InlineData("[Fact] public void Uses_services() { void Read_services() => provider.GetServices<string>(); Read_services(); }",
-        "provider.GetServices<string>()", "GetServices")]
+    [InlineData("[Fact] public void Uses_services() => Assert.Throws<InvalidOperationException>(() => provider.CreateScope());",
+        "provider.CreateScope()", "CreateScope")]
+    [InlineData("[Fact] public void Uses_services() { void Open_scope() => provider.CreateScope(); Open_scope(); }",
+        "provider.CreateScope()", "CreateScope")]
     public async Task Direct_dependency_injection_calls_in_xUnit_methods_report_the_bound_operation(string member, string location, string operation)
     {
         // Arrange
@@ -51,6 +40,24 @@ public sealed class DirectDependencyInjectionAnalyzerTests
         diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain(operation, StringComparison.Ordinal);
         var text = await diagnostic.Location.SourceTree.ShouldNotBeNull().GetTextAsync(cancellationToken);
         text.ToString(diagnostic.Location.SourceSpan).ShouldBe(location);
+    }
+
+    [Theory]
+    [InlineData("provider.GetService(typeof(string))")]
+    [InlineData("concreteProvider.GetService(typeof(string))")]
+    [InlineData("provider.GetRequiredService<string>()")]
+    [InlineData("provider.GetServices<string>()")]
+    [InlineData("keyedProvider.GetKeyedService(typeof(string), null)")]
+    public async Task Reading_a_service_is_allowed(string expression)
+    {
+        // Arrange
+        var compilation = Compile($"[Fact] public void Uses_services() => _ = {expression};");
+
+        // Act
+        var diagnostics = await compilation.WithAnalyzers([new TestingAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.ShouldNotReport(DiagnosticId);
     }
 
     [Theory]
@@ -124,5 +131,37 @@ public sealed class DirectDependencyInjectionAnalyzerTests
         // Assert
         errors.ShouldBeEmpty();
         diagnostics.ShouldNotReport(DiagnosticId);
+    }
+
+    [Theory]
+    [InlineData("new ServiceCollection().AddTours().BuildServiceProvider()")]
+    [InlineData("provider.GetRequiredService<ITourBuilder>().WithPrices()")]
+    [InlineData("new ServiceCollection().BuildServiceProvider().StartTours()")]
+    public async Task A_test_of_a_library_method_on_the_container_or_its_builder_may_use_the_container(string expression)
+    {
+        // Arrange
+        var compilation = CompileWithTourLibrary($"[Fact] public void Uses_services() => _ = {expression};");
+
+        // Act
+        var diagnostics = await compilation.WithAnalyzers([new TestingAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.ShouldNotReport(DiagnosticId);
+    }
+
+    [Theory]
+    [InlineData("new ServiceCollection().AddOwnTours()")]
+    [InlineData("new ServiceCollection().AddSingleton(\"tours\")")]
+    [InlineData("\"tours\".Describe(new ServiceCollection())")]
+    public async Task Registration_methods_of_the_test_project_or_microsoft_do_not_make_the_container_the_subject(string expression)
+    {
+        // Arrange
+        var compilation = CompileWithTourLibrary($"[Fact] public void Uses_services() => _ = {expression};");
+
+        // Act
+        var diagnostics = await compilation.WithAnalyzers([new TestingAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.ShouldReportOnce(DiagnosticId);
     }
 }

@@ -61,7 +61,7 @@ internal static class AnalyzerTestHarness
     {
         var compilation = CreateCompilation(source, assemblyName, path);
         var analyzer = new StyleAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
 }

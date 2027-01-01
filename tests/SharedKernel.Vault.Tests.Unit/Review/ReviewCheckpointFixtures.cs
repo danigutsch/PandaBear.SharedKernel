@@ -21,7 +21,7 @@ internal static class ReviewCheckpointFixtures
         return VaultPipeline.Scan(new LoadedVault(
             ["keeper.json", "bitwarden.json"],
             [new SourceItem(keeper, KeeperKey, "keeper.json"), new SourceItem(bitwarden, "bitwarden|bitwarden.json|two", "bitwarden.json")],
-            []));
+            []), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Creates a pipeline with no terminal, input reads, or password prompts.</summary>

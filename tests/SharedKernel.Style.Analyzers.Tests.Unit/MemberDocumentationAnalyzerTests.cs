@@ -35,6 +35,29 @@ public sealed class MemberDocumentationAnalyzerTests
             && candidate.GetMessage(CultureInfo.InvariantCulture).Contains(expected, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task An_extension_block_needs_no_documentation_but_its_members_do()
+    {
+        // Arrange
+        const string source = """
+            /// <summary>Tours.</summary>
+            internal static class Tours
+            {
+                extension(string name)
+                {
+                    public int Days => name.Length;
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldReportOnce(StyleDiagnosticIds.UndocumentedMember)
+            .GetMessage(CultureInfo.InvariantCulture).ShouldContain("Property 'Days'", StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("""
         /// <summary>A tour.</summary>

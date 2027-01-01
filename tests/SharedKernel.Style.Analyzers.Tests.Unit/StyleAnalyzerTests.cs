@@ -272,6 +272,29 @@ public sealed class StyleAnalyzerTests
     }
 
     [Fact]
+    public async Task CancellationToken_default_after_an_optional_parameter_reports_nothing()
+    {
+        // Arrange
+        const string source = """
+            namespace Demo;
+
+            public sealed class TourLoader
+            {
+                public Task<string> Load(string? season = null, CancellationToken ct = default)
+                {
+                    return Task.FromResult("VT-42");
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.ShouldNotReport(StyleDiagnosticIds.CancellationTokenDefaultValue);
+    }
+
+    [Fact]
     public async Task Local_function_CancellationToken_parameter_name_reports_skstyle002()
     {
         // Arrange

@@ -32,8 +32,8 @@ public sealed class PipelineOutputTests : IDisposable
         var plaintextPrompts = new TestPrompts(ExportPassword);
 
         // Act
-        var encryptedResult = encryptedPrompts.Environment().CreatePipeline().Run(new PipelineRequest([input]) { Output = new PipelineOutput(encrypted) });
-        var plaintextResult = plaintextPrompts.Environment().CreatePipeline().Run(new PipelineRequest([input]) { Output = new PipelineOutput(plaintext, Plaintext: true) });
+        var encryptedResult = encryptedPrompts.Environment().CreatePipeline().Run(new PipelineRequest([input]) { Output = new PipelineOutput(encrypted) }, TestContext.Current.CancellationToken);
+        var plaintextResult = plaintextPrompts.Environment().CreatePipeline().Run(new PipelineRequest([input]) { Output = new PipelineOutput(plaintext, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         encryptedResult.OutputWritten.ShouldBeTrue();
@@ -55,7 +55,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -74,7 +74,7 @@ public sealed class PipelineOutputTests : IDisposable
         var prompts = new TestPrompts(ExportPassword);
         var pipeline = prompts.Environment().CreatePipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output) });
+        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -99,7 +99,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = TestPrompts.UnattendedPipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true, Force: true) });
+        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true, Force: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.OutputWritten.ShouldBeTrue();
@@ -118,7 +118,7 @@ public sealed class PipelineOutputTests : IDisposable
         string input = Write(DirectoryPath, "bitwarden.json", json);
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(input, Plaintext: true, Force: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(input, Plaintext: true, Force: true) }, TestContext.Current.CancellationToken);
 
         // Act
         action.ShouldThrow<IOException>();
@@ -138,7 +138,7 @@ public sealed class PipelineOutputTests : IDisposable
         Directory.CreateSymbolicLink(alias, exports);
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -162,7 +162,7 @@ public sealed class PipelineOutputTests : IDisposable
         Directory.CreateSymbolicLink(alias, Path.Join(links, "nested", "..", "exports"));
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(Path.Combine(alias, "bitwarden.json"), Plaintext: true, Force: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -181,7 +181,7 @@ public sealed class PipelineOutputTests : IDisposable
         string variant = Path.Combine(DirectoryPath, "Bitwarden.JSON");
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(variant, Plaintext: true, Force: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(variant, Plaintext: true, Force: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -201,7 +201,7 @@ public sealed class PipelineOutputTests : IDisposable
         var prompts = new TestPrompts(ExportPassword);
         var pipeline = prompts.Environment().CreatePipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output) });
+        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -222,7 +222,7 @@ public sealed class PipelineOutputTests : IDisposable
         var prompts = new TestPrompts(ExportPassword);
         var pipeline = prompts.Environment().CreatePipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output, Force: true) });
+        var action = () => pipeline.Run(new PipelineRequest([missingInput]) { Output = new PipelineOutput(output, Force: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -241,7 +241,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = prompts.Environment().CreatePipeline();
         var scanned = VaultPipeline.Scan(pipeline.Load([input], TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
-        var run = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(string.Empty) });
+        var run = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(string.Empty) }, TestContext.Current.CancellationToken);
         var merge = () => pipeline.Merge(scanned, new MergeRequest { Output = new PipelineOutput(string.Empty) }, TestContext.Current.CancellationToken);
 
         // Act
@@ -261,7 +261,7 @@ public sealed class PipelineOutputTests : IDisposable
         var prompts = new TestPrompts("short");
         var pipeline = prompts.Environment().CreatePipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<InvalidOperationException>();
@@ -284,7 +284,7 @@ public sealed class PipelineOutputTests : IDisposable
 
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]));
+        var action = () => pipeline.Run(new PipelineRequest([input]), TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -308,7 +308,7 @@ public sealed class PipelineOutputTests : IDisposable
         string output = Path.Combine(locked, "merged.json");
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -333,7 +333,7 @@ public sealed class PipelineOutputTests : IDisposable
         string output = Path.Combine(locked, "merged.json");
         var pipeline = TestPrompts.UnattendedPipeline();
 
-        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) });
+        var action = () => pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Act
         var exception = action.ShouldThrow<IOException>();
@@ -353,7 +353,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = prompts.Environment().CreatePipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output) });
+        var result = pipeline.Run(new PipelineRequest([input]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasWriteErrors.ShouldBeTrue();
@@ -375,7 +375,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = prompts.Environment().CreatePipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeFalse();
@@ -399,12 +399,12 @@ public sealed class PipelineOutputTests : IDisposable
             KeeperLogin("rec-github", "GitHub", "alice", url: "https://github.com", notes: PipelineSecrets.RecoveryNotes(codes, "Gh-notes-Passw0rd!"))));
         string output = Path.Combine(DirectoryPath, "merged.json");
         var pipeline = TestPrompts.UnattendedPipeline();
-        var findings = pipeline.Run(new PipelineRequest([keeper])).Findings.ShouldHaveSingleItem();
+        var findings = pipeline.Run(new PipelineRequest([keeper]), TestContext.Current.CancellationToken).Findings.ShouldHaveSingleItem();
         var proposed = findings.Findings.ShouldHaveSingleItem(finding => !finding.IsPreAccepted);
         var decisions = PipelineDecisions.Findings(findings.OriginKey, new FindingChoice(proposed.Id, FindingDecision.Rejected));
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions, Output = new PipelineOutput(output, Plaintext: true) });
+        var result = pipeline.Run(new PipelineRequest([keeper]) { Decisions = decisions, Output = new PipelineOutput(output, Plaintext: true) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.PendingFindings.ShouldBeEmpty();
@@ -424,7 +424,7 @@ public sealed class PipelineOutputTests : IDisposable
         var pipeline = prompts.Environment().CreatePipeline();
 
         // Act
-        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]) { Output = new PipelineOutput(output) });
+        var result = pipeline.Run(new PipelineRequest([keeper, bitwarden]) { Output = new PipelineOutput(output) }, TestContext.Current.CancellationToken);
 
         // Assert
         result.HasUnresolvedConflicts.ShouldBeTrue();

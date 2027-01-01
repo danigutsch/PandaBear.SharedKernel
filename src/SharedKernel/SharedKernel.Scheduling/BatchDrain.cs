@@ -54,7 +54,7 @@ public sealed class BatchDrain : IDisposable
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="executeBatch" /> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when a drain is already running on this instance.</exception>
     /// <exception cref="ObjectDisposedException">Thrown when this instance has been disposed.</exception>
-    public async ValueTask Run(Func<CancellationToken, ValueTask<int>> executeBatch, CancellationToken ct = default)
+    public async ValueTask Run(Func<CancellationToken, ValueTask<int>> executeBatch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(executeBatch);
         var previous = Interlocked.CompareExchange(ref state, Running, Idle);

@@ -184,7 +184,7 @@ public sealed class CodeFixWorkspace
                 compilation.Options.SpecificDiagnosticOptions.SetItem(enabledDiagnosticId, ReportDiagnostic.Warn)));
         }
 
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Compiles the main project and returns the compiler's own diagnostics.</summary>

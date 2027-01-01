@@ -23,7 +23,7 @@ for the files it matches.
 | --- | --- | --- |
 | `SKSTYLE001` | Warning | Method names should not end with `Async` unless an override or interface implementation contract requires it. |
 | `SKSTYLE002` | Warning | `CancellationToken` parameters should use the canonical name `ct`. Overrides, interface implementations and lambda discards (`_`) are excluded because a contract fixes the name, record parameters because they name a property, and further tokens of a signature that already has a `ct`. |
-| `SKSTYLE003` | Warning | `CancellationToken` parameters should not declare default values. Overrides and interface implementations are excluded because callers on the concrete type rely on the contract's default. |
+| `SKSTYLE003` | Warning | `CancellationToken` parameters should not declare default values. Overrides and interface implementations are excluded because callers on the concrete type rely on the contract's default. A token after another optional parameter is excluded too, because C# requires a default there. |
 | `SKSTYLE004` | Warning | Source files should not declare more than one top-level type unless they fall under a documented rollout exception. |
 | `SKSTYLE005` | Warning | Generic type names should not include suffixes that repeat generic arity. |
 | `SKSTYLE006` | Warning | Catch filters should not suppress every `OperationCanceledException` without checking the operation token. |
@@ -73,7 +73,7 @@ Message: `CancellationToken parameter '{0}' should be named 'ct'`
 
 ### SKSTYLE003
 
-Repository coding rules require callers to pass cancellation tokens explicitly instead of relying on optional default token parameters.
+Repository coding rules require callers to pass cancellation tokens explicitly instead of relying on optional default token parameters. A token that follows another optional parameter may keep its default, because C# requires one there.
 
 Message: `CancellationToken parameter '{0}' should not declare a default value`
 

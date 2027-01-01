@@ -144,7 +144,7 @@ SharedKernel.Vault.Brief.AgentMergePreview.Decisions.get -> SharedKernel.Vault.M
 SharedKernel.Vault.Brief.AgentMergePreview.Failure.get -> SharedKernel.Vault.Brief.AgentMergeFailure?
 SharedKernel.Vault.Brief.AgentMergePreview.Problems.get -> System.Collections.Generic.IReadOnlyList<string!>!
 SharedKernel.Vault.Brief.AgentMergePreview.Result.get -> SharedKernel.Vault.Pipeline.PipelineResult?
-static SharedKernel.Vault.Brief.AgentMergePreview.Evaluate(SharedKernel.Vault.Pipeline.VaultPipeline! pipeline, SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Pipeline.MergeRequest! request, SharedKernel.Vault.Brief.BriefDocument! brief, SharedKernel.Vault.Merge.MergeDecisions! agent, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> SharedKernel.Vault.Brief.AgentMergePreview!
+static SharedKernel.Vault.Brief.AgentMergePreview.Evaluate(SharedKernel.Vault.Pipeline.VaultPipeline! pipeline, SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Pipeline.MergeRequest! request, SharedKernel.Vault.Brief.BriefDocument! brief, SharedKernel.Vault.Merge.MergeDecisions! agent, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Brief.AgentMergePreview!
 SharedKernel.Vault.Brief.BriefBuilder
 static SharedKernel.Vault.Brief.BriefBuilder.Build(System.Collections.Generic.IReadOnlyList<string!>! inputs, SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Pipeline.PipelineResult! result, SharedKernel.Vault.Merge.MergeDecisions! decisions, bool everyGroup = false) -> SharedKernel.Vault.Brief.BriefDocument!
 SharedKernel.Vault.Brief.BriefDocument
@@ -190,7 +190,7 @@ const SharedKernel.Vault.Brief.BriefFile.CurrentVersion = 1 -> int
 static SharedKernel.Vault.Brief.BriefFile.Deserialize(string! json) -> SharedKernel.Vault.Brief.BriefDocument!
 static SharedKernel.Vault.Brief.BriefFile.Read(string! path) -> SharedKernel.Vault.Brief.BriefDocument!
 static SharedKernel.Vault.Brief.BriefFile.Serialize(SharedKernel.Vault.Brief.BriefDocument! brief) -> string!
-static SharedKernel.Vault.Brief.BriefFile.Write(string! path, SharedKernel.Vault.Brief.BriefDocument! brief, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> void
+static SharedKernel.Vault.Brief.BriefFile.Write(string! path, SharedKernel.Vault.Brief.BriefDocument! brief, System.Threading.CancellationToken ct) -> void
 SharedKernel.Vault.Brief.BriefFinding
 SharedKernel.Vault.Brief.BriefFinding.<Clone>$() -> SharedKernel.Vault.Brief.BriefFinding!
 SharedKernel.Vault.Brief.BriefFinding.AgentMayAccept.get -> bool
@@ -1531,15 +1531,15 @@ SharedKernel.Vault.Pipeline.VaultPasswordPrompts.VaultPasswordPrompts(System.Fun
 static SharedKernel.Vault.Pipeline.VaultPasswordPrompts.operator !=(SharedKernel.Vault.Pipeline.VaultPasswordPrompts? left, SharedKernel.Vault.Pipeline.VaultPasswordPrompts? right) -> bool
 static SharedKernel.Vault.Pipeline.VaultPasswordPrompts.operator ==(SharedKernel.Vault.Pipeline.VaultPasswordPrompts? left, SharedKernel.Vault.Pipeline.VaultPasswordPrompts? right) -> bool
 SharedKernel.Vault.Pipeline.VaultPipeline
-SharedKernel.Vault.Pipeline.VaultPipeline.Load(System.Collections.Generic.IReadOnlyList<string!>! inputPaths, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> SharedKernel.Vault.Pipeline.LoadedVault!
+SharedKernel.Vault.Pipeline.VaultPipeline.Load(System.Collections.Generic.IReadOnlyList<string!>! inputPaths, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Pipeline.LoadedVault!
 const SharedKernel.Vault.Pipeline.VaultPipeline.MaxAttachmentFindings = 1000 -> int
-SharedKernel.Vault.Pipeline.VaultPipeline.Merge(SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Pipeline.MergeRequest! request, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> SharedKernel.Vault.Pipeline.PipelineResult!
+SharedKernel.Vault.Pipeline.VaultPipeline.Merge(SharedKernel.Vault.Pipeline.ScannedVault! scanned, SharedKernel.Vault.Pipeline.MergeRequest! request, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Pipeline.PipelineResult!
 const SharedKernel.Vault.Pipeline.VaultPipeline.MinimumNewPasswordLength = 12 -> int
 const SharedKernel.Vault.Pipeline.VaultPipeline.NewExportPasswordPrompt = "Password for the new export" -> string!
-SharedKernel.Vault.Pipeline.VaultPipeline.Run(SharedKernel.Vault.Pipeline.PipelineRequest! request) -> SharedKernel.Vault.Pipeline.PipelineResult!
-static SharedKernel.Vault.Pipeline.VaultPipeline.Scan(SharedKernel.Vault.Pipeline.LoadedVault! vault, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> SharedKernel.Vault.Pipeline.ScannedVault!
+SharedKernel.Vault.Pipeline.VaultPipeline.Run(SharedKernel.Vault.Pipeline.PipelineRequest! request, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Pipeline.PipelineResult!
+static SharedKernel.Vault.Pipeline.VaultPipeline.Scan(SharedKernel.Vault.Pipeline.LoadedVault! vault, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Pipeline.ScannedVault!
 SharedKernel.Vault.Pipeline.VaultPipeline.VaultPipeline(SharedKernel.Vault.Formats.IVaultExportReader! reader, SharedKernel.Vault.Formats.IVaultExportWriter! writer, SharedKernel.Vault.Pipeline.VaultPasswordPrompts! passwords, System.TimeProvider! time) -> void
-SharedKernel.Vault.Pipeline.VaultPipeline.Write(SharedKernel.Vault.Model.VaultExport! vault, SharedKernel.Vault.Pipeline.PipelineOutput! output, System.Collections.Generic.IReadOnlyList<string!>! inputPaths, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> SharedKernel.Vault.Formats.VaultWriteResult!
+SharedKernel.Vault.Pipeline.VaultPipeline.Write(SharedKernel.Vault.Model.VaultExport! vault, SharedKernel.Vault.Pipeline.PipelineOutput! output, System.Collections.Generic.IReadOnlyList<string!>! inputPaths, System.Threading.CancellationToken ct) -> SharedKernel.Vault.Formats.VaultWriteResult!
 SharedKernel.Vault.Pipeline.VaultReport
 static SharedKernel.Vault.Pipeline.VaultReport.ToMarkdown(SharedKernel.Vault.Pipeline.PipelineResult! result) -> string!
 SharedKernel.Vault.Secrets.ItemFieldPaths

@@ -10,10 +10,7 @@ public sealed class ScopedSenderTests
     {
         // Arrange
         var probe = new ScopeProbe();
-        await using var provider = new ServiceCollection()
-            .AddSingleton(probe)
-            .AddScoped<ISender, ProbeSender>()
-            .BuildServiceProvider();
+        await using var provider = TestServices.WithProbeSender(probe);
         var sender = new ScopedSender(provider.GetRequiredService<IServiceScopeFactory>(), provider);
 
         // Act
@@ -29,7 +26,7 @@ public sealed class ScopedSenderTests
     public async Task A_null_request_is_rejected()
     {
         // Arrange
-        await using var provider = new ServiceCollection().BuildServiceProvider();
+        await using var provider = TestServices.WithProbeSender(new ScopeProbe());
         var sender = new ScopedSender(provider.GetRequiredService<IServiceScopeFactory>(), provider);
 
         // Act, Assert

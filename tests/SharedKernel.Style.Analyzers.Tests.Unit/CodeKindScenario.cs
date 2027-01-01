@@ -41,7 +41,7 @@ internal static class CodeKindScenario
         var found = ImmutableArray.CreateBuilder<Diagnostic>();
         foreach (var analyzer in new DiagnosticAnalyzer[] { new StyleAnalyzer(), new RequireAsyncAnalyzer() })
         {
-            found.AddRange(await AnalyzerRun.GetDiagnostics(compilation, analyzer, ct: TestContext.Current.CancellationToken));
+            found.AddRange(await AnalyzerRun.GetDiagnostics(compilation, analyzer, TestContext.Current.CancellationToken));
         }
 
         return [.. found.Where(diagnostic => diagnostic.Id == diagnosticId)];

@@ -50,7 +50,7 @@ internal static class AnalyzerTestHarness
 
     private static async Task<ImmutableArray<Diagnostic>> Analyze(CSharpCompilation compilation)
     {
-        return await AnalyzerRun.GetDiagnostics(compilation, new ResultsAnalyzer()).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, new ResultsAnalyzer(), TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     private static CSharpCompilation CreateCompilation(string source, bool withResultsReference, bool testCode = false)
