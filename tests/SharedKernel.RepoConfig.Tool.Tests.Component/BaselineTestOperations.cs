@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using SharedKernel.Processes;
 
@@ -61,7 +60,6 @@ internal static class BaselineTestOperations
     /// </summary>
     public static async Task<(int ExitCode, string Output, string Error)> RunProbeTest(TemporaryRepoConfigWorkspace workspace, string configuration)
     {
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workspace.RootPath };
         string[] arguments =
         [
             "exec",
@@ -73,11 +71,7 @@ internal static class BaselineTestOperations
             "--results-directory",
             Path.Combine(workspace.RootPath, "TestResults"),
         ];
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
+        var startInfo = DotnetStartInfo.Create(workspace.RootPath, arguments);
         var result = await new BoundedProcessRunner(TimeSpan.FromMinutes(5)).Run(startInfo, forward: null, TestContext.Current.CancellationToken);
         return (result.ExitCode, result.StandardOutput, result.StandardError);
     }
@@ -115,16 +109,8 @@ internal static class BaselineTestOperations
 
     private static async Task<JsonDocument> Evaluate(TemporaryRepoConfigWorkspace workspace, string project, string query)
     {
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workspace.RootPath };
-
-        // WHY: The SDK otherwise sends the evaluation to the MSBuild server that every build of the user shares and that outlives the test.
-        ProcessEnvironment.DisableBuildServers(startInfo);
+        var startInfo = DotnetStartInfo.Create(workspace.RootPath, ["msbuild", project, "-nologo", query]);
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
-        foreach (var argument in (string[])["msbuild", project, "-nologo", "-nodeReuse:false", query])
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
         var result = await new BoundedProcessRunner(TimeSpan.FromMinutes(5)).Run(startInfo, forward: null, TestContext.Current.CancellationToken);
         result.ExitCode.ShouldBe(0, result.StandardOutput + result.StandardError);
         return JsonDocument.Parse(result.StandardOutput);

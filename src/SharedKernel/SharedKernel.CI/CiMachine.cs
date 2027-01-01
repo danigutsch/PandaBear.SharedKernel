@@ -93,7 +93,8 @@ public sealed class CiMachine
     /// <summary>
     /// Runs a process with a configured start and a timeout, and returns its standard output. A <c>git</c> run gets the
     /// environment of <see cref="GitStartInfo.ApplyEnvironment"/> before <paramref name="configure"/>, the shorter of
-    /// <paramref name="timeout"/> and <see cref="GitTimeout"/>, and <see cref="GitRunner"/>.
+    /// <paramref name="timeout"/> and <see cref="GitTimeout"/>, and <see cref="GitRunner"/>. A <c>dotnet</c> run gets
+    /// <see cref="ProcessEnvironment.DisableMSBuildServers"/> before <paramref name="configure"/>.
     /// </summary>
     /// <exception cref="TimeoutException">The process did not exit within its time limit; its process tree is terminated first.</exception>
     /// <exception cref="InvalidOperationException">The process could not be started, or exited unsuccessfully.</exception>
@@ -123,6 +124,12 @@ public sealed class CiMachine
         {
             GitStartInfo.ApplyEnvironment(startInfo);
             timeout = timeout == Timeout.InfiniteTimeSpan || timeout > GitTimeout ? GitTimeout : timeout;
+        }
+
+        if (DotnetStartInfo.IsDotnet(fileName))
+        {
+            // WHY: the builds of a validation compile many projects, which the compiler server makes faster.
+            ProcessEnvironment.DisableMSBuildServers(startInfo);
         }
 
         configure(startInfo);

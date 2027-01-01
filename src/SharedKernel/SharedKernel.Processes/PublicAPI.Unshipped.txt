@@ -66,3 +66,9 @@ SharedKernel.Processes.ProcessStartException
 SharedKernel.Processes.ProcessStartException.ProcessStartException() -> void
 SharedKernel.Processes.ProcessStartException.ProcessStartException(string! message) -> void
 SharedKernel.Processes.ProcessStartException.ProcessStartException(string! message, System.Exception! innerException) -> void
+SharedKernel.Processes.DotnetStartInfo
+static SharedKernel.Processes.DotnetStartInfo.Create(string! workingDirectory, System.Collections.Generic.IEnumerable<string!>! arguments) -> System.Diagnostics.ProcessStartInfo!
+static SharedKernel.Processes.DotnetStartInfo.CreateWithCompilerServer(string! workingDirectory, System.Collections.Generic.IEnumerable<string!>! arguments) -> System.Diagnostics.ProcessStartInfo!
+static SharedKernel.Processes.DotnetStartInfo.IsDotnet(string! fileName) -> bool
+static SharedKernel.Processes.ProcessEnvironment.DisableMSBuildServers(System.Diagnostics.ProcessStartInfo! startInfo) -> void
+static SharedKernel.Processes.ProcessEnvironment.MSBuildServerOptOut.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!

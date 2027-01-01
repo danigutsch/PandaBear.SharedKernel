@@ -23,6 +23,12 @@
       "PandaBear.SharedKernel.IO": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.Processes": {
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
+      },
       "Microsoft.CodeAnalysis.Analyzers": {
         "type": "CentralTransitive",
         "requested": "[5.12.0, )",

@@ -43,7 +43,7 @@ internal static class CodeFixRunnerProcess
     /// <summary>Describes the <c>dotnet exec</c> child that runs the built tool.</summary>
     public static ProcessStartInfo RunnerStartInfo(string workingDirectory, IReadOnlyList<string> args)
     {
-        var startInfo = Dotnet(workingDirectory);
+        var startInfo = DotnetStartInfo.Create(workingDirectory, []);
         startInfo.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "true";
         startInfo.ArgumentList.Add("exec");
         startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "SharedKernel.Testing.CodeFixRunner.dll"));
@@ -58,25 +58,15 @@ internal static class CodeFixRunnerProcess
     /// <summary>Describes the SDK evaluation that lists the compile items of one configuration as JSON.</summary>
     public static ProcessStartInfo CompileItemsStartInfo(string projectPath, string configuration)
     {
-        var startInfo = Dotnet(Path.GetDirectoryName(projectPath)!);
+        var startInfo = DotnetStartInfo.Create(Path.GetDirectoryName(projectPath)!, []);
         // WHY: Keep the independent compile-membership assertion on the SDK's JSON output.
         startInfo.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "false";
         startInfo.Environment["DOTNET_NOLOGO"] = "true";
         startInfo.ArgumentList.Add("msbuild");
         startInfo.ArgumentList.Add(projectPath);
         startInfo.ArgumentList.Add("-nologo");
-        startInfo.ArgumentList.Add("-nodeReuse:false");
         startInfo.ArgumentList.Add("-getItem:Compile");
         startInfo.ArgumentList.Add("-p:Configuration=" + configuration);
-        return startInfo;
-    }
-
-    // The SDK otherwise sends an evaluation to the MSBuild server that every build of the user shares. That server outlives
-    // the test, is outside the process tree a time limit ends, and costs a second of waiting whenever another build holds it.
-    private static ProcessStartInfo Dotnet(string workingDirectory)
-    {
-        var startInfo = new ProcessStartInfo(PathExecutableResolver.Default.Resolve("dotnet")) { WorkingDirectory = workingDirectory };
-        ProcessEnvironment.DisableBuildServers(startInfo);
         return startInfo;
     }
 

@@ -321,6 +321,7 @@ flowchart TB
     SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles]
     SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
+    SharedKernel_Sandbox[SharedKernel.Sandbox] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Sandbox_ClaudeCode[SharedKernel.Sandbox.ClaudeCode] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_Sandbox_ClaudeCode[SharedKernel.Sandbox.ClaudeCode] --> SharedKernel_Sandbox[SharedKernel.Sandbox]
     SharedKernel_Sandbox_Containers[SharedKernel.Sandbox.Containers] --> SharedKernel_DevContainers[SharedKernel.DevContainers]

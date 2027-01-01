@@ -44,9 +44,7 @@ internal static class CompileMembership
 
     private static async Task<IReadOnlyList<Context>> Evaluate(string projectPath, string sourcePath, CancellationToken ct)
     {
-        var dotnet = PathExecutableResolver.Default.Resolve("dotnet")
-            ?? throw new InvalidOperationException("Could not find dotnet to evaluate the new source file.");
-        using var defaults = await Query(dotnet, projectPath, configuration: null, platform: null, framework: null, includeItems: false, ct).ConfigureAwait(false);
+        using var defaults = await Query(projectPath, configuration: null, platform: null, framework: null, includeItems: false, ct).ConfigureAwait(false);
         var properties = defaults.RootElement.GetProperty("Properties");
         var configurations = Values(properties, "Configurations", "Configuration");
         var platforms = Values(properties, "Platforms", "Platform");
@@ -55,7 +53,7 @@ internal static class CompileMembership
         {
             foreach (var platform in platforms)
             {
-                using var outer = await Query(dotnet, projectPath, configuration, platform, framework: null, includeItems: true, ct).ConfigureAwait(false);
+                using var outer = await Query(projectPath, configuration, platform, framework: null, includeItems: true, ct).ConfigureAwait(false);
                 string[] frameworks = Split(Property(outer.RootElement.GetProperty("Properties"), "TargetFrameworks"));
                 if (frameworks.Length == 0)
                 {
@@ -65,7 +63,7 @@ internal static class CompileMembership
 
                 foreach (var framework in frameworks)
                 {
-                    using var inner = await Query(dotnet, projectPath, configuration, platform, framework, includeItems: true, ct).ConfigureAwait(false);
+                    using var inner = await Query(projectPath, configuration, platform, framework, includeItems: true, ct).ConfigureAwait(false);
                     contexts.Add(new(configuration, platform, framework, Count(inner.RootElement, sourcePath)));
                 }
             }
@@ -75,18 +73,12 @@ internal static class CompileMembership
     }
 
     private static async Task<JsonDocument> Query(
-        string dotnet, string projectPath, string? configuration, string? platform, string? framework, bool includeItems, CancellationToken ct)
+        string projectPath, string? configuration, string? platform, string? framework, bool includeItems, CancellationToken ct)
     {
-        var start = new ProcessStartInfo(dotnet) { WorkingDirectory = Path.GetDirectoryName(projectPath)! };
+        var start = DotnetStartInfo.Create(Path.GetDirectoryName(projectPath)!, ["msbuild", projectPath, "-nologo", "-maxCpuCount:1", "-getProperty:" + CompileProperties]);
         // WHY: The SDK must write only the requested MSBuild JSON, even when CI enables CLI diagnostics.
         start.Environment["DOTNET_CLI_CONTEXT_VERBOSE"] = "false";
         start.Environment["DOTNET_NOLOGO"] = "true";
-        start.ArgumentList.Add("msbuild");
-        start.ArgumentList.Add(projectPath);
-        start.ArgumentList.Add("-nologo");
-        start.ArgumentList.Add("-nodeReuse:false");
-        start.ArgumentList.Add("-maxCpuCount:1");
-        start.ArgumentList.Add("-getProperty:" + CompileProperties);
         if (includeItems)
         {
             start.ArgumentList.Add("-getItem:Compile");

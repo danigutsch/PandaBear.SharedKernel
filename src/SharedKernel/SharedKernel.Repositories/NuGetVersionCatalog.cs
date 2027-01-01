@@ -54,11 +54,9 @@ internal static class NuGetVersionCatalog
             runner ??= new BoundedProcessRunner();
             var environment = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["MSBUILDDISABLENODEREUSE"] = "1",
-                ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
                 ["NUGET_HTTP_CACHE_PATH"] = Path.Combine(scratch.FullName, "http-cache"),
             };
-            string[] isolatedBuild = ["--disable-build-servers", "-m:1", "-p:ImportDirectoryBuildProps=false", "-p:ImportDirectoryBuildTargets=false"];
+            string[] isolatedBuild = ["-m:1", "-p:ImportDirectoryBuildProps=false", "-p:ImportDirectoryBuildTargets=false"];
             var restore = await NuGetRestoreGraphComparison.RunDotnet(root, runner, ["restore", project, "--configfile", config, .. isolatedBuild], ct,
                 environment).ConfigureAwait(false);
             if (restore.ExitCode != 0)

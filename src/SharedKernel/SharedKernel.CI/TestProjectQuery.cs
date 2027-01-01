@@ -105,7 +105,7 @@ internal static class TestProjectQuery
             await File.WriteAllTextAsync(Path.Combine(directory.FullName, AnswerTargetsName), AnswerTargets, ct).ConfigureAwait(false);
 
             // WHY: Response files beside or above the temporary directory are not the repository's, so none is read.
-            string[] arguments = ["msbuild", questionPath, "-getTargetResult:" + QuestionTarget, "-maxCpuCount:1", "-nodeReuse:false", "-noAutoResponse", "-nologo"];
+            string[] arguments = ["msbuild", questionPath, "-getTargetResult:" + QuestionTarget, "-maxCpuCount:1", "-noAutoResponse", "-nologo"];
             string output;
             try
             {

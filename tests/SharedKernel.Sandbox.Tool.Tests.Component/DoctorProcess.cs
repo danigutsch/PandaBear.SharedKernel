@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Sandbox.Tool.Tests.Component;
 
@@ -12,16 +13,8 @@ internal static class DoctorProcess
     /// <summary>Runs <c>doctor</c> with <c>TMPDIR</c> set to <paramref name="temporaryFolder"/> and returns what it printed.</summary>
     public static async Task<(int ExitCode, string Output, string Error)> Run(string temporaryFolder, CancellationToken ct)
     {
-        ProcessStartInfo startInfo = new("dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-        startInfo.ArgumentList.Add(typeof(SandboxCommandLine).Assembly.Location);
-        startInfo.ArgumentList.Add("doctor");
-        startInfo.ArgumentList.Add("--root");
-        startInfo.ArgumentList.Add(AppContext.BaseDirectory);
+        var startInfo = DotnetStartInfo.Create(
+            Environment.CurrentDirectory, [typeof(SandboxCommandLine).Assembly.Location, "doctor", "--root", AppContext.BaseDirectory]);
         startInfo.Environment["TMPDIR"] = temporaryFolder;
         startInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
         startInfo.Environment["DOTNET_NOLOGO"] = "1";

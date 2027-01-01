@@ -154,6 +154,12 @@ internal sealed class ExternalCommands
             startInfo.ArgumentList.Add(argument);
         }
 
+        if (DotnetStartInfo.IsDotnet(fileName))
+        {
+            // WHY: a release packs many projects, which the compiler server makes faster.
+            ProcessEnvironment.DisableMSBuildServers(startInfo);
+        }
+
         return startInfo;
     }
 

@@ -117,13 +117,13 @@ public static class NuGetUpgradeTrial
         List<NuGetTrialStep> steps = [];
         List<NuGetTrialPackageEvidence> evidence = [];
         NuGetRestoreGraphReport? graph = null;
-        var initial = await Step(steps, root, "baselineLockedRestore", ["restore", solution, "--locked-mode", "--force", "--no-http-cache", "--disable-build-servers"], ct)
+        var initial = await Step(steps, root, "baselineLockedRestore", ["restore", solution, "--locked-mode", "--force", "--no-http-cache"], ct)
             .ConfigureAwait(false);
         var diagnosticBaseline = initial.ExitCode != 0 && initial.Codes.Count != 0 && initial.Codes.All(IsAdvisory);
         if (diagnosticBaseline)
         {
             initial = await Step(steps, root, "baselineAdvisoryDiagnostics",
-                ["restore", solution, "--locked-mode", "--force", "--no-http-cache", "--disable-build-servers", DiagnosticRestoreOption], ct).ConfigureAwait(false);
+                ["restore", solution, "--locked-mode", "--force", "--no-http-cache", DiagnosticRestoreOption], ct).ConfigureAwait(false);
         }
 
         if (initial.AuditUnavailable)
@@ -304,10 +304,10 @@ public static class NuGetUpgradeTrial
         var labels = UpdateLabels(selected);
         NuGetRestoreGraphReport? graph = null;
         var candidate = await Step(steps, root, "candidateRestore",
-            ["restore", solution, "--force-evaluate", "--no-http-cache", "--disable-build-servers", "-p:RestoreLockedMode=false"],
+            ["restore", solution, "--force-evaluate", "--no-http-cache", "-p:RestoreLockedMode=false"],
             ct, updates: labels).ConfigureAwait(false);
         var locked = candidate.ExitCode == 0 && !candidate.AuditUnavailable
-            ? await Step(steps, root, "candidateLockedRestore", ["restore", solution, "--locked-mode", "--force", "--no-http-cache", "--disable-build-servers"],
+            ? await Step(steps, root, "candidateLockedRestore", ["restore", solution, "--locked-mode", "--force", "--no-http-cache"],
                 ct, updates: labels).ConfigureAwait(false)
             : candidate;
         if (candidate.AuditUnavailable || locked.AuditUnavailable)
@@ -411,7 +411,7 @@ public static class NuGetUpgradeTrial
             {
                 var forceName = baselineRestore ? "baselineFileAppRestore" : "candidateFileAppRestore";
                 var forced = await Step(steps, root, forceName,
-                    ["restore", path, "--force-evaluate", "--no-http-cache", "--disable-build-servers", "-p:RestoreLockedMode=false", .. restoreOptions],
+                    ["restore", path, "--force-evaluate", "--no-http-cache", "-p:RestoreLockedMode=false", .. restoreOptions],
                     ct, fileApp: current).ConfigureAwait(false);
                 if (forced.ExitCode != 0 || forced.AuditUnavailable)
                 {
@@ -421,7 +421,7 @@ public static class NuGetUpgradeTrial
 
             var name = baselineRestore ? "baselineFileAppLockedRestore" : CandidateFileAppLockedRestore;
             var locked = await Step(steps, root, name,
-                ["restore", path, "--locked-mode", "--force", "--no-http-cache", "--disable-build-servers", .. restoreOptions],
+                ["restore", path, "--locked-mode", "--force", "--no-http-cache", .. restoreOptions],
                 ct, fileApp: current)
                 .ConfigureAwait(false);
             if (locked.ExitCode != 0 || locked.AuditUnavailable)
@@ -564,7 +564,7 @@ public static class NuGetUpgradeTrial
         if (options.Build || options.Test)
         {
             var build = await Step(steps, root, "build",
-                ["build", solution, "--no-restore", "--disable-build-servers", "-c", "Release", "-v", "quiet"], ct)
+                ["build", solution, "--no-restore", "-c", "Release", "-v", "quiet"], ct)
                 .ConfigureAwait(false);
             if (build.ExitCode != 0)
             {
@@ -590,8 +590,6 @@ public static class NuGetUpgradeTrial
         var environment = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["NUGET_HTTP_CACHE_PATH"] = Path.Combine(Path.GetDirectoryName(root)!, "http-cache"),
-            ["MSBUILDDISABLENODEREUSE"] = "1",
-            ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
             ["DOTNET_CLI_UI_LANGUAGE"] = "en-US",
         };
 

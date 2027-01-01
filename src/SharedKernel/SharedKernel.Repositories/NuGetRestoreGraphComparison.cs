@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using SharedKernel.Processes;
 
@@ -95,7 +94,7 @@ public static class NuGetRestoreGraphComparison
         {
             var spec = Path.Combine(directory.FullName, "restore.json");
             var evaluation = await RunDotnet(root, runner,
-                ["msbuild", Path.GetFullPath(solution, root), "-nologo", "-nodeReuse:false", "-t:GenerateRestoreGraphFile",
+                ["msbuild", Path.GetFullPath(solution, root), "-nologo", "-t:GenerateRestoreGraphFile",
                     "-p:RestoreGraphOutputPath=" + spec, "-p:RestoreLockedMode=true", .. evaluationOptions ?? []],
                 ct).ConfigureAwait(false);
             if (evaluation.ExitCode != 0)
@@ -124,20 +123,7 @@ public static class NuGetRestoreGraphComparison
         string root, IProcessRunner runner, string[] arguments, CancellationToken ct,
         IReadOnlyDictionary<string, string>? environment = null)
     {
-        var dotnet = PathExecutableResolver.Default.Find("dotnet")
-            ?? throw new InvalidOperationException("Could not resolve the .NET SDK executable.");
-        var start = new ProcessStartInfo(dotnet)
-        {
-            WorkingDirectory = root,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
+        var start = DotnetStartInfo.Create(root, arguments);
         ProcessEnvironment.RemoveForgeTokens(start);
         if (environment is not null)
         {

@@ -1,13 +1,18 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using SharedKernel.IO;
+using SharedKernel.Processes;
 
 namespace SharedKernel.Testing;
 
 /// <summary>Runs external processes for tests.</summary>
 public static class TestProcess
 {
-    /// <summary>Runs a process to completion, capturing standard output and standard error, and kills its process tree when <paramref name="ct" /> is canceled.</summary>
+    /// <summary>
+    /// Runs a process to completion, capturing standard output and standard error, and kills its process tree when
+    /// <paramref name="ct" /> is canceled. A <c>dotnet</c> run gets the variables of
+    /// <see cref="ProcessEnvironment.DisableBuildServers"/>, which <paramref name="environment"/> can replace.
+    /// </summary>
     /// <param name="fileName">The executable to start.</param>
     /// <param name="workingDirectory">The working directory of the process.</param>
     /// <param name="arguments">The arguments passed without shell interpretation.</param>
@@ -25,16 +30,16 @@ public static class TestProcess
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var startInfo = new ProcessStartInfo(fileName)
+        var startInfo = new ProcessStartInfo(fileName, arguments)
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false
         };
-        foreach (var argument in arguments)
+        if (DotnetStartInfo.IsDotnet(fileName))
         {
-            startInfo.ArgumentList.Add(argument);
+            ProcessEnvironment.DisableBuildServers(startInfo);
         }
 
         if (environment is not null)

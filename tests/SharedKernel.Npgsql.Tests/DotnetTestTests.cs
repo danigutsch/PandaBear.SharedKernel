@@ -17,7 +17,7 @@ public sealed class DotnetTestTests
 
         // Assert
         command.ArgumentList.ToArray().ShouldBe(arguments.Prepend("test").ToArray());
-        command.WorkingDirectory.ShouldBeEmpty();
+        command.WorkingDirectory.ShouldBe(Environment.CurrentDirectory);
         command.UseShellExecute.ShouldBeFalse();
         command.RedirectStandardOutput.ShouldBeFalse();
         command.RedirectStandardError.ShouldBeFalse();

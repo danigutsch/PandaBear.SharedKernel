@@ -166,8 +166,9 @@ internal sealed class ResourceBudgetPodmanCompositionFixture : IAsyncDisposable
 
     private static ProcessStartInfo CreateWorker(string marker, string role, bool failCleanup, bool cleanupBeforeStop)
     {
-        var dotnet = PathExecutableResolver.Default.Resolve("dotnet");
-        var start = new ProcessStartInfo(dotnet) { UseShellExecute = false };
+        var start = DotnetStartInfo.Create(Environment.CurrentDirectory, []);
+        start.RedirectStandardError = false;
+        start.RedirectStandardOutput = false;
         start.ArgumentList.Add(typeof(ResourceBudgetPodmanCompositionFixture).Assembly.Location);
         start.ArgumentList.Add("--filter-method");
         start.ArgumentList.Add(typeof(ResourceBudgetPodmanCompositionTests).FullName + "."

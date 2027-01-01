@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.Processes;
 
 namespace SharedKernel.CI.Tool.Tests;
 
@@ -12,13 +13,7 @@ internal static class CodeMetricsProcess
     /// <summary>Runs the SDK host and captures its exit status and output.</summary>
     public static async Task<CommandRun> Run(string directory, params string[] args)
     {
-        var info = new ProcessStartInfo(DotnetHost.Path) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in args)
-        {
-            info.ArgumentList.Add(argument);
-        }
-
-        using var process = new RunningCiTool(Process.Start(info)!);
+        using var process = new RunningCiTool(Process.Start(DotnetStartInfo.Create(directory, args))!);
         return await process.Exited(TestContext.Current.CancellationToken);
     }
 }

@@ -1,3 +1,5 @@
+using SharedKernel.Processes;
+
 namespace SharedKernel.Sandbox;
 
 /// <summary>
@@ -22,10 +24,8 @@ internal static class DotnetSettingsProfile
     public const string DotnetHome = "~/.dotnet";
 
     /// <summary>The variables that keep build servers and telemetry from outliving a sandboxed command.</summary>
-    public static readonly IReadOnlyDictionary<string, string> Environment = new Dictionary<string, string>
+    public static readonly IReadOnlyDictionary<string, string> Environment = new Dictionary<string, string>(ProcessEnvironment.MSBuildServerOptOut, StringComparer.Ordinal)
     {
-        ["MSBUILDDISABLENODEREUSE"] = "1",
-        ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
         ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1",
     };
 }

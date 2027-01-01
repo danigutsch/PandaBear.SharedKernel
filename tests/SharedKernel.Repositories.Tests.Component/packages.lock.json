@@ -271,7 +271,10 @@
         }
       },
       "sharedkernel.testing.packaging": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
+        }
       },
       "System.CommandLine": {
         "type": "CentralTransitive",
