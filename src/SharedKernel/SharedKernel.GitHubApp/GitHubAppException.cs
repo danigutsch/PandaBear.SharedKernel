@@ -26,6 +26,9 @@ public class GitHubAppException : InvalidOperationException
     {
     }
 
+    /// <summary>Creates the failure of a value that is outside the rules.</summary>
+    internal static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
+
     /// <summary>Gets the status code of the answer when GitHub refused a request, and <see langword="null"/> for any other failure.</summary>
     public HttpStatusCode? StatusCode { get; init; }
 

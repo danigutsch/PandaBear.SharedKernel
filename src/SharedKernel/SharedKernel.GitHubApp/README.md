@@ -7,7 +7,7 @@ Packages remain preview (prerelease); stable packages, tags, and releases requir
 The engine of [`dotnet github-app`](../../../tools/SharedKernel.GitHubApp.Tool/README.md): GitHub App credentials, app
 JSON Web Tokens, installation tokens, and replay of local commits through the GitHub API, which GitHub signs.
 It uses only the base class library (RSA, `Base64Url`, `HttpClient`, `Utf8JsonWriter`), is trimming- and
-NativeAOT-compatible, and references `PandaBear.SharedKernel.GitHub`, `IO`, and `Processes`. Requests go through the
+NativeAOT-compatible, and references `PandaBear.SharedKernel.ConfigurationFiles`, `GitHub`, `IO`, and `Processes`. Requests go through the
 forge HTTP core that the `PandaBear.SharedKernel.Repositories` providers compile too: 30 seconds for a request, at most
 1 MiB of an answer, the headers of `GitHubApiClient.AddApiHeaders`, and failures that name a status code and never an
 answer.
@@ -42,6 +42,13 @@ var token = await InstallationToken.Mint(client, identity, TokenPermissions.Pars
   renamed over the destination. `TokenFile.Read` returns the token without surrounding white space and refuses a file that
   is missing, unreadable, wider than mode 0600, larger than 4096 bytes, or not exactly one token. A process that reads only
   this file publishes without access to the private key.
+- `CredentialDirectory` reads or inspects the credentials of a directory only when no symbolic link above it leads there.
+- `TokenFilePath` holds the rules of the place of a refreshed token file: a directory of its own below the home directory,
+  which only the owner can use and which no symbolic link leads to. `Prepare` creates or refuses that directory,
+  `RequireHolds` proves a written file, and `Inspect` reports modes and age without reading the token.
+- `TokenSettings.Read` reads the scope of a token and its file from JSON and checks every value first. `HomePath.Resolve`
+  makes a path absolute and reads `~` as the home directory.
+- `SigningSelection.Refuse` refuses an environment whose variables can select the key that `git` signs with.
 - `GitCommitReader` reads the commits of a range from a local repository and refuses, naming the commit and the path, merge
   commits, root commits, symlinks, submodules, and commits without file changes. `FileChange.IsExecutable` and
   `WasExecutable` hold the executable bit after and before the commit. It reads blobs as exact bytes. `git` runs as `GitStartInfo` describes it through a `BoundedProcessRunner`,

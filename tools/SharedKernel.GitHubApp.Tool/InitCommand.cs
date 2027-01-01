@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class InitCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var appId = new PositiveIdOption("--app-id", "The id of the GitHub App. Give this or --client-id.");
         var clientId = new ClientIdOption();
@@ -29,19 +29,19 @@ internal static class InitCommand
         });
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new InitOptions(appId, clientId, installationId, privateKey, directory, move, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, machine, new InitOptions(appId, clientId, installationId, privateKey, directory, move, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, TextWriter output, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, InitOptions options, TextWriter output, CancellationToken ct)
     {
-        var files = options.Directory.Resolve(parseResult, environment);
-        if (TokenFilePath.LinkedComponent(files.Directory, environment.HomeDirectory) is { } linked)
+        var files = options.Directory.Resolve(parseResult, machine);
+        if (TokenFilePath.LinkedComponent(files.Directory, machine.HomeDirectory) is { } linked)
         {
             throw CommandRun.Invalid($"The directory '{files.Directory}' is refused: '{linked}' is a symbolic link. Name the directory that it leads to.");
         }
 
-        var source = HomePath.Resolve(parseResult.GetRequiredValue(options.PrivateKey), environment);
+        var source = machine.FullPath(parseResult.GetRequiredValue(options.PrivateKey));
         var move = parseResult.GetValue(options.Move);
         if (move && string.Equals(source, files.KeyPath, StringComparison.Ordinal))
         {
@@ -49,7 +49,7 @@ internal static class InitCommand
         }
 
         var pem = CredentialFiles.ReadKeyFile(source);
-        var credentials = await Identify(parseResult, environment, options, pem, output, ct).ConfigureAwait(false);
+        var credentials = await Identify(parseResult, machine, options, pem, output, ct).ConfigureAwait(false);
         var force = parseResult.GetValue(options.Force);
         var plan = files.Plan(credentials, pem, force);
         if (force)
@@ -79,7 +79,7 @@ internal static class InitCommand
     }
 
     /// <summary>Returns the ids of the options, or asks GitHub for the missing ones and prints what it found.</summary>
-    private static async Task<AppCredentials> Identify(ParseResult parseResult, GitHubAppEnvironment environment, InitOptions options, string pem, TextWriter output, CancellationToken ct)
+    private static async Task<AppCredentials> Identify(ParseResult parseResult, GitHubAppCommandLine machine, InitOptions options, string pem, TextWriter output, CancellationToken ct)
     {
         var appId = parseResult.GetValue(options.AppId);
         var clientId = parseResult.GetValue(options.ClientId);
@@ -89,9 +89,9 @@ internal static class InitCommand
             return new AppCredentials(appId, installationId);
         }
 
-        using var client = environment.CreateClient();
+        using var client = machine.CreateClient();
         var found = await AppInstallation.Find(
-            client, clientId ?? appId.ToString(CultureInfo.InvariantCulture), pem, installationId > 0 ? installationId : null, environment.Time, ct).ConfigureAwait(false);
+            client, clientId ?? appId.ToString(CultureInfo.InvariantCulture), pem, installationId > 0 ? installationId : null, machine.Time, ct).ConfigureAwait(false);
         await CommandRun.Line(output, string.Create(CultureInfo.InvariantCulture, $"use App {found.AppId}, installation {found.InstallationId}"), ct).ConfigureAwait(false);
         return found;
     }

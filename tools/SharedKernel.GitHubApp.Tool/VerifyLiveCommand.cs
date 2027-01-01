@@ -8,7 +8,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class VerifyLiveCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var repository = new RepositoryOption("The GitHub repository that the App is installed on.");
         repository.Aliases.Add("--repo");
@@ -23,16 +23,16 @@ internal static class VerifyLiveCommand
         };
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, machine, new VerifyOptions(repository, new BearerOptions(directory, tokenFile), keep, force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, VerifyOptions options, TextWriter output, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, VerifyOptions options, TextWriter output, CancellationToken ct)
     {
-        options.Bearer.RequireSource(parseResult, environment);
+        options.Bearer.RequireSource(parseResult, machine);
         var repository = parseResult.GetRequiredValue(options.Repository);
         var keep = parseResult.GetValue(options.Keep);
-        var now = environment.Time.GetUtcNow();
+        var now = machine.Time.GetUtcNow();
         var branch = LiveVerifier.BranchName(now);
         await CommandRun.Line(output, $"would create {branch} in {repository}, publish two commits, merge the second scratch branch {LiveVerifier.SideBranchName(now)} into it, read back the signatures, and " + (keep ? "keep the branches" : "delete the branches"), ct).ConfigureAwait(false);
         if (!parseResult.GetValue(options.Force))
@@ -43,11 +43,11 @@ internal static class VerifyLiveCommand
 
         return await options.Bearer.Run(
             parseResult,
-            environment,
+            machine,
             repository,
             async (client, token) =>
             {
-                var result = await new LiveVerifier(client, token, repository).Run(environment.Time.GetUtcNow(), keep, ct).ConfigureAwait(false);
+                var result = await new LiveVerifier(client, token, repository).Run(machine.Time.GetUtcNow(), keep, ct).ConfigureAwait(false);
                 return await Report(result, output, ct).ConfigureAwait(false);
             },
             ct).ConfigureAwait(false);

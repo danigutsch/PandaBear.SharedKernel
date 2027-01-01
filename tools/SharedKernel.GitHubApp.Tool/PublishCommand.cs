@@ -7,7 +7,7 @@ namespace SharedKernel.GitHubApp.Tool;
 internal static class PublishCommand
 {
     /// <summary>Creates the command.</summary>
-    public static Command Create(GitHubAppEnvironment environment)
+    public static Command Create(GitHubAppCommandLine machine)
     {
         var repository = new RepositoryOption("The GitHub repository to publish to.");
         repository.Aliases.Add("--repo");
@@ -24,15 +24,15 @@ internal static class PublishCommand
         };
         command.SetAction(async (parseResult, ct) => await CommandRun.Execute(
             parseResult,
-            async output => await Run(parseResult, environment, new PublishOptions(repository, branch, baseRevision, head, new BearerOptions(directory, tokenFile), force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
+            async output => await Run(parseResult, machine, new PublishOptions(repository, branch, baseRevision, head, new BearerOptions(directory, tokenFile), force), output, ct).ConfigureAwait(false)).ConfigureAwait(false));
         return command;
     }
 
-    private static async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, PublishOptions options, TextWriter output, CancellationToken ct)
+    private static async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, PublishOptions options, TextWriter output, CancellationToken ct)
     {
-        options.Bearer.RequireSource(parseResult, environment);
+        options.Bearer.RequireSource(parseResult, machine);
         var target = BranchTarget.Create(parseResult.GetRequiredValue(options.Repository), parseResult.GetRequiredValue(options.Branch));
-        var reader = new GitCommitReader(environment.WorkingDirectory);
+        var reader = new GitCommitReader(machine.WorkingDirectory);
         var baseId = await reader.Resolve(parseResult.GetRequiredValue(options.Base), ct).ConfigureAwait(false);
         var headId = await reader.Resolve(parseResult.GetRequiredValue(options.Head), ct).ConfigureAwait(false);
         var commits = await reader.Read(baseId, headId, ct).ConfigureAwait(false);
@@ -52,7 +52,7 @@ internal static class PublishCommand
 
         return await options.Bearer.Run(
             parseResult,
-            environment,
+            machine,
             target.Repository,
             async (client, token) => await Send(new BranchPublisher(client, token, target), (baseId, commits), reader, output, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);

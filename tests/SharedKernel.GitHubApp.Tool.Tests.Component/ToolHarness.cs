@@ -96,9 +96,16 @@ internal sealed class ToolHarness : IDisposable
     {
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
-        var environment = new GitHubAppEnvironment(WorkingDirectory, ToldHome ?? Home, GitHub.CreateClient, new FixedTime(Now), name => Variables.GetValueOrDefault(name));
-        var exitCode = await GitHubAppCommandLine
-            .Create(environment)
+        var machine = new GitHubAppCommandLine
+        {
+            WorkingDirectory = WorkingDirectory,
+            HomeDirectory = ToldHome ?? Home,
+            CreateClient = GitHub.CreateClient,
+            Time = new FixedTime(Now),
+            ReadVariable = name => Variables.GetValueOrDefault(name),
+        };
+        var exitCode = await machine
+            .Create()
             .Parse(arguments)
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, Cancellation ?? TestContext.Current.CancellationToken);
         return new ToolResult(exitCode, output.ToString(), error.ToString());

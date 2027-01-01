@@ -34,7 +34,7 @@ public static class AppInstallation
         ArgumentNullException.ThrowIfNull(time);
         if (issuer.Length is 0 or > MaxIssuerLength || !issuer.All(static character => char.IsAsciiLetterOrDigit(character) || character == '.'))
         {
-            throw Invalid("The App id or client id must have only ASCII letters, digits, and dots.");
+            throw GitHubAppException.Invalid("The App id or client id must have only ASCII letters, digits, and dots.");
         }
 
         using var key = GitHubAppKey.Parse(privateKeyPem);
@@ -46,11 +46,11 @@ public static class AppInstallation
 
     private static AppCredentials Choose(AppCredentials[] installations, long? installationId) => (installations, installationId) switch
     {
-        ([], _) => throw Invalid("The App is not installed on any account. Install it first."),
+        ([], _) => throw GitHubAppException.Invalid("The App is not installed on any account. Install it first."),
         (_, { } id) => installations.FirstOrDefault(installation => installation.InstallationId == id)
-            ?? throw Invalid($"The App has no installation {id.ToString(CultureInfo.InvariantCulture)}. It has {Ids(installations)}."),
+            ?? throw GitHubAppException.Invalid($"The App has no installation {id.ToString(CultureInfo.InvariantCulture)}. It has {Ids(installations)}."),
         ([var only], null) => only,
-        _ => throw Invalid($"The App has several installations: {Ids(installations)}. Name one of them."),
+        _ => throw GitHubAppException.Invalid($"The App has several installations: {Ids(installations)}. Name one of them."),
     };
 
     private static string Ids(AppCredentials[] installations) =>
@@ -64,6 +64,4 @@ public static class AppInstallation
         JsonText.Find(installation, name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt64(out var id) && id > 0 ? id : throw Malformed();
 
     private static GitHubAppException Malformed() => new("GitHub returned a malformed list of installations.");
-
-    private static GitHubAppException Invalid(string message) => new(message) { Failure = GitHubAppFailure.InvalidInput };
 }

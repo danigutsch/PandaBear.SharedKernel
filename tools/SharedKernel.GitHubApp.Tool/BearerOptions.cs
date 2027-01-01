@@ -12,11 +12,11 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
 
     /// <summary>Checks that the command line names one source of the token, so that a preview refuses what the run would refuse.</summary>
     /// <exception cref="GitHubAppException">Both options are given, or neither.</exception>
-    public void RequireSource(ParseResult parseResult, GitHubAppEnvironment environment)
+    public void RequireSource(ParseResult parseResult, GitHubAppCommandLine machine)
     {
-        if (Source.Resolve(parseResult, environment, Directory) is null)
+        if (Source.Resolve(parseResult, machine, Directory) is null)
         {
-            _ = Directory.Resolve(parseResult, environment);
+            _ = Directory.Resolve(parseResult, machine);
         }
     }
 
@@ -25,17 +25,17 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
     /// <paramref name="repository"/>. A token file that GitHub refuses is named in the failure.
     /// </summary>
     /// <param name="parseResult">The parsed command line.</param>
-    /// <param name="environment">The machine.</param>
+    /// <param name="machine">The machine.</param>
     /// <param name="repository">The repository as <c>owner/name</c>.</param>
     /// <param name="send">What to do with the client and the token.</param>
     /// <param name="ct">Cancels the mint request.</param>
     /// <exception cref="GitHubAppException">The token file is unusable, the credentials are, or a request is refused.</exception>
-    public async Task<int> Run(ParseResult parseResult, GitHubAppEnvironment environment, string repository, Func<HttpClient, string, Task<int>> send, CancellationToken ct)
+    public async Task<int> Run(ParseResult parseResult, GitHubAppCommandLine machine, string repository, Func<HttpClient, string, Task<int>> send, CancellationToken ct)
     {
-        var tokenFile = Source.Resolve(parseResult, environment, Directory);
-        using var client = environment.CreateClient();
+        var tokenFile = Source.Resolve(parseResult, machine, Directory);
+        using var client = machine.CreateClient();
         var token = tokenFile is null
-            ? await Mint(parseResult, environment, client, repository, ct).ConfigureAwait(false)
+            ? await Mint(parseResult, machine, client, repository, ct).ConfigureAwait(false)
             : TokenFile.Read(tokenFile);
         try
         {
@@ -47,10 +47,10 @@ internal sealed record BearerOptions(DirectoryOption Directory, TokenFileOption 
         }
     }
 
-    private async Task<string> Mint(ParseResult parseResult, GitHubAppEnvironment environment, HttpClient client, string repository, CancellationToken ct)
+    private async Task<string> Mint(ParseResult parseResult, GitHubAppCommandLine machine, HttpClient client, string repository, CancellationToken ct)
     {
-        using var identity = CredentialDirectory.Load(Directory.Resolve(parseResult, environment), environment.HomeDirectory);
+        using var identity = CredentialDirectory.Load(Directory.Resolve(parseResult, machine), machine.HomeDirectory);
         var name = repository[(repository.IndexOf('/', StringComparison.Ordinal) + 1)..];
-        return await InstallationToken.Mint(client, identity, TokenPermissions.Parse(Permissions), environment.Time, [name], ct).ConfigureAwait(false);
+        return await InstallationToken.Mint(client, identity, TokenPermissions.Parse(Permissions), machine.Time, [name], ct).ConfigureAwait(false);
     }
 }

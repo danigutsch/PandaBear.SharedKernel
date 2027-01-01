@@ -1,14 +1,14 @@
 using System.Text.RegularExpressions;
 using SharedKernel.ConfigurationFiles;
 
-namespace SharedKernel.GitHubApp.Tool;
+namespace SharedKernel.GitHubApp;
 
 /// <summary>What <c>token --config</c> reads from its JSON file: the scope of the token and the file that receives it.</summary>
 /// <param name="Version">The version of the format, which is 1.</param>
 /// <param name="Repositories">The names, without owner, of the repositories that the token may reach.</param>
 /// <param name="Permissions">The permissions of the token, each <c>read</c>, <c>write</c> or <c>admin</c> by name.</param>
 /// <param name="TokenFile">The file that receives the token: an absolute path, or one that starts with <c>~/</c>.</param>
-internal sealed partial record TokenSettings(int Version, IReadOnlyList<string> Repositories, IReadOnlyDictionary<string, string> Permissions, string TokenFile)
+public sealed partial record TokenSettings(int Version, IReadOnlyList<string> Repositories, IReadOnlyDictionary<string, string> Permissions, string TokenFile)
 {
     /// <summary>The most repository names that GitHub accepts in one installation token request.</summary>
     private const int MaxRepositories = 500;

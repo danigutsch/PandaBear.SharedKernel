@@ -1,6 +1,6 @@
 namespace SharedKernel.GitHubApp;
 
-/// <summary>The one rule for a directory that only its owner may use. The GitHub App tool compiles this file too.</summary>
+/// <summary>The one rule for a directory that only its owner may use.</summary>
 internal static class OwnerOnlyDirectory
 {
     private const UnixFileMode GroupAndOthers = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
