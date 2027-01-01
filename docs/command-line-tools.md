@@ -391,7 +391,8 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.VaultManager.Tool`: `SharedKernel.Vault` and its `SharedKernel.Vault.Bitwarden` and
   `SharedKernel.Vault.Keeper` providers.
 - `SharedKernel.Secrets.Tool`: the `SharedKernel.Secrets` core and its `SharedKernel.Secrets.Age` and `SharedKernel.Secrets.Sops`
-  providers, which run the local `age`, `age-keygen`, and `sops` programs.
+  providers, which run the local `age`, `age-keygen`, and `sops` programs. `SharedKernel.Secrets.Review` holds the
+  terminal windows of `browse`.
 - `SharedKernel.UmamiRetention.Tool`: the `SharedKernel.UmamiRetention` engine.
 - `SharedKernel.Workstation.Tool`: the `SharedKernel.Workstation` engine, over `SharedKernel.Convergence`, and for `converge` also
   `SharedKernel.Packages`, `SharedKernel.Workstation.Documents`, `SharedKernel.Secrets`, and `SharedKernel.Secrets.Sops`, and for `guest-vm token` `SharedKernel.GitHubApp`.

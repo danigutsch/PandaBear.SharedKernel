@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using SharedKernel.Secrets.Review;
 using static SharedKernel.Secrets.Tool.Tests.Component.SecretsToolHarness;
 
 namespace SharedKernel.Secrets.Tool.Tests.Component;

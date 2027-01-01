@@ -5,7 +5,7 @@ using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.App;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Reveals standalone age text on demand and requires an explicit output audience before saving it.</summary>
 internal static class AgeBrowserEditor

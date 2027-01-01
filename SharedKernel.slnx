@@ -305,6 +305,7 @@
   <Project Path="tests/SharedKernel.Vault.Import.Tests.Unit/SharedKernel.Vault.Import.Tests.Unit.csproj" />
   <Project Path="tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj" />
   <Project Path="tools/SharedKernel.PlaywrightMcp.Tool/SharedKernel.PlaywrightMcp.Tool.csproj" />
   <Project Path="tools/SharedKernel.Testing.CodeFixRunner/SharedKernel.Testing.CodeFixRunner.csproj" />

@@ -164,6 +164,7 @@
     {"path":"src/SharedKernel/SharedKernel.Scheduling/SharedKernel.Scheduling.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.SecretScanning/SharedKernel.SecretScanning.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets.Age/SharedKernel.Secrets.Age.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets.Sops/SharedKernel.Secrets.Sops.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.Secrets/SharedKernel.Secrets.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.ServiceDefaults/SharedKernel.ServiceDefaults.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
@@ -1328,8 +1329,10 @@
     {
       "path": "tests/SharedKernel.Secrets.Tool.Tests.Component/SharedKernel.Secrets.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The browse command drives the review windows, so its tests use one terminal harness and one repository scenario for both.",
       "seams": [
-        {"sut":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BaseRevision","Configuration"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Secrets.Tool/SharedKernel.Secrets.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["BaseRevision","Configuration"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Secrets.Review/SharedKernel.Secrets.Review.csproj","type":"Component","dependency":"in-process","capabilities":["BrowserEdit","SecretsBrowserWindow"],"lane":"library"}
       ]
     },
     {

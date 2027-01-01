@@ -1,4 +1,4 @@
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>The requested action after the file browser releases the terminal.</summary>
 internal enum BrowserAction

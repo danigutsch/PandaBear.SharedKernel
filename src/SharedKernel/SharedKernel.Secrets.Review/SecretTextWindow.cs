@@ -9,7 +9,7 @@ using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Shows a masked UTF-8 document until the operator explicitly reveals it and confirms edits.</summary>
 [SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The window owns its subviews.")]

@@ -3,10 +3,10 @@ using System.Text;
 using SharedKernel.IO;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Edits the memory-backed plaintext file that SOPS passes to its editor.</summary>
-internal static class BufferEditor
+public static class BufferEditor
 {
     /// <summary>The private argument that identifies a buffer handed to this process by SOPS.</summary>
     public const string Switch = "--edit-sops-buffer";
@@ -14,8 +14,11 @@ internal static class BufferEditor
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
     /// <summary>Runs the built-in editor on a file inside the SOPS private memory-backed directory.</summary>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public static int Run(string file, string? root, string? home, bool isTerminal, Func<string, Func<string>, string?> review)
     {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(review);
         if (OperatingSystem.IsWindows() || !isTerminal)
         {
             return ToolExitCodes.NoResult;

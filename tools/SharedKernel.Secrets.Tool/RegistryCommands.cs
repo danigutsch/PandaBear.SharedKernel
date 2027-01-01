@@ -8,7 +8,7 @@ namespace SharedKernel.Secrets.Tool;
 internal static class RegistryCommands
 {
     /// <summary>Creates the <c>registry</c> command group.</summary>
-    public static Command Create(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
+    public static Command Create(RootOption rootOption, FileOption identityOption, SecretsCommandLine environment)
     {
         var dueWithin = new Option<int>("--due-within")
         {
@@ -20,7 +20,7 @@ internal static class RegistryCommands
             rootOption,
             dueWithin,
         };
-        SecretsCommandLine.SetRootAction(status, rootOption, environment, async (parseResult, repository, ct) => await repository.RegistryStatus(
+        CommandExecution.SetRootAction(status, rootOption, environment, async (parseResult, repository, ct) => await repository.RegistryStatus(
             new RegistryStatusSettings { DueWithinDays = parseResult.GetValue(dueWithin) },
             parseResult.InvocationConfiguration.Output,
             parseResult.InvocationConfiguration.Error,
@@ -28,7 +28,7 @@ internal static class RegistryCommands
         return new Command("registry", "Work with the credentials that .config/sharedkernel-secrets-registry.json declares.") { status, Set(rootOption, identityOption, environment) };
     }
 
-    private static Command Set(RootOption rootOption, FileOption identityOption, SecretsEnvironment environment)
+    private static Command Set(RootOption rootOption, FileOption identityOption, SecretsCommandLine environment)
     {
         var key = new Argument<string>("key") { Description = "The declared key to store the value under." };
         var file = new Option<string>("--file")
@@ -43,7 +43,7 @@ internal static class RegistryCommands
             identityOption,
             rootOption,
         };
-        SecretsCommandLine.SetRootAction(set, rootOption, environment, async (parseResult, repository, ct) =>
+        CommandExecution.SetRootAction(set, rootOption, environment, async (parseResult, repository, ct) =>
         {
             if (environment.IsInputTerminal())
             {
@@ -51,7 +51,7 @@ internal static class RegistryCommands
                 return ToolExitCodes.NoResult;
             }
 
-            if (await SecretsCommandLine.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) is not { } identity)
+            if (await CommandExecution.Identity(parseResult, identityOption, environment, ct).ConfigureAwait(false) is not { } identity)
             {
                 return ToolExitCodes.NoResult;
             }

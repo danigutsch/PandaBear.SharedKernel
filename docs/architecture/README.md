@@ -20,7 +20,7 @@ archive, which is not a project reference.
 ```mermaid
 flowchart TB
     Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>153 projects"]
-    Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
+    Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>11 projects"]
     Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>34 projects"]
     Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>9 projects"]
     UserEnvironment["UserEnvironment<br/>Bringing one user's environment on a machine to a declared state: home files, shell, agent settings, signing<br/>0 projects"]
@@ -347,6 +347,12 @@ flowchart TB
     SharedKernel_Secrets[SharedKernel.Secrets] --> SharedKernel_Results[SharedKernel.Results]
     SharedKernel_Secrets_Age[SharedKernel.Secrets.Age] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Secrets_Age[SharedKernel.Secrets.Age] --> SharedKernel_Secrets[SharedKernel.Secrets]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_CodeAnalysis[SharedKernel.CodeAnalysis]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_IO[SharedKernel.IO]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_Processes[SharedKernel.Processes]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_Results[SharedKernel.Results]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_Secrets[SharedKernel.Secrets]
+    SharedKernel_Secrets_Review[SharedKernel.Secrets.Review] --> SharedKernel_Terminal_Gui[SharedKernel.Terminal.Gui]
     SharedKernel_Secrets_Sops[SharedKernel.Secrets.Sops] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_Secrets_Sops[SharedKernel.Secrets.Sops] --> SharedKernel_Secrets[SharedKernel.Secrets]
     SharedKernel_ServiceDefaults[SharedKernel.ServiceDefaults] --> SharedKernel_AspNetCore[SharedKernel.AspNetCore]

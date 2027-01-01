@@ -2,12 +2,13 @@ using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 using Terminal.Gui.App;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Runs the browser, or lists the same metadata when the terminal is redirected.</summary>
-internal static class SecretsBrowser
+public static class SecretsBrowser
 {
     /// <summary>Opens the terminal browser or writes the same metadata as a plain text list.</summary>
+    /// <exception cref="ArgumentNullException">A required argument is <see langword="null"/>.</exception>
     public static async Task<int> Run(
         SecretsRepository repository,
         bool isTerminal,
@@ -15,6 +16,9 @@ internal static class SecretsBrowser
         Func<string, CancellationToken, Task<string>> edit,
         CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(edit);
         if (!isTerminal)
         {
             return await WriteList(repository, repository.BrowseFiles(ct), output, ct).ConfigureAwait(false);

@@ -4,7 +4,7 @@ using SharedKernel.Results;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Collects the entire output audience, then presents its canonical form for separate confirmation.</summary>
 [SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The dialog owns its subviews.")]

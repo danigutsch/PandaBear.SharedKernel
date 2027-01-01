@@ -1,3 +1,4 @@
+using SharedKernel.Secrets.Review;
 using SharedKernel.Secrets.Sops;
 using static SharedKernel.Secrets.Tool.Tests.Component.SecretsToolHarness;
 
@@ -14,15 +15,15 @@ public sealed class BrowserEditTests
     {
         // Arrange
         using var root = SecretsToolScenario.Unconfigured();
-        var environment = new SecretsEnvironment(root.Root, new ExecutableMap(), ScriptedToolRunner.Unused(),
+        var environment = new SecretsCommandLine(root.Root, new ExecutableMap(), ScriptedToolRunner.Unused(),
             () => Stream.Null, () => Stream.Null, name => name == "XDG_RUNTIME_DIR" ? runtime : null, () => true, () => true);
 
         // Act
-        string status = await BrowserEdit.Open(MetadataRepository(root.Root), "private.age", "relative.key", environment, TestContext.Current.CancellationToken);
+        string status = await BrowserEdit.Open(MetadataRepository(root.Root), "private.age", "relative.key", environment.GetEnvironmentVariable, Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool.dll"), TestContext.Current.CancellationToken);
 
         // Assert
         status.ShouldContain("absolute", StringComparison.OrdinalIgnoreCase);
-        var settings = BrowserEdit.Settings(environment, "profile.sops.json", "/keys/selected", "/tools/editor");
+        var settings = BrowserEdit.Settings(environment.GetEnvironmentVariable, "profile.sops.json", "/keys/selected", "/tools/editor");
         settings.TemporaryRoot.ShouldBe("/dev/shm");
     }
 
@@ -48,10 +49,10 @@ public sealed class BrowserEditTests
             Age = static () => throw new InvalidOperationException("This trial opens only SOPS."),
             Sops = () => ProcessSopsTool.Find(runner, resolver),
         });
-        var environment = new SecretsEnvironment(root.Root, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true, () => true);
+        var environment = new SecretsCommandLine(root.Root, resolver, runner, () => Stream.Null, () => Stream.Null, variables.GetValueOrDefault, () => true, () => true);
 
         // Act
-        string status = await BrowserEdit.Open(repository, file, supplyIdentity ? "/keys/id.txt" : null, environment, TestContext.Current.CancellationToken);
+        string status = await BrowserEdit.Open(repository, file, supplyIdentity ? "/keys/id.txt" : null, environment.GetEnvironmentVariable, Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool.dll"), TestContext.Current.CancellationToken);
 
         // Assert
         Directory.EnumerateFileSystemEntries(memory.Path).ShouldBeEmpty();

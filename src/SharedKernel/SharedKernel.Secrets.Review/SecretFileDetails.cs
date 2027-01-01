@@ -1,7 +1,7 @@
 using SharedKernel.Results;
 using SharedKernel.Terminal.Gui;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Formats public metadata for terminal display without opening decrypted content.</summary>
 internal static class SecretFileDetails

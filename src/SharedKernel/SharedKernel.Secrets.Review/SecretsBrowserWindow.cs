@@ -6,7 +6,7 @@ using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Lists encrypted files and shows the selected file's public metadata.</summary>
 [SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The window owns and disposes its subviews.")]

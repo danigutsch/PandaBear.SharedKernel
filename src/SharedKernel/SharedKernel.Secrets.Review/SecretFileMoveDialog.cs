@@ -4,7 +4,7 @@ using SharedKernel.Terminal.Gui;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Moves the selected ciphertext when the operator submits a new repository-relative path.</summary>
 [SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "The dialog disposes its subviews.")]

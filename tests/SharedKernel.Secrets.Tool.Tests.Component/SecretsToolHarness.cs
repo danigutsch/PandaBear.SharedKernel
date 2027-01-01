@@ -102,7 +102,7 @@ internal static class SecretsToolHarness
         using var output = new InvariantStringWriter();
         using var error = new InvariantStringWriter();
         using var standardOutput = new MemoryStream();
-        var environment = new SecretsEnvironment(
+        var environment = new SecretsCommandLine(
             workingDirectory,
             new ExecutableMap(resolve),
             runner,
@@ -111,8 +111,7 @@ internal static class SecretsToolHarness
             name => variables is not null && variables.TryGetValue(name, out var value) ? value : null,
             () => isTerminal,
             () => isInputTerminal);
-        var exitCode = await SecretsCommandLine
-            .Create(environment)
+        var exitCode = await environment.Create()
             .Parse(arguments)
             .InvokeAsync(new InvocationConfiguration { Output = output, Error = error, ProcessTerminationTimeout = null }, TestContext.Current.CancellationToken);
         return new ToolRun(exitCode, output.ToString(), error.ToString(), standardOutput.ToArray());

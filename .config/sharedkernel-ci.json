@@ -485,6 +485,7 @@
         { "tests": "SharedKernel.Testing.SourceGenerator.Tests.Unit", "covers": ["src/SharedKernel/SharedKernel.Testing/*"] },
         { "tests": "SharedKernel.Testing.Tests", "covers": ["src/SharedKernel/SharedKernel.Testing.AI/*", "src/SharedKernel/SharedKernel.Testing.AspNetCore/*", "src/SharedKernel/SharedKernel.Testing.Assertions/*", "src/SharedKernel/SharedKernel.Testing.Data/*", "src/SharedKernel/SharedKernel.Testing.Http/*", "src/SharedKernel/SharedKernel.Testing.EventSourcing/*", "src/SharedKernel/SharedKernel.Testing.Idempotency/*", "src/SharedKernel/SharedKernel.Testing.Logging/*", "src/SharedKernel/SharedKernel.Testing.MalwareScanning/*", "src/SharedKernel/SharedKernel.Testing.Messaging/*", "src/SharedKernel/SharedKernel.Testing.Playwright/*", "src/SharedKernel/SharedKernel.Testing.Roslyn/*", "src/SharedKernel/SharedKernel.Testing.Snapshots/*", "src/SharedKernel/SharedKernel.Testing.Web/*", "src/SharedKernel/SharedKernel.Testing.Xunit/*"] },
         { "tests": "SharedKernel.Secrets.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.Secrets.Review/*",
           "src/SharedKernel/SharedKernel.Secrets/AgeEditSession.cs",
           "src/SharedKernel/SharedKernel.Secrets/BrowseOperation.cs",
           "src/SharedKernel/SharedKernel.Secrets/CheckRecipientsSettings.cs",

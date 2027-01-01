@@ -1,7 +1,7 @@
 using SharedKernel.Processes;
 using SharedKernel.Terminal.Gui;
 
-namespace SharedKernel.Secrets.Tool;
+namespace SharedKernel.Secrets.Review;
 
 /// <summary>Lets the operator review and explicitly save the existing repository's ordered creation rules.</summary>
 internal static class CreationRuleBrowserEditor
