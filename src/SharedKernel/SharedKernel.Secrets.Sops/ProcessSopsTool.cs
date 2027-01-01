@@ -1,4 +1,5 @@
 using System.Text;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 using SharedKernel.Results;
 
@@ -125,7 +126,7 @@ public sealed class ProcessSopsTool : ISopsTool
             }
 
             run.Value.Dispose();
-            return Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false));
+            return Result.Ok(await BoundedReader.ReadAllText(copy, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         }
         finally
         {
@@ -177,7 +178,7 @@ public sealed class ProcessSopsTool : ISopsTool
             }
 
             return exitCode is 0 or FileHasNotBeenModified
-                ? Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false))
+                ? Result.Ok(await BoundedReader.ReadAllText(copy, BoundedReader.TextFileLimit, ct).ConfigureAwait(false))
                 : Result.Error<string>($"sops edit exited with code {exitCode}.");
         }
         finally

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing;
 
@@ -45,8 +46,8 @@ public static class TestProcess
         }
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Process '{fileName}' did not start.");
-        var standardOutput = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
-        var standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        var standardOutput = BoundedReader.ReadAllText(process.StandardOutput, BoundedReader.ReportFileLimit, CancellationToken.None);
+        var standardError = BoundedReader.ReadAllText(process.StandardError, BoundedReader.ReportFileLimit, CancellationToken.None);
         try
         {
             await process.WaitForExitAsync(ct).ConfigureAwait(false);

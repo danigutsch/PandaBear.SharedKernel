@@ -26,7 +26,6 @@
       "PandaBear.SharedKernel.CommandLine": {
         "type": "Project",
         "dependencies": {
-          "PandaBear.SharedKernel.Forgejo": "[0.1.0-alpha.0, )",
           "PandaBear.SharedKernel.InputNormalization": "[0.1.0-alpha.0, )",
           "System.CommandLine": "[3.0.1, )"
         }
@@ -43,12 +42,6 @@
       "PandaBear.SharedKernel.Encodings": {
         "type": "Project"
       },
-      "PandaBear.SharedKernel.Forgejo": {
-        "type": "Project",
-        "dependencies": {
-          "PandaBear.SharedKernel.Processes": "[0.1.0-alpha.0, )"
-        }
-      },
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
@@ -56,7 +49,10 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Results": {
         "type": "Project"

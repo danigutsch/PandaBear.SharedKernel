@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
@@ -125,7 +126,7 @@ public sealed class ImagePinUpdater(CiMachine machine)
 
         try
         {
-            return Utf8.GetString(await File.ReadAllBytesAsync(file, ct).ConfigureAwait(false));
+            return Utf8.GetString(await BoundedReader.ReadAllBytes(file, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         }
         catch (DecoderFallbackException)
         {

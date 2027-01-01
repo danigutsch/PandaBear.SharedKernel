@@ -94,7 +94,7 @@ public sealed partial class IOAnalyzer : DiagnosticAnalyzer
             buffers = invocation.Instance is { } reader && IsIntake(GetRoot(invocation).SemanticModel, types, reader, 0);
         }
 
-        if (buffers && !HasLengthBound(GetRoot(invocation)))
+        if (buffers && !HasLengthBound(GetRoot(invocation)) && !HttpBufferLimit.IsSetIn(GetRoot(invocation)))
         {
             context.ReportDiagnostic(Diagnostic.Create(UnboundedBufferingRule, invocation.Syntax.GetLocation(), method.Name));
         }

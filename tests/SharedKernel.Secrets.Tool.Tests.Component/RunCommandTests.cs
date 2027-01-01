@@ -227,9 +227,11 @@ public sealed class RunCommandTests
         // Arrange
         using var repository = SecretsToolScenario.WithEncryptedSecret();
         RunCommandLine.Script(repository, "sops", "printf hunter2");
-        ProcessStartInfo start = new(Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool")) { WorkingDirectory = repository.Root };
+
+        // WHY: a shell starts a background job with INT and QUIT ignored, and the tool would inherit that from the test run.
+        ProcessStartInfo start = new("/usr/bin/env") { WorkingDirectory = repository.Root };
         start.Environment["PATH"] = $"{repository.Root}:/usr/bin:/bin";
-        foreach (var word in (string[])["run", .. RunCommandLine.Options, "--root", repository.Root, "--", RunCommandLine.Script(repository, "client", script)])
+        foreach (var word in (string[])["--default-signal", Path.Combine(AppContext.BaseDirectory, "SharedKernel.Secrets.Tool"), "run", .. RunCommandLine.Options, "--root", repository.Root, "--", RunCommandLine.Script(repository, "client", script)])
         {
             start.ArgumentList.Add(word);
         }

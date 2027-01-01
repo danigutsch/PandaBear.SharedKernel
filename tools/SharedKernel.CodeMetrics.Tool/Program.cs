@@ -11,22 +11,6 @@ if (args is ["--help"] or ["-h"])
     return 0;
 }
 
-static string RoutineName(IMethodSymbol method)
-{
-    var format = SymbolDisplayFormat.CSharpErrorMessageFormat;
-    var parts = method.ToDisplayParts(format);
-    for (int i = 1; i < parts.Length; i++)
-    {
-        if (parts[i].ToString() == "?" && parts[i - 1].Symbol is ITypeParameterSymbol { IsValueType: true })
-        {
-            // WHY: T? is also the display spelling of a nullable reference parameter. These overloads can coexist.
-            return method.ToDisplayString(format.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.ExpandNullable));
-        }
-    }
-
-    return parts.ToDisplayString();
-}
-
 static bool OutputOverlaps(string outputPath, params string[] inputs)
 {
     var fullPath = Path.GetFullPath(outputPath);
@@ -170,7 +154,7 @@ static int Measure(BuildBatch builds, string measuredProject, string measuredFra
                 var place = source.Place(routine);
                 routines.Add(new
                 {
-                    name = RoutineName(symbol),
+                    name = SharedKernel.Style.Analyzers.RoutineName.Of(symbol),
                     file = place.File,
                     line = place.Line,
                     sourceLines = place.EndLine - place.Line + 1,
@@ -294,7 +278,7 @@ static int Measure(BuildBatch builds, string measuredProject, string measuredFra
             sharedState = methods.OrderBy(entry => entry.Key.ToDisplayString(), StringComparer.Ordinal)
                 .Select(entry => new
                 {
-                    method = RoutineName(entry.Key),
+                    method = SharedKernel.Style.Analyzers.RoutineName.Of(entry.Key),
                     members = entry.Value.Select(member => member.Name).Order(StringComparer.Ordinal)
                 }),
             methods = visible.Length,

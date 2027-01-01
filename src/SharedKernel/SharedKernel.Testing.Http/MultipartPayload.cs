@@ -1,6 +1,7 @@
 // Adapted from ViajantesTurismo under its MIT license. See LICENSE.ViajantesTurismo.txt.
 
 using System.Net.Http.Headers;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing.Http;
 
@@ -15,6 +16,7 @@ public sealed record MultipartPayload(ReadOnlyMemory<byte> Body, string ContentT
     {
         ArgumentNullException.ThrowIfNull(form);
 
+        await form.LoadIntoBufferAsync(BoundedReader.ReportFileLimit, ct).ConfigureAwait(false);
         ReadOnlyMemory<byte> body = await form.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         return new MultipartPayload(body, form.Headers.ContentType!.ToString());
     }

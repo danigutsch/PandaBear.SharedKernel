@@ -22,6 +22,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../SharedKernel.IO/SharedKernel.IO.csproj" />
         <ProjectReference Include="../SharedKernel.GovernedLiterals.Build/SharedKernel.GovernedLiterals.Build.csproj" />
     </ItemGroup>
 

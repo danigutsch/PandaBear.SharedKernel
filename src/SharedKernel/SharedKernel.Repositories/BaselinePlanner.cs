@@ -119,7 +119,7 @@ internal static partial class BaselinePlanner
         }
 
         // WHY: The write batch compares with File.ReadAllText, so the same call supplies the expected content.
-        return File.ReadAllText(fullPath);
+        return BoundedReader.ReadAllText(fullPath, BoundedReader.TextFileLimit);
     }
 
     /// <summary>Renders baseline variables and, for caller-supplied policy files, caller-provided values.</summary>

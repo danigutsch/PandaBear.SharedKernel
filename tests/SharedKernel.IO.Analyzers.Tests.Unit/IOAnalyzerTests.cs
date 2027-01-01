@@ -296,6 +296,35 @@ public sealed class IOAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("await content.LoadIntoBufferAsync(1024, CancellationToken.None);", false)]
+    [InlineData("await content.LoadIntoBufferAsync();", true)]
+    [InlineData("await content.LoadIntoBufferAsync(CancellationToken.None);", true)]
+    [InlineData("client.MaxResponseContentBufferSize = 1024;", false)]
+    [InlineData("client.Timeout = TimeSpan.FromSeconds(1);", true)]
+    public async Task Read_as_byte_array_accepts_a_limit_on_the_HTTP_buffer(string statement, bool expectedReport)
+    {
+        // Arrange
+        var source = $$"""
+            namespace Demo;
+
+            public sealed class Intake
+            {
+                public async Task<byte[]> Load(HttpClient client, HttpContent content)
+                {
+                    {{statement}}
+                    return await content.ReadAsByteArrayAsync();
+                }
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzerTestHarness.GetAnalyzerDiagnostics(source);
+
+        // Assert
+        diagnostics.Any(static diagnostic => diagnostic.Id == IODiagnosticIds.UnboundedBuffering).ShouldBe(expectedReport);
+    }
+
     [Fact]
     public async Task Read_to_end_on_reader_over_form_file_reports_skio001()
     {

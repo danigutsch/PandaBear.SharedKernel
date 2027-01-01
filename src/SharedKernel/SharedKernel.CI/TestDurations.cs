@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.CI;
 
@@ -25,7 +26,7 @@ public static partial class TestDurations
 
         try
         {
-            using var document = JsonDocument.Parse(File.ReadAllBytes(path));
+            using var document = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
             var seconds = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var project in document.RootElement.EnumerateObject())
             {

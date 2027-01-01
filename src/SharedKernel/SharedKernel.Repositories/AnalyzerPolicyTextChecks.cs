@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Enumeration;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories;
 
@@ -180,7 +181,7 @@ internal static partial class AnalyzerPolicyTextChecks
                 return null;
             }
 
-            return await File.ReadAllTextAsync(full, ct).ConfigureAwait(false);
+            return await BoundedReader.ReadAllText(full, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

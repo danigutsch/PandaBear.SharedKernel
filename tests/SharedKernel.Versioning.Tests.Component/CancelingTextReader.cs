@@ -6,9 +6,7 @@ namespace SharedKernel.Versioning.Tests.Component;
 /// </summary>
 internal sealed class CancelingTextReader(CancellationTokenSource cancellation, Exception failure) : TextReader
 {
-    public override async Task<string> ReadToEndAsync() => await ReadToEndAsync(CancellationToken.None);
-
-    public override async Task<string> ReadToEndAsync(CancellationToken cancellationToken)
+    public override async ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken = default)
     {
         await cancellation.CancelAsync();
         throw failure;

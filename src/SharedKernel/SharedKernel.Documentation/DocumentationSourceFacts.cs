@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -11,7 +12,7 @@ internal static class DocumentationSourceFacts
     /// <exception cref="InvalidOperationException">The selected method uses typeof-based event dispatch or a case pattern that cannot be parsed.</exception>
     public static string[] ReadSwitchCaseTypeNames(string sourcePath, string methodName, int parameterCount)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         var method = ReadMethod(syntaxRoot, sourcePath, methodName, parameterCount);
         if (method.DescendantNodes().OfType<TypeOfExpressionSyntax>().Any())
         {
@@ -33,14 +34,14 @@ internal static class DocumentationSourceFacts
     /// <summary>Returns the identifiers invoked by the top-level statements of a source file.</summary>
     public static string[] ReadTopLevelInvocationIdentifiers(string sourcePath)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         return ReadInvocationIdentifiers(TopLevelInvocations(syntaxRoot));
     }
 
     /// <summary>Returns the identifiers registered through generic registration calls in the top-level statements of a source file.</summary>
     public static string[] ReadTopLevelRegistrationIdentifiers(string sourcePath)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         return ReadRegistrationIdentifiers(TopLevelInvocations(syntaxRoot));
     }
 
@@ -50,7 +51,7 @@ internal static class DocumentationSourceFacts
         string methodName,
         int parameterCount)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         var method = ReadMethod(syntaxRoot, sourcePath, methodName, parameterCount);
 
         return ReadInvocationIdentifiers(method.DescendantNodes().OfType<InvocationExpressionSyntax>());
@@ -63,7 +64,7 @@ internal static class DocumentationSourceFacts
         int parameterCount,
         string invokedMethodName)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         var method = ReadMethod(syntaxRoot, sourcePath, methodName, parameterCount);
 
         return method.DescendantNodes()
@@ -97,7 +98,7 @@ internal static class DocumentationSourceFacts
             throw new InvalidOperationException($"Invocation receiver '{receiver}' is not a valid C# expression in '{sourcePath}'.");
         }
 
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         var invocations = string.IsNullOrWhiteSpace(methodName)
             ? TopLevelInvocations(syntaxRoot)
             : ReadMethod(syntaxRoot, sourcePath, methodName, parameterCount).DescendantNodes().OfType<InvocationExpressionSyntax>();
@@ -116,7 +117,7 @@ internal static class DocumentationSourceFacts
         string methodName,
         int parameterCount)
     {
-        var syntaxRoot = ParseSource(File.ReadAllText(sourcePath), sourcePath);
+        var syntaxRoot = ParseSource(BoundedReader.ReadAllText(sourcePath, BoundedReader.TextFileLimit), sourcePath);
         var method = ReadMethod(syntaxRoot, sourcePath, methodName, parameterCount);
 
         return ReadRegistrationIdentifiers(method.DescendantNodes().OfType<InvocationExpressionSyntax>());
@@ -130,7 +131,7 @@ internal static class DocumentationSourceFacts
         string markerName,
         string factName)
     {
-        var document = File.ReadAllText(fullDocumentPath);
+        var document = BoundedReader.ReadAllText(fullDocumentPath, BoundedReader.TextFileLimit);
         var startMarker = $"<!-- doc-fact:{markerName}:start -->";
         var endMarker = $"<!-- doc-fact:{markerName}:end -->";
         var startCount = CountOccurrences(document, startMarker);
@@ -177,7 +178,7 @@ internal static class DocumentationSourceFacts
         string documentPath,
         string markerName)
     {
-        var document = File.ReadAllText(fullDocumentPath);
+        var document = BoundedReader.ReadAllText(fullDocumentPath, BoundedReader.TextFileLimit);
         var startMarker = $"<!-- doc-content:{markerName}:start -->";
         var endMarker = $"<!-- doc-content:{markerName}:end -->";
         var startCount = CountOccurrences(document, startMarker);

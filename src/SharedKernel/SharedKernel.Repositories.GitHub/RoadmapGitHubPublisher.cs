@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SharedKernel.GitHub;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -216,7 +217,7 @@ internal sealed class RoadmapGitHubPublisher
                 throw new InvalidOperationException("Roadmap publication accepts regular file modes only.");
             }
 
-            var content = await File.ReadAllBytesAsync(fullPath, ct).ConfigureAwait(false);
+            var content = await BoundedReader.ReadAllBytes(fullPath, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
             totalBytes += content.Length;
             if (totalBytes > MaxPublicationBytes)
             {

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.CodeMetrics.Tool;
 
@@ -55,7 +56,7 @@ internal static class ProjectScan
     private static string[] Frameworks(string project)
     {
         var assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
-        using var restored = JsonDocument.Parse(File.ReadAllBytes(assets));
+        using var restored = JsonDocument.Parse(BoundedReader.ReadAllBytes(assets, BoundedReader.ReportFileLimit));
         string?[] frameworks = [.. restored.RootElement.GetProperty("project").GetProperty("restore").GetProperty("originalTargetFrameworks")
             .EnumerateArray().Select(static item => item.GetString())];
         if (frameworks.Length == 0)

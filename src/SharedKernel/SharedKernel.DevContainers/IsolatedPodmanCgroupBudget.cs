@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.DevContainers;
@@ -261,7 +262,7 @@ internal sealed class IsolatedPodmanCgroupBudget
     {
         try
         {
-            return File.ReadAllText(file);
+            return BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

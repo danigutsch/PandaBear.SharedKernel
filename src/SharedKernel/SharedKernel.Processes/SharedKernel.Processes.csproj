@@ -18,4 +18,8 @@
         <None Include="README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.IO/SharedKernel.IO.csproj" />
+    </ItemGroup>
+
 </Project>

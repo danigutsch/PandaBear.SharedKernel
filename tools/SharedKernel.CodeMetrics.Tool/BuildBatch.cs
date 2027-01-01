@@ -42,7 +42,9 @@ internal sealed class BuildBatch : IDisposable
 
         var all = Path.Combine(_work, "measured.proj");
         new XElement("Project", target).Save(all);
-        _ = ProjectBuild.Start(_work, ["msbuild", all, "-nologo", "-verbosity:quiet", "-t:Measure"]);
+
+        // WHY: a scan runs one of these builds for each processor, so workers of their own would multiply the processes.
+        _ = ProjectBuild.Start(_work, ["msbuild", all, "-nologo", "-verbosity:quiet", "-maxCpuCount:1", "-t:Measure"]);
         _recorded = Directory.EnumerateFiles(_work, "*.rsp").Select(File.ReadAllLines).ToDictionary(static lines => (lines[0], lines[1]));
     }
 

@@ -23,4 +23,8 @@
         <Compile Include="../SharedKernel.Repositories/MarkdownHeadings.cs" Link="MarkdownHeadings.cs" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../SharedKernel.IO/SharedKernel.IO.csproj" />
+    </ItemGroup>
+
 </Project>

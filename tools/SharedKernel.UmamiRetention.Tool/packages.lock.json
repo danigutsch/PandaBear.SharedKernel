@@ -17,6 +17,9 @@
       "PandaBear.SharedKernel.InputNormalization": {
         "type": "Project"
       },
+      "PandaBear.SharedKernel.IO": {
+        "type": "Project"
+      },
       "PandaBear.SharedKernel.Npgsql": {
         "type": "Project",
         "dependencies": {
@@ -24,7 +27,10 @@
         }
       },
       "PandaBear.SharedKernel.Processes": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.UmamiRetention": {
         "type": "Project",

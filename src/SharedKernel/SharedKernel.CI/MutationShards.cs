@@ -30,7 +30,7 @@ internal static class MutationShards
             return [[]];
         }
 
-        using var config = JsonDocument.Parse(File.ReadAllText(RepositoryPath.Parse(configFile).ResolveUnder(root)));
+        using var config = JsonDocument.Parse(BoundedReader.ReadAllText(RepositoryPath.Parse(configFile).ResolveUnder(root), BoundedReader.TextFileLimit));
         var stryker = config.RootElement.TryGetProperty("stryker-config", out var settings) && settings.ValueKind == JsonValueKind.Object ? settings : default;
         if (stryker.ValueKind != JsonValueKind.Object || !stryker.TryGetProperty("project", out var project) || project.ValueKind != JsonValueKind.String)
         {

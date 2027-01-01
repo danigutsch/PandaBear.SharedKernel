@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories;
 
@@ -90,7 +91,7 @@ public sealed class RoadmapProject
         }
 
         var configPath = Path.Combine(rootPath, RoadmapPaths.Config);
-        using var config = JsonDocument.Parse(File.ReadAllText(configPath));
+        using var config = JsonDocument.Parse(BoundedReader.ReadAllText(configPath, BoundedReader.TextFileLimit));
         var allowedStatuses = ReadStringArray(config.RootElement, "allowed", "statuses");
         var closedStatuses = ReadStringArray(config.RootElement, "project", "closedStatuses");
         var itemIdPrefix = config.RootElement.GetProperty("itemIdPrefix").GetString() ?? throw new InvalidOperationException("roadmap/config.json must define itemIdPrefix.");
@@ -201,7 +202,7 @@ public sealed class RoadmapProject
     }
 
     private static RoadmapItemSnapshot LoadItem(string rootPath, string itemPath) =>
-        ReadItemContent(RoadmapPaths.RelativeTo(rootPath, itemPath), File.ReadAllText(itemPath));
+        ReadItemContent(RoadmapPaths.RelativeTo(rootPath, itemPath), BoundedReader.ReadAllText(itemPath, BoundedReader.TextFileLimit));
 
     /// <summary>Parses one roadmap item file's JSON content into a snapshot, treating an item with triage "untriaged" as untriaged.</summary>
     public static RoadmapItemSnapshot ReadItemContent(string relativePath, string content)

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 using static SharedKernel.RepoConfig.Tool.ResourceBudgetGuard;
 
@@ -222,7 +223,7 @@ internal static class ResourceBudgetProcess
         readable = true;
         try
         {
-            return File.ReadAllText(file);
+            return BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit);
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {

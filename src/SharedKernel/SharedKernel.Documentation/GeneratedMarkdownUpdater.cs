@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -33,7 +34,7 @@ internal sealed class GeneratedMarkdownUpdater(string rootPath, string docsRelat
 
         var documents = MarkdownDocs().ToDictionary(
             file => file.FullName,
-            file => File.ReadAllText(file.FullName, Utf8NoBom),
+            file => BoundedReader.ReadAllText(file.FullName, BoundedReader.TextFileLimit),
             PathComparer);
         var blocks = replacements
             .Select(replacement =>

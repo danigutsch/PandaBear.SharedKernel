@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using SharedKernel.IO;
 using SharedKernel.InputNormalization;
 using SharedKernel.Processes;
 
@@ -630,7 +631,7 @@ public static class PodmanDnsPreflight
             byte[] commandLine;
             try
             {
-                commandLine = File.ReadAllBytes(Path.Combine(processDirectory, "cmdline"));
+                commandLine = BoundedReader.ReadAllBytes(Path.Combine(processDirectory, "cmdline"), BoundedReader.TextFileLimit);
             }
             catch (Exception exception) when (ProcessDisappeared(processDirectory, exception))
             {
@@ -679,7 +680,7 @@ public static class PodmanDnsPreflight
 
     private static uint ReadEffectiveUserId(string statusPath)
     {
-        var status = File.ReadAllText(statusPath);
+        var status = BoundedReader.ReadAllText(statusPath, BoundedReader.TextFileLimit);
         var uidLine = SplitLines(status).SingleOrDefault(line => line.StartsWith("Uid:", StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"{statusPath} does not contain a Uid field");
         var values = uidLine[4..].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -694,7 +695,7 @@ public static class PodmanDnsPreflight
     private static ulong ReadProcessStartTime(string processDirectory)
     {
         var statPath = Path.Combine(processDirectory, "stat");
-        return LinuxProcessStat.ReadStartTime(statPath, File.ReadAllText(statPath));
+        return LinuxProcessStat.ReadStartTime(statPath, BoundedReader.ReadAllText(statPath, BoundedReader.TextFileLimit));
     }
 
     private static List<string> ParseCommandLine(byte[] value)
@@ -766,7 +767,7 @@ public static class PodmanDnsPreflight
 
     private static string ReadFileValue(string path, string description)
     {
-        var value = File.ReadAllText(path).TrimEnd('\r', '\n');
+        var value = BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit).TrimEnd('\r', '\n');
         if (value.Length == 0 || value.Contains('\r', StringComparison.Ordinal) || value.Contains('\n', StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"{path} contains an invalid {description}");

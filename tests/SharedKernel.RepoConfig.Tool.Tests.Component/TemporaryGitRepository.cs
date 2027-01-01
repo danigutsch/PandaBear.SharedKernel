@@ -221,22 +221,22 @@ internal sealed class TemporaryGitRepository : IDisposable
                 ;;
               malformed-blob)
                 case " $* " in
-                  *" cat-file --batch "*) printf 'malformed\n'; sleep 30; exit 0 ;;
+                  *" cat-file --batch "*) printf 'malformed\n'; sleep 300; exit 0 ;;
                 esac
                 ;;
               oversized-blob)
                 case " $* " in
-                  *" cat-file --batch "*) IFS= read -r oid; printf '%s blob 67108865\n' "$oid"; sleep 30; exit 0 ;;
+                  *" cat-file --batch "*) IFS= read -r oid; printf '%s blob 67108865\n' "$oid"; sleep 300; exit 0 ;;
                 esac
                 ;;
               hanging-blob)
                 case " $* " in
-                  *" cat-file --batch "*) sleep 30; exit 0 ;;
+                  *" cat-file --batch "*) sleep 300; exit 0 ;;
                 esac
                 ;;
               lingering-blob)
                 case " $* " in
-                  *" cat-file --batch "*) IFS= read -r oid; printf '%s blob 6\nvalid\n\n' "$oid"; sleep 30; exit 0 ;;
+                  *" cat-file --batch "*) IFS= read -r oid; printf '%s blob 6\nvalid\n\n' "$oid"; sleep 300; exit 0 ;;
                 esac
                 ;;
             esac

@@ -195,7 +195,7 @@ internal sealed class SigningKeyPair(SigningHost host, string path, Func<string,
             return;
         }
 
-        var key = await File.ReadAllBytesAsync(draft, ct).ConfigureAwait(false);
+        var key = await BoundedReader.ReadAllBytes(draft, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
         try
         {
             SecureFile.WriteAllBytes(path, key, overwrite: false, ct);

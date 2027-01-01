@@ -1,6 +1,7 @@
 using System.IO.Enumeration;
 using System.Text.Json;
 using System.Xml.Linq;
+using SharedKernel.IO;
 using SharedKernel.Repositories;
 
 namespace SharedKernel.Versioning;
@@ -88,7 +89,7 @@ public static class LockFilePolicy
             return new LockPolicyConfiguration([], [], []);
         }
 
-        return ConsumerConfigurationFile.ParseLockPolicy(File.ReadAllBytes(path));
+        return ConsumerConfigurationFile.ParseLockPolicy(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
     }
 
     private static void CheckExemptList(IReadOnlyList<string> exempt, string[] projects, List<string> issues)
@@ -279,7 +280,7 @@ public static class LockFilePolicy
     {
         try
         {
-            return JsonDocument.Parse(File.ReadAllBytes(path));
+            return JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or KeyNotFoundException)
         {

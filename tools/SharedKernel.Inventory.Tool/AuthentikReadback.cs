@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using SharedKernel.BuildingBlocks;
 using SharedKernel.InfrastructureInventory;
+using SharedKernel.IO;
 using SharedKernel.Results;
 using SharedKernel.Secrets;
 
@@ -12,6 +13,8 @@ namespace SharedKernel.Inventory.Tool;
 /// <summary>Verifies the protected operator without sending its bearer credential to a discovered endpoint or a redirect.</summary>
 internal static class AuthentikReadback
 {
+    private const int MaxAnswerBytes = 512 * 1024;
+
     /// <summary>Verifies the approved credential against the exact audience from the site declaration.</summary>
     public static async Task<Result> Check(AuthentikService service, SecretBytes secret, CancellationToken ct)
     {
@@ -33,13 +36,18 @@ internal static class AuthentikReadback
 
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(service.ExternalUrl, "/api/v3/core/users/me/"));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
-            using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.OK)
             {
                 return Result.Error("The identity provider refused the operator token.");
             }
 
-            using var owner = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
+            if (await BoundedReader.ReadContent(response.Content, MaxAnswerBytes, ct).ConfigureAwait(false) is not { } answer)
+            {
+                return Result.Error("The answer of the identity provider is too large.");
+            }
+
+            using var owner = JsonDocument.Parse(answer);
             var user = owner.RootElement.GetProperty("user");
             if (user.GetProperty("username").GetString() != service.Identity.AdminUsername || !user.GetProperty("is_superuser").GetBoolean())
             {
@@ -56,7 +64,7 @@ internal static class AuthentikReadback
 
             return Result.Ok();
         }
-        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct) && exception is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException or OperationCanceledException)
+        catch (Exception exception) when (exception.ShouldHandleAsFailure(ct) && exception is HttpRequestException or IOException or JsonException or InvalidOperationException or KeyNotFoundException or OperationCanceledException)
         {
             return Result.Error("The declared identity endpoints could not be verified.");
         }
@@ -65,13 +73,14 @@ internal static class AuthentikReadback
     private static async Task<bool> CheckApplication(HttpClient client, Uri origin, AuthentikApplication application, CancellationToken ct)
     {
         var issuer = new Uri(origin, "/application/o/" + application.Slug + "/");
-        using var discovery = await client.GetAsync(new Uri(issuer, ".well-known/openid-configuration"), ct).ConfigureAwait(false);
-        if (discovery.StatusCode != HttpStatusCode.OK)
+        using var discovery = await client.GetAsync(new Uri(issuer, ".well-known/openid-configuration"), HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        if (discovery.StatusCode != HttpStatusCode.OK
+            || await BoundedReader.ReadContent(discovery.Content, MaxAnswerBytes, ct).ConfigureAwait(false) is not { } answer)
         {
             return false;
         }
 
-        using var json = JsonDocument.Parse(await discovery.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
+        using var json = JsonDocument.Parse(answer);
         var authorize = new Uri(origin, "/application/o/authorize/");
         if (!DiscoveryMatches(json.RootElement, origin, application.Slug))
         {
@@ -96,5 +105,5 @@ internal static class AuthentikReadback
 
     /// <summary>Creates the bounded HTTP transport used for a protected operator observation.</summary>
     public static HttpClient Open(HttpMessageHandler handler) =>
-        new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = 512 * 1024 };
+        new(handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(15), MaxResponseContentBufferSize = MaxAnswerBytes };
 }

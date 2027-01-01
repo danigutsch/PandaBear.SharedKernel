@@ -1,5 +1,6 @@
 using System.Formats.Tar;
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 
 namespace SharedKernel.ServiceRecovery;
 
@@ -55,7 +56,7 @@ internal static class RecoveryBundle
 
         await CheckFiles(Path.Combine(staging, Data), ct).ConfigureAwait(false);
         await CheckFiles(Path.Combine(staging, Config), ct).ConfigureAwait(false);
-        return JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(staging, Manifest), ct).ConfigureAwait(false)) as JsonObject
+        return JsonNode.Parse(await BoundedReader.ReadAllText(Path.Combine(staging, Manifest), BoundedReader.ReportFileLimit, ct).ConfigureAwait(false)) as JsonObject
             ?? throw new RecoveryException("The recovery bundle requires a manifest.");
     }
 

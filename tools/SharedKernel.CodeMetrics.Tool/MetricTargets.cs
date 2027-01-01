@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.CodeMetrics.Tool;
 
@@ -10,10 +11,10 @@ internal static class MetricTargets
     {
         try
         {
-            using var policy = JsonDocument.Parse(File.ReadAllBytes(targetPath));
+            using var policy = JsonDocument.Parse(BoundedReader.ReadAllBytes(targetPath, BoundedReader.ReportFileLimit));
             var limits = ReadLimits(policy.RootElement);
             var allowances = ReadAllowances(baselinePath);
-            using var report = JsonDocument.Parse(File.ReadAllBytes(reportPath));
+            using var report = JsonDocument.Parse(BoundedReader.ReadAllBytes(reportPath, BoundedReader.ReportFileLimit));
             var violations = new List<object>();
             foreach (var type in report.RootElement.EnumerateArray())
             {
@@ -78,7 +79,7 @@ internal static class MetricTargets
             return allowances;
         }
 
-        using var baseline = JsonDocument.Parse(File.ReadAllBytes(path));
+        using var baseline = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.ReportFileLimit));
         foreach (var row in baseline.RootElement.EnumerateArray())
         {
             var symbol = row.GetProperty("symbol").GetString();

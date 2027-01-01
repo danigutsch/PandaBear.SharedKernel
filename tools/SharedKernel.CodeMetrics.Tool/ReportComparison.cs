@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.CodeMetrics.Tool;
 
@@ -63,7 +64,7 @@ internal static class ReportComparison
 
     private static Routine[] Read(string path)
     {
-        using var report = JsonDocument.Parse(File.ReadAllBytes(path));
+        using var report = JsonDocument.Parse(BoundedReader.ReadAllBytes(path, BoundedReader.ReportFileLimit));
         return report.RootElement.EnumerateArray().SelectMany(type =>
         {
             var fileLocal = type.TryGetProperty("fileLocal", out var scope)

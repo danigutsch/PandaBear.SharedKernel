@@ -1,4 +1,5 @@
 using System.Net;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing.Http;
 
@@ -128,7 +129,9 @@ public sealed class TestHttpMessageHandler : HttpMessageHandler
         }
 
         using var stream = content.ReadAsStream(ct);
-        using var reader = new StreamReader(stream);
+        var body = BoundedReader.ReadToEnd(stream, BoundedReader.ReportFileLimit)
+            ?? throw new InvalidOperationException("The request body is too large to record.");
+        using var reader = new StreamReader(new MemoryStream(body));
         return reader.ReadToEnd();
     }
 

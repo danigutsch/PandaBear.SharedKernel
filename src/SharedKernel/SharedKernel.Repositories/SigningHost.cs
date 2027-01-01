@@ -202,7 +202,7 @@ internal sealed class SigningHost(
             return null;
         }
 
-        var text = File.ReadAllText(entry);
+        var text = BoundedReader.ReadAllText(entry, BoundedReader.TextFileLimit);
         return text.StartsWith(LinkPrefix, StringComparison.Ordinal) && text[LinkPrefix.Length..].TrimEnd('\r', '\n') is { Length: > 0 } target
             ? Path.GetFullPath(target, checkout)
             : null;

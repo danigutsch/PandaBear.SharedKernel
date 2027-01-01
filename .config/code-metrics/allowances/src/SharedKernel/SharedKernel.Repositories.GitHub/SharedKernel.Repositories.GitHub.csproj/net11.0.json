@@ -17,7 +17,7 @@
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubRoadmapReconciliation.GitHubRoadmapReconciliation(string, string, System.Collections.Generic.IReadOnlyList<int>, System.Collections.Generic.IReadOnlyList<int>, System.Collections.Generic.IReadOnlyList<int>, System.Collections.Generic.IReadOnlyDictionary<int, string>, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.GitHubRoadmapBlockerEdge>, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.GitHubRoadmapExternalBlockerEdge>, System.Collections.Generic.IReadOnlyDictionary<int, string>, System.Collections.Generic.IReadOnlyDictionary<int, string>, string?, string?, string?, SharedKernel.Repositories.GitHub.GitHubRoadmapPriorityPolicy, string)", "metric": "parameters", "actual": 15},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubRoadmapReconciliation.VerifyIntegrity(System.Text.Json.JsonElement, int[], System.Collections.Generic.Dictionary<int, string>, int[], int[], int[], SharedKernel.Repositories.GitHub.GitHubRoadmapBlockerEdge[], SharedKernel.Repositories.GitHub.GitHubRoadmapExternalBlockerEdge[])", "metric": "parameters", "actual": 8},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer.GetExtraLabels(System.Net.Http.HttpClient, string, string, SharedKernel.Repositories.RoadmapItemSnapshot, int, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 23},
-  {"symbol": "SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer", "metric": "coupling", "actual": 77},
+  {"symbol": "SharedKernel.Repositories.GitHub.GitHubRoadmapSyncer", "metric": "coupling", "actual": 78},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubSubissueLinker.Run(string, int, int, bool, SharedKernel.Repositories.GitHub.GitHubConnection, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "cognitiveComplexity", "actual": 17},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubSubissueLinker.Run(string, int, int, bool, SharedKernel.Repositories.GitHub.GitHubConnection, System.IO.TextWriter, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 23},
   {"symbol": "SharedKernel.Repositories.GitHub.GitHubSubissueLinker.ReadIssue(System.Net.Http.HttpResponseMessage, System.Threading.CancellationToken)", "metric": "branchComplexity", "actual": 21},
@@ -35,6 +35,6 @@
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapClosedTransitionWriter.AddToManifest(string, System.Collections.Generic.IReadOnlyList<SharedKernel.Repositories.GitHub.RoadmapClosedItemTransition>)", "metric": "sourceLines", "actual": 128},
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitChangeGuard.ParseStatus(byte[])", "metric": "cognitiveComplexity", "actual": 22},
   {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitChangeGuard.ParseStatus(byte[])", "metric": "sourceLines", "actual": 104},
-  {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitHubPublisher", "metric": "coupling", "actual": 57},
-  {"symbol": "SharedKernel.Repositories.GitHub.GitHubProjectClient", "metric": "coupling", "actual": 50}
+  {"symbol": "SharedKernel.Repositories.GitHub.RoadmapGitHubPublisher", "metric": "coupling", "actual": 58},
+  {"symbol": "SharedKernel.Repositories.GitHub.GitHubProjectClient", "metric": "coupling", "actual": 51}
 ]

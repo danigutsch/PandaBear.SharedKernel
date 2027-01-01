@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using SharedKernel.IO;
 
 namespace SharedKernel.Testing.Roslyn;
 
@@ -21,7 +22,7 @@ public static class GovernedLiteralManifest
         var defines = lines.Single(line => line[0] == "defines")[1].Split(',', StringSplitOptions.RemoveEmptyEntries);
         var options = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: defines);
         var trees = lines.Where(line => line[0] == "source").Select(line =>
-            CSharpSyntaxTree.ParseText(File.ReadAllText(line[1]), options, line[1]));
+            CSharpSyntaxTree.ParseText(BoundedReader.ReadAllText(line[1], BoundedReader.TextFileLimit), options, line[1]));
         var references = lines.Where(line => line[0] == "reference").Select(line => MetadataReference.CreateFromFile(line[1]));
         return CSharpCompilation.Create(assembly, trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
     }

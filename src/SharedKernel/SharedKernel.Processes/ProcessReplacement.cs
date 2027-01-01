@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.Processes;
 
@@ -42,7 +43,7 @@ public static partial class ProcessReplacement
         }
 
         // WHY: The managed argument strings can hold replacement characters, so the bytes come from the kernel.
-        var commandLine = File.ReadAllBytes("/proc/self/cmdline");
+        var commandLine = BoundedReader.ReadAllBytes("/proc/self/cmdline", BoundedReader.TextFileLimit);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(argumentCount, commandLine.AsSpan().Count((byte)0) - 1);
         var start = Tail(commandLine, argumentCount);
         Apply(environment);

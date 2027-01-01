@@ -54,7 +54,7 @@ public sealed class CandidateManifest
     /// <exception cref="ArgumentException">The manifest or a recorded package hash is invalid.</exception>
     internal static CandidateManifest Load(string path, string? packageSourceDirectory)
     {
-        var evidence = JsonNode.Parse(File.ReadAllText(path))?.AsObject()
+        var evidence = JsonNode.Parse(BoundedReader.ReadAllText(path, BoundedReader.ReportFileLimit))?.AsObject()
             ?? throw new ArgumentException("Candidate manifest is empty.");
         var hashes = evidence["packageSha256"]?.AsObject()
             ?? throw new ArgumentException("Candidate package hashes are unavailable.");

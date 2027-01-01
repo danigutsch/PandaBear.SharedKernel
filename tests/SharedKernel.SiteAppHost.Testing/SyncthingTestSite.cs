@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 
 namespace SharedKernel.SiteAppHost.Testing;
@@ -12,7 +13,7 @@ internal static class SyncthingTestSite
     /// <summary>Creates a site from independent identities and persistent engine storage.</summary>
     public static async Task<string> Site(SyncthingRuntime runtime, SyntheticSyncIdentity amber, SyntheticSyncIdentity indigo, CancellationToken ct)
     {
-        var sample = await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml"), ct);
+        var sample = await BoundedReader.ReadAllText(Path.Join(AppContext.BaseDirectory, "Sites", "syncthing.yaml"), BoundedReader.TextFileLimit, ct);
         using var portA = new TcpListener(IPAddress.Loopback, 0);
         using var portB = new TcpListener(IPAddress.Loopback, 0);
         portA.Start();

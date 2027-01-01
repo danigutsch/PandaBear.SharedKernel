@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -15,7 +16,7 @@ internal static class MediatorTopologyMermaidDiagram
     /// <exception cref="InvalidOperationException">The call graph is missing or has an invalid or unsupported schema.</exception>
     public static string Build(string path)
     {
-        var values = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetCompilationUnitRoot()
+        var values = CSharpSyntaxTree.ParseText(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit)).GetCompilationUnitRoot()
             .Members.OfType<FileScopedNamespaceDeclarationSyntax>()
             .Where(static member => member.Name.ToString() == "SharedKernel.Mediator.Generated")
             .SelectMany(static member => member.Members.OfType<ClassDeclarationSyntax>())

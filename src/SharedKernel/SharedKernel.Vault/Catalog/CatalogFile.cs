@@ -39,7 +39,7 @@ public static class CatalogFile
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
 
-        string json = File.ReadAllText(path);
+        string json = BoundedReader.ReadAllText(path, BoundedReader.ReportFileLimit);
         try
         {
             return Deserialize(json);

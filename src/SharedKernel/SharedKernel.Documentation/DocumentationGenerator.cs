@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -21,7 +22,7 @@ public static class DocumentationGenerator
 
         var fullRootPath = Path.GetFullPath(rootPath);
         var fullConfigPath = Path.GetFullPath(configPath, fullRootPath);
-        var config = JsonSerializer.Deserialize(File.ReadAllText(fullConfigPath), DocumentationGeneratorJsonContext.Default.DocumentationGeneratorConfig)
+        var config = JsonSerializer.Deserialize(BoundedReader.ReadAllText(fullConfigPath, BoundedReader.TextFileLimit), DocumentationGeneratorJsonContext.Default.DocumentationGeneratorConfig)
             ?? throw new InvalidOperationException($"Could not read documentation generator config: {configPath}");
         ValidateConfig(config, configPath);
 

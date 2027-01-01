@@ -3,6 +3,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -84,7 +85,7 @@ public static class AsyncApiDocument
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ArgumentNullException.ThrowIfNull(generated);
-        return File.Exists(path) && string.Equals(File.ReadAllText(path), generated, StringComparison.Ordinal);
+        return File.Exists(path) && string.Equals(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit), generated, StringComparison.Ordinal);
     }
 
     private static AsyncApiMessage Validate(AsyncApiMessage message)

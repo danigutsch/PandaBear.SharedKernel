@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using SharedKernel.IO;
 
 namespace SharedKernel.Versioning;
 
@@ -61,6 +62,6 @@ internal static class CandidateEvidenceMerge
 
     // Evidence travels without the packages, so the package files cannot be hashed here; the recorded hashes must match.
     private static async Task<JsonObject> Read(string path, CancellationToken ct) =>
-        JsonNode.Parse(await File.ReadAllTextAsync(path, ct).ConfigureAwait(false))?.AsObject()
+        JsonNode.Parse(await BoundedReader.ReadAllText(path, BoundedReader.ReportFileLimit, ct).ConfigureAwait(false))?.AsObject()
             ?? throw new ArgumentException($"Candidate manifest is empty: {path}.");
 }

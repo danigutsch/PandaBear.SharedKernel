@@ -36,6 +36,24 @@ internal static class PostgreSqlCatalogDifferences
     /// <summary>Returns the report of the objects missing from, unexpected in, or changed in <paramref name="actual"/>; empty when none differ.</summary>
     public static string Describe(IReadOnlyList<PostgreSqlCatalogObject> expected, IReadOnlyList<PostgreSqlCatalogObject> actual)
     {
+        var lines = Differences(expected, actual);
+        if (lines.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var report = new StringBuilder(string.Create(
+            CultureInfo.InvariantCulture, $"The PostgreSQL catalog differs from the expected snapshot in {lines.Count} object(s):"));
+        foreach (var line in lines)
+        {
+            report.Append("\n  ").Append(line);
+        }
+
+        return report.ToString();
+    }
+
+    private static List<string> Differences(IReadOnlyList<PostgreSqlCatalogObject> expected, IReadOnlyList<PostgreSqlCatalogObject> actual)
+    {
         var lines = new List<string>();
         int e = 0, a = 0;
         while (e < expected.Count || a < actual.Count)
@@ -59,19 +77,7 @@ internal static class PostgreSqlCatalogDifferences
             }
         }
 
-        if (lines.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var report = new StringBuilder(string.Create(
-            CultureInfo.InvariantCulture, $"The PostgreSQL catalog differs from the expected snapshot in {lines.Count} object(s):"));
-        foreach (var line in lines)
-        {
-            report.Append("\n  ").Append(line);
-        }
-
-        return report.ToString();
+        return lines;
     }
 
     private static string Entry(string state, PostgreSqlCatalogObject item) =>

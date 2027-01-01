@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -23,7 +24,7 @@ public static class DocumentationConformanceChecker
         var fullRootPath = Path.GetFullPath(rootPath);
         var fullConfigPath = ResolveRepositoryPath(fullRootPath, configPath, "Conformance config");
         var config = JsonSerializer.Deserialize(
-            File.ReadAllText(fullConfigPath),
+            BoundedReader.ReadAllText(fullConfigPath, BoundedReader.TextFileLimit),
             DocumentationConformanceJsonContext.Default.DocumentationConformanceConfig)
             ?? throw new InvalidOperationException($"Could not read documentation conformance config: {configPath}");
         ValidateConfig(config, configPath);

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Unicode;
+using SharedKernel.IO;
 using SharedKernel.Results;
 
 namespace SharedKernel.Secrets.Sops;
@@ -49,7 +50,7 @@ internal sealed class SopsValueSetter(IToolRunner runner, ProcessSopsTool tool)
             }
 
             run.Value.Dispose();
-            return Result.Ok(await File.ReadAllTextAsync(copy, ct).ConfigureAwait(false));
+            return Result.Ok(await BoundedReader.ReadAllText(copy, BoundedReader.TextFileLimit, ct).ConfigureAwait(false));
         }
         finally
         {

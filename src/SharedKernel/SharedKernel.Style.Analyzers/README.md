@@ -31,7 +31,7 @@ for the files it matches.
 | `SKSTYLE008` | Warning | Domain event types implementing `IDomainEvent` should end with `DomainEvent`. |
 | `SKSTYLE009` | Warning | Methods returning `SharedKernel.Results.Result` or `Result<T>`, including async `Task` or `ValueTask` wrappers, must be able to return a failure `Result`; use a non-`Result` return type when every reachable return is successful. Overrides, interface implementations, and default interface bodies, which implementations override, are excluded. |
 | `SKSTYLE010` | Warning | Methods returning `SharedKernel.Results.Result<T>` only as `Ok` or `NotFound` should return `Option<T>`. |
-| `SKSTYLE011` | Warning | Review whole-input reads in size-sensitive production scopes. |
+| `SKSTYLE011` | Warning | Give whole-input reads in production code a size limit. |
 | `SKSTYLE012` | Warning; requires catalog | Replace exact registered C# string literals with the named canonical field. |
 | `SKSTYLE013` | Warning; requires catalog | Correct malformed or ambiguous governed-literal metadata. |
 | `SKSTYLE014` | Warning | Use TimeProvider for wall-clock reads. |
@@ -202,8 +202,7 @@ seekable spooling, memory-map decisions, and the optional `PandaBear.SharedKerne
 
 ### Policy and detection
 
-Enable the rule only in production scopes where untrusted or potentially large input must have
-an enforced size budget. It reports invocations of `System.IO.File.ReadAllText`, `ReadAllBytes`,
+The rule reports production code that reads input whole without an enforced size budget. It reports invocations of `System.IO.File.ReadAllText`, `ReadAllBytes`,
 and their async variants, and `TextReader`/`StreamReader.ReadToEnd` and `ReadToEndAsync`.
 Encoding and cancellation-token overloads are included. Aliases, static imports, conditional
 calls, inherited methods, and virtual overrides use semantic method identity.
@@ -212,14 +211,16 @@ The warning asks the author to enforce a limit during reading or document an alr
 source. Cancellation and asynchronous execution do not impose a size limit. A pre-read
 `FileInfo.Length` or content-length check alone does not prove the bytes consumed remain bounded.
 Choose bytes versus characters, the maximum accepted size, rejection behavior, cancellation,
-and stream/temp-file ownership explicitly. The existing repository-tool
-[`BoundedHttpContentReader`](../SharedKernel.Repositories.GitHub/BoundedHttpContentReader.cs)
-illustrates checking the accumulated byte count while reading; it is not a new public API.
+and stream/temp-file ownership explicitly. `BoundedReader` of `PandaBear.SharedKernel.IO` counts the bytes while it reads a
+file, a stream, HTTP content or a text reader.
 
 ```csharp
 // Reported: allocation follows external input size.
 var text = await reader.ReadToEndAsync(ct);
 var bytes = File.ReadAllBytes(path);
+
+// No whole-input diagnostic: the read fails over the limit.
+var settings = await BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit, ct);
 
 // No whole-input diagnostic: bounded incremental buffer; still check actual read count.
 var count = await stream.ReadAsync(buffer.AsMemory(), ct);
@@ -229,23 +230,22 @@ var count = await stream.ReadAsync(buffer.AsMemory(), ct);
 
 Generated code is excluded, and so is test code: a compilation that declares or references a test attribute of xUnit, NUnit,
 MSTest or TUnit reads its own fixtures. Production code is never exempt because of an assembly or file name.
-Direct `StringReader` methods consume an existing string and are excluded. Incremental reads,
+Direct `StringReader` methods consume an existing string and are excluded. So is a `StreamReader` that the same member creates
+over a `MemoryStream` or over `Assembly.GetManifestResourceStream`, directly or through `using` locals, because that content is
+already in memory or part of the build. Incremental reads,
 `ReadLine`, lazy `File.ReadLines`, unresolved/dynamic calls, method groups, and unrelated
 same-named methods are outside this diagnostic.
 
-This is a review rule, not a proof of missing validation. It does not trace stream construction,
-interprocedural limits, runtime types, or prior copies into bounded buffers. A `StreamReader`
-over a safely limited in-memory buffer can still be reported. Retain the existing implementation
-and add a narrow standard suppression with evidence of its enforced bound, for example:
+This is a review rule, not a proof of missing validation. It does not trace
+interprocedural limits, runtime types, or readers that another member creates. For a source that is bounded elsewhere,
+retain the existing implementation and add a narrow standard suppression with evidence of its enforced bound, for example:
 
 ```csharp
 [SuppressMessage(RuleCategories.InputOutput, RuleIds.SKSTYLE011,
     Justification = "The input was copied with an enforced byte limit before this reader was created.")]
 ```
 
-Do not suppress an unknown bound. Whole-input APIs in trusted configuration/tooling code may be
-excluded by a reviewed file scope or justified suppression. The rule reports nothing until a
-consumer deliberately enables it.
+Do not suppress an unknown bound.
 
 ### Rule selection and code-fix decision
 
@@ -255,7 +255,7 @@ consumer deliberately enables it.
 | Ignored partial-read counts | Reuse SDK CA2022 | Already covers unchecked `Read`/`ReadAsync` results. |
 | Missing cancellation forwarding | Reuse SDK CA2016 | Already covers eligible token forwarding. |
 | Disposable ownership | Reuse SDK CA2000 | Existing disposal analysis should remain enabled/configured. |
-| Whole-input allocation in selected scopes | Add SKSTYLE011 | The rules above do not establish a size budget for whole-input materialization. |
+| Whole-input allocation | Add SKSTYLE011 | The rules above do not establish a size budget for whole-input materialization. |
 | General synchronous IO in async methods | No additional diagnostic | Requires a separate scope and semantic review; changing to async still leaves unbounded allocation. |
 
 For the chosen diagnostic, no mechanical rewrite can infer a correct size limit, unit, parser,
@@ -481,7 +481,21 @@ Limits the nesting-weighted cognitive complexity of a routine. The diagnostic po
 dotnet_code_quality.SKSTYLE020.threshold = 15
 ```
 
-The code-metrics .NET tool uses the same calculation. Each if, loop, switch statement or expression, catch and ternary costs one plus its nesting depth. Else-if continues at the previous if's depth. A final else costs one. Switch arms, patterns, boolean operators and recursion add no points under this convention. The calculation excludes nested local functions and lambdas.
+A project that also runs the code-metrics .NET tool can share its limit and its recorded exceptions with this rule. Give the compiler the target file and the allowance file of the project in a shared `Directory.Build.targets`:
+
+```xml
+<ItemGroup>
+  <AdditionalFiles Include="code-metrics/targets.json" SharedKernelCodeMetrics="targets" />
+  <AdditionalFiles Include="code-metrics/allowances.json" SharedKernelCodeMetrics="allowances" />
+  <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="SharedKernelCodeMetrics" />
+</ItemGroup>
+```
+
+The rule reads `cognitiveComplexity.max` from the targets and the `cognitiveComplexity` rows of the allowances. A routine with an allowance is reported only above its recorded score. A threshold in `.editorconfig` takes precedence over the target. The rule does not read `excludeFilePrefixes`; set the threshold or the severity for those paths in `.editorconfig`. An invalid file is reported under the same ID.
+
+A partial checkout can lack these files. Set the property `SharedKernelCodeMetricsAbsent` to `true` there and make it visible with `CompilerVisibleProperty`. The rule then reports nothing, because it knows neither the limit nor the recorded exceptions. Build a full checkout of the same revision to check the rule.
+
+The tool uses the same calculation. Each if, loop, switch statement or expression, catch and ternary costs one plus its nesting depth. Else-if continues at the previous if's depth. A final else costs one. Switch arms, patterns, boolean operators and recursion add no points under this convention. The calculation excludes nested local functions and lambdas.
 
 ## SKSTYLE021
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Documentation;
 
@@ -18,7 +19,7 @@ internal static class DataOwnershipCatalogDiagram
         try
         {
             catalog = JsonSerializer.Deserialize(
-                File.ReadAllText(Path.Combine(rootPath, sourcePath)), DataOwnershipCatalogJsonContext.Default.DataOwnershipCatalog);
+                BoundedReader.ReadAllText(Path.Combine(rootPath, sourcePath), BoundedReader.TextFileLimit), DataOwnershipCatalogJsonContext.Default.DataOwnershipCatalog);
         }
         catch (JsonException exception)
         {

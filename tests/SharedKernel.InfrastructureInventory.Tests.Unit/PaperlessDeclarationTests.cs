@@ -39,13 +39,8 @@ public sealed class PaperlessDeclarationTests
         var root = fault switch { "relative-library" => "mnt/docs", "bind-source" => "/srv/archive/library", "foreign-root" => "/srv/metrics", _ => "/mnt/paperless" };
         var passphrase = fault switch { "missing-file" => "other.sops.yaml#value", "shared-passphrase" => receipt.TokenSecret, _ => "account.sops.yaml#export" };
         var library = new PaperlessLibrary(root, fault == "marker" ? new string('g', 64) : new string('a', 64), passphrase, receipt);
-        var owner = new PaperlessOwner(fault == "user" ? "bad login" : "archivist", fault == "email" ? "absent" : "keeper@example.test", new("owner-key", "account.sops.yaml#owner"));
-        string[] languages = fault switch { "missing-languages" => [], "repeat-languages" => ["eng", "eng"], "language" => ["EN2"], _ => ["eng", "por"] };
-        var consumer = new PaperlessConsumer(fault == "polling" ? 0 : 45, fault == "stability" ? 0 : 15, fault == "workers" ? 0 : 2, fault == "threads" ? 0 : 2);
-        var settings = new PaperlessSettings(owner, new("signer", "account.sops.yaml#sign"), new("database-key", "account.sops.yaml#db"),
-            fault == "no-oidc" ? null : new("federation", "account.sops.yaml#providers"), languages, consumer);
         var uri = new Uri(fault switch { "http" => "http://remote.example.test/", "url-path" => "https://archive.example.test/extra", _ => "https://archive.example.test/" });
-        var archive = new PaperlessService("docs", "example-1", "/srv/archive", library, new("example-net", 8910), uri, settings);
+        var archive = new PaperlessService("docs", "example-1", "/srv/archive", library, new("example-net", 8910), uri, PaperlessSettingsFixture.Create(fault));
         var name = fault switch { "db-collision" => "docs-db", "broker-collision" => "docs-broker", "user-collision" => "docs-db-user", _ => "metrics" };
         var colocated = new VictoriaMetricsService(name, archive.Host, "/srv/metrics", 2);
         var site = fault == "other-library"

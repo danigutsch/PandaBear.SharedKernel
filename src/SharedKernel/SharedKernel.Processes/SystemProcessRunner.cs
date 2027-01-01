@@ -1,21 +1,25 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using SharedKernel.IO;
 
 namespace SharedKernel.Processes;
 
 /// <summary>
-/// Runs a real child process exactly as its start information describes, without a time or output limit, so it also
-/// suits a long-running server whose standard streams are not redirected. A redirected standard input is closed after
+/// Runs a real child process exactly as its start information describes, without a time limit, so it also suits a
+/// long-running server whose standard streams are not redirected. Collected output may have 128 Mi characters per stream. A redirected standard input is closed after
 /// the start. On cancellation it kills the whole process tree, waits up to two seconds for it to exit and for its
 /// output to drain, then rethrows the cancellation.
 /// </summary>
 public sealed class SystemProcessRunner : IProcessRunner
 {
+    private const int MaxCharacters = 128 * 1024 * 1024;
+
     /// <inheritdoc />
     /// <exception cref="ProcessStartException">
     /// The process could not start. The message is <c>Failed to start &lt;file&gt;: &lt;reason&gt;</c> with the operating
     /// system's reason, which the inner <see cref="Win32Exception"/> also carries, as <see cref="ProcessTree.Start"/> reports it.
     /// </exception>
+    /// <exception cref="IOException">The output could not be read, or a collected stream has more than 128 Mi characters. The process has exited.</exception>
     public async Task<ProcessOutput> Run(
         ProcessStartInfo startInfo,
         TextWriter? forward,
@@ -94,7 +98,7 @@ public sealed class SystemProcessRunner : IProcessRunner
     {
         if (writeLine is null)
         {
-            return await reader.ReadToEndAsync(CancellationToken.None).ConfigureAwait(false);
+            return await BoundedReader.ReadAllText(reader, MaxCharacters, CancellationToken.None).ConfigureAwait(false);
         }
 
         while (await reader.ReadLineAsync(CancellationToken.None).ConfigureAwait(false) is { } line)

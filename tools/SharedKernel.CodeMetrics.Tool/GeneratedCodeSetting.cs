@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using SharedKernel.IO;
 
 namespace SharedKernel.CodeMetrics.Tool;
 
@@ -8,7 +9,7 @@ namespace SharedKernel.CodeMetrics.Tool;
 internal sealed class GeneratedCodeSetting(ImmutableArray<string> configurations)
 {
     private readonly AnalyzerConfigSet _options =
-        AnalyzerConfigSet.Create(configurations.Select(static path => AnalyzerConfig.Parse(File.ReadAllText(path), path)).ToArray());
+        AnalyzerConfigSet.Create(configurations.Select(static path => AnalyzerConfig.Parse(BoundedReader.ReadAllText(path, BoundedReader.TextFileLimit), path)).ToArray());
 
     /// <summary>Returns true when the setting is <c>true</c> for a file.</summary>
     /// <param name="path">The absolute path of the file.</param>

@@ -200,4 +200,37 @@ public sealed class UnboundedIoAnalyzerTests
         diagnostics.ShouldNotContain(static diagnostic => diagnostic.Id is DiagnosticId or "AD0001");
     }
 
+    [Theory]
+    [InlineData("new MemoryStream(bytes)", "using", false)]
+    [InlineData("typeof(Importer).Assembly.GetManifestResourceStream(\"a\") ?? throw new InvalidOperationException()", "using", false)]
+    [InlineData("typeof(Importer).Assembly.GetManifestResourceStream(\"a\")!", "using", false)]
+    [InlineData("new MemoryStream(bytes)", "", true)]
+    [InlineData("File.OpenRead(\"a\")", "using", true)]
+    [InlineData("new BufferedStream(new MemoryStream(bytes))", "using", true)]
+    public async Task Reader_over_content_of_fixed_size_is_not_reported(string stream, string declaration, bool expectedReport)
+    {
+        // Arrange
+        var source = $$"""
+            public sealed class Importer
+            {
+                public string Execute(byte[] bytes)
+                {
+                    using var source = {{stream}};
+                    {{declaration}} var reader = new StreamReader(source);
+                    return reader.ReadToEnd();
+                }
+            }
+            """;
+        var compilation = AnalyzerTestHarness.CreateCompilation(source).WithoutTestFramework();
+        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+
+        // Act
+        var diagnostics = await compilation.WithAnalyzers([new StyleAnalyzer()])
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        diagnostics.Any(static diagnostic => diagnostic.Id == DiagnosticId).ShouldBe(expectedReport);
+        diagnostics.ShouldNotReport("AD0001");
+    }
 }

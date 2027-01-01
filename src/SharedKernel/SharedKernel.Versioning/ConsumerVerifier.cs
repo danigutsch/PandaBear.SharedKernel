@@ -264,7 +264,7 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
         var tools = Path.Combine(clone, ".config", "dotnet-tools.json");
         if (File.Exists(tools))
         {
-            var manifest = JsonNode.Parse(File.ReadAllText(tools))?["tools"]?.AsObject() ?? throw new ArgumentException(".config/dotnet-tools.json has no tools.");
+            var manifest = JsonNode.Parse(BoundedReader.ReadAllText(tools, BoundedReader.TextFileLimit))?["tools"]?.AsObject() ?? throw new ArgumentException(".config/dotnet-tools.json has no tools.");
             foreach (var (id, tool) in manifest.Where(static tool => IsCandidatePackage(tool.Key)))
             {
                 var declared = tool?["version"]?.GetValue<string>();
@@ -340,7 +340,7 @@ public sealed class ConsumerVerifier(IProcessRunner processRunner, IExecutableRe
             throw new ArgumentException(lockName + " is required unless the project is declared in lockExemptProjects.");
         }
 
-        var frameworks = JsonNode.Parse(File.ReadAllText(lockFile))?["dependencies"]?.AsObject()
+        var frameworks = JsonNode.Parse(BoundedReader.ReadAllText(lockFile, BoundedReader.TextFileLimit))?["dependencies"]?.AsObject()
             ?? throw new ArgumentException(lockName + " has no dependencies.");
         var references = 0;
         foreach (var (framework, dependencies) in frameworks)

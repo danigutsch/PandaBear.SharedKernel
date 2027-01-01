@@ -54,7 +54,10 @@
         "type": "Project"
       },
       "PandaBear.SharedKernel.Processes": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "PandaBear.SharedKernel.IO": "[0.1.0-alpha.0, )"
+        }
       },
       "PandaBear.SharedKernel.Repositories": {
         "type": "Project",

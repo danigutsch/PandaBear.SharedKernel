@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using SharedKernel.IO;
 
 namespace SharedKernel.Repositories.GitHub;
 
@@ -93,7 +94,7 @@ public sealed class GitHubRoadmapReconciler
         }
 
         var manifestPath = manifests[0];
-        var manifestContent = await File.ReadAllTextAsync(manifestPath, ct).ConfigureAwait(false);
+        var manifestContent = await BoundedReader.ReadAllText(manifestPath, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
         using var document = JsonDocument.Parse(manifestContent);
         var root = document.RootElement;
         if (!root.TryGetProperty("closedItemTransitions", out var closedItemTransitions)

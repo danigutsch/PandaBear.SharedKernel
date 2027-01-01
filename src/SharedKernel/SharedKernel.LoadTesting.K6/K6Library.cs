@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Cryptography;
+using SharedKernel.IO;
 
 namespace SharedKernel.LoadTesting.K6;
 
@@ -40,7 +41,7 @@ internal static class K6Library
         {
             var path = Path.Combine(directory, name);
             var info = new FileInfo(path);
-            if (info.LinkTarget is not null || !info.Exists || !File.ReadAllBytes(path).AsSpan().SequenceEqual(content))
+            if (info.LinkTarget is not null || !info.Exists || !BoundedReader.ReadAllBytes(path, BoundedReader.TextFileLimit).AsSpan().SequenceEqual(content))
             {
                 // WHY: Replace the path itself, so an existing link is removed instead of written through.
                 var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";

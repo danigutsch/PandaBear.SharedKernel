@@ -173,7 +173,7 @@ public sealed partial class ImagePublisher(CiMachine machine)
             return null;
         }
 
-        var text = await File.ReadAllTextAsync(file, ct).ConfigureAwait(false);
+        var text = await BoundedReader.ReadAllText(file, BoundedReader.TextFileLimit, ct).ConfigureAwait(false);
         return Sha256Reference().IsMatch(text.Trim()) ? text.Trim() : null;
     }
 

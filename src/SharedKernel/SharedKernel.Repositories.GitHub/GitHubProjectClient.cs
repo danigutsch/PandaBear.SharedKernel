@@ -10,6 +10,7 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
 {
     // At 100 per page, 50,000 items take 500 full pages. Allow for partially filled pages.
     private const int MaxItemPages = 1_000;
+    private const int MaxResponseBytes = 16 * 1024 * 1024;
 
     // One client serves one sync run, so field definitions and item membership are read once per target and reused.
     private string? _cachedProjectId;
@@ -266,13 +267,14 @@ internal sealed class GitHubProjectClient(HttpClient httpClient)
         {
             Content = new StringContent(Encoding.UTF8.GetString(stream.ToArray()), Encoding.UTF8, "application/json")
         };
-        using var response = await httpClient.SendAsync(request, ct).ConfigureAwait(false);
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException($"GitHub Project request failed with HTTP {(int)response.StatusCode}.");
         }
 
-        var content = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        var content = await BoundedHttpContentReader.Read(
+            response.Content, MaxResponseBytes, "GitHub Project response is too large.", ct).ConfigureAwait(false);
         var result = JsonSerializer.Deserialize(content, typeInfo)
             ?? throw new InvalidOperationException("GitHub Project request returned no result.");
         var errors = getErrors(result);

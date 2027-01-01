@@ -36,78 +36,95 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
         var method = request.Method.Method;
         var address = request.RequestUri!;
         Requests.Add((method, address, request.Headers.Authorization?.Parameter));
-        if (method == "PROPFIND")
+        switch (method)
         {
-            request.Headers.GetValues("Depth").ShouldBe(["0"]);
-            var query = await request.Content!.ReadAsStringAsync(cancellationToken);
-            query.ShouldContain("DAV:", StringComparison.Ordinal);
-            return Reply(request.Headers.Authorization is null
-                ? mutation switch { "public" => 207, "challenge-error" => throw new HttpRequestException("private"), _ => 401 }
-                : mutation == "unauthorized" ? 401 : 207);
+            case "PROPFIND":
+                return await Find(request, cancellationToken);
+            case "PUT":
+                return await Put(request, address, cancellationToken);
+            case "MOVE":
+                return Move(request, address);
+            case "DELETE":
+                return Delete(address);
+            default:
+                method.ShouldBe("GET");
+                return await Get(address, cancellationToken);
+        }
+    }
+
+    private async Task<HttpResponseMessage> Find(HttpRequestMessage request, CancellationToken ct)
+    {
+        request.Headers.GetValues("Depth").ShouldBe(["0"]);
+        var query = await request.Content!.ReadAsStringAsync(ct);
+        query.ShouldContain("DAV:", StringComparison.Ordinal);
+        return Reply(request.Headers.Authorization is null
+            ? mutation switch { "public" => 207, "challenge-error" => throw new HttpRequestException("private"), _ => 401 }
+            : mutation == "unauthorized" ? 401 : 207);
+    }
+
+    private async Task<HttpResponseMessage> Put(HttpRequestMessage request, Uri address, CancellationToken ct)
+    {
+        puts++;
+        request.Headers.IfNoneMatch.ToString().ShouldBe("*");
+        if (mutation == "collision" && puts == 1)
+        {
+            files[address] = "prior"u8.ToArray();
+            return Reply(412);
         }
 
-        if (method == "PUT")
+        var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
+        if (mutation == "unknown-foreign" && puts == 1)
         {
-            puts++;
-            request.Headers.IfNoneMatch.ToString().ShouldBe("*");
-            if (mutation == "collision" && puts == 1)
-            {
-                files[address] = "prior"u8.ToArray();
-                return Reply(412);
-            }
-
-            var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            if (mutation == "unknown-foreign" && puts == 1)
-            {
-                files[address] = "unrelated"u8.ToArray();
-                throw new HttpRequestException("lost");
-            }
-
-            if (mutation == "denied-put" && puts == 2)
-            {
-                return Reply(403);
-            }
-
-            files.Add(address, bytes);
-            Written.Add(bytes);
-            return mutation == "lost-put" && puts == 2 ? throw new HttpRequestException("lost") : Reply(201);
+            files[address] = "unrelated"u8.ToArray();
+            throw new HttpRequestException("lost");
         }
 
-        if (method == "MOVE")
+        if (mutation == "denied-put" && puts == 2)
         {
-            request.Headers.GetValues("Overwrite").ShouldBe(["T"]);
-            var target = new Uri(request.Headers.GetValues("Destination").ShouldHaveSingleItem());
-            if (mutation == "no-move" || (mutation == "fallback" && files.ContainsKey(target)))
-            {
-                return Reply(409);
-            }
+            return Reply(403);
+        }
 
-            files[target] = files[address];
+        files.Add(address, bytes);
+        Written.Add(bytes);
+        return mutation == "lost-put" && puts == 2 ? throw new HttpRequestException("lost") : Reply(201);
+    }
+
+    private HttpResponseMessage Move(HttpRequestMessage request, Uri address)
+    {
+        request.Headers.GetValues("Overwrite").ShouldBe(["T"]);
+        var target = new Uri(request.Headers.GetValues("Destination").ShouldHaveSingleItem());
+        if (mutation == "no-move" || (mutation == "fallback" && files.ContainsKey(target)))
+        {
+            return Reply(409);
+        }
+
+        files[target] = files[address];
+        files.Remove(address);
+        return mutation == "lost-move" ? throw new HttpRequestException("lost") : Reply(204);
+    }
+
+    private HttpResponseMessage Delete(Uri address)
+    {
+        if (mutation == "delete-interrupted" && files.ContainsKey(address))
+        {
+            throw new HttpRequestException("private");
+        }
+
+        if (mutation == "delete-fails" && files.ContainsKey(address))
+        {
+            return Reply(503);
+        }
+
+        if (mutation != "ignored-delete")
+        {
             files.Remove(address);
-            return mutation == "lost-move" ? throw new HttpRequestException("lost") : Reply(204);
         }
 
-        if (method == "DELETE")
-        {
-            if (mutation == "delete-interrupted" && files.ContainsKey(address))
-            {
-                throw new HttpRequestException("private");
-            }
+        return Reply(204);
+    }
 
-            if (mutation == "delete-fails" && files.ContainsKey(address))
-            {
-                return Reply(503);
-            }
-
-            if (mutation != "ignored-delete")
-            {
-                files.Remove(address);
-            }
-
-            return Reply(204);
-        }
-
-        method.ShouldBe("GET");
+    private async Task<HttpResponseMessage> Get(Uri address, CancellationToken ct)
+    {
         if (!files.TryGetValue(address, out var stored))
         {
             return Reply(404);
@@ -119,7 +136,7 @@ internal sealed class WebDavStore(string mutation = "", CancellationTokenSource?
             if (caller is not null)
             {
                 await caller.CancelAsync();
-                cancellationToken.ThrowIfCancellationRequested();
+                ct.ThrowIfCancellationRequested();
             }
 
             return mutation switch
