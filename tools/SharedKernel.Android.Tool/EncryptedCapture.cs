@@ -9,10 +9,10 @@ namespace SharedKernel.Android.Tool;
 internal sealed class EncryptedCapture
 {
     private readonly PhoneHost _host;
-    private readonly Option<string?> _secretsRoot;
-    private readonly Option<string?> _rulesRoot;
+    private readonly Option<string> _secretsRoot;
+    private readonly Option<string> _rulesRoot;
     private readonly Option<bool> _rulesFromSecretsRoot = new("--rules-from-secrets-root") { Description = "Take the creation rules from --secrets-root. Whoever can change that repository can then add a recipient of the next capture." };
-    private readonly Option<string?> _state;
+    private readonly Option<string> _state;
 
     /// <summary>Adds the options to a command.</summary>
     public EncryptedCapture(Command command, bool isApply, string workingDirectory, PhoneHost host)

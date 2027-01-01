@@ -1,4 +1,5 @@
 using System.CommandLine;
+using SharedKernel.CommandLine;
 using SharedKernel.Processes;
 using SharedKernel.Secrets.Age;
 

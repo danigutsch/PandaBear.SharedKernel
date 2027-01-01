@@ -1,4 +1,5 @@
 using SharedKernel.Backups.Restic;
+using SharedKernel.IO;
 using SharedKernel.Processes;
 using SharedKernel.Secrets;
 using SharedKernel.Secrets.Sops;
@@ -35,7 +36,7 @@ internal sealed class BackupsHost
             Runner = new BoundedProcessRunner(TimeSpan.FromMinutes(30)),
             Sops = static () => ProcessSopsTool.Find(new SystemToolRunner(), PathExecutableResolver.Default),
         },
-        OpenInput = static () => Console.IsInputRedirected ? Console.OpenStandardInput() : null,
+        OpenInput = ProtectedInput.OpenRedirected,
         RunTask = RunWindowsTask,
         RunCredentials = RunWindowsCredentials,
     };
