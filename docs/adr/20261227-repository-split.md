@@ -69,5 +69,5 @@ sentence covers it:
 
 - A change that spans repositories is one pull request per repository, with a build of the upstream repository between them.
   Infrastructure pins three upstream repositories.
-- A package name does not tell which repository builds it; the package catalog has to.
+- A package name does not tell which repository builds it; the generated list of the projects of each cluster does.
 - A new project under `src` or `tools` fails `verify` until a cluster names it.

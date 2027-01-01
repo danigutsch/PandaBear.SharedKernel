@@ -9,7 +9,8 @@ internal static class ProjectClusterDiagram
     private const char Wildcard = '*';
 
     /// <summary>
-    /// Builds the cluster diagram of a project-clusters block, followed by a table of its temporary exceptions.
+    /// Builds the cluster diagram of a project-clusters block, followed by a table of the projects of each cluster and a table of its
+    /// temporary exceptions.
     /// </summary>
     /// <exception cref="ArgumentException">Thrown when <paramref name="rootPath"/> is <see langword="null"/>, empty, or white-space.</exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="block"/> is <see langword="null"/>.</exception>
@@ -184,9 +185,15 @@ internal static class ProjectClusterDiagram
             .Distinct()
             .Select(edge => $"    {MermaidDiagram.NodeId(edge.Source)} -.->|temporary exception| {MermaidDiagram.NodeId(edge.Target)}");
         var diagram = MermaidDiagram.Build(MermaidDiagram.TopBottom, [.. nodes, .. allowedEdges, .. temporaryEdges]);
+        var projectRows = block.Clusters.Select(cluster =>
+        {
+            var names = string.Join(", ", placements.Where(placement => placement.Value == cluster.Name).Select(placement => $"`{placement.Key}`"));
+            return $"| {TableText(cluster.Name)} | {(names.Length == 0 ? "none" : names)} |";
+        });
+        string[] lines = [diagram, string.Empty, "| Cluster | Projects |", "| --- | --- |", .. projectRows];
         if (block.PlacementExceptions.Count + block.ReferenceExceptions.Count == 0)
         {
-            return diagram;
+            return string.Join('\n', lines);
         }
 
         var placementRows = block.PlacementExceptions.Select(exception =>
@@ -195,7 +202,7 @@ internal static class ProjectClusterDiagram
             exception.Name,
             $"`{exception.Source}` ({placements[exception.Source]}) references `{exception.Target}` ({placements[exception.Target]})",
             exception.Reason));
-        return string.Join('\n', [diagram, string.Empty, "| Temporary exception | Applies to | Reason |", "| --- | --- | --- |", .. placementRows, .. referenceRows]);
+        return string.Join('\n', [.. lines, string.Empty, "| Temporary exception | Applies to | Reason |", "| --- | --- | --- |", .. placementRows, .. referenceRows]);
     }
 
     private static string Row(string name, string appliesTo, string reason) => $"| `{TableText(name)}` | {TableText(appliesTo)} | {TableText(reason)} |";
