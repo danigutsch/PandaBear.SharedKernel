@@ -258,17 +258,17 @@ public sealed class ExternalsCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData(" ")]
-    [InlineData("a\0b")]
-    public async Task A_home_without_a_usable_path_is_a_command_line_error(string home)
+    [InlineData("", "--home requires a directory path.")]
+    [InlineData(" ", "--home requires a directory path.")]
+    [InlineData("a\0b", "--home path contains a null character.")]
+    public async Task A_home_without_a_usable_path_is_a_command_line_error(string home, string error)
     {
         // Act
         var run = await _harness.RunExactly("externals", "--home", home);
 
         // Assert
         run.ExitCode.ShouldBe(1);
-        run.Error.ShouldContain("--home requires a directory path.", StringComparison.Ordinal);
+        run.Error.ShouldContain(error, StringComparison.Ordinal);
     }
 
     [Fact]

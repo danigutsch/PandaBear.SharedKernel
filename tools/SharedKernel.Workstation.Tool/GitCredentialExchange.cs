@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharedKernel.IO;
 
 namespace SharedKernel.Workstation.Tool;
 

@@ -30,6 +30,10 @@ command.SetAction(parseResult =>
   `DirectoryNotFoundException` whose message is `--root is not an existing directory: <path>`, with control characters
   escaped. The check runs when the command runs, not when it parses, so a documented command line with a placeholder
   root still parses.
+- `DirectoryOption`, `FileOption` and `FilesOption` name a path under any option name, such as
+  `new FileOption("--identity", workingDirectory)`. They follow the rules of `RootOption` for an empty value, a null
+  character and a relative value; without a working directory the path stays as it was given. `FilesOption` can be given
+  several times. With `AcceptsStandardInput`, a `FileOption` keeps the value `-`. The path need not exist.
 - The `--repository` and `--forge` options are in
   [`PandaBear.SharedKernel.Forge`](../SharedKernel.Forge/README.md), with the other forge contracts.
 - `NumberOption<TNumber>` is a number option, such as `new NumberOption<double>("--timeout", "Deadline in seconds.")`,

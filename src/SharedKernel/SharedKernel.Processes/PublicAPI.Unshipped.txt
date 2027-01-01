@@ -72,3 +72,5 @@ static SharedKernel.Processes.DotnetStartInfo.CreateWithCompilerServer(string! w
 static SharedKernel.Processes.DotnetStartInfo.IsDotnet(string! fileName) -> bool
 static SharedKernel.Processes.ProcessEnvironment.DisableMSBuildServers(System.Diagnostics.ProcessStartInfo! startInfo) -> void
 static SharedKernel.Processes.ProcessEnvironment.MSBuildServerOptOut.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+SharedKernel.Processes.CurrentProgram
+static SharedKernel.Processes.CurrentProgram.Command(string! assemblyName) -> System.Collections.Generic.IReadOnlyList<string!>!

@@ -56,6 +56,14 @@ if (!status.IsOwnerOnly || status.LinkCount != 1)
 }
 ```
 
+## Protected standard input
+
+`ProtectedInput.Read` reads a document of at most 1 MiB from standard input, hands the bytes to the caller's parser and clears them afterwards, so a secret is never an argument, a variable or a file. The input must end within the given time. `OpenRedirected` opens the standard input of the process, or returns `null` for a terminal; a test gives `Read` its own stream instead.
+
+```csharp
+var hosts = await ProtectedInput.Read(ProtectedInput.OpenRedirected, TimeSpan.FromMinutes(2), ParseDocument, ct);
+```
+
 ## Atomic streaming writes
 
 `AtomicFile.CreateIfAbsent` publishes a new file and returns whether this call won publication.

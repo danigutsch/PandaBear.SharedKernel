@@ -1,9 +1,9 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Security.Cryptography;
+using SharedKernel.CommandLine;
 using SharedKernel.IO;
 using SharedKernel.Processes;
-using SharedKernel.Secrets.Tool;
 
 namespace SharedKernel.Android.Tool;
 

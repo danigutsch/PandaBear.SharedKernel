@@ -53,18 +53,9 @@ internal sealed record ForgeToolServices(
     {
         var setsid = PathExecutableResolver.Default.Find("setsid")
             ?? throw new InvalidOperationException("--detach needs the setsid program, which was not found in an absolute PATH directory. Run the train in the foreground, or under a service manager.");
-        var self = Environment.ProcessPath ?? throw new InvalidOperationException("The path of this program is not known, so it cannot be started again.");
         var start = new ProcessStartInfo(setsid) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDirectory };
         start.ArgumentList.Add("--fork");
-        start.ArgumentList.Add(self);
-
-        // WHY: a tool that the dotnet host runs is started again through the host, with its own assembly as the first argument.
-        if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-        {
-            start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
-        }
-
-        foreach (var argument in arguments)
+        foreach (var argument in CurrentProgram.Command("SharedKernel.Forge.Tool").Concat(arguments))
         {
             start.ArgumentList.Add(argument);
         }

@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.CommandLine.Parsing;
 using SharedKernel.InputNormalization;
 
 namespace SharedKernel.CommandLine;
@@ -43,15 +42,10 @@ public sealed class RootOption : Option<string>
     {
         ArgumentNullException.ThrowIfNull(workingDirectory);
         ArgumentNullException.ThrowIfNull(description);
-        if (!Path.IsPathFullyQualified(workingDirectory))
-        {
-            throw new ArgumentException("The working directory must be an absolute path.", nameof(workingDirectory));
-        }
-
-        _workingDirectory = Path.GetFullPath(workingDirectory);
+        _workingDirectory = OptionPath.WorkingDirectory(workingDirectory)!;
         Description = description;
         HelpName = "path";
-        CustomParser = Parse;
+        CustomParser = result => OptionPath.Read(result, Name, "directory", _workingDirectory);
     }
 
     /// <summary>Returns the absolute root: the parsed value, or the working directory without the option.</summary>
@@ -78,23 +72,5 @@ public sealed class RootOption : Option<string>
         return Directory.Exists(directory)
             ? directory
             : throw new DirectoryNotFoundException(MissingDirectoryMessage + ControlCharacters.Escape(directory));
-    }
-
-    private string? Parse(ArgumentResult result)
-    {
-        var path = result.Tokens is [.., var token] ? token.Value : string.Empty;
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            result.AddError(EmptyMessage);
-            return null;
-        }
-
-        if (path.Contains('\0', StringComparison.Ordinal))
-        {
-            result.AddError(NullCharacterMessage);
-            return null;
-        }
-
-        return Path.GetFullPath(path, _workingDirectory);
     }
 }

@@ -483,16 +483,4 @@ public sealed class GuestVmCommandTests
         // Assert
         run.ShouldFail(ToolExitCodes.NoResult, "The address 127.0.0.1 is not in the one IPv4 network that the device no-such-device must have.");
     }
-
-    [Theory]
-    [InlineData("/usr/share/dotnet/dotnet", "/usr/share/dotnet/dotnet /tool/SharedKernel.Workstation.Tool.dll")]
-    [InlineData("/tool/workstation", "/tool/workstation")]
-    public void The_tool_starts_itself_again_also_as_a_local_tool(string process, string expected)
-    {
-        // Act
-        var command = ToolHost.SelfCommand(process, "/tool");
-
-        // Assert
-        string.Join(' ', command).Replace('\\', '/').ShouldBe(expected);
-    }
 }
