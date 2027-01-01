@@ -1,11 +1,11 @@
 using Terminal.Gui.App;
 
-namespace SharedKernel.Packages.Tool;
+namespace SharedKernel.Packages.Review;
 
 /// <summary>The interactive terminal entry point for package review.</summary>
 /// <param name="IsInteractive">Reports whether input and output support interaction.</param>
 /// <param name="Run">Runs the review of the observed package state and returns its exit code.</param>
-internal sealed record PackageReviewTerminal(Func<bool> IsInteractive, Func<PackageReviewSession, CancellationToken, int> Run)
+public sealed record PackageReviewTerminal(Func<bool> IsInteractive, Func<PackageReviewSession, CancellationToken, int> Run)
 {
     /// <summary>Uses the current process terminal when both input and output are connected to it.</summary>
     public static PackageReviewTerminal Console { get; } =
@@ -20,6 +20,6 @@ internal sealed record PackageReviewTerminal(Func<bool> IsInteractive, Func<Pack
         using CancellationTokenRegistration registration = ct.Register(() => app.Invoke(window.Close));
         ct.ThrowIfCancellationRequested();
         app.Run(window, null);
-        return ct.IsCancellationRequested ? PlanCommand.FailureExitCode : session.ExitCode;
+        return ct.IsCancellationRequested ? PackageExitCodes.Failure : session.ExitCode;
     }
 }

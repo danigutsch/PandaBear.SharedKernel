@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.Packages.Review</PackageId>
+        <Description>A terminal window that shows the declared packages of a host, their differences and update decisions, and confirms edits to the declaration.</Description>
+        <PackageTags>packages;review;terminal;tui;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.Packages.Tool.Tests.Component" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.CodeAnalysis\SharedKernel.CodeAnalysis.csproj" PrivateAssets="all" />
+        <ProjectReference Include="..\SharedKernel.Packages\SharedKernel.Packages.csproj" />
+        <ProjectReference Include="..\SharedKernel.Terminal.Gui\SharedKernel.Terminal.Gui.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

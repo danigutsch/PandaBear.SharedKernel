@@ -1,13 +1,15 @@
-namespace SharedKernel.Packages.Tool;
+namespace SharedKernel.Packages.Review;
 
 /// <summary>The observations displayed in the package review window and its optional declaration edit.</summary>
 /// <param name="Declared">The requirements from the repository configuration.</param>
 /// <param name="Plan">Differences from the installed packages or the failure to observe them.</param>
 /// <param name="Updates">Update decisions when the caller allowed network access.</param>
 /// <param name="Edit">The repository configuration snapshot for an interactive edit.</param>
-internal sealed record PackageReviewSession(
+public sealed record PackageReviewSession(
     DeclaredPackages Declared, PackagePlanReport Plan, PackageUpdatesReport? Updates, PackageConfigurationEdit? Edit = null)
 {
+    private byte[]? _confirmed;
+
     /// <summary>Gets the only manager under review, or <see langword="null"/> for all of them.</summary>
     public PackageManagerKind? Only { get; init; }
 
@@ -16,13 +18,25 @@ internal sealed record PackageReviewSession(
         ? [manager]
         : Edit is null ? Declared.Managers : Enum.GetValues<PackageManagerKind>();
 
-    /// <summary>Gets or sets the validated file contents selected by explicit confirmation.</summary>
-    public byte[]? ConfirmedEdit { get; set; }
+    /// <summary>Saves the declaration that the user confirmed in the window, if any.</summary>
+    /// <param name="ct">Cancels the save before the file is replaced.</param>
+    /// <exception cref="InvalidOperationException">The declaration changed or cannot be replaced, as <see cref="PackageConfigurationEdit.Save"/> describes.</exception>
+    public async Task SaveConfirmedEdit(CancellationToken ct)
+    {
+        if (Edit is not null && _confirmed is not null)
+        {
+            await Edit.Save(_confirmed, ct).ConfigureAwait(false);
+        }
+    }
 
     /// <summary>Reports complete, drifted, or incomplete observations with the CLI exit codes.</summary>
     public int ExitCode => !Plan.IsComplete || Updates is { HasFailure: true } or { HasSkipped: true }
-        ? PlanCommand.FailureExitCode
-        : Plan.ChangeCount > 0 ? PlanCommand.DifferencesExitCode : 0;
+        ? PackageExitCodes.Failure
+        : Plan.ChangeCount > 0 ? PackageExitCodes.Differences : 0;
+
+    /// <summary>Keeps the validated contents of the declaration that the user confirmed.</summary>
+    /// <param name="contents">The contents that <see cref="PackageConfigurationEdit.Prepare"/> returned.</param>
+    internal void Confirm(byte[] contents) => _confirmed = contents;
 
     /// <summary>Builds readable declared requirements and update reasons for one manager.</summary>
     public IReadOnlyList<string> DetailsFor(PackageManagerKind manager)

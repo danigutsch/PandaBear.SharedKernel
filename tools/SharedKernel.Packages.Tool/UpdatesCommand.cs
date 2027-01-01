@@ -42,7 +42,7 @@ internal static class UpdatesCommand
             parseResult,
             async (output, error) => await Run(
                 PackagesCommandLine.Root(rootOption, parseResult),
-                new UpdatesOptions(
+                new PackageCheckOptions(
                     parseResult.GetValue(networkOption) ? NetworkAccess.Allowed : NetworkAccess.Denied,
                     parseResult.GetValue(ageOption),
                     parseResult.GetValue(pinnedOption),
@@ -56,7 +56,7 @@ internal static class UpdatesCommand
     }
 
     /// <summary>
-    /// Returns 0 when every lookup succeeded and the decisions were printed, and <see cref="PlanCommand.FailureExitCode"/>
+    /// Returns 0 when every lookup succeeded and the decisions were printed, and <see cref="PackageExitCodes.Failure"/>
     /// when the network was not allowed, the configuration or a flag is invalid, a tool is missing or unreadable, any
     /// lookup failed, or anything could not be checked (an unsupported manager, a package that is not on its registry).
     /// No decision is printed for a manager whose lookups failed; the other packages are still judged and printed, so a
@@ -64,7 +64,7 @@ internal static class UpdatesCommand
     /// </summary>
     public static async Task<int> Run(
         string root,
-        UpdatesOptions options,
+        PackageCheckOptions options,
         PackageHost host,
         Func<UpdateSources> createSources,
         TextWriter output,
@@ -74,7 +74,7 @@ internal static class UpdatesCommand
         if (options.Access != NetworkAccess.Allowed)
         {
             await error.WriteLineAsync(RefusalMessage.AsMemory(), ct).ConfigureAwait(false);
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         var configuration = await PackagesConfiguration.Read(root, ct).ConfigureAwait(false);
@@ -82,7 +82,7 @@ internal static class UpdatesCommand
         if (minimumAge.IsFailure)
         {
             await error.WriteLineAsync(ControlCharacters.Escape(minimumAge.ErrorDetails.Detail).AsMemory(), ct).ConfigureAwait(false);
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         var inventory = await host.Setup(configuration, root).Inventory(ct).ConfigureAwait(false);
@@ -95,14 +95,14 @@ internal static class UpdatesCommand
 
         if (report.MissingTools.Count > 0)
         {
-            await PackagesCommandLine.WriteMissing(error, report.MissingTools, ct).ConfigureAwait(false);
-            return PlanCommand.FailureExitCode;
+            await PackageReportWriter.WriteMissing(error, report.MissingTools, ct).ConfigureAwait(false);
+            return PackageExitCodes.Failure;
         }
 
         if (report.Managers.Count == 0)
         {
             await output.WriteLineAsync("No cargo or npm packages are declared; nothing to check.".AsMemory(), ct).ConfigureAwait(false);
-            return report.HasSkipped ? PlanCommand.FailureExitCode : 0;
+            return report.HasSkipped ? PackageExitCodes.Failure : 0;
         }
 
         foreach (var manager in report.Managers)
@@ -112,14 +112,14 @@ internal static class UpdatesCommand
 
         if (report.HasFailure)
         {
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"{report.UpdateCount} of {report.CheckedCount} checked packages have a newer stable version.").AsMemory(), ct).ConfigureAwait(false);
         if (report.HasSkipped)
         {
             await error.WriteLineAsync("Some packages were not checked (see above), so this result is incomplete.".AsMemory(), ct).ConfigureAwait(false);
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         return 0;
@@ -141,7 +141,7 @@ internal static class UpdatesCommand
 
         if (manager.Error is not null)
         {
-            await PackagesCommandLine.WriteError(error, manager.Manager, manager.Error, ct).ConfigureAwait(false);
+            await PackageReportWriter.WriteError(error, manager.Manager, manager.Error, ct).ConfigureAwait(false);
             return;
         }
 

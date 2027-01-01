@@ -1,4 +1,6 @@
+using System.CommandLine;
 using System.Globalization;
+using SharedKernel.CommandLine;
 
 namespace SharedKernel.Packages.Tool;
 
@@ -8,23 +10,26 @@ namespace SharedKernel.Packages.Tool;
 /// </summary>
 internal static class PlanCommand
 {
-    /// <summary>The exit code when a setup step is pending or a declared package is missing or at another version.</summary>
-    public const int DifferencesExitCode = 1;
-
-    /// <summary>The exit code when the result cannot be known: the configuration is invalid or a tool is missing or cannot be read.</summary>
-    public const int FailureExitCode = 2;
-
-    /// <summary>Describes what a change does.</summary>
-    public static string Action(PackageChange change) => change.Kind == PackageChangeKind.Install
-        ? $"install {change.Requirement}"
-        : $"change {change.Requirement.Name} from {change.InstalledVersion} to {change.Requirement.Version}";
-
-    /// <summary>Describes a change after the ID of the manager that owns it.</summary>
-    public static string Describe(PackageManagerKind manager, PackageChange change) => $"{PackageManagers.Id(manager)}: {Action(change)}";
+    /// <summary>Builds the <c>plan</c> command.</summary>
+    /// <param name="workingDirectory">The directory that a relative path and the default root are resolved from.</param>
+    /// <param name="host">The programs of this host.</param>
+    public static Command Create(string workingDirectory, PackageHost host)
+    {
+        var rootOption = new RootOption(workingDirectory);
+        var command = new Command("plan", "Report the pending setup steps and the declared packages that are not installed or are at another version. Changes nothing.")
+        {
+            rootOption,
+        };
+        command.SetAction(async (parseResult, ct) => await PackagesCommandLine.Execute(
+            parseResult,
+            async (output, error) => await Run(
+                PackagesCommandLine.Root(rootOption, parseResult), manager: null, host, output, error, ct).ConfigureAwait(false)).ConfigureAwait(false));
+        return command;
+    }
 
     /// <summary>
-    /// Returns 0 when nothing is pending, <see cref="DifferencesExitCode"/> when something is missing or differs, and
-    /// <see cref="FailureExitCode"/> when a tool cannot be found or read or the configuration is invalid.
+    /// Returns 0 when nothing is pending, <see cref="PackageExitCodes.Differences"/> when something is missing or differs, and
+    /// <see cref="PackageExitCodes.Failure"/> when a tool cannot be found or read or the configuration is invalid.
     /// Nothing is run before the configuration is valid. With <paramref name="manager"/>, only that manager is looked at.
     /// </summary>
     public static async Task<int> Run(
@@ -35,16 +40,16 @@ internal static class PlanCommand
         var plan = manager is { } only
             ? await setup.Plan(only, ct).ConfigureAwait(false)
             : await setup.Plan(ct).ConfigureAwait(false);
-        await SetupReport.WritePending(plan, static (id, action, _) => $"{id}: {action}", output, ct).ConfigureAwait(false);
-        await SetupReport.WriteProblems(plan, error, ct).ConfigureAwait(false);
+        await PackageReportWriter.WritePending(plan, static (id, action, _) => $"{id}: {action}", output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteProblems(plan, error, ct).ConfigureAwait(false);
         if (!plan.IsComplete)
         {
-            return FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         if (plan.PendingCount == 0)
         {
-            await SetupReport.WriteInstalled(plan, output, ct).ConfigureAwait(false);
+            await PackageReportWriter.WriteInstalled(plan, output, ct).ConfigureAwait(false);
             return 0;
         }
 
@@ -57,6 +62,6 @@ internal static class PlanCommand
         await output.WriteLineAsync(
             string.Create(CultureInfo.InvariantCulture, $"{plan.Packages.ChangeCount} of {plan.Packages.DeclaredCount} declared packages need a change.").AsMemory(),
             ct).ConfigureAwait(false);
-        return DifferencesExitCode;
+        return PackageExitCodes.Differences;
     }
 }

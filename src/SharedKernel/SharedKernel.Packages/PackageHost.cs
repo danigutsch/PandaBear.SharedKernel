@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using SharedKernel.Processes;
 
-namespace SharedKernel.Packages.Tool;
+namespace SharedKernel.Packages;
 
 /// <summary>The programs of this host, and how a declaration wants them selected.</summary>
 /// <param name="executables">Finds a program by name.</param>
@@ -9,7 +9,7 @@ namespace SharedKernel.Packages.Tool;
 /// <param name="installer">Runs the installing programs.</param>
 /// <param name="homeDirectory">The user's home directory, or <see langword="null"/> when it is unknown.</param>
 /// <param name="createClient">Creates the client of a declared package file; the client of <c>externals</c> when <see langword="null"/>.</param>
-internal sealed class PackageHost(
+public sealed class PackageHost(
     IExecutableResolver executables, IProcessRunner observer, IProcessRunner installer, string? homeDirectory, Func<HttpClient>? createClient = null)
 {
     // A service account can have no home; the root directory holds no user configuration.

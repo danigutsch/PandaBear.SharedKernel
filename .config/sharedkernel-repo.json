@@ -132,6 +132,7 @@
     "src/SharedKernel/SharedKernel.Observability/SharedKernel.Observability.csproj",
     "src/SharedKernel/SharedKernel.Offerings/SharedKernel.Offerings.csproj",
     "src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj",
+    "src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj",
     "src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj",
     "src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj",
     "src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj",

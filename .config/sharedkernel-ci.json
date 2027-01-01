@@ -446,6 +446,12 @@
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeHttp.cs",
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeRequest.cs"
         ] },
+        { "tests": "SharedKernel.Packages.Tool.Tests.Component", "covers": [
+          "src/SharedKernel/SharedKernel.Packages/PackageCheckOptions.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageHost.cs",
+          "src/SharedKernel/SharedKernel.Packages/PackageReportWriter.cs",
+          "src/SharedKernel/SharedKernel.Packages.Review/*"
+        ] },
         { "tests": "SharedKernel.Repositories.Tests.Component", "covers": ["tools/SharedKernel.RepoConfig.Tool/RepoConfigCommandLine.cs"] },
         { "tests": "SharedKernel.Repositories.Forgejo.Tests.Unit", "covers": [
           "src/SharedKernel/SharedKernel.Repositories/ForgeApi/ForgeAnswer.cs",

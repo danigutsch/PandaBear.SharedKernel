@@ -53,8 +53,8 @@ internal static class ApplyCommand
     private static async Task<int> Preview(PackageSetup setup, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var plan = await setup.Plan(ct).ConfigureAwait(false);
-        await SetupReport.WritePending(plan, static (id, action, privilege) => $"{id}: {action} ({Describe(privilege)})", output, ct).ConfigureAwait(false);
-        await SetupReport.WriteProblems(plan, error, ct).ConfigureAwait(false);
+        await PackageReportWriter.WritePending(plan, static (id, action, privilege) => $"{id}: {action} ({Describe(privilege)})", output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteProblems(plan, error, ct).ConfigureAwait(false);
         if (plan.PendingCount > 0)
         {
             await output.WriteLineAsync("Preview only. Pass --execute to install.".AsMemory(), ct).ConfigureAwait(false);
@@ -62,15 +62,15 @@ internal static class ApplyCommand
 
         if (!plan.IsComplete)
         {
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
         if (plan.PendingCount > 0)
         {
-            return PlanCommand.DifferencesExitCode;
+            return PackageExitCodes.Differences;
         }
 
-        await SetupReport.WriteInstalled(plan, output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteInstalled(plan, output, ct).ConfigureAwait(false);
         return 0;
     }
 
@@ -78,15 +78,15 @@ internal static class ApplyCommand
         PackageSetup setup, bool allowElevation, TextWriter output, TextWriter error, CancellationToken ct)
     {
         var report = await setup.Apply(allowElevation, ct).ConfigureAwait(false);
-        await SetupReport.WriteAttempts(report, output, ct).ConfigureAwait(false);
-        await SetupReport.WritePending(report.Remaining, static (id, action, _) => $"{id}: still needed: {action}", output, ct).ConfigureAwait(false);
-        await SetupReport.WriteProblems(report.Remaining, error, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteAttempts(report, output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WritePending(report.Remaining, static (id, action, _) => $"{id}: still needed: {action}", output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteProblems(report.Remaining, error, ct).ConfigureAwait(false);
         if (!report.IsComplete)
         {
-            return PlanCommand.FailureExitCode;
+            return PackageExitCodes.Failure;
         }
 
-        await SetupReport.WriteInstalled(report.Remaining, output, ct).ConfigureAwait(false);
+        await PackageReportWriter.WriteInstalled(report.Remaining, output, ct).ConfigureAwait(false);
         return 0;
     }
 

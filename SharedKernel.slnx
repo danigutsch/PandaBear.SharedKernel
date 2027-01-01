@@ -365,6 +365,7 @@
   <Project Path="tests/SharedKernel.Backups.Tool.Tests.Component/SharedKernel.Backups.Tool.Tests.Component.csproj" />
   <Project Path="tests/SharedKernel.Backups.Worker.Tests.Component/SharedKernel.Backups.Worker.Tests.Component.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj" />
+  <Project Path="src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj" />
   <Project Path="tests/SharedKernel.Packages.Tests.Unit/SharedKernel.Packages.Tests.Unit.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Encodings/SharedKernel.Encodings.csproj" />
   <Project Path="src/SharedKernel/SharedKernel.Integrity/SharedKernel.Integrity.csproj" />

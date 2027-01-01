@@ -8,7 +8,7 @@ using Terminal.Gui.Text;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
-namespace SharedKernel.Packages.Tool;
+namespace SharedKernel.Packages.Review;
 
 /// <summary>Displays package and update details and allows confirmed edits to the selected manager.</summary>
 [SuppressMessage(RuleCategories.Usage, RuleIds.CA2213, Justification = "Window.Dispose disposes the subviews.")]
@@ -130,7 +130,7 @@ internal sealed class PackageReviewWindow : Window
             $"Save the {PackageManagers.Id(manager)} declaration with {entries.Length} entries in {PackagesConfiguration.RelativePath}?");
         if (TerminalDialogs.Confirm(app, "Save package set?", message))
         {
-            _session.ConfirmedEdit = confirmed;
+            _session.Confirm(confirmed);
             Close();
         }
     }

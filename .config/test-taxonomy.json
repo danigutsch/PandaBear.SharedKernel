@@ -138,6 +138,7 @@
     {"path":"src/SharedKernel/SharedKernel.Offerings/SharedKernel.Offerings.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.OpenApi/SharedKernel.OpenApi.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.Packages/SharedKernel.Packages.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
+    {"path":"src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Component"]},
     {"path":"src/SharedKernel/SharedKernel.PageSections.Blazor/SharedKernel.PageSections.Blazor.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["System","Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PageSections/SharedKernel.PageSections.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
     {"path":"src/SharedKernel/SharedKernel.PlaywrightMcp/SharedKernel.PlaywrightMcp.csproj","directOwner":"SharedKernel maintainers","requiredTypes":["Unit"]},
@@ -1116,8 +1117,10 @@
     {
       "path": "tests/SharedKernel.Packages.Tool.Tests.Component/SharedKernel.Packages.Tool.Tests.Component.csproj",
       "register": "tests/README.md",
+      "sharedExecutableReason": "The review command opens the review window, so its tests drive both through one command line.",
       "seams": [
-        {"sut":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","PlanCommand"],"lane":"library"}
+        {"sut":"tools/SharedKernel.Packages.Tool/SharedKernel.Packages.Tool.csproj","type":"Component","dependency":"in-process","capabilities":["DocumentedCommandLines","PlanCommand"],"lane":"library"},
+        {"sut":"src/SharedKernel/SharedKernel.Packages.Review/SharedKernel.Packages.Review.csproj","type":"Component","dependency":"in-process","capabilities":["PackageReviewSession","PackageReviewWindow"],"lane":"library"}
       ]
     },
     {
