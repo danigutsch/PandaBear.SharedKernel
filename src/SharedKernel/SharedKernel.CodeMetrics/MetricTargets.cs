@@ -1,21 +1,30 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SharedKernel.IO;
 
-namespace SharedKernel.CodeMetrics.Tool;
+namespace SharedKernel.CodeMetrics;
 
 /// <summary>Evaluates inclusive absolute bounds on measured types and routines.</summary>
-internal static class MetricTargets
+public static class MetricTargets
 {
     /// <summary>Writes every violation and returns the CI gate exit status.</summary>
-    public static int Check(string reportPath, string targetPath, string outputPath, string? baselinePath = null)
+    /// <param name="reportPath">The report of a measurement.</param>
+    /// <param name="targetPath">The file with the bounds.</param>
+    /// <param name="outputPath">The file that receives the violations.</param>
+    /// <param name="baselinePath">The file with the allowed violations, or <see langword="null"/> for none.</param>
+    /// <param name="error">Receives a line for each violation, or the reason of a failure.</param>
+    /// <returns>0 when every bound holds, 1 for violations, or 2 for an invalid input.</returns>
+    /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
+    public static int Check(string reportPath, string targetPath, string outputPath, string? baselinePath, TextWriter error)
     {
+        ArgumentNullException.ThrowIfNull(error);
         try
         {
             using var policy = JsonDocument.Parse(BoundedReader.ReadAllBytes(targetPath, BoundedReader.ReportFileLimit));
             var limits = ReadLimits(policy.RootElement);
             var allowances = ReadAllowances(baselinePath);
             using var report = JsonDocument.Parse(BoundedReader.ReadAllBytes(reportPath, BoundedReader.ReportFileLimit));
-            var violations = new List<object>();
+            var violations = new JsonArray();
             foreach (var type in report.RootElement.EnumerateArray())
             {
                 foreach (var limit in limits)
@@ -27,7 +36,7 @@ internal static class MetricTargets
                 }
             }
 
-            File.WriteAllText(outputPath, JsonSerializer.Serialize(violations));
+            File.WriteAllText(outputPath, violations.ToJsonString());
             return violations.Count == 0 ? 0 : 1;
 
             void Evaluate(JsonElement row, string symbol, string? file, Limit limit)
@@ -42,15 +51,23 @@ internal static class MetricTargets
                 bool allowed = allowances.TryGetValue((symbol, limit.Metric, file), out decimal prior);
                 if ((actual < limit.Min && (!allowed || actual < prior)) || (actual > limit.Max && (!allowed || actual > prior)))
                 {
-                    violations.Add(new { symbol, file, metric = limit.Metric, actual, min = limit.Min, max = limit.Max });
-                    Console.Error.WriteLine(FormattableString.Invariant($"{symbol}: {limit.Metric} = {actual} violates configured bounds"));
+                    violations.Add((JsonNode)new JsonObject
+                    {
+                        ["symbol"] = symbol,
+                        ["file"] = file,
+                        ["metric"] = limit.Metric,
+                        ["actual"] = actual,
+                        ["min"] = limit.Min,
+                        ["max"] = limit.Max,
+                    });
+                    error.WriteLine(FormattableString.Invariant($"{symbol}: {limit.Metric} = {actual} violates configured bounds"));
                 }
             }
         }
-        catch (Exception error) when (error is JsonException or InvalidDataException or IOException or UnauthorizedAccessException
+        catch (Exception failure) when (failure is JsonException or InvalidDataException or IOException or UnauthorizedAccessException
             or InvalidOperationException or FormatException or KeyNotFoundException)
         {
-            Console.Error.WriteLine(error.Message);
+            error.WriteLine(failure.Message);
             return 2;
         }
     }

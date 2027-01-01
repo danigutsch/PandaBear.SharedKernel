@@ -21,7 +21,7 @@ archive, which is not a project reference.
 flowchart TB
     Main["Main<br/>Libraries any .NET application or tool can use, their analyzers and test support<br/>153 projects"]
     Secrets["Secrets<br/>Encrypting, storing, scanning for and moving secrets and vault items<br/>10 projects"]
-    Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>33 projects"]
+    Engineering["Engineering<br/>Building, checking, versioning and publishing a repository on any supported forge, and running agents on it<br/>34 projects"]
     Machines["Machines<br/>Bringing one machine, personal or server, to a declared state: packages, system files and services, network, installation media, guests<br/>7 projects"]
     UserEnvironment["UserEnvironment<br/>Bringing one user's environment on a machine to a declared state: home files, shell, agent settings, signing<br/>0 projects"]
     Infrastructure["Infrastructure<br/>Declaring, setting up, backing up and recovering self-hosted servers and their services<br/>14 projects"]
@@ -162,6 +162,8 @@ flowchart TB
     SharedKernel_ChangeSignals_Npgsql[SharedKernel.ChangeSignals.Npgsql] --> SharedKernel_Scheduling[SharedKernel.Scheduling]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_CodeFixes_MSBuild[SharedKernel.CodeFixes.MSBuild] --> SharedKernel_Processes[SharedKernel.Processes]
+    SharedKernel_CodeMetrics[SharedKernel.CodeMetrics] --> SharedKernel_IO[SharedKernel.IO]
+    SharedKernel_CodeMetrics[SharedKernel.CodeMetrics] --> SharedKernel_Processes[SharedKernel.Processes]
     SharedKernel_CommandLine[SharedKernel.CommandLine] --> SharedKernel_InputNormalization[SharedKernel.InputNormalization]
     SharedKernel_ConfigurationFiles[SharedKernel.ConfigurationFiles] --> SharedKernel_IO[SharedKernel.IO]
     SharedKernel_ContentRights[SharedKernel.ContentRights] --> SharedKernel_BuildingBlocks[SharedKernel.BuildingBlocks]

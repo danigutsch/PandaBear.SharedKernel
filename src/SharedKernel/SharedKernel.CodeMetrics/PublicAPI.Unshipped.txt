@@ -1,0 +1,25 @@
+#nullable enable
+override SharedKernel.CodeMetrics.MeasuredProject.Equals(object? obj) -> bool
+override SharedKernel.CodeMetrics.MeasuredProject.GetHashCode() -> int
+override SharedKernel.CodeMetrics.MeasuredProject.ToString() -> string!
+SharedKernel.CodeMetrics.MeasuredProject
+SharedKernel.CodeMetrics.MeasuredProject.<Clone>$() -> SharedKernel.CodeMetrics.MeasuredProject!
+SharedKernel.CodeMetrics.MeasuredProject.Deconstruct(out string! Project, out string! Framework, out string! Report) -> void
+SharedKernel.CodeMetrics.MeasuredProject.Equals(SharedKernel.CodeMetrics.MeasuredProject? other) -> bool
+SharedKernel.CodeMetrics.MeasuredProject.Framework.get -> string!
+SharedKernel.CodeMetrics.MeasuredProject.Framework.init -> void
+SharedKernel.CodeMetrics.MeasuredProject.MeasuredProject(string! Project, string! Framework, string! Report) -> void
+SharedKernel.CodeMetrics.MeasuredProject.Project.get -> string!
+SharedKernel.CodeMetrics.MeasuredProject.Project.init -> void
+SharedKernel.CodeMetrics.MeasuredProject.Report.get -> string!
+SharedKernel.CodeMetrics.MeasuredProject.Report.init -> void
+SharedKernel.CodeMetrics.MetricTargets
+SharedKernel.CodeMetrics.ProjectMeasurement
+SharedKernel.CodeMetrics.ProjectScan
+SharedKernel.CodeMetrics.ReportComparison
+static SharedKernel.CodeMetrics.MeasuredProject.operator !=(SharedKernel.CodeMetrics.MeasuredProject? left, SharedKernel.CodeMetrics.MeasuredProject? right) -> bool
+static SharedKernel.CodeMetrics.MeasuredProject.operator ==(SharedKernel.CodeMetrics.MeasuredProject? left, SharedKernel.CodeMetrics.MeasuredProject? right) -> bool
+static SharedKernel.CodeMetrics.MetricTargets.Check(string! reportPath, string! targetPath, string! outputPath, string? baselinePath, System.IO.TextWriter! error) -> int
+static SharedKernel.CodeMetrics.ProjectMeasurement.Run(System.Collections.Generic.IReadOnlyCollection<SharedKernel.CodeMetrics.MeasuredProject!>! projects, System.IO.TextWriter! error) -> int
+static SharedKernel.CodeMetrics.ProjectScan.Run(string! inventory, string! targets, string! baselines, string! output, string! tool, System.IO.TextWriter! error) -> int
+static SharedKernel.CodeMetrics.ReportComparison.Write(string! baseline, string! current, string! output, System.IO.TextWriter! error) -> int

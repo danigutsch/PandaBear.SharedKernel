@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+        <PackageId>PandaBear.SharedKernel.CodeMetrics</PackageId>
+        <Description>Measures the coupling, cohesion, size and complexity of the types and routines in built C# projects, checks them against bounds with reviewed allowances, and compares two reports.</Description>
+        <PackageTags>quality;coupling;cohesion;complexity;shared-kernel;dotnet</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedKernel.CI.Tool.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\SharedKernel.Style.Analyzers\CognitiveComplexity.cs" Link="CognitiveComplexity.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\RoutineName.cs" Link="RoutineName.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\AttributeSyntaxReader.cs" Link="AttributeSyntaxReader.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\RuleExemptions.cs" Link="RuleExemptions.cs" />
+        <Compile Include="..\SharedKernel.Style.Analyzers\SuppressionAttributes.cs" Link="SuppressionAttributes.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\SharedKernel.IO\SharedKernel.IO.csproj" />
+        <ProjectReference Include="..\SharedKernel.Processes\SharedKernel.Processes.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>

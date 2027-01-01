@@ -384,6 +384,7 @@ incrementally. Each wrapped tool and the libraries it wraps:
 - `SharedKernel.RepoConfig.Tool`: the forge-neutral `SharedKernel.Repositories` core, its
   `SharedKernel.Repositories.GitHub` and `SharedKernel.Repositories.Forgejo` providers, and `SharedKernel.DevContainers`,
   which holds the dev container and rootless Podman host checks.
+- `SharedKernel.CodeMetrics.Tool`: the `SharedKernel.CodeMetrics` engine.
 - `SharedKernel.GitHubApp.Tool`: the `SharedKernel.GitHubApp` engine, over the `SharedKernel.GitHub` platform base.
 - `SharedKernel.Forge.Tool`: the forge-neutral `SharedKernel.Forge` engine and its `SharedKernel.Forge.Forgejo` provider, over
   the `SharedKernel.Forgejo` platform base.
