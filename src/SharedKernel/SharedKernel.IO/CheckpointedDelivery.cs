@@ -20,7 +20,7 @@ public static class CheckpointedDelivery
     /// <exception cref="InvalidDataException">A cursor, retained batch or source result is invalid.</exception>
     /// <exception cref="OperationCanceledException">Cancellation was requested.</exception>
     public static async Task<int> Run(string directory, int maximumPayload, bool apply,
-        Func<string?, CancellationToken, Task<DeliveryBatch?>> read, Func<ReadOnlyMemory<byte>, CancellationToken, Task> send, CancellationToken ct = default)
+        Func<string?, CancellationToken, Task<DeliveryBatch?>> read, Func<ReadOnlyMemory<byte>, CancellationToken, Task> send, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPayload);

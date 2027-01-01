@@ -14,8 +14,8 @@ internal static class BriefRun
     {
         decisions ??= MergeDecisions.None;
         var pipeline = new TestPrompts("fixture export password").Environment().CreatePipeline();
-        ScannedVault scanned = VaultPipeline.Scan(pipeline.Load(inputs));
-        PipelineResult result = pipeline.Merge(scanned, new MergeRequest { Policy = policy ?? new MergePolicy(), Decisions = decisions });
+        ScannedVault scanned = VaultPipeline.Scan(pipeline.Load(inputs, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        PipelineResult result = pipeline.Merge(scanned, new MergeRequest { Policy = policy ?? new MergePolicy(), Decisions = decisions }, TestContext.Current.CancellationToken);
         return (BriefBuilder.Build([.. inputs.Select(Path.GetFileName).OfType<string>()], scanned, result, decisions), result);
     }
 

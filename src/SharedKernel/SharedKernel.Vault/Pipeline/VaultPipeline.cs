@@ -82,7 +82,7 @@ public sealed class VaultPipeline
     /// The password prompt of a password-protected input failed, for example because standard input is not a terminal.
     /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
-    public LoadedVault Load(IReadOnlyList<string> inputPaths, CancellationToken ct = default)
+    public LoadedVault Load(IReadOnlyList<string> inputPaths, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(inputPaths);
         if (inputPaths.Count == 0)
@@ -126,7 +126,7 @@ public sealed class VaultPipeline
     /// <returns>The input paths, the items with their findings and attachment texts, and every warning so far.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="vault"/> is <see langword="null"/>.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
-    public static ScannedVault Scan(LoadedVault vault, CancellationToken ct = default)
+    public static ScannedVault Scan(LoadedVault vault, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(vault);
 
@@ -183,10 +183,10 @@ public sealed class VaultPipeline
     }
 
     /// <summary>
-    /// Runs every stage: checks the output, reads and scans the inputs, and continues with <see cref="Merge"/>. It observes
-    /// no cancellation token; <see cref="Load"/>, <see cref="Scan"/>, and <see cref="Merge"/> each take one.
+    /// Runs every stage: checks the output, reads and scans the inputs, and continues with <see cref="Merge"/>.
     /// </summary>
     /// <param name="request">Inputs, decisions, policy, and output.</param>
+    /// <param name="ct">Cancels reading, scanning, merging, and writing.</param>
     /// <returns>The merged vault, reports, problems, and warnings.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="request"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">No input file was given, or the output path is empty.</exception>
@@ -204,7 +204,8 @@ public sealed class VaultPipeline
     /// A password prompt failed, for example because standard input is not a terminal, or the password for an encrypted
     /// output is shorter than <see cref="MinimumNewPasswordLength"/>. Nothing is written then.
     /// </exception>
-    public PipelineResult Run(PipelineRequest request)
+    /// <exception cref="OperationCanceledException"><paramref name="ct"/> is canceled.</exception>
+    public PipelineResult Run(PipelineRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.Output is { } output)
@@ -212,7 +213,7 @@ public sealed class VaultPipeline
             CheckOutput(output, request.Inputs);
         }
 
-        return Merge(Scan(Load(request.Inputs)), request);
+        return Merge(Scan(Load(request.Inputs, ct), ct), request, ct);
     }
 
     /// <summary>
@@ -242,7 +243,7 @@ public sealed class VaultPipeline
     /// <exception cref="OperationCanceledException">
     /// <paramref name="ct"/> is canceled. Neither the output nor a temporary file is written then.
     /// </exception>
-    public PipelineResult Merge(ScannedVault scanned, MergeRequest request, CancellationToken ct = default)
+    public PipelineResult Merge(ScannedVault scanned, MergeRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(scanned);
         ArgumentNullException.ThrowIfNull(request);
@@ -309,7 +310,7 @@ public sealed class VaultPipeline
     /// The new-password prompt failed, or the password is shorter than <see cref="MinimumNewPasswordLength"/>.
     /// </exception>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="vault"/>, <paramref name="output"/>, or <paramref name="inputPaths"/> is <see langword="null"/>.</exception>
-    public VaultWriteResult Write(VaultExport vault, PipelineOutput output, IReadOnlyList<string> inputPaths, CancellationToken ct = default)
+    public VaultWriteResult Write(VaultExport vault, PipelineOutput output, IReadOnlyList<string> inputPaths, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(output);

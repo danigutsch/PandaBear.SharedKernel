@@ -55,7 +55,7 @@ internal static class AnalyzerTestHarness
         }
 
         var analyzer = new IOAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
 }

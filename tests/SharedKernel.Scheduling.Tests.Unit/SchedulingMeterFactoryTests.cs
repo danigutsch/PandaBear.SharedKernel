@@ -18,8 +18,8 @@ public sealed class SchedulingMeterFactoryTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var busyHost = new ServiceCollection().AddMetrics().BuildServiceProvider();
-        await using var idleHost = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var busyHost = TestServices.WithMetrics();
+        await using var idleHost = TestServices.WithMetrics();
         var busyFactory = busyHost.GetRequiredService<IMeterFactory>();
         var idleFactory = idleHost.GetRequiredService<IMeterFactory>();
         using var busyReader = new ScopedGaugeReader(busyFactory, SchedulingTelemetry.Name, SchedulingTelemetry.MetricPollingBatchActiveDuration);
@@ -61,8 +61,8 @@ public sealed class SchedulingMeterFactoryTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var busyHost = new ServiceCollection().AddMetrics().BuildServiceProvider();
-        await using var idleHost = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var busyHost = TestServices.WithMetrics();
+        await using var idleHost = TestServices.WithMetrics();
         var busyFactory = busyHost.GetRequiredService<IMeterFactory>();
         var idleFactory = idleHost.GetRequiredService<IMeterFactory>();
         using var busyReader = new ScopedGaugeReader(busyFactory, SchedulingTelemetry.Name, SchedulingTelemetry.MetricPollingBatchActiveDuration);
@@ -117,7 +117,7 @@ public sealed class SchedulingMeterFactoryTests
     public void A_polling_service_checks_its_name_before_it_creates_a_meter()
     {
         // Arrange
-        using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        using var host = TestServices.WithMetrics();
         var meterFactory = host.GetRequiredService<IMeterFactory>();
         Action create = () => _ = new BlockingPollingService(NullLogger.Instance, " ", meterFactory, block: false);
 

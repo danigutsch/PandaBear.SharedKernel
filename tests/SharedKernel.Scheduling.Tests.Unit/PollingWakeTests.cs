@@ -15,7 +15,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time);
 
@@ -35,7 +35,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time);
         await service.StartAsync(ct);
@@ -59,7 +59,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time);
         await service.StartAsync(ct);
@@ -80,7 +80,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time) { Hold = release.Task };
@@ -103,7 +103,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time) { Hold = release.Task };
@@ -128,7 +128,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time);
         await service.StartAsync(ct);
@@ -149,7 +149,7 @@ public sealed class PollingWakeTests
     {
         // Arrange
         var ct = TestContext.Current.CancellationToken;
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var time = new WaitObservingTimeProvider();
         using var service = new WakePollingProbe(host.GetRequiredService<IMeterFactory>(), time);
         await service.StartAsync(ct);
@@ -171,7 +171,7 @@ public sealed class PollingWakeTests
     public async Task Rejects_a_missing_time_provider()
     {
         // Arrange
-        await using var host = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        await using var host = TestServices.WithMetrics();
         var meterFactory = host.GetRequiredService<IMeterFactory>();
         Action create = () => _ = new WakePollingProbe(meterFactory, null!);
 

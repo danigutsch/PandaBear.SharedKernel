@@ -623,7 +623,8 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                     parameter.Name));
         }
 
-        if (parameter.HasExplicitDefaultValue)
+        // WHY: C# requires a default on every parameter after an optional one, and the token stays the last parameter.
+        if (parameter.HasExplicitDefaultValue && !FollowsOptionalParameter(parameter))
         {
             context.ReportWrittenCode(
                 Diagnostic.Create(
@@ -632,6 +633,10 @@ public sealed partial class StyleAnalyzer : DiagnosticAnalyzer
                     parameter.Name));
         }
     }
+
+    private static bool FollowsOptionalParameter(IParameterSymbol parameter) =>
+        parameter.ContainingSymbol is IMethodSymbol method
+        && method.Parameters.Any(other => other.Ordinal < parameter.Ordinal && other.HasExplicitDefaultValue);
 
     private static void RegisterNamedTypeRules(CompilationStartAnalysisContext context, INamedTypeSymbol? domainEventType)
     {

@@ -20,7 +20,7 @@ internal static class AnalyzerTestHarness
     public static async Task<ImmutableArray<Diagnostic>> GetAnalyzerDiagnostics(string source)
     {
         var compilation = CreateCompilation(source);
-        return await AnalyzerRun.GetDiagnostics(compilation, new BlazorAnalyzer()).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, new BlazorAnalyzer(), TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the full source line on which the diagnostic starts, throwing when the diagnostic has no source location.</summary>

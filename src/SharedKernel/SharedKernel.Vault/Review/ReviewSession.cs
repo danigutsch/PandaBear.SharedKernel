@@ -555,7 +555,7 @@ public sealed class ReviewSession
             throw new InvalidOperationException("The review has unresolved decisions or export errors.");
         }
 
-        PipelineResult written = exportPipeline.Merge(scanned, new MergeRequest { Policy = Policy, Decisions = Decisions, Output = output });
+        PipelineResult written = exportPipeline.Merge(scanned, new MergeRequest { Policy = Policy, Decisions = Decisions, Output = output }, CancellationToken.None);
         if (!written.OutputWritten)
         {
             throw new InvalidOperationException("The merged vault was not written.");
@@ -692,7 +692,7 @@ public sealed class ReviewSession
     [MemberNotNull(nameof(Result))]
     private void Update()
     {
-        Result = pipeline.Merge(scanned, new MergeRequest { Policy = Policy, Decisions = Decisions });
+        Result = pipeline.Merge(scanned, new MergeRequest { Policy = Policy, Decisions = Decisions }, CancellationToken.None);
         Pending = PendingDecisions.Find(Result, Decisions);
         findingsByItem.Clear();
         foreach (ItemFindingsResult item in Result.Findings)

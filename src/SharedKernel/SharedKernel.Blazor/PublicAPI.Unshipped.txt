@@ -245,7 +245,7 @@ SharedKernel.Blazor.OptionSearch<TOption>.Limit.get -> int
 SharedKernel.Blazor.OptionSearch<TOption>.OptionSearch(System.Func<string!, int, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.Blazor.ListSlice<TOption>!>!>! search, int limit) -> void
 SharedKernel.Blazor.OptionSearch<TOption>.Query.get -> string!
 SharedKernel.Blazor.OptionSearch<TOption>.Results.get -> System.Collections.Generic.IReadOnlyList<TOption>!
-SharedKernel.Blazor.OptionSearch<TOption>.Search(string? query, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+SharedKernel.Blazor.OptionSearch<TOption>.Search(string? query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Blazor.OptionSearch<TOption>.Status(string! shownFormat, string! noMatchesFormat) -> string?
 SharedKernel.Blazor.OptionSearch<TOption>.Total.get -> int
 SharedKernel.Blazor.OptionSearch<TOption>.AnnouncementKey.get -> int
@@ -255,7 +255,7 @@ SharedKernel.Blazor.OptionSearch<TOption>.IsQueryTooShort.get -> bool
 SharedKernel.Blazor.OptionSearch<TOption>.IsStarted.get -> bool
 SharedKernel.Blazor.OptionSearch<TOption>.MinQueryLength.get -> int
 SharedKernel.Blazor.OptionSearch<TOption>.MinQueryLength.init -> void
-SharedKernel.Blazor.OptionSearch<TOption>.Start(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+SharedKernel.Blazor.OptionSearch<TOption>.Start(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 SharedKernel.Blazor.OptionSearch<TOption>.TimeProvider.get -> System.TimeProvider!
 SharedKernel.Blazor.OptionSearch<TOption>.TimeProvider.init -> void
 const SharedKernel.Blazor.OptionSearch<TOption>.DefaultDebounceMilliseconds = 300 -> int

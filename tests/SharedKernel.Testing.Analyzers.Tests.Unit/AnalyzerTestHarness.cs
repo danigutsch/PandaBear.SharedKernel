@@ -68,7 +68,7 @@ internal static class AnalyzerTestHarness
         AnalyzerConfigOptionsProvider optionsProvider)
     {
         var analyzer = new TestingAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, optionsProvider).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, optionsProvider, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Runs TestingAnalyzer over the source and returns only the diagnostics with the given id.</summary>

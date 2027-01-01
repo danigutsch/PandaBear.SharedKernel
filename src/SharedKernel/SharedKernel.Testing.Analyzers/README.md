@@ -35,7 +35,7 @@ test assertions. Do not apply it to regular production projects.
 | `SKTEST020` | Warning | Wait for a page address with `ExpectPath`, not Playwright's `WaitForURLAsync`. |
 | `SKTEST021` | Warning | Entries of `sharedkernel_testing_additional_allowed_segments` must be new letter-and-digit words. |
 | `SKTEST022` | Warning | Capture test output with `InvariantStringWriter` or an explicit `NewLine`, not a `StringWriter` with the platform line ending. |
-| `SKTEST023` | Warning | Move direct dependency injection operations out of xUnit test bodies and into typed fixtures. |
+| `SKTEST023` | Warning | Build the service container of a test in a fixture or a named helper. |
 | `SKTEST024` | Warning | Wait for an observable browser condition or event instead of a fixed Playwright delay. |
 | `SKTEST017` | Warning | Give every public `Should*` assertion an overload that takes `userMessage`. |
 | `SKTEST025` | Warning | Skip a test or data row only under a condition (`SkipUnless`/`SkipWhen`). |
@@ -429,15 +429,18 @@ person, because the replacement would drop the builder or change how values are 
 
 ## SKTEST023
 
-Tests obtain their dependencies through typed fixtures. The rule checks explicitly written operations
-inside xUnit facts and theories, including expression bodies, assertion delegates, and local functions. It recognizes
-Microsoft dependency injection symbols for `ServiceCollection` construction, provider builds, synchronous and asynchronous
-scope creation, and single, multiple, and keyed service resolution. It also recognizes direct calls to dependency
-injection interface implementations, including `IServiceProvider.GetService` on a concrete provider. Aliases and
-target-typed construction resolve to the same symbols. Unrelated operations with the same names and fixture setup outside
-test bodies remain available.
+Building a service container is setup, and it hides what a test checks. The rule reports `new ServiceCollection()`,
+`BuildServiceProvider`, `CreateScope` and `CreateAsyncScope` inside xUnit facts and theories, including expression bodies,
+assertion delegates, and local functions. Move them to a fixture or to a helper with a name that says what it builds.
+Aliases and target-typed construction resolve to the same symbols. Unrelated operations with the same names are not reported.
 
-A suite that exercises the container itself needs a path entry with a comment that records why the exception applies:
+Reading a service, such as `host.Services.GetRequiredService<ITourCatalog>()`, is allowed.
+
+A test may use the container when the container is its subject. The rule recognizes this when the test calls an extension
+method of a library on `IServiceCollection`, on `IServiceProvider`, or on a builder with a `Services` collection, such as
+`services.AddTourCatalog()`. Extension methods of `Microsoft.*` assemblies and of the test project itself do not count.
+
+Any other suite that exercises the container itself needs a path entry with a comment that records why the exception applies:
 
 ```ini
 # These tests verify container behavior against the real service provider.

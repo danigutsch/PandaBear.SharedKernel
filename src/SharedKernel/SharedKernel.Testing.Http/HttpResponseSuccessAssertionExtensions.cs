@@ -32,7 +32,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="XunitException">Thrown when the status differs; the message quotes a truncated excerpt of the body.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<HttpResponseMessage> ShouldHaveStatus(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         await EnsureStatus(actual, expectedStatus, ct).ConfigureAwait(false);
         return actual;
@@ -47,7 +47,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<HttpResponseMessage> ShouldHaveStatus(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        string userMessage, CancellationToken ct = default) =>
+        string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldHaveStatus(expectedStatus, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK status.</summary>
@@ -57,7 +57,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status is not 200; the message quotes a truncated excerpt of the body.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeOk(this HttpResponseMessage actual, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeOk(this HttpResponseMessage actual, CancellationToken ct) =>
         await actual.ShouldHaveStatus(HttpStatusCode.OK, ct).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK status.</summary>
@@ -67,7 +67,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The response, for further assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeOk(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeOk(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeOk(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK <c>application/json</c> response and deserializes its body with <see cref="JsonSerializerOptions.Web"/>.</summary>
@@ -78,7 +78,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status or media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, CancellationToken ct = default) =>
+    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, CancellationToken ct) =>
         await actual.ShouldBeOk<T>(JsonSerializerOptions.Web, ct).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK <c>application/json</c> response and deserializes its body with <see cref="JsonSerializerOptions.Web"/>.</summary>
@@ -89,7 +89,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The deserialized body.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeOk<T>(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK <c>application/json</c> response and deserializes its body with the supplied options.</summary>
@@ -101,7 +101,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="options"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status or media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonSerializerOptions options, CancellationToken ct = default)
+    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonSerializerOptions options, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actual);
         ArgumentNullException.ThrowIfNull(options);
@@ -118,7 +118,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="options"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonSerializerOptions options, string userMessage,
-        CancellationToken ct = default) =>
+        CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeOk<T>(options, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK <c>application/json</c> response and deserializes its body with source-generated metadata, without reflection.</summary>
@@ -130,7 +130,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="typeInfo"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status or media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, CancellationToken ct = default)
+    public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actual);
         ArgumentNullException.ThrowIfNull(typeInfo);
@@ -147,7 +147,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="typeInfo"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<T> ShouldBeOk<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, string userMessage,
-        CancellationToken ct = default) =>
+        CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeOk(typeInfo, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 201 Created status with a <c>Location</c> header.</summary>
@@ -157,7 +157,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status is not 201 or the <c>Location</c> header is missing.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeCreated(this HttpResponseMessage actual, CancellationToken ct = default)
+    public static async Task<HttpResponseMessage> ShouldBeCreated(this HttpResponseMessage actual, CancellationToken ct)
     {
         await EnsureStatus(actual, HttpStatusCode.Created, ct).ConfigureAwait(false);
         RequireLocation(actual);
@@ -171,7 +171,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The response, for <see cref="ShouldHaveLocation(HttpResponseMessage, string)"/> and further assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeCreated(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeCreated(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeCreated(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 201 Created <c>application/json</c> response with a <c>Location</c> header and deserializes its body with <see cref="JsonSerializerOptions.Web"/>.</summary>
@@ -182,7 +182,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status differs, the <c>Location</c> header is missing, the media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, CancellationToken ct = default) =>
+    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, CancellationToken ct) =>
         await actual.ShouldBeCreated<T>(JsonSerializerOptions.Web, ct).ConfigureAwait(false);
 
     /// <summary>Verifies a 201 Created <c>application/json</c> response with a <c>Location</c> header and deserializes its body with <see cref="JsonSerializerOptions.Web"/>.</summary>
@@ -193,7 +193,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The deserialized body; check the location afterwards with <see cref="ShouldHaveLocation(HttpResponseMessage, string)"/>.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeCreated<T>(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 201 Created <c>application/json</c> response with a <c>Location</c> header and deserializes its body with the supplied options.</summary>
@@ -206,7 +206,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="XunitException">Thrown when the status differs, the <c>Location</c> header is missing, the media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, JsonSerializerOptions options,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actual);
         ArgumentNullException.ThrowIfNull(options);
@@ -223,7 +223,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="options"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, JsonSerializerOptions options, string userMessage,
-        CancellationToken ct = default) =>
+        CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeCreated<T>(options, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 201 Created <c>application/json</c> response with a <c>Location</c> header and deserializes its body with source-generated metadata, without reflection.</summary>
@@ -235,7 +235,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="typeInfo"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status differs, the <c>Location</c> header is missing, the media type differs, or the body is empty, is not valid <typeparamref name="T"/> JSON, or is JSON null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, CancellationToken ct = default)
+    public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actual);
         ArgumentNullException.ThrowIfNull(typeInfo);
@@ -252,7 +252,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="typeInfo"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<T> ShouldBeCreated<T>(this HttpResponseMessage actual, JsonTypeInfo<T> typeInfo, string userMessage,
-        CancellationToken ct = default) =>
+        CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeCreated(typeInfo, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies that the <c>Location</c> header exists and that its path starts with the prefix.</summary>
@@ -293,7 +293,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status is not 204 or the body is not empty.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeNoContent(this HttpResponseMessage actual, CancellationToken ct = default)
+    public static async Task<HttpResponseMessage> ShouldBeNoContent(this HttpResponseMessage actual, CancellationToken ct)
     {
         await EnsureStatus(actual, HttpStatusCode.NoContent, ct).ConfigureAwait(false);
         var body = await actual.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
@@ -313,7 +313,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The response, for further assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeNoContent(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeNoContent(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeNoContent(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 202 Accepted status.</summary>
@@ -323,7 +323,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status is not 202; the message quotes a truncated excerpt of the body.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeAccepted(this HttpResponseMessage actual, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeAccepted(this HttpResponseMessage actual, CancellationToken ct) =>
         await actual.ShouldHaveStatus(HttpStatusCode.Accepted, ct).ConfigureAwait(false);
 
     /// <summary>Verifies a 202 Accepted status.</summary>
@@ -333,7 +333,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <returns>The response, for further assertions.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<HttpResponseMessage> ShouldBeAccepted(this HttpResponseMessage actual, string userMessage, CancellationToken ct = default) =>
+    public static async Task<HttpResponseMessage> ShouldBeAccepted(this HttpResponseMessage actual, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeAccepted(ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 200 OK file download: the media type and an <c>attachment</c> <c>Content-Disposition</c>.</summary>
@@ -345,8 +345,8 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="contentType"/> is null.</exception>
     /// <exception cref="XunitException">Thrown when the status, media type, disposition, or file name differs.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
-    public static async Task<byte[]> ShouldBeFile(this HttpResponseMessage actual, string contentType, string? fileName = null,
-        CancellationToken ct = default)
+    public static async Task<byte[]> ShouldBeFile(this HttpResponseMessage actual, string contentType, string? fileName,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(contentType);
         await EnsureStatus(actual, HttpStatusCode.OK, ct).ConfigureAwait(false);
@@ -381,7 +381,7 @@ public static class HttpResponseSuccessAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> or <paramref name="contentType"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<byte[]> ShouldBeFile(this HttpResponseMessage actual, string contentType, string? fileName, string userMessage,
-        CancellationToken ct = default) =>
+        CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeFile(contentType, fileName, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies that a header, found by case-insensitive name on the response or its content, has the exact value.</summary>

@@ -33,8 +33,8 @@ backend.MapJson(HttpMethod.Get, "/api/items", "[]");
 using var gate = new GatedHttpMessageHandler(backend);
 using var client = new HttpClient(gate, disposeHandler: false) { BaseAddress = new Uri("https://api.test") };
 
-var send = client.GetAsync(new Uri("/api/items", UriKind.Relative), cancellationToken);
-var arrived = await gate.WaitForRequests(1, cancellationToken);   // recorded, still held
+var send = client.GetAsync(new Uri("/api/items", UriKind.Relative), ct);
+var arrived = await gate.WaitForRequests(1, ct);   // recorded, still held
 gate.Release();
 using var response = await send;
 ```
@@ -64,7 +64,7 @@ using SharedKernel.Testing.Http;
 var problem = await response.ShouldBeValidationProblem(
     expectedDetail: "invalid id",
     expectedCode: "invalid",
-    cancellationToken: cancellationToken);
+    ct);
 problem.ShouldHaveValidationError("Id", "Id is required.");
 problem.ShouldHaveValidationErrors(new Dictionary<string, string[]>
 {
@@ -74,24 +74,23 @@ problem.ShouldHaveValidationErrors(new Dictionary<string, string[]>
 
 `ShouldBeValidationProblem` checks HTTP 400, `application/problem+json`, body status, and a
 nonempty errors object containing nonempty message arrays. Detail and top-level `code` are checked
-only when supplied. A missing expected code fails; the helper never substitutes a detail for a code.
+only when not `null`. A missing expected code fails; the helper never substitutes a detail for a code.
 `ShouldHaveValidationError` allows other fields; `ShouldHaveValidationErrors` rejects extra fields.
 Field names and messages are case-sensitive, and message order and multiplicity must match.
 
 For other statuses, use `await response.ShouldBeProblem(HttpStatusCode.NotFound,
-expectedCode: "not_found", cancellationToken: cancellationToken)`. Helpers return detached
+expectedDetail: null, expectedCode: "not_found", ct)`. Helpers return detached
 `JsonElement` values, avoid reflection-based serialization, and leave response ownership with
 the caller. Title, type, instance, privacy headers, and application-specific extensions remain
 available for explicit assertions.
 
 Each assertion also has an overload that takes `userMessage`, the reason the test expects it to
 hold. The `ShouldBeProblem` and `ShouldBeValidationProblem` message overloads take `expectedDetail`
-and `expectedCode` explicitly (pass `null` to leave one unchecked), then `userMessage`, then the
-optional token:
+and `expectedCode`, then `userMessage`, then the token:
 
 ```csharp
 await response.ShouldBeProblem(HttpStatusCode.NotFound, null, "not_found",
-    userMessage: "Deleted orders stay deleted.", cancellationToken: cancellationToken);
+    userMessage: "Deleted orders stay deleted.", ct);
 ```
 
 A message overload reports a failure as an `XunitException` whose message starts with
@@ -123,7 +122,7 @@ response.ShouldNotHaveHeader("Strict-Transport-Security");               // abse
 
 var dto = await getResponse.ShouldBeOk<TourDto>(cancellationToken);      // 200, application/json, body as TourDto
 await deleteResponse.ShouldBeNoContent(cancellationToken);               // 204 with an empty body
-var bytes = await exportResponse.ShouldBeFile("text/csv", "tours.csv", cancellationToken);
+var bytes = await exportResponse.ShouldBeFile("text/csv", "tours.csv", ct);
 ```
 
 | Assertion | Checks | Returns |

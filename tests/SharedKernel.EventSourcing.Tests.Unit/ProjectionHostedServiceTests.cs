@@ -83,7 +83,7 @@ public sealed class ProjectionHostedServiceTests
     {
         // Arrange
         using var capture = new ProjectionTelemetryCapture();
-        var provider = new ServiceCollection().AddMetrics().BuildServiceProvider();
+        var provider = TestServices.WithMetrics();
         var scopes = provider.GetRequiredService<IServiceScopeFactory>();
         var meters = provider.GetRequiredService<System.Diagnostics.Metrics.IMeterFactory>();
         var logger = Microsoft.Extensions.Logging.Abstractions.NullLogger<ProjectionHostedService>.Instance;

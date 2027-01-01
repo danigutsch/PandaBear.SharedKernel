@@ -27,6 +27,16 @@ internal static class CurrentUserTestServices
         return services.BuildServiceProvider();
     }
 
+    /// <summary>Opens the scope of one Blazor Server circuit.</summary>
+    /// <param name="provider">The application's services.</param>
+    /// <returns>The scope, which the caller disposes.</returns>
+    public static IServiceScope OpenCircuit(ServiceProvider provider) => provider.CreateScope();
+
+    /// <summary>Opens the separate scope in which <c>IHttpClientFactory</c> creates message handlers.</summary>
+    /// <param name="provider">The application's services.</param>
+    /// <returns>The scope, which the caller disposes.</returns>
+    public static IServiceScope OpenHandlerScope(ServiceProvider provider) => provider.CreateScope();
+
     /// <summary>An authenticated principal with a subject.</summary>
     /// <param name="subject">The subject.</param>
     /// <returns>The principal.</returns>

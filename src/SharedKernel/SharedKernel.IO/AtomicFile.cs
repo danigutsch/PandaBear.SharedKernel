@@ -18,7 +18,7 @@ public static class AtomicFile
     /// <exception cref="ArgumentNullException">The writer is null.</exception>
     /// <exception cref="IOException">The file cannot be written or the temporary file cannot be removed.</exception>
     /// <exception cref="OperationCanceledException">The operation was canceled before publication.</exception>
-    public static async ValueTask<bool> CreateIfAbsent(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct = default)
+    public static async ValueTask<bool> CreateIfAbsent(string path, Func<Stream, CancellationToken, ValueTask> write, CancellationToken ct)
         => await Publish(path, write, DefaultTemporaryFilePrefix, overwrite: false, ct).ConfigureAwait(false);
 
     /// <summary>Publishes a file, replacing any previous contents.</summary>

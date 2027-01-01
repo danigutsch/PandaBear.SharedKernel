@@ -43,13 +43,13 @@ Keep default usings, referenced assemblies, wrapper methods named after the gene
 
 ## Analyzer runs
 
-`AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions)` runs one analyzer over a compilation and returns what it
+`AnalyzerRun.GetDiagnostics(compilation, analyzer, globalOptions, ct)` runs one analyzer over a compilation and returns what it
 reports, without the compiler's own diagnostics. `globalOptions` are the `.editorconfig` options the analyzer reads; pass an
 `AnalyzerConfigOptionsProvider` instead for per-file options. Wrap it in the test project with the analyzer under test and the
 default usings of the suite.
 
 For an analyzer that reads `AdditionalFiles`, such as a catalog, pass them before the options:
-`AnalyzerRun.GetDiagnostics(compilation, analyzer, [new TestAdditionalText("Catalog.txt", text)])`. `TestAdditionalText` is
+`AnalyzerRun.GetDiagnostics(compilation, analyzer, [new TestAdditionalText("Catalog.txt", text)], null, ct)`. `TestAdditionalText` is
 an additional file held in memory; its path is what the analyzer sees, and analyzers usually select a file by its name.
 Diagnostics that the analyzer places in an additional file are returned with the others.
 

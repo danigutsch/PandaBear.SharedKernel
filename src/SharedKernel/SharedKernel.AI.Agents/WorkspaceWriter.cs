@@ -12,7 +12,7 @@ internal sealed class WorkspaceWriter(AgentWorkspace workspace)
         [Description("The path of the file.")] string path,
         [Description("The text to replace, exactly as it is in the file, without line numbers. It must occur once.")] string oldText,
         [Description("The text to put there.")] string newText,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         var target = Changeable(path);
         var file = await TextFile.Read(target, ct).ConfigureAwait(false);

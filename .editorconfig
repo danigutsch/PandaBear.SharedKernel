@@ -268,7 +268,5 @@ sharedkernel_style_internals_visible_to_test_assemblies = *Tests, *.Tests.*, Dyn
 dotnet_diagnostic.SKCLI001.severity = suggestion
 dotnet_diagnostic.SKCLI002.severity = suggestion
 dotnet_diagnostic.SKIO001.severity = suggestion
-dotnet_diagnostic.SKSTYLE003.severity = suggestion
 dotnet_diagnostic.SKSTYLE011.severity = suggestion
 dotnet_diagnostic.SKSTYLE020.severity = suggestion
-dotnet_diagnostic.SKTEST023.severity = suggestion

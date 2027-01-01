@@ -61,7 +61,7 @@ internal static class SkipAndDelayScenario
         }
 
         ScenarioCompilation.ThrowIfBroken(compilation.GetDiagnostics(TestContext.Current.CancellationToken));
-        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new TestingAnalyzer(), ct: TestContext.Current.CancellationToken);
+        var diagnostics = await AnalyzerRun.GetDiagnostics(compilation, new TestingAnalyzer(), TestContext.Current.CancellationToken);
         return [.. diagnostics.Where(diagnostic => diagnostic.Id == diagnosticId)];
     }
 

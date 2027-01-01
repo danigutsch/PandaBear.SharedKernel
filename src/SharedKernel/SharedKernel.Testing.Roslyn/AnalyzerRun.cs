@@ -7,6 +7,18 @@ namespace SharedKernel.Testing.Roslyn;
 /// <summary>Runs one analyzer over a compilation and returns what it reports.</summary>
 public static class AnalyzerRun
 {
+    /// <summary>Runs <paramref name="analyzer"/> over <paramref name="compilation"/> without analyzer config options.</summary>
+    /// <param name="compilation">The compilation to analyze.</param>
+    /// <param name="analyzer">The analyzer under test.</param>
+    /// <param name="ct">Cancels the analysis.</param>
+    /// <returns>The diagnostics the analyzer reported, without the compiler's own.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="compilation"/> or <paramref name="analyzer"/> is <see langword="null"/>.</exception>
+    public static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(
+        Compilation compilation,
+        DiagnosticAnalyzer analyzer,
+        CancellationToken ct) =>
+        await GetDiagnostics(compilation, analyzer, new TestAnalyzerConfigOptionsProvider(null), ct).ConfigureAwait(false);
+
     /// <summary>Runs <paramref name="analyzer"/> over <paramref name="compilation"/> with the given global analyzer config options.</summary>
     /// <param name="compilation">The compilation to analyze.</param>
     /// <param name="analyzer">The analyzer under test.</param>
@@ -17,8 +29,8 @@ public static class AnalyzerRun
     public static async Task<ImmutableArray<Diagnostic>> GetDiagnostics(
         Compilation compilation,
         DiagnosticAnalyzer analyzer,
-        ImmutableDictionary<string, string>? globalOptions = null,
-        CancellationToken ct = default) =>
+        ImmutableDictionary<string, string>? globalOptions,
+        CancellationToken ct) =>
         await GetDiagnostics(compilation, analyzer, new TestAnalyzerConfigOptionsProvider(globalOptions), ct).ConfigureAwait(false);
 
     /// <summary>Runs <paramref name="analyzer"/> over <paramref name="compilation"/> with the given analyzer config options, for example per-file options.</summary>
@@ -32,7 +44,7 @@ public static class AnalyzerRun
         Compilation compilation,
         DiagnosticAnalyzer analyzer,
         AnalyzerConfigOptionsProvider optionsProvider,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(compilation);
         ArgumentNullException.ThrowIfNull(analyzer);
@@ -52,8 +64,8 @@ public static class AnalyzerRun
         Compilation compilation,
         DiagnosticAnalyzer analyzer,
         ImmutableArray<AdditionalText> additionalFiles,
-        AnalyzerConfigOptionsProvider? optionsProvider = null,
-        CancellationToken ct = default)
+        AnalyzerConfigOptionsProvider? optionsProvider,
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(compilation);
         ArgumentNullException.ThrowIfNull(analyzer);

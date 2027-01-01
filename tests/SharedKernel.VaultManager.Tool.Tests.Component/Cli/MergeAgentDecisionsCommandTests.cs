@@ -62,7 +62,7 @@ public sealed class MergeAgentDecisionsCommandTests : IDisposable
         string decisionsPath = Path.Combine(DirectoryPath, "decisions.json");
         string briefPath = Path.Combine(DirectoryPath, "brief.json");
         string agentPath = Path.Combine(DirectoryPath, "agent.json");
-        string groupKey = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs)).Unresolved[0].GroupKey;
+        string groupKey = TestPrompts.UnattendedPipeline().Run(new PipelineRequest(inputs), TestContext.Current.CancellationToken).Unresolved[0].GroupKey;
         DecisionsFile.Write(decisionsPath, new MergeDecisions([new GroupDecision(groupKey, [FieldChoice.Member(FieldPaths.LoginPassword, CliInputs.KeeperKey)])], MatchOverrides.None));
         string[] args = ["merge", .. inputs, "--output", output, "--decisions", decisionsPath, "--brief", briefPath, "--plaintext"];
         var briefRun = await CommandLineRun.Run(args);

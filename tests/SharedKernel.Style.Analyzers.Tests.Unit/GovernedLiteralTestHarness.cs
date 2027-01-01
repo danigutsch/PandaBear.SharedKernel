@@ -24,7 +24,8 @@ internal static class GovernedLiteralTestHarness
             compilation,
             new StyleAnalyzer(),
             additionalFiles,
-            ct: TestContext.Current.CancellationToken);
+            optionsProvider: null,
+            TestContext.Current.CancellationToken);
     }
 
 }

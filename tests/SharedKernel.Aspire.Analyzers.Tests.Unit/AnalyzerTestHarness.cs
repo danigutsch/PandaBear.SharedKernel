@@ -46,7 +46,7 @@ internal static class AnalyzerTestHarness
     {
         var compilation = CreateCompilation(source, assemblyName, path);
         var analyzer = new AspireAnalyzer();
-        return await AnalyzerRun.GetDiagnostics(compilation, analyzer).ConfigureAwait(false);
+        return await AnalyzerRun.GetDiagnostics(compilation, analyzer, TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 
 }

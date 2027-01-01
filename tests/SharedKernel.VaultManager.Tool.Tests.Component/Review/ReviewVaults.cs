@@ -64,7 +64,7 @@ internal static class ReviewVaults
         IReadOnlyList<string> keys = OriginKeys.Compute(items);
         SourceItem[] sources = [.. items.Select((item, index) => new SourceItem(item, keys[index], Path.Combine(directory, item.Origin.SourceFile)))];
         string[] inputs = [.. sources.Select(source => source.InputPath).Distinct(StringComparer.Ordinal)];
-        return VaultPipeline.Scan(new LoadedVault(inputs, sources, []));
+        return VaultPipeline.Scan(new LoadedVault(inputs, sources, []), TestContext.Current.CancellationToken);
     }
 
     /// <summary>Builds reusable review state over <paramref name="scanned"/>.</summary>

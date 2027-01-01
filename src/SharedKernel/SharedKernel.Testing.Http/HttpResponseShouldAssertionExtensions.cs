@@ -18,7 +18,7 @@ public static class HttpResponseShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        string? expectedDetail = null, string? expectedCode = null, CancellationToken ct = default)
+        string? expectedDetail, string? expectedCode, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(actual);
         ct.ThrowIfCancellationRequested();
@@ -54,7 +54,7 @@ public static class HttpResponseShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeProblem(this HttpResponseMessage actual, HttpStatusCode expectedStatus,
-        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct = default) =>
+        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeProblem(expectedStatus, expectedDetail, expectedCode, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies a 400 problem response with a nonempty validation errors object.</summary>
@@ -66,7 +66,7 @@ public static class HttpResponseShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
-        string? expectedDetail = null, string? expectedCode = null, CancellationToken ct = default)
+        string? expectedDetail, string? expectedCode, CancellationToken ct)
     {
         var problem = await actual.ShouldBeProblem(HttpStatusCode.BadRequest, expectedDetail, expectedCode, ct).ConfigureAwait(false);
         var errors = GetRequiredProperty(problem, "errors");
@@ -95,7 +95,7 @@ public static class HttpResponseShouldAssertionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="actual"/> is null. Also thrown when <paramref name="userMessage"/> is null.</exception>
     /// <exception cref="OperationCanceledException">The supplied cancellation token is canceled.</exception>
     public static async Task<JsonElement> ShouldBeValidationProblem(this HttpResponseMessage actual,
-        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct = default) =>
+        string? expectedDetail, string? expectedCode, string userMessage, CancellationToken ct) =>
         await WithUserMessage(userMessage, async () => await actual.ShouldBeValidationProblem(expectedDetail, expectedCode, ct).ConfigureAwait(false)).ConfigureAwait(false);
 
     /// <summary>Verifies that a case-sensitive validation field exists and returns its messages.</summary>

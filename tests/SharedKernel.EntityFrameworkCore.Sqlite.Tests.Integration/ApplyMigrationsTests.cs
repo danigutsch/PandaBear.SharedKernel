@@ -58,6 +58,6 @@ public sealed class ApplyMigrationsTests
     public async Task A_null_service_provider_is_rejected()
     {
         // Act, Assert
-        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!));
+        await ShouldAssertionExtensions.ShouldThrow<ArgumentNullException>(async () => await DatabaseMigrationExtensions.ApplyMigrations<LedgerDbContext>(null!, TestContext.Current.CancellationToken));
     }
 }

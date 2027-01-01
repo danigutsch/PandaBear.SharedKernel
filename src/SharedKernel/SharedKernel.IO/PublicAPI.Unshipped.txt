@@ -29,7 +29,7 @@ static SharedKernel.IO.SeekableContent.Create(System.IO.Stream! source, long max
 SharedKernel.IO.SeekableContent.Dispose() -> void
 SharedKernel.IO.SeekableContent.DisposeAsync() -> System.Threading.Tasks.ValueTask
 SharedKernel.IO.AtomicFile
-static SharedKernel.IO.AtomicFile.CreateIfAbsent(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! write, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+static SharedKernel.IO.AtomicFile.CreateIfAbsent(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! write, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
 static SharedKernel.IO.AtomicFile.Replace(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! write, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 static SharedKernel.IO.AtomicFile.Replace(string! path, string! temporaryFilePrefix, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! write, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
 SharedKernel.IO.ArtifactManifest
@@ -74,7 +74,7 @@ SharedKernel.IO.TarExtraction.StripComponents.init -> void
 SharedKernel.IO.TarExtraction.SymbolicLinks.get -> bool
 SharedKernel.IO.TarExtraction.SymbolicLinks.init -> void
 SharedKernel.IO.TarExtraction.TarExtraction(long maxBytes, int maxEntries) -> void
-static SharedKernel.IO.FileTree.CreateIfAbsent(string! target, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! populate, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static SharedKernel.IO.FileTree.CreateIfAbsent(string! target, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! populate, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
 static SharedKernel.IO.FileTree.Digest(string! root, System.Collections.Generic.IReadOnlyCollection<string!>! ignoredFiles, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.IO.FileTree.Digest(string! root, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 static SharedKernel.IO.FileTree.Matches(string! root, string! sha256, System.Collections.Generic.IReadOnlyCollection<string!>! ignoredFiles, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<bool>!
@@ -92,7 +92,7 @@ SharedKernel.IO.DeliveryBatch
 SharedKernel.IO.DeliveryBatch.Cursor.get -> string!
 SharedKernel.IO.DeliveryBatch.DeliveryBatch(string! cursor, System.ReadOnlyMemory<byte> payload) -> void
 SharedKernel.IO.DeliveryBatch.Payload.get -> System.ReadOnlyMemory<byte>
-static SharedKernel.IO.CheckpointedDelivery.Run(string! directory, int maximumPayload, bool apply, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.IO.DeliveryBatch?>!>! read, System.Func<System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! send, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static SharedKernel.IO.CheckpointedDelivery.Run(string! directory, int maximumPayload, bool apply, System.Func<string?, System.Threading.CancellationToken, System.Threading.Tasks.Task<SharedKernel.IO.DeliveryBatch?>!>! read, System.Func<System.ReadOnlyMemory<byte>, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! send, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<int>!
 SharedKernel.IO.LinuxDirectory
 static SharedKernel.IO.LinuxDirectory.IsOwnedByCurrentUser(string! path) -> bool
 SharedKernel.IO.LinuxRegularFile
